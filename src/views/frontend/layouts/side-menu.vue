@@ -1,148 +1,163 @@
 <template>
-  <!-- Left Sidebar Menu -->
-  <div class="sidebar-menu">
-    <div class="logo-col">
-      <router-link to="home"><img src="@/assets/img/logo.png" alt="Logo" /></router-link>
+    <!-- Left Sidebar Menu -->
+    <div class="sidebar-menu">
+        <div class="logo-col pointer"  @click="router.push('/home')">
+            <img src="@/assets/pic/logo.png" alt="Logo"/>
+            <span>AI Chat</span>
+        </div>
+        <div class="side-menu-item pointer" @click="router.push('/home')" :class="route.name === 'home' ? 'active' : ''">
+            <div class="side-menu-item-img"><img src="@/assets/pic/explore.png" alt=""></div>
+            <div class="side-menu-item-text">Explore</div>
+        </div>
+        <div class="side-menu-item pointer" @click="router.push('/chat')" :class="route.name === 'chat' ? 'active' : ''">
+            <div class="side-menu-item-img"><img src="@/assets/pic/chaticon.png" alt=""></div>
+            <div class="side-menu-item-text">Chats</div>
+        </div>
+        <div class="side-menu-item pointer gift">
+            <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
+            <div class="side-menu-item-text">Benefits Center</div>
+        </div>
+        <div class="side-menu-message">
+            <div class="star-img"><img src="@/assets/pic/star.png" alt=""></div>
+            <div class="side-menu-message-title">Supercharge</div>
+            <div class="side-menu-message-title">Your Experience</div>
+            <div class="side-menu-message-free">Free Messages: <span>0</span><span>/50</span></div>
+            <div class="side-menu-getpro pointer" @click="router.push('/store')">Get Pro+</div>
+        </div>
     </div>
-    <div class="menus-col">
-      <div class="chat-menus">
-        <ul>
-          <li>
-            <router-link v-bind:class="{
-              active:
-                currentPath == 'home'
-            }" to="home" class="chat-unread" data-bs-toggle="tooltip" data-bs-placement="right" title=""
-              data-bs-original-title="Chat" ref="tooltipTrigger">
-              <a-tooltip title="Chat" placement="right">
-                <!-- <i class="bx bx-message-square-dots"></i> -->
-                <img src="@/assets/pic/menu_home.png" alt="">
-              </a-tooltip>
-            </router-link>
-          </li>
-          <li>
-            <router-link v-bind:class="{
-              active:
-                currentPath == 'index' ||
-                currentPath == 'chat' ||
-                currentPath == 'archive-chat' ||
-                currentPath == 'pinned-chat',
-            }" to="/chat" class="chat-unread" data-bs-toggle="tooltip" data-bs-placement="right" title=""
-              data-bs-original-title="Chat" ref="tooltipTrigger">
-              <a-tooltip title="Chat" placement="right">
-                <i class="bx bx-message-square-dots"></i>
-              </a-tooltip>
-            </router-link>
-          </li>
-          <!-- setting -->
-          <li>
-            <router-link to="settings" class="chat-unread" data-bs-toggle="tooltip" data-bs-placement="right" title=""
-              data-bs-original-title="Settings">
-              <a-tooltip title="Settings" placement="right">
-                <i class="bx bx-cog"></i>
-              </a-tooltip>
-            </router-link>
-          </li>
-        </ul>
-      </div>
-      <!-- <div class="bottom-menus">
-        <ul>
-          <li class="mb-3">
-            <a
-              href="javascript:;"
-              @click="toggleDarkMode"
-              :class="{ 'dark-mode-toggle': true, active: isDarkMode }"
-            >
-              <i class="bx" :class="[isDarkMode ? 'bx-sun' : 'bx-moon']"></i>
-            </a>
-          </li>
-          <li>
-            <div class="avatar avatar-online">
-              <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
-                <img src="@/assets/img/avatar/avatar-2.jpg" alt="" />
-              </a>
-              <div class="dropdown-menu dropdown-menu-end">
-                <router-link to="settings" class="dropdown-item"
-                  ><span><i class="bx bx-cog"></i></span>Settings</router-link
-                >
-                <router-link to="/" class="dropdown-item"
-                  ><span><i class="bx bx-log-out"></i></span>Logout
-                </router-link>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </div> -->
-    </div>
-  </div>
-  <!-- /Left Sidebar Menu -->
+    <!-- /Left Sidebar Menu -->
 </template>
 
-<script>
-import { ref, onMounted, watch } from "vue";
-import { Tooltip, Button } from "ant-design-vue";
+<script setup>
+import { router } from '@/router';
+import { useRoute } from 'vue-router';
 
-export default {
-  components: {
-    "a-tooltip": Tooltip,
-    "a-button": Button,
-  },
-  computed: {
-    currentPath() {
-      console.log(this.$route.name);
-      return this.$route.name;
-    },
-  },
-  setup() {
-    const isDarkMode = ref(false);
-
-    const toggleDarkMode = () => {
-      if (isDarkMode.value) {
-        document.body.classList.remove("darkmode");
-        localStorage.setItem("darkMode", null);
-      } else {
-        document.body.classList.add("darkmode");
-        localStorage.setItem("darkMode", "enabled");
-      }
-      isDarkMode.value = !isDarkMode.value;
-    };
-
-    const initializeDarkMode = () => {
-      const darkMode = localStorage.getItem("darkMode");
-      isDarkMode.value = darkMode === "enabled";
-    };
-
-    onMounted(() => {
-      initializeDarkMode();
-    });
-
-    watch(isDarkMode, (newVal) => {
-      if (newVal) {
-        document.body.classList.add("darkmode");
-      } else {
-        document.body.classList.remove("darkmode");
-      }
-    });
-
-    return {
-      isDarkMode,
-      toggleDarkMode,
-    };
-  },
-};
+const route = useRoute()
 </script>
 
-
-<style lang="scss">
+<style lang="scss" scoped>
 .sidebar-menu {
-  .menus-col {
-    .chat-menus {
-      li {
+    height: 100%;
+
+    .logo-col {
+        // width: 100%;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 25px;
+
         img {
-          width: 28px;
-          height: 28px;
+            max-width: 40px;
+            max-width: 40px;
         }
-      }
+
+        span {
+            margin-left: 10px;
+            font-size: 24px;
+            font-weight: 500;
+        }
     }
-  }
+
+    .side-menu-item{
+        width: 100%;
+        height: 50px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px;
+
+        .side-menu-item-img{
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            img{
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
+
+        .side-menu-item-text{
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            margin-left: 20px;
+            color: #fff;
+        }
+    }
+
+    .active{
+        background-color: #5F576B;
+    }
+
+    .gift{
+        border: 2px solid #826EFE;
+    }
+
+    .side-menu-message{
+        width: calc(100% - 30px);
+        height: 160px;
+        position: absolute;
+        bottom: 5%;
+        background-image: url("@/assets/pic/side-message.png");
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        .star-img{
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 20px;
+
+            img{
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
+
+        .side-menu-message-title{
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            color: #fff;
+        }
+
+        .side-menu-message-free{
+            text-align: center;
+            font-size: 14px;
+            margin: 15px 0;
+
+            span:nth-child(1){
+                color: #FFB800;
+            }
+
+            span:nth-child(2){
+                color: #fff;
+            }
+        }
+
+        .side-menu-getpro{
+            width: 80%;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #141427;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    }
 }
 </style>

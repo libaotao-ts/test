@@ -280,7 +280,7 @@ onUnmounted(() => {
                 <div ref="targetRef" class="bottom-loading"></div>
             </div>
             <div class="list" v-else>
-                <el-skeleton style="width: 208px;height: 294px;margin: 0 24px 24px 0;background-color: #3b3b3b;border-radius: 16px;
+                <el-skeleton style="width: 200px;height: 294px;margin: 0 24px 24px 0;background-color: #3b3b3b;border-radius: 16px;
                 border: 1px solid var(--, #3B3148);" v-for="item in 14" :key="item" animated>
                     <template #template>
                         <el-skeleton-item variant="image" style="width: 190px; height: 210px;margin-left: 10px;margin-top: 10px;
@@ -420,7 +420,7 @@ onUnmounted(() => {
             position: relative;
 
             .item {
-                width: 208px;
+                width: 200px;
                 height: 294px;
                 gap: 0px;
                 border-radius: 16px;

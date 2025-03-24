@@ -207,7 +207,7 @@ body {
 	font-family: 'Inter', sans-serif;
 	font-size: 15px;
 	overflow-x: hidden;
-	padding-left: 72px;
+	padding-left: 242px;
 	color: #424242;
 }
 
@@ -676,7 +676,7 @@ ul.list-inline .list-inline-item {
 	position: fixed;
 	left: 0;
 	top: 0;
-	width: 72px; /* 72px */
+	width: 242px; /* 72px */
 	background-color: #fff;
 	z-index: 999;
 	padding: 15px;
