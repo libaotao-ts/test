@@ -1,0 +1,38 @@
+[
+    {
+        "id": 1,
+        "image": "avatar-2.jpg",
+        "name": "Mark Villiams",
+        "message": "Have you called them?",
+        "messageOne": "",
+        "time": "10:20 PM",
+        "spanClass": "",
+        "iconClass" : "bx bx-check-double",
+        "spanDot": "dot me-1",
+        "class": "status-active"
+    },
+    {
+        "id": 2,
+        "image": "avatar-13.jpg",
+        "name": "Elizabeth Sosa",
+        "message": "",
+        "messageOne": "Typing",
+        "time": "Yesterday",
+        "spanClass": "animate-typing-col",
+        "iconClass" : "",
+        "spanDot": "dot me-1",
+        "class": " "
+    },
+    {
+        "id": 3,
+        "image": "avatar-5.jpg",
+        "name": "Michael Howard",
+        "message": "Thank you",
+        "messageOne": "",
+        "time": "10:20 PM",
+        "spanClass": "",
+        "iconClass" : "bx bx-check-double check",
+        "spanDot": "dot me-1",
+        "class": " "
+    }
+]

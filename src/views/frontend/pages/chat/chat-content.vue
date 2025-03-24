@@ -1,0 +1,897 @@
+<template>
+    <!-- Chat -->
+    <div class="chat-content-container">
+        <div class="chat-content-box" v-if="character.uuid">
+            <div class="coins-box">
+                <div class="coins pointer" @click="router.push('/store')">
+                    <img src="@/assets/pic/coinsIcn.png" alt="">204
+                </div>
+            </div>
+            <div class="left-btn pointer" @click="rightShow = !rightShow">
+                <img src="@/assets/pic/left_hide.png" alt="">
+            </div>
+            <div class="chat-content-main" ref="mainScroll">
+                <div class="chat-main-avatar">
+                    <img :src="character.avatar" alt="avatar">
+                    <p>{{ character.name }}</p>
+                </div>
+                <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
+                <!-- init message -->
+                <div class="chat-message-ts">{{ dateFormate(chat.ts) }}</div>
+                <div class="chat-receive-message">
+                    <div class="chat-message-avatar"><img :src="character.avatar" alt="avatar"></div>
+                    <div class="chat-message-box">
+                        <div class="chat-message-text">
+                            <p v-for="i in splitText(chat.init.message.content)" :class="i.type === 3 ? 'text2' : ''">
+                                {{ i.text }}</p>
+                        </div>
+                        <div class="chat-message-image pointer" @click="clickImage(chat.init.image)"><img
+                                :src="chat.init.image" alt="image"></div>
+                    </div>
+                </div>
+
+                <!-- chat message -->
+                <template v-for="item, index in chat.messages" :key="index">
+                    <div class="chat-message-ts" v-if="item.ts && item.type">{{ dateFormate(item.ts) }}</div>
+                    <div class="chat-send-message" v-if="item.type">{{ item.content }}</div>
+                    <div class="chat-receive-message" v-if="!item.type">
+                        <div class="chat-message-avatar"><img :src="character.avatar" alt="avatar"></div>
+                        <div class="chat-message-box">
+                            <div class="chat-message-text">
+                                <p v-for="i in splitText(item.message.content)" :class="i.type === 3 ? 'text2' : ''">{{
+                                    i.text }}</p>
+                            </div>
+                            <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)"
+                                v-if="item.image">
+                                <img :src="item.image" alt="image">
+                                <div class="img-lock" v-if="!item.paid">
+                                    <el-icon size="26">
+                                        <Lock />
+                                    </el-icon>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <div class="chat-message-loading" v-if="messageLoading">
+                    <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
+                </div>
+
+                <div class="chat-message-idea" v-if="showIdea">
+                    <div class="idea-item pointer" v-for="item in chat.init.topic" @click="sendIdea(item)">
+                        <img src="@/assets/pic/topic.png" alt="">
+                        {{ item }}
+                    </div>
+                </div>
+            </div>
+            <div class="chat-footer">
+                <div class="chat-footer-header">
+                    <div class="footer-header-item pointer" @click="clickIdea">
+                        <div class="footer-header-icon">
+                            <img src="@/assets/pic/idea2.png" alt="" v-if="showIdea && !messageLoading">
+                            <img src="@/assets/pic/idea.png" alt="" v-else>
+                        </div>
+                        <div class="footer-header-name" :class="showIdea ? 'active' : ''">Inspiration</div>
+                    </div>
+                    <div class="footer-header-item pointer" @click="clickModel">
+                        <div class="footer-header-icon">
+                            <img src="@/assets/pic/model.png">
+                        </div>
+                        <div class="footer-header-name">Model</div>
+                    </div>
+                </div>
+                <div class="chat-input-box">
+                    <div class="chat-restart pointer" @click="clickRestart">
+                        <img src="@/assets/pic/restart.png" alt="">
+                        <div class="restart-text">Restart</div>
+                    </div>
+                    <div class="chat-enter-box">
+                        <div class="chat-enter-input">
+                            <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
+                                @keyup="handleKeyup">
+                        </div>
+                        <div class="chat-enter-btn pointer" @click="sendMessage">
+                            <img src="@/assets/pic/send.png" alt="" v-if="message">
+                            <img src="@/assets/pic/send2.png" alt="" v-else>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-tips">Remember: Everything AI says is made up!</div>
+            </div>
+        </div>
+        <div class="chat-default" v-else>
+            <div class="chat-default-title">Hot</div>
+            <div class="chat-default-star"><img src="@/assets/pic/star.png" alt=""></div>
+            <div class="chat-hot-container">
+                <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid">
+                    <img class="pic" v-lazyload="item.cover" alt="">
+                    <div>
+                        <div class="title">{{ item.name }}</div>
+                        <div class="tags">
+                            <template v-for="(i, index) in item.personality">
+                                <div v-if="index < 2">
+                                    <span>{{ i }}</span>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
+        </div>
+    </div>
+    <!-- Right sidebar -->
+    <transition name="drawer">
+        <div class="right-sidebar right_sidebar_profile right-side-contact" id="middle1"
+            v-if="character.uuid && rightShow"
+            :class="{ 'show-right-sidebar': showSidebar, 'hide-right-sidebar': !showSidebar }">
+            <div class="right-sidebar-wrap active">
+                <div class="slimscroll">
+                    <perfect-scrollbar class="scroll-area" :settings="settings">
+                        <chat-right-sidebar></chat-right-sidebar>
+                    </perfect-scrollbar>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- Image -->
+    <vue-easy-lightbox :visible="visible" :index="index" :imgs="imgs" @hide="visible = false" @on-prev="handlePrev"
+        @on-next="handleNext"></vue-easy-lightbox>
+
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag"></UnlockPhoto>
+</template>
+
+<script setup>
+import { useCharacterInfo } from '@/store/info';
+import { storeToRefs } from "pinia";
+import { router } from "@/router/index";
+import { PerfectScrollbar } from "vue3-perfect-scrollbar";
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
+import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
+import { onMounted, ref, watch, nextTick } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
+import { userChat, getSku } from '@/utils/api'
+import { ElMessage } from 'element-plus'
+
+const store = useCharacterInfo()
+const { character, chat } = storeToRefs(store)
+const rightShow = ref(true)
+const hotArr = [
+    {
+        uuid: 'a7b852c3-19b1-48d9-aee5-1f6dc7744ae3', name: 'Sasha',
+        cover: 'https://img.aichat100.com/KJTUCorLKM.jpg',
+        personality: ["Stepsister", "Obedience", "Sexy", "Caprice"],
+        bio: 'Your willful stepsister who thinks you belong to her. She demands chores from you, cooks for you, and loves to steal your socks and bras.'
+    },
+    {
+        uuid: '27c325db-83a3-4b37-ab59-c0bd28bf0256', name: 'Vivian Hayes',
+        cover: 'https://img.aichat100.com/UetPlDQYkM.jpg',
+        personality: ["Cougar", "Tease", "Red Lipstick"],
+        bio: `Always the life of the party, Vivian knows how to work a room. She’s been around the block a few times, and she loves the power she holds over younger men who fall for her. Flirty but not easily caught, she keeps them guessing while keeping her heart guarded.`
+    },
+    {
+        uuid: '96ea1df9-abf9-4e2b-8338-12386dd8e757', name: 'Ethan',
+        cover: 'https://img.aichat100.com/oKlbnVfBFQ.jpg',
+        personality: ["Protective", "Mysterious", "Loyal", "Rigorous"],
+        bio: `Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He's been by your side ever since, following your every command. Although he's obedient and hand`
+    },
+    {
+        uuid: '24248f6f-78bf-4755-b708-34e0d0713d13', name: 'Miku',
+        cover: 'https://img.aichat100.com/azWbDHNmkF.jpg',
+        personality: ["Sexy teacher", "Female", "Picky", "Indifferent"],
+        bio: `There's a new teacher at your school, Miku. She's ridiculously sexy and basically every lazy student's nightmare - strict, unforgiving, and always telling you what to do.`
+    }
+]
+const showSidebar = ref(true)
+const visible = ref(false)
+const index = ref(0)
+const imgs = ref(null)
+const settings = ref({
+    suppressScrollX: true,
+})
+const isBelow = useMediaQuery('(max-width: 1400px)');
+const message = ref('')
+const showIdea = ref(true)
+const mainScroll = ref(null)
+const messageLoading = ref(false)
+const unlockFlag = ref(false)
+
+onMounted(() => {
+    scrollToBottom()
+    console.log(chat.value);
+});
+
+const handleWidthChange = () => {
+    if (isBelow.value) {
+        rightShow.value = false
+    } else {
+        rightShow.value = true
+    }
+};
+
+handleWidthChange();
+watch(isBelow, handleWidthChange);
+watch(character, () => {
+    scrollToBottom()
+    messageLoading.value = false
+});
+
+const scrollToBottom = async () => {
+    if (!chat.value.init) return
+    await nextTick()
+    mainScroll.value.scrollTop = mainScroll.value.scrollHeight;
+}
+
+const handlePrev = (oldIndex, newIndex) => { }
+const handleNext = (oldIndex, newIndex) => { }
+
+const sendMessage = () => {
+    store.addMessage({
+        content: message.value,
+        ts: new Date().getTime(),
+        type: 1
+    })
+    chatMessage(message.value)
+    message.value = ''
+}
+
+
+
+const clickImage = (data, type = true) => {
+    if (type) {
+        imgs.value = data
+        visible.value = true
+    } else {
+        changeUnlockFlag(true)
+    }
+}
+
+const clickIdea = () => {
+    showIdea.value = !showIdea.value
+    scrollToBottom()
+}
+
+// 定义拆分文本的函数
+const splitText = (text) => {
+    const regex = /(\*\*.*?\*\*)|(".*?")|([^**"]+)/g;
+    const result = [];
+    const matches = text.matchAll(regex);
+
+    for (const match of matches) {
+        if (match[1]) {
+            result.push({
+                type: 1,
+                text: match[1].slice(2, -2)
+            });
+        } else if (match[2]) {
+            result.push({
+                type: 2,
+                text: match[2].slice(1, -1)
+            });
+        } else if (match[3]) {
+            result.push({
+                type: 3,
+                text: match[3]
+            });
+        }
+    }
+    return result
+};
+
+// 聊天日期展示
+const dateFormate = (date) => {
+    const d = new Date(date);
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const currentTimestamp = new Date().getTime();
+    const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000;
+
+
+    if (d.getTime() > twoHoursAgo) {
+        return ''
+    } else {
+        return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`;
+    }
+};
+
+// 角色聊天
+const chatMessage = async (message) => {
+    if (messageLoading.value) return
+    messageLoading.value = true
+    scrollToBottom()
+    const params = {
+        conversation: chat.value.init.conversation,
+        message: {
+            "content": message.trim(),
+            "ts": new Date().getTime(),
+        },
+        model: "model1"
+    }
+    try {
+        const res = await userChat(params)
+        store.addMessage({
+            type: 0,
+            ts: new Date().getTime(),
+            ...res
+        })
+        messageLoading.value = false
+        scrollToBottom()
+    } catch (error) {
+        console.error('chat 请求失败:', error);
+        messageLoading.value = false
+        ElMessage.error(error)
+    }
+};
+
+// 输入框回车发送消息
+const handleKeyup = (e) => {
+    if (e.keyCode === 13) {
+        sendMessage()
+    }
+}
+
+// 发送灵感
+const sendIdea = (data) => {
+    store.addMessage({
+        content: data,
+        ts: new Date().getTime(),
+        type: 1
+    })
+    chatMessage(data)
+    message.value = ''
+}
+
+// 解锁图片
+const changeUnlockFlag = (flag) => {
+    unlockFlag.value = flag;
+}
+
+// 重新回复
+const clickRestart = () => {
+    if (chat.value.messages.length && !messageLoading.value) {
+        if (chat.value.messages.at(-1).type) {
+            chatMessage(chat.value.messages.at(-1).content)
+        } else {
+            store.restartMessage()
+            chatMessage(chat.value.messages.at(-1).content)
+        }
+    }
+}
+</script>
+
+<style lang="scss" scoped>
+.chat-content-container {
+    flex: 1;
+    height: 100%;
+
+    .chat-content-box {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        overflow-y: auto;
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background-color: transparent;
+        }
+
+        ::-webkit-scrollbar-track:hover {
+            background-color: #d6d6d6;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: #555;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: #555;
+        }
+
+        .coins-box {
+            display: flex;
+            position: absolute;
+            right: 8%;
+            top: 10px;
+
+            .coins {
+                height: 30px;
+                padding: 0 10px;
+                font-size: 14px;
+                color: white;
+                border-radius: 8px;
+                border: 1px solid #FFFFFF;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                background-color: #161718;
+
+                img {
+                    width: 18px;
+                    height: 18px;
+                    margin-right: 8px;
+                }
+            }
+        }
+
+        .left-btn {
+            width: 32px;
+            height: 32px;
+            top: 5px;
+            right: 10px;
+            position: absolute;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
+
+        .chat-content-main {
+            width: 100%;
+            height: calc(100% - 125px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: overlay;
+            overflow-x: hidden;
+
+            .chat-main-avatar {
+                width: 200px;
+                border-radius: 50%;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                margin-top: 10px;
+
+                img {
+                    width: 80px;
+                    height: 80px;
+                    border-radius: 50%;
+                }
+
+                p {
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: #fff;
+                    margin: 0;
+                }
+            }
+
+            .chat-main-info {
+                width: 95%;
+                padding: 5px 10px;
+                margin-top: 15px;
+                margin-bottom: 30px;
+                background-color: #3B3148;
+                border-radius: 8px;
+                color: #9F9F9F;
+
+                .title {
+                    width: 60px;
+                    font-size: 20px;
+                    font-weight: 800;
+                    font-style: italic;
+                    border-bottom: .1rem solid white;
+                    color: #E0E0E0;
+                    margin-right: 10px;
+                }
+            }
+
+            .chat-receive-message {
+                width: 95%;
+                height: auto;
+                display: flex;
+                margin-bottom: 30px;
+
+                .chat-message-avatar {
+                    width: 50px;
+                    height: 50px;
+                    margin-right: 10px;
+
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        border-radius: 50%;
+                    }
+                }
+
+                .chat-message-box {
+                    height: auto;
+                    max-width: 70%;
+
+                    .chat-message-text {
+                        padding: 10px;
+                        background-color: #665096;
+                        border-radius: 8px;
+
+                        p {
+                            margin: 0;
+                        }
+
+                        .text2 {
+                            color: #df8461;
+                        }
+                    }
+
+                    .chat-message-image {
+                        width: 20%;
+                        margin-top: 1%;
+                        position: relative;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                            border-radius: 8px;
+                        }
+
+                        .img-lock {
+                            position: absolute;
+                            width: 100%;
+                            height: 100%;
+                            border-radius: 8px;
+                            top: 0;
+                            left: 0;
+                            background: rgba(0, 0, 0, 0.2);
+                            backdrop-filter: blur(8px);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                    }
+                }
+            }
+
+            .chat-message-ts {
+                text-align: center;
+                color: #9F9F9F;
+                font-size: 12px;
+                margin-bottom: 20px;
+            }
+
+            .chat-send-message {
+                margin-left: auto;
+                margin-right: 3%;
+                width: auto;
+                height: auto;
+                padding: 10px;
+                background-color: rgba(255, 255, 255, 0.2);
+                border-radius: 8px;
+                margin-bottom: 50px;
+                max-width: 80%;
+            }
+
+            .chat-message-loading {
+                height: 40px;
+                display: flex;
+                align-items: center;
+                margin-right: auto;
+                margin-left: 2%;
+                width: 120px;
+                background-color: rgba(255, 255, 255, 0.2);
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                img {
+                    max-width: 100%;
+                    max-height: 100%;
+                }
+            }
+
+            .chat-message-idea {
+                margin-left: 2%;
+                margin-right: auto;
+                margin-top: 20px;
+
+                .idea-item {
+                    display: flex;
+                    align-items: center;
+                    height: 30px;
+                    border-radius: 15px;
+                    padding: 20px 10px;
+                    border: 1px solid rgba(255, 255, 255, 0.4);
+                    margin: 15px 0;
+
+                    img {
+                        max-width: 20px;
+                        max-height: 20px;
+                        margin-right: 10px;
+                    }
+                }
+
+                .idea-item:hover {
+                    background-color: #5F576B;
+                }
+            }
+        }
+
+        .chat-footer {
+            width: 100%;
+            height: 120px;
+            position: absolute;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            .chat-footer-header {
+                width: 95%;
+                height: 30px;
+                display: flex;
+                align-items: center;
+
+                .footer-header-item {
+                    display: flex;
+                    align-items: center;
+                    padding: 5px;
+                    height: 30px;
+                    border: 1px solid rgba(255, 255, 255, 0.6);
+                    border-radius: 15px;
+                    margin-right: 10px;
+
+                    .footer-header-icon {
+                        width: 16px;
+                        height: 16px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                        }
+                    }
+
+                    .footer-header-name {
+                        margin-left: 5px;
+                        color: #949494;
+                        font-size: 14px;
+                        -webkit-user-select: none;
+                        -moz-user-select: none;
+                        -ms-user-select: none;
+                        user-select: none;
+                    }
+
+                    .active {
+                        color: #f4ea2a;
+                    }
+                }
+
+                .footer-header-item:hover {
+                    background-color: #5F576B;
+                }
+            }
+
+            .chat-input-box {
+                width: 97%;
+                height: 50px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-top: 10px;
+
+                .chat-restart {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    margin-right: 10px;
+
+                    img {
+                        max-width: 20px;
+                        max-height: 20px;
+                    }
+
+                    .restart-text {
+                        font-size: 12px;
+                    }
+                }
+
+                .chat-enter-box {
+                    flex: 1;
+                    height: 100%;
+                    border-radius: 25px;
+                    background-color: #3B3148;
+                    display: flex;
+                    align-items: center;
+                    padding: 0 5px;
+
+                    .chat-enter-input {
+                        height: 100%;
+                        flex: 1;
+
+                        input {
+                            width: 100%;
+                            height: 100%;
+                            border: none;
+                            background: transparent;
+                            color: #fff;
+                        }
+                    }
+
+                    .chat-enter-btn {
+                        width: 40px;
+                        height: 40px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                        }
+                    }
+                }
+            }
+
+            .chat-tips {
+                position: absolute;
+                bottom: 5px;
+                left: 50%;
+                transform: translate(-50%);
+                color: #666666;
+                font-size: 12px;
+            }
+        }
+    }
+
+    .chat-default {
+        width: 100%;
+        height: 100%;
+        background-color: #1a1523;
+        padding: 80px 120px;
+        position: relative;
+
+        .chat-default-title {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .chat-default-star {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 80px;
+            left: 180px;
+
+            img {
+                width: 100%;
+                height: 100%;
+            }
+        }
+
+        .chat-hot-container {
+            width: 900px;
+            height: 300px;
+            background-color: #2A2037;
+            border-radius: 20px;
+            margin-top: 100px;
+            margin-left: 50%;
+            transform: translate(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 5px;
+            overflow-x: auto;
+
+            .chat-hot-box {
+                flex: 0 0 200px;
+                height: 100%;
+                margin: 0 10px;
+                border-radius: 8px;
+                gap: 0px;
+                position: relative;
+
+                .pic {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    border-radius: 16px;
+                }
+
+                >div {
+                    width: 100%;
+                    height: 156px;
+                    padding: 16px 12px 16px 12px;
+                    position: absolute;
+                    z-index: 9;
+                    bottom: 0;
+                    left: 0;
+
+                    .title {
+                        color: white;
+                        font-size: 18px;
+                    }
+
+                    .tags {
+                        height: 24px;
+                        display: flex;
+                        flex-wrap: wrap;
+                        margin: 10px 0;
+                        color: #C5C5C5;
+                        overflow: hidden;
+
+                        >div {
+                            background-color: rgba(0, 0, 0, 0.4);
+                            backdrop-filter: blur(8px);
+                            -webkit-backdrop-filter: blur(8px);
+                            padding: 4px;
+                            border-radius: 4px;
+                            margin-right: 8px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            height: 24px;
+                        }
+                    }
+
+                    .desc {
+                        width: 100%;
+                        font-size: 14px;
+                        color: rgba(255, 255, 255, 0.6);
+                        line-height: 18px;
+                        -webkit-line-clamp: 3;
+                        backdrop-filter: blur(8px);
+                        background-color: rgba(0, 0, 0, 0.4);
+                        -webkit-backdrop-filter: blur(8px);
+                        padding: 5px;
+                    }
+                }
+            }
+        }
+
+        .chat-hot-btn {
+            width: 200px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: linear-gradient(to right, #9D74FE, #814FFF);
+            font-size: 20px;
+            margin-left: 50%;
+            transform: translate(-50%);
+            margin-top: 160px;
+            font-weight: 500;
+        }
+
+        ::-webkit-scrollbar:horizontal {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+    }
+}
+
+.right-sidebar {
+    width: 362px;
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+    transition: transform 0.3s ease;
+}
+
+.drawer-enter-from {
+    transform: translateX(100%);
+}
+
+.drawer-leave-to {
+    transform: translateX(100%);
+}
+</style>

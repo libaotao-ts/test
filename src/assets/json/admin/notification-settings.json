@@ -1,0 +1,38 @@
+[
+    {
+      "Checked" : "checked",
+      "Checked1" : "checked",
+      "Checked2" : "checked",
+      "GeneralNotification": "Payment"
+    },
+    {
+      "Checked" : "",
+      "Checked1" : "checked",
+      "Checked2" : "",
+      "GeneralNotification": "Transaction"
+    },
+    {
+      "Checked" : "",
+      "Checked1" : "",
+      "Checked2" : "",
+      "GeneralNotification": "Email Verification"
+    },
+    {
+      "Checked" : "",
+      "Checked1" : "",
+      "Checked2" : "",
+      "GeneralNotification": "OTP"
+    },
+    {
+      "Checked" : "",
+      "Checked1" : "",
+      "Checked2" : "",
+      "GeneralNotification": "Activity"
+    },
+    {
+      "Checked" : "",
+      "Checked1" : "",
+      "Checked2" : "",
+      "GeneralNotification": "Account"
+    }
+   ]

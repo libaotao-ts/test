@@ -1,0 +1,42 @@
+[
+    {
+        "Name" : "Bugs",
+        "Value" : "البق"
+    },
+    {
+        "Name" : "Bugs Email",
+        "Value" : "لبق البريد الإلكتروني"
+    },
+    {
+        "Name" : "Bug Assigned",
+        "Value" : "علة المخصصة"
+    },
+    {
+        "Name" : "Bug Comments",
+        "Value" : "علة تعليقات"
+    },
+    {
+        "Name" : "Bug Attachment",
+        "Value" : "البقعلة مرفق"
+    },
+    {
+        "Name" : "Bug Updated",
+        "Value" : "توقيت بمجلس المحذوفة بنجاح"
+    },
+    {
+        "Name" : "Bug Reported",
+        "Value" : "توقيت بمجلس المحذوفة بنجاح"
+    },
+    {
+        "Name" : "Bugs information successfully updated",
+        "Value" : "البق بمجلس المحذوفة بنجاح"
+    },
+    {
+        "Name" : "Bugs information successfully Saved",
+        "Value" : "علة التحديث"
+    },
+    {
+        "Name" : "Timer information successfully Deleted",
+        "Value" : "آخر البق الجديدة التي تمت إضافتها"
+    }
+]

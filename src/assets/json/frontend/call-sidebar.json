@@ -1,0 +1,101 @@
+[
+  {
+    "id": 1,
+    "name": "Mark Villiams",
+    "avatar": "avatar-2.jpg",
+    "status": "phone-income",
+    "statusText": "Just Now",
+    "lastChatTime": "15m 54s",
+    "class": "status-active"
+  },
+  {
+    "id": 2,
+    "name": "Elizabeth Sosa",
+    "avatar": "avatar-1.jpg",
+    "status": "phone-missed",
+    "statusText": "5 Mins Ago",
+    "lastChatTime": "8m 34s" ,
+    "class": " "   
+  },
+  {
+    "id": 3,
+    "name": "Michael Howard",
+    "avatar": "avatar-5.jpg",
+    "status": "phone-outgoing",
+    "statusText": "1 Hour Ago",
+    "lastChatTime": "13m 10s",
+    "class": " "
+  },
+  {
+    "id": 4,
+    "name": "Horace Keene",
+    "avatar": "avatar-1.jpg",
+    "status": "phone-income",
+    "statusText": "2 Hour Ago",
+    "lastChatTime": "2m 28s",
+    "class": " "    
+  },
+  {
+    "id": 5,
+    "name": "Hollis Tran",
+    "avatar": "avatar-3.jpg",
+    "status": "phone-missed",
+    "statusText": "1 Day Ago",
+    "lastChatTime": "8m 34s",
+    "class": " "    
+  },
+  {
+    "id": 6,
+    "name": "James Albert",
+    "avatar": "avatar-4.jpg",
+    "status": "phone-outgoing",
+    "statusText": "4 Days Ago",
+    "lastChatTime": "13m 10s",
+    "class": " "    
+  },
+  {
+    "id": 7,
+    "name": "Debra Jones",
+    "avatar": "avatar-9.jpg",
+    "status": "phone-income",
+    "statusText": "24 Jun 2023",
+    "lastChatTime": "2m 28s",    
+    "class": " "
+  },
+  {
+    "id": 8,
+    "name": "Dina Brown",
+    "avatar": "avatar-7.jpg",
+    "status": "phone-missed",
+    "statusText": "20 Jun 2023",
+    "lastChatTime": "8m 34s",
+    "class": " "   
+  },
+  {
+    "id": 9,
+    "name": "Judy Mercer",
+    "avatar": "avatar-8.jpg",
+    "status": "phone-outgoing",
+    "statusText": "15 Jun 2023",
+    "lastChatTime": "13m 10s",
+    "class": " "    
+  },
+  {
+    "id": 10,
+    "name": "Richard Ohare",
+    "avatar": "avatar-5.jpg",
+    "status": "phone-income",
+    "statusText": "13 Jun 2023",
+    "lastChatTime": "2m 28s",
+    "class": " "   
+  },
+  {
+    "id": 11,
+    "name": "Charles Sellars",
+    "avatar": "avatar-6.jpg",
+    "status": "phone-missed",
+    "statusText": "08 Jun 2023",
+    "lastChatTime": "8m 34s",
+    "class": " "    
+  }
+]

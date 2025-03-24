@@ -1,0 +1,23 @@
+[
+    {
+        "id": 1,
+        "Avatar": "avatar-6.jpg",
+        "Name": "Charles Sellars",
+        "Content": "Have you called them?",
+        "Class": "avatar avatar-online"
+    },
+    {
+        "id": 2,
+        "Avatar": "avatar-12.jpg",
+        "Name": "James Albert",
+        "Content": "Today at 5:17 PM",
+        "Class": "avatar"
+    },
+    {
+        "id": 3,
+        "Avatar": "avatar-13.jpg",
+        "Name": "Debra Jones",
+        "Content": "Today at 3:28 PM",
+        "Class": "avatar"
+    }
+]

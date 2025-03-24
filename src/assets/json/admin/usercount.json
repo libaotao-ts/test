@@ -1,0 +1,32 @@
+[
+    {
+        "Name":"User",
+        "Image" :"widget-icon-01.svg",
+        "Count" : "2,563",
+        "EndAmount" : "2,563"
+    },
+    {
+        "Name":"Video Calls",
+        "Image" :"widget-icon-02.svg",
+        "Count" : "6,568",
+        "EndAmount" : "6,568"
+    },
+    {
+        "Name":"Public Groups",
+        "Image" :"widget-icon-03.svg",
+        "Count" : "487",
+        "EndAmount" : "487"
+    },
+    {
+        "Name":"Chats",
+        "Image" :"widget-icon-04.svg",
+        "Count" : "2,456",
+        "EndAmount" : "2,456"
+    },
+    {
+        "Name":"Status",
+        "Image" :"widget-icon-05.svg",
+        "Count" : "1,953",
+        "EndAmount" : "1,953"
+    }
+]

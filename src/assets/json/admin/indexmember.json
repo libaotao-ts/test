@@ -1,0 +1,30 @@
+[
+    {
+      "Name": "Alexander Manuel",
+      "Image": "avatar-04.jpg",
+      "RegDate": "25 Jul 2023",
+      "LoginTime": "01.00 PM",
+      "Country": "USA"
+    },
+    {
+      "Name": "Elizabeth Sosa",
+      "Image": "avatar-06.jpg",
+      "RegDate": "22 Jul 2023",
+      "LoginTime": "04.00 PM",
+      "Country": "IND"
+    },
+    {
+      "Name": "Mark Villiams",
+      "Image": "avatar-08.jpg",
+      "RegDate": "18 Jul 2023",
+      "LoginTime": "07.00 PM",
+      "Country": "USA"
+    },
+    {
+      "Name": "Michael Howard",
+      "Image": "avatar-10.jpg",
+      "RegDate": "13 Jul 2023",
+      "LoginTime": "02.00 PM",
+      "Country": "IND"
+    }
+   ]

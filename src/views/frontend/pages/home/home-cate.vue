@@ -1,0 +1,521 @@
+<script setup>
+import { useRouter } from 'vue-router';
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted } from 'vue'
+import { getHomeData, getCategoryCharacter, userChat } from '@/utils/api'
+// unlock-character.vue
+import UnlockCharacter from "@/views/mine/message/unlock-character.vue";
+import { useIntersectionObserver } from '@vueuse/core';
+import { useCharacterInfo } from '@/store/info';
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from "pinia";
+import { useRoute } from 'vue-router';
+
+const store = useCharacterInfo();
+const route = useRoute();
+const { chatArr } = storeToRefs(store);
+const router = useRouter();
+const unlockFlag = ref(false);
+const cateAct = ref('');
+const cateArr = ref([]);
+const categoryArr = ref([])
+const categoryCache = ref({});
+const targetRef = ref(null)
+const isLoading = ref(false)
+const navScroll = ref(null)
+const canScrollLeft = ref(false)
+const canScrollRight = ref(false)
+
+onMounted(() => {
+    fetchHomeData(1)
+    if (targetRef.value) {
+        useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
+            if (isIntersecting) {
+                loadMoreData()
+            }
+        }, { threshold: 0.2 })
+    }
+});
+
+
+onActivated(() => {
+    handleScroll()
+})
+
+// 获取首页popular数据
+const fetchHomeData = async () => {
+    try {
+        const res = await getHomeData({
+            page: categoryCache.value[cateAct.value]?.page + 1 || 1,
+            userId: 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
+        });
+        console.log('get 响应:', res);
+        cateAct.value = res.name
+
+        if (Array.isArray(res.category) && res.category.length) {
+            res.category.unshift({ name: 'Popular' });
+            cateArr.value = res.category;
+
+            const container = navScroll.value;
+            container.addEventListener('scroll', handleScroll);
+            handleScroll();
+        }
+
+        if (Array.isArray(res.characters) && res.characters.length) {
+            if (cateAct.value in categoryCache.value) {
+                categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
+                categoryCache.value[cateAct.value].hasMore = res.has_more
+                categoryCache.value[cateAct.value].page = res.page
+            } else {
+                categoryCache.value[cateAct.value] = {
+                    arr: res.characters,
+                    hasMore: res.has_more,
+                    page: res.page
+                }
+            }
+            categoryArr.value = categoryCache.value[cateAct.value].arr;
+            isLoading.value = false;
+        }
+
+    } catch (error) {
+        console.error('get 请求失败:', error);
+    }
+};
+
+// 获取分类数据
+const fetchCategoryData = async () => {
+    try {
+        const res = await getCategoryCharacter({
+            page: categoryCache.value[cateAct.value]?.page + 1 || 1,
+            userId: 'b408ce75-5783-4409-bfe7-2e1db994ef4c',
+            type: cateAct.value,
+        })
+        console.log('get 响应:', res);
+
+        if (Array.isArray(res.characters) && res.characters.length) {
+            if (cateAct.value in categoryCache.value) {
+                categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
+                categoryCache.value[cateAct.value].hasMore = res.has_more
+                categoryCache.value[cateAct.value].page = res.page
+            } else {
+                categoryCache.value[cateAct.value] = {
+                    arr: res.characters,
+                    hasMore: res.has_more,
+                    page: res.page
+                }
+            }
+            categoryArr.value = categoryCache.value[cateAct.value].arr
+            isLoading.value = false;
+        }
+    } catch (error) {
+        console.error('get 请求失败:', error);
+    }
+};
+
+// 加载更多数据的函数
+const loadMoreData = async () => {
+    if (categoryCache.value[cateAct.value]?.hasMore) {
+        if (isLoading.value) return;
+        isLoading.value = true;
+
+        if (cateAct.value === 'Popular') {
+            fetchHomeData()
+        } else {
+            fetchCategoryData()
+        }
+    }
+};
+
+// 创建角色聊天
+const createChatData = async (character) => {
+    const loading = ElLoading.service({
+        lock: true,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+    })
+    try {
+        const res = await userChat({
+            character: character.uuid,
+        })
+        console.log('init chat 响应:', res);
+        const obj = {
+            info: character,
+            init: res,
+            messages: [],
+            ts: new Date(),
+        }
+        store.addChat(obj)
+        loading.close()
+        store.setCharacter(character);
+        store.changeChat(obj)
+        router.push('/chat')
+    } catch (error) {
+        console.error('init chat 请求失败:', error);
+        loading.close()
+    }
+};
+
+
+const clickNav = (data) => {
+    cateAct.value = data;
+    if (categoryCache.value[cateAct.value]) {
+        categoryArr.value = categoryCache.value[cateAct.value].arr;
+    } else if (data === 'Popular') {
+        categoryArr.value = []
+        fetchHomeData()
+    } else {
+        categoryArr.value = []
+        fetchCategoryData();
+    }
+}
+
+function showUnlockFn(flag) {
+    unlockFlag.value = flag;
+}
+
+const toChatFn = (data) => {
+    if (chatArr.value.length) {
+        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
+        if (index > -1) {
+            store.setCharacter(data);
+            store.changeChat(chatArr.value[index])
+            const temp = chatArr.value[index];
+            store.removeChat(index);
+            store.addChat(temp);
+            router.push('/chat')
+        } else {
+            createChatData(data);
+        }
+    } else {
+        createChatData(data);
+    }
+}
+
+const handleScroll = () => {
+    const container = navScroll.value;
+    const scrollLeft = container.scrollLeft;
+    const scrollWidth = container.scrollWidth;
+    const clientWidth = container.clientWidth;
+    canScrollLeft.value = scrollLeft > 0;
+    canScrollRight.value = scrollLeft < scrollWidth - clientWidth - 1;
+};
+
+const clickNavScrool = (type) => {
+    const container = navScroll.value;
+    const startScrollLeft = container.scrollLeft;
+    let targetScrollLeft = 0
+    if (type) {
+        targetScrollLeft = Math.max(0, startScrollLeft - 350);
+    } else {
+        targetScrollLeft = Math.min(container.scrollWidth - container.clientWidth, startScrollLeft + 350);
+    }
+
+    const duration = 300;
+    const startTime = performance.now();
+
+    const animateScroll = (currentTime) => {
+        const elapsedTime = currentTime - startTime;
+        if (elapsedTime < duration) {
+            const progress = elapsedTime / duration;
+            container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress;
+            window.requestAnimationFrame(animateScroll);
+        } else {
+            container.scrollLeft = targetScrollLeft;
+        }
+    };
+
+    window.requestAnimationFrame(animateScroll);
+}
+
+onUnmounted(() => {
+    const container = navScroll.value;
+    // container.removeEventListener('scroll', handleScroll);
+})
+</script>
+
+<template>
+    <div class="home-cate">
+        <div class="tit">Category</div>
+        <div class="tab">
+            <nav>
+                <div ref="navScroll">
+                    <template v-if="cateArr.length">
+                        <div class="pointer" @click="clickNav(item.name)"
+                            :class="[cateAct === item.name ? 'act' : '', 'item']" v-for="item, index in cateArr"
+                            :key="index">
+                            {{ item.name }}
+                        </div>
+                    </template>
+                    <template v-else>
+                        <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
+                    </template>
+                </div>
+                <div class="nav-left-btn pointer" v-if="canScrollLeft" @click="clickNavScrool(1)">
+                    <el-icon color="#fff">
+                        <ArrowLeft />
+                    </el-icon>
+                </div>
+                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
+                    <el-icon color="#fff">
+                        <ArrowRight />
+                    </el-icon>
+                </div>
+            </nav>
+            <div class="list" v-if="categoryArr.length" :class="isLoading ? 'loading-active' : ''">
+                <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr">
+                    <img class="pic" v-lazyload="item.cover" alt="">
+                    <div>
+                        <div class="title">{{ item.name }}</div>
+                        <div class="tags">
+                            <template v-for="(i, index) in item.personality">
+                                <div v-if="index < 2">
+                                    <span>{{ i }}</span>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
+                    </div>
+                </div>
+                <div class="loading-img" v-if="categoryCache[cateAct]?.hasMore"><img src="@/assets/pic/loading.svg"
+                        alt=""></div>
+                <div ref="targetRef" class="bottom-loading"></div>
+            </div>
+            <div class="list" v-else>
+                <el-skeleton style="width: 208px;height: 294px;margin: 0 24px 24px 0;background-color: #3b3b3b;border-radius: 16px;
+                border: 1px solid var(--, #3B3148);" v-for="item in 14" :key="item" animated>
+                    <template #template>
+                        <el-skeleton-item variant="image" style="width: 190px; height: 210px;margin-left: 10px;margin-top: 10px;
+                        border-radius: 16px;" />
+                        <div style="padding: 14px;">
+                            <el-skeleton-item variant="p" style="width: 50%" />
+                            <div style="display: flex; align-items: center; justify-items: space-between;">
+                                <el-skeleton-item variant="text" style="margin-right: 16px;" />
+                                <el-skeleton-item variant="text" style="width: 30%;" />
+                            </div>
+                        </div>
+                    </template>
+                </el-skeleton>
+                <div ref="targetRef" class="bottom-loading"></div>
+            </div>
+
+        </div>
+    </div>
+    <!-- <UnlockCharacter @unlockFn="showUnlockFn" v-show="unlockFlag"></UnlockCharacter> -->
+</template>
+
+<style lang="scss" scoped>
+.home-cate {
+    .tit {
+        width: 100%;
+        line-height: 36px;
+        font-weight: 900;
+        font-size: 30px;
+        color: white;
+        margin: 24px 0;
+    }
+
+    .tab {
+        width: 100%;
+
+        >nav {
+            font-size: 22px;
+            color: white;
+            width: 100%;
+            position: relative;
+
+            ::-webkit-scrollbar:horizontal {
+                width: 0;
+                height: 0;
+                display: none;
+            }
+
+            ::-webkit-scrollbar {
+                width: 0;
+                height: 0;
+                display: none;
+            }
+
+            div {
+                display: flex;
+                width: 100%;
+                align-items: center;
+                overflow-x: auto;
+
+                .item {
+                    padding: 0 24px;
+                    border-radius: 10px;
+                    background-color: #3B3148;
+                    margin: 0 15px 24px 0;
+                    height: 56px;
+                    white-space: pre;
+                    flex-shrink: 0;
+                    width: auto;
+                }
+
+                .nav-skeletton {
+                    flex: 0 0 120px;
+                    height: 56px;
+                    margin: 0 15px 24px 0;
+                    background-color: #343434;
+                    border-radius: 10px;
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .nav-skeletton::before {
+                    content: "";
+                    position: absolute;
+                    top: 0;
+                    left: -100%;
+                    width: 100px;
+                    height: 100%;
+                    background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.2) 50%, transparent 100%);
+                    animation: shine 2s infinite linear;
+                }
+
+                @keyframes shine {
+                    0% {
+                        left: -100%;
+                        opacity: 0;
+                    }
+
+                    50% {
+                        opacity: 1;
+                    }
+
+                    100% {
+                        left: 100%;
+                        opacity: 0;
+                    }
+                }
+
+                .act {
+                    background: var(--tab_select_color, #5F576B);
+
+                }
+            }
+
+            .nav-left-btn {
+                position: absolute;
+                width: 60px;
+                height: 56px;
+                background: linear-gradient(to right, rgba(29, 24, 41, 1), rgba(29, 24, 41, 0));
+                top: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .right-btn {
+                background: linear-gradient(to left, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
+                right: -5px;
+            }
+        }
+
+        >.list {
+            width: 100%;
+            display: flex;
+            overflow: auto;
+            flex-wrap: wrap;
+            // justify-content: space-around;
+            position: relative;
+
+            .item {
+                width: 208px;
+                height: 294px;
+                gap: 0px;
+                border-radius: 16px;
+                border: 1px solid var(--, #3B3148);
+                margin: 0 24px 24px 0;
+                position: relative;
+                overflow: hidden;
+
+                .pic {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+
+                >div {
+                    width: 100%;
+                    height: 156px;
+                    padding: 16px 12px 16px 12px;
+                    position: absolute;
+                    z-index: 9;
+                    bottom: 0;
+                    left: 0;
+
+                    .title {
+                        color: white;
+                        font-size: 18px;
+                    }
+
+                    .tags {
+                        height: 24px;
+                        display: flex;
+                        flex-wrap: wrap;
+                        margin: 10px 0;
+                        color: #C5C5C5;
+                        overflow: hidden;
+
+                        >div {
+                            background-color: rgba(0, 0, 0, 0.4);
+                            backdrop-filter: blur(8px);
+                            -webkit-backdrop-filter: blur(8px);
+                            padding: 4px;
+                            border-radius: 4px;
+                            margin-right: 8px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            height: 24px;
+                        }
+                    }
+
+                    .desc {
+                        width: 100%;
+                        font-size: 14px;
+                        color: rgba(255, 255, 255, 0.6);
+                        line-height: 18px;
+                        -webkit-line-clamp: 3;
+                        backdrop-filter: blur(8px);
+                        background-color: rgba(0, 0, 0, 0.4);
+                        -webkit-backdrop-filter: blur(8px);
+                        padding: 5px;
+                    }
+                }
+            }
+
+            .loading-img {
+                position: absolute;
+                bottom: 0;
+                width: 40px;
+                height: 40px;
+                left: 50%;
+                transform: translate(-50%, 0);
+
+                img {
+                    max-width: 100%;
+                    max-height: 100%;
+                }
+            }
+
+            .bottom-loading {
+                position: absolute;
+                bottom: 0;
+                width: 100%;
+                height: 40px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+            }
+        }
+
+        .loading-active {
+            padding-bottom: 40px;
+        }
+
+    }
+
+}
+</style>

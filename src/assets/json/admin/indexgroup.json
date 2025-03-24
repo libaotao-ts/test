@@ -1,0 +1,30 @@
+[
+    {
+      "Name": "Themeforest",
+      "Image":"group-01.jpg",
+      "RegDate": "25 Jul 2023",
+      "LoginTime": "01.00 PM",
+      "Members": "158"
+    },
+    {
+      "Name": "UI UX Designer",
+      "Image":"group-02.jpg",
+      "RegDate": "22 Jul 2023",
+      "LoginTime": "04.00 PM",
+      "Members": "355"
+    },
+    {
+      "Name": "Graphics Team",
+      "Image":"group-03.jpg",
+      "RegDate": "18 Jul 2023",
+      "LoginTime": "07.00 PM",
+      "Members": "268"
+    },
+    {
+      "Name": "Columbus Studios",
+      "Image":"group-04.jpg",
+      "RegDate": "13 Jul 2023",
+      "LoginTime": "02.00 PM",
+      "Members": "453"
+    }
+   ]
