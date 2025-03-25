@@ -13,7 +13,7 @@ const userMainStoreHook = defineStore('main', {
     actions: {
         addCoins() {
             this.coins++;
-        }
+        },
     },
 
     getters: {},

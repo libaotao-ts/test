@@ -1,11 +1,14 @@
 <script setup>
 import ClaimBox from "@/views/mine/message/claim-box.vue";
+import Benefits from "./components/mine/benefits.vue";
 import { useMainStore } from "@/store/main";
+import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute()
 const mainStore = useMainStore();
+const setStore = settingStore();
 const cachedViews = ref([]);
 
 // show claim
@@ -47,6 +50,9 @@ watch(
 
         <!-- claim -->
         <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
+
+        <!-- Benefits Center -->
+         <Benefits v-show="setStore.showBenefits"></Benefits>
     </div>
 </template>
 

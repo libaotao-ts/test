@@ -56,18 +56,18 @@ service.interceptors.request.use(
         config.headers['x-bundle-id'] = 'com.aismart.chat';
 
         // 对 POST 请求的 data 进行加密
-        if (config.method === 'post' && config.data) {
-            config.data = encryptData(config.data);
-            config.headers['Content-Type'] = 'text/plain';
-        }
+        // if (config.method === 'post' && config.data) {
+        //     config.data = encryptData(config.data);
+        //     config.headers['Content-Type'] = 'text/plain';
+        // }
 
         // 对 GET 请求的 params 进行加密
-        if (config.method === 'get' && config.params) {
-            config.params = Object.keys(config.params).reduce((acc, key) => {
-                acc[key] = encryptData(config.params[key]);
-                return acc;
-            }, {});
-        }
+        // if (config.method === 'get' && config.params) {
+        //     config.params = Object.keys(config.params).reduce((acc, key) => {
+        //         acc[key] = encryptData(config.params[key]);
+        //         return acc;
+        //     }, {});
+        // }
 
         return config;
     },
@@ -80,9 +80,9 @@ service.interceptors.request.use(
 service.interceptors.response.use(
     (response) => {
         // 对响应数据进行解密
-        if (typeof response.data === 'string') {
-            response.data = decryptData(response.data);
-        }
+        // if (typeof response.data === 'string') {
+        //     response.data = decryptData(response.data);
+        // }
         return response;
     },
     (error) => {

@@ -5,7 +5,7 @@ const userid = 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
 
 // 获取首页数据
 export const getHomeData = (params) => {
-    return http.get('/v1/ai/characters' , {
+    return http.get('/v3/ai/characters' , {
         page: params.page,
         userId: userid,
     })
@@ -13,7 +13,7 @@ export const getHomeData = (params) => {
 
 // 获取category character首页数据
 export const getCategoryCharacter = (params) => {
-    return http.get('/v1/ai/category' , {
+    return http.get('/v3/ai/category' , {
         page: params.page,
         userId: userid,
         type: params.type
@@ -22,7 +22,7 @@ export const getCategoryCharacter = (params) => {
 
 // 获取explore character首页数据
 export const getExploreCharacter = (params) => {
-    return http.get('/v1/ai/explore' , {
+    return http.get('/v3/ai/explore' , {
         page: params.page,
         userId: userid,
     })
@@ -30,14 +30,14 @@ export const getExploreCharacter = (params) => {
 
 // 查询角色数据
 export const queryCharacter = (params) => {
-    return http.post('/v1/ai/characterGroups', {
+    return http.post('/v3/ai/characterGroups', {
         characterId: params, // 数组
     })
 }
 
 // 用户与角色对话
 export const userChat = (params) => {
-    return http.post('/v1/ai/chat' , {
+    return http.post('/v3/ai/chat' , {
         userId: userid,
         ...params
     })
@@ -45,14 +45,22 @@ export const userChat = (params) => {
 
 // 获取模型列表
 export const getModel = () => {
-    return http.get('/v1/ai/models')
+    return http.get('/v3/ai/models')
 }
 
 // 获取sku列表
 export const getSku = () => {
-    return http.post('/v1/ai/getProductSkus' , {
+    return http.post('/v3/ai/getProductSkus' , {
         userId: userid,
         ts: new Date().getTime()
     })
 }
+
+// 获取任务中心列表
+export const getTask = () => {
+    return http.post('/v3/ai/taskList' , {
+        userId: userid,
+    })
+}
+
 
