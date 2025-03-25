@@ -2,6 +2,9 @@
     <!-- Chat -->
     <div class="chat-content-container">
         <div class="chat-content-box" v-if="character.uuid">
+            <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
+                <img src="@/assets/pic/left_hide.png" alt="">
+            </div>
             <div class="coins-box">
                 <div class="coins pointer" @click="router.push('/store')">
                     <img src="@/assets/pic/coinsIcn.png" alt="">204
@@ -156,8 +159,10 @@ import { onMounted, ref, watch, nextTick } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { userChat, getSku } from '@/utils/api'
 import { ElMessage } from 'element-plus'
+import { settingStore } from "@/store/notPresist";
 
 const store = useCharacterInfo()
+const setStore = settingStore()
 const { character, chat } = storeToRefs(store)
 const rightShow = ref(true)
 const hotArr = [
@@ -202,7 +207,6 @@ const unlockFlag = ref(false)
 
 onMounted(() => {
     scrollToBottom()
-    console.log(chat.value);
 });
 
 const handleWidthChange = () => {
@@ -418,6 +422,19 @@ const clickRestart = () => {
                     height: 18px;
                     margin-right: 8px;
                 }
+            }
+        }
+
+        .right-btn{
+            width: 32px;
+            height: 32px;
+            top: 5px;
+            left: 0;
+            position: absolute;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
             }
         }
 

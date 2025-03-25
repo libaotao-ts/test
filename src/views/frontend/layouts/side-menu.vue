@@ -1,19 +1,21 @@
 <template>
     <!-- Left Sidebar Menu -->
     <div class="sidebar-menu">
-        <div class="logo-col pointer"  @click="router.push('/home')">
-            <img src="@/assets/pic/logo.png" alt="Logo"/>
+        <div class="logo-col pointer" @click="router.push('/home')">
+            <img src="@/assets/pic/logo.png" alt="Logo" />
             <span>AI Chat</span>
         </div>
-        <div class="side-menu-item pointer" @click="router.push('/home')" :class="route.name === 'home' ? 'active' : ''">
+        <div class="side-menu-item pointer" @click="router.push('/home')"
+            :class="route.name === 'home' ? 'active' : ''">
             <div class="side-menu-item-img"><img src="@/assets/pic/explore.png" alt=""></div>
             <div class="side-menu-item-text">Explore</div>
         </div>
-        <div class="side-menu-item pointer" @click="router.push('/chat')" :class="route.name === 'chat' ? 'active' : ''">
+        <div class="side-menu-item pointer" @click="router.push('/chat')"
+            :class="route.name === 'chat' ? 'active' : ''">
             <div class="side-menu-item-img"><img src="@/assets/pic/chaticon.png" alt=""></div>
             <div class="side-menu-item-text">Chats</div>
         </div>
-        <div class="side-menu-item pointer gift">
+        <div class="side-menu-item pointer gift" @click="setStore.showBenefits = !setStore.showBenefits">
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
             <div class="side-menu-item-text">Benefits Center</div>
         </div>
@@ -25,17 +27,52 @@
             <div class="side-menu-getpro pointer" @click="router.push('/store')">Get Pro+</div>
         </div>
     </div>
+
+    <div class="sidebar-menu-middle pointer" @click="router.push('/home')">
+        <div class="middle-logo"><img src="@/assets/pic/logo.png" alt="Logo" /></div>
+        <div class="middle-item" :class="route.name === 'home' ? 'active' : ''"><img src="@/assets/pic/explore.png" alt=""></div>
+        <div class="middle-item" :class="route.name === 'chat' ? 'active' : ''"><img src="@/assets/pic/chaticon.png" alt=""></div>
+        <div class="middle-item"><img src="@/assets/pic/gift.png" alt=""></div>
+    </div>
     <!-- /Left Sidebar Menu -->
 </template>
 
 <script setup>
 import { router } from '@/router';
 import { useRoute } from 'vue-router';
+import { settingStore } from '@/store/notPresist';
 
 const route = useRoute()
+const setStore = settingStore();
 </script>
 
 <style lang="scss" scoped>
+/* 小屏幕设备（宽度小于 768px） */
+@media (max-width: 767px) {
+    .sidebar-menu {
+        /* 隐藏侧边栏 */
+        display: none;
+    }
+
+    .sidebar-menu-middle{
+        display: none;
+    }
+}
+
+/* 中等屏幕设备（宽度在 768px 到 991px 之间） */
+@media (min-width: 768px) and (max-width: 991px) {
+    .sidebar-menu {
+        display: none;
+    }
+}
+
+/* 大屏幕设备（宽度大于等于 992px） */
+@media (min-width: 992px) {
+    .sidebar-menu-middle {
+        display: none;
+    }
+}
+
 .sidebar-menu {
     height: 100%;
 
@@ -59,7 +96,7 @@ const route = useRoute()
         }
     }
 
-    .side-menu-item{
+    .side-menu-item {
         width: 100%;
         height: 50px;
         margin-bottom: 10px;
@@ -69,20 +106,20 @@ const route = useRoute()
         justify-content: space-between;
         padding: 10px;
 
-        .side-menu-item-img{
+        .side-menu-item-img {
             width: 24px;
             height: 24px;
             display: flex;
             align-items: center;
             justify-content: center;
 
-            img{
+            img {
                 max-width: 100%;
                 max-height: 100%;
             }
         }
 
-        .side-menu-item-text{
+        .side-menu-item-text {
             flex: 1;
             height: 100%;
             display: flex;
@@ -92,15 +129,15 @@ const route = useRoute()
         }
     }
 
-    .active{
+    .active {
         background-color: #5F576B;
     }
 
-    .gift{
+    .gift {
         border: 2px solid #826EFE;
     }
 
-    .side-menu-message{
+    .side-menu-message {
         width: calc(100% - 30px);
         height: 160px;
         position: absolute;
@@ -113,40 +150,40 @@ const route = useRoute()
         flex-direction: column;
         align-items: center;
 
-        .star-img{
+        .star-img {
             position: absolute;
             width: 20px;
             height: 20px;
             left: 20px;
 
-            img{
+            img {
                 max-width: 100%;
                 max-height: 100%;
             }
         }
 
-        .side-menu-message-title{
+        .side-menu-message-title {
             text-align: center;
             font-weight: bold;
             font-size: 18px;
             color: #fff;
         }
 
-        .side-menu-message-free{
+        .side-menu-message-free {
             text-align: center;
             font-size: 14px;
             margin: 15px 0;
 
-            span:nth-child(1){
+            span:nth-child(1) {
                 color: #FFB800;
             }
 
-            span:nth-child(2){
+            span:nth-child(2) {
                 color: #fff;
             }
         }
 
-        .side-menu-getpro{
+        .side-menu-getpro {
             width: 80%;
             height: 40px;
             display: flex;
@@ -158,6 +195,46 @@ const route = useRoute()
             font-size: 20px;
             font-weight: bold;
         }
+    }
+}
+
+.sidebar-menu-middle {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 72px;
+    z-index: 99;
+    padding: 15px;
+    height: 100%;
+
+    .middle-logo{
+        width: 40px;
+        height: 40px;
+        margin-bottom: 25px;
+
+        img{
+            max-width: 100%;
+            max-height: 100%;
+        }
+    }
+
+    .middle-item{
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        margin-bottom: 10px;
+
+        img{
+            max-width: 70%;
+            max-height: 70%;
+        }
+    }
+
+    .active {
+        background-color: #5F576B;
     }
 }
 </style>

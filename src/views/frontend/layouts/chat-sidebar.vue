@@ -18,7 +18,8 @@
                     </div>
                     <div class="item-right-box">
                         <div class="item-message">{{ item.init.message.content }}</div>
-                        <div class="item-delete-btn" @click.stop="clickDelete(item)"><img src="@/assets/pic/delete-o.png" alt=""></div>
+                        <div class="item-delete-btn" @click.stop="clickDelete(item)"><img
+                                src="@/assets/pic/delete-o.png" alt=""></div>
                     </div>
                 </div>
             </div>
@@ -27,6 +28,9 @@
                 <div class="default-text">No chat yet, try talking to the character!</div>
             </div>
         </div>
+        <div class="left-btn pointer" @click="setStore.showChatGroup = false">
+            <img src="@/assets/pic/left_hide.png" alt="">
+        </div>
     </div>
 </template>
 
@@ -34,7 +38,9 @@
 import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
 import { onMounted, ref } from 'vue';
+import { settingStore } from "@/store/notPresist";
 
+const setStore = settingStore()
 const store = useCharacterInfo();
 const { chatArr, character } = storeToRefs(store);
 
@@ -64,6 +70,7 @@ const clickDelete = (data) => {
     width: 350px;
     height: 100%;
     background: linear-gradient(to bottom, #332940, #0E031D);
+    position: relative;
 
     .chat-group-title {
         color: #fff;
@@ -232,6 +239,19 @@ const clickDelete = (data) => {
                 color: #9E9E9E;
                 font-size: 13px;
             }
+        }
+    }
+
+    .left-btn {
+        width: 32px;
+        height: 32px;
+        top: 5px;
+        right: 0;
+        position: absolute;
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
         }
     }
 }
