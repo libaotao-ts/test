@@ -11,7 +11,7 @@ const backTopBtn = ref(false);
 
 onMounted(() => {
     window.addEventListener('scroll', handleScroll);
-    modelList()
+    // modelList()
 });
 
 // 获取模型列表
@@ -90,7 +90,7 @@ onUnmounted(() => {
                 top: 0;
                 left: 0;
                 background-color: #20182e;
-                z-index: 99;
+                z-index: 98;
             }
 
             .banxin {
