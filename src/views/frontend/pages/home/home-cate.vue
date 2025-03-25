@@ -151,7 +151,7 @@ const createChatData = async (character) => {
     } catch (error) {
         console.error('init chat 请求失败:', error);
         loading.close()
-    }
+    } 
 };
 
 
@@ -178,9 +178,9 @@ const toChatFn = (data) => {
         if (index > -1) {
             store.setCharacter(data);
             store.changeChat(chatArr.value[index])
-            const temp = chatArr.value[index];
-            store.removeChat(index);
-            store.addChat(temp);
+            // const temp = chatArr.value[index];
+            // store.removeChat(index);
+            // store.addChat(temp);
             router.push('/chat')
         } else {
             createChatData(data);
