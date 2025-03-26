@@ -5,7 +5,6 @@ import { createRouter, createWebHistory } from 'vue-router';
 import Chat from '@/views/frontend/pages/chat/chat.vue'
 import ArchiveChat from '@/views/frontend/pages/chat/archive-chat.vue'
 import PinnedChat from '@/views/frontend/pages/chat/pinned-chat.vue'
-import Group from '@/views/frontend/pages/group/group.vue'
 import Status from '@/views/frontend/pages/status/status.vue'
 import EmptyStatus from '@/views/frontend/pages/status/empty-status.vue'
 import StatusOther from '@/views/frontend/pages/status/status-other.vue'
@@ -86,7 +85,7 @@ const routes = [
         name: 'store',
         component: () => import("@/views/mine/store.vue"),
         meta: {
-            keepAlive: false
+            keepAlive: true
         }
     },
     {
@@ -117,14 +116,6 @@ const routes = [
         path: '/pinned-chat',
         name: 'pinned-chat',
         component: PinnedChat,
-        meta: {
-            keepAlive: true
-        }
-    },
-    {
-        path: '/group',
-        name: 'group',
-        component: Group,
         meta: {
             keepAlive: true
         }
@@ -427,9 +418,11 @@ export const router = createRouter({
     linkActiveClass: 'active',
     routes,
     scrollBehavior(to, from, savedPosition) {
+
         if (savedPosition) {
-            return savedPosition; // 从缓存恢复滚动位置
+            return savedPosition // 从缓存恢复滚动位置
         }
+
         // 编程式导航时使用手动保存的位置
         const manualPos = scrollPositions[to.fullPath]
         return manualPos ? { ...manualPos, behavior: 'auto' } : { top: 0 }

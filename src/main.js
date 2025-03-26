@@ -42,22 +42,13 @@ import ChatRightSelectMenu from '@/views/frontend/pages/chat/chat-right-select-m
 import ChatRightSidebar from '@/views/frontend/pages/chat/chat-right-sidebar.vue'
 import ChatRightImage from '@/views/frontend/pages/chat/chat-right-image.vue'
 import ChatRightVideo from '@/views/frontend/pages/chat/chat-right-video.vue'
-import GroupSelectMenu from '@/views/frontend/pages/group/group-select-menu.vue'
-import GroupContent from '@/views/frontend/pages/group/group-content.vue'
-import GroupImage from '@/views/frontend/pages/group/group-image.vue'
-import GroupRightSidebar from '@/views/frontend/pages/group/group-right-sidebar.vue'
-import GroupRightImage from '@/views/frontend/pages/group/group-right-image.vue'
-import GroupRightVideo from '@/views/frontend/pages/group/group-right-video.vue'
+
 import StatusContent from '@/views/frontend/pages/status/status-content.vue'
 import CallContent from '@/views/frontend/pages/call/call-content.vue'
 import VideoCallContent from '@/views/frontend/pages/contact/video-call-content.vue'
 import VideoRightSidebar from '@/views/frontend/pages/contact/video-right-sidebar.vue'
 import SettingsContent from '@/views/frontend/pages/settings/settings-content.vue'
-import GroupSettings from '@/views/frontend/pages/group/group-settings.vue'
-import GroupChats from '@/views/frontend/pages/group/group-chats.vue'
-import GroupParticipants from '@/views/frontend/pages/group/group-participants.vue'
-import GroupRightSidetop from '@/views/frontend/pages/group/group-right-sidetop.vue'
-import GroupStarMessageRight from '@/views/frontend/pages/group/group-star-message-right.vue'
+
 import EmojiType from '@/views/frontend/pages/chat/emoji-type.vue'
 import ClickMenu from '@/views/frontend/pages/chat/click-menu.vue'
 import ChatStarMessage from '@/views/frontend/pages/chat/chat-star-message.vue'
@@ -192,22 +183,13 @@ app.component('chat-right-select-menu', ChatRightSelectMenu)
 app.component('chat-right-sidebar', ChatRightSidebar)
 app.component('chat-right-image', ChatRightImage)
 app.component('chat-right-video', ChatRightVideo)
-app.component('group-select-menu', GroupSelectMenu)
-app.component('group-content', GroupContent)
-app.component('group-image', GroupImage)
-app.component('group-right-sidebar', GroupRightSidebar)
-app.component('group-right-image', GroupRightImage)
-app.component('group-right-video', GroupRightVideo)
+
 app.component('status-content', StatusContent)
 app.component('call-content', CallContent)
 app.component('video-call-content', VideoCallContent)
 app.component('video-right-sidebar', VideoRightSidebar)
 app.component('settings-content', SettingsContent)
-app.component('group-settings', GroupSettings)
-app.component('group-chats', GroupChats)
-app.component('group-participants',GroupParticipants)
-app.component('group-right-sidetop', GroupRightSidetop)
-app.component('group-star-message-right', GroupStarMessageRight)
+
 app.component('emoji-type', EmojiType)
 app.component('click-menu', ClickMenu)
 app.component('chat-star-message', ChatStarMessage)
