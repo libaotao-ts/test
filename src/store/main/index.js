@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
+import { update } from 'lodash-es';
 
 const userMainStoreHook = defineStore('main', {
     state: () => ({
@@ -8,11 +9,19 @@ const userMainStoreHook = defineStore('main', {
             show: false,
             time: null,
         },
+        subscription: [], // 订阅项
+        purchase: [], // 购买项
     }),
 
     actions: {
         addCoins() {
             this.coins++;
+        },
+        updateSubscription(data) {
+
+        },
+        updatePurchase(data) {
+
         },
     },
 

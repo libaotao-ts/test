@@ -32,7 +32,8 @@
                                             <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
                                                 href="#role-play">Role-Play</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
-                                                href="#your-persona">Your Persona</a>
+                                                href="#your-persona">Your
+                                                Persona</a>
                                         </div>
                                     </nav>
                                     <div class="tab-content pt-0" id="nav-tabContent">
@@ -216,12 +217,12 @@ const changeUnlockFlag = (flag) => {
                             font-weight: 700;
                             color: #fff;
                             margin: 0;
+                            text-align: center;
                         }
                     }
 
                     >.info-desc {
                         width: 100%;
-                        height: 250px;
                         padding: 40px 0;
                         color: white;
                         border-bottom: 1px solid #5F576B;

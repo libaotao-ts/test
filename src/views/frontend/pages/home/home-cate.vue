@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted } from 'vue'
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat } from '@/utils/api'
 // unlock-character.vue
 import UnlockCharacter from "@/views/mine/message/unlock-character.vue";
@@ -9,6 +9,7 @@ import { useCharacterInfo } from '@/store/info';
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from "pinia";
 import { useRoute } from 'vue-router';
+import { useMediaQuery } from '@vueuse/core';
 
 const store = useCharacterInfo();
 const route = useRoute();
@@ -24,6 +25,7 @@ const isLoading = ref(false)
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
+const isBelow = useMediaQuery('(max-width: 375px)');
 
 onMounted(() => {
     fetchHomeData(1)
@@ -35,7 +37,6 @@ onMounted(() => {
         }, { threshold: 0.2 })
     }
 });
-
 
 onActivated(() => {
     handleScroll()
@@ -151,7 +152,7 @@ const createChatData = async (character) => {
     } catch (error) {
         console.error('init chat 请求失败:', error);
         loading.close()
-    } 
+    }
 };
 
 
@@ -260,11 +261,12 @@ onUnmounted(() => {
                     </el-icon>
                 </div>
             </nav>
-            <div class="list" v-if="categoryArr.length" :class="isLoading ? 'loading-active' : ''">
+            <div class="list" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+                v-if="categoryArr.length">
                 <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr">
                     <img class="pic" v-lazyload="item.cover" alt="">
                     <div>
-                        <div class="title">{{ item.name }}</div>
+                        <div class="title" :title="item.name">{{ item.name }}</div>
                         <div class="tags">
                             <template v-for="(i, index) in item.personality">
                                 <div v-if="index < 2">
@@ -280,10 +282,10 @@ onUnmounted(() => {
                 <div ref="targetRef" class="bottom-loading"></div>
             </div>
             <div class="list" v-else>
-                <el-skeleton style="width: 200px;height: 294px;margin: 0 24px 24px 0;background-color: #3b3b3b;border-radius: 16px;
+                <el-skeleton style="width: 100%;height: 294px;background-color: #3b3b3b;border-radius: 16px;
                 border: 1px solid var(--, #3B3148);" v-for="item in 14" :key="item" animated>
                     <template #template>
-                        <el-skeleton-item variant="image" style="width: 190px; height: 210px;margin-left: 10px;margin-top: 10px;
+                        <el-skeleton-item variant="image" style="width: calc(100% - 14px); margin-left: 7px; height: 210px;margin-top: 10px;
                         border-radius: 16px;" />
                         <div style="padding: 14px;">
                             <el-skeleton-item variant="p" style="width: 50%" />
@@ -413,16 +415,18 @@ onUnmounted(() => {
 
         >.list {
             width: 100%;
-            display: flex;
+            display: grid;
+            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
             overflow: auto;
-            flex-wrap: wrap;
+            align-items: stretch;
+            // flex-wrap: wrap;
             // justify-content: space-around;
             position: relative;
 
             .item {
-                width: 200px;
+                width: 100%;
                 height: 294px;
-                gap: 0px;
                 border-radius: 16px;
                 border: 1px solid var(--, #3B3148);
                 margin: 0 24px 24px 0;
@@ -433,6 +437,7 @@ onUnmounted(() => {
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
+                    object-position: center;
                 }
 
                 >div {
@@ -447,6 +452,9 @@ onUnmounted(() => {
                     .title {
                         color: white;
                         font-size: 18px;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
                     }
 
                     .tags {
@@ -468,6 +476,7 @@ onUnmounted(() => {
                             align-items: center;
                             justify-content: center;
                             height: 24px;
+                            overflow: hidden;
                         }
                     }
 
@@ -509,6 +518,10 @@ onUnmounted(() => {
                 justify-content: center;
 
             }
+        }
+
+        .minlist {
+            grid-template-columns: 1fr 1fr;
         }
 
         .loading-active {

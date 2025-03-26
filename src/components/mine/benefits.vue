@@ -33,7 +33,7 @@
                 <div class="benefit-center-right"><img src="@/assets/pic/coinsIcn.png" alt=""></div>
             </div>
             <div class="benefits-item" v-for="item in taskArr" :key="item.task_id">
-                <div class="benefits-item-icon"><img :src="taskIcon(item.icon)" alt=""></div>
+                <div class="benefits-item-icon"><img :src="require(`@/assets/pic/${item.icon}.png`)" alt=""></div>
                 <div class="benefits-item-text-box">
                     <div class="benefits-item-title">{{ item.title }}</div>
                     <div class="benefits-item-span">{{ item.subtitle }}</div>
@@ -67,24 +67,6 @@ const clickCoins = () => {
 onMounted(() => {
     fetchTaskData()
 })
-
-const taskIcon = (iconImg) => {
-    switch (iconImg) {
-        case 'time':
-            return new URL('../../assets/pic/time.png', import.meta.url)
-            break
-        case 'checkin':
-            return new URL('../../assets/pic/checkin.png', import.meta.url)
-            break
-        case 'conversation':
-            return new URL('../../assets/pic/conversation.png', import.meta.url)
-            break
-        case 'character':
-            return new URL('../../assets/pic/character.png', import.meta.url)
-            break
-    }
-
-}
 
 // 获取任务数据
 const fetchTaskData = async () => {

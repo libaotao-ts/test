@@ -198,7 +198,7 @@ const imgs = ref(null)
 const settings = ref({
     suppressScrollX: true,
 })
-const isBelow = useMediaQuery('(max-width: 1400px)');
+const isBelow = useMediaQuery('(max-width: 1620px)');
 const message = ref('')
 const showIdea = ref(true)
 const mainScroll = ref(null)
@@ -291,6 +291,8 @@ const dateFormate = (date) => {
     const d = new Date(date);
     const m = d.getMonth() + 1;
     const day = d.getDate();
+    const h = d.getHours();
+    const min = d.getMinutes();
     const currentTimestamp = new Date().getTime();
     const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000;
 
@@ -298,7 +300,7 @@ const dateFormate = (date) => {
     if (d.getTime() > twoHoursAgo) {
         return ''
     } else {
-        return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`;
+        return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${min < 10 ? '0' + min : min}`;
     }
 };
 

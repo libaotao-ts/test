@@ -1,21 +1,138 @@
 <script setup>
 import TopMessage from '@/components/mine/top-message.vue';
+import { getStoreSetting } from '@/utils/api'
 import { useRouter } from 'vue-router';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 
 const router = useRouter();
 
+onMounted(() => {
+    storeSetting()
+})
+
+const stores = {
+    store: {
+        subscription: [
+            {
+                title: 'Weekly',
+                price: '$5.99',
+                weeklyPrice: '',
+                options: [
+                    '100 messages/day',
+                    '5 gems/day',
+                    'Upgrade model',
+                    'Skip the queue for priority chat',
+                    'Faster responses'
+                ]
+            },
+            {
+                title: 'Yearly',
+                price: '$98.99',
+                weeklyPrice: '$1.80',
+                options: [
+                    'Unlimited messages/day',
+                    '20 gems/day',
+                    '3 Advanced characters',
+                    'Upgrade model',
+                    'Skip the queue for priority chat',
+                    'Faster responses'
+                ]
+            },
+            {
+                title: 'Monthly',
+                price: '$14.99',
+                weeklyPrice: '$3.49',
+                options: [
+                    '200 messages/day',
+                    '10 gems/day',
+                    '1 Advanced characters',
+                    'Upgrade model',
+                    'Skip the queue for priority chat',
+                    'Faster responses'
+                ]
+            }
+        ],
+        purchase: [
+            {
+                bonus: 260,
+                icon: 'Pro_icon_small',
+                islike: false,
+                message: 0,
+                price: '$ 9.99',
+                productid: 'item1',
+                quantity: 1,
+                extra: 260,
+            },
+            {
+                bonus: 520,
+                icon: 'Pro_icon_largest',
+                islike: false,
+                message: 0,
+                price: '$ 19.99',
+                productid: 'item2',
+                quantity: 1,
+                extra: 520,
+            },
+            {
+                bonus: 1500,
+                icon: 'Pro_icon_ultra',
+                islike: false,
+                message: 0,
+                price: '$ 49.99',
+                productid: 'item3',
+                quantity: 1,
+                extra: 1500,
+            },
+            {
+                bonus: 100,
+                icon: 'Pro_icon_smallest',
+                islike: true,
+                message: 100,
+                price: '$ 4.99',
+                productid: 'item4',
+                quantity: 1,
+                extra: 0,
+            },
+            {
+                bonus: 220,
+                icon: 'Pro_icon_medium',
+                islike: true,
+                message: 220,
+                price: '$ 9.99',
+                productid: 'item5',
+                quantity: 1,
+                extra: 0,
+            },
+            {
+                bonus: 660,
+                icon: 'Pro_icon_large',
+                islike: false,
+                message: 500,
+                price: '$ 19.99',
+                productid: 'item6',
+                quantity: 1,
+                extra: 0,
+            },
+        ]
+    }
+}
+
+const subscription = [
+
+]
+
+
 const coinsArr = ref([{
-    coins: 200,
-    price: '$1.99',
+    coins: 260,
+    price: '$9.99',
     img: 'coinsPro1.png'
 }, {
-    coins: 500,
-    price: '$2.99',
+    coins: 520,
+    price: '$19.99',
     img: 'coinsPro2.png'
 }, {
-    coins: 1000,
-    price: '$4.99',
+    coins: 1500,
+    price: '$49.99',
     img: 'coinsPro3.png'
 }, {
     coins: 2000,
@@ -30,6 +147,25 @@ const coinsArr = ref([{
     price: '$19.99',
     img: 'coinsPro6.png'
 }])
+
+// 获取购买配置项
+const storeSetting = async () => {
+    try {
+        const res = await getStoreSetting()
+
+        console.log(res);
+
+        if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
+            console.log(res.store.subscription);
+        }
+
+        if (Array.isArray(res.store.consumable.productlist) && res.store.consumable.productlist.length) {
+            console.log(res.store.consumable.productlist);
+        }
+    } catch (error) {
+        console.error('get store 请求失败:', error);
+    }
+};
 </script>
 
 <template>
@@ -205,6 +341,30 @@ const coinsArr = ref([{
 </template>
 
 <style lang="scss" scoped>
+@media (max-width: 768px) {
+    .store-page {
+        header {
+            padding-left: 0;
+        }
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+    .store-page {
+        header {
+            padding-left: 0;
+        }
+    }
+}
+
+@media (min-width: 992px) {
+    .store-page {
+        header {
+            padding-left: 242px;
+        }
+    }
+}
+
 .store-page {
     width: 100%;
     height: 100%;
@@ -214,6 +374,7 @@ const coinsArr = ref([{
         height: 48px;
         display: flex;
         justify-content: space-between;
+        min-width: 900px;
 
         .logo {
             font-size: 24px;
@@ -239,6 +400,8 @@ const coinsArr = ref([{
         }
 
         .aiChat {
+            min-width: 900px;
+
             .tit {
                 height: 56px;
                 display: flex;
@@ -275,7 +438,7 @@ const coinsArr = ref([{
 
             .desc {
                 text-align: center;
-                font-size: 30px;
+                font-size: 26px;
             }
 
             .group {

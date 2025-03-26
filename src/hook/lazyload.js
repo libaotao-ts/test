@@ -5,7 +5,7 @@ export default  (app) => {
           if (isIntersecting) { 
             observer.unobserve(el) 
             el.onerror = () => { 
-                el.src = ''
+                el.src = require('@/assets/pic/img_default.png')
             }  
             el.src = binding.value 
           }

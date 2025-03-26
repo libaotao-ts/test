@@ -5,9 +5,11 @@ import TopMessage from '@/components/mine/top-message.vue'
 import LoginPage from '@/views/frontend/pages/email-login.vue'
 import { onMounted, ref, onUnmounted } from 'vue';
 import { getModel } from '@/utils/api'
+import { useMediaQuery } from '@vueuse/core';
 
 const loginBox = ref(false);
 const backTopBtn = ref(false);
+const isBelow = useMediaQuery('(max-width: 768px)');
 
 onMounted(() => {
     window.addEventListener('scroll', handleScroll);
@@ -51,9 +53,9 @@ onUnmounted(() => {
         <div class="content main_content">
             <side-menu></side-menu>
             <main>
-                <TopMessage class="top-menu" @callParentLogin="changeLoginFn"></TopMessage>
+                <TopMessage class="top-menu" @callParentLogin="changeLoginFn" v-if="!isBelow"></TopMessage>
                 <div class="banxin">
-                    <HomeBanner class="banner"></HomeBanner>
+                    <HomeBanner class="banner" v-if="!isBelow"></HomeBanner>
                     <HomeCate></HomeCate>
                     <div class="back-top-btn pointer" v-if="backTopBtn" @click="scrollToTop">
                         <el-icon size="20">
@@ -70,6 +72,24 @@ onUnmounted(() => {
 </template>
 
 <style lang="scss" scoped>
+@media (max-width: 768px) {
+    .home {
+        padding-left: 0;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+    .home {
+        padding-left: 0;
+    }
+}
+
+@media (min-width: 992px) {
+    .home {
+        padding-left: 242px;
+    }
+}
+
 .home {
     width: 100%;
     height: 100%;
@@ -95,7 +115,6 @@ onUnmounted(() => {
 
             .banxin {
                 width: 100%;
-                min-width: 530px;
                 margin: 0 auto;
 
                 .back-top-btn {

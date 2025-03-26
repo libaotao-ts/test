@@ -63,4 +63,9 @@ export const getTask = () => {
     })
 }
 
+// 获取购买项配置
+export const getStoreSetting = () => {
+    return http.post('/v3/ai/remoteconfig')
+}
+
 

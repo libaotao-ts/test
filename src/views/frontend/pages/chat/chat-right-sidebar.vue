@@ -3,13 +3,6 @@
     <div class="sidebar-body">
         <div class="mt-0 right_sidebar_logo">
             <figure class="avatar avatar-xl">
-                <!-- <div class="left-chat-title d-flex justify-content-end align-items-center border-bottom-0">
-                    <div class="contact-close_call text-end">
-                        <a href="javascript:;" class="close_profile close_profile4" @click="handleClick">
-                            <span class="material-icons">close</span>
-                        </a>
-                    </div>
-                </div> -->
                 <img :src="character.cover" alt="image" />
             </figure>
             <div class="chat-member-details">

@@ -48,7 +48,7 @@ const setStore = settingStore();
 
 <style lang="scss" scoped>
 /* 小屏幕设备（宽度小于 768px） */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
     .sidebar-menu {
         /* 隐藏侧边栏 */
         display: none;
