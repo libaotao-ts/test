@@ -150,11 +150,12 @@ const clickDelete = (data) => {
                 img {
                     width: 100%;
                     height: 100%;
+                    
                 }
             }
 
             .item-right {
-                flex: 1;
+                // flex: 1;
                 height: 56px;
                 margin-left: 10px;
                 display: flex;
@@ -174,7 +175,7 @@ const clickDelete = (data) => {
                         white-space: nowrap;
                         overflow: hidden;
                         text-overflow: ellipsis;
-                        flex: 1;
+                        max-width: 120px;
                     }
 
                     .item-date {

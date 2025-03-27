@@ -387,8 +387,6 @@ const storeSetting = async () => {
                 height: 48px;
             }
         }
-
-
     }
 
     main {

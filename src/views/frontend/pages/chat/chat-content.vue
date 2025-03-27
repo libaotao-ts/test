@@ -104,6 +104,9 @@
             </div>
         </div>
         <div class="chat-default" v-else>
+            <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
+                <img src="@/assets/pic/left_hide.png" alt="">
+            </div>
             <div class="chat-default-title">Hot</div>
             <div class="chat-default-star"><img src="@/assets/pic/star.png" alt=""></div>
             <div class="chat-hot-container">
@@ -482,6 +485,7 @@ const clickRestart = () => {
                     font-weight: 700;
                     color: #fff;
                     margin: 0;
+                    text-align: center;
                 }
             }
 
@@ -769,6 +773,19 @@ const clickRestart = () => {
         background-color: #1a1523;
         padding: 80px 120px;
         position: relative;
+
+        .right-btn{
+            width: 32px;
+            height: 32px;
+            top: 5px;
+            left: 0;
+            position: absolute;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
 
         .chat-default-title {
             font-size: 30px;

@@ -138,7 +138,7 @@ const swiperimg = (img) => {
         overflow: hidden;
 
         >.left {
-            width: 40%;
+            // width: 40%;
             height: 384px;
             display: flex;
             align-items: center;

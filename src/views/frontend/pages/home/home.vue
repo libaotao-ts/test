@@ -98,7 +98,7 @@ onUnmounted(() => {
     >.content {
         width: 100%;
         height: 100%;
-        padding: 74px 24px 0;
+        padding: 0 10px;
 
         >main {
             width: 100%;
@@ -136,7 +136,7 @@ onUnmounted(() => {
                 width: 100%;
                 height: 384px;
                 margin-bottom: 24px;
-                margin: 0 auto;
+                margin-top: 60px;
             }
 
             .home-cate {

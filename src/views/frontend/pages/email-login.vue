@@ -45,7 +45,7 @@ const GoogleSignIn = () => {
     // Google OAuth 2.0 URL
     const clientId =
         "662583378866-25aj8beoos2dhk03ggr92gs1dh1ng4vo.apps.googleusercontent.com"; // 替换为你的Google客户端ID
-    const redirectUri = "http://192.168.0.34:8080"; // 替换为后端的回调登录URI
+    const redirectUri = "http://localhost:8080"; // 替换为后端的回调登录URI
     const scope = "email profile";
     const responseType = "code";
 

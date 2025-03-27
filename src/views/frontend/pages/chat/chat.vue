@@ -9,8 +9,6 @@
 
       <chat-content></chat-content>
     </div>
-
-    <chat-modal></chat-modal>
   </div>
 </template>
 

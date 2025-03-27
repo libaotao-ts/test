@@ -56,9 +56,9 @@ const fetchHomeData = async () => {
             res.category.unshift({ name: 'Popular' });
             cateArr.value = res.category;
 
-            const container = navScroll.value;
-            container.addEventListener('scroll', handleScroll);
-            handleScroll();
+            // const container = navScroll.value;
+            // container.addEventListener('scroll', handleScroll);
+            // handleScroll();
         }
 
         if (Array.isArray(res.characters) && res.characters.length) {
@@ -79,6 +79,7 @@ const fetchHomeData = async () => {
 
     } catch (error) {
         console.error('get 请求失败:', error);
+        isLoading.value = false;
     }
 };
 
@@ -192,12 +193,14 @@ const toChatFn = (data) => {
 }
 
 const handleScroll = () => {
-    const container = navScroll.value;
-    const scrollLeft = container.scrollLeft;
-    const scrollWidth = container.scrollWidth;
-    const clientWidth = container.clientWidth;
-    canScrollLeft.value = scrollLeft > 0;
-    canScrollRight.value = scrollLeft < scrollWidth - clientWidth - 1;
+    if (!isBelow.value) {
+        const container = navScroll.value;
+        const scrollLeft = container.scrollLeft;
+        const scrollWidth = container.scrollWidth;
+        const clientWidth = container.clientWidth;
+        canScrollLeft.value = scrollLeft > 0;
+        canScrollRight.value = scrollLeft < scrollWidth - clientWidth - 1;
+    }
 };
 
 const clickNavScrool = (type) => {
@@ -235,9 +238,9 @@ onUnmounted(() => {
 
 <template>
     <div class="home-cate">
-        <div class="tit">Category</div>
+        <div class="tit" v-if="!isBelow">Category</div>
         <div class="tab">
-            <nav>
+            <nav v-if="!isBelow">
                 <div ref="navScroll">
                     <template v-if="cateArr.length">
                         <div class="pointer" @click="clickNav(item.name)"
@@ -416,7 +419,7 @@ onUnmounted(() => {
         >.list {
             width: 100%;
             display: grid;
-            gap: 20px;
+            gap: 15px;
             grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
             overflow: auto;
             align-items: stretch;
@@ -429,7 +432,6 @@ onUnmounted(() => {
                 height: 294px;
                 border-radius: 16px;
                 border: 1px solid var(--, #3B3148);
-                margin: 0 24px 24px 0;
                 position: relative;
                 overflow: hidden;
 

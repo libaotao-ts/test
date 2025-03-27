@@ -19,6 +19,8 @@ import ForgotPassword from '@/views/frontend/pages/forgot-password.vue'
 import ResetPassword from '@/views/frontend/pages/reset-password.vue'
 import ResetPasswordSuccess from '@/views/frontend/pages/reset-password-success.vue'
 import Register from '@/views/frontend/pages/register.vue'
+import Create from '@/views/frontend/pages/create/create.vue';
+import CreateCenter from '@/views/frontend/pages/create/create-center.vue';
 
 // **************  Admin   ************** //
 
@@ -102,6 +104,22 @@ const routes = [
         component: Chat,
         meta: {
             keepAlive: true
+        }
+    },
+    {
+        path: '/create',
+        name: 'create',
+        component: Create,
+        meta: {
+            keepAlive: true
+        }
+    },
+    {
+        path: '/create-center',
+        name: 'create-center',
+        component: CreateCenter,
+        meta: {
+            keepAlive: false
         }
     },
     {

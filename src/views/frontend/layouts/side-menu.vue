@@ -15,6 +15,11 @@
             <div class="side-menu-item-img"><img src="@/assets/pic/chaticon.png" alt=""></div>
             <div class="side-menu-item-text">Chats</div>
         </div>
+        <div class="side-menu-item pointer" @click="router.push('/create')"
+            :class="route.name === 'create' ? 'active' : ''">
+            <div class="side-menu-item-img"><img src="@/assets/pic/create.png" alt=""></div>
+            <div class="side-menu-item-text">Create Center</div>
+        </div>
         <div class="side-menu-item pointer gift" @click="setStore.showBenefits = !setStore.showBenefits">
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
             <div class="side-menu-item-text">Benefits Center</div>
@@ -28,11 +33,12 @@
         </div>
     </div>
 
-    <div class="sidebar-menu-middle pointer" @click="router.push('/home')">
-        <div class="middle-logo"><img src="@/assets/pic/logo.png" alt="Logo" /></div>
-        <div class="middle-item" :class="route.name === 'home' ? 'active' : ''"><img src="@/assets/pic/explore.png" alt=""></div>
-        <div class="middle-item" :class="route.name === 'chat' ? 'active' : ''"><img src="@/assets/pic/chaticon.png" alt=""></div>
-        <div class="middle-item"><img src="@/assets/pic/gift.png" alt=""></div>
+    <div class="sidebar-menu-middle pointer">
+        <div class="middle-logo"  @click="router.push('/home')"><img src="@/assets/pic/logo.png" alt="Logo" /></div>
+        <div class="middle-item" :class="route.name === 'home' ? 'active' : ''"  @click="router.push('/home')"><img src="@/assets/pic/explore.png" alt=""></div>
+        <div class="middle-item" :class="route.name === 'chat' ? 'active' : ''"  @click="router.push('/chat')"><img src="@/assets/pic/chaticon.png" alt=""></div>
+        <div class="middle-item" :class="route.name === 'create' ? 'active' : ''"  @click="router.push('/create')"><img src="@/assets/pic/create.png" alt=""></div>
+        <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits"><img src="@/assets/pic/gift.png" alt=""></div>
     </div>
     <!-- /Left Sidebar Menu -->
 </template>

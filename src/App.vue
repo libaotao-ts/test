@@ -23,7 +23,8 @@ function showClaimFn() {
 }
 
 onMounted(() => {
-    showClaimFn();
+    // showClaimFn();
+    loginFn()
 });
 
 
@@ -37,14 +38,29 @@ watch(
     { immediate: true }
 );
 
+const loginFn = () => {
+    const url = window.location.href;
+    if (url.includes('?')) {
+        const urlParams = new URLSearchParams(url.split('?')[1]);
+        const code = urlParams.get('code');
+        const scope = urlParams.get('scope');
 
+        if (scope.includes('google')) {
+            console.log('google');
+        } else if (scope.includes('apple')) {
+            console.log('apple');
+        } else {
+            return
+        }
+    }
+}
 </script>
 
 <template>
     <div id="app">
         <router-view v-slot="{ Component }">
             <keep-alive :include="cachedViews">
-                <Component :is="Component" :key="$route.name"/>
+                <Component :is="Component" :key="$route.name" />
             </keep-alive>
         </router-view>
 
@@ -52,7 +68,7 @@ watch(
         <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
 
         <!-- Benefits Center -->
-         <Benefits v-show="setStore.showBenefits"></Benefits>
+        <Benefits v-show="setStore.showBenefits"></Benefits>
     </div>
 </template>
 
