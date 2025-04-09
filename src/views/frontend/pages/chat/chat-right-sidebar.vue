@@ -38,7 +38,7 @@
             <div class="tab-content pt-0" id="nav-tabContent">
                 <div class="tab-pane fade show active" id="gallary-image">
                     <div class="gallary-image">
-                        <div class="unlock pointer" @click="unlockFlag = true"></div>
+                        <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
                         <div class="gallary-container">
                             <div @click="clickPhoto(i)" class="item pointer" v-for="i, index in character.photos"
                                 :key="index">
@@ -52,12 +52,12 @@
                     </div>
                 </div>
                 <div class="tab-pane fade" id="role-play">
-                    <div class="unlock"></div>
+                    <!-- <div class="unlock"></div> -->
                     <div class="item" v-for="i in 5"></div>
                 </div>
 
                 <div class="tab-pane fade" id="your-persona">
-                    <div class="unlock"></div>
+                    <!-- <div class="unlock"></div> -->
                     <div class="setName">
                         <input type="text" class="set-input" v-model.trim="setName" placeholder="Your Nickname">
                     </div>
@@ -95,16 +95,18 @@
 
 
     <!-- Image -->
-    <vue-easy-lightbox :visible="visible" :index="index" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev" @on-next="handleNext"></vue-easy-lightbox>
+    <vue-easy-lightbox :visible="visible" :index="index" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
+        @on-next="handleNext"></vue-easy-lightbox>
 
     <!-- message-box -->
-    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag"></UnlockPhoto>
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-all="isAll" :sku="curSku"
+        :all-sku="allSku"></UnlockPhoto>
 </template>
 
 <script setup>
 import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
 
@@ -115,33 +117,58 @@ const visible = ref(false)
 const index = ref(0)
 const setName = ref('')
 const lightImg = ref(null)
+const isAll = ref(false)
+const curSku = ref('')
+const isUnlockAllBtn = ref(false)
+const allSku = ref([])
 
 onMounted(() => {
     console.log(character.value);
-    
+    checkUnlock()
     if (!character.value.uuid) {
         handleClick()
     }
 })
+
+watch(() => character.value.photos, (newVal) => {
+    if (newVal.length) {
+        checkUnlock()
+    }
+}, { deep: true })
 
 const clickPhoto = (data) => {
     if (data.large) {
         lightImg.value = data.large;
         visible.value = true;
     } else {
+        isAll.value = false;
+        curSku.value = data.sku;
         unlockFlag.value = true;
+    }
+}
+
+
+// 解锁全部
+const clickUnlockAll = () => {
+    const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku);
+    allSku.value = skuList;         
+    isAll.value = true;
+    unlockFlag.value = true;
+}
+
+// 判断是否还有需要解锁的图片
+const checkUnlock = () => {
+    const hasLargeNull = character.value.photos.some(photo => photo?.large === null);
+    if (hasLargeNull) {
+        isUnlockAllBtn.value = true
+    } else {
+        isUnlockAllBtn.value = false;
     }
 }
 
 const handleClick = myClickHandler
 const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
-
-const unlockPhoto = (index) => {
-    if (index === 0) {
-        unlockFlag.value = true;
-    }
-}
 
 const changeUnlockFlag = (flag) => {
     unlockFlag.value = flag;
@@ -151,6 +178,7 @@ const changeUnlockFlag = (flag) => {
 <style lang="scss" scoped>
 .sidebar-body {
     padding: 0;
+
     .mt-0.right_sidebar_logo {
         .avatar {
             width: 100%;
@@ -261,6 +289,7 @@ const changeUnlockFlag = (flag) => {
                     grid-template-columns: 1fr 1fr;
                     grid-auto-rows: 200px;
                     gap: 16px;
+                    margin-top: 20px;
 
                     .item {
                         width: 150px;
@@ -322,6 +351,7 @@ const changeUnlockFlag = (flag) => {
                 padding: 0 16px;
                 background: var(--tab_select_color, #5F576B);
                 color: #8E888F;
+                margin-top: 30px;
 
                 input {
                     color: white;

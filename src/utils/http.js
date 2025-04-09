@@ -51,8 +51,8 @@ service.interceptors.request.use(
         // 添加自定义请求头
         // config.headers['x-uuid'] = 'your-uuid';
         config.headers['x-client-time'] = new Date().toISOString();
-        // config.headers['x-build-type'] = 'your-build-type';
-        // config.headers['x-app-version'] = '1.7';
+        config.headers['x-build-type'] = 'web-debug';
+        config.headers['x-app-version'] = '1.11';
         config.headers['x-bundle-id'] = 'com.aismart.chat';
 
         // 对 POST 请求的 data 进行加密

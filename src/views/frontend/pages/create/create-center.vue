@@ -44,7 +44,8 @@
                     ratio of <span>1:1</span>. Image size should be less than <span>5MB</span>.It is recommended to
                     upload a vertical image with a
                     ratio of <span>2:3</span> for the chatting background,mage size should be less than
-                    <span>5MB</span>.</div>
+                    <span>5MB</span>.
+                </div>
                 <div class="create-tips">Please do not upload images containing underage or exposed genitalia, as this
                     may result in your OC being banned.</div>
                 <div class="create-photo">
@@ -65,6 +66,62 @@
                     <div class="create-text">Character Tags</div>
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
+                <div class="create-tags">
+                    <div class="create-tags-title">What tags does your character have? Select up to 10 tags.</div>
+                    <div class="create-add-tags pointer">+ Add Tags</div>
+                </div>
+                <div class="create-title">
+                    <div class="create-text">Visibility</div>
+                    <img src="@/assets/pic/star.png" alt="">
+                </div>
+                <div class="create-visibility">
+                    <div class="create-visibility-item">
+                        <div class="visibility-doat active pointer"><el-icon color="#000">
+                                <Check />
+                            </el-icon></div>
+                        <div class="visibility-name">Public: Everyone can chat</div>
+                    </div>
+                    <div class="create-visibility-item">
+                        <div class="visibility-doat pointer"></div>
+                        <div class="visibility-name">Private: Only you can chat</div>
+                    </div>
+                    <div class="create-visibility-info">Who can talk to them? Please do not use other creators' public
+                        characters directly. If the original creator requests, we will make your character private or
+                        banned. If you set your character to public, please follow the guidelines above.</div>
+                </div>
+                <div class="create-title">
+                    <div class="create-text">Intro</div>
+                    <img src="@/assets/pic/star.png" alt="">
+                </div>
+                <div class="create-aiwrite">
+                    <textarea class="form-control"
+                        placeholder="A brief description of your character. This description will appear on your character details page."></textarea>
+                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                </div>
+                <div class="create-title">
+                    <div class="create-text">Personality</div>
+                    <img src="@/assets/pic/star.png" alt="">
+                </div>
+                <div class="create-info" style="margin-bottom: 15px;">
+                    A detailed description and characteristics of the character, such as appearance, likes, dislikes,
+                    experience, behavior, etc. These contents will affect the character chat experience. It is
+                    recommended to describe as detailed as possible. Recommend char count for personality is 200-2000.
+                </div>
+                <div class="create-aiwrite">
+                    <textarea class="form-control"></textarea>
+                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                </div>
+                <div class="create-title">
+                    <div class="create-text">Opening</div>
+                    <img src="@/assets/pic/star.png" alt="">
+                </div>
+                <div class="create-info" style="margin-bottom: 15px;">The first message your character sends</div>
+                <div class="create-aiwrite">
+                    <textarea class="form-control" placeholder="e.g. Hello {{user}}. How are you today?"></textarea>
+                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                </div>
+                <div class="create-submit-btn pointer">Create</div>
+                <div class="create-cancle-btn pointer" @click="router.go(-1)">Cancle</div>
             </div>
         </div>
     </div>
@@ -73,11 +130,12 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { useFileDialog } from '@vueuse/core';
-import { watch } from 'vue';
+import { watch, ref } from 'vue';
 
 const router = useRouter();
+const intro = ref('');
 
-const { open , files } = useFileDialog({
+const { open, files } = useFileDialog({
     multiple: false,
     accept: 'image/*',
 })
@@ -102,7 +160,7 @@ const uploadImg = () => {
         width: 1200px;
         height: 100%;
         margin: 0 auto;
-        overflow: auto;
+        // overflow: auto;
 
         header {
             width: 100%;
@@ -110,16 +168,30 @@ const uploadImg = () => {
             display: flex;
             justify-content: space-between;
             min-width: 900px;
+            padding-top: 15px;
+
+            .back {
+                width: 95px;
+                height: 45px;
+                border-radius: 8px;
+                background: #0000007A;
+                color: #fff;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
 
             .logo {
                 font-size: 24px;
-                font-weight: 1000;
+                font-weight: 500;
                 display: flex;
                 align-items: center;
+                color: #fff;
 
                 img {
                     width: 48px;
                     height: 48px;
+                    margin-right: 10px;
                 }
             }
         }
@@ -134,6 +206,7 @@ const uploadImg = () => {
             width: 100%;
             padding: 0 20px;
             margin-top: 20px;
+            padding-bottom: 50px;
 
             .create-title {
                 display: flex;
@@ -146,8 +219,8 @@ const uploadImg = () => {
                 }
 
                 img {
-                    width: 16px;
-                    height: 16px;
+                    width: 20px;
+                    height: 20px;
                 }
             }
 
@@ -249,6 +322,134 @@ const uploadImg = () => {
                         }
                     }
                 }
+            }
+
+            .create-tags {
+                width: 100%;
+                height: auto;
+                padding: 20px 40px;
+                background-color: #463E52;
+                border-radius: 20px;
+
+                .create-tags-title {
+                    color: #B3A6BF;
+                }
+
+                .create-add-tags {
+                    width: 100%;
+                    background-color: #362D42;
+                    border-radius: 10px;
+                    height: 50px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: #fff;
+                    margin-top: 20px;
+                }
+            }
+
+            .create-visibility {
+                width: 100%;
+                height: auto;
+                padding: 20px 40px;
+                background-color: #463E52;
+                border-radius: 20px;
+
+                .create-visibility-item {
+                    display: flex;
+                    align-items: center;
+                    margin-bottom: 12px;
+
+                    .visibility-doat {
+                        width: 16px;
+                        height: 16px;
+                        border-radius: 50%;
+                        border: 1px solid #D9D9D9;
+                        margin-right: 15px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .active {
+                        background-color: #9367FE;
+                        border: none;
+                    }
+                }
+
+                .create-visibility-info {
+                    background-color: #362D42;
+                    border-radius: 10px;
+                    padding: 20px;
+                    font-size: 14px;
+                    color: #B3A6BF;
+                    margin-top: 30px;
+                }
+            }
+
+            .create-aiwrite {
+                width: 100%;
+                padding: 20px;
+                background-color: #463E52;
+                border-radius: 20px;
+
+                textarea {
+                    width: 100%;
+                    min-height: 80px;
+                    border: none;
+                    border-radius: 10px;
+                    background: transparent;
+                    font-size: 16px;
+                    color: #B3A6BF;
+                    resize: none;
+                }
+
+                textarea::placeholder {
+                    color: #B3A6BF;
+                }
+
+                .ai-write-btn {
+                    width: 120px;
+                    height: 36px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin-left: auto;
+                    margin-top: 15px;
+
+                    img {
+                        max-width: 100%;
+                        max-height: 100%;
+                    }
+                }
+            }
+
+            .create-submit-btn {
+                width: 40%;
+                height: 56px;
+                color: #fff;
+                background: linear-gradient(to right, #9D74FE, #814FFF);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+                font-size: 18px;
+                border-radius: 28px;
+                margin: 100px auto 20px auto;
+            }
+
+            .create-cancle-btn{
+                width: 40%;
+                height: 56px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 40px auto;
+                border-radius: 28px;
+                background: #463e52;
+                color: #fff;
+                font-size: 18px;
+                font-weight: bold;
             }
         }
     }

@@ -32,13 +32,12 @@
 </template>
 
 <script setup>
-import { defineEmits } from 'vue';
+import { settingStore } from "@/store/notPresist";
 
-const emit = defineEmits(['callParentLogin']);
+const setStore = settingStore()
 
 const callParent = () => {
-    console.log(111);
-    emit('callParentLogin', false);
+    setStore.showLogin = false
 }
 
 const GoogleSignIn = () => {
@@ -63,6 +62,16 @@ const AppleSingIn = () => {
 </script>
 
 <style lang="scss" scoped>
+.main-wrapper{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, .5);
+    z-index: 999;
+}
+
 P {
     margin: 0;
 }
@@ -72,8 +81,6 @@ P {
     background: #161819;
     color: white;
 }
-
-.main-wrapper.register-surv {}
 
 .login-wrapper {
     padding: 0;

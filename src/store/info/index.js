@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
+import { clear } from 'localforage';
 
 const characterInfoHook = defineStore('info', {
     state: () => ({
@@ -22,6 +23,11 @@ const characterInfoHook = defineStore('info', {
             this.chatArr.splice(index, 1)
             this.chat = {}
         },
+        clearChat() {
+            this.chatArr = []
+            this.chat = {}
+            this.character = {}
+        },
         addMessage(data) {
             const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
             if (index !== -1) {
@@ -35,7 +41,19 @@ const characterInfoHook = defineStore('info', {
                 this.chatArr[index].messages.pop()
                 this.chat = this.chatArr[index]
             }
-        }
+        },
+        unlockOnePhoto(data) {
+            const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
+            if (index !== -1) {
+                const i = this.chatArr[index].info.photos.findIndex(item => item.sku === data.sku)
+                if (i !== -1) {
+                    this.chatArr[index].info.photos[i].large = data.large
+                    this.chatArr[index].info.photos[i].small = data.small
+                }
+            }
+            this.chat = this.chatArr[index]
+            this.character = this.chatArr[index].info
+        },
     },
     persist: true,
 })

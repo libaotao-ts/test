@@ -7,7 +7,7 @@ const webpack = require('webpack');
 module.exports = defineConfig({
   transpileDependencies: ['vuetify', 'swiper'],
   lintOnSave: false,
-  publicPath: "/",
+  publicPath: "./",
   css: {
     extract: false,
   },

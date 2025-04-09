@@ -53,7 +53,11 @@ import { settingStore } from "@/store/notPresist";
 import { router } from "@/router";
 import { getTask } from '@/utils/api'
 import { onMounted, ref } from "vue";
+import { useMainStore } from "@/store/main";
+import { storeToRefs } from "pinia";
 
+const mainStore = useMainStore();
+const { user } = storeToRefs(mainStore);
 const setStore = settingStore();
 const gems = ref(0)
 const dialyTask = ref([])
@@ -65,13 +69,15 @@ const clickCoins = () => {
 }
 
 onMounted(() => {
-    fetchTaskData()
+    // fetchTaskData()
 })
 
 // 获取任务数据
 const fetchTaskData = async () => {
     try {
-        const res = await getTask()
+        const res = await getTask({
+            userId: user.value.user_id,
+        })
         gems.value = res.gems
         if (Array.isArray(res.task) && res.task.length > 0) {
             dialyTask.value = res.task[0].tasks

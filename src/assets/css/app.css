@@ -6068,7 +6068,7 @@ body.darkmode {
 	}
 
 	.right-sidebar {
-		margin-right: -320px;
+		/* margin-right: -320px; */
 	}
 
 	.right-sidebar.video-right-sidebar {

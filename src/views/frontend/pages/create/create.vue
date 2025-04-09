@@ -1,5 +1,5 @@
 <template>
-    <div class="create-page">
+    <div class="create-page content">
         <side-menu></side-menu>
         <main>
             <header>
@@ -38,14 +38,13 @@ const router = useRouter();
 
 .create-page {
     width: 100%;
-    height: 100%;
+    height: 100vh;
     background-color: #20182e;
     overflow: auto;
 
     main {
         width: 100%;
-        height: 100%;
-        padding: 0 24px; 
+        padding: 0 24px;
 
         header {
             width: 100%;
@@ -57,14 +56,14 @@ const router = useRouter();
             background-repeat: no-repeat;
             position: relative;
 
-            .create-btn{
+            .create-btn {
                 width: 60px;
                 height: 60px;
                 position: absolute;
                 left: 50px;
                 bottom: 50px;
 
-                img{
+                img {
                     max-width: 100%;
                     max-height: 100%;
                 }

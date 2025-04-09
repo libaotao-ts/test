@@ -1,44 +1,44 @@
 import http from "./http";
 
 // 开发用户id
-const userid = 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
+// const userid = 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
+
+// 创建用户or获取用户信息
+export const getUserInfo = (params) => {
+    return http.post('/v3/ai/userinfo' , params)
+}
 
 // 获取首页数据
 export const getHomeData = (params) => {
     return http.get('/v3/ai/characters' , {
-        page: params.page,
-        userId: userid,
+        ...params
     })
 }
 
 // 获取category character首页数据
 export const getCategoryCharacter = (params) => {
     return http.get('/v3/ai/category' , {
-        page: params.page,
-        userId: userid,
-        type: params.type
+        ...params
     })
 }
 
 // 获取explore character首页数据
 export const getExploreCharacter = (params) => {
     return http.get('/v3/ai/explore' , {
-        page: params.page,
-        userId: userid,
+        ...params
     })
 }
 
 // 查询角色数据
 export const queryCharacter = (params) => {
     return http.post('/v3/ai/characterGroups', {
-        characterId: params, // 数组
+        ...params
     })
 }
 
 // 用户与角色对话
 export const userChat = (params) => {
     return http.post('/v3/ai/chat' , {
-        userId: userid,
         ...params
     })
 }
@@ -49,23 +49,58 @@ export const getModel = () => {
 }
 
 // 获取sku列表
-export const getSku = () => {
+export const getSku = (params) => {
     return http.post('/v3/ai/getProductSkus' , {
-        userId: userid,
-        ts: new Date().getTime()
+        ...params
+        // ts: new Date().getTime()
+    })
+}
+
+// 查询Sku值
+export const quarySku = (params) => {
+    return http.post('/v3/ai/product' , {
+        ...params
     })
 }
 
 // 获取任务中心列表
-export const getTask = () => {
+export const getTask = (params) => {
     return http.post('/v3/ai/taskList' , {
-        userId: userid,
+        ...params
     })
 }
 
 // 获取购买项配置
 export const getStoreSetting = () => {
     return http.post('/v3/ai/remoteconfig')
+}
+
+// 解锁图片或角色
+export const unlock = (params) => {
+    return http.post('/v3/ai/unlocked' , {
+        ...params
+    })
+}
+
+// 解锁全部图片
+export const unlockAllPhoto = (params) => {
+    return http.post('/v3/ai/unlockedAllPhotos' , {
+        ...params
+    })
+}
+
+// 获取图片信息
+export const getImageInfo = (params) => {
+    return http.post('/v3/ai/photos' , {
+        ...params
+    })
+}
+
+// 用户钻石记录
+export const getUserHistory = (params) => {
+    return http.post('/v3/ai/userHistory' , {
+        ...params
+    })
 }
 
 

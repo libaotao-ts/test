@@ -1,7 +1,36 @@
 <script setup>
-import { defineEmits } from "vue";
+import { defineEmits, defineProps } from "vue";
+import { ElLoading } from 'element-plus'
+import { unlock, quarySku, getImageInfo , unlockAllPhoto , queryCharacter } from '@/utils/api'
+import { useMainStore } from "@/store/main";
+import { storeToRefs } from "pinia";
+import { parseActionParams } from "@/utils/global";
+import { ElMessage } from 'element-plus'
+import { useCharacterInfo } from '@/store/info';
 
 const emit = defineEmits(['changeUnlockFlag']);
+const mainStore = useMainStore();
+const store = useCharacterInfo()
+const { user } = storeToRefs(mainStore);
+
+const props = defineProps({
+    isAll: {
+        type: Boolean,
+        default: false
+    },
+    gems: {
+        type: Number,
+        default: 50
+    },
+    sku: {
+        type: String,
+        default: ''
+    },
+    allSku: {
+        type: Array,
+        default: []
+    }
+})
 
 
 // show claim
@@ -9,6 +38,121 @@ function unlockFn() {
     emit('changeUnlockFlag', false);
 }
 
+const unlockPhoto = () => {
+    unlockPoC()
+}
+
+// 解锁图片或角色
+const unlockPoC = async () => {
+    const loading = ElLoading.service({
+        lock: true,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+    })
+
+    try {
+        const res = await quarySku({
+            userId: user.value?.user_id,
+            sku: props.sku,
+        })
+        if (!res.paid) {
+            const obj = parseActionParams(res.action)
+
+            console.log(obj);
+
+            if (obj.action === 'unlock') {
+                const res = await unlock({
+                    userId: user.value?.user_id,
+                    sku: props.sku,
+                })
+
+                if (res.paid) {
+                    const res = await getImageInfo({
+                        sku: props.sku,
+                    })
+                    console.log(res);
+
+                    ElMessage({
+                        message: 'Unlocked Successfully',
+                        type: 'success',
+                    })
+                    store.unlockOnePhoto(res)
+                    emit('changeUnlockFlag', false);
+                    mainStore.queryUserHistory()
+                }
+            }
+
+            if (obj.action === 'action' && obj.type === 'gems') {
+                ElMessage({
+                    message: obj.title,
+                    type: 'warning',
+                })
+            }
+
+            // if (obj.type === 'gems') {
+            //     ElMessage({
+            //         message: obj.title,
+            //         type: 'warning',
+            //     })
+            // }
+        } else {
+            const res = await getImageInfo({
+                sku: props.sku,
+            })
+            store.unlockOnePhoto(res)
+            emit('changeUnlockFlag', false);
+            mainStore.updateUser()
+        }
+        loading.close()
+    } catch (error) {
+        loading.close()
+        console.error('unlock 请求失败:', error);
+    }
+};
+
+// 解锁全部图片
+const unlockAll = async () => {
+    const loading = ElLoading.service({
+        lock: true,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+    })
+
+    try {
+        // const res = await unlockAllPhoto({
+        //     userId: user.value?.user_id,
+        //     product: props.allSku,
+        // })
+
+        // if (!res.action) {
+            
+        // }
+
+        const res = await queryCharacter({
+            userId: user.value?.user_id,
+            product: props.allSku,
+        })
+        
+        // if (res.paid) {
+        //     const res = await getImageInfo({
+        //         sku: props.sku,
+        //     })
+        //     console.log(res);
+
+        //     ElMessage({
+        //         message: 'Unlocked Successfully',
+        //         type: 'success',
+        //     })
+        //     store.unlockAllPhoto(res)
+        //     emit('changeUnlockFlag', false);
+        //     mainStore.queryUserHistory()
+        // }
+        loading.close()
+    } catch (error) {
+        loading.close()
+        console.error('unlock 请求失败:', error);
+    }
+}
 </script>
 
 <template>
@@ -21,14 +165,20 @@ function unlockFn() {
                 <h2>Unlock Photo</h2>
                 <p>After spending gems to unlock it, you can view all photos.</p>
             </div>
-            <div @click="unlockFn" class="button allPhoto pointer">Unlock All Photos</div>
-            <div @click="unlockFn" class="button thisPhoto pointer">Unlock This Photos</div>
+            <div @click="unlockAll" class="button allPhoto pointer" v-if="isAll">Unlock All Photos</div>
+            <div @click="unlockPhoto" class="button allPhoto pointer" v-else>
+                <!-- <div class="gems-box">
+                    <img src="@/assets/pic/coins.png" alt="">
+                    <span>{{ gems }}</span>
+                </div> -->
+                Unlock Photos
+            </div>
             <div @click="unlockFn" class="button cancel-btn pointer">Cancel</div>
         </div>
     </div>
 </template>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .unlock-photo {
     width: 100vw;
     height: 100vh;
@@ -97,6 +247,29 @@ function unlockFn() {
             font-size: 26px;
             text-align: center;
             color: #ADABB4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+
+            .gems-box {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: absolute;
+                left: 20px;
+
+                img {
+                    max-width: 40px;
+                    max-height: 40px;
+                    margin-right: 5px;
+                }
+
+                span {
+                    color: #fff;
+                    font-weight: bold;
+                }
+            }
         }
 
         .allPhoto {
@@ -108,8 +281,6 @@ function unlockFn() {
             box-sizing: border-box;
             border: 2px solid #814FFF;
             color: #814FFF;
-
-
         }
 
         >.unlock-btn {

@@ -1,13 +1,17 @@
 <script setup>
 import ClaimBox from "@/views/mine/message/claim-box.vue";
 import Benefits from "./components/mine/benefits.vue";
+import LoginPage from '@/views/frontend/pages/email-login.vue'
 import { useMainStore } from "@/store/main";
 import { settingStore } from "./store/notPresist";
-import { onMounted, ref, watch } from "vue";
+import { onMounted, ref, watch, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
+import { getSku } from '@/utils/api'
+import { storeToRefs } from "pinia";
 
 const route = useRoute()
 const mainStore = useMainStore();
+const { user } = storeToRefs(mainStore);
 const setStore = settingStore();
 const cachedViews = ref([]);
 
@@ -22,11 +26,14 @@ function showClaimFn() {
     }
 }
 
-onMounted(() => {
+onBeforeMount(async () => {
     // showClaimFn();
-    loginFn()
+    // loginFn()
+    // getSkus()
+    await mainStore.$hydrate()
+    await mainStore.initUser()
+    await mainStore.queryUserHistory()
 });
-
 
 watch(
     () => route.meta.keepAlive,
@@ -54,6 +61,22 @@ const loginFn = () => {
         }
     }
 }
+
+// 获取sku列表数据
+const getSkus = async () => {
+    try {
+        const res = await getSku({
+            userId: user.value.user_id,
+        })
+        if (Array.isArray(res) && res.length > 0) {
+            mainStore.skuList = res
+        } else {
+            console.error('getSku error');
+        }
+    } catch (error) {
+        console.error('getSku error :', error);
+    }
+};
 </script>
 
 <template>
@@ -69,6 +92,9 @@ const loginFn = () => {
 
         <!-- Benefits Center -->
         <Benefits v-show="setStore.showBenefits"></Benefits>
+
+        <!-- Login -->
+        <LoginPage v-show="setStore.showLogin"></LoginPage>
     </div>
 </template>
 

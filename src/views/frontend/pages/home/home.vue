@@ -2,7 +2,6 @@
 import HomeBanner from './home-banner.vue';
 import HomeCate from './home-cate.vue'
 import TopMessage from '@/components/mine/top-message.vue'
-import LoginPage from '@/views/frontend/pages/email-login.vue'
 import { onMounted, ref, onUnmounted } from 'vue';
 import { getModel } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core';
@@ -65,9 +64,6 @@ onUnmounted(() => {
                 </div>
             </main>
         </div>
-    </div>
-    <div v-show="loginBox" class="login">
-        <LoginPage @callParentLogin="changeLoginFn"></LoginPage>
     </div>
 </template>
 
@@ -151,16 +147,5 @@ onUnmounted(() => {
 .home-hidden {
     height: 100vh;
     overflow: hidden;
-}
-
-.login {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, .5);
-    z-index: 999;
-    transform: all 0.5s;
 }
 </style>

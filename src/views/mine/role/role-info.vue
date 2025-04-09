@@ -29,11 +29,11 @@
                                         <div class="nav nav-tabs" id="nav-tab">
                                             <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
                                                 href="#gallary-image">Gallary</a>
-                                            <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
-                                                href="#role-play">Role-Play</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
                                                 href="#your-persona">Your
                                                 Persona</a>
+                                            <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
+                                                href="#role-play">Role-Play</a>
                                         </div>
                                     </nav>
                                     <div class="tab-content pt-0" id="nav-tabContent">
@@ -105,7 +105,7 @@
     <vue-easy-lightbox :visible="visible" :index="index" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
         @on-next="handleNext"></vue-easy-lightbox>
 
-    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag"></UnlockPhoto>
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-all="isAll" :sku="curSku"></UnlockPhoto>
 </template>
 
 <script setup>
@@ -125,6 +125,8 @@ const setName = "";
 const visible = ref(false);
 const index = ref(0);
 const lightImg = ref(null)
+const isAll = ref(false)
+const curSku = ref('')
 
 const handleClick = myClickHandler
 const handlePrev = (oldIndex, newIndex) => { }
@@ -135,6 +137,8 @@ const clickPhoto = (data) => {
         lightImg.value = data.large;
         visible.value = true;
     } else {
+        isAll.value = false;
+        curSku.value = data.sku;
         unlockFlag.value = true;
     }
 }
@@ -210,6 +214,7 @@ const changeUnlockFlag = (flag) => {
                             width: 108px;
                             height: 108px;
                             border-radius: 50%;
+                            object-fit: cover;
                         }
 
                         p {

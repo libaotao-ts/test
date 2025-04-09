@@ -1,6 +1,9 @@
 <template>
     <div class="chat-group-container">
-        <div class="chat-group-title">Chats</div>
+        <div class="chat-group-title">
+            <span>Chats</span>
+            <div class="chat-clear pointer" @click="clickClear"><img src="@/assets/pic/chat-clear.png" alt=""></div>
+        </div>
         <div class="chat-search-box">
             <div class="chat-group-input">
                 <img src="@/assets/pic/search.png" alt="">
@@ -63,6 +66,10 @@ const clickDelete = (data) => {
     store.removeChat(index);
     store.setCharacter({});
 }
+
+const clickClear = () => {
+    store.clearChat()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -77,7 +84,22 @@ const clickDelete = (data) => {
         font-size: 26px;
         font-weight: bold;
         padding: 14px 20px;
+        display: flex;
+        align-items: center;
 
+        .chat-clear{
+            width: 20px;
+            height: 20px;
+            margin-left: 25px;
+
+            img{
+                max-width: 100%;
+                max-height: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
     }
 
     .chat-search-box {
@@ -150,7 +172,7 @@ const clickDelete = (data) => {
                 img {
                     width: 100%;
                     height: 100%;
-                    
+                    object-fit: cover;
                 }
             }
 

@@ -1,10 +1,11 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch } from 'vue'
-import { getHomeData, getCategoryCharacter, userChat } from '@/utils/api'
-// unlock-character.vue
+import { getHomeData, getCategoryCharacter, userChat, quarySku } from '@/utils/api'
+
 import UnlockCharacter from "@/views/mine/message/unlock-character.vue";
 import { useIntersectionObserver } from '@vueuse/core';
+import { useMainStore } from '@/store/main';
 import { useCharacterInfo } from '@/store/info';
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from "pinia";
@@ -12,8 +13,10 @@ import { useRoute } from 'vue-router';
 import { useMediaQuery } from '@vueuse/core';
 
 const store = useCharacterInfo();
+const mainStore = useMainStore();
 const route = useRoute();
 const { chatArr } = storeToRefs(store);
+const { user, isAppReady } = storeToRefs(mainStore);
 const router = useRouter();
 const unlockFlag = ref(false);
 const cateAct = ref('');
@@ -27,8 +30,18 @@ const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 const isBelow = useMediaQuery('(max-width: 375px)');
 
-onMounted(() => {
-    fetchHomeData(1)
+onMounted(async () => {
+    await mainStore.$hydrate()
+    if (user.value) {
+        await fetchHomeData(1)
+    } else {
+        watch(user, async (newValue) => {
+            if (newValue) {
+                await fetchHomeData(1)
+            }
+        });
+    }
+
     if (targetRef.value) {
         useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
             if (isIntersecting) {
@@ -47,18 +60,17 @@ const fetchHomeData = async () => {
     try {
         const res = await getHomeData({
             page: categoryCache.value[cateAct.value]?.page + 1 || 1,
-            userId: 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
+            userId: user.value?.user_id,
         });
         console.log('get 响应:', res);
         cateAct.value = res.name
 
-        if (Array.isArray(res.category) && res.category.length) {
-            res.category.unshift({ name: 'Popular' });
+        if (Array.isArray(res.category) && res.category.length && !cateArr.value.length) {
             cateArr.value = res.category;
 
-            // const container = navScroll.value;
-            // container.addEventListener('scroll', handleScroll);
-            // handleScroll();
+            const container = navScroll.value;
+            container.addEventListener('scroll', handleScroll);
+            handleScroll();
         }
 
         if (Array.isArray(res.characters) && res.characters.length) {
@@ -88,7 +100,7 @@ const fetchCategoryData = async () => {
     try {
         const res = await getCategoryCharacter({
             page: categoryCache.value[cateAct.value]?.page + 1 || 1,
-            userId: 'b408ce75-5783-4409-bfe7-2e1db994ef4c',
+            userId: user.value?.user_id,
             type: cateAct.value,
         })
         console.log('get 响应:', res);
@@ -127,15 +139,38 @@ const loadMoreData = async () => {
     }
 };
 
-// 创建角色聊天
-const createChatData = async (character) => {
+// 判断是否为付费角色
+const isPayCharacter = async (character) => {
     const loading = ElLoading.service({
         lock: true,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
     })
+
+    console.log(loading, 11111);
+    try {
+        const res = await quarySku({
+            userId: user.value?.user_id,
+            sku: character.sku
+        })
+        console.log('isPayCharacter 响应:', res);
+        if (res.paid) {
+            createChatData(character, loading)
+        } else {
+            loading.close()
+            unlockFlag.value = true
+        }
+    } catch (error) {
+        loading.close()
+        console.error('isPayCharacter 请求失败:', error);
+    }
+}
+
+// 创建角色聊天
+const createChatData = async (character, loading) => {
     try {
         const res = await userChat({
+            userId: user.value?.user_id,
             character: character.uuid,
         })
         console.log('init chat 响应:', res);
@@ -151,8 +186,8 @@ const createChatData = async (character) => {
         store.changeChat(obj)
         router.push('/chat')
     } catch (error) {
-        console.error('init chat 请求失败:', error);
         loading.close()
+        console.error('init chat 请求失败:', error);
     }
 };
 
@@ -185,10 +220,12 @@ const toChatFn = (data) => {
             // store.addChat(temp);
             router.push('/chat')
         } else {
-            createChatData(data);
+            isPayCharacter(data)
+            // createChatData(data);
         }
     } else {
-        createChatData(data);
+        // createChatData(data);
+        isPayCharacter(data)
     }
 }
 
@@ -231,7 +268,7 @@ const clickNavScrool = (type) => {
 }
 
 onUnmounted(() => {
-    const container = navScroll.value;
+    // const container = navScroll.value;
     // container.removeEventListener('scroll', handleScroll);
 })
 </script>
@@ -304,7 +341,7 @@ onUnmounted(() => {
 
         </div>
     </div>
-    <!-- <UnlockCharacter @unlockFn="showUnlockFn" v-show="unlockFlag"></UnlockCharacter> -->
+    <UnlockCharacter @unlockFn="showUnlockFn" v-show="unlockFlag"></UnlockCharacter>
 </template>
 
 <style lang="scss" scoped>
@@ -500,9 +537,11 @@ onUnmounted(() => {
                 position: absolute;
                 bottom: 0;
                 width: 40px;
-                height: 40px;
+                height: 60px;
                 left: 50%;
                 transform: translate(-50%, 0);
+                display: flex;
+                align-items: flex-end;
 
                 img {
                     max-width: 100%;
@@ -514,7 +553,7 @@ onUnmounted(() => {
                 position: absolute;
                 bottom: 0;
                 width: 100%;
-                height: 40px;
+                height: 60px;
                 display: flex;
                 align-items: center;
                 justify-content: center;

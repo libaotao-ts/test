@@ -1,40 +1,65 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { defineEmits } from 'vue';
+import { defineEmits, onMounted , ref, watch } from 'vue';
+import { settingStore } from "@/store/notPresist";
+import { useMainStore } from "@/store/main";
+import { storeToRefs } from "pinia";
+import { getUserHistory } from '@/utils/api';
+import { useDateFormat } from '@vueuse/core'
 
+const mainStore = useMainStore();
+const { user , gemHistory } = storeToRefs(mainStore);
 const router = useRouter();
 const emit = defineEmits(['callParentLogin']);
 
+onMounted(async () => {
+    await mainStore.$hydrate()
+})
+
+watch(
+    () => user.value,
+    () => {
+        mainStore.queryUserHistory
+    },
+    { immediate: true }
+)
+
+
 function callParent() {
-  emit('callParentLogin', true);
+    settingStore().showLogin = true;
 }
+
+// 处理时间戳
+const formatDate = (timestamp) => {
+    return useDateFormat(new Date(timestamp) , 'YYYY-MM-DD HH:mm:ss');
+};
 </script>
 
 <template>
     <div class="top-message">
         <div>
             <div class="getPro pointer" @click="router.push('/store')">Get Pro</div>
-            <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">204
+            <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
             </div>
             <div class="line"></div>
-            <div class="info pointer">
-                <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
+            <div class="info">
+                <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown" >
                     <img src="@/assets/pic/infoIcn.png" alt="">
                 </a>
 
-                <div class="dot"></div>
+                <!-- <div class="dot"></div> -->
 
                 <div class="infoList dropdown-menu dropdown-menu-end">
-                    <div class="tit">Notifications <div class="line"></div>
+                    <div class="tit">Gem Details<div class="line"></div>
                     </div>
                     <div class="content">
                         <p class="empty">You have no notifications right now.</p>
                         <div class="msg scrollbar">
-                            <div class="item" v-for="i in 10">
-                                <div class="tit">Daily checkin reward</div>
-                                <div class="date">01/10/2024 10:00:00</div>
+                            <div class="item" v-for="i in gemHistory">
+                                <div class="tit">{{ i.transaction_type }}</div>
+                                <div class="date">{{ formatDate(i.ts) }}</div>
                                 <div class="coins">
-                                    <img src="@/assets/pic/coinsIcn.png" alt=""> +10
+                                    <img src="@/assets/pic/coinsIcn.png" alt=""> {{ i.gems }}
                                 </div>
                             </div>
                         </div>
@@ -220,11 +245,6 @@ function callParent() {
                                     height: 24px;
                                     margin-right: 4px;
                                 }
-                            }
-
-                            &:hover {
-                                background-color: #343637;
-                                ;
                             }
                         }
                     }

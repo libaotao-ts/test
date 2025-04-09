@@ -7,7 +7,7 @@
             </div>
             <div class="coins-box">
                 <div class="coins pointer" @click="router.push('/store')">
-                    <img src="@/assets/pic/coinsIcn.png" alt="">204
+                    <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
                 </div>
             </div>
             <div class="left-btn pointer" @click="rightShow = !rightShow">
@@ -41,8 +41,8 @@
                         <div class="chat-message-avatar"><img :src="character.avatar" alt="avatar"></div>
                         <div class="chat-message-box">
                             <div class="chat-message-text">
-                                <p v-for="i in splitText(item.message.content)" :class="i.type === 3 ? 'text2' : ''">{{
-                                    i.text }}</p>
+                                <p v-for="i in splitText(item.message.content)" :class="i.type === 3 ? 'text2' : ''">
+                                    {{ i.text }}</p>
                             </div>
                             <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)"
                                 v-if="item.image">
@@ -92,7 +92,7 @@
                     <div class="chat-enter-box">
                         <div class="chat-enter-input">
                             <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
-                                @keyup="handleKeyup">
+                                @keydown="handleKeyup">
                         </div>
                         <div class="chat-enter-btn pointer" @click="sendMessage">
                             <img src="@/assets/pic/send.png" alt="" v-if="message">
@@ -152,21 +152,25 @@
 
 <script setup>
 import { useCharacterInfo } from '@/store/info';
+import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { router } from "@/router/index";
 import { PerfectScrollbar } from "vue3-perfect-scrollbar";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
 import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
-import { onMounted, ref, watch, nextTick } from 'vue';
+import { onMounted, ref, watch, nextTick, onActivated } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { userChat, getSku } from '@/utils/api'
+import { userChat, quarySku } from '@/utils/api'
 import { ElMessage } from 'element-plus'
 import { settingStore } from "@/store/notPresist";
+import { parseActionParams } from "@/utils/global";
 
 const store = useCharacterInfo()
+const mainStore = useMainStore()
 const setStore = settingStore()
 const { character, chat } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
 const rightShow = ref(true)
 const hotArr = [
     {
@@ -200,6 +204,10 @@ const index = ref(0)
 const imgs = ref(null)
 const settings = ref({
     suppressScrollX: true,
+    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'], 
+    wheelPropagation: false,  
+    usePassiveScroll: true,   
+    usePassive: true,
 })
 const isBelow = useMediaQuery('(max-width: 1620px)');
 const message = ref('')
@@ -208,9 +216,14 @@ const mainScroll = ref(null)
 const messageLoading = ref(false)
 const unlockFlag = ref(false)
 
-onMounted(() => {
-    scrollToBottom()
+onMounted(async () => {
+    // scrollToBottom()
+    await mainStore.$hydrate()
 });
+
+onActivated(() => {
+    scrollToBottom()
+})
 
 const handleWidthChange = () => {
     if (isBelow.value) {
@@ -262,9 +275,36 @@ const clickIdea = () => {
     scrollToBottom()
 }
 
+
 // 定义拆分文本的函数
+// const splitText = (text) => {
+//     const regex = /(\*\*.*?\*\*)|(".*?")|([^**"]+)/g;
+//     const result = [];
+//     const matches = text.matchAll(regex);
+//     for (const match of matches) {
+//         if (match[1]) {
+//             result.push({
+//                 type: 1,
+//                 text: match[1].slice(2, -2)
+//             });
+//         } else if (match[2]) {
+//             result.push({
+//                 type: 2,
+//                 text: match[2].slice(1, -1)
+//             });
+//         } else if (match[3]) {
+//             result.push({
+//                 type: 3,
+//                 text: match[3]
+//             });
+//         }
+//     }
+//     return result
+// };
+
 const splitText = (text) => {
-    const regex = /(\*\*.*?\*\*)|(".*?")|([^**"]+)/g;
+    // 正则表达式增加对 <a> 和 <i> 标签的匹配
+    const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g;
     const result = [];
     const matches = text.matchAll(regex);
 
@@ -281,12 +321,22 @@ const splitText = (text) => {
             });
         } else if (match[3]) {
             result.push({
-                type: 3,
+                type: 4,
                 text: match[3]
+            });
+        } else if (match[4]) {
+            result.push({
+                type: 5,
+                text: match[4]
+            });
+        } else if (match[5]) {
+            result.push({
+                type: 3,
+                text: match[5]
             });
         }
     }
-    return result
+    return result;
 };
 
 // 聊天日期展示
@@ -312,23 +362,42 @@ const chatMessage = async (message) => {
     if (messageLoading.value) return
     messageLoading.value = true
     scrollToBottom()
-    const params = {
-        conversation: chat.value.init.conversation,
-        message: {
-            "content": message.trim(),
-            "ts": new Date().getTime(),
-        },
-        model: "model1"
-    }
+
     try {
-        const res = await userChat(params)
-        store.addMessage({
-            type: 0,
-            ts: new Date().getTime(),
-            ...res
+        const res = await quarySku({
+            userId: user.value?.user_id,
+            sku: character.value.uuid
         })
-        messageLoading.value = false
-        scrollToBottom()
+
+        if (res.paid) {
+            const params = {
+                userId: user.value.user_id,
+                conversation: chat.value.init.conversation,
+                message: {
+                    "content": message.trim(),
+                    "ts": new Date().getTime(),
+                },
+                model: "model1"
+            }
+            try {
+                const res = await userChat(params)
+                store.addMessage({
+                    type: 0,
+                    ts: new Date().getTime(),
+                    ...res
+                })
+                messageLoading.value = false
+                scrollToBottom()
+                mainStore.updateUser()
+            } catch (error) {
+                console.error('chat 请求失败:', error);
+                messageLoading.value = false
+                ElMessage.error(error)
+            }
+        } else {
+            const { type, title } = parseActionParams(res.action)
+            messageLoading.value = false
+        }
     } catch (error) {
         console.error('chat 请求失败:', error);
         messageLoading.value = false
@@ -338,7 +407,7 @@ const chatMessage = async (message) => {
 
 // 输入框回车发送消息
 const handleKeyup = (e) => {
-    if (e.keyCode === 13) {
+    if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
         sendMessage()
     }
 }
@@ -430,7 +499,7 @@ const clickRestart = () => {
             }
         }
 
-        .right-btn{
+        .right-btn {
             width: 32px;
             height: 32px;
             top: 5px;
@@ -478,6 +547,7 @@ const clickRestart = () => {
                     width: 80px;
                     height: 80px;
                     border-radius: 50%;
+                    object-fit: cover;
                 }
 
                 p {
@@ -490,13 +560,13 @@ const clickRestart = () => {
             }
 
             .chat-main-info {
-                width: 95%;
+                max-width: 95%;
                 padding: 5px 10px;
-                margin-top: 15px;
-                margin-bottom: 30px;
+                margin: 15px 0 30px 0;
                 background-color: #3B3148;
                 border-radius: 8px;
                 color: #9F9F9F;
+                padding: 10px;
 
                 .title {
                     width: 60px;
@@ -524,6 +594,7 @@ const clickRestart = () => {
                         width: 100%;
                         height: 100%;
                         border-radius: 50%;
+                        object-fit: cover;
                     }
                 }
 
@@ -551,8 +622,8 @@ const clickRestart = () => {
                         position: relative;
 
                         img {
-                            max-width: 100%;
-                            max-height: 100%;
+                            max-width: 200px;
+                            max-height: 200px;
                             border-radius: 8px;
                         }
 
@@ -774,7 +845,7 @@ const clickRestart = () => {
         padding: 80px 120px;
         position: relative;
 
-        .right-btn{
+        .right-btn {
             width: 32px;
             height: 32px;
             top: 5px;

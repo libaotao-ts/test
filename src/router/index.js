@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory , createWebHashHistory } from 'vue-router';
 
 // **************  Frontend   ************** //
 
@@ -432,7 +432,8 @@ const routes = [
 ];
 
 export const router = createRouter({
-    history: createWebHistory('/aichat'),
+    // history: createWebHistory('/aichat'),
+    history: createWebHashHistory(),
     linkActiveClass: 'active',
     routes,
     scrollBehavior(to, from, savedPosition) {
