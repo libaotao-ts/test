@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
 import { clear } from 'localforage';
+import { unlockAllPhoto } from '@/utils/api';
 
 const characterInfoHook = defineStore('info', {
     state: () => ({
@@ -54,6 +55,14 @@ const characterInfoHook = defineStore('info', {
             this.chat = this.chatArr[index]
             this.character = this.chatArr[index].info
         },
+        unlockAllPhoto(data) {
+            const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
+            if (index !== -1) {
+                this.chatArr[index].info.photos = data
+            }
+            this.chat = this.chatArr[index]
+            this.character = this.chatArr[index].info
+        }
     },
     persist: true,
 })

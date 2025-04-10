@@ -23,7 +23,8 @@
                     <img src="@/assets/pic/coins2.png" alt="">
                     <div class="benefits-item-coins-count">{{ item.reward }}</div>
                 </div>
-                <div class="benefits-item-btn">Go</div>
+                <div class="benefits-item-btn" :class="item.state ? item.state === 1 ? 'item-btn1' : 'item-btn2' : ''"
+                    @click="claimTask(item)">{{ item.state ? 'Claim' : 'Go' }}</div>
             </div>
             <div class="benefit-center">
                 <div class="benefit-center-left">
@@ -42,7 +43,8 @@
                     <img src="@/assets/pic/coins2.png" alt="">
                     <div class="benefits-item-coins-count">{{ item.reward }}</div>
                 </div>
-                <div class="benefits-item-btn">GO</div>
+                <div class="benefits-item-btn" :class="item.state ? item.state === 1 ? 'item-btn1' : 'item-btn2' : ''"
+                    @click="claimTask(item)">{{ item.state ? 'Claim' : 'Go' }}</div>
             </div>
         </div>
     </div>
@@ -51,10 +53,12 @@
 <script setup>
 import { settingStore } from "@/store/notPresist";
 import { router } from "@/router";
-import { getTask } from '@/utils/api'
+import { getTask, getTaskReward } from '@/utils/api'
 import { onMounted, ref } from "vue";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
+import { ElLoading } from 'element-plus'
+import { parseActionParams } from "@/utils/global";
 
 const mainStore = useMainStore();
 const { user } = storeToRefs(mainStore);
@@ -68,8 +72,17 @@ const clickCoins = () => {
     router.push('/store');
 }
 
-onMounted(() => {
-    // fetchTaskData()
+onMounted(async () => {
+    await mainStore.$hydrate()
+    if (user.value) {
+        await fetchTaskData()
+    } else {
+        watch(user, async (newValue) => {
+            if (newValue) {
+                await fetchTaskData()
+            }
+        });
+    }
 })
 
 // 获取任务数据
@@ -78,18 +91,59 @@ const fetchTaskData = async () => {
         const res = await getTask({
             userId: user.value.user_id,
         })
+
+        console.log(res);
+
         gems.value = res.gems
         if (Array.isArray(res.task) && res.task.length > 0) {
             dialyTask.value = res.task[0].tasks
 
             if (res.task.length > 1) {
-                taskArr.value = res.task[1].tasks
+                taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
             }
         }
     } catch (error) {
         console.error('task 请求失败:', error);
     }
 };
+
+
+const claimTask = async (data) => {
+    const obj = parseActionParams(data.action)
+
+    if (obj.action === 'store') {
+        setStore.showBenefits = false
+        router.push('/store');
+    }
+
+    if (obj.action === 'chat') {
+        setStore.showBenefits = false
+        router.push('/home');
+    }
+
+    if (obj.action === 'reward') {
+        const loading = ElLoading.service({
+            lock: false,
+            text: 'Loading',
+            background: 'rgba(0, 0, 0, 0.7)',
+        })
+
+        try {
+            const res = await getTaskReward({
+                userId: user.value?.user_id,
+                taskId: data.task_id,
+            })
+            console.log('getTaskReward 响应:', res);
+            mainStore.updateUser()
+            mainStore.queryUserHistory()
+            await fetchTaskData()
+            loading.close()
+        } catch (error) {
+            console.error('getTaskReward 请求失败:', error);
+            loading.close()
+        }
+    }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -108,10 +162,13 @@ const fetchTaskData = async () => {
     .benefits-box {
         border: 2px solid #9483FF;
         width: 746px;
-        height: 700px;
+        // height: 700px;
+        max-height: 800px;
         border-radius: 46px;
         background: linear-gradient(to bottom, #332940, #0E031D);
         padding: 20px;
+        overflow-y: auto;
+        padding-bottom: 50px;
 
         .benefits-close-btn {
             width: 26px;
@@ -257,7 +314,19 @@ const fetchTaskData = async () => {
                 border-radius: 8px;
                 color: #E34EDB;
                 cursor: pointer;
+            }
 
+            .item-btn1 {
+                color: #fff;
+                background: linear-gradient(to right, #9D74FE, #814FFF);
+                border: none;
+            }
+
+            .item-btn2 {
+                color: #fff;
+                background-color: gray;
+                border: none;
+                cursor: default;
             }
         }
 

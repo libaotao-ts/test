@@ -9,7 +9,7 @@
                 <div class="member-details">
                     <ul>
                         <li class="info-name">
-                            <h5>{{ character.name }}</h5>
+                            <div class="left">{{ character.name }}</div>
                             <div class="pointer" @click="$router.push('/role')">Profile ></div>
                         </li>
                         <li class="intro text-ellipsis">
@@ -213,9 +213,13 @@ const changeUnlockFlag = (flag) => {
                     .info-name {
                         display: flex;
                         justify-content: space-between;
+                        align-items: center;
 
-                        h5 {
+                        .left {
+                            flex: 1;
                             font-size: 22px;
+                            font-weight: bold;
+                            margin-right: 20px;
                         }
 
                         div {
@@ -228,6 +232,7 @@ const changeUnlockFlag = (flag) => {
                         line-height: 24px;
                         color: #88898F;
                         padding-right: 10px;
+                        margin-top: 10px;
 
                         span {
                             font-weight: 700;

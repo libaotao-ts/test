@@ -204,9 +204,9 @@ const index = ref(0)
 const imgs = ref(null)
 const settings = ref({
     suppressScrollX: true,
-    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'], 
-    wheelPropagation: false,  
-    usePassiveScroll: true,   
+    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
+    wheelPropagation: false,
+    usePassiveScroll: true,
     usePassive: true,
 })
 const isBelow = useMediaQuery('(max-width: 1620px)');
@@ -215,6 +215,7 @@ const showIdea = ref(true)
 const mainScroll = ref(null)
 const messageLoading = ref(false)
 const unlockFlag = ref(false)
+const curSku = ref('')
 
 onMounted(async () => {
     // scrollToBottom()
@@ -250,13 +251,15 @@ const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
 
 const sendMessage = () => {
-    store.addMessage({
-        content: message.value,
-        ts: new Date().getTime(),
-        type: 1
-    })
-    chatMessage(message.value)
-    message.value = ''
+    if (message.value.trim()) {
+        store.addMessage({
+            content: message.value,
+            ts: new Date().getTime(),
+            type: 1
+        })
+        chatMessage(message.value)
+        message.value = ''
+    }
 }
 
 
@@ -275,33 +278,7 @@ const clickIdea = () => {
     scrollToBottom()
 }
 
-
-// 定义拆分文本的函数
-// const splitText = (text) => {
-//     const regex = /(\*\*.*?\*\*)|(".*?")|([^**"]+)/g;
-//     const result = [];
-//     const matches = text.matchAll(regex);
-//     for (const match of matches) {
-//         if (match[1]) {
-//             result.push({
-//                 type: 1,
-//                 text: match[1].slice(2, -2)
-//             });
-//         } else if (match[2]) {
-//             result.push({
-//                 type: 2,
-//                 text: match[2].slice(1, -1)
-//             });
-//         } else if (match[3]) {
-//             result.push({
-//                 type: 3,
-//                 text: match[3]
-//             });
-//         }
-//     }
-//     return result
-// };
-
+// 拆封文本函数
 const splitText = (text) => {
     // 正则表达式增加对 <a> 和 <i> 标签的匹配
     const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g;
@@ -395,7 +372,22 @@ const chatMessage = async (message) => {
                 ElMessage.error(error)
             }
         } else {
-            const { type, title } = parseActionParams(res.action)
+            const obj = parseActionParams(res.action)
+            if (obj.action === 'action' && obj.type === 'store') {
+                messageLoading.value = false
+
+                const result = await action({
+                    title: obj.title,
+                    message: obj.message ? obj.message : `Your current subscription’s message quota has been used up. Would you like to upgrade your subscription to continue chatting?`,
+                    type: 'warn',
+                    confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK',
+                })
+
+                if (result) {
+                    router.push('/store')
+                }
+            }
+
             messageLoading.value = false
         }
     } catch (error) {

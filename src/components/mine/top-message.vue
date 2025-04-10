@@ -53,15 +53,15 @@ const formatDate = (timestamp) => {
                     <div class="tit">Gem Details<div class="line"></div>
                     </div>
                     <div class="content">
-                        <p class="empty">You have no notifications right now.</p>
                         <div class="msg scrollbar">
                             <div class="item" v-for="i in gemHistory">
                                 <div class="tit">{{ i.transaction_type }}</div>
                                 <div class="date">{{ formatDate(i.ts) }}</div>
                                 <div class="coins">
-                                    <img src="@/assets/pic/coinsIcn.png" alt=""> {{ i.gems }}
+                                    <img src="@/assets/pic/coinsIcn.png" alt=""> {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
                                 </div>
                             </div>
+                            <div class="default-text" v-if="!gemHistory.length">You Have No Notifications Right Now</div>
                         </div>
                     </div>
                 </div>
@@ -246,6 +246,11 @@ const formatDate = (timestamp) => {
                                     margin-right: 4px;
                                 }
                             }
+                        }
+
+                        .default-text{
+                            text-align: center;
+                            margin-top: 30px;
                         }
                     }
                 }

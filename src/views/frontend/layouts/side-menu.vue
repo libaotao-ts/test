@@ -15,11 +15,11 @@
             <div class="side-menu-item-img"><img src="@/assets/pic/chaticon.png" alt=""></div>
             <div class="side-menu-item-text">Chats</div>
         </div>
-        <div class="side-menu-item pointer" @click="router.push('/create')"
+        <!-- <div class="side-menu-item pointer" @click="router.push('/create')"
             :class="route.name === 'create' ? 'active' : ''">
             <div class="side-menu-item-img"><img src="@/assets/pic/create.png" alt=""></div>
             <div class="side-menu-item-text">Create Center</div>
-        </div>
+        </div> -->
         <div class="side-menu-item pointer gift" @click="setStore.showBenefits = !setStore.showBenefits">
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
             <div class="side-menu-item-text">Benefits Center</div>

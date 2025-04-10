@@ -11,6 +11,7 @@ import Antd from 'ant-design-vue';
 import ElementUI from 'element-plus';
 import imgLazy from './hook/lazyload'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import dialogService from '@/hook/dialogService.js';
 
 // ******************************
 import 'swiper/css';
@@ -270,6 +271,9 @@ app.use(BToastPlugin)
 app.use(Antd)
 app.use(VueEasyLightbox);
 app.use(ElementUI)
+
+// 全局action弹窗方法
+app.provide("actionDialog", dialogService)
 
 // **********
 

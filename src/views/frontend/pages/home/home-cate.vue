@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch } from 'vue'
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat, quarySku } from '@/utils/api'
 
 import UnlockCharacter from "@/views/mine/message/unlock-character.vue";
@@ -15,6 +15,7 @@ import { useMediaQuery } from '@vueuse/core';
 const store = useCharacterInfo();
 const mainStore = useMainStore();
 const route = useRoute();
+const action = inject('actionDialog') // action弹窗
 const { chatArr } = storeToRefs(store);
 const { user, isAppReady } = storeToRefs(mainStore);
 const router = useRouter();
@@ -62,6 +63,8 @@ const fetchHomeData = async () => {
             page: categoryCache.value[cateAct.value]?.page + 1 || 1,
             userId: user.value?.user_id,
         });
+
+        
         console.log('get 响应:', res);
         cateAct.value = res.name
 
@@ -90,7 +93,6 @@ const fetchHomeData = async () => {
         }
 
     } catch (error) {
-        console.error('get 请求失败:', error);
         isLoading.value = false;
     }
 };
@@ -142,12 +144,11 @@ const loadMoreData = async () => {
 // 判断是否为付费角色
 const isPayCharacter = async (character) => {
     const loading = ElLoading.service({
-        lock: true,
+        lock: false,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
     })
 
-    console.log(loading, 11111);
     try {
         const res = await quarySku({
             userId: user.value?.user_id,

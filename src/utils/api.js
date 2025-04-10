@@ -70,6 +70,13 @@ export const getTask = (params) => {
     })
 }
 
+// 领取奖励
+export const getTaskReward = (params) => {
+    return http.post('/v3/ai/reward' , {
+        ...params
+    })
+}
+
 // 获取购买项配置
 export const getStoreSetting = () => {
     return http.post('/v3/ai/remoteconfig')

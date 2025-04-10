@@ -1,3 +1,4 @@
+// 图片懒加载
 export default  (app) => {
     app.directive('lazyload', {
       mounted (el, binding) { 

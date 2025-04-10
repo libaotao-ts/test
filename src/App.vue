@@ -91,7 +91,7 @@ const getSkus = async () => {
         <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
 
         <!-- Benefits Center -->
-        <Benefits v-show="setStore.showBenefits"></Benefits>
+        <Benefits v-if="setStore.showBenefits"></Benefits>
 
         <!-- Login -->
         <LoginPage v-show="setStore.showLogin"></LoginPage>

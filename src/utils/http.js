@@ -1,5 +1,6 @@
 import axios from 'axios';
 import CryptoJS from 'crypto-js';
+import dialogService from '@/hook/dialogService';
 
 // 加密密钥和 IV
 const AICHAT_CRYPTO_KEY = 'df8h67b19e1d102c';
@@ -77,15 +78,44 @@ service.interceptors.request.use(
 );
 
 // 响应拦截器
+// service.interceptors.response.use(
+//     (response) => {
+//         对响应数据进行解密
+//         if (typeof response.data === 'string') {
+//             response.data = decryptData(response.data);
+//         }
+//         return response;
+//     },
+//     (error) => {
+//         return Promise.reject(error);
+//     }
+// );
+
 service.interceptors.response.use(
-    (response) => {
-        // 对响应数据进行解密
-        // if (typeof response.data === 'string') {
-        //     response.data = decryptData(response.data);
-        // }
-        return response;
+    async (response) => {
+        try {
+            // 启用解密逻辑
+            // if (typeof response.data === 'string') {
+            //     response.data = decryptData(response.data);
+            // }
+            return response;
+        } catch (e) {
+            dialogService({
+                title: 'Something Went Wrong',
+                message: 'There is a problem with the network, please refresh the page or click again',
+                type: 'fail',
+                confirmText: 'OK',
+            })
+            return Promise.reject(e);
+        }
     },
     (error) => {
+        dialogService({
+            title: 'Something Went Wrong',
+            message: 'There is a problem with the network, please refresh the page or click again',
+            type: 'fail',
+            confirmText: 'OK',
+        })
         return Promise.reject(error);
     }
 );
