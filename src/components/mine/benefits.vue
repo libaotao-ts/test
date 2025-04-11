@@ -64,8 +64,55 @@ const mainStore = useMainStore();
 const { user } = storeToRefs(mainStore);
 const setStore = settingStore();
 const gems = ref(0)
-const dialyTask = ref([])
-const taskArr = ref([])
+const dialyTask = ref([
+    {
+        task_id: "a0537a2e-0c5d-4f9d-9a46-c086fc1cb234",
+        icon: "sublogo",
+        title: "Get Free Daily Gems",
+        subtitle: "Subscribe and get 10 gems instantly.",
+        reward: 10,
+        action: "aichat://store",
+        state: 0
+    }
+])
+const taskArr = ref([
+    {
+        task_id: "3a35253f-900c-49e6-be44-837aa1c3adc7",
+        icon: "conversation",
+        title: "Daily Conversation",
+        subtitle: "Have five conversations with any character.",
+        reward: 10,
+        action: "aichat://chat",
+        state: 0
+    },
+    {
+        task_id: "c663699b-d8e3-4d27-8804-526e2de2c68f",
+        icon: "character",
+        title: "Chat with 5 Characters Daily",
+        subtitle: "Chat with 5 characters to get\ngems.(5/5)",
+        reward: 10,
+        action: "aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes",
+        state: 0
+    },
+    {
+        task_id: "9ddf6fdb-efba-4180-b717-e8d701a3be86",
+        icon: "checkin",
+        title: "Rewards for Daily Check-In",
+        subtitle: "Check in daily to get gems.",
+        reward: 10,
+        action: "aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes",
+        state: 0
+    },
+    {
+        task_id: "7ae561ab-55bd-473d-b874-b1517798a555",
+        icon: "time",
+        title: "7:00-10:00, 11:00-15:00, 18:00-24:00",
+        subtitle: "Get 10 coins at specific times.",
+        reward: 5,
+        action: "aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes",
+        state: 0
+    }
+])
 
 const clickCoins = () => {
     setStore.showBenefits = false
@@ -73,9 +120,17 @@ const clickCoins = () => {
 }
 
 onMounted(async () => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
     await mainStore.$hydrate()
     if (user.value) {
         await fetchTaskData()
+        loading.close()
     } else {
         watch(user, async (newValue) => {
             if (newValue) {
@@ -126,6 +181,7 @@ const claimTask = async (data) => {
             lock: false,
             text: 'Loading',
             background: 'rgba(0, 0, 0, 0.7)',
+            customClass: 'el-custom-loading'
         })
 
         try {

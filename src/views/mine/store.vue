@@ -3,7 +3,9 @@ import TopMessage from '@/components/mine/top-message.vue';
 import { getStoreSetting } from '@/utils/api'
 import { useRouter } from 'vue-router';
 import { onMounted, ref } from 'vue';
+import { useMainStore } from '@/store/main';
 
+const mainStore = useMainStore();
 const router = useRouter();
 
 onMounted(() => {
@@ -121,32 +123,69 @@ const subscription = [
 
 ]
 
+const coinsArr = ref([])
 
-const coinsArr = ref([{
-    coins: 260,
-    price: '$9.99',
-    img: 'coinsPro1.png'
-}, {
-    coins: 520,
-    price: '$19.99',
-    img: 'coinsPro2.png'
-}, {
-    coins: 1500,
-    price: '$49.99',
-    img: 'coinsPro3.png'
-}, {
-    coins: 2000,
-    price: '$9.99',
-    img: 'coinsPro4.png'
-}, {
-    coins: 3000,
-    price: '$14.99',
-    img: 'coinsPro5.png'
-}, {
-    coins: 4000,
-    price: '$19.99',
-    img: 'coinsPro6.png'
-}])
+// const coinsArr = ref([{
+//     bonus: 260,
+//     icon: "Pro_icon_small",
+//     islike: false,
+//     messages: 0,
+//     price: "$ 9.99",
+//     productid: "item1",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "260",
+// }, {
+//     bonus: 520,
+//     icon: "Pro_icon_largest",
+//     islike: false,
+//     messages: 0,
+//     price: "$ 19.99",
+//     productid: "item2",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "520",
+// }, {
+//     bonus: 1500,
+//     icon: "Pro_icon_ultra",
+//     islike: false,
+//     messages: 0,
+//     price: "$ 49.99",
+//     productid: "item3",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "1500",
+// }, {
+//     bonus: 0,
+//     icon: "Pro_icon_smallest",
+//     islike: true,
+//     messages: 100,
+//     price: "$ 4.99",
+//     productid: "item4",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "100",
+// }, {
+//     bonus: 0,
+//     icon: "Pro_icon_medium",
+//     islike: true,
+//     messages: 220,
+//     price: "$ 9.99",
+//     productid: "item5",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "220",
+// }, {
+//     bonus: 0,
+//     icon: "Pro_icon_large",
+//     islike: false,
+//     messages: 500,
+//     price: "$ 19.99",
+//     productid: "item6",
+//     quantity: 1,
+//     subtitle: "",
+//     title: "660",
+// }])
 
 // 获取购买配置项
 const storeSetting = async () => {
@@ -160,12 +199,31 @@ const storeSetting = async () => {
         }
 
         if (Array.isArray(res.store.consumable.productlist) && res.store.consumable.productlist.length) {
+            coinsArr.value = res.store.consumable.productlist
             console.log(res.store.consumable.productlist);
         }
     } catch (error) {
         console.error('get store 请求失败:', error);
     }
 };
+
+// stripe购买
+const stripePurchase = async () => {
+    const a = "";
+    const b = "";
+    const c = mainStore.user?.user_id;
+    const d = 'conis_1000';
+    const e = 4.99;
+    const sandbox = 1;
+    const checkout = 1;
+    const source = 100;
+    const callbackurl = encodeURIComponent(
+        // "https://devs2.aiplus2.com/order/receipt"
+        "https://mapi.bestiglikes.com/order/receipt"
+    );
+    const url = `https://www.soloservicesonline.com/stripe-pay.php?a=${a}&b=${b}&c=${c}&d=${d}&e=${e}&checkout=${checkout}&source=${source}&callbackurl=${callbackurl}&sandbox=${sandbox}`;
+    window.open(url);
+}
 </script>
 
 <template>
@@ -327,11 +385,25 @@ const storeSetting = async () => {
                 <div class="group">
                     <div class="item pointer" v-for="i in coinsArr">
                         <div class="coins">
-                            <img :src="require(`@/assets/pic/${i.img}`)" alt="">
-                            <div class="num">{{ i.coins }} gems </div>
+                            <div class="coins-bouns">
+                                <div class="coins-count">{{ i.title }}</div>
+                                <div class="coins-img" :class="i.icon === 'Pro_icon_large' ? 'large' : ''">
+                                    <img :src="require(`@/assets/pic/${i.icon}.png`)" alt="">
+                                </div>
+                            </div>
+                            <div class="coins-pre">
+                                <div class="pre-bonus" v-if="i.bonus">+{{ i.bonus }} Bonus</div>
+                                <div class="pre-message" v-if="i.messages">
+                                    <div class="message-count">+{{ i.messages }}</div>
+                                    <div class="message-img">
+                                        <img src="@/assets/pic/message.png" alt="">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                         </div>
-                        <div class="price">
-                            {{ i.price }}
+                        <div class="price-box" @click="stripePurchase">
+                            <div class="group-item-price">{{ i.price }}</div>
                         </div>
                     </div>
                 </div>
@@ -360,7 +432,7 @@ const storeSetting = async () => {
 @media (min-width: 992px) {
     .store-page {
         header {
-            padding-left: 242px;
+            padding-left: 100px;
         }
     }
 }
@@ -661,7 +733,7 @@ const storeSetting = async () => {
 
             .group {
                 width: 1100px;
-                margin: 0 auto;
+                margin: 45px auto;
                 display: flex;
                 justify-content: space-between;
                 flex-wrap: wrap;
@@ -680,53 +752,125 @@ const storeSetting = async () => {
                         width: 100%;
                         height: 200px;
                         position: relative;
+                        padding-top: 10px;
 
-                        img {
-                            width: 175px;
-                            height: 149px;
-                            object-fit: contain;
-                            display: block;
-                            margin: auto;
+                        .coins-bouns {
+                            width: 100%;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+
+                            .coins-count {
+                                color: white;
+                                font-size: 28px;
+                                margin-right: 30px;
+                            }
+
+                            .coins-img {
+                                width: 100px;
+                                height: 100px;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+
+                                img {
+                                    max-width: 100%;
+                                    max-height: 100%;
+                                }
+                            }
+
+                            .large {
+                                width: 140px;
+                                height: 140px;
+                            }
                         }
 
-                        .num {
+                        .coins-pre {
+                            width: 100%;
+
+                            .pre-bonus {
+                                width: 100%;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                background-image: linear-gradient(to right, #F8F9FF, #B0BBFC, #D4FBFF);
+                                -webkit-background-clip: text;
+                                -moz-background-clip: text;
+                                background-clip: text;
+                                color: transparent;
+                                font-size: 30px;
+                            }
+
+                            .pre-message {
+                                width: 100%;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+
+                                .message-count {
+                                    font-size: 30px;
+                                    color: #fff;
+                                    margin-right: 10px;
+                                }
+
+                                .message-img {
+                                    width: 50px;
+                                    height: 50px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    margin-left: 10px;
+
+                                    img {
+                                        max-width: 100%;
+                                        max-height: 100%;
+                                    }
+                                }
+                            }
+                        }
+
+                        .like-img {
                             position: absolute;
-                            bottom: 12px;
-                            left: 50%;
-                            transform: translate(-50%, 0);
-                            color: white;
-                            font-size: 24px;
-                            height: 40px;
-                            border-radius: 20px;
-                            background: #665096;
-                            padding: 0 16px;
-                            line-height: 40px;
-                            white-space: nowrap;
-                        }
+                            top: 0;
+                            right: 0;
+                            width: 60px;
+                            height: 60px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            margin-left: 10px;
 
-                    }
-
-                    .price {
-                        height: 60px;
-                        line-height: 60px;
-                        padding: 0px 40px;
-                        border-radius: 12px;
-                        border: 1px solid #FFFFFF;
-                        position: absolute;
-                        left: 50%;
-                        bottom: 16px;
-                        transform: translate(-50%);
-                        font-size: 34px;
-                        transition: all .2s;
-
-                        &:hover {
-                            border: 1px solid transparent;
-                            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-
+                            img {
+                                max-width: 100%;
+                                max-height: 100%;
+                            }
                         }
                     }
 
+                    .price-box {
+                        width: 100%;
+                        height: 116px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
 
+                        .group-item-price {
+                            display: inline-block;
+                            height: 60px;
+                            line-height: 60px;
+                            padding: 0px 30px;
+                            border-radius: 12px;
+                            border: 1px solid #FFFFFF;
+                            font-size: 34px;
+                            transition: all .2s;
+
+                            &:hover {
+                                border: 1px solid transparent;
+                                background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+
+                            }
+                        }
+                    }
                 }
             }
         }

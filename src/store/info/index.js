@@ -62,6 +62,16 @@ const characterInfoHook = defineStore('info', {
             }
             this.chat = this.chatArr[index]
             this.character = this.chatArr[index].info
+        },
+        updateCharacterInfo(data) {
+            const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
+            if (index !== -1) {
+                this.chatArr[index].info.user_role.name = data.name
+                this.chatArr[index].info.user_role.gender = data.gender
+                this.chatArr[index].info.user_role.persona = data.persona
+            }
+            this.chat = this.chatArr[index]
+            this.character = this.chatArr[index].info
         }
     },
     persist: true,

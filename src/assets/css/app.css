@@ -44,6 +44,16 @@ Version      : 1.0
 	src: local('Material Icons'), local('MaterialIcons-Regular'), url(../fonts/MaterialIcons-Regular.woff2) format('woff2'), url(../fonts/MaterialIcons-Regular.woff) format('woff'), url(../fonts/MaterialIcons-Regular.ttf) format('truetype');
 }
 
+/* 修改el-loading加载图标颜色 */
+.el-custom-loading .el-loading-spinner .path {
+	stroke: #8c5eff !important;
+}
+
+/* 修改el-loading文本颜色 */
+.el-custom-loading .el-loading-text {
+	color: #8c5eff !important;
+}
+
 .material-icons {
 	font-family: 'Material Icons';
 	font-weight: normal;

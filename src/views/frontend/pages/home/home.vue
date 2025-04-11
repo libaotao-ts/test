@@ -57,7 +57,7 @@ onUnmounted(() => {
                     <HomeBanner class="banner" v-if="!isBelow"></HomeBanner>
                     <HomeCate></HomeCate>
                     <div class="back-top-btn pointer" v-if="backTopBtn" @click="scrollToTop">
-                        <el-icon size="20">
+                        <el-icon size="24">
                             <Top />
                         </el-icon>
                     </div>
@@ -115,8 +115,8 @@ onUnmounted(() => {
 
                 .back-top-btn {
                     position: fixed;
-                    width: 40px;
-                    height: 40px;
+                    width: 46px;
+                    height: 46px;
                     border-radius: 50%;
                     background: rgba(52, 52, 52, 1);
                     bottom: 100px;

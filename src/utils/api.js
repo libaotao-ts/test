@@ -110,4 +110,11 @@ export const getUserHistory = (params) => {
     })
 }
 
+// 修改角色信息
+export const updateCharacter = (params) => {
+    return http.post('/v3/ai/characterInfo' , {
+        ...params
+    })
+}
+
 

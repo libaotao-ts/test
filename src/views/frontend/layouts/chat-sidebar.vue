@@ -13,10 +13,13 @@
         <div class="chat-gruop-box">
             <div class="chat-group-item pointer" :class="character.uuid === item.info.uuid ? 'active' : ''"
                 v-for="item in chatArr" :key="item.info.uuid" @click="clickChat(item)">
-                <div class="item-avatar"><img v-lazyload="item.info.avatar" alt=""></div>
+                <div class="item-avatar">
+                    <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
+                    <img v-lazyload="item.info.cover" alt="" v-else>
+                </div>
                 <div class="item-right">
                     <div class="item-right-box">
-                        <div class="item-name">{{ item.info.name }}</div>
+                        <div class="item-name">{{ item.info.name || item.info.theme }}</div>
                         <div class="item-date">{{ dateFormate(item.init.message.ts) }}</div>
                     </div>
                     <div class="item-right-box">

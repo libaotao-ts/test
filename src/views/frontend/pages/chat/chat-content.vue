@@ -5,6 +5,7 @@
             <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
                 <img src="@/assets/pic/left_hide.png" alt="">
             </div>
+            <div class="back-btn pointer" @click="router.go(-1)">Back</div>
             <div class="coins-box">
                 <div class="coins pointer" @click="router.push('/store')">
                     <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
@@ -15,21 +16,27 @@
             </div>
             <div class="chat-content-main" ref="mainScroll">
                 <div class="chat-main-avatar">
-                    <img :src="character.avatar" alt="avatar">
-                    <p>{{ character.name }}</p>
+                    <img :src="character.avatar" alt="avatar" v-if="character.avatar">
+                    <img :src="character.cover" alt="avatar" v-else>
+                    <p>{{ character.name || character.theme }}</p>
                 </div>
                 <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
                 <!-- init message -->
                 <div class="chat-message-ts">{{ dateFormate(chat.ts) }}</div>
                 <div class="chat-receive-message">
-                    <div class="chat-message-avatar"><img :src="character.avatar" alt="avatar"></div>
+                    <div class="chat-message-avatar">
+                        <img :src="character.avatar" alt="avatar" v-if="character.avatar">
+                        <img :src="character.cover" alt="avatar" v-else>
+                    </div>
                     <div class="chat-message-box">
                         <div class="chat-message-text">
                             <p v-for="i in splitText(chat.init.message.content)" :class="i.type === 3 ? 'text2' : ''">
                                 {{ i.text }}</p>
                         </div>
-                        <div class="chat-message-image pointer" @click="clickImage(chat.init.image)"><img
-                                :src="chat.init.image" alt="image"></div>
+                        <div class="chat-message-image pointer" @click="clickImage(chat.init.image)"
+                            v-if="chat.init.image">
+                            <img :src="chat.init.image" alt="image">
+                        </div>
                     </div>
                 </div>
 
@@ -38,7 +45,10 @@
                     <div class="chat-message-ts" v-if="item.ts && item.type">{{ dateFormate(item.ts) }}</div>
                     <div class="chat-send-message" v-if="item.type">{{ item.content }}</div>
                     <div class="chat-receive-message" v-if="!item.type">
-                        <div class="chat-message-avatar"><img :src="character.avatar" alt="avatar"></div>
+                        <div class="chat-message-avatar">
+                            <img :src="character.avatar" alt="avatar" v-if="character.avatar">
+                            <img :src="character.cover" alt="avatar" v-else>
+                        </div>
                         <div class="chat-message-box">
                             <div class="chat-message-text">
                                 <p v-for="i in splitText(item.message.content)" :class="i.type === 3 ? 'text2' : ''">
@@ -502,6 +512,20 @@ const clickRestart = () => {
                 max-width: 100%;
                 max-height: 100%;
             }
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 5px;
+            left: 35px;
+            width: 60px;
+            height: 33px;
+            border-radius: 6px;
+            background-color: #463e52;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .left-btn {

@@ -147,6 +147,7 @@ const isPayCharacter = async (character) => {
         lock: false,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
     })
 
     try {
@@ -339,7 +340,6 @@ onUnmounted(() => {
                 </el-skeleton>
                 <div ref="targetRef" class="bottom-loading"></div>
             </div>
-
         </div>
     </div>
     <UnlockCharacter @unlockFn="showUnlockFn" v-show="unlockFlag"></UnlockCharacter>

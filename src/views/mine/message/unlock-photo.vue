@@ -51,6 +51,7 @@ const unlockPoC = async () => {
         lock: false,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
     })
 
     try {
@@ -121,6 +122,7 @@ const unlockAll = async () => {
         lock: false,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
     })
 
     try {

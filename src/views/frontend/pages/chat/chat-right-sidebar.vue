@@ -9,7 +9,9 @@
                 <div class="member-details">
                     <ul>
                         <li class="info-name">
-                            <div class="left">{{ character.name }}</div>
+                            <div class="left">{{ character.name || character.theme }}
+                                <img :src="genderImg(character.gender)" alt="">
+                            </div>
                             <div class="pointer" @click="$router.push('/role')">Profile ></div>
                         </li>
                         <li class="intro text-ellipsis">
@@ -27,10 +29,10 @@
         <div class="about-media-tabs" style="border: none;">
             <nav>
                 <div class="nav nav-tabs" id="nav-tab">
-                    <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
-                        href="#gallary-image">Gallary</a>
-                    <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
-                        href="#role-play">Role-Play</a>
+                    <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab" href="#gallary-image"
+                        ref="rightNav1">Gallary</a>
+                    <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab" href="#role-play"
+                        v-if="character.role_play">Role-Play</a>
                     <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab" href="#your-persona">Your
                         Persona</a>
                 </div>
@@ -51,41 +53,60 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="tab-pane fade" id="role-play">
-                    <!-- <div class="unlock"></div> -->
-                    <div class="item" v-for="i in 5"></div>
+                    <div class="role-play-item" v-for="i in character.role_play">
+                        <div class="role-play-item-box">
+                            <div class="item-box-left">
+                                <div class="left-img-box"><img v-lazyload="i.cover" alt=""></div>
+                            </div>
+                            <div class="item-box-right">
+                                <div class="role-play-item-name"> {{ i.name || i.theme }}
+                                    <img :src="genderImg(i.gender)" alt="">
+                                </div>
+                                <div class="role-play-item-tags">
+                                    <div class="item" v-for="item, index in i.personality" :key="index">{{ item }}</div>
+                                </div>
+                                <div class="role-play-item-intro">
+                                    {{ i.bio }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="role-play-item-btn pointer" @click="isPayCharacter(i)">Start Chat</div>
+                    </div>
                 </div>
 
                 <div class="tab-pane fade" id="your-persona">
-                    <!-- <div class="unlock"></div> -->
+                    <div class="persona-tips">The information below is only for chatting with this character and improve
+                        their converstations with you</div>
                     <div class="setName">
-                        <input type="text" class="set-input" v-model.trim="setName" placeholder="Your Nickname">
+                        <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname">
                     </div>
                     <div class="gender">
                         <div class="tit">Your Gender</div>
-                        <div class="radio">
-                            <div>
-                                <input type="radio" id="express" name="gender" value="Male">
-                                <label for="express">Male</label>
+                        <div class="gender-group">
+                            <div class="gender-item pointer" @click="gender = 'male'">
+                                <div class="gender-doat" :class="gender === 'male' ? 'active' : ''"></div>
+                                <div class="gender-name">male</div>
+                                <img src="@/assets/pic/male.png" alt="">
                             </div>
-                            <div>
-                                <input type="radio" id="express" name="gender" value="Female">
-                                <label for="express">Female</label>
+                            <div class="gender-item pointer" @click="gender = 'female'">
+                                <div class="gender-doat" :class="gender === 'female' ? 'active' : ''"></div>
+                                <div class="gender-name">female</div>
+                                <img src="@/assets/pic/female.png" alt="">
                             </div>
-                            <div>
-                                <input type="radio" id="express" name="gender" value="Non-Binary">
-                                <label for="express">Non-Binary</label>
+                            <div class="gender-item pointer" @click="gender = 'non-binary'">
+                                <div class="gender-doat" :class="gender === 'non-binary' ? 'active' : ''"></div>
+                                <div class="gender-name">non-binary</div>
+                                <img src="@/assets/pic/non-binary.png" alt="">
                             </div>
                         </div>
                     </div>
-
                     <div class="persona">
                         <div class="tit">Your Persona</div>
-                        <textarea class="set-input" placeholder="Information about you..."></textarea>
+                        <textarea class="set-input" placeholder="Information about you..." v-model="persona"></textarea>
                     </div>
-
-                    <div class="save pointer">Save</div>
-
+                    <div class="save pointer" @click="clickSave">Save</div>
                 </div>
             </div>
         </div>
@@ -108,10 +129,15 @@ import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { onMounted, ref, watch } from "vue";
 import { useCharacterInfo } from '@/store/info';
+import { useMainStore } from '@/store/main';
 import { storeToRefs } from "pinia";
+import { ElLoading } from 'element-plus'
+import { userChat, quarySku, updateCharacter } from '@/utils/api'
 
 const store = useCharacterInfo()
+const mainStore = useMainStore();
 const { character } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false)
 const visible = ref(false)
 const index = ref(0)
@@ -121,9 +147,19 @@ const isAll = ref(false)
 const curSku = ref('')
 const isUnlockAllBtn = ref(false)
 const allSku = ref([])
+const rightNav1 = ref()
+// 角色信息
+const name = ref('')
+const gender = ref('')
+const persona = ref('')
+
+
 
 onMounted(() => {
     console.log(character.value);
+    name.value = character.value.user_role.name
+    gender.value = genderToLowerCase(character.value.user_role.gender)
+    persona.value = character.value.user_role.persona
     checkUnlock()
     if (!character.value.uuid) {
         handleClick()
@@ -133,6 +169,10 @@ onMounted(() => {
 watch(() => character.value.photos, (newVal) => {
     if (newVal.length) {
         checkUnlock()
+        name.value = character.value.user_role.name
+        gender.value = genderToLowerCase(character.value.user_role.gender)
+        persona.value = character.value.user_role.persona
+        rightNav1.value.click()
     }
 }, { deep: true })
 
@@ -147,11 +187,25 @@ const clickPhoto = (data) => {
     }
 }
 
+// 性别icon
+const genderImg = (data) => {
+    const str = data.toLowerCase()
+    return require(`@/assets/pic/${str}.png`)
+}
+
+// 小写gender
+const genderToLowerCase = (data) => {
+    if (data) {
+        return data.toLowerCase()
+    } else {
+        return ''
+    }
+}
 
 // 解锁全部
 const clickUnlockAll = () => {
     const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku);
-    allSku.value = skuList;         
+    allSku.value = skuList;
     isAll.value = true;
     unlockFlag.value = true;
 }
@@ -163,6 +217,84 @@ const checkUnlock = () => {
         isUnlockAllBtn.value = true
     } else {
         isUnlockAllBtn.value = false;
+    }
+}
+
+// 判断是否为付费角色
+const isPayCharacter = async (character) => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await quarySku({
+            userId: user.value?.user_id,
+            sku: character.sku
+        })
+        console.log('isPayCharacter 响应:', res);
+        if (res.paid) {
+            createChatData(character, loading)
+        } else {
+            loading.close()
+            unlockFlag.value = true
+        }
+    } catch (error) {
+        loading.close()
+        console.error('isPayCharacter 请求失败:', error);
+    }
+}
+
+// 创建角色聊天
+const createChatData = async (character, loading) => {
+    try {
+        const res = await userChat({
+            userId: user.value?.user_id,
+            character: character.uuid,
+        })
+        console.log('init chat 响应:', res);
+        const obj = {
+            info: character,
+            init: res,
+            messages: [],
+            ts: new Date(),
+        }
+        store.addChat(obj)
+        loading.close()
+        store.setCharacter(character);
+        store.changeChat(obj)
+    } catch (error) {
+        loading.close()
+        console.error('init chat 请求失败:', error);
+    }
+};
+
+// 保存角色信息
+const clickSave = async () => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await updateCharacter({
+            character: character.value.uuid,
+            userId: user.value?.user_id,
+            info: {
+                name: name.value,
+                gender: gender.value,
+                persona: persona.value,
+            }
+        })
+        store.updateCharacterInfo(res)
+        console.log(res);
+        loading.close()
+    } catch (error) {
+        loading.close()
     }
 }
 
@@ -220,6 +352,12 @@ const changeUnlockFlag = (flag) => {
                             font-size: 22px;
                             font-weight: bold;
                             margin-right: 20px;
+
+                            img {
+                                max-width: 22px;
+                                max-height: 22px;
+                                margin-left: 5px;
+                            }
                         }
 
                         div {
@@ -269,6 +407,19 @@ const changeUnlockFlag = (flag) => {
 
         .nav {
             width: 100% !important;
+
+            .nav-item {
+                margin-right: 10px;
+                padding: 5px 10px;
+            }
+
+            .active {
+                border-radius: 10px;
+            }
+
+            .nav-item:hover {
+                border-radius: 10px;
+            }
         }
     }
 
@@ -337,17 +488,117 @@ const changeUnlockFlag = (flag) => {
         }
 
         #role-play {
-            .item {
-                width: 323px;
-                height: 189.45px;
-                background: url('@/assets/pic/role-play.png') no-repeat;
-                background-size: cover;
-                margin-bottom: 12px;
+            padding-top: 5px;
+        }
+
+        .role-play-item {
+            width: 322px;
+            height: 200px;
+            margin: 15px 0;
+            position: relative;
+
+            .role-play-item-box {
+                width: 100%;
+                height: 180px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background-color: #323344;
+                border-radius: 16px;
+
+                .item-box-left {
+                    width: 120px;
+                    height: 100%;
+                    background-color: #4c3f8c;
+                    border-radius: 16px;
+
+                    .left-img-box {
+                        width: 100%;
+                        height: 100%;
+                        border: 2px solid #fff;
+                        border-radius: 16px;
+                        transform: rotate(-10deg);
+
+                        img {
+                            width: 100%;
+                            height: 100%;
+                            object-fit: cover;
+                            border-radius: 16px;
+                        }
+                    }
+                }
+
+                .item-box-right {
+                    flex: 1;
+                    height: 100%;
+                    border-radius: 0 10px 10px 0;
+                    padding: 5px 15px 30px 20px;
+
+                    .role-play-item-name {
+                        color: #fff;
+                        font-size: 20px;
+                        font-weight: 500;
+
+                        img {
+                            max-width: 20px;
+                            max-height: 20px;
+                            margin-left: 5px;
+                        }
+                    }
+
+                    .role-play-item-tags {
+                        display: flex;
+                        flex-wrap: wrap;
+                        margin-top: 5px;
+
+                        .item {
+                            display: inline-block;
+                            background-color: #6357B5;
+                            border-radius: 8px;
+                            margin: 0 5px 5px 0;
+                            font-size: 12px;
+                            padding: 5px;
+                        }
+                    }
+
+                    .role-play-item-intro {
+                        display: -webkit-box;
+                        -webkit-box-orient: vertical;
+                        -webkit-line-clamp: 2;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        // line-height: 1.5;
+                        font-size: 14px;
+                    }
+                }
+            }
+
+            .role-play-item-btn {
+                position: absolute;
+                right: 40px;
+                bottom: 0;
+                width: 120px;
+                height: 40px;
+                background: linear-gradient(to right, #9D74FE, #814FFF);
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-size: 18px;
+                font-weight: 500;
             }
         }
 
         #your-persona {
             padding-bottom: 20px;
+
+            .persona-tips {
+                width: 292px;
+                color: #666666;
+                font-size: 12px;
+                margin: 15px 0;
+            }
 
             .setName {
                 width: 292px;
@@ -356,7 +607,7 @@ const changeUnlockFlag = (flag) => {
                 padding: 0 16px;
                 background: var(--tab_select_color, #5F576B);
                 color: #8E888F;
-                margin-top: 30px;
+                margin-top: 10px;
 
                 input {
                     color: white;
@@ -369,6 +620,7 @@ const changeUnlockFlag = (flag) => {
 
             .gender {
                 margin-bottom: 20px;
+                width: 292px;
 
                 .tit {
                     line-height: 20px;
@@ -378,28 +630,37 @@ const changeUnlockFlag = (flag) => {
                     margin: 10px 0;
                 }
 
-                .radio {
+                .gender-group {
+                    width: 100%;
                     display: flex;
-                    align-items: center;
+                    flex-wrap: wrap;
 
-                    >div {
-                        margin-right: 16px;
-                        color: #5F576B;
+                    .gender-item {
+                        display: flex;
+                        align-items: center;
+                        margin-bottom: 10px;
+                        margin-right: 20px;
 
-                        input {
+                        .gender-doat {
                             width: 16px;
                             height: 16px;
-                            appearance: none;
+                            border: 1px solid #fff;
                             border-radius: 50%;
-                            border: 1.5px solid #ffffff;
-                            margin-right: 6px;
-                            position: relative;
-                            top: 3px;
+                        }
 
-                            &:checked {
-                                border: none;
-                                background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-                            }
+                        .active {
+                            background-color: #fff;
+                        }
+
+                        .gender-name {
+                            color: #fff;
+                            margin: 0 10px;
+                            font-weight: 500;
+                        }
+
+                        img {
+                            max-width: 20px;
+                            max-height: 20px;
                         }
                     }
                 }
@@ -423,6 +684,7 @@ const changeUnlockFlag = (flag) => {
                     padding: 10px;
                     overflow: auto;
                     margin-bottom: 12px;
+                    color: #fff;
                 }
             }
 

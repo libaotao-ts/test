@@ -11,8 +11,9 @@
                         <div class="banxin">
                             <div @click="$router.go(-1)" class="back pointer">Back</div>
                             <div class="role-profile">
-                                <img :src="character.avatar" alt="">
-                                <p>{{ character.name }}</p>
+                                <img :src="character.avatar" alt="" v-if="character.avatar">
+                                <img :src="character.cover" alt="" v-else>
+                                <p>{{ character.name || character.theme }}</p>
                             </div>
 
                             <div class="info-desc">
@@ -29,11 +30,12 @@
                                         <div class="nav nav-tabs" id="nav-tab">
                                             <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
                                                 href="#gallary-image">Gallary</a>
+                                            <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
+                                                href="#role-play" v-if="character.role_play">Role-Play</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
                                                 href="#your-persona">Your
                                                 Persona</a>
-                                            <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
-                                                href="#role-play">Role-Play</a>
+
                                         </div>
                                     </nav>
                                     <div class="tab-content pt-0" id="nav-tabContent">
@@ -56,7 +58,6 @@
                                         </div>
 
                                         <div class="tab-pane fade" id="your-persona">
-                                            <div class="unlock"></div>
                                             <div class="setName">
                                                 <input type="text" class="set-input" v-model.trim="setName"
                                                     placeholder="Your Nickname">
@@ -87,7 +88,6 @@
                                             </div>
 
                                             <div class="save pointer">Save</div>
-
                                         </div>
                                     </div>
                                 </div>
@@ -270,11 +270,10 @@ const changeUnlockFlag = (flag) => {
                             .nav-tabs {
                                 margin: 0 auto;
                                 padding: 0 16px;
-                                width: 360px;
+                                width: 400px;
                                 height: 36px;
                                 padding: 0;
                                 display: flex;
-                                justify-content: space-between;
 
                                 >a {
                                     height: 100%;
@@ -284,7 +283,7 @@ const changeUnlockFlag = (flag) => {
                                     background: #FFFFFF45;
                                     font-size: 20px;
                                     color: white;
-
+                                    margin-right: 15px;
                                 }
 
                                 .active {
