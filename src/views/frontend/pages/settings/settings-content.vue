@@ -258,7 +258,7 @@
                             ><img src="@/assets/img/icon/play-01.svg" alt="image" /></span
                         ></a>
                       </li>
-                      <li><img src="@/assets/img/voice.svg" alt="image" /></li>
+                      <li><img src="" alt="image" /></li>
                       <li>0:05</li>
                     </ul>
                   </div>

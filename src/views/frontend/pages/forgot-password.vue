@@ -6,7 +6,7 @@
         <header class="logo-header">
           <router-link to="/" class="logo-brand">
             <img
-              src="@/assets/img/login-logo.png"
+              src=""
               alt="Logo"
               class="img-fluid logo-dark"
             />
