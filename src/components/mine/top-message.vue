@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { defineEmits, onMounted , ref, watch } from 'vue';
+import { defineEmits, onMounted, ref, watch } from 'vue';
 import { settingStore } from "@/store/notPresist";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
@@ -8,7 +8,7 @@ import { getUserHistory } from '@/utils/api';
 import { useDateFormat } from '@vueuse/core'
 
 const mainStore = useMainStore();
-const { user , gemHistory } = storeToRefs(mainStore);
+const { user, gemHistory } = storeToRefs(mainStore);
 const router = useRouter();
 const emit = defineEmits(['callParentLogin']);
 
@@ -19,7 +19,7 @@ onMounted(async () => {
 watch(
     () => user.value,
     () => {
-        mainStore.queryUserHistory
+        mainStore.queryUserHistory()
     },
     { immediate: true }
 )
@@ -31,7 +31,7 @@ function callParent() {
 
 // 处理时间戳
 const formatDate = (timestamp) => {
-    return useDateFormat(new Date(timestamp) , 'YYYY-MM-DD HH:mm:ss');
+    return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss');
 };
 </script>
 
@@ -39,16 +39,16 @@ const formatDate = (timestamp) => {
     <div class="top-message">
         <div>
             <div class="getPro pointer" @click="router.push('/store')">Get Pro</div>
-            <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
+            <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">{{
+                user?.gems || 0 }}
             </div>
             <div class="line"></div>
+            <div class="search-icon pointer" @click="router.push('/search')"><img src="@/assets/pic/search-icon.png" alt=""></div>
             <div class="info">
-                <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown" >
+                <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
                     <img src="@/assets/pic/infoIcn.png" alt="">
                 </a>
-
                 <!-- <div class="dot"></div> -->
-
                 <div class="infoList dropdown-menu dropdown-menu-end">
                     <div class="tit">Gem Details<div class="line"></div>
                     </div>
@@ -61,7 +61,8 @@ const formatDate = (timestamp) => {
                                     <img src="@/assets/pic/coinsIcn.png" alt=""> {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
                                 </div>
                             </div>
-                            <div class="default-text" v-if="!gemHistory.length">You Have No Notifications Right Now</div>
+                            <div class="default-text" v-if="!gemHistory.length">You Have No Notifications Right Now
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -71,10 +72,21 @@ const formatDate = (timestamp) => {
                     <img src="@/assets/img/avatar/avatar-2.jpg" alt="" />
                 </a>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <router-link to="settings" class="dropdown-item"><span><i
-                                class="bx bx-cog"></i></span>Settings</router-link>
-                    <div @click="callParent" class="dropdown-item"><span><i
-                                class="bx bx-log-out"></i></span>Logout
+                    <div class="user-content">
+                        <div class="user-avart"><img src="@/assets/img/avatar/avatar-2.jpg" alt=""></div>
+                        <div class="user-right">
+                            <div class="user-name">{{ user?.name || '' }}</div>
+                            <div class="pro-img pointer" @click="router.push('/store')"><img
+                                    src="@/assets/pic/go-pro.png" alt=""></div>
+                        </div>
+                    </div>
+                    <div class="user-item pointer" @click="router.push('/store')">
+                        <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt=""></div>
+                        <div class="user-item-title">Get Pro+</div>
+                    </div>
+                    <div class="user-item pointer">
+                        <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt=""></div>
+                        <div class="user-item-title">Log Out</div>
                     </div>
                 </div>
             </div>
@@ -135,6 +147,16 @@ const formatDate = (timestamp) => {
             background: #4B4356;
             width: 1px;
             height: 37px;
+        }
+
+        .search-icon {
+            width: 48px;
+            height: 48px;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
+            }
         }
 
         >.info {
@@ -248,7 +270,7 @@ const formatDate = (timestamp) => {
                             }
                         }
 
-                        .default-text{
+                        .default-text {
                             text-align: center;
                             margin-top: 30px;
                         }
@@ -266,6 +288,71 @@ const formatDate = (timestamp) => {
                     border-radius: 50%;
                 }
             }
+
+            .user-content {
+                width: 260px;
+                display: flex;
+                align-items: center;
+                margin: 20px 0;
+
+
+                .user-avart {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 50%;
+                    overflow: hidden;
+
+                    img {
+                        width: 100%;
+                        height: 100%;
+                    }
+                }
+
+                .user-right {
+                    margin-left: 10px;
+
+                    .user-name {
+                        font-size: 16px;
+                        color: #fff;
+                        font-weight: 500;
+                        margin-bottom: 5px;
+                        margin-left: 5px;
+                    }
+
+                    .pro-img {
+                        width: 80px;
+                        height: 30px;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                        }
+                    }
+                }
+            }
+
+            .user-item {
+                display: flex;
+                align-items: center;
+                padding-left: 15px;
+                margin-bottom: 20px;
+
+                .user-item-icon {
+                    width: 24px;
+                    height: 24px;
+
+                    img {
+                        max-width: 100%;
+                        max-height: 100%;
+                    }
+                }
+
+                .user-item-title {
+                    color: #C5C5C5;
+                    margin-left: 25px;
+                }
+            }
+
         }
     }
 }

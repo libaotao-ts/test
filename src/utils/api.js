@@ -1,11 +1,15 @@
 import http from "./http";
 
-// 开发用户id
-// const userid = 'b408ce75-5783-4409-bfe7-2e1db994ef4c'
-
 // 创建用户or获取用户信息
 export const getUserInfo = (params) => {
     return http.post('/v3/ai/userinfo' , params)
+}
+
+// 用户钻石记录
+export const getUserHistory = (params) => {
+    return http.post('/v3/ai/userHistory' , {
+        ...params
+    })
 }
 
 // 获取首页数据
@@ -28,6 +32,7 @@ export const getExploreCharacter = (params) => {
         ...params
     })
 }
+
 
 // 查询角色数据
 export const queryCharacter = (params) => {
@@ -103,18 +108,34 @@ export const getImageInfo = (params) => {
     })
 }
 
-// 用户钻石记录
-export const getUserHistory = (params) => {
-    return http.post('/v3/ai/userHistory' , {
-        ...params
-    })
-}
-
 // 修改角色信息
 export const updateCharacter = (params) => {
     return http.post('/v3/ai/characterInfo' , {
         ...params
     })
 }
+
+// 搜索页数据
+export const getSearchData = (params) => {
+    return http.get('/v3/ai/searchInfo' , {
+        ...params
+    })
+}
+
+// 搜索建议
+export const getSearchSuggest = (params) => {
+    return http.get('/v3/ai/suggestions' , {
+        ...params
+    })
+}
+
+// 搜索角色
+export const searchCharacter = (params) => {
+    return http.post('/v3/ai/searchCharacter' , {
+        ...params
+    })
+}
+
+
 
 

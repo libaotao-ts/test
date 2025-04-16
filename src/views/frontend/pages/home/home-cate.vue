@@ -1,9 +1,9 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject } from 'vue'
-import { getHomeData, getCategoryCharacter, userChat, quarySku } from '@/utils/api'
-
-import UnlockCharacter from "@/views/mine/message/unlock-character.vue";
+import { getHomeData, getCategoryCharacter, userChat, quarySku , queryCharacter } from '@/utils/api'
+import { parseActionParams } from "@/utils/global";
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
 import { useIntersectionObserver } from '@vueuse/core';
 import { useMainStore } from '@/store/main';
 import { useCharacterInfo } from '@/store/info';
@@ -30,6 +30,9 @@ const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 const isBelow = useMediaQuery('(max-width: 375px)');
+const curSku = ref('')
+const curCover = ref('')
+const curGems = ref(50)
 
 onMounted(async () => {
     await mainStore.$hydrate()
@@ -56,6 +59,30 @@ onActivated(() => {
     handleScroll()
 })
 
+// 关闭弹窗
+const changeUnlockFlag = async (flag, data) => {
+    unlockFlag.value = flag;
+    if (data && data.paid) {
+        const loading = ElLoading.service({
+            lock: false,
+            text: 'Loading',
+            background: 'rgba(0, 0, 0, 0.7)',
+            customClass: 'el-custom-loading'
+        })
+
+        const res = await queryCharacter({
+            userId: user.value?.user_id,
+            characterId: [data.sku],
+        })
+
+        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+            mainStore.updateUser()
+            mainStore.queryUserHistory()
+            createChatData(res[0], loading)
+        }
+    }
+}
+
 // 获取首页popular数据
 const fetchHomeData = async () => {
     try {
@@ -64,7 +91,7 @@ const fetchHomeData = async () => {
             userId: user.value?.user_id,
         });
 
-        
+
         console.log('get 响应:', res);
         cateAct.value = res.name
 
@@ -159,7 +186,13 @@ const isPayCharacter = async (character) => {
         if (res.paid) {
             createChatData(character, loading)
         } else {
+            const obj = parseActionParams(res.action)
+            const matches = obj.title.match(/\d+/g); // 匹配所有连续数字
+            const number = matches ? Number(matches[0]) : null; // 转换为数字类型
             loading.close()
+            curCover.value = character.cover
+            curSku.value = res.sku
+            curGems.value = number || 100
             unlockFlag.value = true
         }
     } catch (error) {
@@ -205,10 +238,6 @@ const clickNav = (data) => {
         categoryArr.value = []
         fetchCategoryData();
     }
-}
-
-function showUnlockFn(flag) {
-    unlockFlag.value = flag;
 }
 
 const toChatFn = (data) => {
@@ -305,8 +334,9 @@ onUnmounted(() => {
             </nav>
             <div class="list" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
                 v-if="categoryArr.length">
-                <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr">
+                <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr" :key="item.uuid">
                     <img class="pic" v-lazyload="item.cover" alt="">
+                    <div class="mask"></div>
                     <div>
                         <div class="title" :title="item.name">{{ item.name }}</div>
                         <div class="tags">
@@ -342,7 +372,8 @@ onUnmounted(() => {
             </div>
         </div>
     </div>
-    <UnlockCharacter @unlockFn="showUnlockFn" v-show="unlockFlag"></UnlockCharacter>
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
+        :cover="curCover" :gems="curGems"></UnlockPhoto>
 </template>
 
 <style lang="scss" scoped>
@@ -360,7 +391,7 @@ onUnmounted(() => {
         width: 100%;
 
         >nav {
-            font-size: 22px;
+            font-size: 20px;
             color: white;
             width: 100%;
             position: relative;
@@ -384,11 +415,11 @@ onUnmounted(() => {
                 overflow-x: auto;
 
                 .item {
-                    padding: 0 24px;
+                    padding: 0 20px;
                     border-radius: 10px;
                     background-color: #3B3148;
                     margin: 0 15px 24px 0;
-                    height: 56px;
+                    height: 46px;
                     white-space: pre;
                     flex-shrink: 0;
                     width: auto;
@@ -480,10 +511,17 @@ onUnmounted(() => {
                     object-position: center;
                 }
 
+                .mask {
+                    width: 100%;
+                    height: 60%;
+                    border-radius: 16px;
+                    background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
+                }
+
                 >div {
                     width: 100%;
-                    height: 156px;
-                    padding: 16px 12px 16px 12px;
+                    height: 165px;
+                    padding: 16px 0;
                     position: absolute;
                     z-index: 9;
                     bottom: 0;
@@ -495,6 +533,7 @@ onUnmounted(() => {
                         white-space: nowrap;
                         overflow: hidden;
                         text-overflow: ellipsis;
+                        padding: 0 12px;
                     }
 
                     .tags {
@@ -502,11 +541,11 @@ onUnmounted(() => {
                         display: flex;
                         flex-wrap: wrap;
                         margin: 10px 0;
-                        color: #C5C5C5;
                         overflow: hidden;
+                        padding: 0 12px;
 
                         >div {
-                            background-color: rgba(0, 0, 0, 0.4);
+                            background-color: rgba(0, 0, 0, 0.18);
                             backdrop-filter: blur(8px);
                             -webkit-backdrop-filter: blur(8px);
                             padding: 4px;
@@ -517,19 +556,22 @@ onUnmounted(() => {
                             justify-content: center;
                             height: 24px;
                             overflow: hidden;
+                            font-size: 14px;
+                            color: #C5C5C5;
                         }
                     }
 
                     .desc {
                         width: 100%;
                         font-size: 14px;
-                        color: rgba(255, 255, 255, 0.6);
-                        line-height: 18px;
+                        color: rgba(255, 255, 255, 0.75);
+                        line-height: 1.5;
                         -webkit-line-clamp: 3;
-                        backdrop-filter: blur(8px);
-                        background-color: rgba(0, 0, 0, 0.4);
-                        -webkit-backdrop-filter: blur(8px);
+                        // backdrop-filter: blur(8px);
+                        // background-color: rgba(0, 0, 0, 0.4);
+                        // -webkit-backdrop-filter: blur(8px);
                         padding: 5px;
+                        padding: 0 12px;
                     }
                 }
             }

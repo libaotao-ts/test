@@ -17,7 +17,7 @@ const { character } = storeToRefs(store);
 const action = inject('actionDialog') // action弹窗
 
 const props = defineProps({
-    isAll: {
+    isCharacter: {
         type: Boolean,
         default: false
     },
@@ -32,6 +32,10 @@ const props = defineProps({
     allSku: {
         type: Array,
         default: []
+    },
+    cover: {
+        type: String,
+        default: ''
     }
 })
 
@@ -61,8 +65,8 @@ const unlockPoC = async () => {
         })
         if (!res.paid) {
             const obj = parseActionParams(res.action)
-
-            console.log(obj);
+            console.log(res.action);
+            console.log(obj, 111);
 
             if (obj.action === 'unlock') {
                 const res = await unlock({
@@ -74,8 +78,6 @@ const unlockPoC = async () => {
                     const res = await getImageInfo({
                         sku: props.sku,
                     })
-                    console.log(res);
-
                     action({
                         title: 'Unlocked Successfully',
                         message: 'Congratulations, you have successfully unlocked this feature',
@@ -85,6 +87,35 @@ const unlockPoC = async () => {
                     store.unlockOnePhoto(res)
                     emit('changeUnlockFlag', false);
                     mainStore.queryUserHistory()
+                }
+            }
+
+            if (obj.action === 'action' && obj.type === 'character') {
+                const obj2 = parseActionParams(obj.next)
+
+                if (obj2.action === 'unlock') {
+                    const res = await unlock({
+                        userId: user.value?.user_id,
+                        sku: props.sku,
+                    })
+
+                    if (res.paid) {
+                        emit('changeUnlockFlag', false, res);
+                    }
+                }
+
+                if (obj2.action === 'gems') {
+                    loading.close()
+                    const result = await action({
+                        title: obj2.title || '',
+                        message: obj2.message ? obj2.message : `You don't have enough gems.Come to the store to buy it.`,
+                        type: 'warn',
+                        confirmText: 'Yes',
+                    })
+                    if (result) {
+                        emit('changeUnlockFlag', false);
+                        router.push('/store')
+                    }
                 }
             }
 
@@ -101,6 +132,16 @@ const unlockPoC = async () => {
                 if (result) {
                     router.push('/store')
                 }
+            }
+
+            if (obj.action === 'alert') {
+                loading.close()
+                action({
+                    title: obj.title,
+                    message: obj.message ? obj.message : `You don't have enough gems.Come to the store to buy it.`,
+                    type: 'warn',
+                    confirmText: 'Yes',
+                })
             }
         } else {
             const res = await getImageInfo({
@@ -192,22 +233,17 @@ const unlockAll = async () => {
 <template>
     <div class="unlock-photo" @click="unlockFn">
         <div @click.stop class="unlock-inner">
-            <div class="unlock">
-                <img src="@/assets/pic/char-unlock.png" alt="">
-            </div>
-            <div class="unlock-box-content">
-                <h2>Unlock Photo</h2>
-                <p>After spending gems to unlock it, you can view all photos.</p>
-            </div>
-            <div @click="unlockAll" class="button allPhoto pointer" v-if="isAll">Unlock All Photos</div>
+            <!-- <div @click="unlockAll" class="button allPhoto pointer" v-if="isAll">Unlock All Photos</div>
             <div @click="unlockPhoto" class="button allPhoto pointer" v-else>
-                <!-- <div class="gems-box">
-                    <img src="@/assets/pic/coins.png" alt="">
-                    <span>{{ gems }}</span>
-                </div> -->
                 Unlock Photos
+            </div> -->
+            <!-- <div @click="unlockFn" class="button cancel-btn pointer">Cancel</div> -->
+            <div class="unlock-cover"><img :src="cover" alt=""></div>
+            <div class="unlock-btn pointer" @click="unlockPhoto">
+                <div class="gems-img"><img src="@/assets/pic/coins.png" alt=""></div>
+                <div class="gems-count">{{ gems }}</div>
+                <div class="unlock-text">{{ isCharacter ? 'Meet Characters' : 'Unlock photos' }}</div>
             </div>
-            <div @click="unlockFn" class="button cancel-btn pointer">Cancel</div>
         </div>
     </div>
 </template>
@@ -226,100 +262,69 @@ const unlockAll = async () => {
     z-index: 999;
     transition: all 0.3s;
 
-    >.unlock-inner {
+    .unlock-inner {
         padding-top: 13px;
         box-sizing: border-box;
-        width: 645px;
-        height: 556px;
-        border-radius: 44px;
-        background: url('@/assets/pic/unlock-character-bg.png') no-repeat;
-        background-size: cover;
+        width: 558px;
+        height: 666px;
+        background: url('@/assets/pic/unlock-bgimg.png') no-repeat;
+        background-size: 100% 100%;
+        position: relative;
 
-        >.unlock {
-            width: 128px;
-            height: 128px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 0 auto;
-            background-color: #fff;
+        .unlock-cover {
+            position: absolute;
+            width: 285px;
+            height: 351px;
+            top: 80px;
+            left: 50%;
+            transform: translate(-50%, 0) rotate(-3deg);
 
             img {
-                width: 83px;
-                height: 83px;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
             }
         }
 
-        >.unlock-box-content {
-            color: #202020;
-
-            h2 {
-                font-size: 30px;
-                text-align: center;
-                margin: 24px auto 14px;
-                color: #202020;
-            }
-
-            p {
-                color: #202020;
-                width: 482px;
-                line-height: 21px;
-                font-size: 18px;
-                text-align: center;
-                margin: 0 auto 50px;
-
-            }
-        }
-
-        >.button {
-            width: 425px;
+        .unlock-btn {
+            width: 325px;
             height: 70px;
-            line-height: 70px;
-            border-radius: 8px;
-            margin: 0 auto 14px;
-            font-size: 26px;
-            text-align: center;
-            color: #ADABB4;
             display: flex;
             align-items: center;
             justify-content: center;
-            position: relative;
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translate(-50%, 0);
+            background: url('@/assets/pic/action-btn.png') no-repeat;
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
 
-            .gems-box {
+            .gems-img {
+                width: 30px;
+                height: 30px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                position: absolute;
-                left: 20px;
 
                 img {
-                    max-width: 40px;
-                    max-height: 40px;
-                    margin-right: 5px;
-                }
-
-                span {
-                    color: #fff;
-                    font-weight: bold;
+                    max-width: 100%;
+                    max-height: 100%;
                 }
             }
-        }
 
-        .allPhoto {
-            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-            color: #fff;
-        }
+            .gems-count {
+                color: #fff;
+                font-size: 24px;
+                font-weight: 500;
+                margin: 0 10px 0 5px;
+            }
 
-        >.thisPhoto {
-            box-sizing: border-box;
-            border: 2px solid #814FFF;
-            color: #814FFF;
-        }
-
-        >.unlock-btn {
-            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-            color: #fff;
+            .unlock-text {
+                color: #fff;
+                font-size: 20px;
+                font-weight: 500;
+            }
         }
     }
 

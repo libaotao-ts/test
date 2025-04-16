@@ -71,9 +71,8 @@
                     <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
                 </div>
 
-                <div class="chat-message-idea" v-if="showIdea">
+                <div class="chat-message-idea" v-show="showIdea">
                     <div class="idea-item pointer" v-for="item in chat.init.topic" @click="sendIdea(item)">
-                        <img src="@/assets/pic/topic.png" alt="">
                         {{ item }}
                     </div>
                 </div>
@@ -82,14 +81,13 @@
                 <div class="chat-footer-header">
                     <div class="footer-header-item pointer" @click="clickIdea">
                         <div class="footer-header-icon">
-                            <img src="@/assets/pic/idea2.png" alt="" v-if="showIdea && !messageLoading">
-                            <img src="@/assets/pic/idea.png" alt="" v-else>
+                            <img src="@/assets/pic/idea-icon.png" alt="">
                         </div>
                         <div class="footer-header-name" :class="showIdea ? 'active' : ''">Inspiration</div>
                     </div>
                     <div class="footer-header-item pointer" @click="clickModel">
                         <div class="footer-header-icon">
-                            <img src="@/assets/pic/model.png">
+                            <img src="@/assets/pic/model-icon.png">
                         </div>
                         <div class="footer-header-name">Model</div>
                     </div>
@@ -137,6 +135,18 @@
             </div>
             <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
         </div>
+        <div class="model-container" v-show="modelShow">
+            <div class="model-item" v-for="item in modelArr" :key="item.uuid">
+                <div class="model-item-img pointer" @click="changeModel(item)">
+                    <img :src="item.checked" alt="" v-if="model === item.client_id">
+                    <img :src="item.unchecked" alt="" v-else>
+                </div>
+                <div class="model-item-right">
+                    <div class="model-item-title">{{ item.title }}</div>
+                    <div class="model-item-sub">{{ item.subtitle }}</div>
+                </div>
+            </div>
+        </div>
     </div>
     <!-- Right sidebar -->
     <transition name="drawer">
@@ -171,7 +181,7 @@ import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
 import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import { onMounted, ref, watch, nextTick, onActivated } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { userChat, quarySku } from '@/utils/api'
+import { userChat, quarySku, getModel } from '@/utils/api'
 import { ElMessage } from 'element-plus'
 import { settingStore } from "@/store/notPresist";
 import { parseActionParams } from "@/utils/global";
@@ -179,7 +189,7 @@ import { parseActionParams } from "@/utils/global";
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { character, chat } = storeToRefs(store)
+const { character, chat, model } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const rightShow = ref(true)
 const hotArr = [
@@ -226,10 +236,13 @@ const mainScroll = ref(null)
 const messageLoading = ref(false)
 const unlockFlag = ref(false)
 const curSku = ref('')
+const modelArr = ref([])
+const modelShow = ref(false)
 
 onMounted(async () => {
     // scrollToBottom()
     await mainStore.$hydrate()
+    await modelList()
 });
 
 onActivated(() => {
@@ -249,6 +262,12 @@ watch(isBelow, handleWidthChange);
 watch(character, () => {
     scrollToBottom()
     messageLoading.value = false
+
+    if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
+        showIdea.value = false
+    } else {
+        showIdea.value = true
+    }
 });
 
 const scrollToBottom = async () => {
@@ -272,8 +291,6 @@ const sendMessage = () => {
     }
 }
 
-
-
 const clickImage = (data, type = true) => {
     if (type) {
         imgs.value = data
@@ -286,6 +303,10 @@ const clickImage = (data, type = true) => {
 const clickIdea = () => {
     showIdea.value = !showIdea.value
     scrollToBottom()
+}
+
+const clickModel = () => {
+    modelShow.value = !modelShow.value
 }
 
 // 拆封文本函数
@@ -364,7 +385,7 @@ const chatMessage = async (message) => {
                     "content": message.trim(),
                     "ts": new Date().getTime(),
                 },
-                model: "model1"
+                model: model.value
             }
             try {
                 const res = await userChat(params)
@@ -441,12 +462,40 @@ const clickRestart = () => {
         }
     }
 }
+
+// 获取模型列表
+const modelList = async () => {
+    try {
+        const res = await getModel()
+        if (Array.isArray(res) && res.length > 0) {
+            if (!model.value) {
+                store.model = res[0].client_id
+            }
+            modelArr.value = res
+        }
+        console.log('get model 响应:', res);
+    } catch (error) {
+        console.error('get model 请求失败:', error);
+    }
+};
+
+// 切换模型
+const changeModel = (data) => {
+    if (data.paid) {
+        store.model = data.client_id
+    } else if (user.value.product) {
+        store.model = data.client_id
+    } else {
+        router.push('/store')
+    }
+}
 </script>
 
 <style lang="scss" scoped>
 .chat-content-container {
     flex: 1;
     height: 100%;
+    position: relative;
 
     .chat-content-box {
         width: 100%;
@@ -707,16 +756,12 @@ const clickRestart = () => {
                     display: flex;
                     align-items: center;
                     height: 30px;
-                    border-radius: 15px;
                     padding: 20px 10px;
-                    border: 1px solid rgba(255, 255, 255, 0.4);
                     margin: 15px 0;
-
-                    img {
-                        max-width: 20px;
-                        max-height: 20px;
-                        margin-right: 10px;
-                    }
+                    background-image: url('@/assets/pic/inspiration-bg.png');
+                    background-size: 100% 100%;
+                    background-repeat: no-repeat;
+                    padding-left: 20px;
                 }
 
                 .idea-item:hover {
@@ -743,15 +788,15 @@ const clickRestart = () => {
                 .footer-header-item {
                     display: flex;
                     align-items: center;
-                    padding: 5px;
-                    height: 30px;
-                    border: 1px solid rgba(255, 255, 255, 0.6);
-                    border-radius: 15px;
+                    padding: 5px 6px;
+                    height: 34px;
+                    border: 1px solid #fff;
+                    border-radius: 17px;
                     margin-right: 10px;
 
                     .footer-header-icon {
-                        width: 16px;
-                        height: 16px;
+                        width: 24px;
+                        height: 24px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
@@ -763,17 +808,13 @@ const clickRestart = () => {
                     }
 
                     .footer-header-name {
-                        margin-left: 5px;
-                        color: #949494;
+                        margin-left: 7px;
+                        color: #fff;
                         font-size: 14px;
                         -webkit-user-select: none;
                         -moz-user-select: none;
                         -ms-user-select: none;
                         user-select: none;
-                    }
-
-                    .active {
-                        color: #f4ea2a;
                     }
                 }
 
@@ -997,6 +1038,46 @@ const clickRestart = () => {
             width: 0;
             height: 0;
             display: none;
+        }
+    }
+
+    .model-container {
+        position: absolute;
+        width: 240px;
+        background-color: #2E2738;
+        bottom: 130px;
+        left: 25px;
+        padding: 5px;
+        border-radius: 10px;
+
+        .model-item {
+            display: flex;
+            align-items: center;
+
+            .model-item-img {
+                width: 70px;
+                height: 70px;
+                background-image: url('@/assets/pic/model-bg.png');
+                background-size: 100% 100%;
+                background-repeat: no-repeat;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                img {
+                    max-width: 40%;
+                    max-height: 40%;
+                }
+            }
+
+            .model-item-right {
+                .model-item-title {}
+
+                .model-item-sub {
+                    color: #E4DCF4;
+                    font-size: 12px;
+                }
+            }
         }
     }
 }

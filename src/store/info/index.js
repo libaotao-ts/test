@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
-import { clear } from 'localforage';
 import { unlockAllPhoto } from '@/utils/api';
 
 const characterInfoHook = defineStore('info', {
@@ -8,6 +7,8 @@ const characterInfoHook = defineStore('info', {
         character: {},
         chatArr: [],
         chat: {},
+        model: '',
+        searchHistory: [], // 搜索历史
     }),
 
     actions: {
@@ -72,7 +73,28 @@ const characterInfoHook = defineStore('info', {
             }
             this.chat = this.chatArr[index]
             this.character = this.chatArr[index].info
-        }
+        },
+        // 新增搜索历史
+        addSearchHistory(data) {
+            const index = this.searchHistory.findIndex(item => item === data)
+            if (index === -1) {
+                this.searchHistory.unshift(data)
+            } else {
+                this.searchHistory.splice(index, 1)
+                this.searchHistory.unshift(data)
+            }
+        },
+        // 删除搜索历史
+        removeSearchHistory(data) {
+            const index = this.searchHistory.findIndex(item => item === data)
+            if (index !== -1) {
+                this.searchHistory.splice(index, 1)
+            }
+        },
+        // 清除搜索历史
+        clearSearchHistory() {
+            this.searchHistory = []
+        },
     },
     persist: true,
 })

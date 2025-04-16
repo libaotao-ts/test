@@ -54,6 +54,16 @@ Version      : 1.0
 	color: #8c5eff !important;
 }
 
+/* 覆盖左侧按钮位置 */
+.vel-btns-wrapper .btn__prev {
+	/* left: 15% !important; */
+}
+
+/* 覆盖右侧按钮位置 */
+.vel-btns-wrapper .btn__next {
+	/* right: 15% !important; */
+}
+
 .material-icons {
 	font-family: 'Material Icons';
 	font-weight: normal;
@@ -334,7 +344,7 @@ textarea.form-control {
 }
 
 .dropdown-menu {
-	padding: 0;
+	padding: 0 15px;
 }
 
 .dropdown-menu .dropdown-divider {
@@ -3019,7 +3029,7 @@ ul.list-inline .list-inline-item {
 }
 
 .video-screen-inner {
-	background-image: url(../../assets/img/vidio-call-bg.jpg);
+	background-image: url('');
 	background-position: center;
 	background-size: cover;
 	background-repeat: no-repeat;
@@ -5351,7 +5361,7 @@ a.vert-icon:hover {
 -----------------------*/
 
 .darkmode {
-	background: #161819;
+	background: #141427;
 }
 
 body.darkmode {

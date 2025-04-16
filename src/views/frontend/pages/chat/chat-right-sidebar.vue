@@ -42,7 +42,7 @@
                     <div class="gallary-image">
                         <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
                         <div class="gallary-container">
-                            <div @click="clickPhoto(i)" class="item pointer" v-for="i, index in character.photos"
+                            <div @click="clickPhoto(i, true , index)" class="item pointer" v-for="i, index in character.photos"
                                 :key="index">
                                 <div class="mask" v-if="!i.large">
                                     <img src="@/assets/pic/unlockimg.png" alt="">
@@ -116,12 +116,12 @@
 
 
     <!-- Image -->
-    <vue-easy-lightbox :visible="visible" :index="index" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
+    <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
         @on-next="handleNext"></vue-easy-lightbox>
 
     <!-- message-box -->
-    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-all="isAll" :sku="curSku"
-        :all-sku="allSku"></UnlockPhoto>
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :sku="curSku" :all-sku="allSku"
+        :cover="curCover" :gems="curGems"></UnlockPhoto>
 </template>
 
 <script setup>
@@ -132,7 +132,8 @@ import { useCharacterInfo } from '@/store/info';
 import { useMainStore } from '@/store/main';
 import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
-import { userChat, quarySku, updateCharacter } from '@/utils/api'
+import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
+import { parseActionParams } from "@/utils/global";
 
 const store = useCharacterInfo()
 const mainStore = useMainStore();
@@ -140,7 +141,7 @@ const { character } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false)
 const visible = ref(false)
-const index = ref(0)
+const photoIndex = ref(0)
 const setName = ref('')
 const lightImg = ref(null)
 const isAll = ref(false)
@@ -148,12 +149,13 @@ const curSku = ref('')
 const isUnlockAllBtn = ref(false)
 const allSku = ref([])
 const rightNav1 = ref()
+const curCover = ref('')
+const curGems = ref(50)
+
 // 角色信息
 const name = ref('')
 const gender = ref('')
 const persona = ref('')
-
-
 
 onMounted(() => {
     console.log(character.value);
@@ -172,18 +174,23 @@ watch(() => character.value.photos, (newVal) => {
         name.value = character.value.user_role.name
         gender.value = genderToLowerCase(character.value.user_role.gender)
         persona.value = character.value.user_role.persona
-        rightNav1.value.click()
+        // rightNav1.value.click()
     }
 }, { deep: true })
 
-const clickPhoto = (data) => {
+const clickPhoto = (data, isAll = false , index = 0) => {
     if (data.large) {
-        lightImg.value = data.large;
+        if (isAll) {
+            lightImg.value = character.value.photos.map(item => item.large)
+            photoIndex.value = index
+        } else {
+            lightImg.value = data.large;
+        }
         visible.value = true;
     } else {
-        isAll.value = false;
         curSku.value = data.sku;
         unlockFlag.value = true;
+        curCover.value = data.blur;
     }
 }
 
@@ -202,12 +209,81 @@ const genderToLowerCase = (data) => {
     }
 }
 
-// 解锁全部
-const clickUnlockAll = () => {
+// 解锁全部图片
+const clickUnlockAll = async () => {
     const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku);
-    allSku.value = skuList;
-    isAll.value = true;
-    unlockFlag.value = true;
+    // allSku.value = skuList;
+    // isAll.value = true;
+    // unlockFlag.value = true;
+
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await unlockAllPhoto({
+            userId: user.value?.user_id,
+            product: skuList,
+        })
+
+        if (!res.action) {
+            const res = await queryCharacter({
+                userId: user.value?.user_id,
+                characterId: [character.value.uuid],
+            })
+
+            if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+                store.unlockAllPhoto(res[0].photos)
+                mainStore.updateUser()
+                emit('changeUnlockFlag', false);
+                mainStore.queryUserHistory()
+            } else {
+                emit('changeUnlockFlag', false);
+            }
+        } else {
+            const obj = parseActionParams(res.action)
+            if (obj.action === 'action' && obj.type === 'gems') {
+                emit('changeUnlockFlag', false);
+                loading.close()
+                const result = await action({
+                    title: obj.title,
+                    message: obj.message ? obj.message : `You don't have enough gems.Come to the store to buy it.`,
+                    type: 'warn',
+                    confirmText: 'Yes',
+                })
+
+                if (result) {
+                    router.push('/store')
+                }
+            }
+        }
+
+        console.log(res);
+
+        // console.log(res);
+
+        // if (res.paid) {
+        //     const res = await getImageInfo({
+        //         sku: props.sku,
+        //     })
+        //     console.log(res);
+
+        //     ElMessage({
+        //         message: 'Unlocked Successfully',
+        //         type: 'success',
+        //     })
+        //     store.unlockAllPhoto(res)
+        //     emit('changeUnlockFlag', false);
+        //     mainStore.queryUserHistory()
+        // }
+        loading.close()
+    } catch (error) {
+        loading.close()
+        console.error('unlock 请求失败:', error);
+    }
 }
 
 // 判断是否还有需要解锁的图片

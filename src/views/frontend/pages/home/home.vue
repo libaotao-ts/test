@@ -12,18 +12,7 @@ const isBelow = useMediaQuery('(max-width: 768px)');
 
 onMounted(() => {
     window.addEventListener('scroll', handleScroll);
-    // modelList()
 });
-
-// 获取模型列表
-const modelList = async () => {
-    try {
-        const res = await getModel()
-        console.log('get model 响应:', res);
-    } catch (error) {
-        console.error('get model 请求失败:', error);
-    }
-};
 
 function changeLoginFn(flag) {
     loginBox.value = flag;
