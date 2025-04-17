@@ -194,6 +194,9 @@ const claimTask = async (data) => {
             mainStore.queryUserHistory()
             await fetchTaskData()
             loading.close()
+
+            setStore.showGetGems = true
+            setStore.gemsCount = res.gems
         } catch (error) {
             console.error('getTaskReward 请求失败:', error);
             loading.close()

@@ -63,8 +63,7 @@ const formatDate = (timestamp) => {
                                     <img src="@/assets/pic/coinsIcn.png" alt=""> {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
                                 </div>
                             </div>
-                            <div class="default-text" v-if="!gemHistory.length">You Have No Notifications Right Now
-                            </div>
+                            <div class="default-text" v-if="!gemHistory.length">No Notifications</div>
                         </div>
                     </div>
                 </div>

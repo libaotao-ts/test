@@ -10,6 +10,7 @@ const settingStoreHook = defineStore('not-persist', {
         showGemsMessage: false,
         showGemsDialog: false,
         showGetGems: false,
+        gemsCount: 0
     }),
 
     actions: {

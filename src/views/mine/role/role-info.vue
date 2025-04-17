@@ -33,8 +33,7 @@
                                             <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
                                                 href="#role-play" v-if="character.role_play">Role-Play</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
-                                                href="#your-persona">Your
-                                                Persona</a>
+                                                href="#your-persona" v-if="false">Your Persona</a>
 
                                         </div>
                                     </nav>
