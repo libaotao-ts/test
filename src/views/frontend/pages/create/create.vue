@@ -1,20 +1,38 @@
 <template>
     <div class="create-page content">
         <side-menu></side-menu>
-        <main>
+        <main v-show="!showClone">
             <header>
                 <div class="create-btn pointer" @click="router.push('/create-center')"><img src="@/assets/pic/add.png" alt=""></div>
             </header>
-            <creation></creation>
+            <creation @clone="clickClone"></creation>
         </main>
+
+        <CreateClone @clone="clickClone" @back="clickBack" :show-clone="showClone" :cur-clone="curClone" :oc-arr="ocArr"></CreateClone>
     </div>
 </template>
 
 <script setup>
 import creation from './creation.vue';
 import { useRouter } from 'vue-router';
+import CreateClone from './create-clone.vue';
+import { ref } from 'vue';
 
 const router = useRouter();
+const showClone = ref(false);
+const curClone = ref(null)
+const ocArr = ref([]); // OC数据
+
+const clickBack = () => {
+    showClone.value = false;
+}
+
+const clickClone = (data , arr) => {
+    showClone.value = true;
+    curClone.value = data;
+    // const newArr = arr.filter(item => item.uuid !== data.uuid);
+    ocArr.value = arr;
+}
 </script>
 
 <style lang="scss" scoped>
@@ -50,7 +68,7 @@ const router = useRouter();
             width: 100%;
             height: 386px;
             margin-bottom: 24px;
-            margin-top: 60px;
+            margin-top: 30px;
             background-image: url('@/assets/pic/create-topimg.png');
             background-size: cover;
             background-repeat: no-repeat;

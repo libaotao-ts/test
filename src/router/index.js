@@ -18,6 +18,7 @@ import ResetPasswordSuccess from '@/views/frontend/pages/reset-password-success.
 import Register from '@/views/frontend/pages/register.vue'
 import Create from '@/views/frontend/pages/create/create.vue';
 import CreateCenter from '@/views/frontend/pages/create/create-center.vue';
+import CreateClone from '@/views/frontend/pages/create/create-clone.vue';
 import Search from '@/views/mine/search/search.vue';
 
 // ************** My Routes ************** //
@@ -71,6 +72,14 @@ const routes = [
         path: '/create-center',
         name: 'create-center',
         component: CreateCenter,
+        meta: {
+            keepAlive: false
+        }
+    },
+    {
+        path: '/create-clone',
+        name: 'create-clone',
+        component: CreateClone,
         meta: {
             keepAlive: false
         }

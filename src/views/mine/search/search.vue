@@ -4,18 +4,23 @@
         <main>
             <div class="back-btn pointer" @click="router.go(-1)"><img src="@/assets/pic/back.png" alt=""></div>
             <div class="search-header">
-                <SearchBar @searchEnter="querySearchData" :search-text="searchText" @clearInput="clickClear"></SearchBar>
+                <SearchBar @searchEnter="querySearchData" :search-text="searchText" @clearInput="clickClear">
+                </SearchBar>
             </div>
             <template v-if="!isSearch">
                 <div class="search-title" v-if="searchHistory.length">Search History
-                    <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true"><img src="@/assets/pic/delete.png" alt=""></div>
+                    <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true">
+                        <img src="@/assets/pic/delete.png" alt="">
+                    </div>
                     <div class="options-box" v-else>
-                        <div class="options-text pointer" style="color: #B3A6BF;margin-right: 20px;">Clear</div>
+                        <div class="options-text pointer" @click="clearHistory"
+                            style="color: #B3A6BF;margin-right: 20px;">Clear</div>
                         <div class="options-text pointer" @click="isDelete = false">Finish</div>
                     </div>
                 </div>
                 <div class="search-text-container">
-                    <div class="search-text-item pointer" v-for="i in searchHistory" @click="clickSearchText(i)">{{ i }}
+                    <div class="search-text-item pointer" v-for="i in searchHistory" @click="clickSearchText(i)">
+                        {{ i }} <img src="@/assets/pic/close.png" alt="" v-if="isDelete" @click.stop="store.removeSearchHistory(i)">
                     </div>
                 </div>
                 <div class="search-title">Hot Search</div>
@@ -24,7 +29,8 @@
                 </div>
                 <div class="search-title">Recommended Ranking</div>
             </template>
-            <SearchRank :dataArr="dataArr" :hasMore="hasMore" :page="page" :keyword="keyword" @getMore="getMore"></SearchRank>
+            <SearchRank :dataArr="dataArr" :hasMore="hasMore" :page="page" :keyword="keyword" @getMore="getMore">
+            </SearchRank>
         </main>
     </div>
 </template>
@@ -36,7 +42,7 @@ import { useRouter } from 'vue-router';
 import { useMainStore } from '@/store/main';
 import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from 'pinia';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, inject } from 'vue';
 import { getSearchData } from '@/utils/api'
 
 const router = useRouter();
@@ -44,6 +50,7 @@ const mainStore = useMainStore();
 const store = useCharacterInfo();
 const { searchHistory } = storeToRefs(store);
 const { user } = storeToRefs(mainStore);
+const action = inject('actionDialog')
 const hotArr = ref([]); // 热门搜索
 const dataArr = ref([]); // 搜索数据
 const searchText = ref(''); // 搜索文本
@@ -73,7 +80,8 @@ const initSearchData = async () => {
             }
 
             if (res[2].type === 'words') {
-                hotArr.value = res[2].data.flatMap(item => item.words || [])
+                // hotArr.value = res[2].data.flatMap(item => item.words || [])
+                hotArr.value = res[2].data[0].words
             }
         }
     } catch (error) {
@@ -108,6 +116,20 @@ const clickClear = () => {
 // 加载更多数据
 const getMore = async (data) => {
     dataArr.value = dataArr.value.concat(data)
+}
+
+// 清空搜索记录
+const clearHistory = async () => {
+    const result = await action({
+        title: 'Confirm to search history',
+        message: 'After clearing,it cannot be restored',
+        type: 'confuse',
+        confirmText: 'Yes',
+    })
+
+    if (result) {
+        store.clearSearchHistory()
+    }
 }
 </script>
 
@@ -171,7 +193,7 @@ const getMore = async (data) => {
             align-items: center;
             padding-right: 20%;
 
-            .delete-btn{
+            .delete-btn {
                 width: 24px;
                 height: 24px;
                 display: flex;
@@ -179,18 +201,18 @@ const getMore = async (data) => {
                 justify-content: center;
                 margin-left: auto;
 
-                img{
+                img {
                     max-width: 100%;
                     max-height: 100%;
                 }
             }
 
-            .options-box{
+            .options-box {
                 display: flex;
                 align-items: center;
                 margin-left: auto;
 
-                .options-text{
+                .options-text {
                     color: #fff;
                     font-size: 16px;
                 }
@@ -210,6 +232,14 @@ const getMore = async (data) => {
                 background-color: #463E52;
                 margin-right: 15px;
                 margin-bottom: 15px;
+                display: flex;
+                align-items: center;
+
+                img{
+                    max-width: 16px;
+                    max-height: 16px;
+                    margin-left: 5px;
+                }
             }
 
             .search-text-item:hover {

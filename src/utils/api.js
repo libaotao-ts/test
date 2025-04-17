@@ -136,6 +136,20 @@ export const searchCharacter = (params) => {
     })
 }
 
+// 创建OC界面数据
+export const createOc = (params) => {
+    return http.get('/v3/ai/created-image-templates' , {
+        ...params
+    })
+}
+
+// 用户创建OC
+export const userCreateOc = (params) => {
+    return http.post('/v3/ai/created-user-character' , {
+        ...params
+    })
+}
+
 
 
 

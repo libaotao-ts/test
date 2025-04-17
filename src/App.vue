@@ -2,6 +2,10 @@
 import ClaimBox from "@/views/mine/message/claim-box.vue";
 import Benefits from "./components/mine/benefits.vue";
 import LoginPage from '@/views/frontend/pages/email-login.vue'
+import GemsMessageDialog from "./components/mine/gems-message-dialog.vue";
+import gemsDialog from "./components/mine/gems-dialog.vue";
+import GetGemsDialog from "./components/mine/get-gems-dialog.vue";
+
 import { useMainStore } from "@/store/main";
 import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch, onBeforeMount } from "vue";
@@ -95,6 +99,15 @@ const getSkus = async () => {
 
         <!-- Login -->
         <LoginPage v-show="setStore.showLogin"></LoginPage>
+
+        <!-- Gems Message Dialog -->
+        <GemsMessageDialog v-show="setStore.showGemsMessage"></GemsMessageDialog>
+
+        <!-- Gems Dialog -->
+        <gemsDialog v-show="setStore.showGemsDialog"></gemsDialog>
+
+        <!-- Get Gems Dialog -->
+        <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
     </div>
 </template>
 

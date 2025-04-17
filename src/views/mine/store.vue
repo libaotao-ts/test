@@ -19,6 +19,7 @@ const stores = {
                 title: 'Weekly',
                 price: '$5.99',
                 weeklyPrice: '',
+                productid: 'weekly',
                 options: [
                     '100 messages/day',
                     '5 gems/day',
@@ -31,6 +32,7 @@ const stores = {
                 title: 'Yearly',
                 price: '$98.99',
                 weeklyPrice: '$1.80',
+                productid: "yearly",
                 options: [
                     'Unlimited messages/day',
                     '20 gems/day',
@@ -44,6 +46,7 @@ const stores = {
                 title: 'Monthly',
                 price: '$14.99',
                 weeklyPrice: '$3.49',
+                productid: "monthly",
                 options: [
                     '200 messages/day',
                     '10 gems/day',
@@ -115,7 +118,24 @@ const stores = {
                 quantity: 1,
                 extra: 0,
             },
-        ]
+        ],
+        exchange_list: [
+            {
+                product_id: "redeem1",
+                gems: 100,
+                message: 100
+            },
+            {
+                product_id: "redeem2",
+                gems: 500,
+                message: 500
+            },
+            {
+                product_id: "redeem3",
+                gems: 1000,
+                message: 1000
+            }
+        ],
     }
 }
 

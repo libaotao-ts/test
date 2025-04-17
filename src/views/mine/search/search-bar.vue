@@ -110,7 +110,7 @@ const searchInfo = useDebounceFn(async () => {
     } catch (error) {
         console.error('getSearchSuggest 请求失败:', error);
     }
-}, 200);
+}, 100);
 
 // 搜索角色
 const searchCharacterFn = async (page = 1) => {
@@ -151,7 +151,7 @@ const clickSearchInfo = async (item) => {
     width: 100%;
     height: 100%;
     border-radius: 13px;
-    padding: 15px 15px 0 15px;
+    padding: 15px 15px 5px 15px;
 
     .search-bar {
         width: 100%;

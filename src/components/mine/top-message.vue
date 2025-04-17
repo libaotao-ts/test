@@ -18,8 +18,10 @@ onMounted(async () => {
 
 watch(
     () => user.value,
-    () => {
-        mainStore.queryUserHistory()
+    (newVal) => {
+        if (newVal) {
+            mainStore.queryUserHistory()
+        }
     },
     { immediate: true }
 )

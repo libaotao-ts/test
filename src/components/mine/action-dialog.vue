@@ -24,7 +24,7 @@ const props = defineProps({
     visible: Boolean,
     type: {
         type: String,
-        default: 'fail'
+        default: 'fail' // confuse success fail warn
     },
     confirmText: {
         type: String,

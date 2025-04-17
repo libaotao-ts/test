@@ -302,11 +302,13 @@ const clickImage = (data, type = true) => {
 
 const clickIdea = () => {
     showIdea.value = !showIdea.value
+    modelShow.value = false
     scrollToBottom()
 }
 
 const clickModel = () => {
     modelShow.value = !modelShow.value
+    showIdea.value = false
 }
 
 // 拆封文本函数
@@ -417,6 +419,16 @@ const chatMessage = async (message) => {
                 if (result) {
                     router.push('/store')
                 }
+            }
+
+            if (obj.action === 'action' && obj.type === 'exchange') {
+                messageLoading.value = false
+                settingStore.showGemsMessage = true
+            }
+
+            if (obj.action === 'action' && obj.type === 'gems') {
+                messageLoading.value = false
+                settingStore.showGemsDialog = true
             }
 
             messageLoading.value = false
@@ -748,7 +760,7 @@ const changeModel = (data) => {
             }
 
             .chat-message-idea {
-                margin-left: 2%;
+                margin-left: 50px;
                 margin-right: auto;
                 margin-top: 20px;
 
@@ -784,19 +796,20 @@ const changeModel = (data) => {
                 height: 30px;
                 display: flex;
                 align-items: center;
+                padding-left: 50px;
 
                 .footer-header-item {
                     display: flex;
                     align-items: center;
-                    padding: 5px 6px;
+                    padding: 5px 10px 5px 2px;
                     height: 34px;
                     border: 1px solid #fff;
                     border-radius: 17px;
-                    margin-right: 10px;
+                    margin-right: 15px;
 
                     .footer-header-icon {
-                        width: 24px;
-                        height: 24px;
+                        width: 30px;
+                        height: 30px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
@@ -1046,7 +1059,7 @@ const changeModel = (data) => {
         width: 240px;
         background-color: #2E2738;
         bottom: 130px;
-        left: 25px;
+        left: 55px;
         padding: 5px;
         border-radius: 10px;
 

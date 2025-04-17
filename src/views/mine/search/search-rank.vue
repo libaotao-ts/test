@@ -1,5 +1,6 @@
 <template>
-    <div class="search-rank" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']" v-if="dataArr.length">
+    <div class="search-rank" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+        v-if="dataArr.length">
         <div @click="toChatFn(item)" class="item pointer" v-for="item in dataArr" :key="item.uuid">
             <img class="pic" v-lazyload="item.cover" alt="">
             <div class="mask"></div>
@@ -15,7 +16,7 @@
                 <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
             </div>
         </div>
-        <div class="loading-img" v-if="hasMore"><img src="@/assets/pic/loading.svg" alt=""></div>
+        <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt=""></div>
         <div ref="targetRef" class="bottom-loading"></div>
     </div>
     <div class="default-container" v-else>
@@ -30,7 +31,7 @@
 import { useRouter } from 'vue-router';
 import { useMainStore } from '@/store/main';
 import { storeToRefs } from 'pinia';
-import { onMounted, defineProps, ref, defineEmits } from 'vue';
+import { onMounted, defineProps, ref, defineEmits, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { ElLoading } from 'element-plus'
 import { useCharacterInfo } from '@/store/info';
@@ -77,12 +78,16 @@ const props = defineProps({
 onMounted(() => {
     more.value = props.hasMore
     morePage.value = props.page
-    if (targetRef.value) {
-        useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-            if (isIntersecting) {
-                loadMoreData()
-            }
-        }, { threshold: 0.2 })
+    useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
+        if (isIntersecting) {
+            loadMoreData()
+        }
+    }, { threshold: 0.2 })
+})
+
+watch(() => props.dataArr, (newVal) => {
+    if (newVal.length) {
+        more.value = props.hasMore
     }
 })
 
@@ -186,7 +191,7 @@ const changeUnlockFlag = async (flag, data) => {
 
 // 加载更多数据的函数
 const loadMoreData = async () => {
-    if (props.hasMore) {
+    if (more.value) {
         if (isLoading.value) return;
         isLoading.value = true;
         searchCharacterFn(morePage.value + 1)

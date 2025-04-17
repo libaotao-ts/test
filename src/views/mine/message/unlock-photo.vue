@@ -3,6 +3,7 @@ import { defineEmits, defineProps, onMounted, inject } from "vue";
 import { ElLoading } from 'element-plus'
 import { unlock, quarySku, getImageInfo, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { useMainStore } from "@/store/main";
+import { settingStore } from "@/store/notPresist";
 import { storeToRefs } from "pinia";
 import { parseActionParams } from "@/utils/global";
 import { useCharacterInfo } from '@/store/info';
@@ -12,6 +13,7 @@ const router = useRouter()
 const emit = defineEmits(['changeUnlockFlag']);
 const mainStore = useMainStore();
 const store = useCharacterInfo()
+const setStore = settingStore();
 const { user } = storeToRefs(mainStore);
 const { character } = storeToRefs(store);
 const action = inject('actionDialog') // action弹窗
@@ -106,32 +108,14 @@ const unlockPoC = async () => {
 
                 if (obj2.action === 'gems') {
                     loading.close()
-                    const result = await action({
-                        title: obj2.title || '',
-                        message: obj2.message ? obj2.message : `You don't have enough gems.Come to the store to buy it.`,
-                        type: 'warn',
-                        confirmText: 'Yes',
-                    })
-                    if (result) {
-                        emit('changeUnlockFlag', false);
-                        router.push('/store')
-                    }
+                    
+                    setStore.showGemsDialog = true
                 }
             }
 
             if (obj.action === 'action' && obj.type === 'gems') {
-                emit('changeUnlockFlag', false);
                 loading.close()
-                const result = await action({
-                    title: obj.title,
-                    message: obj.message ? obj.message : `You don't have enough gems.Come to the store to buy it.`,
-                    type: 'warn',
-                    confirmText: 'Yes',
-                })
-
-                if (result) {
-                    router.push('/store')
-                }
+                setStore.showGemsDialog = true
             }
 
             if (obj.action === 'alert') {
@@ -233,12 +217,10 @@ const unlockAll = async () => {
 <template>
     <div class="unlock-photo" @click="unlockFn">
         <div @click.stop class="unlock-inner">
-            <!-- <div @click="unlockAll" class="button allPhoto pointer" v-if="isAll">Unlock All Photos</div>
-            <div @click="unlockPhoto" class="button allPhoto pointer" v-else>
-                Unlock Photos
-            </div> -->
-            <!-- <div @click="unlockFn" class="button cancel-btn pointer">Cancel</div> -->
-            <div class="unlock-cover"><img :src="cover" alt=""></div>
+            <div class="unlock-cover">
+                <img :src="cover" alt="">
+                <div class="lock-img pointer" @click="unlockPhoto"><img src="@/assets/pic/unlockimg.png" alt=""></div>
+            </div>
             <div class="unlock-btn pointer" @click="unlockPhoto">
                 <div class="gems-img"><img src="@/assets/pic/coins.png" alt=""></div>
                 <div class="gems-count">{{ gems }}</div>
@@ -283,6 +265,13 @@ const unlockAll = async () => {
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
+            }
+
+            .lock-img{
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
             }
         }
 

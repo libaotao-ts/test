@@ -307,9 +307,7 @@ const uploadImg = () => {
                     .default-photo {
                         display: flex;
                         flex-direction: column;
-                        align-items: center;
-
-                        .upload-icon {
+                        align-items: center;            .upload-icon {
                             img {
                                 width: 50px;
                                 height: 50px;

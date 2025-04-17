@@ -42,8 +42,8 @@
                     <div class="gallary-image">
                         <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
                         <div class="gallary-container">
-                            <div @click="clickPhoto(i, true , index)" class="item pointer" v-for="i, index in character.photos"
-                                :key="index">
+                            <div @click="clickPhoto(i, true, index)" class="item pointer"
+                                v-for="i, index in character.photos" :key="index">
                                 <div class="mask" v-if="!i.large">
                                     <img src="@/assets/pic/unlockimg.png" alt="">
                                 </div>
@@ -116,8 +116,8 @@
 
 
     <!-- Image -->
-    <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
-        @on-next="handleNext"></vue-easy-lightbox>
+    <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false"
+        @on-prev="handlePrev" @on-next="handleNext"></vue-easy-lightbox>
 
     <!-- message-box -->
     <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :sku="curSku" :all-sku="allSku"
@@ -134,9 +134,11 @@ import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
 import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
+import { settingStore } from "@/store/notPresist";
 
 const store = useCharacterInfo()
 const mainStore = useMainStore();
+const setStore = settingStore()
 const { character } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false)
@@ -178,7 +180,7 @@ watch(() => character.value.photos, (newVal) => {
     }
 }, { deep: true })
 
-const clickPhoto = (data, isAll = false , index = 0) => {
+const clickPhoto = (data, isAll = false, index = 0) => {
     if (data.large) {
         if (isAll) {
             lightImg.value = character.value.photos.map(item => item.large)
@@ -212,9 +214,6 @@ const genderToLowerCase = (data) => {
 // 解锁全部图片
 const clickUnlockAll = async () => {
     const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku);
-    // allSku.value = skuList;
-    // isAll.value = true;
-    // unlockFlag.value = true;
 
     const loading = ElLoading.service({
         lock: false,
@@ -238,26 +237,13 @@ const clickUnlockAll = async () => {
             if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
                 store.unlockAllPhoto(res[0].photos)
                 mainStore.updateUser()
-                emit('changeUnlockFlag', false);
                 mainStore.queryUserHistory()
-            } else {
-                emit('changeUnlockFlag', false);
             }
         } else {
             const obj = parseActionParams(res.action)
             if (obj.action === 'action' && obj.type === 'gems') {
-                emit('changeUnlockFlag', false);
                 loading.close()
-                const result = await action({
-                    title: obj.title,
-                    message: obj.message ? obj.message : `You don't have enough gems.Come to the store to buy it.`,
-                    type: 'warn',
-                    confirmText: 'Yes',
-                })
-
-                if (result) {
-                    router.push('/store')
-                }
+                setStore.showGemsDialog = true
             }
         }
 
