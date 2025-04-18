@@ -1,6 +1,7 @@
 import axios from 'axios';
 import CryptoJS from 'crypto-js';
 import dialogService from '@/hook/dialogService';
+import { useSettingStore } from '@/store/notPresist/index.js';
 
 // 加密密钥和 IV
 const AICHAT_CRYPTO_KEY = 'df8h67b19e1d102c';
@@ -42,6 +43,7 @@ const decryptData = (encryptedText) => {
 
 
 const service = axios.create({
+    // https://talk.aichat100.com // 正式域名
     baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
     timeout: 10000,
 });
@@ -110,12 +112,17 @@ service.interceptors.response.use(
         }
     },
     (error) => {
-        dialogService({
+        const res = dialogService({
             title: 'Something Went Wrong',
             message: 'There is a problem with the network, please refresh the page or click again',
             type: 'fail',
             confirmText: 'OK',
         })
+
+        if (res) {
+
+        }
+
         return Promise.reject(error);
     }
 );

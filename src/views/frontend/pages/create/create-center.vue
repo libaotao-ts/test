@@ -1,11 +1,7 @@
 <template>
     <div class="create-center">
+        <side-menu></side-menu>
         <div class="create-center-container">
-            <header>
-                <div class="logo pointer" @click="router.go(-1)">
-                    <img src="@/assets/pic/logo.png" alt="">AI Chat
-                </div>
-            </header>
             <div class="title">Create Center</div>
             <div class="create-center-box">
                 <div class="create-title">
@@ -13,25 +9,31 @@
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
                 <div class="create-input">
-                    <input type="text" placeholder="Give your character a nice name" class="form-control"
-                        maxlength="18">
-                    <div class="input-count">0/18</div>
+                    <input type="text" placeholder="Give your character a nice name" class="form-control" maxlength="18"
+                        v-model="name">
+                    <div class="input-count">{{ name.length }}/18</div>
                 </div>
                 <div class="create-title">
                     <div class="create-text">Gender (Unmodified after Creation)</div>
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
                 <div class="create-gender">
-                    <div class="create-gender-item pointer">
-                        <div class="doat"></div>
+                    <div class="create-gender-item pointer" @click="gender = 'Male'">
+                        <div class="doat" :class="gender === 'Male' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'Male'"><Select /></el-icon>
+                        </div>
                         <div class="gender-item-name">Male</div>
                     </div>
-                    <div class="create-gender-item pointer">
-                        <div class="doat"></div>
+                    <div class="create-gender-item pointer" @click="gender = 'Female'">
+                        <div class="doat" :class="gender === 'Female' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'Female'"><Select /></el-icon>
+                        </div>
                         <div class="gender-item-name">Female</div>
                     </div>
-                    <div class="create-gender-item pointer">
-                        <div class="doat"></div>
+                    <div class="create-gender-item pointer" @click="gender = 'Non-Binary'">
+                        <div class="doat" :class="gender === 'Non-Binary' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'Non-Binary'"><Select /></el-icon>
+                        </div>
                         <div class="gender-item-name">Non-Binary</div>
                     </div>
                 </div>
@@ -68,7 +70,32 @@
                 </div>
                 <div class="create-tags">
                     <div class="create-tags-title">What tags does your character have? Select up to 10 tags.</div>
-                    <div class="create-add-tags pointer">+ Add Tags</div>
+                    <div class="create-tags-group">
+                        <div class="tags-group-item pointer" v-for="i in tags">
+                            <el-icon @click="removeTag(i)">
+                                <CloseBold />
+                            </el-icon> {{ i.name }}
+                        </div>
+                    </div>
+                    <div class="create-add-tags pointer" @click="showTags = true">+ Add Tags</div>
+                    <div class="create-tags-container" v-if="showTags">
+                        <div class="select-tags-title">
+                            Select your tags ( {{ tags.length }} / 10 )
+                            <el-icon size="16" class="right-icon pointer" :class="{ 'rotated': isExpanded }"
+                                @click="toggleIcon">
+                                <ArrowRightBold />
+                            </el-icon>
+                        </div>
+                        <div class="select-tags-item pointer" :class="tags.includes(i) ? 'active' : ''"
+                            v-for="i in tagsArr" v-if="isExpanded" @click="clickTags(i)">
+                            <div class="select-doat" :class="tags.includes(i) ? 'active' : ''">
+                                <el-icon size="14" color="#000" v-if="tags.includes(i)"><Select /></el-icon>
+                            </div>
+                            <div class="select-name">{{ i.name }}</div>
+                            <div class="select-right"><img src="@/assets/pic/fire.png" alt=""> <span>{{ i.count
+                            }}</span></div>
+                        </div>
+                    </div>
                 </div>
                 <div class="create-title">
                     <div class="create-text">Visibility</div>
@@ -76,13 +103,20 @@
                 </div>
                 <div class="create-visibility">
                     <div class="create-visibility-item">
-                        <div class="visibility-doat active pointer"><el-icon color="#000">
+                        <div class="visibility-doat pointer" :class="isPublic ? 'active' : ''" @click="isPublic = true">
+                            <el-icon color="#000" v-if="isPublic">
                                 <Check />
-                            </el-icon></div>
+                            </el-icon>
+                        </div>
                         <div class="visibility-name">Public: Everyone can chat</div>
                     </div>
                     <div class="create-visibility-item">
-                        <div class="visibility-doat pointer"></div>
+                        <div class="visibility-doat pointer" :class="isPublic ? '' : 'active'"
+                            @click="isPublic = false">
+                            <el-icon color="#000" v-if="!isPublic">
+                                <Check />
+                            </el-icon>
+                        </div>
                         <div class="visibility-name">Private: Only you can chat</div>
                     </div>
                     <div class="create-visibility-info">Who can talk to them? Please do not use other creators' public
@@ -94,9 +128,10 @@
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
                 <div class="create-aiwrite">
-                    <textarea class="form-control"
-                        placeholder="A brief description of your character. This description will appear on your character details page."></textarea>
-                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                    <el-input v-model="intro" autosize type="textarea"
+                        placeholder="A brief description of your character. This description will appear on your character details page." />
+                    <div class="ai-write-btn pointer" @click="clickAiWrite(0)"><img src="@/assets/pic/ai-write-btn.png"
+                            alt=""></div>
                 </div>
                 <div class="create-title">
                     <div class="create-text">Personality</div>
@@ -108,8 +143,9 @@
                     recommended to describe as detailed as possible. Recommend char count for personality is 200-2000.
                 </div>
                 <div class="create-aiwrite">
-                    <textarea class="form-control"></textarea>
-                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                    <el-input v-model="personality" autosize type="textarea" />
+                    <div class="ai-write-btn pointer" @click="clickAiWrite(1)"><img src="@/assets/pic/ai-write-btn.png"
+                            alt=""></div>
                 </div>
                 <div class="create-title">
                     <div class="create-text">Opening</div>
@@ -117,11 +153,13 @@
                 </div>
                 <div class="create-info" style="margin-bottom: 15px;">The first message your character sends</div>
                 <div class="create-aiwrite">
-                    <textarea class="form-control" placeholder="e.g. Hello {{user}}. How are you today?"></textarea>
-                    <div class="ai-write-btn pointer"><img src="@/assets/pic/ai-write-btn.png" alt=""></div>
+                    <el-input v-model="greeting" autosize type="textarea"
+                        placeholder="e.g. Hello {{user}}. How are you today?" />
+                    <div class="ai-write-btn pointer" @click="clickAiWrite(2)"><img src="@/assets/pic/ai-write-btn.png"
+                            alt=""></div>
                 </div>
-                <div class="create-submit-btn pointer">Create</div>
-                <div class="create-cancle-btn pointer" @click="router.go(-1)">Cancle</div>
+                <div class="create-submit-btn pointer" @click="submit">Create</div>
+                <div class="create-cancle-btn pointer" @click="cancle">Cancle</div>
             </div>
         </div>
     </div>
@@ -130,10 +168,31 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { useFileDialog } from '@vueuse/core';
-import { watch, ref } from 'vue';
+import { watch, ref, onMounted, inject } from 'vue';
+import { getTags, getAiText } from '@/utils/api'
+import { ElLoading } from 'element-plus'
 
+const action = inject('actionDialog') // action弹窗
 const router = useRouter();
+const name = ref('');
+const gender = ref('');
+const avatar = ref('');
+const cover = ref('');
 const intro = ref('');
+const personality = ref('');
+const greeting = ref('');
+const tags = ref([]);
+const isPublic = ref(true);
+const tagsArr = ref([]);
+const showTags = ref(false);
+
+const isExpanded = ref(true);
+
+onMounted(() => {
+    getTagsList();
+})
+
+const toggleIcon = () => isExpanded.value = !isExpanded.value
 
 const { open, files } = useFileDialog({
     multiple: false,
@@ -147,54 +206,165 @@ watch(files, (value) => {
 const uploadImg = () => {
     open();
 }
+
+// 获取tags列表
+const getTagsList = async () => {
+    try {
+        const res = await getTags();
+        console.log('get 响应:', res);
+        if (Array.isArray(res) && res.length > 0) {
+            tagsArr.value = res
+        }
+    } catch (error) {
+        console.log('get 错误:', error);
+    }
+}
+
+// 选择标签
+const clickTags = (data) => {
+    const index = tags.value.findIndex(item => item.name === data.name);
+    if (index === -1) {
+        if (tags.value.length < 10) {
+            tags.value.push(data);
+        }
+    } else {
+        tags.value.splice(index, 1);
+    }
+}
+
+// 删除标签
+const removeTag = (data) => {
+    const index = tags.value.findIndex(item => item.name === data.name);
+    if (index !== -1) {
+        tags.value.splice(index, 1);
+    }
+}
+
+// 点击AI生成文字
+const clickAiWrite = (type) => {
+    const data = {
+        type: type + '',
+        text: ''
+    }
+    if (type === 0) {
+        data.text = intro.value
+    } else if (type === 1) {
+        data.text = personality.value
+    } else if (type === 2) {
+        data.text = greeting.value
+    }
+
+    if (!data.text.trim()) {
+        action({
+            title: 'Warning',
+            message: 'Please enter some details for better use of AI Write',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+    } else {
+        aiWrite(data)
+    }
+}
+
+// ai生成文字
+const aiWrite = async (data) => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await getAiText({
+            type: data.type,
+            text: data.text
+        });
+        console.log('get 响应:', res);
+        if (res) {
+            if (data.type === '0') {
+                intro.value = res
+            } else if (data.type === '1') {
+                personality.value = res
+            } else if (data.type === '2') {
+                greeting.value = res
+            }
+        }
+        loading.close()
+    } catch (error) {
+        console.log('get 错误:', error);
+        loading.close()
+    }
+}
+
+// 提交创建
+const submit = () => {
+    if (!name.value.trim()) {
+        action({
+            title: 'Warning',
+            message: 'Please enter a name for your character',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (!gender.value) {
+        action({
+            title: 'Warning',
+            message: 'Please set the character gender',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (!cover.value) {
+        action({
+            title: 'Warning',
+            message: 'Please set the character background',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+}
+
+// 取消创建
+const cancle = () => {
+    router.go(-1)
+}
 </script>
 
 <style lang="scss" scoped>
+@media (max-width: 768px) {
+    .create-center {
+        padding-left: 0;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+    .create-center {
+        padding-left: 0;
+    }
+}
+
+@media (min-width: 991px) {
+    .create-center {
+        padding-left: 242px;
+    }
+}
+
 .create-center {
     width: 100%;
     height: 100vh;
-    background-color: #3B3148;
+    background-color: #20182e;
     overflow: auto;
 
     .create-center-container {
-        width: 1200px;
-        height: 100%;
-        margin: 0 auto;
-        // overflow: auto;
+        width: 100%;
+        padding: 0 24px;
 
-        header {
-            width: 100%;
-            height: 48px;
-            display: flex;
-            justify-content: space-between;
-            min-width: 900px;
-            padding-top: 15px;
-
-            .back {
-                width: 95px;
-                height: 45px;
-                border-radius: 8px;
-                background: #0000007A;
-                color: #fff;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-            }
-
-            .logo {
-                font-size: 24px;
-                font-weight: 500;
-                display: flex;
-                align-items: center;
-                color: #fff;
-
-                img {
-                    width: 48px;
-                    height: 48px;
-                    margin-right: 10px;
-                }
-            }
-        }
 
         .title {
             font-size: 24px;
@@ -269,6 +439,13 @@ const uploadImg = () => {
                         border-radius: 50%;
                         border: 1px solid #D9D9D9;
                         margin-right: 5px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .active {
+                        background-color: #fff;
                     }
                 }
             }
@@ -307,7 +484,9 @@ const uploadImg = () => {
                     .default-photo {
                         display: flex;
                         flex-direction: column;
-                        align-items: center;            .upload-icon {
+                        align-items: center;
+
+                        .upload-icon {
                             img {
                                 width: 50px;
                                 height: 50px;
@@ -331,6 +510,34 @@ const uploadImg = () => {
 
                 .create-tags-title {
                     color: #B3A6BF;
+                    margin-bottom: 15px;
+                }
+
+                .create-tags-group {
+                    width: 100%;
+                    display: flex;
+                    flex-wrap: wrap;
+
+                    .tags-group-item {
+                        display: inline-block;
+                        padding: 3px 15px;
+                        border-radius: 18px;
+                        background-color: #665096;
+                        margin-right: 15px;
+                        margin-bottom: 10px;
+                        display: flex;
+                        align-items: center;
+
+                        img {
+                            max-width: 16px;
+                            max-height: 16px;
+                            margin-left: 5px;
+                        }
+                    }
+
+                    .tags-group-item:hover {
+                        background-color: #826EFE;
+                    }
                 }
 
                 .create-add-tags {
@@ -343,6 +550,85 @@ const uploadImg = () => {
                     justify-content: center;
                     color: #fff;
                     margin-top: 20px;
+                    margin-bottom: 10px;
+                }
+
+                .create-tags-container {
+                    width: 100%;
+                    margin-top: 20px;
+
+                    .select-tags-title {
+                        color: #fff;
+                        margin-bottom: 20px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 0 5px;
+                        font-size: 16px;
+
+                        .right-icon {
+                            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                        }
+
+                        .rotated {
+                            transform: rotate(90deg);
+                        }
+                    }
+
+                    .select-tags-item {
+                        width: 100%;
+                        height: 50px;
+                        display: flex;
+                        align-items: center;
+                        padding: 0 25px;
+                        background-color: #362D42;
+                        border-radius: 10px;
+                        margin-bottom: 10px;
+
+                        .select-doat {
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 50%;
+                            border: 1px solid #D9D9D9;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+
+                        .active {
+                            background-color: #fff;
+                        }
+
+                        .select-name {
+                            color: #fff;
+                            margin-left: 15px;
+                            font-size: 16px;
+                        }
+
+                        .select-right {
+                            margin-left: auto;
+                            display: flex;
+                            align-items: center;
+
+                            img {
+                                max-width: 20px;
+                                max-height: 20px;
+                            }
+
+                            span {
+                                color: #fff;
+                                margin-left: 10px;
+                            }
+                        }
+                    }
+
+                    .select-tags-item:hover {
+                        background-color: rgba(102, 79, 151, 0.4);
+                    }
+
+                    .active {
+                        background-color: #665096;
+                    }
                 }
             }
 
@@ -391,6 +677,22 @@ const uploadImg = () => {
                 background-color: #463E52;
                 border-radius: 20px;
 
+
+                :deep(.el-textarea) {
+                    border: none !important;
+                    box-shadow: none !important;
+                }
+
+                :deep(.el-textarea__inner) {
+                    width: 100%;
+                    border: none !important;
+                    box-shadow: none !important;
+                    background: transparent;
+                    font-size: 16px;
+                    color: #fff;
+                    resize: none;
+                }
+
                 textarea {
                     width: 100%;
                     min-height: 80px;
@@ -398,7 +700,7 @@ const uploadImg = () => {
                     border-radius: 10px;
                     background: transparent;
                     font-size: 16px;
-                    color: #B3A6BF;
+                    color: #fff;
                     resize: none;
                 }
 
@@ -413,7 +715,7 @@ const uploadImg = () => {
                     align-items: center;
                     justify-content: center;
                     margin-left: auto;
-                    margin-top: 15px;
+                    margin-top: 70px;
 
                     img {
                         max-width: 100%;
@@ -436,7 +738,7 @@ const uploadImg = () => {
                 margin: 100px auto 20px auto;
             }
 
-            .create-cancle-btn{
+            .create-cancle-btn {
                 width: 40%;
                 height: 56px;
                 display: flex;

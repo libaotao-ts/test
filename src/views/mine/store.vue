@@ -546,7 +546,7 @@ const stripePurchase = async () => {
                     justify-content: center;
                     align-items: center;
                     overflow: hidden;
-                    border: 1px solid #786BAE;
+                    // border: 1px solid #786BAE;
 
                     >div {
                         width: calc(100% - 2px);

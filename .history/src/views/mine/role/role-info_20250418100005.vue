@@ -1,0 +1,481 @@
+<template>
+    <div class="role-info-page">
+        <div class="role-bg">
+            <img :src="character.cover" alt="">
+        </div>
+        <div class="role-info-bg">
+            <perfect-scrollbar class="scroll-area">
+                <div class="content main_content">
+                    <!-- <side-menu></side-menu> -->
+                    <main>
+                        <div class="banxin">
+                            <div @click="$router.go(-1)" class="back pointer">Back</div>
+                            <div class="role-profile">
+                                <img :src="character.avatar" alt="" v-if="character.avatar">
+                                <img :src="character.cover" alt="" v-else>
+                                <p>{{ character.name || character.theme }}</p>
+                            </div>
+
+                            <div class="info-desc">
+                                <div class="title">Info.</div>
+                                <p>{{ character.bio }}</p>
+                                <div class="prologue">Prologue</div>
+                                <p>{{ character.greeting }}</p>
+                            </div>
+
+                            <div class="ai-charactors">
+                                <div class="title"> AI Charactors For You~</div>
+                                <div class="nav">
+                                    <nav>
+                                        <div class="nav nav-tabs" id="nav-tab">
+                                            <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
+                                                href="#gallary-image">Gallary</a>
+                                            <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
+                                                href="#role-play" v-if="character.role_play">Role-Play</a>
+                                            <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
+                                                href="#your-persona" v-if="false">Your Persona</a>
+
+                                        </div>
+                                    </nav>
+                                    <div class="tab-content pt-0" id="nav-tabContent">
+                                        <div class="tab-pane fade show active" id="gallary-image">
+                                            <div class="gallary-image">
+                                                <div @click="clickPhoto(i, true, index)" class="item pointer"
+                                                    v-for="i, index in character.photos" :key="index">
+                                                    <div class="mask" v-if="!i.large">
+                                                        <img src="@/assets/pic/unlockimg.png" alt="">
+                                                    </div>
+                                                    <img v-lazyload="i.large" alt="" v-if="i.large">
+                                                    <img v-lazyload="i.blur" alt="" v-else>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="tab-pane fade" id="role-play">
+                                            <div class="unlock"></div>
+                                            <div class="item" v-for="i in 5"></div>
+                                        </div>
+
+                                        <div class="tab-pane fade" id="your-persona">
+                                            <div class="setName">
+                                                <input type="text" class="set-input" v-model.trim="setName"
+                                                    placeholder="Your Nickname">
+                                            </div>
+                                            <div class="gender">
+                                                <div class="tit">Your Gender</div>
+                                                <div class="radio">
+                                                    <div>
+                                                        <input type="radio" id="express" name="gender" value="Male">
+                                                        <label for="express">Male</label>
+                                                    </div>
+                                                    <div>
+                                                        <input type="radio" id="express" name="gender" value="Female">
+                                                        <label for="express">Female</label>
+                                                    </div>
+                                                    <div>
+                                                        <input type="radio" id="express" name="gender"
+                                                            value="Non-Binary">
+                                                        <label for="express">Non-Binary</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="persona">
+                                                <div class="tit">Your Persona</div>
+                                                <textarea class="set-input"
+                                                    placeholder="Information about you..."></textarea>
+                                            </div>
+
+                                            <div class="save pointer">Save</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </main>
+                </div>
+            </perfect-scrollbar>
+        </div>
+        <!-- </perfect-scrollbar> -->
+    </div>
+
+    <!-- Image -->
+    <vue-easy-lightbox :visible="visible" :index="index" :imgs="lightImg" @hide="visible = false" @on-prev="handlePrev"
+        @on-next="handleNext"></vue-easy-lightbox>
+
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :sku="curSku" :all-sku="allSku"
+        :cover="curCover" :gems="curGems"></UnlockPhoto>
+</template>
+
+<script setup>
+import { PerfectScrollbar } from "vue3-perfect-scrollbar";
+import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
+import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { ref } from "vue";
+
+import { useCharacterInfo } from '@/store/info';
+import { storeToRefs } from "pinia";
+
+const store = useCharacterInfo()
+const { character } = storeToRefs(store)
+const unlockFlag = ref(false);
+const setName = "";
+const visible = ref(false);
+const index = ref(0);
+const lightImg = ref(null)
+const isAll = ref(false)
+const curSku = ref('')
+const curCover = ref('')
+const curGems = ref(0)
+const allSku = ref([])
+
+const handleClick = myClickHandler
+const handlePrev = (oldIndex, newIndex) => { }
+const handleNext = (oldIndex, newIndex) => { }
+
+const clickPhoto = (data, isAll = false, index = 0) => {
+    if (data.large) {
+        if (isAll) {
+            lightImg.value = character.value.photos.map(item => item.large)
+            photoIndex.value = index
+        } else {
+            lightImg.value = data.large;
+        }
+        visible.value = true;
+    } else {
+        curSku.value = data.sku;
+        unlockFlag.value = true;
+        curCover.value = data.blur;
+    }
+}
+
+const changeUnlockFlag = (flag) => {
+    unlockFlag.value = flag;
+}
+</script>
+
+<style lang="scss" scoped>
+.role-info-page {
+    width: 100%;
+    height: 100vh;
+
+    .role-bg {
+        width: 100%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        background: linear-gradient(to bottom, transparent, rgba(31, 1, 79, 0.26) 20.04%, #10002A 66.96%);
+
+        img {
+            width: 100%;
+            height: auto;
+        }
+    }
+
+    .role-info-bg {
+        width: 100%;
+        height: 100vh;
+        background: linear-gradient(to bottom, transparent, rgba(31, 1, 79, 0.26) 20.04%, #10002A 66.96%);
+        position: relative;
+        z-index: 9;
+        overflow: auto;
+
+        .content {
+            width: 100%;
+            height: 100%;
+            padding: 74px 24px 0;
+
+            main {
+                width: 100%;
+                height: 100%;
+
+                .banxin {
+                    width: 888px;
+                    margin: 0 auto;
+                    position: relative;
+
+                    >.back {
+                        width: 95px;
+                        height: 55px;
+                        border-radius: 8px;
+                        background: #0000007A;
+                        color: #fff;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                    }
+
+                    >.role-profile {
+                        width: 200px;
+                        border-radius: 50%;
+                        margin: 0 auto;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+
+                        img {
+                            width: 108px;
+                            height: 108px;
+                            border-radius: 50%;
+                            object-fit: cover;
+                        }
+
+                        p {
+                            font-size: 20px;
+                            font-weight: 700;
+                            color: #fff;
+                            margin: 0;
+                            text-align: center;
+                        }
+                    }
+
+                    >.info-desc {
+                        width: 100%;
+                        padding: 40px 0;
+                        color: white;
+                        border-bottom: 1px solid #5F576B;
+                        line-height: 24px;
+
+                        .title {
+                            width: 60px;
+                            font-size: 24px;
+                            font-weight: 800;
+                            font-style: italic;
+                            border-bottom: .1rem solid white;
+                        }
+
+                        p {
+                            line-height: 24px;
+                            font-size: 16px;
+                            color: #FFFFFFBF;
+                            margin: 12px 0;
+                        }
+
+                        .prologue {
+                            font-size: 20px;
+                            color: white;
+                        }
+                    }
+
+                    >.ai-charactors {
+                        .title {
+                            font-size: 1.3rem;
+                            text-align: center;
+                            font-weight: 700;
+                            font-style: italic;
+                            color: white;
+                            margin: 1rem 0;
+                        }
+
+                        .nav {
+                            display: block;
+
+                            .nav-tabs {
+                                margin: 0 auto;
+                                padding: 0 16px;
+                                width: 400px;
+                                height: 36px;
+                                padding: 0;
+                                display: flex;
+
+                                >a {
+                                    height: 100%;
+                                    padding: 0 10px;
+                                    line-height: 36px;
+                                    border-radius: 4px;
+                                    background: #FFFFFF45;
+                                    font-size: 20px;
+                                    color: white;
+                                    margin-right: 15px;
+                                }
+
+                                .active {
+                                    background: #826EFE;
+                                    color: white;
+                                    border: none;
+                                }
+                            }
+                        }
+
+                        .tab-content {
+                            display: flex;
+                            flex-wrap: wrap;
+                            justify-content: center;
+
+                            #gallary-image {
+                                .gallary-image {
+                                    display: grid;
+                                    grid-template-columns: repeat(4, 1fr);
+                                    grid-auto-rows: 256px;
+                                    padding: 40px 0;
+                                    gap: 20px;
+
+                                    .item {
+                                        width: 192px;
+                                        height: 256px;
+                                        border-radius: 16px;
+                                        position: relative;
+                                        overflow: hidden;
+
+                                        >img {
+                                            width: 100%;
+                                            height: 100%;
+                                            object-fit: cover;
+                                        }
+
+                                        .mask {
+                                            width: 100%;
+                                            height: 100%;
+                                            position: absolute;
+                                            top: 0;
+                                            left: 0;
+                                            background: rgba(0, 0, 0, 0.2);
+                                            backdrop-filter: blur(8px);
+                                            z-index: 9;
+
+                                            img {
+                                                max-width: 90px;
+                                                max-height: 66px;
+                                                position: absolute;
+                                                top: 50%;
+                                                left: 50%;
+                                                transform: translate(-50%, -50%);
+                                            }
+                                        }
+
+                                    }
+                                }
+                            }
+
+                            #role-play {
+                                .item {
+                                    width: 323px;
+                                    height: 189.45px;
+                                    background: url('@/assets/pic/role-play.png') no-repeat;
+                                    background-size: cover;
+                                    margin-bottom: 12px;
+                                }
+                            }
+
+                            #your-persona {
+
+                                .setName {
+                                    width: 292px;
+                                    height: 40px;
+                                    border-radius: 20px;
+                                    padding: 0 16px;
+                                    background: var(--tab_select_color, #5F576B);
+                                    color: #8E888F;
+
+                                    input {
+                                        color: white;
+                                        width: 100%;
+                                        height: 100%;
+                                        line-height: 40px;
+                                    }
+
+                                }
+
+                                .gender {
+                                    margin-bottom: 20px;
+
+                                    .tit {
+                                        line-height: 20px;
+                                        color: white;
+                                        font-weight: 700;
+                                        font-size: 16px;
+                                        margin-bottom: 10px;
+                                    }
+
+                                    .radio {
+                                        display: flex;
+                                        align-items: center;
+
+                                        >div {
+                                            margin-right: 16px;
+                                            color: #5F576B;
+
+                                            input {
+                                                width: 16px;
+                                                height: 16px;
+                                                appearance: none;
+                                                border-radius: 50%;
+                                                border: 1.5px solid #ffffff;
+                                                margin-right: 6px;
+                                                position: relative;
+                                                top: 3px;
+
+                                                &:checked {
+                                                    border: none;
+                                                    background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                .persona {
+
+                                    .tit {
+                                        line-height: 20px;
+                                        color: white;
+                                        font-weight: 700;
+                                        font-size: 16px;
+                                        margin-bottom: 10px;
+                                    }
+
+                                    textarea {
+                                        width: 292px;
+                                        height: 105px;
+                                        border-radius: 8px;
+                                        background: #5F576B;
+                                        padding: 10px;
+                                        overflow: auto;
+                                        margin-bottom: 12px;
+                                    }
+                                }
+
+                                .save {
+                                    width: 290px;
+                                    height: 39px;
+                                    line-height: 39px;
+                                    border-radius: 8px;
+                                    background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+                                    font-weight: 700;
+                                    font-size: 18px;
+                                    text-align: center;
+                                }
+                            }
+                        }
+                    }
+
+
+                }
+            }
+        }
+    }
+
+
+}
+
+.home-hidden {
+    height: 100vh;
+    overflow: hidden;
+}
+
+.login {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, .5);
+    z-index: 999;
+    transform: all 0.5s;
+}
+</style>

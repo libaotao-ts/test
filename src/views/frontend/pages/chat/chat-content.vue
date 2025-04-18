@@ -53,6 +53,10 @@
                             <div class="chat-message-text">
                                 <p v-for="i in splitText(item.message.content)" :class="i.type === 3 ? 'text2' : ''">
                                     {{ i.text }}</p>
+                                <div class="re-btn pointer" v-if="index + 1 === chat.messages.length"
+                                    @click="clickReMessage">
+                                    <img src="@/assets/pic/re-icon.png" alt="">
+                                </div>
                             </div>
                             <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)"
                                 v-if="item.image">
@@ -120,6 +124,7 @@
             <div class="chat-hot-container">
                 <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid">
                     <img class="pic" v-lazyload="item.cover" alt="">
+                    <div class="mask"></div>
                     <div>
                         <div class="title">{{ item.name }}</div>
                         <div class="tags">
@@ -182,7 +187,7 @@ import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import { onMounted, ref, watch, nextTick, onActivated } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { userChat, quarySku, getModel } from '@/utils/api'
-import { ElMessage } from 'element-plus'
+import { ElLoading } from 'element-plus'
 import { settingStore } from "@/store/notPresist";
 import { parseActionParams } from "@/utils/global";
 
@@ -327,7 +332,7 @@ const splitText = (text) => {
         } else if (match[2]) {
             result.push({
                 type: 2,
-                text: match[2].slice(1, -1)
+                text: `"${match[2].slice(1, -1)}"`
             });
         } else if (match[3]) {
             result.push({
@@ -402,7 +407,6 @@ const chatMessage = async (message) => {
             } catch (error) {
                 console.error('chat 请求失败:', error);
                 messageLoading.value = false
-                ElMessage.error(error)
             }
         } else {
             const obj = parseActionParams(res.action)
@@ -436,7 +440,29 @@ const chatMessage = async (message) => {
     } catch (error) {
         console.error('chat 请求失败:', error);
         messageLoading.value = false
-        ElMessage.error(error)
+    }
+};
+
+// 创建角色聊天
+const createChatData = async () => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        await userChat({
+            userId: user.value?.user_id,
+            character: character.value.uuid,
+        })
+
+        store.reStartMessage()
+        loading.close()
+    } catch (error) {
+        loading.close()
+        console.error('init chat 请求失败:', error);
     }
 };
 
@@ -463,13 +489,18 @@ const changeUnlockFlag = (flag) => {
     unlockFlag.value = flag;
 }
 
-// 重新回复
+// 重新开始聊天
 const clickRestart = () => {
+    createChatData()
+}
+
+// 点击重新ai 回复消息
+const clickReMessage = () => {
     if (chat.value.messages.length && !messageLoading.value) {
         if (chat.value.messages.at(-1).type) {
             chatMessage(chat.value.messages.at(-1).content)
         } else {
-            store.restartMessage()
+            store.reMessage()
             chatMessage(chat.value.messages.at(-1).content)
         }
     }
@@ -683,6 +714,7 @@ const changeModel = (data) => {
                         padding: 10px;
                         background-color: #665096;
                         border-radius: 8px;
+                        position: relative;
 
                         p {
                             margin: 0;
@@ -690,6 +722,19 @@ const changeModel = (data) => {
 
                         .text2 {
                             color: #df8461;
+                        }
+
+                        .re-btn {
+                            position: absolute;
+                            width: 22px;
+                            height: 22px;
+                            right: -27px;
+                            bottom: 5px;
+
+                            img {
+                                max-width: 100%;
+                                max-height: 100%;
+                            }
                         }
                     }
 
@@ -746,6 +791,7 @@ const changeModel = (data) => {
                 align-items: center;
                 margin-right: auto;
                 margin-left: 2%;
+                margin-bottom: 30px;
                 width: 120px;
                 background-color: rgba(255, 255, 255, 0.2);
                 border-radius: 8px;
@@ -975,6 +1021,13 @@ const changeModel = (data) => {
                     border-radius: 16px;
                 }
 
+                .mask {
+                    width: 100%;
+                    height: 60%;
+                    border-radius: 16px;
+                    background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
+                }
+
                 >div {
                     width: 100%;
                     height: 156px;
@@ -998,7 +1051,7 @@ const changeModel = (data) => {
                         overflow: hidden;
 
                         >div {
-                            background-color: rgba(0, 0, 0, 0.4);
+                            background-color: rgba(0, 0, 0, 0.18);
                             backdrop-filter: blur(8px);
                             -webkit-backdrop-filter: blur(8px);
                             padding: 4px;
@@ -1014,13 +1067,13 @@ const changeModel = (data) => {
                     .desc {
                         width: 100%;
                         font-size: 14px;
-                        color: rgba(255, 255, 255, 0.6);
-                        line-height: 18px;
+                        color: rgba(255, 255, 255, 0.75);
+                        line-height: 1.5;
                         -webkit-line-clamp: 3;
-                        backdrop-filter: blur(8px);
-                        background-color: rgba(0, 0, 0, 0.4);
-                        -webkit-backdrop-filter: blur(8px);
-                        padding: 5px;
+                        // backdrop-filter: blur(8px);
+                        // background-color: rgba(0, 0, 0, 0.4);
+                        // -webkit-backdrop-filter: blur(8px);
+                        padding: 0 5px;
                     }
                 }
             }

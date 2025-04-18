@@ -37,10 +37,18 @@ const characterInfoHook = defineStore('info', {
                 this.chat = this.chatArr[index]
             }
         },
-        restartMessage() {
+        reMessage() {
             const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
             if (index !== -1) {
                 this.chatArr[index].messages.pop()
+                this.chat = this.chatArr[index]
+            }
+        },
+        reStartMessage() {
+            const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
+            if (index !== -1) {
+                this.chatArr[index].messages = []
+                this.chatArr[index].ts = Date.now()
                 this.chat = this.chatArr[index]
             }
         },

@@ -33,25 +33,34 @@
 
 <script setup>
 import { settingStore } from "@/store/notPresist";
+import { useMainStore } from '@/store/main';
+import axios from "axios";
 
+const mainStore = useMainStore()
 const setStore = settingStore()
+
 
 const callParent = () => {
     setStore.showLogin = false
 }
 
-const GoogleSignIn = () => {
-    // Google OAuth 2.0 URL
-    const clientId =
-        "662583378866-25aj8beoos2dhk03ggr92gs1dh1ng4vo.apps.googleusercontent.com"; // 替换为你的Google客户端ID
-    const redirectUri = "http://localhost:8080"; // 替换为后端的回调登录URI
-    const scope = "email profile";
-    const responseType = "code";
+// const GoogleSignIn = () => {
+//     // Google OAuth 2.0 URL
+//     const clientId =
+//         "662583378866-25aj8beoos2dhk03ggr92gs1dh1ng4vo.apps.googleusercontent.com"; // 替换为你的Google客户端ID
+//     const redirectUri = "http://localhost:8080"; // 替换为后端的回调登录URI
+//     const scope = "email profile";
+//     const responseType = "code";
 
-    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=${responseType}&scope=${scope}`;
-    // callParent()
-    // 重定向到 Google OAuth 2.0 授权页面
-    window.location.href = googleAuthUrl;
+//     const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=${responseType}&scope=${scope}`;
+//     // callParent()
+//     // 重定向到 Google OAuth 2.0 授权页面
+//     window.location.href = googleAuthUrl;
+// }
+
+const GoogleSignIn = () => {
+    
+    window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${mainStore.userId}`;
 }
 
 const AppleSingIn = () => {
@@ -68,7 +77,7 @@ const AppleSingIn = () => {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, .5);
+    background: #0F0617E0;
     z-index: 999;
 }
 
@@ -365,7 +374,7 @@ P {
     height: 74px;
     border-radius: 12px;
     background: #2C2C2C;
-    margin: 0 auto 16px;
+    margin: 0 auto 30px;
 
     a {
         width: 100%;
@@ -380,8 +389,13 @@ P {
         img {
             width: 34px;
             height: 34px;
+            margin-right: 15px;
         }
     }
+}
+
+.login-wrapper .login-inbox .social-login li:hover {
+    background: #3A3A3A;
 }
 
 .login-wrapper .login-inbox .bottom-text p {

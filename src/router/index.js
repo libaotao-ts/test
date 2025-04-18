@@ -1,4 +1,5 @@
-import { createRouter, createWebHistory , createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router';
+import { useMainStore } from "@/store/main";
 
 // **************  Frontend   ************** //
 
@@ -63,7 +64,7 @@ const routes = [
     {
         path: '/create',
         name: 'create',
-        component: Create,
+        component: () => import("@/views/frontend/pages/create/create.vue"),
         meta: {
             keepAlive: true
         }
@@ -81,7 +82,7 @@ const routes = [
         name: 'create-clone',
         component: CreateClone,
         meta: {
-            keepAlive: false
+            keepAlive: true
         }
     },
     {
@@ -89,7 +90,7 @@ const routes = [
         name: 'search',
         component: Search,
         meta: {
-            keepAlive: false
+            keepAlive: true
         }
     },
 
@@ -110,7 +111,7 @@ const routes = [
             keepAlive: true
         }
     },
-    
+
     {
         path: '/call',
         name: 'call',
@@ -187,6 +188,14 @@ export const router = createRouter({
 
 // 全局存储滚动位置
 const scrollPositions = {}
+
+// router.js
+router.beforeEach((to, from) => {
+    const store = useMainStore();
+    if (to.meta.keepAlive && !store.cachedViews.includes(to.name)) {
+        store.addView(to.name);
+    }
+});
 
 // 监听路由变化记录位置
 router.afterEach((to, from) => {

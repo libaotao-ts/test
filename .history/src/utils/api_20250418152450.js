@@ -1,0 +1,162 @@
+import http from "./http";
+
+// 创建用户or获取用户信息
+export const getUserInfo = (params) => {
+    return http.post('/v3/ai/userinfo' , params)
+}
+
+// 用户钻石记录
+export const getUserHistory = (params) => {
+    return http.post('/v3/ai/userHistory' , {
+        ...params
+    })
+}
+
+// 获取首页数据
+export const getHomeData = (params) => {
+    return http.get('/v3/ai/characters' , {
+        ...params
+    })
+}
+
+// 获取category character首页数据
+export const getCategoryCharacter = (params) => {
+    return http.get('/v3/ai/category' , {
+        ...params
+    })
+}
+
+// 获取explore character首页数据
+export const getExploreCharacter = (params) => {
+    return http.get('/v3/ai/explore' , {
+        ...params
+    })
+}
+
+
+// 查询角色数据
+export const queryCharacter = (params) => {
+    return http.post('/v3/ai/characterGroups', {
+        ...params
+    })
+}
+
+// 用户与角色对话
+export const userChat = (params) => {
+    return http.post('/v3/ai/chat' , {
+        ...params
+    })
+}
+
+// 获取模型列表
+export const getModel = () => {
+    return http.get('/v3/ai/models')
+}
+
+// 获取sku列表
+export const getSku = (params) => {
+    return http.post('/v3/ai/getProductSkus' , {
+        ...params
+        // ts: new Date().getTime()
+    })
+}
+
+// 查询Sku值
+export const quarySku = (params) => {
+    return http.post('/v3/ai/product' , {
+        ...params
+    })
+}
+
+// 获取任务中心列表
+export const getTask = (params) => {
+    return http.post('/v3/ai/taskList' , {
+        ...params
+    })
+}
+
+// 领取奖励
+export const getTaskReward = (params) => {
+    return http.post('/v3/ai/reward' , {
+        ...params
+    })
+}
+
+// 获取购买项配置
+export const getStoreSetting = () => {
+    return http.post('/v3/ai/remoteconfig')
+}
+
+// 解锁图片或角色
+export const unlock = (params) => {
+    return http.post('/v3/ai/unlocked' , {
+        ...params
+    })
+}
+
+// 解锁全部图片
+export const unlockAllPhoto = (params) => {
+    return http.post('/v3/ai/unlockedAllPhotos' , {
+        ...params
+    })
+}
+
+// 获取图片信息
+export const getImageInfo = (params) => {
+    return http.post('/v3/ai/photos' , {
+        ...params
+    })
+}
+
+// 修改角色信息
+export const updateCharacter = (params) => {
+    return http.post('/v3/ai/characterInfo' , {
+        ...params
+    })
+}
+
+// 搜索页数据
+export const getSearchData = (params) => {
+    return http.get('/v3/ai/searchInfo' , {
+        ...params
+    })
+}
+
+// 搜索建议
+export const getSearchSuggest = (params) => {
+    return http.get('/v3/ai/suggestions' , {
+        ...params
+    })
+}
+
+// 搜索角色
+export const searchCharacter = (params) => {
+    return http.post('/v3/ai/searchCharacter' , {
+        ...params
+    })
+}
+
+// 创建OC界面数据
+export const createOc = (params) => {
+    return http.get('/v3/ai/created-image-templates' , {
+        ...params
+    })
+}
+
+// 用户创建OC
+export const userCreateOc = (params) => {
+    return http.post('/v3/ai/created-user-character' , {
+        ...params
+    })
+}
+
+// tags列表
+export const getTags = (params) => {
+    return http.get('/v3/ai/tags' , {
+        ...params
+    })
+}
+
+
+
+

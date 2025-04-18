@@ -72,7 +72,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="role-play-item-btn pointer" @click="isPayCharacter(i)">Start Chat</div>
+                        <div class="role-play-item-btn pointer" @click="toChatFn(i)">Start Chat</div>
                     </div>
                 </div>
 
@@ -135,11 +135,12 @@ import { ElLoading } from 'element-plus'
 import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import { settingStore } from "@/store/notPresist";
+import * as bootstrap from "bootstrap";
 
 const store = useCharacterInfo()
 const mainStore = useMainStore();
 const setStore = settingStore()
-const { character } = storeToRefs(store)
+const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false)
 const visible = ref(false)
@@ -161,22 +162,39 @@ const persona = ref('')
 
 onMounted(() => {
     console.log(character.value);
-    name.value = character.value.user_role.name
-    gender.value = genderToLowerCase(character.value.user_role.gender)
-    persona.value = character.value.user_role.persona
+    if (character.value.user_role) {
+        name.value = character.value.user_role?.name || ''
+        gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+        persona.value = character.value.user_role?.persona || ''
+    }
     checkUnlock()
     if (!character.value.uuid) {
         handleClick()
+    }
+
+    // 获取第一个选项卡的 DOM 元素
+    const firstTabEl = document.querySelector('#nav-tab a:first-child');
+    if (firstTabEl) {
+        const firstTab = new bootstrap.Tab(firstTabEl);
+        firstTab.show();
     }
 })
 
 watch(() => character.value.photos, (newVal) => {
     if (newVal.length) {
         checkUnlock()
-        name.value = character.value.user_role.name
-        gender.value = genderToLowerCase(character.value.user_role.gender)
-        persona.value = character.value.user_role.persona
-        // rightNav1.value.click()
+        if (character.value.user_role) {
+            name.value = character.value.user_role?.name || ''
+            gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+            persona.value = character.value.user_role?.persona || ''
+        }
+
+        // 获取第一个选项卡的 DOM 元素
+        const firstTabEl = document.querySelector('#nav-tab a:first-child');
+        if (firstTabEl) {
+            const firstTab = new bootstrap.Tab(firstTabEl);
+            firstTab.show();
+        }
     }
 }, { deep: true })
 
@@ -279,6 +297,26 @@ const checkUnlock = () => {
         isUnlockAllBtn.value = true
     } else {
         isUnlockAllBtn.value = false;
+    }
+}
+
+const toChatFn = (data) => {
+    if (chatArr.value.length) {
+        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
+        if (index > -1) {
+            store.setCharacter(data);
+            store.changeChat(chatArr.value[index])
+            // const temp = chatArr.value[index];
+            // store.removeChat(index);
+            // store.addChat(temp);
+            // router.push('/chat')
+        } else {
+            isPayCharacter(data)
+            // createChatData(data);
+        }
+    } else {
+        // createChatData(data);
+        isPayCharacter(data)
     }
 }
 

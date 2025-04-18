@@ -26,7 +26,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject , defineEmits } from 'vue'
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits } from 'vue'
 import { createOc, userCreateOc } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
@@ -56,7 +56,16 @@ const morePage = ref(1)
 
 onMounted(async () => {
     await mainStore.$hydrate()
-    await queryOC(1)
+    
+    if (user.value) {
+        await queryOC(1)
+    } else {
+        watch(user, async (newValue) => {
+            if (newValue) {
+                await queryOC(1)
+            }
+        });
+    }
 
     useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
         if (isIntersecting) {
@@ -97,7 +106,7 @@ const loadMoreData = async () => {
 
 // 点击克隆
 const clickClone = (data) => {
-    emit('clone', data , ocArr.value);
+    emit('clone', data, ocArr.value);
 }
 </script>
 
@@ -162,12 +171,12 @@ const clickClone = (data) => {
                     text-align: center;
                 }
 
-                .used-box{
+                .used-box {
                     width: 120px;
                     height: 30px;
                     border-radius: 15px;
                     padding: 5px 10px;
-                    background-color: rgba(252, 251, 252 , 0.25);
+                    background-color: rgba(252, 251, 252, 0.25);
                     color: #fff;
                     font-size: 14px;
                     margin-left: 50%;

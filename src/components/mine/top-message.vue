@@ -8,6 +8,7 @@ import { getUserHistory } from '@/utils/api';
 import { useDateFormat } from '@vueuse/core'
 
 const mainStore = useMainStore();
+const setStore = settingStore();
 const { user, gemHistory } = storeToRefs(mainStore);
 const router = useRouter();
 const emit = defineEmits(['callParentLogin']);
@@ -87,10 +88,11 @@ const formatDate = (timestamp) => {
                     </div>
                     <div class="user-item pointer">
                         <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt=""></div>
-                        <div class="user-item-title">Log Out</div>
+                        <div class="user-item-title" @click="setStore.showLogin = true">Log Out</div>
                     </div>
                 </div>
             </div>
+            <!-- <div class="getPro pointer" @click="router.push('/store')">Login</div> -->
         </div>
     </div>
 </template>

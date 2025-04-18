@@ -25,7 +25,7 @@ const setStore = settingStore();
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #0F0617E0;
+    // background: #0F0617E0;
     position: fixed;
     top: 0;
     left: 0;
@@ -69,6 +69,8 @@ const setStore = settingStore();
 
             .gems-count {
                 position: absolute;
+                width: 100%;
+                text-align: center;
                 bottom: 8%;
                 left: 50%;
                 transform: translate(-50%, 0);

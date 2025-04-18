@@ -102,6 +102,7 @@ const dialogImg = (data) => {
                 margin-top: 20px;
                 text-align: center;
                 color: #BBA9D8;
+                padding: 0 20px;
             }
 
             .dialog-btn {

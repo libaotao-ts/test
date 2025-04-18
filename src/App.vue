@@ -15,9 +15,9 @@ import { storeToRefs } from "pinia";
 
 const route = useRoute()
 const mainStore = useMainStore();
-const { user } = storeToRefs(mainStore);
+const { user , cachedViews } = storeToRefs(mainStore);
 const setStore = settingStore();
-const cachedViews = ref([]);
+
 
 // show claim
 function showClaimFn() {

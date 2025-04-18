@@ -427,7 +427,7 @@ onUnmounted(() => {
 
                 .nav-skeletton {
                     flex: 0 0 120px;
-                    height: 56px;
+                    height: 46px;
                     margin: 0 15px 24px 0;
                     background-color: #343434;
                     border-radius: 10px;
@@ -471,7 +471,7 @@ onUnmounted(() => {
             .nav-left-btn {
                 position: absolute;
                 width: 60px;
-                height: 56px;
+                height: 46px;
                 background: linear-gradient(to right, rgba(29, 24, 41, 1), rgba(29, 24, 41, 0));
                 top: 0;
                 display: flex;

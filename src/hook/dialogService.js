@@ -25,10 +25,8 @@ const createDialog = (options) => {
         });
 
         const handleDestroy = () => {
-            setTimeout(() => {
-                dialogApp.unmount();
-                document.body.removeChild(mountNode);
-            }, 300);
+            dialogApp.unmount();
+            document.body.removeChild(mountNode);
         };
 
         dialogApp.mount(mountNode);

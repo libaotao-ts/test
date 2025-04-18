@@ -4,6 +4,7 @@ import pinia from "@/store";
 // 非持久化
 const settingStoreHook = defineStore('not-persist', {
     state: () => ({
+        hasError: false,
         showBenefits: false,
         showChatGroup: true,
         showLogin: false,

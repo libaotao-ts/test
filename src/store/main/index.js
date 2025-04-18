@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
-import { getUserInfo , getUserHistory } from '@/utils/api'
+import { getUserInfo, getUserHistory } from '@/utils/api'
 
 
 const userMainStoreHook = defineStore('main', {
@@ -14,6 +14,7 @@ const userMainStoreHook = defineStore('main', {
         purchase: [], // 购买项
         skuList: [], // 商品是否付费列表
         gemHistory: [], // 消费记录
+        cachedViews: [], // 缓存的路由
     }),
     actions: {
         updateSubscription(data) {
@@ -61,6 +62,10 @@ const userMainStoreHook = defineStore('main', {
                 console.error('UserHistory 请求失败:', error);
             }
         },
+        // 添加缓存路由
+        addView(name) {
+            if (!this.cachedViews.includes(name)) this.cachedViews.push(name);
+        }
     },
 
     getters: {},

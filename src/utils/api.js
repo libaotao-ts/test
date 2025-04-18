@@ -150,6 +150,18 @@ export const userCreateOc = (params) => {
     })
 }
 
+// tags列表
+export const getTags = () => {
+    return http.get('/v3/ai/cteated-tags')
+}
+
+// AI获取greeting、intro、description
+export const getAiText = (params) => {
+    return http.post('/v3/ai/create-text' , {
+        ...params
+    })
+}
+
 
 
 
