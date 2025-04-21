@@ -1,0 +1,166 @@
+<script setup>
+import ClaimBox from "@/views/mine/message/claim-box.vue";
+import Benefits from "./components/mine/benefits.vue";
+import LoginPage from '@/views/frontend/pages/email-login.vue'
+import GemsMessageDialog from "./components/mine/gems-message-dialog.vue";
+import gemsDialog from "./components/mine/gems-dialog.vue";
+import GetGemsDialog from "./components/mine/get-gems-dialog.vue";
+
+import { useMainStore } from "@/store/main";
+import { settingStore } from "./store/notPresist";
+import { onMounted, ref, watch, onBeforeMount } from "vue";
+import { useRoute } from "vue-router";
+import { getSku } from '@/utils/api'
+import { storeToRefs } from "pinia";
+
+const route = useRoute()
+const mainStore = useMainStore();
+const { user , cachedViews } = storeToRefs(mainStore);
+const setStore = settingStore();
+
+
+// show claim
+function showClaimFn() {
+    const date = new Date();
+    const today = date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
+    if (today !== mainStore.showClaimData.time) {
+        mainStore.showClaimData.show = true;
+    } else {
+        return
+    }
+}
+
+onBeforeMount(async () => {
+    // showClaimFn();
+    // loginFn()
+    // getSkus()
+    console.log(window.location.href.split('?')[1]);
+    const params = new URLSearchParams(window.location.search);
+    console.log('params:', params);
+    await mainStore.$hydrate()
+    await mainStore.initUser()
+    await mainStore.queryUserHistory()
+});
+
+watch(
+    () => route.meta.keepAlive,
+    (newVal) => {
+        if (newVal && !cachedViews.value.includes(route.name)) {
+            cachedViews.value.push(route.name);
+        }
+    },
+    { immediate: true }
+);
+
+const loginFn = () => {
+    const url = window.location.href;
+    if (url.includes('?')) {
+        const urlParams = new URLSearchParams(url.split('?')[1]);
+        const code = urlParams.get('code');
+        const scope = urlParams.get('scope');
+
+        if (scope.includes('google')) {
+            console.log('google');
+        } else if (scope.includes('apple')) {
+            console.log('apple');
+        } else {
+            return
+        }
+    }
+}
+
+// 获取sku列表数据
+const getSkus = async () => {
+    try {
+        const res = await getSku({
+            userId: user.value.user_id,
+        })
+        if (Array.isArray(res) && res.length > 0) {
+            mainStore.skuList = res
+        } else {
+            console.error('getSku error');
+        }
+    } catch (error) {
+        console.error('getSku error :', error);
+    }
+};
+</script>
+
+<template>
+    <div id="app">
+        <router-view v-slot="{ Component }">
+            <keep-alive :include="cachedViews">
+                <Component :is="Component" :key="$route.name" />
+            </keep-alive>
+        </router-view>
+
+        <!-- claim -->
+        <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
+
+        <!-- Benefits Center -->
+        <Benefits v-if="setStore.showBenefits"></Benefits>
+
+        <!-- Login -->
+        <LoginPage v-show="setStore.showLogin"></LoginPage>
+
+        <!-- Gems Message Dialog -->
+        <GemsMessageDialog v-show="setStore.showGemsMessage"></GemsMessageDialog>
+
+        <!-- Gems Dialog -->
+        <gemsDialog v-show="setStore.showGemsDialog"></gemsDialog>
+
+        <!-- Get Gems Dialog -->
+        <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
+    </div>
+</template>
+
+<style lang="scss">
+.text-ellipsis {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pointer {
+    cursor: pointer;
+}
+
+.set-input {
+    border: none;
+    background: transparent;
+    outline: none;
+    resize: none;
+
+    &::placeholder {
+        border: none;
+    }
+}
+
+.scrollbar {
+    &::-webkit-scrollbar {
+        width: 6px;
+        -webkit-transition: background-color .2s linear, width .2s ease-in-out;
+        background: transparent;
+    }
+
+    &:hover::-webkit-scrollbar-thumb {
+        background-color: #aaa;
+        border-radius: 6px;
+        transition: background-color .2s linear, width .2s ease-in-out;
+        -webkit-transition: background-color .2s linear, width .2s ease-in-out;
+        width: 6px;
+        opacity: .6;
+    }
+
+    &:hover::-webkit-scrollbar-thumb:hover {
+        background-color: darkgrey;
+        /* 激活状态下滑块颜色 */
+    }
+
+    &:hover::-webkit-scrollbar-thumb:hover {
+        background-color: #999;
+        width: 11px;
+        scrollbar-color: auto;
+    }
+}
+</style>

@@ -132,6 +132,7 @@ onMounted(async () => {
         await fetchTaskData()
         loading.close()
     } else {
+        loading.close()
         watch(user, async (newValue) => {
             if (newValue) {
                 await fetchTaskData()

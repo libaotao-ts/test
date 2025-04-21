@@ -15,3 +15,17 @@ export const parseActionParams = (url) => {
     return params;
 };
 
+// 将 Base64 转换为 File 对象
+export const base64ToFile = (base64Data, fileName = 'image') => {
+    const [header, data] = base64Data.split(',');
+    const mimeType = header.match(/:(.*?);/)[1];
+    const byteString = atob(data);
+    const byteArray = new Uint8Array(byteString.length);
+
+    for (let i = 0; i < byteString.length; i++) {
+        byteArray[i] = byteString.charCodeAt(i);
+    }
+
+    return new File([byteArray], `${fileName}.${mimeType.split('/')[1]}`, { type: mimeType });
+}
+

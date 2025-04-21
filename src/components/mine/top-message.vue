@@ -36,6 +36,12 @@ function callParent() {
 const formatDate = (timestamp) => {
     return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss');
 };
+
+// 退出登录
+const logOut = async () => {
+    await mainStore.logOutUser();
+    setStore.showLogin = false;
+};
 </script>
 
 <template>
@@ -69,13 +75,13 @@ const formatDate = (timestamp) => {
                     </div>
                 </div>
             </div>
-            <div class="profile avatar avatar-online">
+            <div class="profile avatar avatar-online" v-if="user?.email">
                 <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
-                    <img src="@/assets/img/avatar/avatar-2.jpg" alt="" />
+                    <img :src="user?.avatar" alt="" />
                 </a>
                 <div class="dropdown-menu dropdown-menu-end">
                     <div class="user-content">
-                        <div class="user-avart"><img src="@/assets/img/avatar/avatar-2.jpg" alt=""></div>
+                        <div class="user-avart"><img :src="user?.avatar" alt=""></div>
                         <div class="user-right">
                             <div class="user-name">{{ user?.name || '' }}</div>
                             <div class="pro-img pointer" @click="router.push('/store')"><img
@@ -88,11 +94,11 @@ const formatDate = (timestamp) => {
                     </div>
                     <div class="user-item pointer">
                         <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt=""></div>
-                        <div class="user-item-title" @click="setStore.showLogin = true">Log Out</div>
+                        <div class="user-item-title" @click="logOut">Log Out</div>
                     </div>
                 </div>
             </div>
-            <!-- <div class="getPro pointer" @click="router.push('/store')">Login</div> -->
+            <div class="login-btn pointer" @click="setStore.showLogin = true" v-else>Login</div>
         </div>
     </div>
 </template>
@@ -356,6 +362,20 @@ const formatDate = (timestamp) => {
                 }
             }
 
+        }
+
+        .login-btn{
+            width: 93px;
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid #fff;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
     }
 }

@@ -5,7 +5,7 @@ import LoginPage from '@/views/frontend/pages/email-login.vue'
 import GemsMessageDialog from "./components/mine/gems-message-dialog.vue";
 import gemsDialog from "./components/mine/gems-dialog.vue";
 import GetGemsDialog from "./components/mine/get-gems-dialog.vue";
-
+import { useUrlSearchParams } from '@vueuse/core'
 import { useMainStore } from "@/store/main";
 import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch, onBeforeMount } from "vue";
@@ -15,7 +15,7 @@ import { storeToRefs } from "pinia";
 
 const route = useRoute()
 const mainStore = useMainStore();
-const { user , cachedViews } = storeToRefs(mainStore);
+const { user, cachedViews } = storeToRefs(mainStore);
 const setStore = settingStore();
 
 
@@ -35,6 +35,20 @@ onBeforeMount(async () => {
     // loginFn()
     // getSkus()
     await mainStore.$hydrate()
+
+    const params = useUrlSearchParams('hash')
+    if (params.state === 400) {
+        await mainStore.initUser()
+        await mainStore.queryUserHistory()
+        return
+    }
+
+    if (params.userId) {
+        await mainStore.loginUser(params.userId)
+        await mainStore.queryUserHistory()
+        return
+    }
+
     await mainStore.initUser()
     await mainStore.queryUserHistory()
 });

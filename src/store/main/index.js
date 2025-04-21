@@ -2,7 +2,6 @@ import { defineStore } from 'pinia';
 import pinia from "@/store";
 import { getUserInfo, getUserHistory } from '@/utils/api'
 
-
 const userMainStoreHook = defineStore('main', {
     state: () => ({
         user: null, // 用户信息
@@ -60,6 +59,31 @@ const userMainStoreHook = defineStore('main', {
                 }
             } catch (error) {
                 console.error('UserHistory 请求失败:', error);
+            }
+        },
+        // 登录
+        async loginUser(userId) {
+            try {
+                const res = await getUserInfo({
+                    userId: userId
+                })
+                this.user = res;
+                console.log('getUser res:', res);
+            } catch (error) {
+                console.error('getUser error :', error);
+            }
+        },
+        // 退出登录
+        async logOutUser() {
+            try {
+                this.user = null;
+                await this.initUser();
+                this.gemHistory = [];
+                window.location.hash = '';  // 清空当前 Hash
+                window.location.href = window.location.origin + '/';
+                window.location.reload(true);
+            } catch (error) {
+                console.error('getUser error :', error);
             }
         },
         // 添加缓存路由

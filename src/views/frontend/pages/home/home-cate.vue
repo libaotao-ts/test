@@ -326,11 +326,11 @@ onUnmounted(() => {
                         <ArrowLeft />
                     </el-icon>
                 </div>
-                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
+                <!-- <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
                     <el-icon color="#fff">
                         <ArrowRight />
                     </el-icon>
-                </div>
+                </div> -->
             </nav>
             <div class="list" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
                 v-if="categoryArr.length">

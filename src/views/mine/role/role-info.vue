@@ -145,6 +145,7 @@ import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { onMounted, ref } from "vue";
 import { useCharacterInfo } from '@/store/info';
+import { settingStore } from "@/store/notPresist";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
@@ -155,6 +156,7 @@ import { parseActionParams } from "@/utils/global";
 const router = useRouter()
 const store = useCharacterInfo()
 const mainStore = useMainStore();
+const setStore = settingStore();
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false);

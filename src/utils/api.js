@@ -143,9 +143,9 @@ export const createOc = (params) => {
     })
 }
 
-// 用户创建OC
+// 用户创建OC数据
 export const userCreateOc = (params) => {
-    return http.post('/v3/ai/created-user-character' , {
+    return http.get('/v3/ai/created-user-character' , {
         ...params
     })
 }
@@ -158,6 +158,25 @@ export const getTags = () => {
 // AI获取greeting、intro、description
 export const getAiText = (params) => {
     return http.post('/v3/ai/create-text' , {
+        ...params
+    })
+}
+
+// 上传avart cover
+export const uploadImage = (params) => {
+    return http.post('/v3/ai/create-upload-image' , params)
+}
+
+// 添加角色
+export const addOcCharacter = (params) => {
+    return http.post('/v3/ai/create-character' , {
+        ...params
+    })
+}
+
+// 删除角色
+export const deleteOcCharacter = (params) => {
+    return http.post('/v3/ai/delete-character' , {
         ...params
     })
 }

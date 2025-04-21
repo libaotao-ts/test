@@ -95,78 +95,78 @@ const routes = [
     },
 
 
-    {
-        path: '/archive-chat',
-        name: 'archive-chat',
-        component: ArchiveChat,
-        meta: {
-            keepAlive: true
-        }
-    },
-    {
-        path: '/pinned-chat',
-        name: 'pinned-chat',
-        component: PinnedChat,
-        meta: {
-            keepAlive: true
-        }
-    },
+    // {
+    //     path: '/archive-chat',
+    //     name: 'archive-chat',
+    //     component: ArchiveChat,
+    //     meta: {
+    //         keepAlive: true
+    //     }
+    // },
+    // {
+    //     path: '/pinned-chat',
+    //     name: 'pinned-chat',
+    //     component: PinnedChat,
+    //     meta: {
+    //         keepAlive: true
+    //     }
+    // },
 
-    {
-        path: '/call',
-        name: 'call',
-        component: Call
-    },
-    {
-        path: '/video-call',
-        name: 'video-call',
-        component: VideoCall
-    },
-    {
-        path: '/audio-call',
-        name: 'audio-call',
-        component: AudioCall
-    },
-    {
-        path: '/contact',
-        name: 'contact',
-        component: Contact
-    },
-    {
-        path: '/settings',
-        name: 'settings',
-        component: Settings
-    },
-    {
-        path: '/email-login',
-        name: 'email-login',
-        component: EmailLogin
-    },
-    {
-        path: '/phone-login',
-        name: 'phone-login',
-        component: PhoneLogin
-    },
-    {
-        path: '/forgot-password',
-        name: 'forgot-password',
-        component: ForgotPassword
-    },
-    {
-        path: '/reset-password',
-        name: 'reset-password',
-        component: ResetPassword
-    },
-    {
-        path: '/reset-password-success',
-        name: 'reset-password-success',
-        component: ResetPasswordSuccess
-    },
-    {
-        path: '/register',
-        name: 'register',
-        component: Register
-    },
+    // {
+    //     path: '/call',
+    //     name: 'call',
+    //     component: Call
+    // },
+    // {
+    //     path: '/video-call',
+    //     name: 'video-call',
+    //     component: VideoCall
+    // },
+    // {
+    //     path: '/audio-call',
+    //     name: 'audio-call',
+    //     component: AudioCall
+    // },
+    // {
+    //     path: '/contact',
+    //     name: 'contact',
+    //     component: Contact
+    // },
+    // {
+    //     path: '/settings',
+    //     name: 'settings',
+    //     component: Settings
+    // },
+    // {
+    //     path: '/email-login',
+    //     name: 'email-login',
+    //     component: EmailLogin
+    // },
+    // {
+    //     path: '/phone-login',
+    //     name: 'phone-login',
+    //     component: PhoneLogin
+    // },
+    // {
+    //     path: '/forgot-password',
+    //     name: 'forgot-password',
+    //     component: ForgotPassword
+    // },
+    // {
+    //     path: '/reset-password',
+    //     name: 'reset-password',
+    //     component: ResetPassword
+    // },
+    // {
+    //     path: '/reset-password-success',
+    //     name: 'reset-password-success',
+    //     component: ResetPasswordSuccess
+    // },
+    // {
+    //     path: '/register',
+    //     name: 'register',
+    //     component: Register
+    // },
 ];
 
 export const router = createRouter({

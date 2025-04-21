@@ -40,7 +40,7 @@
                         </div>
                         <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                     </div>
-                    <div class="price-box" @click="stripePurchase">
+                    <div class="price-box" @click="testStore">
                         <div class="group-item-price">{{ i.price }}</div>
                     </div>
                 </div>
@@ -53,16 +53,18 @@
 import { settingStore } from "@/store/notPresist";
 import { router } from "@/router";
 import { getTask, getTaskReward } from '@/utils/api'
-import { onMounted, ref } from "vue";
+import { onMounted, ref , inject } from "vue";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
 import { parseActionParams } from "@/utils/global";
 
+const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore();
 const { user } = storeToRefs(mainStore);
 const setStore = settingStore();
 const gems = ref(0)
+
 
 const coinsArr = ref([{
     bonus: 260,
@@ -125,6 +127,16 @@ const coinsArr = ref([{
     subtitle: "",
     title: "660",
 }])
+
+// 测试购买
+const testStore = () => {
+    action({
+        title: 'Still under development',
+        message: 'This function is still under development',
+        type: 'fail',
+        confirmText: 'Yes',
+    })
+}
 </script>
 
 <style lang="scss" scoped>

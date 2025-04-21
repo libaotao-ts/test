@@ -52,15 +52,17 @@
                     may result in your OC being banned.</div>
                 <div class="create-photo">
                     <div class="create-select-item pointer" @click="uploadImg">
-                        <div class="default-photo">
+                        <div class="cover-img" v-if="cover"><img :src="cover" alt=""></div>
+                        <div class="default-photo" v-else>
                             <div class="upload-icon"><img src="@/assets/pic/upload.png" alt=""></div>
                             <div class="default-photo-text">Click to Set Cover Image</div>
                         </div>
                     </div>
                     <div class="create-select-item pointer" @click="uploadImg">
-                        <div class="default-photo">
+                        <div class="avatar-img" v-if="avatar"><img :src="avatar" alt=""></div>
+                        <div class="default-photo" v-else>
                             <div class="upload-icon"><img src="@/assets/pic/upload.png" alt=""></div>
-                            <div class="default-photo-text">Click to Set Cover Avatar</div>
+                            <div class="default-photo-text">Click to Set Avatar Image</div>
                         </div>
                     </div>
                 </div>
@@ -77,7 +79,7 @@
                             </el-icon> {{ i.name }}
                         </div>
                     </div>
-                    <div class="create-add-tags pointer" @click="showTags = true">+ Add Tags</div>
+                    <div class="create-add-tags pointer" @click="clickAddTags">+ Add Tags</div>
                     <div class="create-tags-container" v-if="showTags">
                         <div class="select-tags-title">
                             Select your tags ( {{ tags.length }} / 10 )
@@ -93,7 +95,7 @@
                             </div>
                             <div class="select-name">{{ i.name }}</div>
                             <div class="select-right"><img src="@/assets/pic/fire.png" alt=""> <span>{{ i.count
-                            }}</span></div>
+                                    }}</span></div>
                         </div>
                     </div>
                 </div>
@@ -163,19 +165,27 @@
             </div>
         </div>
     </div>
+    <ImgCorpper v-model:dialogVisibleCorpper="dialogVisibleCorpper" @confirm="imgConfirm" :imgUrl="imgUrl"></ImgCorpper>
 </template>
 
 <script setup>
+import ImgCorpper from '@/components/mine/img-corpper.vue';
 import { useRouter } from 'vue-router';
 import { useFileDialog } from '@vueuse/core';
 import { watch, ref, onMounted, inject } from 'vue';
-import { getTags, getAiText } from '@/utils/api'
+import { getTags, getAiText, uploadImage, addOcCharacter, deleteOcCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
+import { useMainStore } from "@/store/main";
+import { storeToRefs } from "pinia";
+import { base64ToFile } from '@/utils/global';
 
+const mainStore = useMainStore();
+const { user } = storeToRefs(mainStore);
 const action = inject('actionDialog') // action弹窗
 const router = useRouter();
 const name = ref('');
 const gender = ref('');
+const imgUrl = ref('');
 const avatar = ref('');
 const cover = ref('');
 const intro = ref('');
@@ -185,8 +195,11 @@ const tags = ref([]);
 const isPublic = ref(true);
 const tagsArr = ref([]);
 const showTags = ref(false);
-
 const isExpanded = ref(true);
+const dialogVisibleCorpper = ref(false);
+const originFile = ref(null);
+const coverUrl = ref('')
+const avatarUrl = ref('')
 
 onMounted(() => {
     getTagsList();
@@ -196,15 +209,100 @@ const toggleIcon = () => isExpanded.value = !isExpanded.value
 
 const { open, files } = useFileDialog({
     multiple: false,
-    accept: 'image/*',
+    accept: 'image/png, image/jpeg',
 })
 
 watch(files, (value) => {
-    console.log(value);
+    if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
+        action({
+            title: 'Warning',
+            message: 'Image format should be png or jpeg',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (value[0].size > 5 * 1025 * 1024) {
+        action({
+            title: 'Warning',
+            message: 'Image size should be less than 5MB',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    } else {
+        originFile.value = value[0]
+        const reader = new FileReader()
+        reader.readAsDataURL(value[0])
+        reader.onload = () => {
+            imgUrl.value = reader.result
+            dialogVisibleCorpper.value = true
+        }
+    }
 })
 
 const uploadImg = () => {
     open();
+}
+
+const imgConfirm = async (data) => {
+    if (data) {
+        const loading = ElLoading.service({
+            lock: false,
+            text: 'Loading',
+            background: 'rgba(0, 0, 0, 0.7)',
+            customClass: 'el-custom-loading'
+        })
+
+        const file = base64ToFile(data, new Date().getTime())
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const coverFile = new FormData();
+        coverFile.append('image', originFile.value);
+
+        try {
+            const res = await uploadImage(formData);
+            if (res.url) {
+                avatarUrl.value = res.url
+            }
+
+            const res2 = await uploadImage(coverFile);
+            if (res2.url) {
+                coverUrl.value = res2.url
+            }
+
+            if (imgUrl.value) {
+                cover.value = imgUrl.value
+            }
+
+            if (data) {
+                avatar.value = data
+            }
+            loading.close()
+            dialogVisibleCorpper.value = false
+        } catch (error) {
+            dialogVisibleCorpper.value = false
+            console.log('uploadImage 错误:', error);
+            loading.close()
+        }
+
+    } else {
+        dialogVisibleCorpper.value = false
+        action({
+            title: 'Upload error',
+            message: 'Please upload a valid image',
+            type: 'fail',
+            confirmText: 'OK',
+        })
+    }
+}
+
+// 点击add tags
+const clickAddTags = () => {
+    showTags.value = true;
+    isExpanded.value = true;
 }
 
 // 获取tags列表
@@ -289,6 +387,13 @@ const aiWrite = async (data) => {
             } else if (data.type === '2') {
                 greeting.value = res
             }
+        } else {
+            action({
+                title: 'AI Write Error',
+                message: 'Ai generation failed, please enter details or try again',
+                type: 'fail',
+                confirmText: 'OK',
+            })
         }
         loading.close()
     } catch (error) {
@@ -298,7 +403,7 @@ const aiWrite = async (data) => {
 }
 
 // 提交创建
-const submit = () => {
+const submit = async () => {
     if (!name.value.trim()) {
         action({
             title: 'Warning',
@@ -327,6 +432,93 @@ const submit = () => {
             confirmText: 'OK',
         })
         return
+    }
+
+
+    if (!tags.value.length) {
+        action({
+            title: 'Warning',
+            message: 'Please set the character tags',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (!intro.value.trim()) {
+        action({
+            title: 'Warning',
+            message: 'Please enter the character description',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (!personality.value.trim() || personality.value.length < 50) {
+        action({
+            title: 'Warning',
+            message: personality.value.length > 49 ? 'Please enter the personality at least 50 characters' : 'Please enter the character personality',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    if (!greeting.value.trim()) {
+        action({
+            title: 'Warning',
+            message: 'Please enter the character greeting',
+            type: 'warn',
+            confirmText: 'OK',
+        })
+        return
+    }
+
+    const obj = {
+        userId: user.value.user_id,
+        name: name.value,
+        gender: gender.value,
+        avatar: avatarUrl.value,
+        cover: coverUrl.value,
+        intro: intro.value,
+        personality: personality.value,
+        greeting: greeting.value,
+        tags: tags.value.map(item => item.name),
+        is_public: isPublic.value
+    }
+
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await addOcCharacter(obj);
+        if (res.uuid) {
+            const result = action({
+                title: 'Success',
+                message: 'Character created successfully',
+                type: 'success',
+                confirmText: 'OK',
+            })
+            if (result) {
+                router.push('/create')
+            }
+        } else {
+            action({
+                title: 'Error',
+                message: 'Character creation failed, please try again',
+                type: 'fail',
+                confirmText: 'OK',
+            })
+        }
+        loading.close()
+    } catch (error) {
+        console.log('get 错误:', error);
+        loading.close()
     }
 }
 
@@ -481,6 +673,34 @@ const cancle = () => {
                     justify-content: center;
                     margin-right: 50px;
 
+                    .cover-img {
+                        width: 100%;
+                        height: 100%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                        }
+                    }
+
+                    .avatar-img {
+                        width: 100%;
+                        height: 100%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                            border-radius: 20px;
+                        }
+                    }
+
                     .default-photo {
                         display: flex;
                         flex-direction: column;
@@ -496,6 +716,7 @@ const cancle = () => {
                         .default-photo-text {
                             color: #B3A6BF;
                             margin-top: 20px;
+                            text-align: center;
                         }
                     }
                 }

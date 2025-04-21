@@ -43,8 +43,8 @@ const decryptData = (encryptedText) => {
 
 
 const service = axios.create({
-    // https://talk.aichat100.com // 正式域名
     baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
+    // baseURL: 'https://talk.aichat100.com', // 正式域名
     timeout: 10000,
 });
 
@@ -55,7 +55,7 @@ service.interceptors.request.use(
         // config.headers['x-uuid'] = 'your-uuid';
         config.headers['x-client-time'] = new Date().toISOString();
         config.headers['x-build-type'] = 'web-debug';
-        config.headers['x-app-version'] = '1.11';
+        config.headers['x-app-version'] = '1.10.1';
         config.headers['x-bundle-id'] = 'com.aismart.chat';
 
         // 对 POST 请求的 data 进行加密

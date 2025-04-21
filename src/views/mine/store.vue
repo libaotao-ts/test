@@ -2,9 +2,10 @@
 import TopMessage from '@/components/mine/top-message.vue';
 import { getStoreSetting } from '@/utils/api'
 import { useRouter } from 'vue-router';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref , inject } from 'vue';
 import { useMainStore } from '@/store/main';
 
+const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore();
 const router = useRouter();
 
@@ -244,6 +245,16 @@ const stripePurchase = async () => {
     const url = `https://www.soloservicesonline.com/stripe-pay.php?a=${a}&b=${b}&c=${c}&d=${d}&e=${e}&checkout=${checkout}&source=${source}&callbackurl=${callbackurl}&sandbox=${sandbox}`;
     window.open(url);
 }
+
+// 测试购买
+const testStore = () => {
+    action({
+        title: 'Still under development',
+        message: 'This function is still under development',
+        type: 'fail',
+        confirmText: 'Yes',
+    })
+}
 </script>
 
 <template>
@@ -299,7 +310,7 @@ const stripePurchase = async () => {
                                     </el-icon></div>
                                 <div class="item-options-text">Fast responses</div>
                             </div>
-                            <div class="item-bottom-btn pointer">Buy Now</div>
+                            <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
                         </div>
                     </div>
                     <div class="item">
@@ -345,7 +356,7 @@ const stripePurchase = async () => {
                                     </el-icon></div>
                                 <div class="item-options-text">Fast responses</div>
                             </div>
-                            <div class="item-bottom-btn pointer">Buy Now</div>
+                            <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
                         </div>
                     </div>
                     <div class="item">
@@ -390,7 +401,7 @@ const stripePurchase = async () => {
                                     </el-icon></div>
                                 <div class="item-options-text">Fast responses</div>
                             </div>
-                            <div class="item-bottom-btn pointer">Buy Now</div>
+                            <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
                         </div>
                     </div>
                 </div>
@@ -422,7 +433,7 @@ const stripePurchase = async () => {
                             </div>
                             <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                         </div>
-                        <div class="price-box" @click="stripePurchase">
+                        <div class="price-box" @click="testStore">
                             <div class="group-item-price">{{ i.price }}</div>
                         </div>
                     </div>

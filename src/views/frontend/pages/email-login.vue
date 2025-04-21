@@ -16,7 +16,7 @@
                                         <span>Continue With Google</span>
                                     </a>
                                 </li>
-                                <li @click="clickApple" class="text-center">
+                                <li @click="AppleSignIn" class="text-center">
                                     <a class="d-flex align-items-center justify-content-center">
                                         <img src="@/assets/pic/apple.png" class="img-fluid" alt="Apple" />
                                         <span>Continue With Apple</span>
@@ -35,43 +35,34 @@
 import { settingStore } from "@/store/notPresist";
 import { useMainStore } from '@/store/main';
 import axios from "axios";
+import { storeToRefs } from "pinia";
+import { inject } from "vue";
+const action = inject('actionDialog') // action弹窗
 
 const mainStore = useMainStore()
 const setStore = settingStore()
-
+const { user } = storeToRefs(mainStore);
 
 const callParent = () => {
     setStore.showLogin = false
 }
 
-// const GoogleSignIn = () => {
-//     // Google OAuth 2.0 URL
-//     const clientId =
-//         "662583378866-25aj8beoos2dhk03ggr92gs1dh1ng4vo.apps.googleusercontent.com"; // 替换为你的Google客户端ID
-//     const redirectUri = "http://localhost:8080"; // 替换为后端的回调登录URI
-//     const scope = "email profile";
-//     const responseType = "code";
-
-//     const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=${responseType}&scope=${scope}`;
-//     // callParent()
-//     // 重定向到 Google OAuth 2.0 授权页面
-//     window.location.href = googleAuthUrl;
-// }
-
 const GoogleSignIn = () => {
-    
-    window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${mainStore.userId}`;
+    window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`;
 }
 
-const AppleSingIn = () => {
-    console.log('clickApple');
-    callParent()
+const AppleSignIn = () => {
+    action({
+        title: 'Still under development',
+        message: 'This function is still under development',
+        type: 'fail',
+        confirmText: 'Yes',
+    })
 }
-
 </script>
 
 <style lang="scss" scoped>
-.main-wrapper{
+.main-wrapper {
     position: fixed;
     top: 0;
     left: 0;

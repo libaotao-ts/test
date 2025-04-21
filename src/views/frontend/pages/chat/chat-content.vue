@@ -122,7 +122,7 @@
             <div class="chat-default-title">Hot</div>
             <div class="chat-default-star"><img src="@/assets/pic/star.png" alt=""></div>
             <div class="chat-hot-container">
-                <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid">
+                <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="toChatFn(item)">
                     <img class="pic" v-lazyload="item.cover" alt="">
                     <div class="mask"></div>
                     <div>
@@ -186,7 +186,7 @@ import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
 import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import { onMounted, ref, watch, nextTick, onActivated } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { userChat, quarySku, getModel } from '@/utils/api'
+import { userChat, quarySku, getModel, queryCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
 import { settingStore } from "@/store/notPresist";
 import { parseActionParams } from "@/utils/global";
@@ -194,33 +194,33 @@ import { parseActionParams } from "@/utils/global";
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { character, chat, model } = storeToRefs(store)
+const { character, chat, model, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const rightShow = ref(true)
 const hotArr = [
     {
-        uuid: 'a7b852c3-19b1-48d9-aee5-1f6dc7744ae3', name: 'Sasha',
-        cover: 'https://img.aichat100.com/KJTUCorLKM.jpg',
-        personality: ["Stepsister", "Obedience", "Sexy", "Caprice"],
-        bio: 'Your willful stepsister who thinks you belong to her. She demands chores from you, cooks for you, and loves to steal your socks and bras.'
+        uuid: "009c0a9f-1006-48cb-8768-e1f6f9fe2ca6", name: "Hana",
+        cover: "https://img.aichat100.com/XppKLKsikN.jpg",
+        personality: ["Sexy stepmother", "Sexy"],
+        bio: "Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?"
     },
     {
-        uuid: '27c325db-83a3-4b37-ab59-c0bd28bf0256', name: 'Vivian Hayes',
-        cover: 'https://img.aichat100.com/UetPlDQYkM.jpg',
-        personality: ["Cougar", "Tease", "Red Lipstick"],
-        bio: `Always the life of the party, Vivian knows how to work a room. She’s been around the block a few times, and she loves the power she holds over younger men who fall for her. Flirty but not easily caught, she keeps them guessing while keeping her heart guarded.`
+        uuid: "04ea9b93-2417-4cc6-91b8-ff57329f2a9a", name: "Mai",
+        cover: "https://img.aichat100.com/CsqbxyvsVp.jpg",
+        personality: ["Robot", "Science Fiction", "Killer"],
+        bio: "In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?"
     },
     {
-        uuid: '96ea1df9-abf9-4e2b-8338-12386dd8e757', name: 'Ethan',
-        cover: 'https://img.aichat100.com/oKlbnVfBFQ.jpg',
-        personality: ["Protective", "Mysterious", "Loyal", "Rigorous"],
+        uuid: "ae189071-1af3-434c-a15c-6b91fea3a294", name: "Demon Mitsuri",
+        cover: "https://img.aichat100.com/rwAhvIVAsB.jpg",
+        personality: ["Anime", "Demon", "Hero", "Impregnation"],
         bio: `Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He's been by your side ever since, following your every command. Although he's obedient and hand`
     },
     {
-        uuid: '24248f6f-78bf-4755-b708-34e0d0713d13', name: 'Miku',
-        cover: 'https://img.aichat100.com/azWbDHNmkF.jpg',
-        personality: ["Sexy teacher", "Female", "Picky", "Indifferent"],
-        bio: `There's a new teacher at your school, Miku. She's ridiculously sexy and basically every lazy student's nightmare - strict, unforgiving, and always telling you what to do.`
+        uuid: "462173d4-f532-467b-b4ff-ef06b0b0cc00", name: "Melissa Brandson",
+        cover: "https://img.aichat100.com/JSdgWGYtha.jpg",
+        personality: ["Virgin", "Gyaru", "Abuse Victim", "Violent"],
+        bio: "Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn't give a fuck about her. But she is a fucking Melissa Brandson and she doesn't need your help at all. It's not that she likes you, but maybe you are not a total asshole compared to others. "
     }
 ]
 const showSidebar = ref(true)
@@ -440,6 +440,82 @@ const chatMessage = async (message) => {
     } catch (error) {
         console.error('chat 请求失败:', error);
         messageLoading.value = false
+    }
+};
+
+const toChatFn = (data) => {
+    if (chatArr.value.length) {
+        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
+        if (index > -1) {
+            // store.setCharacter(data);
+            // store.changeChat(chatArr.value[index])
+        } else {
+            isPayCharacter(data)
+        }
+    } else {
+        isPayCharacter(data)
+    }
+}
+
+// 判断是否为付费角色
+const isPayCharacter = async (character) => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await quarySku({
+            userId: user.value?.user_id,
+            sku: character.uuid
+        })
+        console.log('isPayCharacter 响应:', res);
+        if (res.paid) {
+            createChatData2(character, loading)
+        } else {
+            loading.close()
+            unlockFlag.value = true
+        }
+    } catch (error) {
+        loading.close()
+        console.error('isPayCharacter 请求失败:', error);
+    }
+}
+
+// 创建角色聊天
+const createChatData2 = async (character, loading) => {
+    try {
+        const res = await queryCharacter({
+            userId: user.value?.user_id,
+            characterId: [character.uuid],
+        })
+
+        if (res[0]) {
+            console.log(res[0]);
+
+            const resData = await userChat({
+                userId: user.value?.user_id,
+                character: character.uuid,
+            })
+            console.log('init chat 响应:', res);
+            const obj = {
+                info: res[0],
+                init: resData,
+                messages: [],
+                ts: new Date(),
+            }
+            store.addChat(obj)
+            loading.close()
+            store.setCharacter(res[0]);
+            store.changeChat(obj)
+        } else {
+            loading.close() 
+        }
+    } catch (error) {
+        loading.close()
+        console.error('init chat 请求失败:', error);
     }
 };
 
@@ -1002,14 +1078,13 @@ const changeModel = (data) => {
             transform: translate(-50%);
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: space-around;
             padding: 10px 5px;
             overflow-x: auto;
 
             .chat-hot-box {
                 flex: 0 0 200px;
                 height: 100%;
-                margin: 0 10px;
                 border-radius: 8px;
                 gap: 0px;
                 position: relative;
