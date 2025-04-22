@@ -78,7 +78,6 @@ onUnmounted(() => {
 .home {
     width: 100%;
     height: 100%;
-    background-color: #20182e;
 
     >.content {
         width: 100%;
@@ -88,6 +87,7 @@ onUnmounted(() => {
         >main {
             width: 100%;
             height: 100%;
+            background-color: #20182e;
 
             .top-menu {
                 margin-bottom: 24px;

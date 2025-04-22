@@ -52,12 +52,7 @@ const GoogleSignIn = () => {
 }
 
 const AppleSignIn = () => {
-    action({
-        title: 'Still under development',
-        message: 'This function is still under development',
-        type: 'fail',
-        confirmText: 'Yes',
-    })
+    window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`;
 }
 </script>
 

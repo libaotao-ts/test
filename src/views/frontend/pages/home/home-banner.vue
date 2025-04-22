@@ -1,18 +1,9 @@
 <script setup>
-import { ref, onMounted  } from 'vue';
-import { Swiper, SwiperSlide } from 'swiper/vue';
-import { Autoplay, Pagination } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/bundle';
-import { getHomeData , getCategoryCharacter } from '@/utils/api'
+import { ref, onMounted } from 'vue';
+import { Carousel3d, Slide } from 'vue3-carousel-3d';
+import { getHomeData, getCategoryCharacter } from '@/utils/api'
 
-const modules = [Autoplay, Pagination];
 const carouselItems = [
-    { img: 'home-banner1.png', name: 'Jake' },
-    { img: 'home-banner2.png', name: 'Candy' },
-    { img: 'home-banner3.png', name: 'Lily' },
-    { img: 'home-banner4.png', name: 'Emma' },
-    { img: 'home-banner5.png', name: 'Emma' },
     { img: 'home-banner1.png', name: 'Jake' },
     { img: 'home-banner2.png', name: 'Candy' },
     { img: 'home-banner3.png', name: 'Lily' },
@@ -21,18 +12,12 @@ const carouselItems = [
 ];
 const bannerArr = ref([])
 
+
+
 onMounted(() => {
     // fetchBannerData()
 })
 
-// 幻灯片切换时的处理函数
-const onSlideChange = (swiper) => {
-    const slides = swiper.slides;
-    const activeIndex = swiper.activeIndex;
-    const totalSlides = slides.length;
-    slides.forEach((slide, index) => {
-    });
-};
 
 const fetchBannerData = async () => {
     try {
@@ -59,43 +44,38 @@ const swiperimg = (img) => {
 </script>
 
 <template>
-    <div class="home-banner">
-        <div class="content">
-            <div class="left">
-                <div>
-                    <p class="tit">Meeting future friends starts here</p>
-                    <p class="desc">We are by your side 24/7, no matter when and where you need us, we can always give
-                        you a timely response</p>
-                    <div>
-                        <div class="banner-btn">
-                            <p>102.4<span>K</span></p>
-                            <div>
-                                Chats
-                            </div>
-                        </div>
-                        <div class="banner-btn">
-                            <p>232.7<span>K</span></p>
-                            <div>Number Of Conversations</div>
-                        </div>
+    <div class="home-banner-container">
+        <div class="banner-left">
+            <div class="banner-title">Meeting Future Friends Starts Here</div>
+            <div class="banner-info">We Are By Your Side 24/7, No Matter When And Where You Need Us, We Can Always Give
+                You A Timely Response</div>
+            <div class="banner-bottom">
+                <div class="banner-bottom-item">
+                    <div class="bottom-item-count">102.4<span>K</span></div>
+                    <div class="botton-item-icon">
+                        <div class="icon-img"><img src="@/assets/pic/people-icon.png" alt=""></div>
+                        <div class="icon-text">Chats</div>
+                    </div>
+                </div>
+                <div class="banner-bottom-item">
+                    <div class="bottom-item-count">232.7<span>K</span></div>
+                    <div class="botton-item-icon">
+                        <div class="icon-img"><img src="@/assets/pic/conversations-icon.png" alt=""></div>
+                        <div class="icon-text">Number of conversations</div>
                     </div>
                 </div>
             </div>
-
-            <div class="right" v-if="true">
-                <swiper class="mySwiper" :modules="modules" :loop="true" :slides-per-view="5" :autoplay="{
-                    disableOnInteraction: false,
-                    delay: 4000
-                }" :centered-slides="true" :pagination="{
-                    el: '.pagination',
-                    clickable: true
-                }" @slideChange="onSlideChange">
-                    <swiper-slide v-for="(item, index) in carouselItems" :key="index">
-                        <div class="swiper-item">
-                            <img :src="swiperimg(item.img)" alt="">
-                        </div>
-                    </swiper-slide>
-                </swiper>
-            </div>
+        </div>
+        <div class="banner-right">
+            <carousel-3d :autoplay="true" :perspective="5" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
+            width="250" height="300" space="200" inverseScaling="80">
+                <slide v-for="(item , index) in carouselItems" :key="item" :index="index">
+                    <div class="banner-item pointer">
+                        <div class="banner-item-img"><img :src="swiperimg(item.img)" alt=""></div>
+                        <div class="banner-item-name">{{ item.name }}</div>
+                    </div>
+                </slide>
+            </carousel-3d>
         </div>
     </div>
 </template>
@@ -111,168 +91,123 @@ const swiperimg = (img) => {
     transition: opacity 0.5s ease;
 }
 
-.home-banner {
-    width: 100%;
+.home-banner-container {
+    width: 1600px;
     height: 384px;
-    background: linear-gradient(88.66deg, #180A2A 1.35%, #865CBE 99.24%);
     border: 1px solid var(--tab_select_color, #5F576B);
     border-radius: 24px;
     box-sizing: border-box;
+    background-image: url('@/assets/pic/home-banner-bg.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    overflow: hidden;
+    padding: 40px 50px;
+    margin-top: 60px;
+    margin-bottom: 24px;
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: space-between;
 
-    >* {
-        margin: 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box;
-    }
+    .banner-left {
+        width: 600px;
+        height: 100%;
 
-    p {
-        margin: 0 !important;
-    }
+        .banner-title {
+            width: 500px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 36px;
+        }
 
-    >.content {
-        display: flex;
-        justify-content: space-between;
-        overflow: hidden;
+        .banner-info {
+            color: #8883A6;
+            font-size: 16px;
+            margin-top: 20px;
+        }
 
-        >.left {
-            // width: 40%;
-            height: 384px;
+        .banner-bottom {
             display: flex;
             align-items: center;
-            justify-content: center;
+            margin-top: 35px;
 
-            >div {
-                width: 563px;
-                height: 304px;
+            .banner-bottom-item {
+                border-radius: 12px;
+                background: linear-gradient(180deg, rgba(130, 110, 254, 0.2) 0%, rgba(37, 36, 38, 0.2) 100%);
+                box-shadow: 0px -0.4px 0px 0px #C4BAFFB5;
+                padding: 5px 20px;
+                margin-right: 20px;
 
-                >.tit {
-                    font-family: SF Pro;
-                    font-size: 42px;
-                    font-weight: 700;
-                    line-height: 50.12px;
-                    text-align: left;
-                    margin-bottom: 0;
+                .bottom-item-count {
+                    color: #FFFFFF;
+                    font-size: 22px;
+                    text-align: center;
+
+                    span {
+                        color: #FFEF63;
+                    }
                 }
 
-                >.desc {
-                    font-family: SF Pro Rounded;
-                    font-size: 18px;
-                    font-weight: 400;
-                    line-height: 21.48px;
-                    text-align: left;
-
-                }
-
-                >div {
+                .botton-item-icon {
                     display: flex;
-                    margin-top: 3rem;
+                    align-items: center;
 
-                    .banner-btn {
-                        background: linear-gradient(180deg, rgba(130, 110, 254, 0.2) 0%, rgba(37, 36, 38, 0.2) 100%);
-                        box-shadow: 0px -0.4px 0px 0px #C4BAFFB5;
-                        font-family: SF Pro Rounded;
-                        font-weight: 500;
-                        text-align: left;
+                    .icon-img {
+                        width: 20px;
+                        height: 20px;
                         display: flex;
-                        flex-direction: column;
-                        justify-content: center;
                         align-items: center;
+                        justify-content: center;
+                        margin-right: 5px;
 
-                        >p {
-                            font-family: SF Pro Rounded;
-                            font-size: 26px;
-                            font-weight: 500;
-                            line-height: 25px;
-                            text-align: center;
-
-                            span {
-                                color: #FFEF63;
-
-                            }
-
-                        }
-
-                        >div {
-                            height: 25px;
-                            line-height: 25px;
-                            color: #FFFFFF80;
-                            font-family: SF Pro Rounded;
-                            font-size: 14px;
-                            font-weight: 400;
-                            line-height: 25px;
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
                         }
                     }
 
-                    .banner-btn:first-child {
-                        width: 123px;
-                        height: 82px;
-                        padding: 12px 20px 12px 20px;
-                        gap: 8px;
-                        border-radius: 12px;
-                        opacity: 0px;
-                        margin-right: 20px;
-                    }
-
-                    .banner-btn:last-child {
-                        width: 225px;
-                        height: 82px;
-                        padding: 12px 20px 12px 20px;
-                        gap: 8px;
-                        border-radius: 12px;
-                        opacity: 0px;
-                        box-sizing: border-box;
+                    .icon-text {
+                        font-size: 14px;
+                        color: rgba(255, 255, 255, 0.5);
                     }
                 }
             }
-
         }
+    }
 
-        >.right {
-            flex: 1;
-            height: 382px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+    .banner-right {
+        width: 900px;
+        
+        .carousel-3d-slide{
+            background: transparent;
+            border: none;
 
-            .mySwiper {
-                width: 834px;
+            .banner-item{
+                width: 100%;
                 height: 100%;
+                position: relative;
 
-                .swiper-item {
+                .banner-item-img{
                     width: 100%;
                     height: 100%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
 
-                    img {
+                    img{
                         max-width: 100%;
                         max-height: 100%;
                     }
                 }
-            }
 
-            ::v-deep .swiper-slide-active {
-                position: relative;
-                overflow: visible;
-                z-index: 11;
-
-                img {
-                    transform: scale(1.2);
-                    -webkit-transform: scale(1.2);
-                    transform-origin: center !important;
-                    -webkit-transform-origin: center !important;
+                .banner-item-name{
                     position: absolute;
-                    left: 0;
-                }
-
-                z-index: 111;
-
-                &::after {
-                    display: none;
+                    left: 11px;
+                    bottom: 30px;
+                    width: 80%;
+                    background-color: rgba(255,255,255,0.8);
+                    transform: rotate(1deg); 
+                    padding: 0 15px;
+                    color: #000;
+                    font-weight: 500;
+                    font-size: 18px;
+                    text-align: center;
                 }
             }
         }

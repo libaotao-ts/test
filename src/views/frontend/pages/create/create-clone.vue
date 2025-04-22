@@ -21,7 +21,7 @@
             <div class="clone-box" v-if="curClone.description">
                 <div class="clone-text" v-for="i in personText(curClone.description)">{{ i }}</div>
             </div>
-            <div class="create-submit-btn pointer">Create</div>
+            <div class="create-submit-btn pointer" @click="clickCreate">Create</div>
         </div>
 
         <!-- 右侧人物信息 -->
@@ -80,6 +80,8 @@
 
 <script setup>
 import { defineEmits, defineProps } from 'vue';
+import { useRouter } from 'vue-router';
+import { useCharacterInfo } from '@/store/info';
 
 const props = defineProps({
     showClone: {
@@ -96,6 +98,8 @@ const props = defineProps({
     }
 });
 
+const router = useRouter();
+const store = useCharacterInfo();
 const emit = defineEmits(['back', 'clone']);
 
 const clickBack = () => {
@@ -123,6 +127,18 @@ const genderImg = (data) => {
 // 点击克隆
 const clickClone = (data) => {
     emit('clone', data, props.ocArr)
+}
+
+// 创建oc数据
+const clickCreate = () => {
+    store.setCloneData(props.curClone);
+    router.push({
+        path: '/create-center',
+        query: {
+            action: 'clone'
+        }
+    })
+    emit('back');
 }
 
 // 去除本身

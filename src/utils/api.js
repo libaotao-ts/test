@@ -57,7 +57,6 @@ export const getModel = () => {
 export const getSku = (params) => {
     return http.post('/v3/ai/getProductSkus' , {
         ...params
-        // ts: new Date().getTime()
     })
 }
 

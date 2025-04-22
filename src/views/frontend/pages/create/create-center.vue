@@ -11,28 +11,28 @@
                 <div class="create-input">
                     <input type="text" placeholder="Give your character a nice name" class="form-control" maxlength="18"
                         v-model="name">
-                    <div class="input-count">{{ name.length }}/18</div>
+                    <div class="input-count">{{ name ? name.length : 0 }}/18</div>
                 </div>
                 <div class="create-title">
                     <div class="create-text">Gender (Unmodified after Creation)</div>
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
                 <div class="create-gender">
-                    <div class="create-gender-item pointer" @click="gender = 'Male'">
-                        <div class="doat" :class="gender === 'Male' ? 'active' : ''">
-                            <el-icon size="10" color="#000" v-if="gender === 'Male'"><Select /></el-icon>
+                    <div class="create-gender-item pointer" @click="gender = 'male'">
+                        <div class="doat" :class="gender === 'male' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'male'"><Select /></el-icon>
                         </div>
                         <div class="gender-item-name">Male</div>
                     </div>
-                    <div class="create-gender-item pointer" @click="gender = 'Female'">
-                        <div class="doat" :class="gender === 'Female' ? 'active' : ''">
-                            <el-icon size="10" color="#000" v-if="gender === 'Female'"><Select /></el-icon>
+                    <div class="create-gender-item pointer" @click="gender = 'female'">
+                        <div class="doat" :class="gender === 'female' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'female'"><Select /></el-icon>
                         </div>
                         <div class="gender-item-name">Female</div>
                     </div>
-                    <div class="create-gender-item pointer" @click="gender = 'Non-Binary'">
-                        <div class="doat" :class="gender === 'Non-Binary' ? 'active' : ''">
-                            <el-icon size="10" color="#000" v-if="gender === 'Non-Binary'"><Select /></el-icon>
+                    <div class="create-gender-item pointer" @click="gender = 'non-binary'">
+                        <div class="doat" :class="gender === 'non-binary' ? 'active' : ''">
+                            <el-icon size="10" color="#000" v-if="gender === 'non-binary'"><Select /></el-icon>
                         </div>
                         <div class="gender-item-name">Non-Binary</div>
                     </div>
@@ -76,7 +76,7 @@
                         <div class="tags-group-item pointer" v-for="i in tags">
                             <el-icon @click="removeTag(i)">
                                 <CloseBold />
-                            </el-icon> {{ i.name }}
+                            </el-icon> {{ i }}
                         </div>
                     </div>
                     <div class="create-add-tags pointer" @click="clickAddTags">+ Add Tags</div>
@@ -88,10 +88,10 @@
                                 <ArrowRightBold />
                             </el-icon>
                         </div>
-                        <div class="select-tags-item pointer" :class="tags.includes(i) ? 'active' : ''"
+                        <div class="select-tags-item pointer" :class="tags.includes(i.name) ? 'active' : ''"
                             v-for="i in tagsArr" v-if="isExpanded" @click="clickTags(i)">
-                            <div class="select-doat" :class="tags.includes(i) ? 'active' : ''">
-                                <el-icon size="14" color="#000" v-if="tags.includes(i)"><Select /></el-icon>
+                            <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
+                                <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
                             </div>
                             <div class="select-name">{{ i.name }}</div>
                             <div class="select-right"><img src="@/assets/pic/fire.png" alt=""> <span>{{ i.count
@@ -173,16 +173,22 @@ import ImgCorpper from '@/components/mine/img-corpper.vue';
 import { useRouter } from 'vue-router';
 import { useFileDialog } from '@vueuse/core';
 import { watch, ref, onMounted, inject } from 'vue';
-import { getTags, getAiText, uploadImage, addOcCharacter, deleteOcCharacter } from '@/utils/api'
+import { getTags, getAiText, uploadImage, addOcCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
 import { useMainStore } from "@/store/main";
+import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
 import { base64ToFile } from '@/utils/global';
+import { useRoute } from 'vue-router';
 
+const route = useRoute()
+const store = useCharacterInfo();
 const mainStore = useMainStore();
 const { user } = storeToRefs(mainStore);
+const { cloneData } = storeToRefs(store);
 const action = inject('actionDialog') // action弹窗
 const router = useRouter();
+
 const name = ref('');
 const gender = ref('');
 const imgUrl = ref('');
@@ -203,6 +209,20 @@ const avatarUrl = ref('')
 
 onMounted(() => {
     getTagsList();
+
+    if (route.query.action === 'clone' && cloneData.value) {
+        console.log(cloneData.value);
+        name.value = cloneData.value.name;
+        gender.value = cloneData.value.gender;
+        avatar.value = cloneData.value.avatar;
+        cover.value = cloneData.value.cover;
+        intro.value = cloneData.value.bio;
+        tags.value = cloneData.value.personality
+        personality.value = cloneData.value.description;
+        greeting.value = cloneData.value.greeting;
+        avatarUrl.value = cloneData.value.avatar;
+        coverUrl.value = cloneData.value.cover;
+    }
 })
 
 const toggleIcon = () => isExpanded.value = !isExpanded.value
@@ -320,10 +340,10 @@ const getTagsList = async () => {
 
 // 选择标签
 const clickTags = (data) => {
-    const index = tags.value.findIndex(item => item.name === data.name);
+    const index = tags.value.findIndex(item => item === data.name);
     if (index === -1) {
         if (tags.value.length < 10) {
-            tags.value.push(data);
+            tags.value.push(data.name);
         }
     } else {
         tags.value.splice(index, 1);
@@ -332,7 +352,7 @@ const clickTags = (data) => {
 
 // 删除标签
 const removeTag = (data) => {
-    const index = tags.value.findIndex(item => item.name === data.name);
+    const index = tags.value.findIndex(item => item === data);
     if (index !== -1) {
         tags.value.splice(index, 1);
     }
@@ -380,6 +400,16 @@ const aiWrite = async (data) => {
         });
         console.log('get 响应:', res);
         if (res) {
+            if (res === 'Generation failed, please try again.') {
+                action({
+                    title: 'Sorry',
+                    message: 'Generation failed, please try again.',
+                    type: 'fail',
+                    confirmText: 'OK',
+                })
+                return
+            }
+
             if (data.type === '0') {
                 intro.value = res
             } else if (data.type === '1') {
@@ -484,7 +514,7 @@ const submit = async () => {
         intro: intro.value,
         personality: personality.value,
         greeting: greeting.value,
-        tags: tags.value.map(item => item.name),
+        tags: tags.value,
         is_public: isPublic.value
     }
 
@@ -505,7 +535,12 @@ const submit = async () => {
                 confirmText: 'OK',
             })
             if (result) {
-                router.push('/create')
+                router.push({
+                    path: '/create',
+                    query: {
+                        action: 'create'
+                    }
+                })
             }
         } else {
             action({
@@ -560,7 +595,7 @@ const cancle = () => {
 
         .title {
             font-size: 24px;
-            font-weight: 1000;
+            font-weight: 500;
             margin-top: 20px;
         }
 

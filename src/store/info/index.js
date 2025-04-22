@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import pinia from "@/store";
 import { unlockAllPhoto } from '@/utils/api';
+import { cloneDeep } from 'lodash-es';
 
 const characterInfoHook = defineStore('info', {
     state: () => ({
@@ -9,6 +10,7 @@ const characterInfoHook = defineStore('info', {
         chat: {},
         model: '',
         searchHistory: [], // 搜索历史
+        cloneData: {}, // 创建oc数据
     }),
 
     actions: {
@@ -102,6 +104,11 @@ const characterInfoHook = defineStore('info', {
         // 清除搜索历史
         clearSearchHistory() {
             this.searchHistory = []
+        },
+        // 创建oc数据缓存
+        setCloneData(data) {
+            const copied = cloneDeep(data);
+            this.cloneData = copied
         },
     },
     persist: true,

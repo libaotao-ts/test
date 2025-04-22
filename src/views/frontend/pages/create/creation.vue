@@ -6,18 +6,23 @@
             <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
                 <img class="pic" v-lazyload="item.cover" alt="">
                 <div class="mask"></div>
-                <div>
+                <div class="item-info">
                     <div class="title" :title="item.name">{{ item.name }}</div>
-                    <div class="used-box">Go Chat</div>
+                    <div class="used-box">{{ checkStatus(item.review_status) }}</div>
+                </div>
+                <div class="edit-box" @click.stop="clickDelete(item)">
+                    <el-icon>
+                        <Delete />
+                    </el-icon>
                 </div>
             </div>
-            <!-- <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt=""></div> -->
-            <!-- <div ref="targetRef" class="bottom-loading"></div> -->
+            <div class="loading-img" v-if="userMore"><img src="@/assets/pic/loading.svg" alt=""></div>
+            <div ref="usertargetRef" class="bottom-loading"></div>
         </div>
         <div class="creation-default" v-if="!ocUserArr.length">
             <div class="default-img"><img src="@/assets/pic/creat-default.png" alt=""></div>
             <div class="default-text">Want your own AI companion? <span class="pointer"
-                    @click="router.push('/create-center')">Create</span> your first character</div>
+                    @click="clickCreate">Create</span> your first character</div>
         </div>
         <div class="tit" style="margin-top: 40px;">Clone From</div>
         <div class="creation-container" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
@@ -25,7 +30,7 @@
             <div @click="clickClone(item)" class="item pointer" v-for="item in ocArr" :key="item.uuid">
                 <img class="pic" v-lazyload="item.cover" alt="">
                 <div class="mask"></div>
-                <div>
+                <div class="item-info">
                     <div class="title" :title="item.name">{{ item.name }}</div>
                     <div class="used-box">{{ item.chat_count }} Used</div>
                 </div>
@@ -39,7 +44,7 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits } from 'vue'
-import { createOc, userCreateOc } from '@/utils/api'
+import { createOc, userCreateOc, deleteOcCharacter, userChat } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
 import { useIntersectionObserver } from '@vueuse/core';
@@ -62,6 +67,7 @@ const emit = defineEmits(['clone']);
 const ocUserArr = ref([]); // 用户创建的OC数据
 const ocArr = ref([]); // OC数据
 const targetRef = ref(null)
+const usertargetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
@@ -90,8 +96,15 @@ onMounted(async () => {
     }, { threshold: 0.2 })
 });
 
+onActivated(() => {
+    if (route.query.action === 'create') {
+        ocUserArr.value = []
+        queryOCUser(userMorePage.value)
+    }
+})
+
 // 获取OC数据
-const queryOC = async (page) => {
+const queryOC = async (page = 1) => {
     try {
         const res = await createOc({
             userId: user.value?.user_id,
@@ -109,7 +122,7 @@ const queryOC = async (page) => {
 }
 
 // 获取用户创建的OC数据
-const queryOCUser = async (page) => {
+const queryOCUser = async (page = 1) => {
     try {
         const res = await userCreateOc({
             userId: user.value?.user_id,
@@ -126,8 +139,32 @@ const queryOCUser = async (page) => {
     } catch (error) { }
 }
 
+// 删除OC数据
+const deleteOC = async (uuid) => {
+    try {
+        const res = await deleteOcCharacter({
+            userId: user.value?.user_id,
+            characterId: uuid,
+        });
+
+        if (res.success) {
+            ocUserArr.value = []
+            queryOCUser()
+        }
+
+        console.log('get 响应:', res);
+
+    } catch (error) { }
+}
+
 // 加载更多数据的函数
 const loadMoreData = async () => {
+    if (userMore.value) {
+        if (isLoading.value) return;
+        isLoading.value = true;
+        queryOCUser(userMorePage.value + 1)
+    }
+
     if (more.value) {
         if (isLoading.value) return;
         isLoading.value = true;
@@ -140,10 +177,84 @@ const clickClone = (data) => {
     emit('clone', data, ocArr.value);
 }
 
-// 点击聊天
-const goChat = () => {
-    
+// 点击创建
+const clickCreate = () => {
+    router.push('/create-center')
 }
+
+// 点击删除
+const clickDelete = (data) => {
+    const result = action({
+        title: 'Delete',
+        type: 'confuse',
+        message: 'Are you sure you want to delete this character?',
+    });
+
+    result.then(async () => {
+        await deleteOC(data.uuid)
+    })
+}
+
+// 判断审核状态
+const checkStatus = (status) => {
+    if (status === 'pending') {
+        return 'Pending'
+    } else if (status === 'approved') {
+        return 'Go Chat'
+    } else {
+        return 'Rejected'
+    }
+}
+
+// 点击聊天
+const goChat = (item) => {
+    if (item.review_status === 'approved') {
+        const loading = ElLoading.service({
+            lock: true,
+            text: 'Loading',
+            spinner: 'el-icon-loading',
+            background: 'rgba(0, 0, 0, 0.7)',
+        });
+        createChatData(item, loading)
+    } else if (item.review_status === 'pending') {
+        action({
+            title: 'Pedding',
+            type: 'warn',
+            message: 'This character is under review, please wait for the review to pass before chatting.',
+        });
+    } else {
+        action({
+            title: 'Rejected',
+            type: 'fail',
+            message: 'This character has been rejected, please create a new character.',
+        });
+    }
+}
+
+// 创建角色聊天
+const createChatData = async (character, loading) => {
+    try {
+        const res = await userChat({
+            userId: user.value?.user_id,
+            character: character.uuid,
+        })
+        console.log('init chat 响应:', res);
+        const obj = {
+            info: character,
+            init: res,
+            messages: [],
+            ts: new Date(),
+        }
+        store.addChat(obj)
+        loading.close()
+        store.setCharacter(character);
+        store.changeChat(obj)
+        router.push('/chat')
+    } catch (error) {
+        loading.close()
+        console.error('init chat 请求失败:', error);
+    }
+};
 </script>
 
 <style lang="scss" scoped>
@@ -151,8 +262,8 @@ const goChat = () => {
     .tit {
         width: 100%;
         line-height: 36px;
-        font-weight: 900;
-        font-size: 26px;
+        font-weight: 500;
+        font-size: 22px;
         color: white;
         margin: 24px 0;
     }
@@ -185,10 +296,14 @@ const goChat = () => {
                 width: 100%;
                 height: 60%;
                 border-radius: 16px;
+                position: absolute;
+                z-index: 9;
+                bottom: 0;
+                left: 0;
                 background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
             }
 
-            >div {
+            .item-info {
                 width: 100%;
                 height: 125px;
                 padding: 16px 0;
@@ -222,6 +337,20 @@ const goChat = () => {
                     justify-content: center;
                     margin-top: 20px;
                 }
+            }
+
+            .edit-box {
+                position: absolute;
+                top: 6px;
+                right: 6px;
+                border-radius: 50%;
+                width: 24px;
+                height: 24px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background-color: rgba(0, 0, 0, 1);
+
             }
         }
 

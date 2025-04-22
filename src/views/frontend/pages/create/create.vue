@@ -62,7 +62,7 @@ const clickClone = (data , arr) => {
 
     main {
         width: 100%;
-        padding: 0 24px;
+        padding: 0 8px 0 24px;
 
         header {
             width: 100%;

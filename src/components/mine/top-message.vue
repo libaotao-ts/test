@@ -120,22 +120,22 @@ const logOut = async () => {
         }
 
         >.getPro {
-            width: 113px;
-            height: 46px;
+            width: 103px;
+            height: 40px;
             padding: 0 10px;
             border-radius: 8px;
             border: 1px solid #5F576B;
             color: white;
             background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-            font-size: 22px;
-            font-weight: 700;
+            font-size: 20px;
+            font-weight: 600;
             display: flex;
             justify-content: center;
             align-items: center;
         }
 
         >.coins {
-            height: 44px;
+            height: 40px;
             padding: 0 10px;
             font-size: 20px;
             color: white;

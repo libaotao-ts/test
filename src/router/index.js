@@ -4,20 +4,12 @@ import { useMainStore } from "@/store/main";
 // **************  Frontend   ************** //
 
 import Chat from '@/views/frontend/pages/chat/chat.vue'
-import ArchiveChat from '@/views/frontend/pages/chat/archive-chat.vue'
-import PinnedChat from '@/views/frontend/pages/chat/pinned-chat.vue'
-import Call from '@/views/frontend/pages/call/call.vue'
-import VideoCall from '@/views/frontend/pages/contact/video-call.vue'
-import AudioCall from '@/views/frontend/pages/contact/audio-call.vue'
-import Contact from '@/views/frontend/pages/contact/contact.vue'
-import Settings from '@/views/frontend/pages/settings/settings.vue'
-import EmailLogin from '@/views/frontend/pages/email-login.vue'
-import PhoneLogin from '@/views/frontend/pages/phone-login.vue'
-import ForgotPassword from '@/views/frontend/pages/forgot-password.vue'
-import ResetPassword from '@/views/frontend/pages/reset-password.vue'
-import ResetPasswordSuccess from '@/views/frontend/pages/reset-password-success.vue'
-import Register from '@/views/frontend/pages/register.vue'
-import Create from '@/views/frontend/pages/create/create.vue';
+// import EmailLogin from '@/views/frontend/pages/email-login.vue'
+// import PhoneLogin from '@/views/frontend/pages/phone-login.vue'
+// import ForgotPassword from '@/views/frontend/pages/forgot-password.vue'
+// import ResetPassword from '@/views/frontend/pages/reset-password.vue'
+// import ResetPasswordSuccess from '@/views/frontend/pages/reset-password-success.vue'
+// import Register from '@/views/frontend/pages/register.vue'
 import CreateCenter from '@/views/frontend/pages/create/create-center.vue';
 import CreateClone from '@/views/frontend/pages/create/create-clone.vue';
 import Search from '@/views/mine/search/search.vue';
@@ -93,80 +85,6 @@ const routes = [
             keepAlive: true
         }
     },
-
-
-    // {
-    //     path: '/archive-chat',
-    //     name: 'archive-chat',
-    //     component: ArchiveChat,
-    //     meta: {
-    //         keepAlive: true
-    //     }
-    // },
-    // {
-    //     path: '/pinned-chat',
-    //     name: 'pinned-chat',
-    //     component: PinnedChat,
-    //     meta: {
-    //         keepAlive: true
-    //     }
-    // },
-
-    // {
-    //     path: '/call',
-    //     name: 'call',
-    //     component: Call
-    // },
-    // {
-    //     path: '/video-call',
-    //     name: 'video-call',
-    //     component: VideoCall
-    // },
-    // {
-    //     path: '/audio-call',
-    //     name: 'audio-call',
-    //     component: AudioCall
-    // },
-    // {
-    //     path: '/contact',
-    //     name: 'contact',
-    //     component: Contact
-    // },
-    // {
-    //     path: '/settings',
-    //     name: 'settings',
-    //     component: Settings
-    // },
-    // {
-    //     path: '/email-login',
-    //     name: 'email-login',
-    //     component: EmailLogin
-    // },
-    // {
-    //     path: '/phone-login',
-    //     name: 'phone-login',
-    //     component: PhoneLogin
-    // },
-    // {
-    //     path: '/forgot-password',
-    //     name: 'forgot-password',
-    //     component: ForgotPassword
-    // },
-    // {
-    //     path: '/reset-password',
-    //     name: 'reset-password',
-    //     component: ResetPassword
-    // },
-    // {
-    //     path: '/reset-password-success',
-    //     name: 'reset-password-success',
-    //     component: ResetPasswordSuccess
-    // },
-    // {
-    //     path: '/register',
-    //     name: 'register',
-    //     component: Register
-    // },
 ];
 
 export const router = createRouter({

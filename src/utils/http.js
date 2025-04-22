@@ -48,6 +48,9 @@ const service = axios.create({
     timeout: 10000,
 });
 
+// 获取当前时区偏移量
+const timezoneOffset = new Date().getTimezoneOffset();
+
 // 请求拦截器
 service.interceptors.request.use(
     (config) => {
@@ -57,6 +60,7 @@ service.interceptors.request.use(
         config.headers['x-build-type'] = 'web-debug';
         config.headers['x-app-version'] = '1.10.1';
         config.headers['x-bundle-id'] = 'com.aismart.chat';
+        config.headers['x-timezone'] = timezoneOffset;
 
         // 对 POST 请求的 data 进行加密
         // if (config.method === 'post' && config.data) {
@@ -112,16 +116,16 @@ service.interceptors.response.use(
         }
     },
     (error) => {
-        const res = dialogService({
-            title: 'Something Went Wrong',
-            message: 'There is a problem with the network, please refresh the page or click again',
-            type: 'fail',
-            confirmText: 'OK',
-        })
-
-        if (res) {
-
-        }
+        // const res = dialogService({
+        //     title: 'Something Went Wrong',
+        //     message: 'There is a problem with the network, please refresh the page or click again',
+        //     type: 'fail',
+        //     confirmText: 'OK',
+        // })
+        
+        // res.then(() => {
+        //     window.location.reload(true);
+        // })
 
         return Promise.reject(error);
     }

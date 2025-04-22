@@ -10,14 +10,13 @@ import { useMainStore } from "@/store/main";
 import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
-import { getSku } from '@/utils/api'
 import { storeToRefs } from "pinia";
+import { getSku } from '@/utils/api'
 
 const route = useRoute()
 const mainStore = useMainStore();
 const { user, cachedViews } = storeToRefs(mainStore);
 const setStore = settingStore();
-
 
 // show claim
 function showClaimFn() {
@@ -33,15 +32,9 @@ function showClaimFn() {
 onBeforeMount(async () => {
     // showClaimFn();
     // loginFn()
-    // getSkus()
     await mainStore.$hydrate()
 
     const params = useUrlSearchParams('hash')
-    if (params.state === 400) {
-        await mainStore.initUser()
-        await mainStore.queryUserHistory()
-        return
-    }
 
     if (params.userId) {
         await mainStore.loginUser(params.userId)
@@ -51,6 +44,7 @@ onBeforeMount(async () => {
 
     await mainStore.initUser()
     await mainStore.queryUserHistory()
+    await getSkus()
 });
 
 watch(
@@ -85,11 +79,10 @@ const getSkus = async () => {
     try {
         const res = await getSku({
             userId: user.value.user_id,
+            ts: new Date().getTime()
         })
         if (Array.isArray(res) && res.length > 0) {
             mainStore.skuList = res
-        } else {
-            console.error('getSku error');
         }
     } catch (error) {
         console.error('getSku error :', error);

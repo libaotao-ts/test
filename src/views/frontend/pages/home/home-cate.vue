@@ -1,7 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router';
 import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject } from 'vue'
-import { getHomeData, getCategoryCharacter, userChat, quarySku , queryCharacter } from '@/utils/api'
+import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
 import { useIntersectionObserver } from '@vueuse/core';
@@ -17,7 +17,7 @@ const mainStore = useMainStore();
 const route = useRoute();
 const action = inject('actionDialog') // action弹窗
 const { chatArr } = storeToRefs(store);
-const { user, isAppReady } = storeToRefs(mainStore);
+const { user, skuList } = storeToRefs(mainStore);
 const router = useRouter();
 const unlockFlag = ref(false);
 const cateAct = ref('');
@@ -59,6 +59,22 @@ onActivated(() => {
     handleScroll()
 })
 
+// 获取sku列表数据
+const getSkus = async () => {
+    try {
+        const res = await getSku({
+            userId: user.value.user_id,
+            ts: new Date().getTime()
+        })
+        if (Array.isArray(res) && res.length > 0) {
+            mainStore.skuList = res
+        }
+        console.log('getSku 响应:', res);
+    } catch (error) {
+        console.error('getSku error :', error);
+    }
+};
+
 // 关闭弹窗
 const changeUnlockFlag = async (flag, data) => {
     unlockFlag.value = flag;
@@ -78,6 +94,7 @@ const changeUnlockFlag = async (flag, data) => {
         if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
             mainStore.updateUser()
             mainStore.queryUserHistory()
+            getSkus()
             createChatData(res[0], loading)
         }
     }
@@ -167,6 +184,16 @@ const loadMoreData = async () => {
         }
     }
 };
+
+// 角色付费
+const isPaid = (item) => {
+    if (skuList.value.length === 0) {
+        return false
+    } else {
+        const res = skuList.value.find(skuItem => skuItem.sku === item.uuid);
+        return !res.paid
+    }
+}
 
 // 判断是否为付费角色
 const isPayCharacter = async (character) => {
@@ -337,7 +364,8 @@ onUnmounted(() => {
                 <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr" :key="item.uuid">
                     <img class="pic" v-lazyload="item.cover" alt="">
                     <div class="mask"></div>
-                    <div>
+                    <div class="lock-box" v-if="isPaid(item)"><img src="@/assets/pic/lock-icon.png" alt=""></div>
+                    <div class="item-info">
                         <div class="title" :title="item.name">{{ item.name }}</div>
                         <div class="tags">
                             <template v-for="(i, index) in item.personality">
@@ -381,8 +409,8 @@ onUnmounted(() => {
     .tit {
         width: 100%;
         line-height: 36px;
-        font-weight: 900;
-        font-size: 30px;
+        font-weight: 500;
+        font-size: 28px;
         color: white;
         margin: 24px 0;
     }
@@ -516,9 +544,31 @@ onUnmounted(() => {
                     height: 60%;
                     border-radius: 16px;
                     background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
+                    position: absolute;
+                    z-index: 9;
+                    bottom: 0;
+                    left: 0;
                 }
 
-                >div {
+                .lock-box {
+                    position: absolute;
+                    width: 40px;
+                    height: 30px;
+                    background-color: #FF4BF8;
+                    top: 0;
+                    left: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 16px 0 16px 0;
+
+                    img {
+                        max-width: 50%;
+                        max-height: 50%;
+                    }
+                }
+
+                .item-info {
                     width: 100%;
                     height: 165px;
                     padding: 16px 0;

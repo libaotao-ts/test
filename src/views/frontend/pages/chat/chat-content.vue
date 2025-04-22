@@ -16,8 +16,8 @@
             </div>
             <div class="chat-content-main" ref="mainScroll">
                 <div class="chat-main-avatar">
-                    <img :src="character.avatar" alt="avatar" v-if="character.avatar">
-                    <img :src="character.cover" alt="avatar" v-else>
+                    <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar" @click="router.push('/role')">
+                    <img :src="character.cover" class="pointer" alt="avatar" v-else @click="router.push('/role')">
                     <p>{{ character.name || character.theme }}</p>
                 </div>
                 <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
@@ -172,7 +172,8 @@
     <vue-easy-lightbox :visible="visible" :index="index" :imgs="imgs" @hide="visible = false" @on-prev="handlePrev"
         @on-next="handleNext"></vue-easy-lightbox>
 
-    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag"></UnlockPhoto>
+    <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
+    :cover="curCover" :gems="curGems"></UnlockPhoto>
 </template>
 
 <script setup>
@@ -241,8 +242,11 @@ const mainScroll = ref(null)
 const messageLoading = ref(false)
 const unlockFlag = ref(false)
 const curSku = ref('')
+const curCover = ref('')
+const curGems = ref(null)
 const modelArr = ref([])
 const modelShow = ref(false)
+
 
 onMounted(async () => {
     // scrollToBottom()
@@ -475,6 +479,9 @@ const isPayCharacter = async (character) => {
         if (res.paid) {
             createChatData2(character, loading)
         } else {
+            curCover.value = character.cover
+            curSku.value = res.sku
+            curGems.value = res.gems
             loading.close()
             unlockFlag.value = true
         }

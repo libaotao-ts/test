@@ -9,6 +9,8 @@ import ElementUI from 'element-plus';
 import imgLazy from './hook/lazyload'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import dialogService from '@/hook/dialogService.js';
+import 'vue3-carousel-3d/dist/index.css';
+
 
 // ******************************
 import 'swiper/css';
@@ -34,17 +36,12 @@ import ChatRightImage from '@/views/frontend/pages/chat/chat-right-image.vue'
 import ChatRightVideo from '@/views/frontend/pages/chat/chat-right-video.vue'
 
 import CallContent from '@/views/frontend/pages/call/call-content.vue'
-import VideoCallContent from '@/views/frontend/pages/contact/video-call-content.vue'
-import VideoRightSidebar from '@/views/frontend/pages/contact/video-right-sidebar.vue'
-import SettingsContent from '@/views/frontend/pages/settings/settings-content.vue'
 
 import EmojiType from '@/views/frontend/pages/chat/emoji-type.vue'
 import ClickMenu from '@/views/frontend/pages/chat/click-menu.vue'
 import ChatStarMessage from '@/views/frontend/pages/chat/chat-star-message.vue'
 import MessageRightSidebar from '@/views/frontend/pages/chat/message-right-sidebar.vue'
 import MessageInfoImg from '@/views/frontend/pages/chat/message-info-img.vue'
-import SettingsSelectMenu from '@/views/frontend/pages/settings/settings-select-menu.vue'
-import ContactSelectMenu from '@/views/frontend/pages/contact/contact-select-menu.vue'
 
 
 //************** Breadcrumb **************/
@@ -97,17 +94,12 @@ app.component('chat-right-image', ChatRightImage)
 app.component('chat-right-video', ChatRightVideo)
 
 app.component('call-content', CallContent)
-app.component('video-call-content', VideoCallContent)
-app.component('video-right-sidebar', VideoRightSidebar)
-app.component('settings-content', SettingsContent)
 
 app.component('emoji-type', EmojiType)
 app.component('click-menu', ClickMenu)
 app.component('chat-star-message', ChatStarMessage)
 app.component('message-right-sidebar', MessageRightSidebar)
 app.component('message-info-img', MessageInfoImg)
-app.component('settings-select-menu', SettingsSelectMenu)
-app.component('contact-select-menu', ContactSelectMenu)
 
 
 app.use(BootstrapVue3)

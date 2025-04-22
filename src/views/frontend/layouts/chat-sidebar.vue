@@ -84,8 +84,8 @@ const clickClear = () => {
 
     .chat-group-title {
         color: #fff;
-        font-size: 26px;
-        font-weight: bold;
+        font-size: 22px;
+        font-weight: 500;
         padding: 14px 20px;
         display: flex;
         align-items: center;
