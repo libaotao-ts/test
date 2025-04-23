@@ -211,15 +211,14 @@ onMounted(() => {
     getTagsList();
 
     if (route.query.action === 'clone' && cloneData.value) {
-        console.log(cloneData.value);
         name.value = cloneData.value.name;
         gender.value = cloneData.value.gender;
         avatar.value = cloneData.value.avatar;
         cover.value = cloneData.value.cover;
-        intro.value = cloneData.value.bio;
+        intro.value = cloneData.value.bio || '';
         tags.value = cloneData.value.personality
-        personality.value = cloneData.value.description;
-        greeting.value = cloneData.value.greeting;
+        personality.value = cloneData.value.description || '';
+        greeting.value = cloneData.value.greeting || '';
         avatarUrl.value = cloneData.value.avatar;
         coverUrl.value = cloneData.value.cover;
     }
@@ -233,6 +232,7 @@ const { open, files } = useFileDialog({
 })
 
 watch(files, (value) => {
+    if (!value.length) return
     if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
         action({
             title: 'Warning',

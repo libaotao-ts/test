@@ -180,6 +180,13 @@ export const deleteOcCharacter = (params) => {
     })
 }
 
+// 钻石兑换消息
+export const getDiamondExchange = (params) => {
+    return http.post('/v3/ai/exchangeMessage' , {
+        ...params
+    })
+}
+
 
 
 

@@ -11,27 +11,28 @@
                     <div class="get-pro-img"><img src="@/assets/pic/get-pro2.png" alt=""></div>
                     <div class="get-pro-text">Get Unlimited Chat!</div>
                 </div>
-                <div class="get-pro-upgrade pointer"><img src="@/assets/pic/upgrade.png" alt=""></div>
+                <div class="get-pro-upgrade pointer" @click="clickUpgrade"><img src="@/assets/pic/upgrade.png" alt="">
+                </div>
             </div>
             <div class="gems-count-box">
                 <div class="gems-count-bg"><img src="@/assets/pic/coins-bg.png" alt=""></div>
                 <div class="gems-count">
                     <div class="gems-count-text">Gems Balance:</div>
-                    <div class="coins-count">10000</div>
+                    <div class="coins-count">{{ user?.gems || 0 }}</div>
                     <div class="coins-icon"><img src="@/assets/pic/coins.png" alt=""></div>
                 </div>
             </div>
             <div class="gems-text">Gems Redeem Messages</div>
             <div class="gems-redeem">
-                <div class="gems-redeem-item" v-for="i in 3">
+                <div class="gems-redeem-item" v-for="i in exchange_list" :key="i.product_id">
                     <div class="redeem-item-header">
-                        <div class="item-message">100 Messages</div>
+                        <div class="item-message">{{ i.message }} Messages</div>
                         <div class="message-img"><img src="@/assets/pic/message.png" alt=""></div>
                     </div>
                     <div class="redeem-item-bottom">
-                        <div class="coins-btn pointer">
+                        <div class="coins-btn pointer" @click="clickMessage(i)">
                             <div class="coins-img"><img src="@/assets/pic/coins.png" alt=""></div>
-                            <div class="coins-price">100</div>
+                            <div class="coins-price">{{ i.gems }}</div>
                         </div>
                     </div>
                 </div>
@@ -43,17 +44,70 @@
 <script setup>
 import { settingStore } from "@/store/notPresist";
 import { router } from "@/router";
-import { getTask, getTaskReward } from '@/utils/api'
-import { onMounted, ref } from "vue";
+import { getDiamondExchange } from '@/utils/api'
+import { inject } from "vue";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
 import { parseActionParams } from "@/utils/global";
 
+const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore();
 const { user } = storeToRefs(mainStore);
 const setStore = settingStore();
-const gems = ref(0)
+const exchange_list = [
+    {
+        product_id: "redeem1",
+        gems: 100,
+        message: 100
+    },
+    {
+        product_id: "redeem2",
+        gems: 500,
+        message: 500
+    },
+    {
+        product_id: "redeem3",
+        gems: 1000,
+        message: 1000
+    }
+]
+
+const clickUpgrade = () => {
+    setStore.showGemsMessage = false;
+    router.push('/store');
+}
+
+// 点击兑换消息
+const clickMessage = async (data) => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+
+    try {
+        const res = await getDiamondExchange({
+            userId: user.value?.user_id,
+            product: data.product_id,
+        })
+
+        console.log(res);
+
+        loading.close()
+
+    } catch (error) {
+        action({
+            title: 'Error',
+            message: 'Redemption failed, please try again later',
+            type: 'fail',
+        })
+        console.error('get 请求失败:', error);
+        loading.close()
+    }
+
+}
 </script>
 
 <style lang="scss" scoped>

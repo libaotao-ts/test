@@ -306,16 +306,10 @@ const toChatFn = (data) => {
         if (index > -1) {
             store.setCharacter(data);
             store.changeChat(chatArr.value[index])
-            // const temp = chatArr.value[index];
-            // store.removeChat(index);
-            // store.addChat(temp);
-            // router.push('/chat')
         } else {
             isPayCharacter(data)
-            // createChatData(data);
         }
     } else {
-        // createChatData(data);
         isPayCharacter(data)
     }
 }
@@ -338,6 +332,12 @@ const isPayCharacter = async (character) => {
         if (res.paid) {
             createChatData(character, loading)
         } else {
+            const obj = parseActionParams(res.action)
+            const matches = obj.title.match(/\d+/g); // 匹配所有连续数字
+            const number = matches ? Number(matches[0]) : null; // 转换为数字类型
+            curCover.value = character.cover
+            curSku.value = res.sku
+            curGems.value = number || 100
             loading.close()
             unlockFlag.value = true
         }

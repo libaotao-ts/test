@@ -11,7 +11,7 @@ import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
-import { getSku } from '@/utils/api'
+import { getSku , getStoreSetting } from '@/utils/api'
 
 const route = useRoute()
 const mainStore = useMainStore();
@@ -38,13 +38,14 @@ onBeforeMount(async () => {
 
     if (params.userId) {
         await mainStore.loginUser(params.userId)
-        await mainStore.queryUserHistory()
+        mainStore.queryUserHistory()
         return
     }
 
     await mainStore.initUser()
-    await mainStore.queryUserHistory()
-    await getSkus()
+    mainStore.queryUserHistory()
+    getSkus()
+    // storeSetting()
 });
 
 watch(
@@ -86,6 +87,26 @@ const getSkus = async () => {
         }
     } catch (error) {
         console.error('getSku error :', error);
+    }
+};
+
+
+// 远程配置项
+const storeSetting = async () => {
+    try {
+        const res = await getStoreSetting()
+        console.log(res);
+
+        if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
+            console.log(res.store.subscription);
+        }
+
+        if (Array.isArray(res.store.consumable.productlist) && res.store.consumable.productlist.length) {
+            // coinsArr.value = res.store.consumable.productlist
+            console.log(res.store.consumable.productlist);
+        }
+    } catch (error) {
+        console.error('get store 请求失败:', error);
     }
 };
 </script>

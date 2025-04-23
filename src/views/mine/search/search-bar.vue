@@ -12,7 +12,7 @@
         <div class="search-info" v-if="showSearchInfo">
             <div class="info-item pointer" v-for="i in searchInfoArr" @click="clickSearchInfo(i)">
                 <img src="@/assets/pic/search-icon.png" alt="">
-                <div class="info-item-text">{{ i }}</div>
+                <div class="info-item-text" >{{ i }}</div>
             </div>
         </div>
     </div>

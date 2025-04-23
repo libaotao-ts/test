@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject } from 'vue'
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, onBeforeUnmount } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
@@ -53,10 +53,16 @@ onMounted(async () => {
             }
         }, { threshold: 0.2 })
     }
+    handleScroll()
+    window.addEventListener('resize', handleScroll);
 });
 
 onActivated(() => {
-    handleScroll()
+    // handleScroll()
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', handleScroll);
 })
 
 // 获取sku列表数据
@@ -290,11 +296,11 @@ const toChatFn = (data) => {
 const handleScroll = () => {
     if (!isBelow.value) {
         const container = navScroll.value;
-        const scrollLeft = container.scrollLeft;
-        const scrollWidth = container.scrollWidth;
-        const clientWidth = container.clientWidth;
-        canScrollLeft.value = scrollLeft > 0;
-        canScrollRight.value = scrollLeft < scrollWidth - clientWidth - 1;
+        const { scrollLeft, scrollWidth, clientWidth } = container;
+        const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
+
+        canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
+        canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
     }
 };
 
@@ -353,11 +359,11 @@ onUnmounted(() => {
                         <ArrowLeft />
                     </el-icon>
                 </div>
-                <!-- <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
+                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
                     <el-icon color="#fff">
                         <ArrowRight />
                     </el-icon>
-                </div> -->
+                </div>
             </nav>
             <div class="list" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
                 v-if="categoryArr.length">

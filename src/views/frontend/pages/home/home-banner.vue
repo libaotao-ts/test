@@ -67,15 +67,15 @@ const swiperimg = (img) => {
             </div>
         </div>
         <div class="banner-right">
-            <carousel-3d :autoplay="true" :perspective="5" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
+            <Carousel-3d :autoplay="true" :perspective="5" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
             width="250" height="300" space="200" inverseScaling="80">
-                <slide v-for="(item , index) in carouselItems" :key="item" :index="index">
+                <Slide v-for="(item , index) in carouselItems" :key="item" :index="index">
                     <div class="banner-item pointer">
                         <div class="banner-item-img"><img :src="swiperimg(item.img)" alt=""></div>
                         <div class="banner-item-name">{{ item.name }}</div>
                     </div>
-                </slide>
-            </carousel-3d>
+                </Slide>
+            </Carousel-3d>
         </div>
     </div>
 </template>

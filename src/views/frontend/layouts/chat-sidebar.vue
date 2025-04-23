@@ -7,12 +7,12 @@
         <div class="chat-search-box">
             <div class="chat-group-input">
                 <img src="@/assets/pic/search.png" alt="">
-                <input type="text" class="form-control" placeholder="Search">
+                <input type="text" class="form-control" placeholder="Search" v-model="keyword">
             </div>
         </div>
         <div class="chat-gruop-box">
             <div class="chat-group-item pointer" :class="character.uuid === item.info.uuid ? 'active' : ''"
-                v-for="item in chatArr" :key="item.info.uuid" @click="clickChat(item)">
+                v-for="item in chatGroupArr" :key="item.info.uuid" @click="clickChat(item)">
                 <div class="item-avatar">
                     <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
                     <img v-lazyload="item.info.cover" alt="" v-else>
@@ -29,7 +29,7 @@
                     </div>
                 </div>
             </div>
-            <div class="group-default" v-if="!chatArr.length">
+            <div class="group-default" v-if="!chatGroupArr.length">
                 <div class="default-img"><img src="@/assets/pic/groupdefault.png" alt=""></div>
                 <div class="default-text">No chat yet, try talking to the character!</div>
             </div>
@@ -43,12 +43,26 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { settingStore } from "@/store/notPresist";
 
 const setStore = settingStore()
 const store = useCharacterInfo();
 const { chatArr, character } = storeToRefs(store);
+const keyword = ref('');
+const chatGroupArr = computed(() => {
+    if (!keyword.value.trim()) {
+        return chatArr.value;
+    } else {
+        return chatArr.value.filter(role => {
+            if (role.info.name) {
+                return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+            } else {
+                return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+            }
+        });
+    }
+});
 
 const dateFormate = (date) => {
     const d = new Date(date);
@@ -90,12 +104,12 @@ const clickClear = () => {
         display: flex;
         align-items: center;
 
-        .chat-clear{
+        .chat-clear {
             width: 20px;
             height: 20px;
             margin-left: 25px;
 
-            img{
+            img {
                 max-width: 100%;
                 max-height: 100%;
                 display: flex;

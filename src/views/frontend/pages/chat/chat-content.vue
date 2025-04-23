@@ -16,7 +16,8 @@
             </div>
             <div class="chat-content-main" ref="mainScroll">
                 <div class="chat-main-avatar">
-                    <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar" @click="router.push('/role')">
+                    <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar"
+                        @click="router.push('/role')">
                     <img :src="character.cover" class="pointer" alt="avatar" v-else @click="router.push('/role')">
                     <p>{{ character.name || character.theme }}</p>
                 </div>
@@ -102,9 +103,10 @@
                         <div class="restart-text">Restart</div>
                     </div>
                     <div class="chat-enter-box">
+                        <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png" alt=""></div>
                         <div class="chat-enter-input">
                             <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
-                                @keydown="handleKeyup">
+                                @keydown="handleKeyup" ref="inputRef">
                         </div>
                         <div class="chat-enter-btn pointer" @click="sendMessage">
                             <img src="@/assets/pic/send.png" alt="" v-if="message">
@@ -173,7 +175,7 @@
         @on-next="handleNext"></vue-easy-lightbox>
 
     <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
-    :cover="curCover" :gems="curGems"></UnlockPhoto>
+        :cover="curCover" :gems="curGems"></UnlockPhoto>
 </template>
 
 <script setup>
@@ -246,7 +248,7 @@ const curCover = ref('')
 const curGems = ref(null)
 const modelArr = ref([])
 const modelShow = ref(false)
-
+const inputRef = ref(null);
 
 onMounted(async () => {
     // scrollToBottom()
@@ -518,7 +520,7 @@ const createChatData2 = async (character, loading) => {
             store.setCharacter(res[0]);
             store.changeChat(obj)
         } else {
-            loading.close() 
+            loading.close()
         }
     } catch (error) {
         loading.close()
@@ -615,6 +617,27 @@ const changeModel = (data) => {
         router.push('/store')
     }
 }
+
+// 生成星号*
+const insertAsterisks = () => {
+    if (!inputRef.value) return;
+
+    // 获取当前光标位置
+    const cursorPos = inputRef.value.selectionStart;
+    // 在光标位置插入 **
+    const newValue =
+        message.value.slice(0, cursorPos) +
+        '**' +
+        message.value.slice(cursorPos);
+
+    message.value = newValue;
+
+    // 设置光标位置到两个 * 中间（第一个 * 后）
+    setTimeout(() => {
+        inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1);
+        inputRef.value.focus();
+    }, 0);
+};
 </script>
 
 <style lang="scss" scoped>
@@ -997,6 +1020,19 @@ const changeModel = (data) => {
                     display: flex;
                     align-items: center;
                     padding: 0 5px;
+
+                    .chat-star-text {
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+
+                        img {
+                            max-width: 100%;
+                            max-height: 100%;
+                        }
+                    }
 
                     .chat-enter-input {
                         height: 100%;

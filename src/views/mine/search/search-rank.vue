@@ -4,7 +4,8 @@
         <div @click="toChatFn(item)" class="item pointer" v-for="item in dataArr" :key="item.uuid">
             <img class="pic" v-lazyload="item.cover" alt="">
             <div class="mask"></div>
-            <div>
+            <div class="lock-box" v-if="isPaid(item)"><img src="@/assets/pic/lock-icon.png" alt=""></div>
+            <div class="item-info">
                 <div class="title" :title="item.name">{{ item.name }}</div>
                 <div class="tags">
                     <template v-for="(i, index) in item.personality">
@@ -44,7 +45,7 @@ const router = useRouter();
 const store = useCharacterInfo();
 const mainStore = useMainStore();
 const { chatArr } = storeToRefs(store);
-const { user } = storeToRefs(mainStore);
+const { user, skuList } = storeToRefs(mainStore);
 const isBelow = useMediaQuery('(max-width: 375px)');
 const curSku = ref('')
 const curCover = ref('')
@@ -217,6 +218,16 @@ const searchCharacterFn = async (page = 1) => {
         isLoading.value = false;
     }
 }
+
+// 角色付费
+const isPaid = (item) => {
+    if (skuList.value.length === 0) {
+        return false
+    } else {
+        const res = skuList.value.find(skuItem => skuItem.sku === item.uuid);
+        return !res.paid
+    }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -251,7 +262,25 @@ const searchCharacterFn = async (page = 1) => {
             background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
         }
 
-        >div {
+        .lock-box {
+            position: absolute;
+            width: 40px;
+            height: 30px;
+            background-color: #FF4BF8;
+            top: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px 0 16px 0;
+
+            img {
+                max-width: 50%;
+                max-height: 50%;
+            }
+        }
+
+        .item-info {
             width: 100%;
             height: 165px;
             padding: 16px 0;

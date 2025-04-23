@@ -131,6 +131,7 @@ const clearHistory = async () => {
         store.clearSearchHistory()
     }
 }
+
 </script>
 
 <style lang="scss" scoped>

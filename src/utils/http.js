@@ -1,51 +1,11 @@
 import axios from 'axios';
-import CryptoJS from 'crypto-js';
 import dialogService from '@/hook/dialogService';
 import { useSettingStore } from '@/store/notPresist/index.js';
-
-// 加密密钥和 IV
-const AICHAT_CRYPTO_KEY = 'df8h67b19e1d102c';
-const AICHAT_CRYPTO_IV = 'dc8f671e91k10el2';
-
-// AES 加密函数
-const encryptData = (data) => {
-    let dataToEncrypt;
-    if (typeof data === 'string') {
-        dataToEncrypt = data;
-    } else {
-        dataToEncrypt = JSON.stringify(data);
-    }
-    const encrypted = CryptoJS.AES.encrypt(
-        dataToEncrypt,
-        CryptoJS.enc.Utf8.parse(AICHAT_CRYPTO_KEY),
-        {
-            iv: CryptoJS.enc.Utf8.parse(AICHAT_CRYPTO_IV),
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7,
-        }
-    );
-    return encrypted.toString();
-};
-
-// AES 解密函数
-const decryptData = (encryptedText) => {
-    const decrypted = CryptoJS.AES.decrypt(
-        encryptedText,
-        CryptoJS.enc.Utf8.parse(AICHAT_CRYPTO_KEY),
-        {
-            iv: CryptoJS.enc.Utf8.parse(AICHAT_CRYPTO_IV),
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7,
-        }
-    );
-    return JSON.parse(decrypted.toString(CryptoJS.enc.Utf8));
-};
-
 
 const service = axios.create({
     baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
     // baseURL: 'https://talk.aichat100.com', // 正式域名
-    timeout: 10000,
+    timeout: 60000,
 });
 
 // 获取当前时区偏移量
@@ -58,23 +18,9 @@ service.interceptors.request.use(
         // config.headers['x-uuid'] = 'your-uuid';
         config.headers['x-client-time'] = new Date().toISOString();
         config.headers['x-build-type'] = 'web-debug';
-        config.headers['x-app-version'] = '1.10.1';
+        config.headers['x-app-version'] = '1.10.0';
         config.headers['x-bundle-id'] = 'com.aismart.chat';
         config.headers['x-timezone'] = timezoneOffset;
-
-        // 对 POST 请求的 data 进行加密
-        // if (config.method === 'post' && config.data) {
-        //     config.data = encryptData(config.data);
-        //     config.headers['Content-Type'] = 'text/plain';
-        // }
-
-        // 对 GET 请求的 params 进行加密
-        // if (config.method === 'get' && config.params) {
-        //     config.params = Object.keys(config.params).reduce((acc, key) => {
-        //         acc[key] = encryptData(config.params[key]);
-        //         return acc;
-        //     }, {});
-        // }
 
         return config;
     },
@@ -83,27 +29,9 @@ service.interceptors.request.use(
     }
 );
 
-// 响应拦截器
-// service.interceptors.response.use(
-//     (response) => {
-//         对响应数据进行解密
-//         if (typeof response.data === 'string') {
-//             response.data = decryptData(response.data);
-//         }
-//         return response;
-//     },
-//     (error) => {
-//         return Promise.reject(error);
-//     }
-// );
-
 service.interceptors.response.use(
     async (response) => {
         try {
-            // 启用解密逻辑
-            // if (typeof response.data === 'string') {
-            //     response.data = decryptData(response.data);
-            // }
             return response;
         } catch (e) {
             dialogService({
@@ -115,18 +43,44 @@ service.interceptors.response.use(
             return Promise.reject(e);
         }
     },
-    (error) => {
+    async (error) => {
         // const res = dialogService({
         //     title: 'Something Went Wrong',
         //     message: 'There is a problem with the network, please refresh the page or click again',
         //     type: 'fail',
         //     confirmText: 'OK',
         // })
-        
+
         // res.then(() => {
         //     window.location.reload(true);
         // })
 
+        const originalRequest = error.config;
+
+        // 1. 判断是否为超时错误（关键特征）
+        const isTimeout = error.code === 'ECONNABORTED' &&
+            error.message.includes('timeout');
+
+        // 2. 配置重试策略（默认全局参数）
+        const maxRetry = 3; // 最大重试次数[2,4](@ref)
+        const retryDelay = originalRequest.retryDelay || 1000; // 重试间隔(ms)
+        originalRequest.__retryCount = originalRequest.__retryCount || 0;
+
+        if (isTimeout && originalRequest.__retryCount < maxRetry) {
+            originalRequest.__retryCount += 1;
+            // 延迟重试（避免瞬时压力）
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            return service(originalRequest); // 重新发起原始请求[6](@ref)
+        }
+
+        // 4. 最终失败处理
+        // const res = await dialogService({
+        //     title: 'Something Went Wrong',
+        //     message: 'Network error, please refresh or try again',
+        //     type: 'fail',
+        // });
+
+        // res.then(() => window.location.reload(true));
         return Promise.reject(error);
     }
 );

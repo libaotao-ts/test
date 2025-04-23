@@ -15,11 +15,12 @@
                                 <img :src="character.cover" alt="" v-else>
                                 <p>{{ character.name || character.theme }}</p>
                             </div>
+                            <div class="clone-btn pointer" @click="clickClone">Clone</div>
 
                             <div class="info-desc">
                                 <div class="title">Info.</div>
                                 <p>{{ character.bio }}</p>
-                                <div class="prologue">Prologue</div>
+                                <div class="title">Prologue</div>
                                 <p>{{ character.greeting }}</p>
                             </div>
 
@@ -251,7 +252,7 @@ const clickUnlockAll = async () => {
         }
 
         console.log(res);
-        
+
         loading.close()
     } catch (error) {
         loading.close()
@@ -378,6 +379,17 @@ const createChatData = async (character, loading) => {
         console.error('init chat 请求失败:', error);
     }
 };
+
+// 点击克隆
+const clickClone = () => {
+    store.setCloneData(character.value);
+    router.push({
+        path: '/create-center',
+        query: {
+            action: 'clone'
+        }
+    })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -456,6 +468,23 @@ const createChatData = async (character, loading) => {
                             margin: 0;
                             text-align: center;
                         }
+                    }
+
+                    .clone-btn {
+                        position: absolute;
+                        right: 20px;
+                        width: 80px;
+                        height: 36px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border: 1px solid #fff;
+                        border-radius: 18px;
+                        font-size: 18px;
+                    }
+
+                    .clone-btn:hover {
+                        background-color: rgba(0, 0, 0, .2);
                     }
 
                     >.info-desc {
