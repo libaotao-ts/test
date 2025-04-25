@@ -7,6 +7,7 @@ const settingStoreHook = defineStore('not-persist', {
         hasError: false,
         showBenefits: false,
         showChatGroup: true,
+        showChatRight: true,
         showLogin: false,
         showGemsMessage: false,
         showGemsDialog: false,

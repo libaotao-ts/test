@@ -1,21 +1,6 @@
 import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router';
 import { useMainStore } from "@/store/main";
 
-// **************  Frontend   ************** //
-
-import Chat from '@/views/frontend/pages/chat/chat.vue'
-// import EmailLogin from '@/views/frontend/pages/email-login.vue'
-// import PhoneLogin from '@/views/frontend/pages/phone-login.vue'
-// import ForgotPassword from '@/views/frontend/pages/forgot-password.vue'
-// import ResetPassword from '@/views/frontend/pages/reset-password.vue'
-// import ResetPasswordSuccess from '@/views/frontend/pages/reset-password-success.vue'
-// import Register from '@/views/frontend/pages/register.vue'
-import CreateCenter from '@/views/frontend/pages/create/create-center.vue';
-import CreateClone from '@/views/frontend/pages/create/create-clone.vue';
-import Search from '@/views/mine/search/search.vue';
-
-// ************** My Routes ************** //
-
 const routes = [
     {
         path: '/',
@@ -48,7 +33,7 @@ const routes = [
     {
         path: '/chat',
         name: 'chat',
-        component: Chat,
+        component: () => import("@/views/frontend/pages/chat/chat.vue"),
         meta: {
             keepAlive: true
         }
@@ -64,7 +49,7 @@ const routes = [
     {
         path: '/create-center',
         name: 'create-center',
-        component: CreateCenter,
+        component: () => import("@/views/frontend/pages/create/create-center.vue"),
         meta: {
             keepAlive: false
         }
@@ -72,7 +57,7 @@ const routes = [
     {
         path: '/create-clone',
         name: 'create-clone',
-        component: CreateClone,
+        component: () => import("@/views/frontend/pages/create/create-clone.vue"),
         meta: {
             keepAlive: true
         }
@@ -80,7 +65,7 @@ const routes = [
     {
         path: '/search',
         name: 'search',
-        component: Search,
+        component: () => import("@/views/mine/search/search.vue"),
         meta: {
             keepAlive: true
         }

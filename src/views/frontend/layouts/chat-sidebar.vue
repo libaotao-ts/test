@@ -1,5 +1,5 @@
 <template>
-    <div class="chat-group-container">
+    <div class="chat-group-container" :class="[isMobel ? 'chat-group-mobile' : '']">
         <div class="chat-group-title">
             <span>Chats</span>
             <div class="chat-clear pointer" @click="clickClear"><img src="@/assets/pic/chat-clear.png" alt=""></div>
@@ -45,7 +45,9 @@ import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from 'vue';
 import { settingStore } from "@/store/notPresist";
+import { useMediaQuery } from '@vueuse/core';
 
+const isMobel = useMediaQuery('(max-width: 767px)');
 const setStore = settingStore()
 const store = useCharacterInfo();
 const { chatArr, character } = storeToRefs(store);
@@ -76,6 +78,9 @@ const clickChat = (item) => {
     if (character.value.uuid === item.info.uuid) return;
     store.setCharacter(item.info);
     store.changeChat(item);
+    if (isMobel.value) {
+        setStore.showChatGroup = false;
+    }
 };
 
 const clickDelete = (data) => {
@@ -165,7 +170,7 @@ const clickClear = () => {
         height: 82%;
         margin-top: 20px;
         overflow-y: auto;
-        padding: 0 20px;
+        padding: 0 20px 30px 20px;
         overflow-x: hidden;
         margin-bottom: 5%;
 
@@ -177,7 +182,7 @@ const clickClear = () => {
             padding: 10px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            // justify-content: space-between;
             margin-bottom: 10px;
 
             .item-avatar {
@@ -185,6 +190,7 @@ const clickClear = () => {
                 height: 56px;
                 border-radius: 50%;
                 overflow: hidden;
+                margin-right: 10px;
 
                 img {
                     width: 100%;
@@ -194,9 +200,8 @@ const clickClear = () => {
             }
 
             .item-right {
-                // flex: 1;
+                flex: 1;
                 height: 56px;
-                margin-left: 10px;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
@@ -294,5 +299,11 @@ const clickClear = () => {
             max-height: 100%;
         }
     }
+}
+
+.chat-group-mobile{
+    position: absolute;
+    width: 90vw;
+    z-index: 10;
 }
 </style>

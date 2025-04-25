@@ -15,7 +15,7 @@
                     <div class="gems-count-text">Get Free Daily Gems!</div>
                     <div class="gems-count-line">
                         <div class="coins-icon"><img src="@/assets/pic/coins.png" alt=""></div>
-                        <div class="coins-count">10000</div>
+                        <div class="coins-count">{{ user?.gems || 0 }}</div>
                     </div>
                 </div>
                 <div class="gems-count-bg"><img src="@/assets/pic/coins-bg2.png" alt=""></div>

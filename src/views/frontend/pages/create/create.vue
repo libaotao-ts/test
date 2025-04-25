@@ -2,7 +2,7 @@
     <div class="create-page content">
         <side-menu></side-menu>
         <main v-show="!showClone">
-            <header>
+            <header v-if="!isBelow">
                 <div class="create-btn pointer" @click="router.push('/create-center')"><img src="@/assets/pic/add.png" alt=""></div>
             </header>
             <creation @clone="clickClone"></creation>
@@ -17,7 +17,9 @@ import creation from './creation.vue';
 import { useRouter } from 'vue-router';
 import CreateClone from './create-clone.vue';
 import { ref } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 
+const isBelow = useMediaQuery('(max-width: 767px)');
 const router = useRouter();
 const showClone = ref(false);
 const curClone = ref(null)
@@ -62,7 +64,7 @@ const clickClone = (data , arr) => {
 
     main {
         width: 100%;
-        padding: 0 8px 0 24px;
+        padding: 0 8px 0 14px;
 
         header {
             width: 100%;

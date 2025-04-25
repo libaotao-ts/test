@@ -1,9 +1,9 @@
 <template>
-    <div class="create-clone" v-if="showClone">
+    <div class="create-clone" v-if="showClone" :class="[isBelow ? 'create-clone-below' : '']">
         <div class="back-btn pointer" @click="clickBack"><img src="@/assets/pic/back.png" alt=""></div>
 
         <!-- 左侧人物信息 -->
-        <div class="clone-content" v-if="curClone">
+        <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
             <div class="chat-main-avatar">
                 <img :src="curClone.avatar" alt="avatar" v-if="curClone.avatar">
                 <img :src="curClone.cover" alt="avatar" v-else>
@@ -25,7 +25,7 @@
         </div>
 
         <!-- 右侧人物信息 -->
-        <div class="clone-right" v-if="curClone">
+        <div class="clone-right" v-if="curClone && !isBelow">
             <div class="sidebar-body">
                 <div class="mt-0 right_sidebar_logo">
                     <figure class="avatar avatar-xl">
@@ -44,7 +44,7 @@
                                 </li>
                                 <li class="tags">
                                     <div class="item" v-for="item, index in curClone.personality" :key="index">{{ item
-                                        }}</div>
+                                    }}</div>
                                 </li>
                             </ul>
                         </div>
@@ -82,7 +82,9 @@
 import { defineEmits, defineProps } from 'vue';
 import { useRouter } from 'vue-router';
 import { useCharacterInfo } from '@/store/info';
+import { useMediaQuery } from '@vueuse/core';
 
+const isBelow = useMediaQuery('(max-width: 767px)');
 const props = defineProps({
     showClone: {
         type: Boolean,
@@ -156,10 +158,22 @@ const filterOc = () => {
     position: relative;
     display: flex;
 
+    ::-webkit-scrollbar:horizontal {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
+    ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
     .back-btn {
         position: absolute;
-        top: 40px;
-        left: 40px;
+        top: 10px;
+        left: 10px;
         width: 100px;
         height: 50px;
         display: flex;
@@ -176,6 +190,7 @@ const filterOc = () => {
         flex: 1;
         height: 100%;
         padding: 0 10%;
+        overflow-y: auto;
 
         .chat-main-avatar {
             width: 200px;
@@ -227,7 +242,7 @@ const filterOc = () => {
         }
 
         .create-submit-btn {
-            width: 400px;
+            width: 60%;
             height: 56px;
             color: #fff;
             background: linear-gradient(to right, #9D74FE, #814FFF);
@@ -237,8 +252,12 @@ const filterOc = () => {
             font-weight: bold;
             font-size: 18px;
             border-radius: 8px;
-            margin: 100px auto 20px auto;
+            margin: 80px auto 50px auto;
         }
+    }
+
+    .clone-content-below {
+        padding: 0 20px;
     }
 
     .clone-right {
@@ -446,5 +465,9 @@ const filterOc = () => {
             }
         }
     }
+}
+
+.create-clone-below {
+    padding-bottom: 60px;
 }
 </style>

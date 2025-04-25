@@ -5,13 +5,14 @@ import { settingStore } from "@/store/notPresist";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { getUserHistory } from '@/utils/api';
-import { useDateFormat } from '@vueuse/core'
+import { useDateFormat , useMediaQuery } from '@vueuse/core'
 
 const mainStore = useMainStore();
 const setStore = settingStore();
 const { user, gemHistory } = storeToRefs(mainStore);
 const router = useRouter();
 const emit = defineEmits(['callParentLogin']);
+const isBelow = useMediaQuery('(max-width: 767px)');
 
 onMounted(async () => {
     await mainStore.$hydrate()
@@ -47,7 +48,7 @@ const logOut = async () => {
 <template>
     <div class="top-message">
         <div>
-            <div class="getPro pointer" @click="router.push('/store')">Get Pro</div>
+            <div class="getPro pointer" @click="router.push('/store')" v-if="!isBelow">Get Pro</div>
             <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">{{
                 user?.gems || 0 }}
             </div>

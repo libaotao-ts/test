@@ -1,9 +1,9 @@
 <template>
     <!-- Chat -->
     <div class="chat-content-container">
-        <div class="chat-content-box" v-if="character.uuid">
+        <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
             <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
-                <img src="@/assets/pic/left_hide.png" alt="">
+                <img src="@/assets/pic/right_hide.png" alt="">
             </div>
             <div class="back-btn pointer" @click="router.go(-1)">Back</div>
             <div class="coins-box">
@@ -11,7 +11,7 @@
                     <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
                 </div>
             </div>
-            <div class="left-btn pointer" @click="rightShow = !rightShow">
+            <div class="left-btn pointer" @click="setStore.showChatRight = true" v-if="!setStore.showChatRight">
                 <img src="@/assets/pic/left_hide.png" alt="">
             </div>
             <div class="chat-content-main" ref="mainScroll">
@@ -82,7 +82,7 @@
                     </div>
                 </div>
             </div>
-            <div class="chat-footer">
+            <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
                 <div class="chat-footer-header">
                     <div class="footer-header-item pointer" @click="clickIdea">
                         <div class="footer-header-icon">
@@ -103,7 +103,8 @@
                         <div class="restart-text">Restart</div>
                     </div>
                     <div class="chat-enter-box">
-                        <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png" alt=""></div>
+                        <div class="chat-star-text pointer" @click="insertAsterisks"><img
+                                src="@/assets/pic/star-text-btn.png" alt=""></div>
                         <div class="chat-enter-input">
                             <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
                                 @keydown="handleKeyup" ref="inputRef">
@@ -114,22 +115,21 @@
                         </div>
                     </div>
                 </div>
-                <div class="chat-tips">Remember: Everything AI says is made up!</div>
+                <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
             </div>
         </div>
         <div class="chat-default" v-else>
             <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
                 <img src="@/assets/pic/left_hide.png" alt="">
             </div>
-            <div class="chat-default-title">Hot</div>
-            <div class="chat-default-star"><img src="@/assets/pic/star.png" alt=""></div>
+            <div class="chat-default-title">Hot <img src="@/assets/pic/star.png" alt=""></div>
             <div class="chat-hot-container">
                 <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="toChatFn(item)">
                     <img class="pic" v-lazyload="item.cover" alt="">
                     <div class="mask"></div>
                     <div>
                         <div class="title">{{ item.name }}</div>
-                        <div class="tags">
+                        <div class="tags" v-if="!isBelow">
                             <template v-for="(i, index) in item.personality">
                                 <div v-if="index < 2">
                                     <span>{{ i }}</span>
@@ -142,7 +142,7 @@
             </div>
             <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
         </div>
-        <div class="model-container" v-show="modelShow">
+        <div class="model-container" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
             <div class="model-item" v-for="item in modelArr" :key="item.uuid">
                 <div class="model-item-img pointer" @click="changeModel(item)">
                     <img :src="item.checked" alt="" v-if="model === item.client_id">
@@ -158,8 +158,8 @@
     <!-- Right sidebar -->
     <transition name="drawer">
         <div class="right-sidebar right_sidebar_profile right-side-contact" id="middle1"
-            v-if="character.uuid && rightShow"
-            :class="{ 'show-right-sidebar': showSidebar, 'hide-right-sidebar': !showSidebar }">
+            v-if="character.uuid && setStore.showChatRight" :class="[{ 'show-right-sidebar': showSidebar, 'hide-right-sidebar': !showSidebar },
+            isMobel ? 'right-sidebar-mobel' : '']">
             <div class="right-sidebar-wrap active">
                 <div class="slimscroll">
                     <perfect-scrollbar class="scroll-area" :settings="settings">
@@ -167,6 +167,8 @@
                     </perfect-scrollbar>
                 </div>
             </div>
+            <div class="show-right-btn pointer" @click="setStore.showChatRight = false"><img
+                    src="@/assets/pic/right_hide.png" alt=""></div>
         </div>
     </transition>
 
@@ -199,7 +201,6 @@ const mainStore = useMainStore()
 const setStore = settingStore()
 const { character, chat, model, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
-const rightShow = ref(true)
 const hotArr = [
     {
         uuid: "009c0a9f-1006-48cb-8768-e1f6f9fe2ca6", name: "Hana",
@@ -238,6 +239,7 @@ const settings = ref({
     usePassive: true,
 })
 const isBelow = useMediaQuery('(max-width: 1620px)');
+const isMobel = useMediaQuery('(max-width: 767px)');
 const message = ref('')
 const showIdea = ref(true)
 const mainScroll = ref(null)
@@ -262,9 +264,9 @@ onActivated(() => {
 
 const handleWidthChange = () => {
     if (isBelow.value) {
-        rightShow.value = false
+        setStore.showChatRight = false
     } else {
-        rightShow.value = true
+        setStore.showChatRight = true
     }
 };
 
@@ -676,9 +678,9 @@ const insertAsterisks = () => {
         .coins-box {
             display: flex;
             position: absolute;
-            right: 8%;
+            right: 12%;
             top: 10px;
-
+            z-index: 2;
             .coins {
                 height: 30px;
                 padding: 0 10px;
@@ -724,13 +726,14 @@ const insertAsterisks = () => {
             display: flex;
             justify-content: center;
             align-items: center;
+            z-index: 2;
         }
 
         .left-btn {
             width: 32px;
             height: 32px;
             top: 5px;
-            right: 10px;
+            right: 0;
             position: absolute;
 
             img {
@@ -741,7 +744,7 @@ const insertAsterisks = () => {
 
         .chat-content-main {
             width: 100%;
-            height: calc(100% - 125px);
+            height: calc(100% - 135px);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -958,6 +961,7 @@ const insertAsterisks = () => {
                     border: 1px solid #fff;
                     border-radius: 17px;
                     margin-right: 15px;
+                    background-color: #141427;
 
                     .footer-header-icon {
                         width: 30px;
@@ -1071,14 +1075,33 @@ const insertAsterisks = () => {
                 font-size: 12px;
             }
         }
+
+        .chat-footer-mobel {
+            bottom: 20px;
+        }
+    }
+
+    .chat-isBleow {
+        ::-webkit-scrollbar:horizontal {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            display: none;
+        }
     }
 
     .chat-default {
         width: 100%;
         height: 100%;
         background-color: #1a1523;
-        padding: 80px 120px;
+        // padding: 80px 120px;
         position: relative;
+        overflow: hidden;
 
         .right-btn {
             width: 32px;
@@ -1096,23 +1119,17 @@ const insertAsterisks = () => {
         .chat-default-title {
             font-size: 30px;
             font-weight: bold;
-        }
-
-        .chat-default-star {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            top: 80px;
-            left: 180px;
+            padding-left: 10%;
+            margin-top: 10%;
 
             img {
-                width: 100%;
-                height: 100%;
+                width: 20px;
+                height: 20px;
             }
         }
 
         .chat-hot-container {
-            width: 900px;
+            width: 80%;
             height: 300px;
             background-color: #2A2037;
             border-radius: 20px;
@@ -1126,7 +1143,7 @@ const insertAsterisks = () => {
             overflow-x: auto;
 
             .chat-hot-box {
-                flex: 0 0 200px;
+                width: 23%;
                 height: 100%;
                 border-radius: 8px;
                 gap: 0px;
@@ -1158,6 +1175,8 @@ const insertAsterisks = () => {
                     .title {
                         color: white;
                         font-size: 18px;
+                        text-overflow: ellipsis;
+                        overflow: hidden;
                     }
 
                     .tags {
@@ -1179,6 +1198,7 @@ const insertAsterisks = () => {
                             align-items: center;
                             justify-content: center;
                             height: 24px;
+                            word-spacing: nowrap;
                         }
                     }
 
@@ -1264,10 +1284,35 @@ const insertAsterisks = () => {
             }
         }
     }
+
+    .model-mobel {
+        bottom: 150px;
+    }
 }
 
 .right-sidebar {
     width: 362px;
+    position: relative;
+
+    .show-right-btn {
+        position: absolute;
+        top: 5px;
+        left: -32px;
+        width: 32px;
+        height: 32px;
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    }
+}
+
+.right-sidebar-mobel {
+    width: 90vw;
+    position: absolute;
+    right: 0;
+    z-index: 2;
 }
 
 .drawer-enter-active,

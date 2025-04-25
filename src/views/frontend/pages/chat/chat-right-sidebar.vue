@@ -546,6 +546,7 @@ const changeUnlockFlag = (flag) => {
                     grid-auto-rows: 200px;
                     gap: 16px;
                     margin-top: 20px;
+                    padding-bottom: 50px;
 
                     .item {
                         width: 150px;
@@ -691,7 +692,7 @@ const changeUnlockFlag = (flag) => {
         }
 
         #your-persona {
-            padding-bottom: 20px;
+            padding-bottom: 60px;
 
             .persona-tips {
                 width: 292px;

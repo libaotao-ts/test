@@ -74,15 +74,16 @@ const initSearchData = async () => {
         })
 
         if (Array.isArray(res) && res.length > 0) {
-            if (res[1].type === 'character') {
-                dataArr.value = res[1].character
-                initDataArr.value = res[1].character
-            }
+            res.forEach(item => {
+                if (item.type === 'words') {
+                    hotArr.value = item.data[0].words
+                }
 
-            if (res[2].type === 'words') {
-                // hotArr.value = res[2].data.flatMap(item => item.words || [])
-                hotArr.value = res[2].data[0].words
-            }
+                if (item.type === 'character') {
+                    dataArr.value = item.character
+                    initDataArr.value = item.character
+                }
+            })
         }
     } catch (error) {
         console.error('getSearchData 请求失败:', error);
@@ -192,7 +193,7 @@ const clearHistory = async () => {
             margin: 20px 0;
             display: flex;
             align-items: center;
-            padding-right: 20%;
+            padding-right: 5%;
 
             .delete-btn {
                 width: 24px;
@@ -223,8 +224,8 @@ const clearHistory = async () => {
         .search-text-container {
             display: flex;
             flex-wrap: wrap;
-            padding-left: 30px;
-            width: 90%;
+            padding-left: 2%;
+            width: 100%;
 
             .search-text-item {
                 display: inline-block;

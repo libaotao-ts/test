@@ -1,8 +1,10 @@
 <template>
     <div class="create-center">
         <side-menu></side-menu>
-        <div class="create-center-container">
-            <div class="title">Create Center</div>
+        <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
+            <div class="back-btn pointer" @click="router.go(-1)">
+                <img src="@/assets/pic/back.png" alt="">
+            </div>
             <div class="create-center-box">
                 <div class="create-title">
                     <div class="create-text">Character Name</div>
@@ -50,15 +52,17 @@
                 </div>
                 <div class="create-tips">Please do not upload images containing underage or exposed genitalia, as this
                     may result in your OC being banned.</div>
-                <div class="create-photo">
-                    <div class="create-select-item pointer" @click="uploadImg">
+                <div class="create-photo" :class="[isBleow ? 'create-photo-mobel' : '']">
+                    <div class="create-select-item pointer" @click="uploadImg"
+                        :class="[isBleow ? 'create-photo-bleow' : '']">
                         <div class="cover-img" v-if="cover"><img :src="cover" alt=""></div>
                         <div class="default-photo" v-else>
                             <div class="upload-icon"><img src="@/assets/pic/upload.png" alt=""></div>
                             <div class="default-photo-text">Click to Set Cover Image</div>
                         </div>
                     </div>
-                    <div class="create-select-item pointer" @click="uploadImg">
+                    <div class="create-select-item pointer" @click="uploadImg"
+                        :class="[isBleow ? 'create-photo-bleow' : '']">
                         <div class="avatar-img" v-if="avatar"><img :src="avatar" alt=""></div>
                         <div class="default-photo" v-else>
                             <div class="upload-icon"><img src="@/assets/pic/upload.png" alt=""></div>
@@ -180,7 +184,9 @@ import { useCharacterInfo } from '@/store/info';
 import { storeToRefs } from "pinia";
 import { base64ToFile } from '@/utils/global';
 import { useRoute } from 'vue-router';
+import { useMediaQuery } from '@vueuse/core';
 
+const isBleow = useMediaQuery('(max-width: 767px)');
 const route = useRoute()
 const store = useCharacterInfo();
 const mainStore = useMainStore();
@@ -211,7 +217,7 @@ onMounted(() => {
     getTagsList();
 
     if (route.query.action === 'clone' && cloneData.value) {
-        name.value = cloneData.value.name;
+        name.value = cloneData.value.name || cloneData.value.theme;
         gender.value = cloneData.value.gender;
         avatar.value = cloneData.value.avatar;
         cover.value = cloneData.value.cover;
@@ -592,11 +598,18 @@ const cancle = () => {
         width: 100%;
         padding: 0 24px;
 
-
-        .title {
-            font-size: 24px;
-            font-weight: 500;
+        .back-btn {
+            width: 100px;
+            height: 50px;
             margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            img {
+                max-width: 100%;
+                max-height: 100%;
+            }
         }
 
         .create-center-box {
@@ -604,6 +617,7 @@ const cancle = () => {
             padding: 0 20px;
             margin-top: 20px;
             padding-bottom: 50px;
+
 
             .create-title {
                 display: flex;
@@ -755,6 +769,15 @@ const cancle = () => {
                         }
                     }
                 }
+
+                .create-photo-bleow {
+                    width: 48%;
+                    margin-right: 0;
+                }
+            }
+
+            .create-photo-mobel {
+                justify-content: space-between;
             }
 
             .create-tags {
@@ -981,7 +1004,7 @@ const cancle = () => {
             }
 
             .create-submit-btn {
-                width: 40%;
+                width: 50%;
                 height: 56px;
                 color: #fff;
                 background: linear-gradient(to right, #9D74FE, #814FFF);
@@ -995,7 +1018,7 @@ const cancle = () => {
             }
 
             .create-cancle-btn {
-                width: 40%;
+                width: 50%;
                 height: 56px;
                 display: flex;
                 align-items: center;
@@ -1008,6 +1031,10 @@ const cancle = () => {
                 font-weight: bold;
             }
         }
+    }
+
+    .create-center-container-bleow {
+        padding: 0 7px;
     }
 }
 </style>

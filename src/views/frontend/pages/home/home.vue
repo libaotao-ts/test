@@ -8,7 +8,7 @@ import { useMediaQuery } from '@vueuse/core';
 
 const loginBox = ref(false);
 const backTopBtn = ref(false);
-const isBelow = useMediaQuery('(max-width: 768px)');
+const isBelow = useMediaQuery('(max-width: 767px)');
 
 onMounted(() => {
     window.addEventListener('scroll', handleScroll);
@@ -41,7 +41,7 @@ onUnmounted(() => {
         <div class="content main_content">
             <side-menu></side-menu>
             <main>
-                <TopMessage class="top-menu" @callParentLogin="changeLoginFn" v-if="!isBelow"></TopMessage>
+                <TopMessage class="top-menu" @callParentLogin="changeLoginFn"></TopMessage>
                 <div class="banxin">
                     <HomeBanner class="banner" v-if="!isBelow"></HomeBanner>
                     <HomeCate></HomeCate>

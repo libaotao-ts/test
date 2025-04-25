@@ -29,7 +29,8 @@ const isLoading = ref(false)
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
-const isBelow = useMediaQuery('(max-width: 375px)');
+const isBelow = useMediaQuery('(max-width: 767px)');
+const isMin = useMediaQuery('(max-width: 688px)');
 const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
@@ -197,7 +198,7 @@ const isPaid = (item) => {
         return false
     } else {
         const res = skuList.value.find(skuItem => skuItem.sku === item.uuid);
-        return !res.paid
+        return !res?.paid
     }
 }
 
@@ -294,14 +295,12 @@ const toChatFn = (data) => {
 }
 
 const handleScroll = () => {
-    if (!isBelow.value) {
-        const container = navScroll.value;
-        const { scrollLeft, scrollWidth, clientWidth } = container;
-        const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
+    const container = navScroll.value;
+    const { scrollLeft, scrollWidth, clientWidth } = container;
+    const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
 
-        canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
-        canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
-    }
+    canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
+    canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
 };
 
 const clickNavScrool = (type) => {
@@ -340,8 +339,8 @@ onUnmounted(() => {
 <template>
     <div class="home-cate">
         <div class="tit" v-if="!isBelow">Category</div>
-        <div class="tab">
-            <nav v-if="!isBelow">
+        <div class="tab" :class="[isBelow ? 'tab-isbelow' : '']">
+            <nav :class="[isBelow ? 'nav-isBelow' : '']">
                 <div ref="navScroll">
                     <template v-if="cateArr.length">
                         <div class="pointer" @click="clickNav(item.name)"
@@ -354,18 +353,21 @@ onUnmounted(() => {
                         <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
                     </template>
                 </div>
-                <div class="nav-left-btn pointer" v-if="canScrollLeft" @click="clickNavScrool(1)">
+                <div class="nav-left-btn pointer" v-if="canScrollLeft" @click="clickNavScrool(1)"
+                :class="[isBelow ? 'nav-left-btn-isBleow' : '']">
                     <el-icon color="#fff">
                         <ArrowLeft />
                     </el-icon>
                 </div>
-                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)">
+                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)"
+                :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']">
                     <el-icon color="#fff">
                         <ArrowRight />
                     </el-icon>
                 </div>
             </nav>
-            <div class="list" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+
+            <div class="list" :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '' , isBelow ? 'list-isbelow' : '']"
                 v-if="categoryArr.length">
                 <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr" :key="item.uuid">
                     <img class="pic" v-lazyload="item.cover" alt="">
@@ -387,8 +389,8 @@ onUnmounted(() => {
                         alt=""></div>
                 <div ref="targetRef" class="bottom-loading"></div>
             </div>
-            <div class="list" v-else>
-                <el-skeleton style="width: 100%;height: 294px;background-color: #3b3b3b;border-radius: 16px;
+            <div class="list" v-else :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '' , isBelow ? 'list-isbelow' : '']">
+                <el-skeleton style="width: 100%;height: 280px;background-color: #3b3b3b;border-radius: 16px;
                 border: 1px solid var(--, #3B3148);" v-for="item in 14" :key="item" animated>
                     <template #template>
                         <el-skeleton-item variant="image" style="width: calc(100% - 14px); margin-left: 7px; height: 210px;margin-top: 10px;
@@ -418,17 +420,20 @@ onUnmounted(() => {
         font-weight: 500;
         font-size: 28px;
         color: white;
-        margin: 24px 0;
+        margin: 15px 0;
     }
 
     .tab {
         width: 100%;
+        overflow: hidden;
 
         >nav {
             font-size: 20px;
             color: white;
             width: 100%;
             position: relative;
+            display: flex;
+            align-items: center;
 
             ::-webkit-scrollbar:horizontal {
                 width: 0;
@@ -452,7 +457,7 @@ onUnmounted(() => {
                     padding: 0 20px;
                     border-radius: 10px;
                     background-color: #3B3148;
-                    margin: 0 15px 24px 0;
+                    margin: 0 15px 0 0;
                     height: 46px;
                     white-space: pre;
                     flex-shrink: 0;
@@ -462,7 +467,7 @@ onUnmounted(() => {
                 .nav-skeletton {
                     flex: 0 0 120px;
                     height: 46px;
-                    margin: 0 15px 24px 0;
+                    margin: 0 15px 0 0;
                     background-color: #343434;
                     border-radius: 10px;
                     position: relative;
@@ -515,8 +520,27 @@ onUnmounted(() => {
 
             .right-btn {
                 background: linear-gradient(to left, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
+                left: auto;
                 right: -5px;
+
             }
+
+            .nav-left-btn-isBleow{
+                top: 7px;
+                left: -10px;
+            }
+
+            .right-btn-isBleow{
+                left: auto;
+            }
+        }
+
+        .nav-isBelow{
+            position: fixed;
+            z-index: 10;
+            background-color: #141427;
+            top: 48px;
+            height: 60px;
         }
 
         >.list {
@@ -529,10 +553,11 @@ onUnmounted(() => {
             // flex-wrap: wrap;
             // justify-content: space-around;
             position: relative;
+            margin-top: 15px;
 
             .item {
                 width: 100%;
-                height: 294px;
+                height: 280px;
                 border-radius: 16px;
                 border: 1px solid var(--, #3B3148);
                 position: relative;
@@ -614,6 +639,7 @@ onUnmounted(() => {
                             overflow: hidden;
                             font-size: 14px;
                             color: #C5C5C5;
+                            white-space: nowrap;
                         }
                     }
 
@@ -660,6 +686,11 @@ onUnmounted(() => {
             }
         }
 
+        .list-isbelow {
+            margin-top: 50px;
+             padding-bottom: 55px;
+        }
+
         .minlist {
             grid-template-columns: 1fr 1fr;
         }
@@ -670,5 +701,8 @@ onUnmounted(() => {
 
     }
 
+    .tab-isbelow{
+        padding-top: 60px;
+    }
 }
 </style>

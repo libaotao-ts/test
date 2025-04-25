@@ -18,7 +18,7 @@ service.interceptors.request.use(
         // config.headers['x-uuid'] = 'your-uuid';
         config.headers['x-client-time'] = new Date().toISOString();
         config.headers['x-build-type'] = 'web-debug';
-        config.headers['x-app-version'] = '1.10.0';
+        config.headers['x-app-version'] = '1.11';
         config.headers['x-bundle-id'] = 'com.aismart.chat';
         config.headers['x-timezone'] = timezoneOffset;
 
@@ -74,11 +74,11 @@ service.interceptors.response.use(
         }
 
         // 4. 最终失败处理
-        // const res = await dialogService({
-        //     title: 'Something Went Wrong',
-        //     message: 'Network error, please refresh or try again',
-        //     type: 'fail',
-        // });
+        const res = await dialogService({
+            title: 'Something Went Wrong',
+            message: 'Network error, please refresh or try again',
+            type: 'fail',
+        });
 
         // res.then(() => window.location.reload(true));
         return Promise.reject(error);

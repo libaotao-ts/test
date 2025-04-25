@@ -40,7 +40,13 @@
         <div class="middle-item" :class="route.name === 'create' ? 'active' : ''"  @click="router.push('/create')"><img src="@/assets/pic/create.png" alt=""></div>
         <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits"><img src="@/assets/pic/gift.png" alt=""></div>
     </div>
-    <!-- /Left Sidebar Menu -->
+
+    <div class="sidebar-menu-small">
+        <div class="small-item" @click="router.push('/home')"><img src="@/assets/pic/explore.png" alt=""></div>
+        <div class="small-item" @click="router.push('/chat')"><img src="@/assets/pic/chaticon.png" alt=""></div>
+        <div class="small-item" @click="router.push('/create')"><img src="@/assets/pic/create.png" alt=""></div>
+        <div class="small-item"><img src="@/assets/pic/gift.png" alt=""></div>
+    </div>
 </template>
 
 <script setup>
@@ -58,7 +64,7 @@ const { user } = storeToRefs(mainStore);
 
 <style lang="scss" scoped>
 /* 小屏幕设备（宽度小于 768px） */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .sidebar-menu {
         /* 隐藏侧边栏 */
         display: none;
@@ -67,6 +73,10 @@ const { user } = storeToRefs(mainStore);
     .sidebar-menu-middle{
         display: none;
     }
+
+    .sidebar-menu-small {
+        display: block;
+    }
 }
 
 /* 中等屏幕设备（宽度在 768px 到 991px 之间） */
@@ -74,12 +84,24 @@ const { user } = storeToRefs(mainStore);
     .sidebar-menu {
         display: none;
     }
+
+    .sidebar-menu-middle {
+        display: block;
+    }
+
+    .sidebar-menu-small {
+        display: none !important;
+    }
 }
 
 /* 大屏幕设备（宽度大于等于 992px） */
 @media (min-width: 992px) {
     .sidebar-menu-middle {
         display: none;
+    }
+
+    .sidebar-menu-small {
+        display: none !important;
     }
 }
 
@@ -246,6 +268,32 @@ const { user } = storeToRefs(mainStore);
 
     .active {
         background-color: #5F576B;
+    }
+}
+
+.sidebar-menu-small{
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100vw;
+    z-index: 99;
+    height: 46px;
+    background-color: #20182e;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+
+    .small-item{
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        img{
+            max-width: 100%;
+            max-height: 100%;
+        }
     }
 }
 </style>

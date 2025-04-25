@@ -46,7 +46,8 @@ const store = useCharacterInfo();
 const mainStore = useMainStore();
 const { chatArr } = storeToRefs(store);
 const { user, skuList } = storeToRefs(mainStore);
-const isBelow = useMediaQuery('(max-width: 375px)');
+const isBelow = useMediaQuery('(max-width: 767px)');
+const isMin = useMediaQuery('(max-width: 688px)');
 const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
@@ -239,10 +240,11 @@ const isPaid = (item) => {
     overflow: auto;
     align-items: stretch;
     position: relative;
+    padding-bottom: 55px;
 
     .item {
         width: 100%;
-        height: 294px;
+        height: 280px;
         border-radius: 16px;
         border: 1px solid var(--, #3B3148);
         position: relative;
@@ -260,6 +262,10 @@ const isPaid = (item) => {
             height: 60%;
             border-radius: 16px;
             background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
+            position: absolute;
+            z-index: 9;
+            bottom: 0;
+            left: 0;
         }
 
         .lock-box {

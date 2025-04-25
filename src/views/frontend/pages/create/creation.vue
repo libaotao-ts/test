@@ -61,8 +61,7 @@ const route = useRoute();
 const action = inject('actionDialog') // action弹窗
 const { user } = storeToRefs(mainStore);
 const router = useRouter();
-const isBelow = useMediaQuery('(max-width: 375px)');
-
+const isBelow = useMediaQuery('(max-width: 500px)');
 const emit = defineEmits(['clone']);
 const ocUserArr = ref([]); // 用户创建的OC数据
 const ocArr = ref([]); // OC数据
@@ -279,7 +278,7 @@ const createChatData = async (character, loading) => {
 
         .item {
             width: 100%;
-            height: 294px;
+            height: 280px;
             border-radius: 16px;
             border: 1px solid var(--, #3B3148);
             position: relative;
