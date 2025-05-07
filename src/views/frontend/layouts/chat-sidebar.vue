@@ -170,7 +170,7 @@ const clickClear = () => {
         height: 82%;
         margin-top: 20px;
         overflow-y: auto;
-        padding: 0 20px 30px 20px;
+        padding: 0 20px 40px 20px;
         overflow-x: hidden;
         margin-bottom: 5%;
 

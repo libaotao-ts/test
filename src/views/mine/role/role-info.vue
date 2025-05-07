@@ -421,14 +421,14 @@ const clickClone = () => {
         .content {
             width: 100%;
             height: 100%;
-            padding: 74px 24px 0;
+            padding: 30px 24px 0;
 
             main {
                 width: 100%;
                 height: 100%;
 
                 .banxin {
-                    width: 888px;
+                    max-width: 888px;
                     margin: 0 auto;
                     position: relative;
 
@@ -507,6 +507,7 @@ const clickClone = () => {
                             font-size: 16px;
                             color: #FFFFFFBF;
                             margin: 12px 0;
+                            word-wrap: break-word;
                         }
 
                         .prologue {

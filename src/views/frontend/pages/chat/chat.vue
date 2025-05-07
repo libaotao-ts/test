@@ -41,7 +41,7 @@ watch(isBelow, handleWidthChange);
 
 @media (min-width: 768px) and (max-width: 991px) {
     .main-wrapper {
-        padding-left: 0;
+        padding-left: 65px;
     }
 }
 

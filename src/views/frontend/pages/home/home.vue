@@ -65,7 +65,7 @@ onUnmounted(() => {
 
 @media (min-width: 768px) and (max-width: 991px) {
     .home {
-        padding-left: 0;
+        padding-left: 65px;
     }
 }
 
@@ -90,7 +90,6 @@ onUnmounted(() => {
             background-color: #20182e;
 
             .top-menu {
-                margin-bottom: 24px;
                 position: fixed;
                 top: 0;
                 left: 0;
@@ -110,7 +109,7 @@ onUnmounted(() => {
                     background: rgba(52, 52, 52, 1);
                     bottom: 100px;
                     right: 2%;
-                    z-index: 999;
+                    z-index: 99;
                     display: flex;
                     align-items: center;
                     justify-content: center;

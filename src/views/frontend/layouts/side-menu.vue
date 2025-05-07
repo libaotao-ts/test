@@ -7,17 +7,26 @@
         </div>
         <div class="side-menu-item pointer" @click="router.push('/home')"
             :class="route.name === 'home' ? 'active' : ''">
-            <div class="side-menu-item-img"><img src="@/assets/pic/explore.png" alt=""></div>
+            <div class="side-menu-item-img">
+                <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'">
+                <img src="@/assets/pic/explore-0.png" alt="" v-else>
+            </div>
             <div class="side-menu-item-text">Explore</div>
         </div>
         <div class="side-menu-item pointer" @click="router.push('/chat')"
             :class="route.name === 'chat' ? 'active' : ''">
-            <div class="side-menu-item-img"><img src="@/assets/pic/chaticon.png" alt=""></div>
+            <div class="side-menu-item-img">
+                <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
+                <img src="@/assets/pic/chaticon.png" alt="" v-else>
+            </div>
             <div class="side-menu-item-text">Chats</div>
         </div>
         <div class="side-menu-item pointer" @click="router.push('/create')"
             :class="route.name === 'create' ? 'active' : ''">
-            <div class="side-menu-item-img"><img src="@/assets/pic/create.png" alt=""></div>
+            <div class="side-menu-item-img">
+                <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+                <img src="@/assets/pic/create-0.png" alt="" v-else>
+            </div>
             <div class="side-menu-item-text">Create Center</div>
         </div>
         <div class="side-menu-item pointer gift" @click="setStore.showBenefits = !setStore.showBenefits">
@@ -34,18 +43,46 @@
     </div>
 
     <div class="sidebar-menu-middle pointer">
-        <div class="middle-logo"  @click="router.push('/home')"><img src="@/assets/pic/logo.png" alt="Logo" /></div>
-        <div class="middle-item" :class="route.name === 'home' ? 'active' : ''"  @click="router.push('/home')"><img src="@/assets/pic/explore.png" alt=""></div>
-        <div class="middle-item" :class="route.name === 'chat' ? 'active' : ''"  @click="router.push('/chat')"><img src="@/assets/pic/chaticon.png" alt=""></div>
-        <div class="middle-item" :class="route.name === 'create' ? 'active' : ''"  @click="router.push('/create')"><img src="@/assets/pic/create.png" alt=""></div>
-        <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits"><img src="@/assets/pic/gift.png" alt=""></div>
+        <div class="middle-logo" @click="router.push('/home')"><img src="@/assets/pic/logo.png" alt="Logo" /></div>
+        <div class="middle-item" :class="route.name === 'home' ? 'active' : ''" @click="router.push('/home')">
+            <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'">
+            <img src="@/assets/pic/explore-0.png" alt="" v-else>
+        </div>
+        <div class="middle-item" :class="route.name === 'chat' ? 'active' : ''" @click="router.push('/chat')">
+            <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
+            <img src="@/assets/pic/chaticon.png" alt="" v-else>
+        </div>
+        <div class="middle-item" :class="route.name === 'create' ? 'active' : ''" @click="router.push('/create')">
+            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+            <img src="@/assets/pic/create-0.png" alt="" v-else>
+        </div>
+        <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits">
+            <img src="@/assets/pic/gift.png" alt="">
+        </div>
     </div>
 
     <div class="sidebar-menu-small">
-        <div class="small-item" @click="router.push('/home')"><img src="@/assets/pic/explore.png" alt=""></div>
-        <div class="small-item" @click="router.push('/chat')"><img src="@/assets/pic/chaticon.png" alt=""></div>
-        <div class="small-item" @click="router.push('/create')"><img src="@/assets/pic/create.png" alt=""></div>
-        <div class="small-item"><img src="@/assets/pic/gift.png" alt=""></div>
+        <div class="small-item pointer" @click="router.push('/home')">
+            <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'">
+            <img src="@/assets/pic/explore-0.png" alt="" v-else>
+            <div class="small-item-text" :class="route.name === 'home' ? 'active' : ''">Explore</div>
+        </div>
+        <div class="small-item pointer" @click="router.push('/chat')">
+            <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
+            <img src="@/assets/pic/chaticon.png" alt="" v-else>
+            <div class="small-item-text" :class="route.name === 'chat' ? 'active' : ''">Chats</div>
+        </div>
+        <div class="small-item pointer" @click="router.push('/create')">
+            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+            <img src="@/assets/pic/create-0.png" alt="" v-else>
+            <div class="small-item-text" :class="route.name === 'create' ? 'active' : ''">Create</div>
+        </div>
+        <div class="small-item pointer" @click="router.push('/store')">
+            <img src="@/assets/pic/store-icon.png" alt="" v-if="route.name === 'store'">
+            <img src="@/assets/pic/store-icon-o.png" alt="" v-else>
+            <div class="small-item-text" :class="route.name === 'store' ? 'active' : ''">Store</div>
+        </div>
+        <!-- <div class="small-item"><img src="@/assets/pic/gift.png" alt=""></div> -->
     </div>
 </template>
 
@@ -70,7 +107,7 @@ const { user } = storeToRefs(mainStore);
         display: none;
     }
 
-    .sidebar-menu-middle{
+    .sidebar-menu-middle {
         display: none;
     }
 
@@ -107,6 +144,7 @@ const { user } = storeToRefs(mainStore);
 
 .sidebar-menu {
     height: 100%;
+
 
     .logo-col {
         // width: 100%;
@@ -235,23 +273,25 @@ const { user } = storeToRefs(mainStore);
     position: fixed;
     left: 0;
     top: 0;
-    width: 72px;
+    width: 65px;
     z-index: 99;
     padding: 15px;
     height: 100%;
+    background-color: #161819;
 
-    .middle-logo{
+
+    .middle-logo {
         width: 40px;
         height: 40px;
         margin-bottom: 25px;
 
-        img{
+        img {
             max-width: 100%;
             max-height: 100%;
         }
     }
 
-    .middle-item{
+    .middle-item {
         width: 40px;
         height: 40px;
         display: flex;
@@ -260,7 +300,7 @@ const { user } = storeToRefs(mainStore);
         border-radius: 8px;
         margin-bottom: 10px;
 
-        img{
+        img {
             max-width: 70%;
             max-height: 70%;
         }
@@ -271,28 +311,37 @@ const { user } = storeToRefs(mainStore);
     }
 }
 
-.sidebar-menu-small{
+.sidebar-menu-small {
     position: fixed;
     left: 0;
     bottom: 0;
     width: 100vw;
     z-index: 99;
-    height: 46px;
     background-color: #20182e;
     display: flex;
     align-items: center;
     justify-content: space-around;
+    padding: 15px 0;
 
-    .small-item{
+    .small-item {
         width: 30px;
         height: 30px;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
 
-        img{
+        img {
             max-width: 100%;
             max-height: 100%;
+        }
+
+        .small-item-text{
+            color: #9F9F9F;
+        }
+
+        .active{
+            color: #fff;
         }
     }
 }

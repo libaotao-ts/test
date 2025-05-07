@@ -36,13 +36,6 @@ Version      : 1.0
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
-@font-face {
-	font-family: 'Material Icons';
-	font-style: normal;
-	font-weight: 400;
-	src: url(../fonts/MaterialIcons-Regular.eot);
-	src: local('Material Icons'), local('MaterialIcons-Regular'), url(../fonts/MaterialIcons-Regular.woff2) format('woff2'), url(../fonts/MaterialIcons-Regular.woff) format('woff'), url(../fonts/MaterialIcons-Regular.ttf) format('truetype');
-}
 
 /* 修改el-loading加载图标颜色 */
 .el-custom-loading .el-loading-spinner .path {
@@ -5603,7 +5596,7 @@ body.darkmode {
 @media screen and (max-width: 991.98px) {
 	body {
 		font-size: 13px;
-		padding-left: 65px;
+		/* padding-left: 65px; */
 	}
 
 	.main-wrapper .content {

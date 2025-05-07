@@ -6,11 +6,13 @@ import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { getUserHistory } from '@/utils/api';
 import { useDateFormat , useMediaQuery } from '@vueuse/core'
+import { useRoute } from 'vue-router';
 
 const mainStore = useMainStore();
 const setStore = settingStore();
 const { user, gemHistory } = storeToRefs(mainStore);
 const router = useRouter();
+const route = useRoute();
 const emit = defineEmits(['callParentLogin']);
 const isBelow = useMediaQuery('(max-width: 767px)');
 
@@ -49,10 +51,12 @@ const logOut = async () => {
     <div class="top-message">
         <div>
             <div class="getPro pointer" @click="router.push('/store')" v-if="!isBelow">Get Pro</div>
-            <div class="coins pointer" @click="router.push('/store')"><img src="@/assets/pic/coinsIcn.png" alt="">{{
-                user?.gems || 0 }}
+            <div class="coins pointer" :class="isBelow ? 'isBlow-coins' : ''" @click="router.push('/store')" v-if="!isBelow || route.name === 'store'">
+                <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
             </div>
-            <div class="line"></div>
+            <div class="benefits-icon" v-if="isBelow && route.name !== 'store'" @click="setStore.showBenefits = !setStore.showBenefits">
+                <img src="@/assets/pic/gift.png" alt=""></div>
+            <div class="line" v-if="!isBelow"></div>
             <div class="search-icon pointer" @click="router.push('/search')"><img src="@/assets/pic/search-icon.png" alt=""></div>
             <div class="info">
                 <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
@@ -108,7 +112,7 @@ const logOut = async () => {
 <style lang="scss" scoped>
 .top-message {
     width: 100%;
-    padding-right: 30px;
+    padding-right: 3%;
     height: 48px;
 
     >div {
@@ -150,6 +154,25 @@ const logOut = async () => {
                 width: 24px;
                 height: 24px;
                 margin-right: 8px;
+            }
+        }
+
+        .isBlow-coins{
+            margin-left: 3%;
+            margin-right: auto;
+        }
+
+        .benefits-icon{
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: auto;
+
+            img{
+                max-width: 100%;
+                max-height: 100%;
             }
         }
 

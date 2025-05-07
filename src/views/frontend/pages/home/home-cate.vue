@@ -688,7 +688,7 @@ onUnmounted(() => {
 
         .list-isbelow {
             margin-top: 50px;
-             padding-bottom: 55px;
+            padding-bottom: 60px;
         }
 
         .minlist {

@@ -527,6 +527,7 @@ const changeUnlockFlag = (flag) => {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
+        padding-bottom: 15px;
 
         .unlock {
             width: 322px;

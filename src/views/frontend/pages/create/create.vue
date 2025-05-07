@@ -46,7 +46,7 @@ const clickClone = (data , arr) => {
 
 @media (min-width: 768px) and (max-width: 991px) {
     .create-page {
-        padding-left: 0;
+        padding-left: 65px;
     }
 }
 

@@ -258,6 +258,7 @@ const createChatData = async (character, loading) => {
 
 <style lang="scss" scoped>
 .creation {
+    padding-bottom: 40px;
     .tit {
         width: 100%;
         line-height: 36px;

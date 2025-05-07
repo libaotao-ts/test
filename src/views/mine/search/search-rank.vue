@@ -240,7 +240,7 @@ const isPaid = (item) => {
     overflow: auto;
     align-items: stretch;
     position: relative;
-    padding-bottom: 55px;
+    padding-bottom: 65px;
 
     .item {
         width: 100%;

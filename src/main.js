@@ -24,8 +24,6 @@ import ChatRightSidebar from '@/views/frontend/pages/chat/chat-right-sidebar.vue
 
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-vue/dist/bootstrap-vue.css'
-import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
-import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'boxicons/css/boxicons.css'
 import 'boxicons/css/boxicons.min.css'
 import '@/assets/css/app.css'

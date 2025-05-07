@@ -97,9 +97,7 @@ const swiperimg = (img) => {
     border: 1px solid var(--tab_select_color, #5F576B);
     border-radius: 24px;
     box-sizing: border-box;
-    background-image: url('@/assets/pic/home-banner-bg.png');
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
+    background:linear-gradient(to right , #180A2A 30%, #865CBE , #180A2A);
     overflow: hidden;
     padding: 40px 50px;
     margin-top: 60px;

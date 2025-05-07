@@ -2,12 +2,14 @@
 import TopMessage from '@/components/mine/top-message.vue';
 import { getStoreSetting } from '@/utils/api'
 import { useRouter } from 'vue-router';
-import { onMounted, ref , inject } from 'vue';
+import { onMounted, ref, inject } from 'vue';
 import { useMainStore } from '@/store/main';
+import { useMediaQuery } from '@vueuse/core';
 
 const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore();
 const router = useRouter();
+const isBelow = useMediaQuery('(max-width: 767px)');
 
 onMounted(() => {
     storeSetting()
@@ -248,20 +250,34 @@ const stripePurchase = async () => {
 
 // 测试购买
 const testStore = () => {
-    action({
-        title: 'Still under development',
-        message: 'This function is still under development',
-        type: 'fail',
-        confirmText: 'Yes',
-    })
+    // action({
+    //     title: 'Still under development',
+    //     message: 'This function is still under development',
+    //     type: 'fail',
+    //     confirmText: 'Yes',
+    // })
+    // router.push('/pay')
+    window.open('https://buy.stripe.com/test_7sI1698Ko6AdfUAcMM')
+    // stripePurchase()
+}
+
+// 分离非数字
+const separateStr = (str) => {
+    return str.split(/\d+/).filter(Boolean)[0] || '';
+}
+
+// 分离数字
+const separateNum = (str) => {
+    return str.split(/[^\d]+/).filter(Boolean)[0] || '';
 }
 </script>
 
 <template>
     <div class="store-page">
+        <side-menu v-if="isBelow"></side-menu>
         <header>
-            <div class="logo pointer" @click="router.go(-1)">
-                <img src="@/assets/pic/logo.png" alt="">AI Chat
+            <div class="logo pointer" @click="router.push('/')" v-if="!isBelow">
+                <img src="@/assets/pic/logo.png" alt=""> <span>AI Chat</span>
             </div>
             <div>
                 <TopMessage class="top-menu"></TopMessage>
@@ -269,137 +285,30 @@ const testStore = () => {
         </header>
         <main>
             <div class="aiChat">
-                <div class="tit"><img src="@/assets/pic/crown.png" alt=""><span class="transColor">AI Chat</span>
+                <div class="tit">
+                    <img src="@/assets/pic/crown.png" alt="">
+                    <span class="transColor">AI Chat</span>
                     <div class="pro">Pro</div>
                 </div>
                 <div class="desc">Upgrade your experience and unleash your imagination with advanced features</div>
-                <div class="group">
-                    <div class="item">
+                <div class="group" :class="isBelow ? 'isBlow-group' : ''">
+                    <div class="item" v-for="(item, index) in stores.store.subscription" :key="index">
                         <div>
-                            <div class="item-time-text">Weekly</div>
-                            <div class="item-price"><span>$</span>5.99</div>
-                            <div class="item-weekly-price"></div>
+                            <div class="item-time-text">{{ item.title }}</div>
+                            <div class="item-price">{{ item.price }}</div>
+                            <div class="item-weekly-price">{{ item.weeklyPrice }}<span
+                                    v-if="item.weeklyPrice">/weekly</span></div>
                             <div class="line"></div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
+                            <div class="item-options" v-for="(option, index) in item.options" :key="index">
+                                <div class="item-options-icon" v-if="!isBelow">
+                                    <el-icon color="#fff">
                                         <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>100</span> messages/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>5</span> gems/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Upgrade model</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Skip th queue for priority chat</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Fast responses</div>
-                            </div>
-                            <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
-                        </div>
-                    </div>
-                    <div class="item">
-                        <div>
-                            <div class="item-popular">Most Popular</div>
-                            <div class="item-time-text">Yearly</div>
-                            <div class="item-price"><span>$</span>98.99</div>
-                            <div class="item-weekly-price">$1.80<span>/Weekly</span></div>
-                            <div class="line"></div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>Unlimited</span> messages/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>20</span> gems/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>3</span> Advanced characters</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Upgrade model</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Skip th queue for priority chat</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Fast responses</div>
-                            </div>
-                            <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
-                        </div>
-                    </div>
-                    <div class="item">
-                        <div>
-                            <div class="item-time-text">Monthly</div>
-                            <div class="item-price"><span>$</span>14.99</div>
-                            <div class="item-weekly-price">$3.49<span>/Weekly</span></div>
-                            <div class="line"></div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>200</span> messages/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>10</span> gems/day</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text"><span>1</span> Advanced characters</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Upgrade model</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Skip th queue for priority chat</div>
-                            </div>
-                            <div class="item-options">
-                                <div class="item-options-icon"><el-icon color="#fff">
-                                        <Check />
-                                    </el-icon></div>
-                                <div class="item-options-text">Fast responses</div>
+                                    </el-icon>
+                                </div>
+                                <div class="item-options-text">
+                                    <span>{{ separateNum(option) }}</span>
+                                    {{ separateStr(option) }}
+                                </div>
                             </div>
                             <div class="item-bottom-btn pointer" @click="testStore">Buy Now</div>
                         </div>
@@ -407,14 +316,15 @@ const testStore = () => {
                 </div>
             </div>
             <div class="moreGems">
-                <div class="tit"><span class="transColor">Get More Gems</span>
+                <div class="tit">
+                    <span class="transColor">Get More Gems</span>
                 </div>
                 <div class="desc">
                     <p><img src="@/assets/pic/coinsIcn.png" alt="">50 gems for one character image</p>
                     <p><img src="@/assets/pic/coinsIcn.png" alt="">100 gems for one popular character</p>
                 </div>
                 <div class="group">
-                    <div class="item pointer" v-for="i in coinsArr">
+                    <div class="item" v-for="i in coinsArr">
                         <div class="coins">
                             <div class="coins-bouns">
                                 <div class="coins-count">{{ i.title }}</div>
@@ -433,8 +343,8 @@ const testStore = () => {
                             </div>
                             <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                         </div>
-                        <div class="price-box" @click="testStore">
-                            <div class="group-item-price">{{ i.price }}</div>
+                        <div class="price-box">
+                            <div class="group-item-price pointer" @click="testStore">{{ i.price }}</div>
                         </div>
                     </div>
                 </div>
@@ -444,7 +354,7 @@ const testStore = () => {
 </template>
 
 <style lang="scss" scoped>
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .store-page {
         header {
             padding-left: 0;
@@ -469,7 +379,7 @@ const testStore = () => {
 }
 
 .store-page {
-    width: 100%;
+    width: 100vw;
     height: 100%;
 
     header {
@@ -477,9 +387,13 @@ const testStore = () => {
         height: 48px;
         display: flex;
         justify-content: space-between;
-        min-width: 900px;
+        // min-width: 900px;
 
         .logo {
+            position: fixed;
+            top: 0;
+            left: 60px;
+            z-index: 99;
             font-size: 24px;
             font-weight: 1000;
             display: flex;
@@ -489,6 +403,18 @@ const testStore = () => {
                 width: 48px;
                 height: 48px;
             }
+
+            span {
+                margin-left: 10px;
+            }
+        }
+
+        .top-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 98;
+            background-color: #141427;
         }
     }
 
@@ -501,7 +427,8 @@ const testStore = () => {
         }
 
         .aiChat {
-            min-width: 900px;
+            // min-width: 900px;
+            margin-top: 20px;
 
             .tit {
                 height: 56px;
@@ -509,18 +436,15 @@ const testStore = () => {
                 align-items: center;
                 justify-content: center;
 
-                >* {
-                    margin-right: 12px;
-                }
-
                 >img {
                     width: 48px;
                     height: 48px;
                 }
 
                 >span {
-                    font-size: 48px;
+                    font-size: calc(16px + 0.7vw);
                     display: block;
+                    margin: 0 20px;
                 }
 
                 .pro {
@@ -531,33 +455,31 @@ const testStore = () => {
                     align-items: center;
                     border-radius: 18px;
                     color: white;
-                    font-size: 24px;
+                    font-size: calc(16px + 0.5vw);
                     background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-
                 }
             }
 
             .desc {
                 text-align: center;
-                font-size: 26px;
+                font-size: calc(14px + 0.6vw);
             }
 
             .group {
                 margin: 44px auto 0;
-                height: 677px;
                 display: flex;
                 justify-content: center;
                 align-items: end;
+                max-width: 1100px;
+                height: 600px;
 
                 >.item {
-                    width: 385px;
-                    height: 627px;
-                    border-radius: 40px;
+                    width: 33%;
+                    height: 100%;
                     display: flex;
                     justify-content: center;
                     align-items: center;
                     overflow: hidden;
-                    // border: 1px solid #786BAE;
 
                     >div {
                         width: calc(100% - 2px);
@@ -575,11 +497,12 @@ const testStore = () => {
                             display: flex;
                             align-items: center;
                             justify-content: center;
-                            font-size: 20px;
+                            font-size: calc(14px + 0.7vw);
                             font-weight: 500;
                             background-color: #9D74FE;
                             border-radius: 0 0 20px 20px;
                             color: #fff;
+                            text-align: center;
                         }
 
                         .item-time-text {
@@ -595,7 +518,7 @@ const testStore = () => {
                         }
 
                         .item-price {
-                            font-size: 40px;
+                            font-size: calc(16px + 1vw);
                             margin-top: 15px;
                             color: #fff;
                             font-weight: 600;
@@ -638,28 +561,31 @@ const testStore = () => {
                             }
 
                             .item-options-text {
-                                font-size: 20px;
+                                font-size: calc(12px + 0.4vw);
                                 color: #9F92C1;
                             }
 
                             span {
                                 color: #fff;
-                                font-size: 26px;
+                                font-size: calc(14px + 0.4vw);
                             }
                         }
 
                         .item-bottom-btn {
+                            // margin-top: 30%;
+                            // margin-bottom: 10%;
+                            // width: 50%;
                             position: absolute;
-                            bottom: 10%;
-                            width: 45%;
-                            height: 50px;
+                            bottom: 5%;
+                            padding: 10px;
                             background-color: #5F576B;
                             display: flex;
                             align-items: center;
                             justify-content: center;
                             color: #fff;
-                            font-size: 20px;
-                            border-radius: 12px;
+                            font-size: calc(12px + 0.4vw);
+                            border-radius: 10px;
+                            box-sizing: border-box;
                         }
 
                         .item-bottom-btn:hover {
@@ -670,19 +596,16 @@ const testStore = () => {
 
                 }
 
-
-
-
                 >.item:nth-child(1) {
                     position: relative;
-                    right: -16px;
+                    // right: -16px;
                 }
 
                 >.item:nth-child(2) {
-                    align-self: start;
+                    align-self: flex-end;
                     position: relative;
                     z-index: 9;
-                    height: 677px;
+                    // height: 677px;
 
                     >div {
                         background: linear-gradient(to bottom, #752AEF, #281A3F 100%, rgba(0, 0, 0, .2));
@@ -712,7 +635,7 @@ const testStore = () => {
 
                 >.item:nth-child(3) {
                     position: relative;
-                    left: -16px;
+                    // left: -16px;
 
                     >div {
                         .item-time-text {
@@ -729,6 +652,10 @@ const testStore = () => {
                 }
 
             }
+
+            .isBlow-group {
+                height: 500px;
+            }
         }
 
         .moreGems {
@@ -736,70 +663,71 @@ const testStore = () => {
 
             .tit {
                 text-align: center;
-                height: 56px;
+                // height: 56px;
                 justify-content: center;
                 align-items: center;
+                margin-bottom: 10px;
 
                 span {
-                    font-size: 48px;
+                    font-size: calc(16px + 1vw);
                 }
             }
 
             .desc {
-                margin-top: 30px;
+                // margin-top: 30px;
 
                 p {
                     height: 48px;
-                    font-size: 30px;
+                    font-size: calc(14px + 0.6vw);
                     line-height: 48px;
                     text-align: center;
 
                     img {
-                        width: 48px;
-                        height: 48px;
+                        max-width: 30px;
+                        max-height: 30px;
                         margin-right: 12px;
                     }
                 }
             }
 
             .group {
-                width: 1100px;
+                max-width: 1100px;
                 margin: 45px auto;
                 display: flex;
                 justify-content: space-between;
                 flex-wrap: wrap;
+                padding: 0 10px;
 
                 .item {
-                    width: 278px;
-                    height: 316px;
-                    border-radius: 28px;
+                    width: 31%;
+                    border-radius: 18px;
                     border: 1px solid #786BAE;
                     overflow: hidden;
-                    margin-bottom: 48px;
+                    margin-bottom: 6%;
                     position: relative;
 
                     .coins {
                         background: #AEA1FE1A;
                         width: 100%;
-                        height: 200px;
+                        // height: 200px;
                         position: relative;
-                        padding-top: 10px;
+                        padding: 25px 0;
 
                         .coins-bouns {
                             width: 100%;
                             display: flex;
                             align-items: center;
-                            justify-content: center;
+                            justify-content: space-around;
 
                             .coins-count {
                                 color: white;
-                                font-size: 28px;
-                                margin-right: 30px;
+                                font-size: calc(14px + 0.5vw);
+                                // margin-right: 30px;
                             }
 
                             .coins-img {
-                                width: 100px;
-                                height: 100px;
+                                width: 30%;
+                                height: 30%;
                                 display: flex;
                                 align-items: center;
                                 justify-content: center;
@@ -811,8 +739,8 @@ const testStore = () => {
                             }
 
                             .large {
-                                width: 140px;
-                                height: 140px;
+                                width: 35%;
+                                height: 35%;
                             }
                         }
 
@@ -829,7 +757,7 @@ const testStore = () => {
                                 -moz-background-clip: text;
                                 background-clip: text;
                                 color: transparent;
-                                font-size: 30px;
+                                font-size: calc(14px + 0.5vw);
                             }
 
                             .pre-message {
@@ -839,14 +767,14 @@ const testStore = () => {
                                 justify-content: center;
 
                                 .message-count {
-                                    font-size: 30px;
+                                    font-size: calc(14px + 0.5vw);
                                     color: #fff;
                                     margin-right: 10px;
                                 }
 
                                 .message-img {
-                                    width: 50px;
-                                    height: 50px;
+                                    width: 15%;
+                                    height: 15%;
                                     display: flex;
                                     align-items: center;
                                     justify-content: center;
@@ -864,12 +792,11 @@ const testStore = () => {
                             position: absolute;
                             top: 0;
                             right: 0;
-                            width: 60px;
-                            height: 60px;
+                            width: 30%;
+                            height: 30%;
                             display: flex;
                             align-items: center;
                             justify-content: center;
-                            margin-left: 10px;
 
                             img {
                                 max-width: 100%;
@@ -880,19 +807,20 @@ const testStore = () => {
 
                     .price-box {
                         width: 100%;
-                        height: 116px;
+                        // height: 116px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
+                        padding: 15px 0 10px 0;
 
                         .group-item-price {
                             display: inline-block;
-                            height: 60px;
-                            line-height: 60px;
-                            padding: 0px 30px;
+                            // height: 60px;
+                            // line-height: 60px;
+                            padding: 5px 10px;
                             border-radius: 12px;
                             border: 1px solid #FFFFFF;
-                            font-size: 34px;
+                            font-size: calc(14px + 0.5vw);
                             transition: all .2s;
 
                             &:hover {

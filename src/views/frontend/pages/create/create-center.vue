@@ -578,7 +578,7 @@ const cancle = () => {
 
 @media (min-width: 768px) and (max-width: 991px) {
     .create-center {
-        padding-left: 0;
+        padding-left: 65px;
     }
 }
 
