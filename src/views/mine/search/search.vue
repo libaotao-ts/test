@@ -20,7 +20,8 @@
                 </div>
                 <div class="search-text-container">
                     <div class="search-text-item pointer" v-for="i in searchHistory" @click="clickSearchText(i)">
-                        {{ i }} <img src="@/assets/pic/close.png" alt="" v-if="isDelete" @click.stop="store.removeSearchHistory(i)">
+                        {{ i }} <img src="@/assets/pic/close.png" alt="" v-if="isDelete"
+                            @click.stop="store.removeSearchHistory(i)">
                     </div>
                 </div>
                 <div class="search-title">Hot Search</div>
@@ -170,6 +171,7 @@ const clearHistory = async () => {
             width: 75px;
             height: 45px;
             margin-bottom: 80px;
+            // position: fixed;
 
             img {
                 max-width: 100%;
@@ -237,7 +239,7 @@ const clearHistory = async () => {
                 display: flex;
                 align-items: center;
 
-                img{
+                img {
                     max-width: 16px;
                     max-height: 16px;
                     margin-left: 5px;

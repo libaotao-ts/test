@@ -23,7 +23,7 @@ const routes = [
         }
     },
     {
-        path: '/role',
+        path: '/role/:roleId',
         name: 'role',
         component: () => import("@/views/mine/role/role-info.vue"),
         meta: {
@@ -93,11 +93,19 @@ export const router = createRouter({
 const scrollPositions = {}
 
 // router.js
-router.beforeEach((to, from) => {
-    const store = useMainStore();
-    if (to.meta.keepAlive && !store.cachedViews.includes(to.name)) {
-        store.addView(to.name);
+router.beforeEach((to, from, next) => {
+
+    // 判断是否匹配有效路由
+    if (!to.matched.length) {
+        next('/home') // 未匹配则跳转至Home
+    } else {
+        const store = useMainStore();
+        if (to.meta.keepAlive && !store.cachedViews.includes(to.name)) {
+            store.addView(to.name);
+        }
+        next()
     }
+
 });
 
 // 监听路由变化记录位置

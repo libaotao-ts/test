@@ -1,7 +1,7 @@
 <template>
-    <div class="role-info-page">
+    <div class="role-info-page" v-if="roleCharacter">
         <div class="role-bg">
-            <img :src="character.cover" alt="">
+            <img :src="roleCharacter.cover" alt="">
         </div>
         <div class="role-info-bg">
             <perfect-scrollbar class="scroll-area">
@@ -9,19 +9,23 @@
                     <!-- <side-menu></side-menu> -->
                     <main>
                         <div class="banxin">
-                            <div @click="$router.go(-1)" class="back pointer">Back</div>
+                            <div @click="$router.go(-1)" class="back pointer"
+                                v-if="route.params.roleId === character.uuid">Back</div>
+                            <div @click="$router.push('/')" class="back pointer" v-else>Home</div>
                             <div class="role-profile">
-                                <img :src="character.avatar" alt="" v-if="character.avatar">
-                                <img :src="character.cover" alt="" v-else>
-                                <p>{{ character.name || character.theme }}</p>
+                                <img :src="roleCharacter.avatar" alt="" v-if="roleCharacter.avatar">
+                                <img :src="roleCharacter.cover" alt="" v-else>
+                                <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
                             </div>
-                            <div class="clone-btn pointer" @click="clickClone">Clone</div>
+                            <div class="chat-btn pointer" @click="clickChat"
+                            v-if="route.params.roleId !== character.uuid">Chat</div>
+                            <div class="clone-btn pointer" @click="clickClone" v-else>Clone</div>
 
                             <div class="info-desc">
                                 <div class="title">Info.</div>
-                                <p>{{ character.bio }}</p>
+                                <p>{{ roleCharacter.bio }}</p>
                                 <div class="title">Prologue</div>
-                                <p>{{ character.greeting }}</p>
+                                <p>{{ roleCharacter.greeting }}</p>
                             </div>
 
                             <div class="ai-charactors">
@@ -32,7 +36,7 @@
                                             <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab"
                                                 href="#gallary-image">Gallary</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab"
-                                                href="#role-play" v-if="character.role_play">Role-Play</a>
+                                                href="#role-play" v-if="roleCharacter.role_play">Role-Play</a>
                                             <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab"
                                                 href="#your-persona">Your Persona</a>
 
@@ -40,11 +44,12 @@
                                     </nav>
                                     <div class="tab-content pt-0" id="nav-tabContent">
                                         <div class="tab-pane fade show active" id="gallary-image">
-                                            <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn">
+                                            <div class="unlock pointer" v-if="isUnlockAllBtn">
+                                                <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll">
                                             </div>
                                             <div class="gallary-image">
                                                 <div @click="clickPhoto(i, true, index)" class="item pointer"
-                                                    v-for="i, index in character.photos" :key="index">
+                                                    v-for="i, index in roleCharacter.photos" :key="index">
                                                     <div class="mask" v-if="!i.large">
                                                         <img src="@/assets/pic/unlockimg.png" alt="">
                                                     </div>
@@ -56,7 +61,7 @@
 
                                         <div class="tab-pane fade" id="role-play">
                                             <div class="role-play">
-                                                <div class="role-play-item" v-for="i in character.role_play">
+                                                <div class="role-play-item" v-for="i in roleCharacter.role_play">
                                                     <div class="role-play-item-box">
                                                         <div class="item-box-left">
                                                             <div class="left-img-box"><img v-lazyload="i.cover" alt="">
@@ -83,7 +88,7 @@
 
                                         <div class="tab-pane fade" id="your-persona">
                                             <div class="persona-tips">The information below is only for chatting with
-                                                this character and improve
+                                                this roleCharacter and improve
                                                 their converstations with you</div>
                                             <div class="setName">
                                                 <input type="text" class="set-input" v-model.trim="name"
@@ -152,20 +157,21 @@ import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
 import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { useRouter } from 'vue-router'
+import { useRoute } from "vue-router";
 import { parseActionParams } from "@/utils/global";
 
 const router = useRouter()
+const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore();
 const setStore = settingStore();
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
+
+const roleCharacter = ref(null);
 const unlockFlag = ref(false);
-const setName = "";
 const visible = ref(false);
-const index = ref(0);
 const lightImg = ref(null)
-const isAll = ref(false)
 const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
@@ -182,10 +188,22 @@ const handleClick = myClickHandler
 const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
 
-onMounted(() => {
-    if (!character.value) {
-        return
+onMounted(async () => {
+    if (character.value.uuid !== route.params.roleId) {
+        const res = await queryCharacter({
+            userId: user.value?.user_id,
+            characterId: [route.params.roleId],
+        })
+
+        if (Array.isArray(res) && res.length > 0) {
+            roleCharacter.value = res[0]
+            checkUnlock()
+            name.value = roleCharacter.value.user_role?.name || ''
+            gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
+            persona.value = roleCharacter.value.user_role?.persona || ''
+        }
     } else {
+        roleCharacter.value = character.value
         setTimeout(() => {
             checkUnlock()
             name.value = character.value.user_role?.name || ''
@@ -198,7 +216,7 @@ onMounted(() => {
 const clickPhoto = (data, isAll = false, index = 0) => {
     if (data.large) {
         if (isAll) {
-            lightImg.value = character.value.photos.map(item => item.large)
+            lightImg.value = roleCharacter.value.photos.map(item => item.large)
             photoIndex.value = index
         } else {
             lightImg.value = data.large;
@@ -217,7 +235,7 @@ const changeUnlockFlag = (flag) => {
 
 // 解锁全部图片
 const clickUnlockAll = async () => {
-    const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku);
+    const skuList = roleCharacter.value.photos.filter(item => item.large === null).map(item => item.sku);
 
     const loading = ElLoading.service({
         lock: false,
@@ -235,7 +253,7 @@ const clickUnlockAll = async () => {
         if (!res.action) {
             const res = await queryCharacter({
                 userId: user.value?.user_id,
-                characterId: [character.value.uuid],
+                characterId: [roleCharacter.value.uuid],
             })
 
             if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
@@ -262,7 +280,7 @@ const clickUnlockAll = async () => {
 
 // 判断是否还有需要解锁的图片
 const checkUnlock = () => {
-    const hasLargeNull = character.value.photos.some(photo => photo?.large === null);
+    const hasLargeNull = roleCharacter.value.photos.some(photo => photo?.large === null);
     if (hasLargeNull) {
         isUnlockAllBtn.value = true
     } else {
@@ -290,7 +308,7 @@ const clickSave = async () => {
 
     try {
         const res = await updateCharacter({
-            character: character.value.uuid,
+            character: roleCharacter.value.uuid,
             userId: user.value?.user_id,
             info: {
                 name: name.value,
@@ -355,6 +373,10 @@ const isPayCharacter = async (character) => {
     }
 }
 
+const clickChat = () => {
+    toChatFn(roleCharacter.value)
+}
+
 // 创建角色聊天
 const createChatData = async (character, loading) => {
     try {
@@ -382,7 +404,7 @@ const createChatData = async (character, loading) => {
 
 // 点击克隆
 const clickClone = () => {
-    store.setCloneData(character.value);
+    store.setCloneData(roleCharacter.value);
     router.push({
         path: '/create-center',
         query: {
@@ -421,7 +443,7 @@ const clickClone = () => {
         .content {
             width: 100%;
             height: 100%;
-            padding: 30px 24px 0;
+            padding: 30px 14px 0;
 
             main {
                 width: 100%;
@@ -468,6 +490,20 @@ const clickClone = () => {
                             margin: 0;
                             text-align: center;
                         }
+                    }
+
+                    .chat-btn {
+                        position: absolute;
+                        right: 20px;
+                        width: 80px;
+                        height: 36px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 18px;
+                        font-size: 18px;
+                        background: #826EFE;
+                        color: white;
                     }
 
                     .clone-btn {
@@ -562,21 +598,27 @@ const clickClone = () => {
                             justify-content: center;
 
                             #gallary-image {
+                                width: 100%;
 
                                 .unlock {
-                                    width: 60%;
-                                    height: 68px;
-                                    background: url('@/assets/pic/unlock-large.png') no-repeat;
-                                    background-size: cover;
+                                    width: calc(100% - 40px);
+                                    height: 70px;
                                     margin: 20px auto 0 auto;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+
+                                    img {
+                                        max-width: 100%;
+                                        max-height: 100%;
+                                    }
                                 }
 
                                 .gallary-image {
                                     display: grid;
-                                    grid-template-columns: repeat(4, 1fr);
-                                    grid-auto-rows: 256px;
-                                    padding: 40px 0;
-                                    gap: 20px;
+                                    grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+                                    gap: 10px;
+                                    padding: 20px 0 40px 0;
 
                                     .item {
                                         width: 192px;
@@ -584,6 +626,7 @@ const clickClone = () => {
                                         border-radius: 16px;
                                         position: relative;
                                         overflow: hidden;
+                                        margin-bottom: 20px;
 
                                         >img {
                                             width: 100%;

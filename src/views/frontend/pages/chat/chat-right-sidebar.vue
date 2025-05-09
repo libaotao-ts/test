@@ -12,7 +12,7 @@
                             <div class="left">{{ character.name || character.theme }}
                                 <img :src="genderImg(character.gender)" alt="">
                             </div>
-                            <div class="pointer" @click="$router.push('/role')">Profile ></div>
+                            <div class="pointer" @click="gotoRole">Profile ></div>
                         </li>
                         <li class="intro text-ellipsis">
                             <span>Intro.</span> {{ character.bio }}
@@ -136,7 +136,9 @@ import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } f
 import { parseActionParams } from "@/utils/global";
 import { settingStore } from "@/store/notPresist";
 import * as bootstrap from "bootstrap";
+import { useRouter } from "vue-router";
 
+const router = useRouter()
 const store = useCharacterInfo()
 const mainStore = useMainStore();
 const setStore = settingStore()
@@ -212,6 +214,10 @@ const clickPhoto = (data, isAll = false, index = 0) => {
         unlockFlag.value = true;
         curCover.value = data.blur;
     }
+}
+
+const gotoRole = () => {
+    router.push('/role/' + character.value.uuid)
 }
 
 // 性别icon

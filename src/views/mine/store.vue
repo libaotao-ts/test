@@ -250,14 +250,14 @@ const stripePurchase = async () => {
 
 // 测试购买
 const testStore = () => {
-    // action({
-    //     title: 'Still under development',
-    //     message: 'This function is still under development',
-    //     type: 'fail',
-    //     confirmText: 'Yes',
-    // })
+    action({
+        title: 'Still under development',
+        message: 'This function is still under development',
+        type: 'fail',
+        confirmText: 'Yes',
+    })
     // router.push('/pay')
-    window.open('https://buy.stripe.com/test_7sI1698Ko6AdfUAcMM')
+    // window.open('https://buy.stripe.com/test_7sI1698Ko6AdfUAcMM')
     // stripePurchase()
 }
 
@@ -586,6 +586,8 @@ const separateNum = (str) => {
                             font-size: calc(12px + 0.4vw);
                             border-radius: 10px;
                             box-sizing: border-box;
+                            border: 1px solid transparent;
+                            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
                         }
 
                         .item-bottom-btn:hover {
@@ -625,11 +627,7 @@ const separateNum = (str) => {
                                 background-color: #9D74FE;
                             }
                         }
-
-                        .item-bottom-btn {
-                            border: 1px solid transparent;
-                            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-                        }
+                        
                     }
                 }
 

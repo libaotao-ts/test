@@ -17,8 +17,8 @@
             <div class="chat-content-main" ref="mainScroll">
                 <div class="chat-main-avatar">
                     <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar"
-                        @click="router.push('/role')">
-                    <img :src="character.cover" class="pointer" alt="avatar" v-else @click="router.push('/role')">
+                        @click="gotoRole">
+                    <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole">
                     <p>{{ character.name || character.theme }}</p>
                 </div>
                 <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
@@ -322,6 +322,10 @@ const clickIdea = () => {
 const clickModel = () => {
     modelShow.value = !modelShow.value
     showIdea.value = false
+}
+
+const gotoRole = () => {
+    router.push('/role/' + character.value.uuid)
 }
 
 // 拆封文本函数

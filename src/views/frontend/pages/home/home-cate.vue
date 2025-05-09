@@ -457,7 +457,7 @@ onUnmounted(() => {
                     padding: 0 20px;
                     border-radius: 10px;
                     background-color: #3B3148;
-                    margin: 0 15px 0 0;
+                    margin: 0 10px 0 0;
                     height: 46px;
                     white-space: pre;
                     flex-shrink: 0;
