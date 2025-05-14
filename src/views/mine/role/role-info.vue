@@ -201,6 +201,8 @@ onMounted(async () => {
             name.value = roleCharacter.value.user_role?.name || ''
             gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
             persona.value = roleCharacter.value.user_role?.persona || ''
+        } else {
+            router.push('/')
         }
     } else {
         roleCharacter.value = character.value
@@ -617,7 +619,7 @@ const clickClone = () => {
                                 .gallary-image {
                                     display: grid;
                                     grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
-                                    gap: 10px;
+                                    // gap: 10px;
                                     padding: 20px 0 40px 0;
 
                                     .item {

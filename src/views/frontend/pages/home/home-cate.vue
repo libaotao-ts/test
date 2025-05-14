@@ -7,6 +7,7 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
 import { useIntersectionObserver } from '@vueuse/core';
 import { useMainStore } from '@/store/main';
 import { useCharacterInfo } from '@/store/info';
+import { settingStore } from "@/store/notPresist";
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from "pinia";
 import { useRoute } from 'vue-router';
@@ -18,6 +19,7 @@ const route = useRoute();
 const action = inject('actionDialog') // action弹窗
 const { chatArr } = storeToRefs(store);
 const { user, skuList } = storeToRefs(mainStore);
+
 const router = useRouter();
 const unlockFlag = ref(false);
 const cateAct = ref('');
@@ -295,12 +297,14 @@ const toChatFn = (data) => {
 }
 
 const handleScroll = () => {
-    const container = navScroll.value;
-    const { scrollLeft, scrollWidth, clientWidth } = container;
-    const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
+    if (navScroll.value) {
+        const container = navScroll.value;
+        const { scrollLeft, scrollWidth, clientWidth } = container;
+        const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
 
-    canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
-    canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
+        canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
+        canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
+    }
 };
 
 const clickNavScrool = (type) => {
@@ -353,24 +357,27 @@ onUnmounted(() => {
                         <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
                     </template>
                 </div>
-                <div class="nav-left-btn pointer" v-if="canScrollLeft" @click="clickNavScrool(1)"
-                :class="[isBelow ? 'nav-left-btn-isBleow' : '']">
+                <div class="nav-left-btn pointer" v-if="canScrollLeft && settingStore.appDev === 'app1'" @click="clickNavScrool(1)"
+                    :class="[isBelow ? 'nav-left-btn-isBleow' : '']">
                     <el-icon color="#fff">
                         <ArrowLeft />
                     </el-icon>
                 </div>
-                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight" @click="clickNavScrool(0)"
-                :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']">
+                <div class="nav-left-btn pointer right-btn" v-if="canScrollRight && settingStore.appDev === 'app1'" @click="clickNavScrool(0)"
+                    :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']">
                     <el-icon color="#fff">
                         <ArrowRight />
                     </el-icon>
                 </div>
             </nav>
 
-            <div class="list" :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '' , isBelow ? 'list-isbelow' : '']"
+            <div class="list"
+                :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '', isBelow ? 'list-isbelow' : '']"
                 v-if="categoryArr.length">
                 <div @click="toChatFn(item)" class="item pointer" v-for="item in categoryArr" :key="item.uuid">
-                    <img class="pic" v-lazyload="item.cover" alt="">
+                    <img class="pic" v-lazyload="item.webp_cover" alt="" v-if="item.webp_cover">
+                    <img class="pic" v-lazyload="item.cover" alt="" v-else>
+                    <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
                     <div class="mask"></div>
                     <div class="lock-box" v-if="isPaid(item)"><img src="@/assets/pic/lock-icon.png" alt=""></div>
                     <div class="item-info">
@@ -389,8 +396,9 @@ onUnmounted(() => {
                         alt=""></div>
                 <div ref="targetRef" class="bottom-loading"></div>
             </div>
-            <div class="list" v-else :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '' , isBelow ? 'list-isbelow' : '']">
-                <el-skeleton style="width: 100%;height: 280px;background-color: #3b3b3b;border-radius: 16px;
+            <div class="list" v-else
+                :class="[isMin ? 'minlist' : '', isLoading ? 'loading-active' : '', isBelow ? 'list-isbelow' : '']">
+                <el-skeleton style="width: 100%;height: 290px;background-color: #3b3b3b;border-radius: 16px;
                 border: 1px solid var(--, #3B3148);" v-for="item in 14" :key="item" animated>
                     <template #template>
                         <el-skeleton-item variant="image" style="width: calc(100% - 14px); margin-left: 7px; height: 210px;margin-top: 10px;
@@ -525,22 +533,25 @@ onUnmounted(() => {
 
             }
 
-            .nav-left-btn-isBleow{
-                top: 7px;
+            .nav-left-btn-isBleow {
+                top: 0;
                 left: -10px;
             }
 
-            .right-btn-isBleow{
+            .right-btn-isBleow {
                 left: auto;
             }
         }
 
-        .nav-isBelow{
+        .nav-isBelow {
             position: fixed;
             z-index: 10;
             background-color: #141427;
+            // top: 48px;
+            // height: 60px;
             top: 48px;
-            height: 60px;
+            padding: env(safe-area-inset-top) 0 0;
+            padding-bottom: 8px;
         }
 
         >.list {
@@ -548,7 +559,7 @@ onUnmounted(() => {
             display: grid;
             gap: 15px;
             grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-            overflow: auto;
+            overflow-y: auto;
             align-items: stretch;
             // flex-wrap: wrap;
             // justify-content: space-around;
@@ -687,8 +698,9 @@ onUnmounted(() => {
         }
 
         .list-isbelow {
-            margin-top: 50px;
+            margin-top: 90px;
             padding-bottom: 60px;
+            padding-top: 10px;
         }
 
         .minlist {
@@ -701,8 +713,8 @@ onUnmounted(() => {
 
     }
 
-    .tab-isbelow{
-        padding-top: 60px;
+    .tab-isbelow {
+        // padding-top: 60px;
     }
 }
 </style>

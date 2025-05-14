@@ -11,7 +11,7 @@ import { settingStore } from "./store/notPresist";
 import { onMounted, ref, watch, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
-import { getSku , getStoreSetting } from '@/utils/api'
+import { getSku, getStoreSetting } from '@/utils/api'
 
 const route = useRoute()
 const mainStore = useMainStore();
@@ -32,6 +32,7 @@ function showClaimFn() {
 onBeforeMount(async () => {
     // showClaimFn();
     // loginFn()
+    detectDevice()
     await mainStore.$hydrate()
 
     const params = useUrlSearchParams('hash')
@@ -46,7 +47,18 @@ onBeforeMount(async () => {
     mainStore.queryUserHistory()
     getSkus()
     // storeSetting()
-});
+})
+
+// 判断设备
+const detectDevice = () => {
+    const ua = navigator.userAgent
+    const isMobile = /iPhone|iPad|iPod|Android|Mobile|Windows Phone/i.test(ua)
+    const isTablet = /iPad|Android|PlayBook/i.test(ua) && !/Mobile/i.test(ua)
+
+    if (isTablet) settingStore.appDev = 'app3'
+    else if (isMobile) settingStore.appDev = 'app2'
+    else settingStore.appDev = 'app1'
+}
 
 watch(
     () => route.meta.keepAlive,

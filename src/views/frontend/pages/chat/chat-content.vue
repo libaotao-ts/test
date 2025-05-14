@@ -5,7 +5,7 @@
             <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
                 <img src="@/assets/pic/right_hide.png" alt="">
             </div>
-            <div class="back-btn pointer" @click="router.go(-1)" v-if="!isMobel">Back</div>
+            <div class="back-btn pointer" @click="router.go(-1)">Back</div>
             <div class="coins-box">
                 <div class="coins pointer" @click="router.push('/store')">
                     <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}

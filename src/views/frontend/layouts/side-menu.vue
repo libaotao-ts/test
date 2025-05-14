@@ -82,7 +82,6 @@
             <img src="@/assets/pic/store-icon-o.png" alt="" v-else>
             <div class="small-item-text" :class="route.name === 'store' ? 'active' : ''">Store</div>
         </div>
-        <!-- <div class="small-item"><img src="@/assets/pic/gift.png" alt=""></div> -->
     </div>
 </template>
 

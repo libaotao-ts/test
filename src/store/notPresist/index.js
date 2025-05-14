@@ -13,6 +13,7 @@ const settingStoreHook = defineStore('not-persist', {
         showGemsDialog: false,
         showGetGems: false,
         gemsCount: 0,
+        appDev: '', // app1: PC  app2: 手机, app3: 平板
     }),
 
     actions: {

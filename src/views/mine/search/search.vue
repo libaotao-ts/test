@@ -181,7 +181,7 @@ const clearHistory = async () => {
 
         .search-header {
             width: 40%;
-            min-width: 440px;
+            min-width: 400px;
             position: absolute;
             top: 50px;
             left: 50%;

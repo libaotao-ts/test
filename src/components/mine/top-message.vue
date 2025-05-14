@@ -58,7 +58,7 @@ const logOut = async () => {
                 <img src="@/assets/pic/gift.png" alt=""></div>
             <div class="line" v-if="!isBelow"></div>
             <div class="search-icon pointer" @click="router.push('/search')"><img src="@/assets/pic/search-icon.png" alt=""></div>
-            <div class="info">
+            <div class="info" v-if="!isBelow">
                 <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
                     <img src="@/assets/pic/infoIcn.png" alt="">
                 </a>
@@ -80,7 +80,7 @@ const logOut = async () => {
                     </div>
                 </div>
             </div>
-            <div class="profile avatar avatar-online" v-if="user?.email">
+            <div class="profile avatar avatar-online" v-if="user?.email && !isBelow">
                 <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
                     <img :src="user?.avatar" alt="" />
                 </a>
@@ -103,7 +103,7 @@ const logOut = async () => {
                     </div>
                 </div>
             </div>
-            <div class="login-btn pointer" @click="setStore.showLogin = true" v-else>Login</div>
+            <div class="login-btn pointer" @click="setStore.showLogin = true" v-if="!user?.email && !isBelow">Login</div>
         </div>
     </div>
 </template>
@@ -112,8 +112,9 @@ const logOut = async () => {
 <style lang="scss" scoped>
 .top-message {
     width: 100%;
-    padding-right: 3%;
     height: 48px;
+    padding: env(safe-area-inset-top) 0 0;
+    padding-right: 3%;
 
     >div {
         display: flex;
