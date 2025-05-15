@@ -120,7 +120,7 @@ const storeSetting = async () => {
     } catch (error) {
         console.error('get store 请求失败:', error);
     }
-};
+}
 </script>
 
 <template>

@@ -20,6 +20,14 @@ const action = inject('actionDialog') // action弹窗
 const { chatArr } = storeToRefs(store);
 const { user, skuList } = storeToRefs(mainStore);
 
+const webpArr = [
+    'https://img.aichat100.com/hmIqFkwilh.jpg',
+    'https://img.aichat100.com/BXfmHIKycx.jpg',
+    'https://img.aichat100.com/nKqqGSReaK.jpg',
+    'https://img.aichat100.com/NskAQVmhHO.jpg',
+    'https://img.aichat100.com/Blaises.webp',
+]
+
 const router = useRouter();
 const unlockFlag = ref(false);
 const cateAct = ref('');
@@ -46,7 +54,7 @@ onMounted(async () => {
             if (newValue) {
                 await fetchHomeData(1)
             }
-        });
+        })
     }
 
     if (targetRef.value) {
@@ -57,8 +65,8 @@ onMounted(async () => {
         }, { threshold: 0.2 })
     }
     handleScroll()
-    window.addEventListener('resize', handleScroll);
-});
+    window.addEventListener('resize', handleScroll)
+})
 
 onActivated(() => {
     // handleScroll()
@@ -82,7 +90,7 @@ const getSkus = async () => {
     } catch (error) {
         console.error('getSku error :', error);
     }
-};
+}
 
 // 关闭弹窗
 const changeUnlockFlag = async (flag, data) => {
@@ -148,7 +156,7 @@ const fetchHomeData = async () => {
     } catch (error) {
         isLoading.value = false;
     }
-};
+}
 
 // 获取分类数据
 const fetchCategoryData = async () => {

@@ -11,7 +11,8 @@ export default  (app) => {
             el.src = binding.value 
           }
         }, {
-          threshold: 0.01 
+          threshold: 0.01 ,
+          rootMargin: '100px'
         })
         observer.observe(el) 
       },
