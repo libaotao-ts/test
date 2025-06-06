@@ -3,7 +3,9 @@
     <div class="sidebar-menu">
         <div class="logo-col pointer" @click="router.push('/home')">
             <img src="@/assets/pic/logo.png" alt="Logo" />
-            <span>AI Chat</span>
+            <span>
+                <img src="@/assets/pic/logo-text.png" alt="">
+            </span>
         </div>
         <div class="side-menu-item pointer" @click="router.push('/home')"
             :class="route.name === 'home' ? 'active' : ''">
@@ -160,16 +162,20 @@ const { user } = storeToRefs(mainStore);
         justify-content: center;
         margin-bottom: 25px;
 
-        img {
+        >img {
             max-width: 40px;
             max-width: 40px;
         }
 
         span {
-            margin-left: 10px;
-            font-size: 24px;
-            font-weight: 500;
-            color: #fff;
+            height: 40px;
+            width: 80px;
+            
+            img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+            }
         }
     }
 
