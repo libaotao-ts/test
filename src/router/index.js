@@ -70,6 +70,14 @@ const routes = [
             keepAlive: true
         }
     },
+    {
+        path: '/aboutus/:type',
+        name: 'aboutus-type',
+        component: () => import("@/views/mine/aboutus/aboutus.vue"),
+        meta: {
+            keepAlive: true
+        }
+    }
 ];
 
 export const router = createRouter({

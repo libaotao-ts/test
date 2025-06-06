@@ -31,7 +31,11 @@
         </div>
         <div class="side-menu-item pointer gift" @click="setStore.showBenefits = !setStore.showBenefits">
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
-            <div class="side-menu-item-text">Benefits Center</div>
+            <div class="side-menu-item-text">Gift Center</div>
+        </div>
+        <div class="side-menu-item pointer" @click="router.push('/aboutus/about')">
+            <div class="side-menu-item-img"><img src="@/assets/pic/aboutus.png" alt=""></div>
+            <div class="side-menu-item-text">About Us</div>
         </div>
         <div class="side-menu-message">
             <div class="star-img"><img src="@/assets/pic/star.png" alt=""></div>
@@ -58,6 +62,9 @@
         </div>
         <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits">
             <img src="@/assets/pic/gift.png" alt="">
+        </div>
+        <div class="middle-item" @click="router.push('/aboutus/about')">
+            <img src="@/assets/pic/aboutus.png" alt="">
         </div>
     </div>
 

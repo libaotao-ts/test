@@ -6,7 +6,7 @@
             </div>
             <div class="benefits-header">
                 <div class="benefits-gift-img"><img src="@/assets/pic/gift.png" alt=""></div>
-                <div class="benefits-title">Benefits Center</div>
+                <div class="benefits-title">Gift Center</div>
                 <div class="benefits-star"><img src="@/assets/pic/star.png" alt=""></div>
                 <div class="benefits-coins-box pointer" @click="clickCoins">
                     <div class="benefits-coins-img"><img src="@/assets/pic/coins.png" alt=""></div>
