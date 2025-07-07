@@ -31,6 +31,7 @@
     "swiper": "^11.1.14",
     "unplugin-auto-import": "^0.18.3",
     "unplugin-vue-components": "^0.27.4",
+    "uuidv7": "^1.0.2",
     "vee-validate": "^4.12.5",
     "vue": "^3.4.21",
     "vue-cropper": "^1.1.4",
@@ -48,14 +49,20 @@
   "devDependencies": {
     "@babel/core": "^7.24.0",
     "@babel/eslint-parser": "^7.23.10",
+    "@types/node": "^24.0.10",
+    "@typescript-eslint/eslint-plugin": "^8.35.1",
+    "@typescript-eslint/parser": "^8.35.1",
     "@vue/cli-plugin-babel": "~5.0.0",
     "@vue/cli-plugin-eslint": "~5.0.0",
     "@vue/cli-service": "^5.0.8",
     "@vue/compiler-sfc": "^3.4.21",
+    "@vue/eslint-config-typescript": "^14.6.0",
     "eslint": "^8.57.0",
     "eslint-plugin-vue": "^9.22.0",
     "sass": "^1.78.0",
     "sass-loader": "^16.0.1",
+    "ts-loader": "^9.5.2",
+    "typescript": "^5.8.3",
     "unplugin-auto-import": "^0.18.3",
     "unplugin-vue-components": "^0.27.4",
     "vue-svg-loader": "^0.16.0"
@@ -70,9 +77,47 @@
       "eslint:recommended"
     ],
     "parserOptions": {
-      "parser": "@babel/eslint-parser"
+      "parser": "@babel/eslint-parser",
+      "requireConfigFile": false
     },
-    "rules": {}
+    "rules": {},
+    "overrides": [
+      {
+        "files": [
+          "*.ts",
+          "*.tsx"
+        ],
+        "parser": "@typescript-eslint/parser",
+        "parserOptions": {
+          "ecmaVersion": 2020,
+          "sourceType": "module"
+        },
+        "plugins": [
+          "@typescript-eslint"
+        ],
+        "extends": [
+          "plugin:@typescript-eslint/recommended"
+        ]
+      },
+      {
+        "files": [
+          "*.vue"
+        ],
+        "extends": [
+          "plugin:vue/vue3-essential"
+        ],
+        "parser": "vue-eslint-parser",
+        "parserOptions": {
+          "parser": {
+            "ts": "@typescript-eslint/parser",
+            "tsx": "@typescript-eslint/parser",
+            "js": "@babel/eslint-parser"
+          },
+          "ecmaVersion": 2020,
+          "sourceType": "module"
+        }
+      }
+    ]
   },
   "browserslist": [
     "> 1%",

@@ -49,7 +49,6 @@ import { inject } from "vue";
 import { useMainStore } from "@/store/main";
 import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
-import { parseActionParams } from "@/utils/global";
 
 const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore();

@@ -15,13 +15,13 @@
                     <div class="gems-count-text">Get Free Daily Gems!</div>
                     <div class="gems-count-line">
                         <div class="coins-icon"><img src="@/assets/pic/coins.png" alt=""></div>
-                        <div class="coins-count">{{ user?.gems || 0 }}</div>
+                        <div class="coins-count">{{ user.gems || 0 }}</div>
                     </div>
                 </div>
                 <div class="gems-count-bg"><img src="@/assets/pic/coins-bg2.png" alt=""></div>
             </div>
             <div class="group">
-                <div class="item pointer" v-for="i in coinsArr">
+                <div class="item pointer" v-for="i in coinsArr" :key="i.title">
                     <div class="coins">
                         <div class="coins-bouns">
                             <div class="coins-count">{{ i.title }}</div>
@@ -40,7 +40,7 @@
                         </div>
                         <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                     </div>
-                    <div class="price-box" @click="testStore">
+                    <div class="price-box" @click="buyGems(i)">
                         <div class="group-item-price">{{ i.price }}</div>
                     </div>
                 </div>
@@ -51,20 +51,16 @@
 
 <script setup>
 import { settingStore } from "@/store/notPresist";
-import { router } from "@/router";
-import { getTask, getTaskReward } from '@/utils/api'
-import { onMounted, ref , inject } from "vue";
+import { ref, inject } from "vue";
 import { useMainStore } from "@/store/main";
-import { storeToRefs } from "pinia";
 import { ElLoading } from 'element-plus'
-import { parseActionParams } from "@/utils/global";
+import { commonOnlyPay } from "@/utils/onlypay";
 
 const action = inject('actionDialog') // action弹窗
-const mainStore = useMainStore();
-const { user } = storeToRefs(mainStore);
-const setStore = settingStore();
-const gems = ref(0)
 
+const mainStore = useMainStore();
+const user = mainStore.user || { gems: 0 };
+const setStore = settingStore();
 
 const coinsArr = ref([{
     bonus: 260,
@@ -128,13 +124,50 @@ const coinsArr = ref([{
     title: "660",
 }])
 
-// 测试购买
-const testStore = () => {
+// 购买失败, 弹出action弹窗
+const handleBuyFailed = () => {
     action({
-        title: 'Still under development',
-        message: 'This function is still under development',
+        title: 'Failed',
+        message: 'Failed to purchase gems',
         type: 'fail',
-        confirmText: 'Yes',
+        visible: true,
+        confirmText: 'OK',
+    })
+}
+
+const buyGems = (item) => {
+    // 购买宝石
+    const loading = ElLoading.service({
+        lock: true,  // 锁定页面滚动
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
+    commonOnlyPay({
+        priceStr: item.price,
+        frontEndCallbackPathname: "/#/home",
+        backEndCallbackPathname: "/#/home",
+        setmeal: {
+            name: "Gems",
+            category: "digital",
+            sku: "SKU12345",
+            url: "https://your-site.com/item/sku12345",
+            unitPrice: parseFloat(item.price.replace("$", "").replace(" ", "")),
+            quantity: 1,
+        }
+    }).then(res => {
+        if (res.status === 200) {
+            // 购买成功, 跳转支付页面
+            window.location.href = res.data.payUrl
+        }
+        else {
+            handleBuyFailed()
+        }
+    }).catch(err => {
+        console.log(err)
+        handleBuyFailed()
+    }).finally(() => {
+        loading.close()
     })
 }
 </script>
@@ -411,7 +444,6 @@ const testStore = () => {
                         &:hover {
                             border: 1px solid transparent;
                             background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-
                         }
                     }
                 }

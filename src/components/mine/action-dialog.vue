@@ -16,8 +16,6 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-
 const props = defineProps({
     title: String,
     message: String,
@@ -155,8 +153,6 @@ const dialogImg = (data) => {
         }
     }
 }
-
-
 
 /* 过渡动画 */
 .fade-enter-active,

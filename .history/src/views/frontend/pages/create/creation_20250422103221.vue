@@ -96,7 +96,7 @@ onMounted(async () => {
 });
 
 onActivated(() => {
-    console.log(111);
+    
 })
 
 // 获取OC数据

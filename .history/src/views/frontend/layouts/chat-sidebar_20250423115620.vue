@@ -77,7 +77,6 @@ const clickClear = () => {
 
 // 角色搜索
 const searchCharacter = () => {
-    console.log(111);
     if (!keyword.value) return chatArr.value;
     return chatArr.value.filter(role =>
         role.info.name.toLowerCase().includes(keyword.value.toLowerCase())

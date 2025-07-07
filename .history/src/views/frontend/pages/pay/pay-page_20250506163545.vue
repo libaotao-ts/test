@@ -16,7 +16,7 @@ onMounted(() => {
 
 
 const initialize = async () => {
-    console.log(111);
+    
     if (stripe.value) {
         stripe.value.unmount();
     }

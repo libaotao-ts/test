@@ -78,7 +78,6 @@ const clickClear = () => {
 // 角色搜索
 const searchCharacter = () => {
     if (!keyword.value.trim()) {
-        console.log(111);
         return chatArr.value;
     } else {
         return chatArr.value.filter(role =>

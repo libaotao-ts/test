@@ -31,7 +31,16 @@ module.exports = defineConfig({
       alias: {
         // "@": fileURLToPath(new URL("./src", import.meta.url)),
         // "@img": fileURLToPath(new URL("./src/assets/img", import.meta.url)),
+        // "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
       },
     },
+  },
+  chainWebpack: (config) => {
+    config.module
+      .rule('ts')
+      .test(/\.ts$/)
+      .use('ts-loader')
+      .loader('ts-loader')
+      .end()
   },
 });

@@ -189,7 +189,7 @@ const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
 
 onMounted(async () => {
-    console.log(111);
+    
     if (character.value.uuid !== route.params.roleId) {
         const res = await queryCharacter({
             userId: user.value?.user_id,

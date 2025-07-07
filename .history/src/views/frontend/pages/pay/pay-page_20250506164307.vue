@@ -24,7 +24,7 @@ onBeforeUnmount(() => {
 })
 
 const initialize = async () => {
-    console.log(111);
+    
     stripe.value = await loadStripe('pk_test_51RIhGrHdOHWozLJCR7nIk0z5vJCQQMTS0g1lF8XsoOY1zZXxz45FkJF5ZiGeLdzw0fIcXuEyTHAMFt2ypCDAvl7c00eHmNh9UA', {
         locale: 'en'
     })

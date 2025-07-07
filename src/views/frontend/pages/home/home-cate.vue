@@ -166,7 +166,7 @@ const fetchCategoryData = async () => {
             userId: user.value?.user_id,
             type: cateAct.value,
         })
-        console.log('get 响应:', res);
+        console.log('get 分类数据响应:', res);
 
         if (Array.isArray(res.characters) && res.characters.length) {
             if (cateAct.value in categoryCache.value) {

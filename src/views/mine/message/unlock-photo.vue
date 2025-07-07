@@ -68,7 +68,6 @@ const unlockPoC = async () => {
         if (!res.paid) {
             const obj = parseActionParams(res.action)
             console.log(res.action);
-            console.log(obj, 111);
 
             if (obj.action === 'unlock') {
                 const res = await unlock({

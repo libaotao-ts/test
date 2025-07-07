@@ -212,7 +212,7 @@ onMounted(() => {
 
     if (route.query.action === 'clone' && cloneData.value) {
         console.log(cloneData.value);
-        console.log(111);
+        
         name.value = cloneData.value.name;
         gender.value = cloneData.value.gender;
         avatar.value = cloneData.value.avatar;

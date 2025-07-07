@@ -35,7 +35,7 @@ const initialize = async () => {
 
     // 销毁旧实例
     if (checkout.value) {
-        console.log(111);
+        
         if (typeof checkout.value.unmount === "function") {
             checkout.value.unmount();  // 若 SDK 支持卸载方法
         } else {

@@ -38,7 +38,7 @@ onBeforeMount(async () => {
 
     const params = useUrlSearchParams('hash')
     if (params.state === 400) {
-        console.log(111);
+        
         await mainStore.initUser()
         await mainStore.queryUserHistory()
         return
