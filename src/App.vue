@@ -8,7 +8,7 @@ import GetGemsDialog from "./components/mine/get-gems-dialog.vue";
 import { useUrlSearchParams } from '@vueuse/core'
 import { useMainStore } from "@/store/main";
 import { settingStore } from "./store/notPresist";
-import { onMounted, ref, watch, onBeforeMount } from "vue";
+import { watch, onBeforeMount } from "vue";
 import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
 import { getSku, getStoreSetting } from '@/utils/api'
@@ -19,15 +19,15 @@ const { user, cachedViews } = storeToRefs(mainStore);
 const setStore = settingStore();
 
 // show claim
-function showClaimFn() {
-    const date = new Date();
-    const today = date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
-    if (today !== mainStore.showClaimData.time) {
-        mainStore.showClaimData.show = true;
-    } else {
-        return
-    }
-}
+// function showClaimFn() {
+//     const date = new Date();
+//     const today = date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
+//     if (today !== mainStore.showClaimData.time) {
+//         mainStore.showClaimData.show = true;
+//     } else {
+//         return
+//     }
+// }
 
 onBeforeMount(async () => {
     // showClaimFn();

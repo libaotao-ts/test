@@ -40,7 +40,7 @@
                         </div>
                         <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
                     </div>
-                    <div class="price-box" @click="buyGems(i)">
+                    <div class="price-box" @click="handleBuyGemsClick(i)">
                         <div class="group-item-price">{{ i.price }}</div>
                     </div>
                 </div>
@@ -135,7 +135,7 @@ const handleBuyFailed = () => {
     })
 }
 
-const buyGems = (item) => {
+const buyGems = (user, item) => {
     // 购买宝石
     const loading = ElLoading.service({
         lock: true,  // 锁定页面滚动
@@ -144,15 +144,16 @@ const buyGems = (item) => {
         customClass: 'el-custom-loading'
     })
     commonOnlyPay({
+        userId: user.user_id,
         priceStr: item.price,
-        frontEndCallbackPathname: "/#/home",
+        frontEndCallbackPathname: "/#/home?status=pay-success",
         backEndCallbackPathname: "/#/home",
         setmeal: {
             name: "Gems",
             category: "digital",
             sku: "SKU12345",
             url: "https://your-site.com/item/sku12345",
-            unitPrice: parseFloat(item.price.replace("$", "").replace(" ", "")),
+            unitPrice: item.price,
             quantity: 1,
         }
     }).then(res => {
@@ -169,6 +170,21 @@ const buyGems = (item) => {
     }).finally(() => {
         loading.close()
     })
+}
+
+const canBuyGems = (user) => {
+    console.log("user", user)
+    return user && user.user_id && user.user_id !== ''
+}
+
+const handleBuyGemsClick = (item) => {
+    // 测试用, 正式环境需要删除
+    if (canBuyGems(user) || true) {
+        buyGems({ user_id: 'f54a2cf7-d5fa-4498-9275-6c7563fd0f44' }, item)
+    }
+    else {
+        handleBuyFailed()
+    }
 }
 </script>
 

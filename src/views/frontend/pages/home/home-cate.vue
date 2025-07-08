@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, onBeforeUnmount } from 'vue'
+import { onMounted, ref, onActivated, onUnmounted, watch, inject, onBeforeUnmount } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
 import { parseActionParams } from "@/utils/global";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
@@ -10,13 +10,10 @@ import { useCharacterInfo } from '@/store/info';
 import { settingStore } from "@/store/notPresist";
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from "pinia";
-import { useRoute } from 'vue-router';
 import { useMediaQuery } from '@vueuse/core';
 
 const store = useCharacterInfo();
 const mainStore = useMainStore();
-const route = useRoute();
-const action = inject('actionDialog') // action弹窗
 const { chatArr } = storeToRefs(store);
 const { user, skuList } = storeToRefs(mainStore);
 

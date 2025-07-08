@@ -2,17 +2,27 @@
 import HomeBanner from './home-banner.vue';
 import HomeCate from './home-cate.vue'
 import TopMessage from '@/components/mine/top-message.vue'
-import { onMounted, ref, onUnmounted } from 'vue';
-import { getModel } from '@/utils/api'
+import { onMounted, ref, onUnmounted, inject, watch } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
+import { useRoute } from 'vue-router';
 
 const loginBox = ref(false);
 const backTopBtn = ref(false);
 const isBelow = useMediaQuery('(max-width: 767px)');
 
-onMounted(() => {
-    window.addEventListener('scroll', handleScroll);
-});
+const action = inject('actionDialog');
+
+const route = useRoute();
+
+if (route.query.status === 'pay-success') {
+    action({
+        title: '支付成功',
+        message: '支付成功',
+        type: 'success',
+        confirmText: '确定',
+        visible: true
+    })
+}
 
 function changeLoginFn(flag) {
     loginBox.value = flag;
@@ -30,6 +40,9 @@ const scrollToTop = () => {
     });
 };
 
+onMounted(() => {
+    window.addEventListener('scroll', handleScroll);
+});
 
 onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll);

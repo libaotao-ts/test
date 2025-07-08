@@ -1,10 +1,10 @@
-import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 import { useMainStore } from "@/store/main";
 
 const routes = [
     {
         path: '/',
-        redirect: '/home'
+        redirect: '/home/normal'
     },
     {
         path: '/home',

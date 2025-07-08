@@ -48,9 +48,9 @@ const handleConfirm = () => {
 };
 
 // 取消按钮点击事件
-const handleCancel = () => {
-    props.onCancel?.();
-};
+// const handleCancel = () => {
+//     props.onCancel?.();
+// };
 
 const dialogImg = (data) => {
     return require(`@/assets/pic/action-${data}.png`);
