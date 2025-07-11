@@ -1,0 +1,52 @@
+# 依赖
+node_modules/
+dist/
+build/
+
+# 打包文件
+*.zip
+*.tar.gz
+*.tar
+
+# 编译输出
+*.js.map
+*.ts.map
+
+# 配置文件
+babel.config.js
+vue.config.js
+webpack.config.js
+jest.config.js
+
+# 第三方库
+public/
+src/assets/
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 测试覆盖率
+coverage/
+.nyc_output/
+
+# 环境变量文件
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local 

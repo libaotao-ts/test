@@ -11,7 +11,7 @@
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
     "skipLibCheck": true,
-    "noEmit": true,
+    "noEmit": false,
     "isolatedModules": true,
     "resolveJsonModule": true,
     "lib": [
@@ -36,7 +36,8 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.tsx",
-    "src/**/*.vue"
+    "src/**/*.vue",
+    "src/types/**/*.d.ts"
   ],
   "exclude": [
     "node_modules",

@@ -22,27 +22,27 @@
 </template>
 
 <script setup>
-import { settingStore } from "@/store/notPresist";
-import { useMainStore } from '@/store/main';
-import axios from "axios";
-import { storeToRefs } from "pinia";
-import { inject } from "vue";
+import { settingStore } from '@/store/notPresist'
+import { useMainStore } from '@/store/main'
+import axios from 'axios'
+import { storeToRefs } from 'pinia'
+import { inject } from 'vue'
 const action = inject('actionDialog') // action弹窗
 
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { user } = storeToRefs(mainStore);
+const { user } = storeToRefs(mainStore)
 
 const callParent = () => {
-    setStore.showLogin = false
+  setStore.showLogin = false
 }
 
 const GoogleSignIn = () => {
-    window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`;
+  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`
 }
 
 const AppleSignIn = () => {
-    window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`;
+  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`
 }
 </script>
 

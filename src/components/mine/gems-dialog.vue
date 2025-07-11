@@ -49,142 +49,122 @@
     </div>
 </template>
 
-<script setup>
-import { settingStore } from "@/store/notPresist";
-import { ref, inject } from "vue";
-import { useMainStore } from "@/store/main";
+<script setup lang="js">
+import { settingStore } from '@/store/notPresist'
+import { ref, inject } from 'vue'
+import { useMainStore } from '@/store/main'
 import { ElLoading } from 'element-plus'
-import { commonOnlyPay } from "@/utils/onlypay";
+import { buyGemsSetmeal } from '@/utils/interact_custom/buy'
 
 const action = inject('actionDialog') // action弹窗
 
-const mainStore = useMainStore();
-const user = mainStore.user || { gems: 0 };
-const setStore = settingStore();
+const mainStore = useMainStore()
+const user = mainStore.user || { gems: 0 }
+const setStore = settingStore()
 
 const coinsArr = ref([{
-    bonus: 260,
-    icon: "Pro_icon_small",
-    islike: false,
-    messages: 0,
-    price: "$ 9.99",
-    productid: "item1",
-    quantity: 1,
-    subtitle: "",
-    title: "260",
+  bonus: 260,
+  icon: 'Pro_icon_small',
+  islike: false,
+  messages: 0,
+  price: '$ 9.99',
+  productid: 'item1',
+  quantity: 1,
+  subtitle: '',
+  title: '260'
 }, {
-    bonus: 520,
-    icon: "Pro_icon_largest",
-    islike: false,
-    messages: 0,
-    price: "$ 19.99",
-    productid: "item2",
-    quantity: 1,
-    subtitle: "",
-    title: "520",
+  bonus: 520,
+  icon: 'Pro_icon_largest',
+  islike: false,
+  messages: 0,
+  price: '$ 19.99',
+  productid: 'item2',
+  quantity: 1,
+  subtitle: '',
+  title: '520'
 }, {
-    bonus: 1500,
-    icon: "Pro_icon_ultra",
-    islike: false,
-    messages: 0,
-    price: "$ 49.99",
-    productid: "item3",
-    quantity: 1,
-    subtitle: "",
-    title: "1500",
+  bonus: 1500,
+  icon: 'Pro_icon_ultra',
+  islike: false,
+  messages: 0,
+  price: '$ 49.99',
+  productid: 'item3',
+  quantity: 1,
+  subtitle: '',
+  title: '1500'
 }, {
-    bonus: 0,
-    icon: "Pro_icon_smallest",
-    islike: true,
-    messages: 100,
-    price: "$ 4.99",
-    productid: "item4",
-    quantity: 1,
-    subtitle: "",
-    title: "100",
+  bonus: 0,
+  icon: 'Pro_icon_smallest',
+  islike: true,
+  messages: 100,
+  price: '$ 4.99',
+  productid: 'item4',
+  quantity: 1,
+  subtitle: '',
+  title: '100'
 }, {
-    bonus: 0,
-    icon: "Pro_icon_medium",
-    islike: true,
-    messages: 220,
-    price: "$ 9.99",
-    productid: "item5",
-    quantity: 1,
-    subtitle: "",
-    title: "220",
+  bonus: 0,
+  icon: 'Pro_icon_medium',
+  islike: true,
+  messages: 220,
+  price: '$ 9.99',
+  productid: 'item5',
+  quantity: 1,
+  subtitle: '',
+  title: '220'
 }, {
-    bonus: 0,
-    icon: "Pro_icon_large",
-    islike: false,
-    messages: 500,
-    price: "$ 19.99",
-    productid: "item6",
-    quantity: 1,
-    subtitle: "",
-    title: "660",
+  bonus: 0,
+  icon: 'Pro_icon_large',
+  islike: false,
+  messages: 500,
+  price: '$ 19.99',
+  productid: 'item6',
+  quantity: 1,
+  subtitle: '',
+  title: '660'
 }])
 
 // 购买失败, 弹出action弹窗
-const handleBuyFailed = () => {
-    action({
-        title: 'Failed',
-        message: 'Failed to purchase gems',
-        type: 'fail',
-        visible: true,
-        confirmText: 'OK',
-    })
-}
-
-const buyGems = (user, item) => {
-    // 购买宝石
-    const loading = ElLoading.service({
-        lock: true,  // 锁定页面滚动
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
-    commonOnlyPay({
-        userId: user.user_id,
-        priceStr: item.price,
-        frontEndCallbackPathname: "/#/home?status=pay-success",
-        backEndCallbackPathname: "/#/home",
-        setmeal: {
-            name: "Gems",
-            category: "digital",
-            sku: "SKU12345",
-            url: "https://your-site.com/item/sku12345",
-            unitPrice: item.price,
-            quantity: 1,
-        }
-    }).then(res => {
-        if (res.status === 200) {
-            // 购买成功, 跳转支付页面
-            window.location.href = res.data.payUrl
-        }
-        else {
-            handleBuyFailed()
-        }
-    }).catch(err => {
-        console.log(err)
-        handleBuyFailed()
-    }).finally(() => {
-        loading.close()
-    })
+const handleBuyFailed = (message = 'Failed to purchase gems', confirmText = 'OK') => {
+  action({
+    title: 'Failed',
+    message,
+    type: 'fail',
+    visible: true,
+    confirmText
+  })
 }
 
 const canBuyGems = (user) => {
-    console.log("user", user)
-    return user && user.user_id && user.user_id !== ''
+  // return user && user.user_id && user.user_id !== ''
+  return true
 }
 
 const handleBuyGemsClick = (item) => {
-    // 测试用, 正式环境需要删除
-    if (canBuyGems(user) || true) {
-        buyGems({ user_id: 'f54a2cf7-d5fa-4498-9275-6c7563fd0f44' }, item)
-    }
-    else {
-        handleBuyFailed()
-    }
+  // 测试用, 正式环境需要删除
+  if (canBuyGems(user)) {
+    ElLoading.service({
+      lock: true,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+    buyGemsSetmeal(user, item).then(res => {
+      if (res.status === 200) {
+        // 购买成功, 跳转支付页面
+        window.location.href = res.data.payUrl
+      } else {
+        handleBuyFailed('Happend an unexpected error, please try again later')
+      }
+    }).catch(err => {
+      console.log('err', err)
+      handleBuyFailed('Happend an unexpected error, please try again later')
+    }).finally(() => {
+      ElLoading.service().close()
+    })
+  } else {
+    handleBuyFailed('Please login first')
+  }
 }
 </script>
 

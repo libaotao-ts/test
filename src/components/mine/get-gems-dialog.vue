@@ -13,9 +13,9 @@
 </template>
 
 <script setup>
-import { settingStore } from "@/store/notPresist";
+import { settingStore } from '@/store/notPresist'
 
-const setStore = settingStore();
+const setStore = settingStore()
 </script>
 
 <style lang="scss" scoped>

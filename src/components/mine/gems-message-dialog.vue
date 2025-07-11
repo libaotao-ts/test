@@ -42,69 +42,69 @@
 </template>
 
 <script setup>
-import { settingStore } from "@/store/notPresist";
-import { router } from "@/router";
+import { settingStore } from '@/store/notPresist'
+import { router } from '@/router'
 import { getDiamondExchange } from '@/utils/api'
-import { inject } from "vue";
-import { useMainStore } from "@/store/main";
-import { storeToRefs } from "pinia";
+import { inject } from 'vue'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 
 const action = inject('actionDialog') // action弹窗
-const mainStore = useMainStore();
-const { user } = storeToRefs(mainStore);
-const setStore = settingStore();
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const setStore = settingStore()
 const exchange_list = [
-    {
-        product_id: "redeem1",
-        gems: 100,
-        message: 100
-    },
-    {
-        product_id: "redeem2",
-        gems: 500,
-        message: 500
-    },
-    {
-        product_id: "redeem3",
-        gems: 1000,
-        message: 1000
-    }
+  {
+    product_id: 'redeem1',
+    gems: 100,
+    message: 100
+  },
+  {
+    product_id: 'redeem2',
+    gems: 500,
+    message: 500
+  },
+  {
+    product_id: 'redeem3',
+    gems: 1000,
+    message: 1000
+  }
 ]
 
 const clickUpgrade = () => {
-    setStore.showGemsMessage = false;
-    router.push('/store');
+  setStore.showGemsMessage = false
+  router.push('/store')
 }
 
 // 点击兑换消息
-const clickMessage = async (data) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
+const clickMessage = async(data) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await getDiamondExchange({
+      userId: user.value?.user_id,
+      product: data.product_id
     })
 
-    try {
-        const res = await getDiamondExchange({
-            userId: user.value?.user_id,
-            product: data.product_id,
-        })
+    console.log(res)
 
-        console.log(res);
+    loading.close()
 
-        loading.close()
-
-    } catch (error) {
-        action({
-            title: 'Error',
-            message: 'Redemption failed, please try again later',
-            type: 'fail',
-        })
-        console.error('get 请求失败:', error);
-        loading.close()
-    }
+  } catch (error) {
+    action({
+      title: 'Error',
+      message: 'Redemption failed, please try again later',
+      type: 'fail'
+    })
+    console.error('get 请求失败:', error)
+    loading.close()
+  }
 
 }
 </script>

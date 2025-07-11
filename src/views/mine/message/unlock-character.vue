@@ -1,14 +1,14 @@
 <script setup>
-import { useMainStore } from "@/store/main";
-import { defineEmits } from "vue";
+import { useMainStore } from '@/store/main'
+import { defineEmits } from 'vue'
 
-const emit = defineEmits(['unlockFn']);
+const emit = defineEmits(['unlockFn'])
 
-const mainStore = useMainStore();
+const mainStore = useMainStore()
 
 // show claim
 function unlockFn() {
-    emit('unlockFn', false);
+  emit('unlockFn', false)
 }
 
 </script>
@@ -104,7 +104,6 @@ function unlockFn() {
             color: #fff;
         }
     }
-
 
 
 }

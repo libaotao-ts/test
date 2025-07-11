@@ -1,48 +1,3 @@
-<script setup>
-import { ref, onMounted } from 'vue';
-import { Carousel3d, Slide } from 'vue3-carousel-3d';
-import { getHomeData, getCategoryCharacter } from '@/utils/api'
-
-const carouselItems = [
-    { img: 'home-banner1.png', name: 'Jake' },
-    { img: 'home-banner2.png', name: 'Candy' },
-    { img: 'home-banner3.png', name: 'Lily' },
-    { img: 'home-banner4.png', name: 'Emma' },
-    { img: 'home-banner5.png', name: 'Emma' },
-];
-const bannerArr = ref([])
-
-
-
-onMounted(() => {
-    // fetchBannerData()
-})
-
-
-const fetchBannerData = async () => {
-    try {
-        const res = await getHomeData();
-        console.log('banner 响应:', res);
-        if (Array.isArray(res.Weekly) && res.Weekly.length) {
-            queryCharacter(res.Weekly).then((res) => {
-                if (Array.isArray(res) && res.length) {
-                    bannerArr.value = res;
-                }
-            }).catch((error) => {
-                console.error('banner post 请求失败:', error);
-            });
-        }
-    } catch (error) {
-        console.error('home post 请求失败:', error);
-    }
-};
-
-
-const swiperimg = (img) => {
-    return require(`@/assets/pic/${img}`)
-}
-</script>
-
 <template>
     <div class="home-banner-container">
         <div class="banner-left">
@@ -68,8 +23,8 @@ const swiperimg = (img) => {
         </div>
         <div class="banner-right">
             <Carousel-3d :autoplay="true" :perspective="5" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
-            width="250" height="300" space="200" inverseScaling="80">
-                <Slide v-for="(item , index) in carouselItems" :key="item" :index="index">
+                width="250" height="300" space="200" inverseScaling="80">
+                <Slide v-for="(item, index) in carouselItems" :key="item.name" :index="index">
                     <div class="banner-item pointer">
                         <div class="banner-item-img"><img :src="swiperimg(item.img)" alt=""></div>
                         <div class="banner-item-name">{{ item.name }}</div>
@@ -79,6 +34,48 @@ const swiperimg = (img) => {
         </div>
     </div>
 </template>
+
+<script setup>
+import { onMounted } from 'vue'
+import { Carousel3d, Slide } from 'vue3-carousel-3d'
+// import { getHomeData } from '@/utils/api'
+
+const carouselItems = [
+  { img: 'home-banner1.png', name: 'Jake' },
+  { img: 'home-banner2.png', name: 'Candy' },
+  { img: 'home-banner3.png', name: 'Lily' },
+  { img: 'home-banner4.png', name: 'Emma' },
+  { img: 'home-banner5.png', name: 'Emma' }
+]
+// const bannerArr = ref([])
+
+
+onMounted(() => {
+  // fetchBannerData()
+})
+
+// const fetchBannerData = async () => {
+//     try {
+//         const res = await getHomeData();
+//         console.log('banner 响应:', res);
+//         if (Array.isArray(res.Weekly) && res.Weekly.length) {
+//             queryCharacter(res.Weekly).then((res) => {
+//                 if (Array.isArray(res) && res.length) {
+//                     bannerArr.value = res;
+//                 }
+//             }).catch((error) => {
+//                 console.error('banner post 请求失败:', error);
+//             });
+//         }
+//     } catch (error) {
+//         console.error('home post 请求失败:', error);
+//     }
+// };
+
+const swiperimg = (img) => {
+  return require(`@/assets/pic/${img}`)
+}
+</script>
 
 <style lang="scss" scoped>
 .hidden-slide {
@@ -92,12 +89,12 @@ const swiperimg = (img) => {
 }
 
 .home-banner-container {
-    width: 1600px;
+    width: 100%;
     height: 384px;
     border: 1px solid var(--tab_select_color, #5F576B);
     border-radius: 24px;
     box-sizing: border-box;
-    background:linear-gradient(to right , #180A2A 30%, #865CBE , #180A2A);
+    background: linear-gradient(to right, #180A2A 30%, #865CBE, #180A2A);
     overflow: hidden;
     padding: 40px 50px;
     margin-top: 60px;
@@ -107,11 +104,11 @@ const swiperimg = (img) => {
     justify-content: space-between;
 
     .banner-left {
-        width: 600px;
+        min-width: 390px;
         height: 100%;
+        flex-shrink: 1;
 
         .banner-title {
-            width: 500px;
             color: #fff;
             font-weight: 600;
             font-size: 36px;
@@ -173,34 +170,40 @@ const swiperimg = (img) => {
     }
 
     .banner-right {
-        width: 900px;
-        
-        .carousel-3d-slide{
+        --banner-img-width: 250px;
+        min-width: var(--banner-img-width, 250px);
+        width: 100%;
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .carousel-3d-slide {
             background: transparent;
             border: none;
 
-            .banner-item{
+            .banner-item {
                 width: 100%;
                 height: 100%;
                 position: relative;
 
-                .banner-item-img{
+                .banner-item-img {
                     width: 100%;
                     height: 100%;
 
-                    img{
+                    img {
                         max-width: 100%;
                         max-height: 100%;
                     }
                 }
 
-                .banner-item-name{
+                .banner-item-name {
                     position: absolute;
                     left: 11px;
                     bottom: 30px;
                     width: 80%;
-                    background-color: rgba(255,255,255,0.8);
-                    transform: rotate(1deg); 
+                    background-color: rgba(255, 255, 255, 0.8);
+                    transform: rotate(1deg);
                     padding: 0 15px;
                     color: #000;
                     font-weight: 500;

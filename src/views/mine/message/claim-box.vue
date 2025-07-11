@@ -1,13 +1,13 @@
 <script setup>
-import { useMainStore } from "@/store/main";
-const mainStore = useMainStore();
+import { useMainStore } from '@/store/main'
+const mainStore = useMainStore()
 
 // show claim
 function colseClaim() {
-    const date = new Date();
-    const today = date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
-    mainStore.showClaimData.time = today;
-    mainStore.showClaimData.show = false;
+  const date = new Date()
+  const today = date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate()
+  mainStore.showClaimData.time = today
+  mainStore.showClaimData.show = false
 }
 
 </script>

@@ -181,20 +181,20 @@
 </template>
 
 <script setup>
-import { useCharacterInfo } from '@/store/info';
-import { useMainStore } from "@/store/main";
-import { storeToRefs } from "pinia";
-import { router } from "@/router/index";
-import { PerfectScrollbar } from "vue3-perfect-scrollbar";
+import { useCharacterInfo } from '@/store/info'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
+import { router } from '@/router/index'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
-import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
-import { onMounted, ref, watch, nextTick, onActivated } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
+import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
+import { onMounted, ref, watch, nextTick, onActivated } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { userChat, quarySku, getModel, queryCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
-import { settingStore } from "@/store/notPresist";
-import { parseActionParams } from "@/utils/global";
+import { settingStore } from '@/store/notPresist'
+import { parseActionParams } from '@/utils/global'
 
 const store = useCharacterInfo()
 const mainStore = useMainStore()
@@ -202,44 +202,44 @@ const setStore = settingStore()
 const { character, chat, model, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const hotArr = [
-    {
-        uuid: "009c0a9f-1006-48cb-8768-e1f6f9fe2ca6", name: "Hana",
-        cover: "https://img.aichat100.com/XppKLKsikN.jpg",
-        personality: ["Sexy stepmother", "Sexy"],
-        bio: "Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?"
-    },
-    {
-        uuid: "04ea9b93-2417-4cc6-91b8-ff57329f2a9a", name: "Mai",
-        cover: "https://img.aichat100.com/CsqbxyvsVp.jpg",
-        personality: ["Robot", "Science Fiction", "Killer"],
-        bio: "In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?"
-    },
-    {
-        uuid: "ae189071-1af3-434c-a15c-6b91fea3a294", name: "Demon Mitsuri",
-        cover: "https://img.aichat100.com/rwAhvIVAsB.jpg",
-        personality: ["Anime", "Demon", "Hero", "Impregnation"],
-        bio: `Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He's been by your side ever since, following your every command. Although he's obedient and hand`
-    },
-    {
-        uuid: "462173d4-f532-467b-b4ff-ef06b0b0cc00", name: "Melissa Brandson",
-        cover: "https://img.aichat100.com/JSdgWGYtha.jpg",
-        personality: ["Virgin", "Gyaru", "Abuse Victim", "Violent"],
-        bio: "Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn't give a fuck about her. But she is a fucking Melissa Brandson and she doesn't need your help at all. It's not that she likes you, but maybe you are not a total asshole compared to others. "
-    }
+  {
+    uuid: '009c0a9f-1006-48cb-8768-e1f6f9fe2ca6', name: 'Hana',
+    cover: 'https://img.aichat100.com/XppKLKsikN.jpg',
+    personality: ['Sexy stepmother', 'Sexy'],
+    bio: 'Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?'
+  },
+  {
+    uuid: '04ea9b93-2417-4cc6-91b8-ff57329f2a9a', name: 'Mai',
+    cover: 'https://img.aichat100.com/CsqbxyvsVp.jpg',
+    personality: ['Robot', 'Science Fiction', 'Killer'],
+    bio: 'In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?'
+  },
+  {
+    uuid: 'ae189071-1af3-434c-a15c-6b91fea3a294', name: 'Demon Mitsuri',
+    cover: 'https://img.aichat100.com/rwAhvIVAsB.jpg',
+    personality: ['Anime', 'Demon', 'Hero', 'Impregnation'],
+    bio: 'Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He\'s been by your side ever since, following your every command. Although he\'s obedient and hand'
+  },
+  {
+    uuid: '462173d4-f532-467b-b4ff-ef06b0b0cc00', name: 'Melissa Brandson',
+    cover: 'https://img.aichat100.com/JSdgWGYtha.jpg',
+    personality: ['Virgin', 'Gyaru', 'Abuse Victim', 'Violent'],
+    bio: 'Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn\'t give a fuck about her. But she is a fucking Melissa Brandson and she doesn\'t need your help at all. It\'s not that she likes you, but maybe you are not a total asshole compared to others. '
+  }
 ]
 const showSidebar = ref(true)
 const visible = ref(false)
 const index = ref(0)
 const imgs = ref(null)
 const settings = ref({
-    suppressScrollX: true,
-    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
-    wheelPropagation: false,
-    usePassiveScroll: true,
-    usePassive: true,
+  suppressScrollX: true,
+  handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
+  wheelPropagation: false,
+  usePassiveScroll: true,
+  usePassive: true
 })
-const isBelow = useMediaQuery('(max-width: 1620px)');
-const isMobel = useMediaQuery('(max-width: 767px)');
+const isBelow = useMediaQuery('(max-width: 1620px)')
+const isMobel = useMediaQuery('(max-width: 767px)')
 const message = ref('')
 const showIdea = ref(true)
 const mainScroll = ref(null)
@@ -250,400 +250,400 @@ const curCover = ref('')
 const curGems = ref(null)
 const modelArr = ref([])
 const modelShow = ref(false)
-const inputRef = ref(null);
+const inputRef = ref(null)
 
-onMounted(async () => {
-    // scrollToBottom()
-    await mainStore.$hydrate()
-    await modelList()
-});
+onMounted(async() => {
+  // scrollToBottom()
+  await mainStore.$hydrate()
+  await modelList()
+})
 
 onActivated(() => {
-    scrollToBottom()
+  scrollToBottom()
 })
 
 const handleWidthChange = () => {
-    if (isBelow.value) {
-        setStore.showChatRight = false
-    } else {
-        setStore.showChatRight = true
-    }
-};
+  if (isBelow.value) {
+    setStore.showChatRight = false
+  } else {
+    setStore.showChatRight = true
+  }
+}
 
-handleWidthChange();
-watch(isBelow, handleWidthChange);
+handleWidthChange()
+watch(isBelow, handleWidthChange)
 watch(character, () => {
-    scrollToBottom()
-    messageLoading.value = false
+  scrollToBottom()
+  messageLoading.value = false
 
-    if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
-        showIdea.value = false
-    } else {
-        showIdea.value = true
-    }
-});
+  if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
+    showIdea.value = false
+  } else {
+    showIdea.value = true
+  }
+})
 
-const scrollToBottom = async () => {
-    if (!chat.value.init) return
-    await nextTick()
-    mainScroll.value.scrollTop = mainScroll.value.scrollHeight;
+const scrollToBottom = async() => {
+  if (!chat.value.init) return
+  await nextTick()
+  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
 }
 
 const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
 
 const sendMessage = () => {
-    if (message.value.trim()) {
-        store.addMessage({
-            content: message.value,
-            ts: new Date().getTime(),
-            type: 1
-        })
-        chatMessage(message.value)
-        message.value = ''
-    }
+  if (message.value.trim()) {
+    store.addMessage({
+      content: message.value,
+      ts: new Date().getTime(),
+      type: 1
+    })
+    chatMessage(message.value)
+    message.value = ''
+  }
 }
 
 const clickImage = (data, type = true) => {
-    if (type) {
-        imgs.value = data
-        visible.value = true
-    } else {
-        changeUnlockFlag(true)
-    }
+  if (type) {
+    imgs.value = data
+    visible.value = true
+  } else {
+    changeUnlockFlag(true)
+  }
 }
 
 const clickIdea = () => {
-    showIdea.value = !showIdea.value
-    modelShow.value = false
-    scrollToBottom()
+  showIdea.value = !showIdea.value
+  modelShow.value = false
+  scrollToBottom()
 }
 
 const clickModel = () => {
-    modelShow.value = !modelShow.value
-    showIdea.value = false
+  modelShow.value = !modelShow.value
+  showIdea.value = false
 }
 
 const gotoRole = () => {
-    router.push('/role/' + character.value.uuid)
+  router.push('/role/' + character.value.uuid)
 }
 
 // 拆封文本函数
 const splitText = (text) => {
-    // 正则表达式增加对 <a> 和 <i> 标签的匹配
-    const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g;
-    const result = [];
-    const matches = text.matchAll(regex);
+  // 正则表达式增加对 <a> 和 <i> 标签的匹配
+  const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
+  const result = []
+  const matches = text.matchAll(regex)
 
-    for (const match of matches) {
-        if (match[1]) {
-            result.push({
-                type: 1,
-                text: match[1].slice(2, -2)
-            });
-        } else if (match[2]) {
-            result.push({
-                type: 2,
-                text: `"${match[2].slice(1, -1)}"`
-            });
-        } else if (match[3]) {
-            result.push({
-                type: 4,
-                text: match[3]
-            });
-        } else if (match[4]) {
-            result.push({
-                type: 5,
-                text: match[4]
-            });
-        } else if (match[5]) {
-            result.push({
-                type: 3,
-                text: match[5]
-            });
-        }
+  for (const match of matches) {
+    if (match[1]) {
+      result.push({
+        type: 1,
+        text: match[1].slice(2, -2)
+      })
+    } else if (match[2]) {
+      result.push({
+        type: 2,
+        text: `"${match[2].slice(1, -1)}"`
+      })
+    } else if (match[3]) {
+      result.push({
+        type: 4,
+        text: match[3]
+      })
+    } else if (match[4]) {
+      result.push({
+        type: 5,
+        text: match[4]
+      })
+    } else if (match[5]) {
+      result.push({
+        type: 3,
+        text: match[5]
+      })
     }
-    return result;
-};
+  }
+  return result
+}
 
 // 聊天日期展示
 const dateFormate = (date) => {
-    const d = new Date(date);
-    const m = d.getMonth() + 1;
-    const day = d.getDate();
-    const h = d.getHours();
-    const min = d.getMinutes();
-    const currentTimestamp = new Date().getTime();
-    const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000;
+  const d = new Date(date)
+  const m = d.getMonth() + 1
+  const day = d.getDate()
+  const h = d.getHours()
+  const min = d.getMinutes()
+  const currentTimestamp = new Date().getTime()
+  const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
 
 
-    if (d.getTime() > twoHoursAgo) {
-        return ''
-    } else {
-        return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${min < 10 ? '0' + min : min}`;
-    }
-};
+  if (d.getTime() > twoHoursAgo) {
+    return ''
+  } else {
+    return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${min < 10 ? '0' + min : min}`
+  }
+}
 
 // 角色聊天
-const chatMessage = async (message) => {
-    if (messageLoading.value) return
-    messageLoading.value = true
-    scrollToBottom()
+const chatMessage = async(message) => {
+  if (messageLoading.value) return
+  messageLoading.value = true
+  scrollToBottom()
 
-    try {
-        const res = await quarySku({
-            userId: user.value?.user_id,
-            sku: character.value.uuid
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: character.value.uuid
+    })
+
+    if (res.paid) {
+      const params = {
+        userId: user.value.user_id,
+        conversation: chat.value.init.conversation,
+        message: {
+          'content': message.trim(),
+          'ts': new Date().getTime()
+        },
+        model: model.value
+      }
+      try {
+        const res = await userChat(params)
+        store.addMessage({
+          type: 0,
+          ts: new Date().getTime(),
+          ...res
+        })
+        messageLoading.value = false
+        scrollToBottom()
+        mainStore.updateUser()
+      } catch (error) {
+        console.error('chat 请求失败:', error)
+        messageLoading.value = false
+      }
+    } else {
+      const obj = parseActionParams(res.action)
+      if (obj.action === 'action' && obj.type === 'store') {
+        messageLoading.value = false
+
+        const result = await action({
+          title: obj.title,
+          message: obj.message ? obj.message : 'Your current subscription’s message quota has been used up. Would you like to upgrade your subscription to continue chatting?',
+          type: 'warn',
+          confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
         })
 
-        if (res.paid) {
-            const params = {
-                userId: user.value.user_id,
-                conversation: chat.value.init.conversation,
-                message: {
-                    "content": message.trim(),
-                    "ts": new Date().getTime(),
-                },
-                model: model.value
-            }
-            try {
-                const res = await userChat(params)
-                store.addMessage({
-                    type: 0,
-                    ts: new Date().getTime(),
-                    ...res
-                })
-                messageLoading.value = false
-                scrollToBottom()
-                mainStore.updateUser()
-            } catch (error) {
-                console.error('chat 请求失败:', error);
-                messageLoading.value = false
-            }
-        } else {
-            const obj = parseActionParams(res.action)
-            if (obj.action === 'action' && obj.type === 'store') {
-                messageLoading.value = false
-
-                const result = await action({
-                    title: obj.title,
-                    message: obj.message ? obj.message : `Your current subscription’s message quota has been used up. Would you like to upgrade your subscription to continue chatting?`,
-                    type: 'warn',
-                    confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK',
-                })
-
-                if (result) {
-                    router.push('/store')
-                }
-            }
-
-            if (obj.action === 'action' && obj.type === 'exchange') {
-                messageLoading.value = false
-                settingStore.showGemsMessage = true
-            }
-
-            if (obj.action === 'action' && obj.type === 'gems') {
-                messageLoading.value = false
-                settingStore.showGemsDialog = true
-            }
-
-            messageLoading.value = false
+        if (result) {
+          router.push('/store')
         }
-    } catch (error) {
-        console.error('chat 请求失败:', error);
+      }
+
+      if (obj.action === 'action' && obj.type === 'exchange') {
         messageLoading.value = false
+        settingStore.showGemsMessage = true
+      }
+
+      if (obj.action === 'action' && obj.type === 'gems') {
+        messageLoading.value = false
+        settingStore.showGemsDialog = true
+      }
+
+      messageLoading.value = false
     }
-};
+  } catch (error) {
+    console.error('chat 请求失败:', error)
+    messageLoading.value = false
+  }
+}
 
 const toChatFn = (data) => {
-    if (chatArr.value.length) {
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
-        if (index > -1) {
-            // store.setCharacter(data);
-            // store.changeChat(chatArr.value[index])
-        } else {
-            isPayCharacter(data)
-        }
+  if (chatArr.value.length) {
+    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
+    if (index > -1) {
+      // store.setCharacter(data);
+      // store.changeChat(chatArr.value[index])
     } else {
-        isPayCharacter(data)
+      isPayCharacter(data)
     }
+  } else {
+    isPayCharacter(data)
+  }
 }
 
 // 判断是否为付费角色
-const isPayCharacter = async (character) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
+const isPayCharacter = async(character) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    try {
-        const res = await quarySku({
-            userId: user.value?.user_id,
-            sku: character.uuid
-        })
-        console.log('isPayCharacter 响应:', res);
-        if (res.paid) {
-            createChatData2(character, loading)
-        } else {
-            curCover.value = character.cover
-            curSku.value = res.sku
-            curGems.value = res.gems
-            loading.close()
-            unlockFlag.value = true
-        }
-    } catch (error) {
-        loading.close()
-        console.error('isPayCharacter 请求失败:', error);
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: character.uuid
+    })
+    console.log('isPayCharacter 响应:', res)
+    if (res.paid) {
+      createChatData2(character, loading)
+    } else {
+      curCover.value = character.cover
+      curSku.value = res.sku
+      curGems.value = res.gems
+      loading.close()
+      unlockFlag.value = true
     }
+  } catch (error) {
+    loading.close()
+    console.error('isPayCharacter 请求失败:', error)
+  }
 }
 
 // 创建角色聊天
-const createChatData2 = async (character, loading) => {
-    try {
-        const res = await queryCharacter({
-            userId: user.value?.user_id,
-            characterId: [character.uuid],
-        })
-
-        if (res[0]) {
-            console.log(res[0]);
-
-            const resData = await userChat({
-                userId: user.value?.user_id,
-                character: character.uuid,
-            })
-            console.log('init chat 响应:', res);
-            const obj = {
-                info: res[0],
-                init: resData,
-                messages: [],
-                ts: new Date(),
-            }
-            store.addChat(obj)
-            loading.close()
-            store.setCharacter(res[0]);
-            store.changeChat(obj)
-        } else {
-            loading.close()
-        }
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
-    }
-};
-
-// 创建角色聊天
-const createChatData = async () => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
+const createChatData2 = async(character, loading) => {
+  try {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [character.uuid]
     })
 
-    try {
-        await userChat({
-            userId: user.value?.user_id,
-            character: character.value.uuid,
-        })
+    if (res[0]) {
+      console.log(res[0])
 
-        store.reStartMessage()
-        loading.close()
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
+      const resData = await userChat({
+        userId: user.value?.user_id,
+        character: character.uuid
+      })
+      console.log('init chat 响应:', res)
+      const obj = {
+        info: res[0],
+        init: resData,
+        messages: [],
+        ts: new Date()
+      }
+      store.addChat(obj)
+      loading.close()
+      store.setCharacter(res[0])
+      store.changeChat(obj)
+    } else {
+      loading.close()
     }
-};
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
+
+// 创建角色聊天
+const createChatData = async() => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    await userChat({
+      userId: user.value?.user_id,
+      character: character.value.uuid
+    })
+
+    store.reStartMessage()
+    loading.close()
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
 
 // 输入框回车发送消息
 const handleKeyup = (e) => {
-    if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
-        sendMessage()
-    }
+  if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
+    sendMessage()
+  }
 }
 
 // 发送灵感
 const sendIdea = (data) => {
-    store.addMessage({
-        content: data,
-        ts: new Date().getTime(),
-        type: 1
-    })
-    chatMessage(data)
-    message.value = ''
+  store.addMessage({
+    content: data,
+    ts: new Date().getTime(),
+    type: 1
+  })
+  chatMessage(data)
+  message.value = ''
 }
 
 // 解锁图片
 const changeUnlockFlag = (flag) => {
-    unlockFlag.value = flag;
+  unlockFlag.value = flag
 }
 
 // 重新开始聊天
 const clickRestart = () => {
-    createChatData()
+  createChatData()
 }
 
 // 点击重新ai 回复消息
 const clickReMessage = () => {
-    if (chat.value.messages.length && !messageLoading.value) {
-        if (chat.value.messages.at(-1).type) {
-            chatMessage(chat.value.messages.at(-1).content)
-        } else {
-            store.reMessage()
-            chatMessage(chat.value.messages.at(-1).content)
-        }
+  if (chat.value.messages.length && !messageLoading.value) {
+    if (chat.value.messages.at(-1).type) {
+      chatMessage(chat.value.messages.at(-1).content)
+    } else {
+      store.reMessage()
+      chatMessage(chat.value.messages.at(-1).content)
     }
+  }
 }
 
 // 获取模型列表
-const modelList = async () => {
-    try {
-        const res = await getModel()
-        if (Array.isArray(res) && res.length > 0) {
-            if (!model.value) {
-                store.model = res[0].client_id
-            }
-            modelArr.value = res
-        }
-        console.log('get model 响应:', res);
-    } catch (error) {
-        console.error('get model 请求失败:', error);
+const modelList = async() => {
+  try {
+    const res = await getModel()
+    if (Array.isArray(res) && res.length > 0) {
+      if (!model.value) {
+        store.model = res[0].client_id
+      }
+      modelArr.value = res
     }
-};
+    console.log('get model 响应:', res)
+  } catch (error) {
+    console.error('get model 请求失败:', error)
+  }
+}
 
 // 切换模型
 const changeModel = (data) => {
-    if (data.paid) {
-        store.model = data.client_id
-    } else if (user.value.product) {
-        store.model = data.client_id
-    } else {
-        router.push('/store')
-    }
+  if (data.paid) {
+    store.model = data.client_id
+  } else if (user.value.product) {
+    store.model = data.client_id
+  } else {
+    router.push('/store')
+  }
 }
 
 // 生成星号*
 const insertAsterisks = () => {
-    if (!inputRef.value) return;
+  if (!inputRef.value) return
 
-    // 获取当前光标位置
-    const cursorPos = inputRef.value.selectionStart;
-    // 在光标位置插入 **
-    const newValue =
+  // 获取当前光标位置
+  const cursorPos = inputRef.value.selectionStart
+  // 在光标位置插入 **
+  const newValue =
         message.value.slice(0, cursorPos) +
         '**' +
-        message.value.slice(cursorPos);
+        message.value.slice(cursorPos)
 
-    message.value = newValue;
+  message.value = newValue
 
-    // 设置光标位置到两个 * 中间（第一个 * 后）
-    setTimeout(() => {
-        inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1);
-        inputRef.value.focus();
-    }, 0);
-};
+  // 设置光标位置到两个 * 中间（第一个 * 后）
+  setTimeout(() => {
+    inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
+    inputRef.value.focus()
+  }, 0)
+}
 </script>
 
 <style lang="scss" scoped>

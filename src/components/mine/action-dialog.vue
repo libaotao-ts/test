@@ -17,35 +17,35 @@
 
 <script setup>
 const props = defineProps({
-    title: String,
-    message: String,
-    visible: Boolean,
-    type: {
-        type: String,
-        default: 'fail' // confuse success fail warn
-    },
-    confirmText: {
-        type: String,
-        default: 'OK'
-    },
-    onConfirm: {
-        type: Function,
-        default: () => {}
-    },
-    onCancel: {
-        type: Function,
-        default: () => {}
-    }
-});
+  title: String,
+  message: String,
+  visible: Boolean,
+  type: {
+    type: String,
+    default: 'fail' // confuse success fail warn
+  },
+  confirmText: {
+    type: String,
+    default: 'OK'
+  },
+  onConfirm: {
+    type: Function,
+    default: () => {}
+  },
+  onCancel: {
+    type: Function,
+    default: () => {}
+  }
+})
 
-const emit = defineEmits(['confirm', 'update:visible']);
+const emit = defineEmits(['confirm', 'update:visible'])
 
-const handleClose = () => emit('update:visible', false);
+const handleClose = () => emit('update:visible', false)
 
 // 确认按钮点击事件
 const handleConfirm = () => {
-    props.onConfirm?.(); // 触发 resolve
-};
+  props.onConfirm?.() // 触发 resolve
+}
 
 // 取消按钮点击事件
 // const handleCancel = () => {
@@ -53,7 +53,7 @@ const handleConfirm = () => {
 // };
 
 const dialogImg = (data) => {
-    return require(`@/assets/pic/action-${data}.png`);
+  return require(`@/assets/pic/action-${data}.png`)
 }
 </script>
 

@@ -9,13 +9,13 @@
                     <p>Whether you are looking for a friendly chat, emotional support, or just someone to share your thoughts with, AIChat is here for you.</p>
                     <p>We believe in the power of AI to enhance human connections and provide a platform where everyone can find companionship and understanding.</p>
                     <p>Thank you for choosing AIChat. We look forward to being a part of your journey!</p>
-                    
+
                     <h2 id="terms">Terms of Use</h2>
                     <p>By using our AI companionship services, you agree to comply with our terms of use. These terms are designed to ensure a safe and respectful environment for all users.</p>
                     <p>Users are expected to engage in conversations that are respectful and appropriate. Any form of harassment, hate speech, or illegal activity is strictly prohibited.</p>
                     <p>We reserve the right to monitor conversations and take necessary actions, including account suspension or termination, to maintain a positive user experience.</p>
                     <p>For more details on our terms of use, please visit our website or contact us at <a href="mailto:contact@aichat100.com">contact@aichat100.com</a>.</p>
-                    
+
                     <h2 id="privacy">Privacy Policy</h2>
                     <p>We are committed to ensuring that our AI companionship services comply with all applicable laws and regulations. We prioritize user safety, privacy, and ethical standards in all our operations.</p>
                     <p>Our AI systems are designed to respect user privacy and confidentiality. We do not store personal conversations or data without explicit user consent.</p>
@@ -31,7 +31,7 @@
                     <p>Refunds will be processed to the original payment method used at the time of purchase. Please allow 3-5 business days for the refund to reflect in your account.</p>
                     <p>To initiate a refund, please contact our support team at <a href="mailto:contact@aichat100.com">contact@aichat100.com</a></p>
                     <p>We appreciate your understanding and support as we continue to improve our services.</p>
-                    
+
                     <h2>Contacts</h2>
                     <p>Address: 19 Hing Yip St, Kwun Tong, Hong Kong</p>
                     <p>Email: contact@aichat100.com</p>
@@ -43,21 +43,21 @@
     </div>
 </template>
 <script setup>
-    import { ref, onMounted } from 'vue';
-    import { useRoute } from 'vue-router';
-    onMounted(() => {
-        const route = useRoute();
-        console.log('Current route:', route.path);
-        const lastPart = route.path.split('/').pop();
-        // Scroll to the section with the ID matching the last part of the route path
-        const section = document.getElementById(lastPart);
-        if (section) {
-            console.log(`Scrolling to section with ID: ${lastPart}`);
-            section.scrollIntoView({ behavior: 'smooth' });
-        } else {
-            console.warn(`Section with ID '${lastPart}' not found.`);
-        }
-    });
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+onMounted(() => {
+  const route = useRoute()
+  console.log('Current route:', route.path)
+  const lastPart = route.path.split('/').pop()
+  // Scroll to the section with the ID matching the last part of the route path
+  const section = document.getElementById(lastPart)
+  if (section) {
+    console.log(`Scrolling to section with ID: ${lastPart}`)
+    section.scrollIntoView({ behavior: 'smooth' })
+  } else {
+    console.warn(`Section with ID '${lastPart}' not found.`)
+  }
+})
 </script>
 <style lang="scss" scoped>
 @media (max-width: 768px) {
@@ -127,13 +127,13 @@
             padding: 40px;
             border-radius: 10px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            
+
             h2 {
                 margin-bottom: 20px;
                 font-size: 24px;
                 color: #333;
             }
-            
+
             p {
                 margin-bottom: 15px;
                 font-size: 16px;

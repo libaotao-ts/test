@@ -42,29 +42,29 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
+import { useRouter } from 'vue-router'
 import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits } from 'vue'
 import { createOc, userCreateOc, deleteOcCharacter, userChat } from '@/utils/api'
-import { parseActionParams } from "@/utils/global";
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
-import { useIntersectionObserver } from '@vueuse/core';
-import { useMainStore } from '@/store/main';
-import { useCharacterInfo } from '@/store/info';
+import { parseActionParams } from '@/utils/global'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { useIntersectionObserver } from '@vueuse/core'
+import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info'
 import { ElLoading } from 'element-plus'
-import { storeToRefs } from "pinia";
-import { useRoute } from 'vue-router';
-import { useMediaQuery } from '@vueuse/core';
+import { storeToRefs } from 'pinia'
+import { useRoute } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 
-const store = useCharacterInfo();
-const mainStore = useMainStore();
-const route = useRoute();
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const route = useRoute()
 const action = inject('actionDialog') // action弹窗
-const { user } = storeToRefs(mainStore);
-const router = useRouter();
-const isBelow = useMediaQuery('(max-width: 500px)');
-const emit = defineEmits(['clone']);
-const ocUserArr = ref([]); // 用户创建的OC数据
-const ocArr = ref([]); // OC数据
+const { user } = storeToRefs(mainStore)
+const router = useRouter()
+const isBelow = useMediaQuery('(max-width: 500px)')
+const emit = defineEmits(['clone'])
+const ocUserArr = ref([]) // 用户创建的OC数据
+const ocArr = ref([]) // OC数据
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -73,187 +73,187 @@ const morePage = ref(1)
 const userMore = ref(false)
 const userMorePage = ref(1)
 
-onMounted(async () => {
-    await mainStore.$hydrate()
+onMounted(async() => {
+  await mainStore.$hydrate()
 
-    if (user.value) {
+  if (user.value) {
+    queryOCUser(1)
+    queryOC(1)
+  } else {
+    watch(user, async(newValue) => {
+      if (newValue) {
         queryOCUser(1)
         queryOC(1)
-    } else {
-        watch(user, async (newValue) => {
-            if (newValue) {
-                queryOCUser(1)
-                queryOC(1)
-            }
-        });
-    }
+      }
+    })
+  }
 
-    useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-        if (isIntersecting) {
-            loadMoreData()
-        }
-    }, { threshold: 0.2 })
-});
+  useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
+    if (isIntersecting) {
+      loadMoreData()
+    }
+  }, { threshold: 0.2 })
+})
 
 onActivated(() => {
-    if (route.query.action === 'create') {
-        ocUserArr.value = []
-        queryOCUser(userMorePage.value)
-    }
+  if (route.query.action === 'create') {
+    ocUserArr.value = []
+    queryOCUser(userMorePage.value)
+  }
 })
 
 // 获取OC数据
-const queryOC = async (page = 1) => {
-    try {
-        const res = await createOc({
-            userId: user.value?.user_id,
-            page: page,
-        });
+const queryOC = async(page = 1) => {
+  try {
+    const res = await createOc({
+      userId: user.value?.user_id,
+      page: page
+    })
 
-        console.log('get 响应:', res);
+    console.log('get 响应:', res)
 
-        if (Array.isArray(res.role_templates.characters) && res.role_templates.characters.length > 0) {
-            ocArr.value = ocArr.value.concat(res.role_templates.characters);
-            more.value = res.role_templates.has_more;
-            morePage.value = res.role_templates.page;
-        }
-    } catch (error) { }
+    if (Array.isArray(res.role_templates.characters) && res.role_templates.characters.length > 0) {
+      ocArr.value = ocArr.value.concat(res.role_templates.characters)
+      more.value = res.role_templates.has_more
+      morePage.value = res.role_templates.page
+    }
+  } catch (error) { }
 }
 
 // 获取用户创建的OC数据
-const queryOCUser = async (page = 1) => {
-    try {
-        const res = await userCreateOc({
-            userId: user.value?.user_id,
-            page: page,
-        });
+const queryOCUser = async(page = 1) => {
+  try {
+    const res = await userCreateOc({
+      userId: user.value?.user_id,
+      page: page
+    })
 
-        console.log('get 响应:', res);
+    console.log('get 响应:', res)
 
-        if (Array.isArray(res.characters) && res.characters.length > 0) {
-            ocUserArr.value = ocUserArr.value.concat(res.characters);
-            userMore.value = res.has_more;
-            userMorePage.value = res.page;
-        }
-    } catch (error) { }
+    if (Array.isArray(res.characters) && res.characters.length > 0) {
+      ocUserArr.value = ocUserArr.value.concat(res.characters)
+      userMore.value = res.has_more
+      userMorePage.value = res.page
+    }
+  } catch (error) { }
 }
 
 // 删除OC数据
-const deleteOC = async (uuid) => {
-    try {
-        const res = await deleteOcCharacter({
-            userId: user.value?.user_id,
-            characterId: uuid,
-        });
+const deleteOC = async(uuid) => {
+  try {
+    const res = await deleteOcCharacter({
+      userId: user.value?.user_id,
+      characterId: uuid
+    })
 
-        if (res.success) {
-            ocUserArr.value = []
-            queryOCUser()
-        }
+    if (res.success) {
+      ocUserArr.value = []
+      queryOCUser()
+    }
 
-        console.log('get 响应:', res);
+    console.log('get 响应:', res)
 
-    } catch (error) { }
+  } catch (error) { }
 }
 
 // 加载更多数据的函数
-const loadMoreData = async () => {
-    if (userMore.value) {
-        if (isLoading.value) return;
-        isLoading.value = true;
-        queryOCUser(userMorePage.value + 1)
-    }
+const loadMoreData = async() => {
+  if (userMore.value) {
+    if (isLoading.value) return
+    isLoading.value = true
+    queryOCUser(userMorePage.value + 1)
+  }
 
-    if (more.value) {
-        if (isLoading.value) return;
-        isLoading.value = true;
-        queryOC(morePage.value + 1)
-    }
-};
+  if (more.value) {
+    if (isLoading.value) return
+    isLoading.value = true
+    queryOC(morePage.value + 1)
+  }
+}
 
 // 点击克隆
 const clickClone = (data) => {
-    emit('clone', data, ocArr.value);
+  emit('clone', data, ocArr.value)
 }
 
 // 点击创建
 const clickCreate = () => {
-    router.push('/create-center')
+  router.push('/create-center')
 }
 
 // 点击删除
 const clickDelete = (data) => {
-    const result = action({
-        title: 'Delete',
-        type: 'confuse',
-        message: 'Are you sure you want to delete this character?',
-    });
+  const result = action({
+    title: 'Delete',
+    type: 'confuse',
+    message: 'Are you sure you want to delete this character?'
+  })
 
-    result.then(async () => {
-        await deleteOC(data.uuid)
-    })
+  result.then(async() => {
+    await deleteOC(data.uuid)
+  })
 }
 
 // 判断审核状态
 const checkStatus = (status) => {
-    if (status === 'pending') {
-        return 'Pending'
-    } else if (status === 'approved') {
-        return 'Go Chat'
-    } else {
-        return 'Rejected'
-    }
+  if (status === 'pending') {
+    return 'Pending'
+  } else if (status === 'approved') {
+    return 'Go Chat'
+  } else {
+    return 'Rejected'
+  }
 }
 
 // 点击聊天
 const goChat = (item) => {
-    if (item.review_status === 'approved') {
-        const loading = ElLoading.service({
-            lock: true,
-            text: 'Loading',
-            spinner: 'el-icon-loading',
-            background: 'rgba(0, 0, 0, 0.7)',
-        });
-        createChatData(item, loading)
-    } else if (item.review_status === 'pending') {
-        action({
-            title: 'Pedding',
-            type: 'warn',
-            message: 'This character is under review, please wait for the review to pass before chatting.',
-        });
-    } else {
-        action({
-            title: 'Rejected',
-            type: 'fail',
-            message: 'This character has been rejected, please create a new character.',
-        });
-    }
+  if (item.review_status === 'approved') {
+    const loading = ElLoading.service({
+      lock: true,
+      text: 'Loading',
+      spinner: 'el-icon-loading',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+    createChatData(item, loading)
+  } else if (item.review_status === 'pending') {
+    action({
+      title: 'Pedding',
+      type: 'warn',
+      message: 'This character is under review, please wait for the review to pass before chatting.'
+    })
+  } else {
+    action({
+      title: 'Rejected',
+      type: 'fail',
+      message: 'This character has been rejected, please create a new character.'
+    })
+  }
 }
 
 // 创建角色聊天
-const createChatData = async (character, loading) => {
-    try {
-        const res = await userChat({
-            userId: user.value?.user_id,
-            character: character.uuid,
-        })
-        console.log('init chat 响应:', res);
-        const obj = {
-            info: character,
-            init: res,
-            messages: [],
-            ts: new Date(),
-        }
-        store.addChat(obj)
-        loading.close()
-        store.setCharacter(character);
-        store.changeChat(obj)
-        router.push('/chat')
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
+const createChatData = async(character, loading) => {
+  try {
+    const res = await userChat({
+      userId: user.value?.user_id,
+      character: character.uuid
+    })
+    console.log('init chat 响应:', res)
+    const obj = {
+      info: character,
+      init: res,
+      messages: [],
+      ts: new Date()
     }
-};
+    store.addChat(obj)
+    loading.close()
+    store.setCharacter(character)
+    store.changeChat(obj)
+    router.push('/chat')
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
 </script>
 
 <style lang="scss" scoped>

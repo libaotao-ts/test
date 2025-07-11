@@ -1,347 +1,347 @@
 <script setup>
-import { useRouter } from 'vue-router';
-import { onMounted, ref, onActivated, onUnmounted, watch, inject, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { onMounted, ref, onActivated, onUnmounted, watch, onBeforeUnmount } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
-import { parseActionParams } from "@/utils/global";
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
-import { useIntersectionObserver } from '@vueuse/core';
-import { useMainStore } from '@/store/main';
-import { useCharacterInfo } from '@/store/info';
-import { settingStore } from "@/store/notPresist";
+import { parseActionParams } from '@/utils/global'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { useIntersectionObserver } from '@vueuse/core'
+import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info'
+import { settingStore } from '@/store/notPresist'
 import { ElLoading } from 'element-plus'
-import { storeToRefs } from "pinia";
-import { useMediaQuery } from '@vueuse/core';
+import { storeToRefs } from 'pinia'
+import { useMediaQuery } from '@vueuse/core'
 
-const store = useCharacterInfo();
-const mainStore = useMainStore();
-const { chatArr } = storeToRefs(store);
-const { user, skuList } = storeToRefs(mainStore);
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { chatArr } = storeToRefs(store)
+const { user, skuList } = storeToRefs(mainStore)
 
-const webpArr = [
-    'https://img.aichat100.com/hmIqFkwilh.jpg',
-    'https://img.aichat100.com/BXfmHIKycx.jpg',
-    'https://img.aichat100.com/nKqqGSReaK.jpg',
-    'https://img.aichat100.com/NskAQVmhHO.jpg',
-    'https://img.aichat100.com/Blaises.webp',
-]
+// const webpArr = [
+//     'https://img.aichat100.com/hmIqFkwilh.jpg',
+//     'https://img.aichat100.com/BXfmHIKycx.jpg',
+//     'https://img.aichat100.com/nKqqGSReaK.jpg',
+//     'https://img.aichat100.com/NskAQVmhHO.jpg',
+//     'https://img.aichat100.com/Blaises.webp',
+// ]
 
-const router = useRouter();
-const unlockFlag = ref(false);
-const cateAct = ref('');
-const cateArr = ref([]);
+const router = useRouter()
+const unlockFlag = ref(false)
+const cateAct = ref('')
+const cateArr = ref([])
 const categoryArr = ref([])
-const categoryCache = ref({});
+const categoryCache = ref({})
 const targetRef = ref(null)
 const isLoading = ref(false)
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
-const isBelow = useMediaQuery('(max-width: 767px)');
-const isMin = useMediaQuery('(max-width: 688px)');
+const isBelow = useMediaQuery('(max-width: 767px)')
+const isMin = useMediaQuery('(max-width: 688px)')
 const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
 
-onMounted(async () => {
-    await mainStore.$hydrate()
-    if (user.value) {
+onMounted(async() => {
+  await mainStore.$hydrate()
+  if (user.value) {
+    await fetchHomeData(1)
+  } else {
+    watch(user, async(newValue) => {
+      if (newValue) {
         await fetchHomeData(1)
-    } else {
-        watch(user, async (newValue) => {
-            if (newValue) {
-                await fetchHomeData(1)
-            }
-        })
-    }
+      }
+    })
+  }
 
-    if (targetRef.value) {
-        useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-            if (isIntersecting) {
-                loadMoreData()
-            }
-        }, { threshold: 0.2 })
-    }
-    handleScroll()
-    window.addEventListener('resize', handleScroll)
+  if (targetRef.value) {
+    useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
+      if (isIntersecting) {
+        loadMoreData()
+      }
+    }, { threshold: 0.2 })
+  }
+  handleScroll()
+  window.addEventListener('resize', handleScroll)
 })
 
 onActivated(() => {
-    // handleScroll()
+  // handleScroll()
 })
 
 onBeforeUnmount(() => {
-    window.removeEventListener('resize', handleScroll);
+  window.removeEventListener('resize', handleScroll)
 })
 
 // 获取sku列表数据
-const getSkus = async () => {
-    try {
-        const res = await getSku({
-            userId: user.value.user_id,
-            ts: new Date().getTime()
-        })
-        if (Array.isArray(res) && res.length > 0) {
-            mainStore.skuList = res
-        }
-        console.log('getSku 响应:', res);
-    } catch (error) {
-        console.error('getSku error :', error);
+const getSkus = async() => {
+  try {
+    const res = await getSku({
+      userId: user.value.user_id,
+      ts: new Date().getTime()
+    })
+    if (Array.isArray(res) && res.length > 0) {
+      mainStore.skuList = res
     }
+    console.log('getSku 响应:', res)
+  } catch (error) {
+    console.error('getSku error :', error)
+  }
 }
 
 // 关闭弹窗
-const changeUnlockFlag = async (flag, data) => {
-    unlockFlag.value = flag;
-    if (data && data.paid) {
-        const loading = ElLoading.service({
-            lock: false,
-            text: 'Loading',
-            background: 'rgba(0, 0, 0, 0.7)',
-            customClass: 'el-custom-loading'
-        })
+const changeUnlockFlag = async(flag, data) => {
+  unlockFlag.value = flag
+  if (data && data.paid) {
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
 
-        const res = await queryCharacter({
-            userId: user.value?.user_id,
-            characterId: [data.sku],
-        })
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [data.sku]
+    })
 
-        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-            mainStore.updateUser()
-            mainStore.queryUserHistory()
-            getSkus()
-            createChatData(res[0], loading)
-        }
+    if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+      mainStore.updateUser()
+      mainStore.queryUserHistory()
+      getSkus()
+      createChatData(res[0], loading)
     }
+  }
 }
 
 // 获取首页popular数据
-const fetchHomeData = async () => {
-    try {
-        const res = await getHomeData({
-            page: categoryCache.value[cateAct.value]?.page + 1 || 1,
-            userId: user.value?.user_id,
-        });
+const fetchHomeData = async() => {
+  try {
+    const res = await getHomeData({
+      page: categoryCache.value[cateAct.value]?.page + 1 || 1,
+      userId: user.value?.user_id
+    })
 
 
-        console.log('get 响应:', res);
-        cateAct.value = res.name
+    console.log('get 响应:', res)
+    cateAct.value = res.name
 
-        if (Array.isArray(res.category) && res.category.length && !cateArr.value.length) {
-            cateArr.value = res.category;
+    if (Array.isArray(res.category) && res.category.length && !cateArr.value.length) {
+      cateArr.value = res.category
 
-            const container = navScroll.value;
-            container.addEventListener('scroll', handleScroll);
-            handleScroll();
-        }
-
-        if (Array.isArray(res.characters) && res.characters.length) {
-            if (cateAct.value in categoryCache.value) {
-                categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
-                categoryCache.value[cateAct.value].hasMore = res.has_more
-                categoryCache.value[cateAct.value].page = res.page
-            } else {
-                categoryCache.value[cateAct.value] = {
-                    arr: res.characters,
-                    hasMore: res.has_more,
-                    page: res.page
-                }
-            }
-            categoryArr.value = categoryCache.value[cateAct.value].arr;
-            isLoading.value = false;
-        }
-
-    } catch (error) {
-        isLoading.value = false;
+      const container = navScroll.value
+      container.addEventListener('scroll', handleScroll)
+      handleScroll()
     }
+
+    if (Array.isArray(res.characters) && res.characters.length) {
+      if (cateAct.value in categoryCache.value) {
+        categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
+        categoryCache.value[cateAct.value].hasMore = res.has_more
+        categoryCache.value[cateAct.value].page = res.page
+      } else {
+        categoryCache.value[cateAct.value] = {
+          arr: res.characters,
+          hasMore: res.has_more,
+          page: res.page
+        }
+      }
+      categoryArr.value = categoryCache.value[cateAct.value].arr
+      isLoading.value = false
+    }
+
+  } catch (error) {
+    isLoading.value = false
+  }
 }
 
 // 获取分类数据
-const fetchCategoryData = async () => {
-    try {
-        const res = await getCategoryCharacter({
-            page: categoryCache.value[cateAct.value]?.page + 1 || 1,
-            userId: user.value?.user_id,
-            type: cateAct.value,
-        })
-        console.log('get 分类数据响应:', res);
+const fetchCategoryData = async() => {
+  try {
+    const res = await getCategoryCharacter({
+      page: categoryCache.value[cateAct.value]?.page + 1 || 1,
+      userId: user.value?.user_id,
+      type: cateAct.value
+    })
+    console.log('get 分类数据响应:', res)
 
-        if (Array.isArray(res.characters) && res.characters.length) {
-            if (cateAct.value in categoryCache.value) {
-                categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
-                categoryCache.value[cateAct.value].hasMore = res.has_more
-                categoryCache.value[cateAct.value].page = res.page
-            } else {
-                categoryCache.value[cateAct.value] = {
-                    arr: res.characters,
-                    hasMore: res.has_more,
-                    page: res.page
-                }
-            }
-            categoryArr.value = categoryCache.value[cateAct.value].arr
-            isLoading.value = false;
+    if (Array.isArray(res.characters) && res.characters.length) {
+      if (cateAct.value in categoryCache.value) {
+        categoryCache.value[cateAct.value].arr = categoryCache.value[cateAct.value].arr.concat(res.characters)
+        categoryCache.value[cateAct.value].hasMore = res.has_more
+        categoryCache.value[cateAct.value].page = res.page
+      } else {
+        categoryCache.value[cateAct.value] = {
+          arr: res.characters,
+          hasMore: res.has_more,
+          page: res.page
         }
-    } catch (error) {
-        console.error('get 请求失败:', error);
+      }
+      categoryArr.value = categoryCache.value[cateAct.value].arr
+      isLoading.value = false
     }
-};
+  } catch (error) {
+    console.error('get 请求失败:', error)
+  }
+}
 
 // 加载更多数据的函数
-const loadMoreData = async () => {
-    if (categoryCache.value[cateAct.value]?.hasMore) {
-        if (isLoading.value) return;
-        isLoading.value = true;
+const loadMoreData = async() => {
+  if (categoryCache.value[cateAct.value]?.hasMore) {
+    if (isLoading.value) return
+    isLoading.value = true
 
-        if (cateAct.value === 'Popular') {
-            fetchHomeData()
-        } else {
-            fetchCategoryData()
-        }
+    if (cateAct.value === 'Popular') {
+      fetchHomeData()
+    } else {
+      fetchCategoryData()
     }
-};
+  }
+}
 
 // 角色付费
 const isPaid = (item) => {
-    if (skuList.value.length === 0) {
-        return false
-    } else {
-        const res = skuList.value.find(skuItem => skuItem.sku === item.uuid);
-        return !res?.paid
-    }
+  if (skuList.value.length === 0) {
+    return false
+  } else {
+    const res = skuList.value.find(skuItem => skuItem.sku === item.uuid)
+    return !res?.paid
+  }
 }
 
 // 判断是否为付费角色
-const isPayCharacter = async (character) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
+const isPayCharacter = async(character) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    try {
-        const res = await quarySku({
-            userId: user.value?.user_id,
-            sku: character.sku
-        })
-        console.log('isPayCharacter 响应:', res);
-        if (res.paid) {
-            createChatData(character, loading)
-        } else {
-            const obj = parseActionParams(res.action)
-            const matches = obj.title.match(/\d+/g); // 匹配所有连续数字
-            const number = matches ? Number(matches[0]) : null; // 转换为数字类型
-            loading.close()
-            curCover.value = character.cover
-            curSku.value = res.sku
-            curGems.value = number || 100
-            unlockFlag.value = true
-        }
-    } catch (error) {
-        loading.close()
-        console.error('isPayCharacter 请求失败:', error);
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: character.sku
+    })
+    console.log('isPayCharacter 响应:', res)
+    if (res.paid) {
+      createChatData(character, loading)
+    } else {
+      const obj = parseActionParams(res.action)
+      const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
+      const number = matches ? Number(matches[0]) : null // 转换为数字类型
+      loading.close()
+      curCover.value = character.cover
+      curSku.value = res.sku
+      curGems.value = number || 100
+      unlockFlag.value = true
     }
+  } catch (error) {
+    loading.close()
+    console.error('isPayCharacter 请求失败:', error)
+  }
 }
 
 // 创建角色聊天
-const createChatData = async (character, loading) => {
-    try {
-        const res = await userChat({
-            userId: user.value?.user_id,
-            character: character.uuid,
-        })
-        console.log('init chat 响应:', res);
-        const obj = {
-            info: character,
-            init: res,
-            messages: [],
-            ts: new Date(),
-        }
-        store.addChat(obj)
-        loading.close()
-        store.setCharacter(character);
-        store.changeChat(obj)
-        router.push('/chat')
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
+const createChatData = async(character, loading) => {
+  try {
+    const res = await userChat({
+      userId: user.value?.user_id,
+      character: character.uuid
+    })
+    console.log('init chat 响应:', res)
+    const obj = {
+      info: character,
+      init: res,
+      messages: [],
+      ts: new Date()
     }
-};
+    store.addChat(obj)
+    loading.close()
+    store.setCharacter(character)
+    store.changeChat(obj)
+    router.push('/chat')
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
 
 
 const clickNav = (data) => {
-    cateAct.value = data;
-    if (categoryCache.value[cateAct.value]) {
-        categoryArr.value = categoryCache.value[cateAct.value].arr;
-    } else if (data === 'Popular') {
-        categoryArr.value = []
-        fetchHomeData()
-    } else {
-        categoryArr.value = []
-        fetchCategoryData();
-    }
+  cateAct.value = data
+  if (categoryCache.value[cateAct.value]) {
+    categoryArr.value = categoryCache.value[cateAct.value].arr
+  } else if (data === 'Popular') {
+    categoryArr.value = []
+    fetchHomeData()
+  } else {
+    categoryArr.value = []
+    fetchCategoryData()
+  }
 }
 
 const toChatFn = (data) => {
-    if (chatArr.value.length) {
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
-        if (index > -1) {
-            store.setCharacter(data);
-            store.changeChat(chatArr.value[index])
-            // const temp = chatArr.value[index];
-            // store.removeChat(index);
-            // store.addChat(temp);
-            router.push('/chat')
-        } else {
-            isPayCharacter(data)
-            // createChatData(data);
-        }
+  if (chatArr.value.length) {
+    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
+    if (index > -1) {
+      store.setCharacter(data)
+      store.changeChat(chatArr.value[index])
+      // const temp = chatArr.value[index];
+      // store.removeChat(index);
+      // store.addChat(temp);
+      router.push('/chat')
     } else {
-        // createChatData(data);
-        isPayCharacter(data)
+      isPayCharacter(data)
+      // createChatData(data);
     }
+  } else {
+    // createChatData(data);
+    isPayCharacter(data)
+  }
 }
 
 const handleScroll = () => {
-    if (navScroll.value) {
-        const container = navScroll.value;
-        const { scrollLeft, scrollWidth, clientWidth } = container;
-        const hasHorizontalScroll = scrollWidth > clientWidth; // 存在滚动条
+  if (navScroll.value) {
+    const container = navScroll.value
+    const { scrollLeft, scrollWidth, clientWidth } = container
+    const hasHorizontalScroll = scrollWidth > clientWidth // 存在滚动条
 
-        canScrollLeft.value = scrollLeft > 0; // 左侧可滚动
-        canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1);
-    }
-};
+    canScrollLeft.value = scrollLeft > 0 // 左侧可滚动
+    canScrollRight.value = hasHorizontalScroll && (scrollLeft < scrollWidth - clientWidth - 1)
+  }
+}
 
 const clickNavScrool = (type) => {
-    const container = navScroll.value;
-    const startScrollLeft = container.scrollLeft;
-    let targetScrollLeft = 0
-    if (type) {
-        targetScrollLeft = Math.max(0, startScrollLeft - 350);
+  const container = navScroll.value
+  const startScrollLeft = container.scrollLeft
+  let targetScrollLeft = 0
+  if (type) {
+    targetScrollLeft = Math.max(0, startScrollLeft - 350)
+  } else {
+    targetScrollLeft = Math.min(container.scrollWidth - container.clientWidth, startScrollLeft + 350)
+  }
+
+  const duration = 300
+  const startTime = performance.now()
+
+  const animateScroll = (currentTime) => {
+    const elapsedTime = currentTime - startTime
+    if (elapsedTime < duration) {
+      const progress = elapsedTime / duration
+      container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress
+      window.requestAnimationFrame(animateScroll)
     } else {
-        targetScrollLeft = Math.min(container.scrollWidth - container.clientWidth, startScrollLeft + 350);
+      container.scrollLeft = targetScrollLeft
     }
+  }
 
-    const duration = 300;
-    const startTime = performance.now();
-
-    const animateScroll = (currentTime) => {
-        const elapsedTime = currentTime - startTime;
-        if (elapsedTime < duration) {
-            const progress = elapsedTime / duration;
-            container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress;
-            window.requestAnimationFrame(animateScroll);
-        } else {
-            container.scrollLeft = targetScrollLeft;
-        }
-    };
-
-    window.requestAnimationFrame(animateScroll);
+  window.requestAnimationFrame(animateScroll)
 }
 
 onUnmounted(() => {
-    // const container = navScroll.value;
-    // container.removeEventListener('scroll', handleScroll);
+  // const container = navScroll.value;
+  // container.removeEventListener('scroll', handleScroll);
 })
 </script>
 
@@ -388,7 +388,7 @@ onUnmounted(() => {
                     <div class="item-info">
                         <div class="title" :title="item.name">{{ item.name }}</div>
                         <div class="tags">
-                            <template v-for="(i, index) in item.personality">
+                            <template v-for="(i, index) in item.personality" :key="index">
                                 <div v-if="index < 2">
                                     <span>{{ i }}</span>
                                 </div>

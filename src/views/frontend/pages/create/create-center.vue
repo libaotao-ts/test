@@ -173,399 +173,399 @@
 </template>
 
 <script setup>
-import ImgCorpper from '@/components/mine/img-corpper.vue';
-import { useRouter } from 'vue-router';
-import { useFileDialog } from '@vueuse/core';
-import { watch, ref, onMounted, inject } from 'vue';
+import ImgCorpper from '@/components/mine/img-corpper.vue'
+import { useRouter } from 'vue-router'
+import { useFileDialog } from '@vueuse/core'
+import { watch, ref, onMounted, inject } from 'vue'
 import { getTags, getAiText, uploadImage, addOcCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
-import { useMainStore } from "@/store/main";
-import { useCharacterInfo } from '@/store/info';
-import { storeToRefs } from "pinia";
-import { base64ToFile } from '@/utils/global';
-import { useRoute } from 'vue-router';
-import { useMediaQuery } from '@vueuse/core';
+import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info'
+import { storeToRefs } from 'pinia'
+import { base64ToFile } from '@/utils/global'
+import { useRoute } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 
-const isBleow = useMediaQuery('(max-width: 767px)');
+const isBleow = useMediaQuery('(max-width: 767px)')
 const route = useRoute()
-const store = useCharacterInfo();
-const mainStore = useMainStore();
-const { user } = storeToRefs(mainStore);
-const { cloneData } = storeToRefs(store);
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const { cloneData } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
-const router = useRouter();
+const router = useRouter()
 
-const name = ref('');
-const gender = ref('');
-const imgUrl = ref('');
-const avatar = ref('');
-const cover = ref('');
-const intro = ref('');
-const personality = ref('');
-const greeting = ref('');
-const tags = ref([]);
-const isPublic = ref(true);
-const tagsArr = ref([]);
-const showTags = ref(false);
-const isExpanded = ref(true);
-const dialogVisibleCorpper = ref(false);
-const originFile = ref(null);
+const name = ref('')
+const gender = ref('')
+const imgUrl = ref('')
+const avatar = ref('')
+const cover = ref('')
+const intro = ref('')
+const personality = ref('')
+const greeting = ref('')
+const tags = ref([])
+const isPublic = ref(true)
+const tagsArr = ref([])
+const showTags = ref(false)
+const isExpanded = ref(true)
+const dialogVisibleCorpper = ref(false)
+const originFile = ref(null)
 const coverUrl = ref('')
 const avatarUrl = ref('')
 
 onMounted(() => {
-    getTagsList();
+  getTagsList()
 
-    if (route.query.action === 'clone' && cloneData.value) {
-        name.value = cloneData.value.name || cloneData.value.theme;
-        gender.value = cloneData.value.gender;
-        avatar.value = cloneData.value.avatar;
-        cover.value = cloneData.value.cover;
-        intro.value = cloneData.value.bio || '';
-        tags.value = cloneData.value.personality
-        personality.value = cloneData.value.description || '';
-        greeting.value = cloneData.value.greeting || '';
-        avatarUrl.value = cloneData.value.avatar;
-        coverUrl.value = cloneData.value.cover;
-    }
+  if (route.query.action === 'clone' && cloneData.value) {
+    name.value = cloneData.value.name || cloneData.value.theme
+    gender.value = cloneData.value.gender
+    avatar.value = cloneData.value.avatar
+    cover.value = cloneData.value.cover
+    intro.value = cloneData.value.bio || ''
+    tags.value = cloneData.value.personality
+    personality.value = cloneData.value.description || ''
+    greeting.value = cloneData.value.greeting || ''
+    avatarUrl.value = cloneData.value.avatar
+    coverUrl.value = cloneData.value.cover
+  }
 })
 
 const toggleIcon = () => isExpanded.value = !isExpanded.value
 
 const { open, files } = useFileDialog({
-    multiple: false,
-    accept: 'image/png, image/jpeg',
+  multiple: false,
+  accept: 'image/png, image/jpeg'
 })
 
 watch(files, (value) => {
-    if (!value.length) return
-    if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
-        action({
-            title: 'Warning',
-            message: 'Image format should be png or jpeg',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
+  if (!value.length) return
+  if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
+    action({
+      title: 'Warning',
+      message: 'Image format should be png or jpeg',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
 
-    if (value[0].size > 5 * 1025 * 1024) {
-        action({
-            title: 'Warning',
-            message: 'Image size should be less than 5MB',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    } else {
-        originFile.value = value[0]
-        const reader = new FileReader()
-        reader.readAsDataURL(value[0])
-        reader.onload = () => {
-            imgUrl.value = reader.result
-            dialogVisibleCorpper.value = true
-        }
+  if (value[0].size > 5 * 1025 * 1024) {
+    action({
+      title: 'Warning',
+      message: 'Image size should be less than 5MB',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  } else {
+    originFile.value = value[0]
+    const reader = new FileReader()
+    reader.readAsDataURL(value[0])
+    reader.onload = () => {
+      imgUrl.value = reader.result
+      dialogVisibleCorpper.value = true
     }
+  }
 })
 
 const uploadImg = () => {
-    open();
+  open()
 }
 
-const imgConfirm = async (data) => {
-    if (data) {
-        const loading = ElLoading.service({
-            lock: false,
-            text: 'Loading',
-            background: 'rgba(0, 0, 0, 0.7)',
-            customClass: 'el-custom-loading'
-        })
+const imgConfirm = async(data) => {
+  if (data) {
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
 
-        const file = base64ToFile(data, new Date().getTime())
-        const formData = new FormData();
-        formData.append('image', file);
+    const file = base64ToFile(data, new Date().getTime())
+    const formData = new FormData()
+    formData.append('image', file)
 
-        const coverFile = new FormData();
-        coverFile.append('image', originFile.value);
+    const coverFile = new FormData()
+    coverFile.append('image', originFile.value)
 
-        try {
-            const res = await uploadImage(formData);
-            if (res.url) {
-                avatarUrl.value = res.url
-            }
+    try {
+      const res = await uploadImage(formData)
+      if (res.url) {
+        avatarUrl.value = res.url
+      }
 
-            const res2 = await uploadImage(coverFile);
-            if (res2.url) {
-                coverUrl.value = res2.url
-            }
+      const res2 = await uploadImage(coverFile)
+      if (res2.url) {
+        coverUrl.value = res2.url
+      }
 
-            if (imgUrl.value) {
-                cover.value = imgUrl.value
-            }
+      if (imgUrl.value) {
+        cover.value = imgUrl.value
+      }
 
-            if (data) {
-                avatar.value = data
-            }
-            loading.close()
-            dialogVisibleCorpper.value = false
-        } catch (error) {
-            dialogVisibleCorpper.value = false
-            console.log('uploadImage 错误:', error);
-            loading.close()
-        }
-
-    } else {
-        dialogVisibleCorpper.value = false
-        action({
-            title: 'Upload error',
-            message: 'Please upload a valid image',
-            type: 'fail',
-            confirmText: 'OK',
-        })
+      if (data) {
+        avatar.value = data
+      }
+      loading.close()
+      dialogVisibleCorpper.value = false
+    } catch (error) {
+      dialogVisibleCorpper.value = false
+      console.log('uploadImage 错误:', error)
+      loading.close()
     }
+
+  } else {
+    dialogVisibleCorpper.value = false
+    action({
+      title: 'Upload error',
+      message: 'Please upload a valid image',
+      type: 'fail',
+      confirmText: 'OK'
+    })
+  }
 }
 
 // 点击add tags
 const clickAddTags = () => {
-    showTags.value = true;
-    isExpanded.value = true;
+  showTags.value = true
+  isExpanded.value = true
 }
 
 // 获取tags列表
-const getTagsList = async () => {
-    try {
-        const res = await getTags();
-        console.log('get 响应:', res);
-        if (Array.isArray(res) && res.length > 0) {
-            tagsArr.value = res
-        }
-    } catch (error) {
-        console.log('get 错误:', error);
+const getTagsList = async() => {
+  try {
+    const res = await getTags()
+    console.log('get 响应:', res)
+    if (Array.isArray(res) && res.length > 0) {
+      tagsArr.value = res
     }
+  } catch (error) {
+    console.log('get 错误:', error)
+  }
 }
 
 // 选择标签
 const clickTags = (data) => {
-    const index = tags.value.findIndex(item => item === data.name);
-    if (index === -1) {
-        if (tags.value.length < 10) {
-            tags.value.push(data.name);
-        }
-    } else {
-        tags.value.splice(index, 1);
+  const index = tags.value.findIndex(item => item === data.name)
+  if (index === -1) {
+    if (tags.value.length < 10) {
+      tags.value.push(data.name)
     }
+  } else {
+    tags.value.splice(index, 1)
+  }
 }
 
 // 删除标签
 const removeTag = (data) => {
-    const index = tags.value.findIndex(item => item === data);
-    if (index !== -1) {
-        tags.value.splice(index, 1);
-    }
+  const index = tags.value.findIndex(item => item === data)
+  if (index !== -1) {
+    tags.value.splice(index, 1)
+  }
 }
 
 // 点击AI生成文字
 const clickAiWrite = (type) => {
-    const data = {
-        type: type + '',
-        text: ''
-    }
-    if (type === 0) {
-        data.text = intro.value
-    } else if (type === 1) {
-        data.text = personality.value
-    } else if (type === 2) {
-        data.text = greeting.value
-    }
+  const data = {
+    type: type + '',
+    text: ''
+  }
+  if (type === 0) {
+    data.text = intro.value
+  } else if (type === 1) {
+    data.text = personality.value
+  } else if (type === 2) {
+    data.text = greeting.value
+  }
 
-    if (!data.text.trim()) {
-        action({
-            title: 'Warning',
-            message: 'Please enter some details for better use of AI Write',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-    } else {
-        aiWrite(data)
-    }
+  if (!data.text.trim()) {
+    action({
+      title: 'Warning',
+      message: 'Please enter some details for better use of AI Write',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+  } else {
+    aiWrite(data)
+  }
 }
 
 // ai生成文字
-const aiWrite = async (data) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
+const aiWrite = async(data) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await getAiText({
+      type: data.type,
+      text: data.text
     })
+    console.log('get 响应:', res)
+    if (res) {
+      if (res === 'Generation failed, please try again.') {
+        action({
+          title: 'Sorry',
+          message: 'Generation failed, please try again.',
+          type: 'fail',
+          confirmText: 'OK'
+        })
+        return
+      }
 
-    try {
-        const res = await getAiText({
-            type: data.type,
-            text: data.text
-        });
-        console.log('get 响应:', res);
-        if (res) {
-            if (res === 'Generation failed, please try again.') {
-                action({
-                    title: 'Sorry',
-                    message: 'Generation failed, please try again.',
-                    type: 'fail',
-                    confirmText: 'OK',
-                })
-                return
-            }
-
-            if (data.type === '0') {
-                intro.value = res
-            } else if (data.type === '1') {
-                personality.value = res
-            } else if (data.type === '2') {
-                greeting.value = res
-            }
-        } else {
-            action({
-                title: 'AI Write Error',
-                message: 'Ai generation failed, please enter details or try again',
-                type: 'fail',
-                confirmText: 'OK',
-            })
-        }
-        loading.close()
-    } catch (error) {
-        console.log('get 错误:', error);
-        loading.close()
+      if (data.type === '0') {
+        intro.value = res
+      } else if (data.type === '1') {
+        personality.value = res
+      } else if (data.type === '2') {
+        greeting.value = res
+      }
+    } else {
+      action({
+        title: 'AI Write Error',
+        message: 'Ai generation failed, please enter details or try again',
+        type: 'fail',
+        confirmText: 'OK'
+      })
     }
+    loading.close()
+  } catch (error) {
+    console.log('get 错误:', error)
+    loading.close()
+  }
 }
 
 // 提交创建
-const submit = async () => {
-    if (!name.value.trim()) {
-        action({
-            title: 'Warning',
-            message: 'Please enter a name for your character',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    if (!gender.value) {
-        action({
-            title: 'Warning',
-            message: 'Please set the character gender',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    if (!cover.value) {
-        action({
-            title: 'Warning',
-            message: 'Please set the character background',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-
-    if (!tags.value.length) {
-        action({
-            title: 'Warning',
-            message: 'Please set the character tags',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    if (!intro.value.trim()) {
-        action({
-            title: 'Warning',
-            message: 'Please enter the character description',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    if (!personality.value.trim() || personality.value.length < 50) {
-        action({
-            title: 'Warning',
-            message: personality.value.length > 49 ? 'Please enter the personality at least 50 characters' : 'Please enter the character personality',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    if (!greeting.value.trim()) {
-        action({
-            title: 'Warning',
-            message: 'Please enter the character greeting',
-            type: 'warn',
-            confirmText: 'OK',
-        })
-        return
-    }
-
-    const obj = {
-        userId: user.value.user_id,
-        name: name.value,
-        gender: gender.value,
-        avatar: avatarUrl.value,
-        cover: coverUrl.value,
-        intro: intro.value,
-        personality: personality.value,
-        greeting: greeting.value,
-        tags: tags.value,
-        is_public: isPublic.value
-    }
-
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
+const submit = async() => {
+  if (!name.value.trim()) {
+    action({
+      title: 'Warning',
+      message: 'Please enter a name for your character',
+      type: 'warn',
+      confirmText: 'OK'
     })
+    return
+  }
 
-    try {
-        const res = await addOcCharacter(obj);
-        if (res.uuid) {
-            const result = action({
-                title: 'Success',
-                message: 'Character created successfully',
-                type: 'success',
-                confirmText: 'OK',
-            })
-            if (result) {
-                router.push({
-                    path: '/create',
-                    query: {
-                        action: 'create'
-                    }
-                })
-            }
-        } else {
-            action({
-                title: 'Error',
-                message: 'Character creation failed, please try again',
-                type: 'fail',
-                confirmText: 'OK',
-            })
-        }
-        loading.close()
-    } catch (error) {
-        console.log('get 错误:', error);
-        loading.close()
+  if (!gender.value) {
+    action({
+      title: 'Warning',
+      message: 'Please set the character gender',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+  if (!cover.value) {
+    action({
+      title: 'Warning',
+      message: 'Please set the character background',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+
+  if (!tags.value.length) {
+    action({
+      title: 'Warning',
+      message: 'Please set the character tags',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+  if (!intro.value.trim()) {
+    action({
+      title: 'Warning',
+      message: 'Please enter the character description',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+  if (!personality.value.trim() || personality.value.length < 50) {
+    action({
+      title: 'Warning',
+      message: personality.value.length > 49 ? 'Please enter the personality at least 50 characters' : 'Please enter the character personality',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+  if (!greeting.value.trim()) {
+    action({
+      title: 'Warning',
+      message: 'Please enter the character greeting',
+      type: 'warn',
+      confirmText: 'OK'
+    })
+    return
+  }
+
+  const obj = {
+    userId: user.value.user_id,
+    name: name.value,
+    gender: gender.value,
+    avatar: avatarUrl.value,
+    cover: coverUrl.value,
+    intro: intro.value,
+    personality: personality.value,
+    greeting: greeting.value,
+    tags: tags.value,
+    is_public: isPublic.value
+  }
+
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await addOcCharacter(obj)
+    if (res.uuid) {
+      const result = action({
+        title: 'Success',
+        message: 'Character created successfully',
+        type: 'success',
+        confirmText: 'OK'
+      })
+      if (result) {
+        router.push({
+          path: '/create',
+          query: {
+            action: 'create'
+          }
+        })
+      }
+    } else {
+      action({
+        title: 'Error',
+        message: 'Character creation failed, please try again',
+        type: 'fail',
+        confirmText: 'OK'
+      })
     }
+    loading.close()
+  } catch (error) {
+    console.log('get 错误:', error)
+    loading.close()
+  }
 }
 
 // 取消创建
 const cancle = () => {
-    router.go(-1)
+  router.go(-1)
 }
 </script>
 

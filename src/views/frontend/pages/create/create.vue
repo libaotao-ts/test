@@ -13,27 +13,27 @@
 </template>
 
 <script setup>
-import creation from './creation.vue';
-import { useRouter } from 'vue-router';
-import CreateClone from './create-clone.vue';
-import { ref } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
+import creation from './creation.vue'
+import { useRouter } from 'vue-router'
+import CreateClone from './create-clone.vue'
+import { ref } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 
-const isBelow = useMediaQuery('(max-width: 767px)');
-const router = useRouter();
-const showClone = ref(false);
+const isBelow = useMediaQuery('(max-width: 767px)')
+const router = useRouter()
+const showClone = ref(false)
 const curClone = ref(null)
-const ocArr = ref([]); // OC数据
+const ocArr = ref([]) // OC数据
 
 const clickBack = () => {
-    showClone.value = false;
+  showClone.value = false
 }
 
-const clickClone = (data , arr) => {
-    showClone.value = true;
-    curClone.value = data;
-    // const newArr = arr.filter(item => item.uuid !== data.uuid);
-    ocArr.value = arr;
+const clickClone = (data, arr) => {
+  showClone.value = true
+  curClone.value = data
+  // const newArr = arr.filter(item => item.uuid !== data.uuid);
+  ocArr.value = arr
 }
 </script>
 

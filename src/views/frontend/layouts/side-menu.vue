@@ -95,16 +95,16 @@
 </template>
 
 <script setup>
-import { router } from '@/router';
-import { useRoute } from 'vue-router';
-import { settingStore } from '@/store/notPresist';
-import { useMainStore } from '@/store/main';
-import { storeToRefs } from 'pinia';
+import { router } from '@/router'
+import { useRoute } from 'vue-router'
+import { settingStore } from '@/store/notPresist'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
 
 const route = useRoute()
-const setStore = settingStore();
-const mainStore = useMainStore();
-const { user } = storeToRefs(mainStore);
+const setStore = settingStore()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
 </script>
 
 <style lang="scss" scoped>
@@ -170,7 +170,7 @@ const { user } = storeToRefs(mainStore);
         span {
             height: 40px;
             width: 80px;
-            
+
             img {
                 width: 100%;
                 height: 100%;

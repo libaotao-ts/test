@@ -37,101 +37,101 @@
 </template>
 
 <script setup>
-import SearchBar from './search-bar.vue';
-import SearchRank from './search-rank.vue';
-import { useRouter } from 'vue-router';
-import { useMainStore } from '@/store/main';
-import { useCharacterInfo } from '@/store/info';
-import { storeToRefs } from 'pinia';
-import { onMounted, ref, inject } from 'vue';
+import SearchBar from './search-bar.vue'
+import SearchRank from './search-rank.vue'
+import { useRouter } from 'vue-router'
+import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info'
+import { storeToRefs } from 'pinia'
+import { onMounted, ref, inject } from 'vue'
 import { getSearchData } from '@/utils/api'
 
-const router = useRouter();
-const mainStore = useMainStore();
-const store = useCharacterInfo();
-const { searchHistory } = storeToRefs(store);
-const { user } = storeToRefs(mainStore);
+const router = useRouter()
+const mainStore = useMainStore()
+const store = useCharacterInfo()
+const { searchHistory } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
 const action = inject('actionDialog')
-const hotArr = ref([]); // 热门搜索
-const dataArr = ref([]); // 搜索数据
-const searchText = ref(''); // 搜索文本
-const hasMore = ref(false); // 是否有更多数据
-const page = ref(1); // 页码
-const isSearch = ref(false); // 是否已经搜索
-const initDataArr = ref([]); // 初始化数据
-const keyword = ref(''); // 搜索关键词
-const isDelete = ref(false); // 是否删除搜索记录
+const hotArr = ref([]) // 热门搜索
+const dataArr = ref([]) // 搜索数据
+const searchText = ref('') // 搜索文本
+const hasMore = ref(false) // 是否有更多数据
+const page = ref(1) // 页码
+const isSearch = ref(false) // 是否已经搜索
+const initDataArr = ref([]) // 初始化数据
+const keyword = ref('') // 搜索关键词
+const isDelete = ref(false) // 是否删除搜索记录
 
-onMounted(async () => {
-    await mainStore.$hydrate();
-    await initSearchData()
-});
+onMounted(async() => {
+  await mainStore.$hydrate()
+  await initSearchData()
+})
 
 // 搜索页数据
-const initSearchData = async () => {
-    try {
-        const res = await getSearchData({
-            userId: user.value?.user_id,
-        })
+const initSearchData = async() => {
+  try {
+    const res = await getSearchData({
+      userId: user.value?.user_id
+    })
 
-        if (Array.isArray(res) && res.length > 0) {
-            res.forEach(item => {
-                if (item.type === 'words') {
-                    hotArr.value = item.data[0].words
-                }
-
-                if (item.type === 'character') {
-                    dataArr.value = item.character
-                    initDataArr.value = item.character
-                }
-            })
+    if (Array.isArray(res) && res.length > 0) {
+      res.forEach(item => {
+        if (item.type === 'words') {
+          hotArr.value = item.data[0].words
         }
-    } catch (error) {
-        console.error('getSearchData 请求失败:', error);
+
+        if (item.type === 'character') {
+          dataArr.value = item.character
+          initDataArr.value = item.character
+        }
+      })
     }
+  } catch (error) {
+    console.error('getSearchData 请求失败:', error)
+  }
 }
 
 // 点击搜索Tags
 const clickSearchText = (data) => {
-    searchText.value = data;
+  searchText.value = data
 }
 
 // 搜索角色数据
 const querySearchData = (data) => {
-    console.log('搜索数据:', data);
-    hasMore.value = data.has_more
-    page.value = data.page;
-    dataArr.value = data.characters
-    keyword.value = data.keyword
-    isSearch.value = true;
+  console.log('搜索数据:', data)
+  hasMore.value = data.has_more
+  page.value = data.page
+  dataArr.value = data.characters
+  keyword.value = data.keyword
+  isSearch.value = true
 }
 
 // 清空搜索
 const clickClear = () => {
-    searchText.value = '';
-    dataArr.value = initDataArr.value
-    isSearch.value = false;
-    hasMore.value = false;
-    page.value = 1;
+  searchText.value = ''
+  dataArr.value = initDataArr.value
+  isSearch.value = false
+  hasMore.value = false
+  page.value = 1
 }
 
 // 加载更多数据
-const getMore = async (data) => {
-    dataArr.value = dataArr.value.concat(data)
+const getMore = async(data) => {
+  dataArr.value = dataArr.value.concat(data)
 }
 
 // 清空搜索记录
-const clearHistory = async () => {
-    const result = await action({
-        title: 'Confirm to search history',
-        message: 'After clearing,it cannot be restored',
-        type: 'confuse',
-        confirmText: 'Yes',
-    })
+const clearHistory = async() => {
+  const result = await action({
+    title: 'Confirm to search history',
+    message: 'After clearing,it cannot be restored',
+    type: 'confuse',
+    confirmText: 'Yes'
+  })
 
-    if (result) {
-        store.clearSearchHistory()
-    }
+  if (result) {
+    store.clearSearchHistory()
+  }
 }
 
 </script>

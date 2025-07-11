@@ -1,14 +1,14 @@
-import { createApp } from 'vue';
-import { router } from '@/router';
+import { createApp } from 'vue'
+import { router } from '@/router'
 import store from './store'
-import App from "@/App.vue";
-import {BootstrapVue3, BToastPlugin} from 'bootstrap-vue-3'
-import VueEasyLightbox from "vue-easy-lightbox";
-import ElementUI from 'element-plus';
+import App from '@/App.vue'
+import { BootstrapVue3, BToastPlugin } from 'bootstrap-vue-3'
+import VueEasyLightbox from 'vue-easy-lightbox'
+import ElementUI from 'element-plus'
 import imgLazy from './hook/lazyload'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
-import dialogService from '@/hook/dialogService.js';
-import 'vue3-carousel-3d/dist/index.css';
+import dialogService from '@/hook/dialogService.js'
+import 'vue3-carousel-3d/dist/index.css'
 import 'element-plus/dist/index.css'
 
 
@@ -48,17 +48,17 @@ app.component('chat-right-sidebar', ChatRightSidebar)
 
 app.use(BootstrapVue3)
 app.use(BToastPlugin)
-app.use(VueEasyLightbox);
+app.use(VueEasyLightbox)
 app.use(ElementUI)
 
 // 全局action弹窗方法
-app.provide("actionDialog", dialogService)
+app.provide('actionDialog', dialogService)
 
 // 预加载 assets/images 下所有图片
-const images = require.context('@/assets/pic', true, /\.(png|jpe?g|svg)$/);
-images.keys().forEach(images);
+const images = require.context('@/assets/pic', true, /\.(png|jpe?g|svg)$/)
+images.keys().forEach(images)
 
 // **********
 
-app.use(router).use(store).mount('#app');
+app.use(router).use(store).mount('#app')
 

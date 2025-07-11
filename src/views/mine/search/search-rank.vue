@@ -29,205 +29,205 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
-import { useMainStore } from '@/store/main';
-import { storeToRefs } from 'pinia';
-import { onMounted, defineProps, ref, defineEmits, watch } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
+import { useRouter } from 'vue-router'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
+import { onMounted, defineProps, ref, defineEmits, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
-import { useCharacterInfo } from '@/store/info';
+import { useCharacterInfo } from '@/store/info'
 import { userChat, quarySku, searchCharacter } from '@/utils/api'
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue';
-import { parseActionParams } from "@/utils/global";
-import { useIntersectionObserver } from '@vueuse/core';
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { parseActionParams } from '@/utils/global'
+import { useIntersectionObserver } from '@vueuse/core'
 
-const router = useRouter();
-const store = useCharacterInfo();
-const mainStore = useMainStore();
-const { chatArr } = storeToRefs(store);
-const { user, skuList } = storeToRefs(mainStore);
-const isBelow = useMediaQuery('(max-width: 767px)');
-const isMin = useMediaQuery('(max-width: 688px)');
+const router = useRouter()
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { chatArr } = storeToRefs(store)
+const { user, skuList } = storeToRefs(mainStore)
+const isBelow = useMediaQuery('(max-width: 767px)')
+const isMin = useMediaQuery('(max-width: 688px)')
 const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
-const unlockFlag = ref(false);
+const unlockFlag = ref(false)
 const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
 
-const emit = defineEmits(['getMore']);
+const emit = defineEmits(['getMore'])
 const props = defineProps({
-    dataArr: {
-        type: Array,
-        default: () => []
-    },
-    hasMore: {
-        type: Boolean,
-        default: false
-    },
-    page: {
-        type: Number,
-        default: 1
-    },
-    keyword: {
-        type: String,
-        default: ''
-    }
+  dataArr: {
+    type: Array,
+    default: () => []
+  },
+  hasMore: {
+    type: Boolean,
+    default: false
+  },
+  page: {
+    type: Number,
+    default: 1
+  },
+  keyword: {
+    type: String,
+    default: ''
+  }
 })
 
 onMounted(() => {
-    more.value = props.hasMore
-    morePage.value = props.page
-    useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-        if (isIntersecting) {
-            loadMoreData()
-        }
-    }, { threshold: 0.2 })
+  more.value = props.hasMore
+  morePage.value = props.page
+  useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
+    if (isIntersecting) {
+      loadMoreData()
+    }
+  }, { threshold: 0.2 })
 })
 
 watch(() => props.dataArr, (newVal) => {
-    if (newVal.length) {
-        more.value = props.hasMore
-    }
+  if (newVal.length) {
+    more.value = props.hasMore
+  }
 })
 
 // 点击角色
 const toChatFn = (data) => {
-    if (chatArr.value.length) {
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
-        if (index > -1) {
-            store.setCharacter(data);
-            store.changeChat(chatArr.value[index])
-            router.push('/chat')
-        } else {
-            isPayCharacter(data)
-        }
+  if (chatArr.value.length) {
+    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
+    if (index > -1) {
+      store.setCharacter(data)
+      store.changeChat(chatArr.value[index])
+      router.push('/chat')
     } else {
-        isPayCharacter(data)
+      isPayCharacter(data)
     }
+  } else {
+    isPayCharacter(data)
+  }
 }
 
 // 判断是否为付费角色
-const isPayCharacter = async (character) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
+const isPayCharacter = async(character) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    try {
-        const res = await quarySku({
-            userId: user.value?.user_id,
-            sku: character.sku
-        })
-        console.log('isPayCharacter 响应:', res);
-        if (res.paid) {
-            createChatData(character, loading)
-        } else {
-            const obj = parseActionParams(res.action)
-            const matches = obj.title.match(/\d+/g); // 匹配所有连续数字
-            const number = matches ? Number(matches[0]) : null; // 转换为数字类型
-            loading.close()
-            curCover.value = character.cover
-            curSku.value = res.sku
-            curGems.value = number || 100
-            unlockFlag.value = true
-        }
-    } catch (error) {
-        loading.close()
-        console.error('isPayCharacter 请求失败:', error);
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: character.sku
+    })
+    console.log('isPayCharacter 响应:', res)
+    if (res.paid) {
+      createChatData(character, loading)
+    } else {
+      const obj = parseActionParams(res.action)
+      const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
+      const number = matches ? Number(matches[0]) : null // 转换为数字类型
+      loading.close()
+      curCover.value = character.cover
+      curSku.value = res.sku
+      curGems.value = number || 100
+      unlockFlag.value = true
     }
+  } catch (error) {
+    loading.close()
+    console.error('isPayCharacter 请求失败:', error)
+  }
 }
 
 // 创建角色聊天
-const createChatData = async (character, loading) => {
-    try {
-        const res = await userChat({
-            userId: user.value?.user_id,
-            character: character.uuid,
-        })
-        console.log('init chat 响应:', res);
-        const obj = {
-            info: character,
-            init: res,
-            messages: [],
-            ts: new Date(),
-        }
-        store.addChat(obj)
-        loading.close()
-        store.setCharacter(character);
-        store.changeChat(obj)
-        router.push('/chat')
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
+const createChatData = async(character, loading) => {
+  try {
+    const res = await userChat({
+      userId: user.value?.user_id,
+      character: character.uuid
+    })
+    console.log('init chat 响应:', res)
+    const obj = {
+      info: character,
+      init: res,
+      messages: [],
+      ts: new Date()
     }
-};
+    store.addChat(obj)
+    loading.close()
+    store.setCharacter(character)
+    store.changeChat(obj)
+    router.push('/chat')
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
 
 // 关闭弹窗
-const changeUnlockFlag = async (flag, data) => {
-    unlockFlag.value = flag;
-    if (data && data.paid) {
-        const loading = ElLoading.service({
-            lock: false,
-            text: 'Loading',
-            background: 'rgba(0, 0, 0, 0.7)',
-            customClass: 'el-custom-loading'
-        })
+const changeUnlockFlag = async(flag, data) => {
+  unlockFlag.value = flag
+  if (data && data.paid) {
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
 
-        const res = await queryCharacter({
-            userId: user.value?.user_id,
-            characterId: [data.sku],
-        })
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [data.sku]
+    })
 
-        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-            mainStore.updateUser()
-            mainStore.queryUserHistory()
-            createChatData(res[0], loading)
-        }
+    if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+      mainStore.updateUser()
+      mainStore.queryUserHistory()
+      createChatData(res[0], loading)
     }
+  }
 }
 
 // 加载更多数据的函数
-const loadMoreData = async () => {
-    if (more.value) {
-        if (isLoading.value) return;
-        isLoading.value = true;
-        searchCharacterFn(morePage.value + 1)
-    }
-};
+const loadMoreData = async() => {
+  if (more.value) {
+    if (isLoading.value) return
+    isLoading.value = true
+    searchCharacterFn(morePage.value + 1)
+  }
+}
 
 // 搜索角色
-const searchCharacterFn = async (page = 1) => {
-    try {
-        const res = await searchCharacter({
-            userId: user.value?.user_id,
-            keyword: props.keyword,
-            page: page,
-        })
-        if (Array.isArray(res.characters) && res.characters.length > 0) {
-            emit('getMore', res.characters)
-            more.value = res.has_more
-            morePage.value = res.page
-        }
-        isLoading.value = false;
-    } catch (error) {
-        console.error('searchCharacter 请求失败:', error);
-        isLoading.value = false;
+const searchCharacterFn = async(page = 1) => {
+  try {
+    const res = await searchCharacter({
+      userId: user.value?.user_id,
+      keyword: props.keyword,
+      page: page
+    })
+    if (Array.isArray(res.characters) && res.characters.length > 0) {
+      emit('getMore', res.characters)
+      more.value = res.has_more
+      morePage.value = res.page
     }
+    isLoading.value = false
+  } catch (error) {
+    console.error('searchCharacter 请求失败:', error)
+    isLoading.value = false
+  }
 }
 
 // 角色付费
 const isPaid = (item) => {
-    if (skuList.value.length === 0) {
-        return false
-    } else {
-        const res = skuList.value.find(skuItem => skuItem.sku === item.uuid);
-        return !res.paid
-    }
+  if (skuList.value.length === 0) {
+    return false
+  } else {
+    const res = skuList.value.find(skuItem => skuItem.sku === item.uuid)
+    return !res.paid
+  }
 }
 </script>
 

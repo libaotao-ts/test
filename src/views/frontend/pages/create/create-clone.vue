@@ -79,74 +79,74 @@
 </template>
 
 <script setup>
-import { defineEmits, defineProps } from 'vue';
-import { useRouter } from 'vue-router';
-import { useCharacterInfo } from '@/store/info';
-import { useMediaQuery } from '@vueuse/core';
+import { defineEmits, defineProps } from 'vue'
+import { useRouter } from 'vue-router'
+import { useCharacterInfo } from '@/store/info'
+import { useMediaQuery } from '@vueuse/core'
 
-const isBelow = useMediaQuery('(max-width: 767px)');
+const isBelow = useMediaQuery('(max-width: 767px)')
 const props = defineProps({
-    showClone: {
-        type: Boolean,
-        default: false
-    },
-    curClone: {
-        type: Object,
-        default: null
-    },
-    ocArr: {
-        type: Array,
-        default: () => []
-    }
-});
+  showClone: {
+    type: Boolean,
+    default: false
+  },
+  curClone: {
+    type: Object,
+    default: null
+  },
+  ocArr: {
+    type: Array,
+    default: () => []
+  }
+})
 
-const router = useRouter();
-const store = useCharacterInfo();
-const emit = defineEmits(['back', 'clone']);
+const router = useRouter()
+const store = useCharacterInfo()
+const emit = defineEmits(['back', 'clone'])
 
 const clickBack = () => {
-    emit('back');
+  emit('back')
 }
 
 // 处理人物文本
 const personText = (str) => {
-    if (str) {
-        const arr = str.split('\n');
-        const result = arr.slice(0, 6)
-        result[6] = result[6] + '...'
-        return result
-    } else {
-        return ''
-    }
+  if (str) {
+    const arr = str.split('\n')
+    const result = arr.slice(0, 6)
+    result[6] = result[6] + '...'
+    return result
+  } else {
+    return ''
+  }
 }
 
 // 性别icon
 const genderImg = (data) => {
-    const str = data.toLowerCase()
-    return require(`@/assets/pic/${str}.png`)
+  const str = data.toLowerCase()
+  return require(`@/assets/pic/${str}.png`)
 }
 
 // 点击克隆
 const clickClone = (data) => {
-    emit('clone', data, props.ocArr)
+  emit('clone', data, props.ocArr)
 }
 
 // 创建oc数据
 const clickCreate = () => {
-    store.setCloneData(props.curClone);
-    router.push({
-        path: '/create-center',
-        query: {
-            action: 'clone'
-        }
-    })
-    emit('back');
+  store.setCloneData(props.curClone)
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'clone'
+    }
+  })
+  emit('back')
 }
 
 // 去除本身
 const filterOc = () => {
-    const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid);
-    return newArr
+  const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
+  return newArr
 }
 </script>
 

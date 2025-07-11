@@ -50,89 +50,89 @@ import { getCurrentInstance, ref, reactive, watch, defineProps } from 'vue'
 
 const { proxy } = getCurrentInstance()
 const props = defineProps({
-    dialogVisibleCorpper: {
-        type: Boolean,
-        default: false
-    },
-    imgUrl: {
-        type: String,
-        default: ''
-    }
+  dialogVisibleCorpper: {
+    type: Boolean,
+    default: false
+  },
+  imgUrl: {
+    type: String,
+    default: ''
+  }
 })
 const showCropper = ref(false)
 // cropper配置  更多配置可参考 https://www.npmjs.com/package/vue-cropper
 const options = reactive({
-    autoCropWidth: 200, // 默认生成截图框宽度 默认容器的 80%
-    autoCropHeight: 200, // 默认生成截图框高度 默认容器的 80%
-    outputType: 'png', // 裁剪生成图片的格式 jpeg, png, webp
-    autoCrop: true, // 是否默认生成截图框
-    fixedBox: false // 固定截图框大小
+  autoCropWidth: 200, // 默认生成截图框宽度 默认容器的 80%
+  autoCropHeight: 200, // 默认生成截图框高度 默认容器的 80%
+  outputType: 'png', // 裁剪生成图片的格式 jpeg, png, webp
+  autoCrop: true, // 是否默认生成截图框
+  fixedBox: false // 固定截图框大小
 })
 const previews = ref({
-    url: ''
+  url: ''
 })
 
 // 打开裁剪弹窗
 const openDialog = () => {
-    showCropper.value = true
+  showCropper.value = true
 }
 // 修改图片大小 正数为变大 负数变小
 const changeScale = (num) => {
-    num = num || 1
-    proxy.$refs.cropper.changeScale(num)
+  num = num || 1
+  proxy.$refs.cropper.changeScale(num)
 }
 // 向左边旋转90度
 const rotateLeft = () => {
-    proxy.$refs.cropper.rotateLeft()
+  proxy.$refs.cropper.rotateLeft()
 }
 // 向右边旋转90度
 const rotateRight = () => {
-    proxy.$refs.cropper.rotateRight()
+  proxy.$refs.cropper.rotateRight()
 }
 // 上传图片处理
 const beforeUpload = (rawFile) => {
-    if (rawFile.type.indexOf('image/') == -1) {
-        ElMessage.error('请上传图片类型文件!')
-        return false
-    }
-    if (rawFile.size / 1024 / 1024 > 2) {
-        ElMessage.error('文件大小不能超过2MB!')
-        return false
-    }
-    const reader = new FileReader()
-    reader.readAsDataURL(rawFile)
-    reader.onload = () => {
-        // 图片在这里
-        options.img = reader.result
-    }
+  if (rawFile.type.indexOf('image/') == -1) {
+    ElMessage.error('请上传图片类型文件!')
+    return false
+  }
+  if (rawFile.size / 1024 / 1024 > 2) {
+    ElMessage.error('文件大小不能超过2MB!')
+    return false
+  }
+  const reader = new FileReader()
+  reader.readAsDataURL(rawFile)
+  reader.onload = () => {
+    // 图片在这里
+    options.img = reader.result
+  }
 }
 // 实时预览事件
 const realTime = (data) => {
-    previews.value = data
+  previews.value = data
 }
 const emit = defineEmits(['update:dialogVisibleCorpper', 'confirm'])
 
 // 关闭弹窗
 const beforeClose = () => {
-    options.img = null
-    previews.value.url = ''
-    emit('update:dialogVisibleCorpper', false)
+  options.img = null
+  previews.value.url = ''
+  emit('update:dialogVisibleCorpper', false)
 }
 // 提交图片
 const determine = () => {
-    if (!proxy.$refs.cropper) return;
+  if (!proxy.$refs.cropper) return
 
-    // base64
-    proxy.$refs.cropper.getCropData(data => {
-        emit('confirm', data)
-    })
+  // base64
+  proxy.$refs.cropper.getCropData(data => {
+    emit('confirm', data)
+  })
 
 
-    // blob
-    // proxy.$refs.cropper.getCropBlob(data => {
-    //     // do something
-    //     console.log(data)
-    // })
+  // blob
+  // proxy.$refs.cropper.getCropBlob(data => {
+  //     // do something
+  //     console.log(data)
+  // })
 }
 </script>
 

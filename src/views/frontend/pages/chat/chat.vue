@@ -13,23 +13,23 @@
 </template>
 
 <script setup>
-import { settingStore } from "@/store/notPresist";
-import { useMediaQuery } from '@vueuse/core';
-import { watch } from 'vue';
+import { settingStore } from '@/store/notPresist'
+import { useMediaQuery } from '@vueuse/core'
+import { watch } from 'vue'
 
-const isBelow = useMediaQuery('(max-width: 1250px)');
+const isBelow = useMediaQuery('(max-width: 1250px)')
 const setStore = settingStore()
 
 const handleWidthChange = () => {
-    if (isBelow.value) {
-      setStore.showChatGroup = false
-    } else {
-      setStore.showChatGroup = true
-    }
-};
+  if (isBelow.value) {
+    setStore.showChatGroup = false
+  } else {
+    setStore.showChatGroup = true
+  }
+}
 
-handleWidthChange();
-watch(isBelow, handleWidthChange);
+handleWidthChange()
+watch(isBelow, handleWidthChange)
 </script>
 
 <style lang="scss" scoped>

@@ -1,54 +1,3 @@
-<script setup>
-import HomeBanner from './home-banner.vue';
-import HomeCate from './home-cate.vue'
-import TopMessage from '@/components/mine/top-message.vue'
-import { onMounted, ref, onUnmounted, inject, watch } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
-import { useRoute } from 'vue-router';
-
-const loginBox = ref(false);
-const backTopBtn = ref(false);
-const isBelow = useMediaQuery('(max-width: 767px)');
-
-const action = inject('actionDialog');
-
-const route = useRoute();
-
-if (route.query.status === 'pay-success') {
-    action({
-        title: '支付成功',
-        message: '支付成功',
-        type: 'success',
-        confirmText: '确定',
-        visible: true
-    })
-}
-
-function changeLoginFn(flag) {
-    loginBox.value = flag;
-}
-
-const handleScroll = () => {
-    const { scrollTop } = document.documentElement;
-    backTopBtn.value = scrollTop > 800;
-}
-
-const scrollToTop = () => {
-    window.scrollTo({
-        top: 0,
-        behavior: 'auto'
-    });
-};
-
-onMounted(() => {
-    window.addEventListener('scroll', handleScroll);
-});
-
-onUnmounted(() => {
-    window.removeEventListener('scroll', handleScroll);
-});
-</script>
-
 <template>
     <div class="home" :class="loginBox ? 'home-hidden' : ''">
         <div class="content main_content">
@@ -68,6 +17,72 @@ onUnmounted(() => {
         </div>
     </div>
 </template>
+
+<script setup>
+import HomeBanner from './home-banner.vue'
+import HomeCate from './home-cate.vue'
+import TopMessage from '@/components/mine/top-message.vue'
+import { onMounted, ref, onUnmounted, inject } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
+import { useRoute } from 'vue-router'
+import { useMainStore } from '@/store/main'
+
+const loginBox = ref(false)
+const backTopBtn = ref(false)
+const isBelow = useMediaQuery('(max-width: 767px)')
+const mainStore = useMainStore()
+mainStore.updateUser()
+
+const action = inject('actionDialog')
+
+const route = useRoute()
+
+const ONLY_PAY_SUCCESS_STATUS = '2'
+
+// console.log('route.query.status', route.query.status)
+// console.log('type: ', typeof route.query.status)
+
+const url = new URL(window.location.href)
+const status = url.searchParams.get('status')
+console.log('status: ', status)
+console.log('type: ', typeof status)
+
+onMounted(() => {
+  if (status == ONLY_PAY_SUCCESS_STATUS) {
+    action({
+      title: 'Payment Success',
+      message: 'Payment Success',
+      type: 'success',
+      confirmText: 'OK',
+      visible: true
+    })
+  }
+})
+
+function changeLoginFn(flag) {
+  loginBox.value = flag
+}
+
+const handleScroll = () => {
+  const { scrollTop } = document.documentElement
+  backTopBtn.value = scrollTop > 800
+}
+
+const scrollToTop = () => {
+  window.scrollTo({
+    top: 0,
+    behavior: 'auto'
+  })
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
+</script>
 
 <style lang="scss" scoped>
 @media (max-width: 768px) {

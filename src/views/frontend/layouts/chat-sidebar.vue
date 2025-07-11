@@ -41,56 +41,56 @@
 </template>
 
 <script setup>
-import { useCharacterInfo } from '@/store/info';
-import { storeToRefs } from "pinia";
-import { computed, onMounted, ref } from 'vue';
-import { settingStore } from "@/store/notPresist";
-import { useMediaQuery } from '@vueuse/core';
+import { useCharacterInfo } from '@/store/info'
+import { storeToRefs } from 'pinia'
+import { computed, onMounted, ref } from 'vue'
+import { settingStore } from '@/store/notPresist'
+import { useMediaQuery } from '@vueuse/core'
 
-const isMobel = useMediaQuery('(max-width: 767px)');
+const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
-const store = useCharacterInfo();
-const { chatArr, character } = storeToRefs(store);
-const keyword = ref('');
+const store = useCharacterInfo()
+const { chatArr, character } = storeToRefs(store)
+const keyword = ref('')
 const chatGroupArr = computed(() => {
-    if (!keyword.value.trim()) {
-        return chatArr.value;
-    } else {
-        return chatArr.value.filter(role => {
-            if (role.info.name) {
-                return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-            } else {
-                return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-            }
-        });
-    }
-});
+  if (!keyword.value.trim()) {
+    return chatArr.value
+  } else {
+    return chatArr.value.filter(role => {
+      if (role.info.name) {
+        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+      } else {
+        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+      }
+    })
+  }
+})
 
 const dateFormate = (date) => {
-    const d = new Date(date);
-    const m = d.getMonth() + 1;
-    const day = d.getDate();
-    return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`;
-};
+  const d = new Date(date)
+  const m = d.getMonth() + 1
+  const day = d.getDate()
+  return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`
+}
 
 const clickChat = (item) => {
-    console.log(item);
-    if (character.value.uuid === item.info.uuid) return;
-    store.setCharacter(item.info);
-    store.changeChat(item);
-    if (isMobel.value) {
-        setStore.showChatGroup = false;
-    }
-};
+  console.log(item)
+  if (character.value.uuid === item.info.uuid) return
+  store.setCharacter(item.info)
+  store.changeChat(item)
+  if (isMobel.value) {
+    setStore.showChatGroup = false
+  }
+}
 
 const clickDelete = (data) => {
-    const index = chatArr.value.findIndex(item => item.info.uuid === data.info.uuid);
-    store.removeChat(index);
-    store.setCharacter({});
+  const index = chatArr.value.findIndex(item => item.info.uuid === data.info.uuid)
+  store.removeChat(index)
+  store.setCharacter({})
 }
 
 const clickClear = () => {
-    store.clearChat()
+  store.clearChat()
 }
 </script>
 

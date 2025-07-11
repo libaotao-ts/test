@@ -1,50 +1,50 @@
 <script setup>
-import { useRouter } from 'vue-router';
-import { defineEmits, onMounted, ref, watch } from 'vue';
-import { settingStore } from "@/store/notPresist";
-import { useMainStore } from "@/store/main";
-import { storeToRefs } from "pinia";
-import { getUserHistory } from '@/utils/api';
-import { useDateFormat , useMediaQuery } from '@vueuse/core'
-import { useRoute } from 'vue-router';
+import { useRouter } from 'vue-router'
+import { defineEmits, onMounted, watch } from 'vue'
+import { settingStore } from '@/store/notPresist'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
+// import { getUserHistory } from '@/utils/api';
+import { useDateFormat, useMediaQuery } from '@vueuse/core'
+import { useRoute } from 'vue-router'
 
-const mainStore = useMainStore();
-const setStore = settingStore();
-const { user, gemHistory } = storeToRefs(mainStore);
-const router = useRouter();
-const route = useRoute();
-const emit = defineEmits(['callParentLogin']);
-const isBelow = useMediaQuery('(max-width: 767px)');
+const mainStore = useMainStore()
+const setStore = settingStore()
+const { user, gemHistory } = storeToRefs(mainStore)
+const router = useRouter()
+const route = useRoute()
+// const emit = defineEmits(['callParentLogin']);
+const isBelow = useMediaQuery('(max-width: 767px)')
 
-onMounted(async () => {
-    await mainStore.$hydrate()
+onMounted(async() => {
+  await mainStore.$hydrate()
 })
 
 watch(
-    () => user.value,
-    (newVal) => {
-        if (newVal) {
-            mainStore.queryUserHistory()
-        }
-    },
-    { immediate: true }
+  () => user.value,
+  (newVal) => {
+    if (newVal) {
+      mainStore.queryUserHistory()
+    }
+  },
+  { immediate: true }
 )
 
 
-function callParent() {
-    settingStore().showLogin = true;
-}
+// function callParent() {
+//     settingStore().showLogin = true;
+// }
 
 // 处理时间戳
 const formatDate = (timestamp) => {
-    return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss');
-};
+  return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss')
+}
 
 // 退出登录
-const logOut = async () => {
-    await mainStore.logOutUser();
-    setStore.showLogin = false;
-};
+const logOut = async() => {
+  await mainStore.logOutUser()
+  setStore.showLogin = false
+}
 </script>
 
 <template>
@@ -68,7 +68,7 @@ const logOut = async () => {
                     </div>
                     <div class="content">
                         <div class="msg scrollbar">
-                            <div class="item" v-for="i in gemHistory">
+                            <div class="item" v-for="i in gemHistory" :key="i.uuid">
                                 <div class="tit">{{ i.transaction_type }}</div>
                                 <div class="date">{{ formatDate(i.ts) }}</div>
                                 <div class="coins">

@@ -61,7 +61,7 @@
 
                                         <div class="tab-pane fade" id="role-play">
                                             <div class="role-play">
-                                                <div class="role-play-item" v-for="i in roleCharacter.role_play">
+                                                <div class="role-play-item" v-for="i in roleCharacter.role_play" :key="i.uuid">
                                                     <div class="role-play-item-box">
                                                         <div class="item-box-left">
                                                             <div class="left-img-box"><img v-lazyload="i.cover" alt="">
@@ -145,32 +145,32 @@
 </template>
 
 <script setup>
-import { PerfectScrollbar } from "vue3-perfect-scrollbar";
-import "vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css";
-import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+// import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { onMounted, ref } from "vue";
-import { useCharacterInfo } from '@/store/info';
-import { settingStore } from "@/store/notPresist";
-import { useMainStore } from "@/store/main";
-import { storeToRefs } from "pinia";
+import { onMounted, ref } from 'vue'
+import { useCharacterInfo } from '@/store/info'
+import { settingStore } from '@/store/notPresist'
+import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { useRouter } from 'vue-router'
-import { useRoute } from "vue-router";
-import { parseActionParams } from "@/utils/global";
+import { useRoute } from 'vue-router'
+import { parseActionParams } from '@/utils/global'
 
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
-const mainStore = useMainStore();
-const setStore = settingStore();
+const mainStore = useMainStore()
+const setStore = settingStore()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 
-const roleCharacter = ref(null);
-const unlockFlag = ref(false);
-const visible = ref(false);
+const roleCharacter = ref(null)
+const unlockFlag = ref(false)
+const visible = ref(false)
 const lightImg = ref(null)
 const curSku = ref('')
 const curCover = ref('')
@@ -184,235 +184,235 @@ const name = ref('')
 const gender = ref('')
 const persona = ref('')
 
-const handleClick = myClickHandler
-const handlePrev = (oldIndex, newIndex) => { }
-const handleNext = (oldIndex, newIndex) => { }
+// const handleClick = myClickHandler
+// const handlePrev = (oldIndex, newIndex) => { }
+// const handleNext = (oldIndex, newIndex) => { }
 
-onMounted(async () => {
-    if (character.value.uuid !== route.params.roleId) {
-        const res = await queryCharacter({
-            userId: user.value?.user_id,
-            characterId: [route.params.roleId],
-        })
+onMounted(async() => {
+  if (character.value.uuid !== route.params.roleId) {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [route.params.roleId]
+    })
 
-        if (Array.isArray(res) && res.length > 0) {
-            roleCharacter.value = res[0]
-            checkUnlock()
-            name.value = roleCharacter.value.user_role?.name || ''
-            gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
-            persona.value = roleCharacter.value.user_role?.persona || ''
-        } else {
-            router.push('/')
-        }
+    if (Array.isArray(res) && res.length > 0) {
+      roleCharacter.value = res[0]
+      checkUnlock()
+      name.value = roleCharacter.value.user_role?.name || ''
+      gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
+      persona.value = roleCharacter.value.user_role?.persona || ''
     } else {
-        roleCharacter.value = character.value
-        setTimeout(() => {
-            checkUnlock()
-            name.value = character.value.user_role?.name || ''
-            gender.value = genderToLowerCase(character.value.user_role?.gender)
-            persona.value = character.value.user_role?.persona || ''
-        }, 100)
+      router.push('/')
     }
+  } else {
+    roleCharacter.value = character.value
+    setTimeout(() => {
+      checkUnlock()
+      name.value = character.value.user_role?.name || ''
+      gender.value = genderToLowerCase(character.value.user_role?.gender)
+      persona.value = character.value.user_role?.persona || ''
+    }, 100)
+  }
 })
 
 const clickPhoto = (data, isAll = false, index = 0) => {
-    if (data.large) {
-        if (isAll) {
-            lightImg.value = roleCharacter.value.photos.map(item => item.large)
-            photoIndex.value = index
-        } else {
-            lightImg.value = data.large;
-        }
-        visible.value = true;
+  if (data.large) {
+    if (isAll) {
+      lightImg.value = roleCharacter.value.photos.map(item => item.large)
+      photoIndex.value = index
     } else {
-        curSku.value = data.sku;
-        unlockFlag.value = true;
-        curCover.value = data.blur;
+      lightImg.value = data.large
     }
+    visible.value = true
+  } else {
+    curSku.value = data.sku
+    unlockFlag.value = true
+    curCover.value = data.blur
+  }
 }
 
 const changeUnlockFlag = (flag) => {
-    unlockFlag.value = flag;
+  unlockFlag.value = flag
 }
 
 // 解锁全部图片
-const clickUnlockAll = async () => {
-    const skuList = roleCharacter.value.photos.filter(item => item.large === null).map(item => item.sku);
+const clickUnlockAll = async() => {
+  const skuList = roleCharacter.value.photos.filter(item => item.large === null).map(item => item.sku)
 
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await unlockAllPhoto({
+      userId: user.value?.user_id,
+      product: skuList
     })
 
-    try {
-        const res = await unlockAllPhoto({
-            userId: user.value?.user_id,
-            product: skuList,
-        })
+    if (!res.action) {
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [roleCharacter.value.uuid]
+      })
 
-        if (!res.action) {
-            const res = await queryCharacter({
-                userId: user.value?.user_id,
-                characterId: [roleCharacter.value.uuid],
-            })
-
-            if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-                store.unlockAllPhoto(res[0].photos)
-                mainStore.updateUser()
-                mainStore.queryUserHistory()
-            }
-        } else {
-            const obj = parseActionParams(res.action)
-            if (obj.action === 'action' && obj.type === 'gems') {
-                loading.close()
-                setStore.showGemsDialog = true
-            }
-        }
-
-        console.log(res);
-
+      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+        store.unlockAllPhoto(res[0].photos)
+        mainStore.updateUser()
+        mainStore.queryUserHistory()
+      }
+    } else {
+      const obj = parseActionParams(res.action)
+      if (obj.action === 'action' && obj.type === 'gems') {
         loading.close()
-    } catch (error) {
-        loading.close()
-        console.error('unlock 请求失败:', error);
+        setStore.showGemsDialog = true
+      }
     }
+
+    console.log(res)
+
+    loading.close()
+  } catch (error) {
+    loading.close()
+    console.error('unlock 请求失败:', error)
+  }
 }
 
 // 判断是否还有需要解锁的图片
 const checkUnlock = () => {
-    const hasLargeNull = roleCharacter.value.photos.some(photo => photo?.large === null);
-    if (hasLargeNull) {
-        isUnlockAllBtn.value = true
-    } else {
-        isUnlockAllBtn.value = false;
-    }
+  const hasLargeNull = roleCharacter.value.photos.some(photo => photo?.large === null)
+  if (hasLargeNull) {
+    isUnlockAllBtn.value = true
+  } else {
+    isUnlockAllBtn.value = false
+  }
 }
 
 // 小写gender
 const genderToLowerCase = (data) => {
-    if (data) {
-        return data.toLowerCase()
-    } else {
-        return ''
-    }
+  if (data) {
+    return data.toLowerCase()
+  } else {
+    return ''
+  }
 }
 
 // 保存角色信息
-const clickSave = async () => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
+const clickSave = async() => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    try {
-        const res = await updateCharacter({
-            character: roleCharacter.value.uuid,
-            userId: user.value?.user_id,
-            info: {
-                name: name.value,
-                gender: gender.value,
-                persona: persona.value,
-            }
-        })
-        store.updateCharacterInfo(res)
-        console.log(res);
-        loading.close()
-    } catch (error) {
-        loading.close()
-        console.log(error);
-    }
+  try {
+    const res = await updateCharacter({
+      character: roleCharacter.value.uuid,
+      userId: user.value?.user_id,
+      info: {
+        name: name.value,
+        gender: gender.value,
+        persona: persona.value
+      }
+    })
+    store.updateCharacterInfo(res)
+    console.log(res)
+    loading.close()
+  } catch (error) {
+    loading.close()
+    console.log(error)
+  }
 }
 
 // 性别icon
 const genderImg = (data) => {
-    const str = data.toLowerCase()
-    return require(`@/assets/pic/${str}.png`)
+  const str = data.toLowerCase()
+  return require(`@/assets/pic/${str}.png`)
 }
 
 const toChatFn = (data) => {
-    if (chatArr.value.length) {
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid);
-        if (index > -1) {
-            store.setCharacter(data);
-            store.changeChat(chatArr.value[index])
-            router.push('/chat')
-        } else {
-            isPayCharacter(data)
-        }
+  if (chatArr.value.length) {
+    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
+    if (index > -1) {
+      store.setCharacter(data)
+      store.changeChat(chatArr.value[index])
+      router.push('/chat')
     } else {
-        isPayCharacter(data)
+      isPayCharacter(data)
     }
+  } else {
+    isPayCharacter(data)
+  }
 }
 
 // 判断是否为付费角色
-const isPayCharacter = async (character) => {
-    const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-    })
+const isPayCharacter = async(character) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    try {
-        const res = await quarySku({
-            userId: user.value?.user_id,
-            sku: character.sku
-        })
-        console.log('isPayCharacter 响应:', res);
-        if (res.paid) {
-            createChatData(character, loading)
-        } else {
-            loading.close()
-            unlockFlag.value = true
-        }
-    } catch (error) {
-        loading.close()
-        console.error('isPayCharacter 请求失败:', error);
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: character.sku
+    })
+    console.log('isPayCharacter 响应:', res)
+    if (res.paid) {
+      createChatData(character, loading)
+    } else {
+      loading.close()
+      unlockFlag.value = true
     }
+  } catch (error) {
+    loading.close()
+    console.error('isPayCharacter 请求失败:', error)
+  }
 }
 
 const clickChat = () => {
-    toChatFn(roleCharacter.value)
+  toChatFn(roleCharacter.value)
 }
 
 // 创建角色聊天
-const createChatData = async (character, loading) => {
-    try {
-        const res = await userChat({
-            userId: user.value?.user_id,
-            character: character.uuid,
-        })
-        console.log('init chat 响应:', res);
-        const obj = {
-            info: character,
-            init: res,
-            messages: [],
-            ts: new Date(),
-        }
-        store.addChat(obj)
-        loading.close()
-        store.setCharacter(character);
-        store.changeChat(obj)
-        router.push('/chat')
-    } catch (error) {
-        loading.close()
-        console.error('init chat 请求失败:', error);
+const createChatData = async(character, loading) => {
+  try {
+    const res = await userChat({
+      userId: user.value?.user_id,
+      character: character.uuid
+    })
+    console.log('init chat 响应:', res)
+    const obj = {
+      info: character,
+      init: res,
+      messages: [],
+      ts: new Date()
     }
-};
+    store.addChat(obj)
+    loading.close()
+    store.setCharacter(character)
+    store.changeChat(obj)
+    router.push('/chat')
+  } catch (error) {
+    loading.close()
+    console.error('init chat 请求失败:', error)
+  }
+}
 
 // 点击克隆
 const clickClone = () => {
-    store.setCloneData(roleCharacter.value);
-    router.push({
-        path: '/create-center',
-        query: {
-            action: 'clone'
-        }
-    })
+  store.setCloneData(roleCharacter.value)
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'clone'
+    }
+  })
 }
 </script>
 
