@@ -33,7 +33,7 @@ const generateOrderId = () => {
 // 第三方支付onlypay的购买功能
 export const payByOnlyPay = (data) => {
   // 测试链接
-  return axios.post('http://52.43.2.53:8080/pay', data, {
+  return axios.post('https://op.aiplus2.com/pay', data, {
     headers: {
       'Content-Type': 'application/json'
     }

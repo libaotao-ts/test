@@ -11,7 +11,7 @@ export const buyGemsSetmeal = (user, item) => {
       name: 'Test Item',
       category: 'digital',
       sku: 'SKU12345',
-      url: 'https://your-site.com/item/sku12345',
+      url: 'https://web.aichat100.com/?#/store',
       unitPrice: 100,
       quantity: 1
     }
@@ -29,7 +29,7 @@ export const buySubscription = (user, subscriptionPlan) => {
       name: 'Subscription',
       category: 'subscription',
       sku: 'SKU12345',
-      url: 'https://your-site.com/item/sku12345',
+      url: 'https://web.aichat100.com/?#/store',
       unitPrice: subscriptionPlan.price,
       quantity: 1
     }
