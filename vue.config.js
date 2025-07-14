@@ -37,6 +37,7 @@ module.exports = defineConfig({
     },
   },
   chainWebpack: (config) => {
+    config.devtool('source-map')
     config.module
       .rule('ts')
       .test(/\.ts$/)

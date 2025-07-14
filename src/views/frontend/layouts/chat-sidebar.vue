@@ -51,9 +51,10 @@ const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const store = useCharacterInfo()
 const { chatArr, character } = storeToRefs(store)
-const keyword = ref('')
+const keyword = ref('')  // 搜索关键词
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {
+    // 如果搜索关键词为空, 则返回所有聊天对话历史
     return chatArr.value
   } else {
     return chatArr.value.filter(role => {

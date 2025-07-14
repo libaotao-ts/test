@@ -55,56 +55,56 @@ const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const setStore = settingStore()
 const exchange_list = [
-  {
-    product_id: 'redeem1',
-    gems: 100,
-    message: 100
-  },
-  {
-    product_id: 'redeem2',
-    gems: 500,
-    message: 500
-  },
-  {
-    product_id: 'redeem3',
-    gems: 1000,
-    message: 1000
-  }
+    {
+        product_id: 'redeem1',
+        gems: 100,
+        message: 100
+    },
+    {
+        product_id: 'redeem2',
+        gems: 500,
+        message: 500
+    },
+    {
+        product_id: 'redeem3',
+        gems: 1000,
+        message: 1000
+    }
 ]
 
 const clickUpgrade = () => {
-  setStore.showGemsMessage = false
-  router.push('/store')
+    setStore.showGemsMessage = false
+    router.push('/store')
 }
 
 // 点击兑换消息
-const clickMessage = async(data) => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
+const clickMessage = async (data) => {
+    const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+    })
 
-  try {
-    // 兑换消息
-    const res = await getDiamondExchange({
-      userId: user.value?.user_id,
-      product: data.product_id
-    })
-    console.log("getDiamondExchange res:", res)
-    // 更新用户信息
-    mainStore.updateUser()
-  } catch (error) {
-    action({
-      title: 'Error',
-      message: 'Redemption failed, please try again later',
-      type: 'fail'
-    })
-    console.error('get 请求失败:', error)
-  } finally {
-    loading.close()
-  }
+    try {
+        // 兑换消息
+        const res = await getDiamondExchange({
+            userId: user.value?.user_id,
+            product: data.product_id
+        })
+        console.log("getDiamondExchange res:", res)
+        // 更新用户信息
+        mainStore.updateUser()
+    } catch (error) {
+        action({
+            title: 'Error',
+            message: 'Redemption failed, please try again later',
+            type: 'fail'
+        })
+        console.error('get 请求失败:', error)
+    } finally {
+        loading.close()
+    }
 }
 </script>
 

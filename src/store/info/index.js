@@ -5,9 +5,10 @@ import { cloneDeep } from 'lodash-es'
 
 const characterInfoHook = defineStore('info', {
   state: () => ({
-    character: {},
-    chatArr: [],
-    chat: {},
+    character: {},  // 对话角色数据
+    curConversationIx: 0,  // 当前对话数据索引
+    chat: {},  // 当前聊天的对话数据
+    chatArr: [],  // 聊天对话历史数组
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {} // 创建oc数据
@@ -46,6 +47,7 @@ const characterInfoHook = defineStore('info', {
         this.chat = this.chatArr[index]
       }
     },
+    // 清空对话历史, 重新开始对话 (每个角色仅有一个对话实例)
     reStartMessage() {
       const index = this.chatArr.findIndex(item => item.info.uuid === this.character.uuid)
       if (index !== -1) {

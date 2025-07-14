@@ -4,6 +4,8 @@ import GlobalDialog from '@/components/mine/action-dialog.vue'
 // action弹窗
 const createDialog = (options) => {
   const mountNode = document.createElement('div')
+  // 设置弹窗层级
+  mountNode.style.zIndex = '9999'
   document.body.appendChild(mountNode)
 
   return new Promise((resolve) => {

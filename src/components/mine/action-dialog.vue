@@ -17,8 +17,14 @@
 
 <script setup>
 const props = defineProps({
-  title: String,
-  message: String,
+  title: {
+    type: String,
+    default: ''
+  },
+  message: {
+    type: String,
+    default: ''
+  },
   visible: Boolean,
   type: {
     type: String,
@@ -40,17 +46,15 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'update:visible'])
 
-const handleClose = () => emit('update:visible', false)
+const handleClose = () => {
+  props.onCancel?.()
+  emit('update:visible', false)
+}
 
 // 确认按钮点击事件
 const handleConfirm = () => {
   props.onConfirm?.() // 触发 resolve
 }
-
-// 取消按钮点击事件
-// const handleCancel = () => {
-//     props.onCancel?.();
-// };
 
 const dialogImg = (data) => {
   return require(`@/assets/pic/action-${data}.png`)
@@ -68,7 +72,7 @@ const dialogImg = (data) => {
     align-items: center;
     width: 100vw;
     height: 100vh;
-    z-index: 999;
+    z-index: 9999;
 
     .dialog-container {
         min-width: 370px;

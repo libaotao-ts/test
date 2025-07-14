@@ -247,11 +247,13 @@ import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 
 // 状态管理初始化
-const store = useCharacterInfo()
+const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { character, chat, model, chatArr } = storeToRefs(store)
+const { character, chat, model, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
+
+console.log("characterStore", characterStore)
 
 // 热门角色数据（硬编码）
 const hotArr = [
@@ -380,7 +382,7 @@ const sendMessage = () => {
     return
   }
 
-  store.addMessage({
+  characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
     type: CONVERSATION_MESSAGE_TYPE.USER
@@ -500,7 +502,7 @@ const dateFormate = (date) => {
  * 角色聊天功能
  * @param {string} message - 消息内容
  */
-const chatMessage = async(message) => {
+const chatMessage = async (message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -523,19 +525,16 @@ const chatMessage = async(message) => {
         },
         model: model.value
       }
-      try {
-        const res = await userChat(params)
-        console.log("user chat res:", res)
-        store.addMessage({
-          type: CONVERSATION_MESSAGE_TYPE.AI,
-          ts: new Date().getTime(),
-          ...res
-        })
-        scrollToBottom()
-        mainStore.updateUser()
-      } catch (error) {
-        console.error('chat 请求失败:', error)
-      }
+
+      const res = await userChat(params)
+      console.log("user chat res:", res)
+      characterStore.addMessage({
+        type: CONVERSATION_MESSAGE_TYPE.AI,
+        ts: new Date().getTime(),
+        ...res
+      })
+      scrollToBottom()
+      mainStore.updateUser()
     } else {
       // 未付费，处理付费提示
       const obj = parseActionParams(res.action)
@@ -553,12 +552,10 @@ const chatMessage = async(message) => {
       }
 
       if (obj.action === 'action' && obj.type === 'exchange') {
-        messageLoading.value = false
         setStore.showGemsMessage = true
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
-        messageLoading.value = false
         setStore.showGemsDialog = true
       }
     }
@@ -635,6 +632,8 @@ const createChatData2 = async (character, loading) => {
       characterId: [character.uuid]
     })
 
+    console.log("queryCharacter res:", res)
+
     if (res[0]) {
       console.log(res[0])
 
@@ -649,16 +648,14 @@ const createChatData2 = async (character, loading) => {
         messages: [],
         ts: new Date()
       }
-      store.addChat(obj)
-      loading.close()
-      store.setCharacter(res[0])
-      store.changeChat(obj)
-    } else {
-      loading.close()
+      characterStore.addChat(obj)
+      characterStore.setCharacter(res[0])
+      characterStore.changeChat(obj)
     }
   } catch (error) {
-    loading.close()
     console.error('init chat 请求失败:', error)
+  } finally {
+    loading.close()
   }
 }
 
@@ -667,24 +664,46 @@ const createChatData2 = async (character, loading) => {
  */
 const createChatData = async () => {
   const loading = ElLoading.service({
-    lock: false,
+    lock: true,
     text: 'Loading',
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
 
-  try {
-    await userChat({
-      userId: user.value?.user_id,
-      character: character.value.uuid
-    })
+  userChat({
+    userId: user.value?.user_id,
+    character: character.value.uuid
+  }).then(initChatRes => {
+    console.log("userChat res:", initChatRes)
+    // characterStore.reStartMessage()  // 清空对话历史, 重新开始对话 (每个角色仅有一个对话实例)
 
-    store.reStartMessage()
-    loading.close()
-  } catch (error) {
-    loading.close()
+    // 添加新的聊天对话实例（每个角色可以有多个对话实例）
+    let currentChatCharacter = characterStore.character
+    if (!currentChatCharacter) {
+      queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [character.value.uuid]
+      }).then(characterRes => {
+        currentChatCharacter = characterRes[0]
+      }).catch(error => {
+        console.error('queryCharacter 请求失败:', error)
+      })
+    }
+
+    const currentCharacterChatObj = {
+      info: currentChatCharacter,
+      init: initChatRes,
+      messages: [],
+      ts: new Date()
+    }
+    characterStore.addChat(currentCharacterChatObj)
+    characterStore.setCharacter(currentChatCharacter)
+    characterStore.changeChat(currentCharacterChatObj)
+  }).catch(error => {
     console.error('init chat 请求失败:', error)
-  }
+  }).finally(() => {
+    loading.close()
+  })
 }
 
 /**
@@ -702,7 +721,7 @@ const handleKeyup = (e) => {
  * @param {string} data - 灵感内容
  */
 const sendIdea = (data) => {
-  store.addMessage({
+  characterStore.addMessage({
     content: data,
     ts: new Date().getTime(),
     type: 1
@@ -736,7 +755,7 @@ const clickReMessage = () => {
       chatMessage(chat.value.messages.at(-1).content)
     } else {
       // 最后一条是AI消息，删除后重新生成
-      store.reMessage()
+      characterStore.reMessage()
       chatMessage(chat.value.messages.at(-1).content)
     }
   }
@@ -750,7 +769,7 @@ const modelList = async () => {
     const res = await getModel()
     if (Array.isArray(res) && res.length > 0) {
       if (!model.value) {
-        store.model = res[0].client_id
+        characterStore.model = res[0].client_id
       }
       modelArr.value = res
     }
@@ -767,10 +786,10 @@ const modelList = async () => {
 const changeModel = (data) => {
   if (data.paid) {
     // 模型已付费，直接切换
-    store.model = data.client_id
+    characterStore.model = data.client_id
   } else if (user.value.product) {
     // 用户有产品权限，可以切换
-    store.model = data.client_id
+    characterStore.model = data.client_id
   } else {
     // 跳转到商店购买
     router.push('/store')

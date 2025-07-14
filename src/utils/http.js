@@ -5,7 +5,7 @@ import { useSettingStore } from '@/store/notPresist/index.js'
 const service = axios.create({
   baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
   // baseURL: 'https://talk.aichat100.com', // 正式域名
-  timeout: 60000
+  timeout: 3000
 })
 
 // 获取当前时区偏移量
@@ -74,7 +74,7 @@ service.interceptors.response.use(
     }
 
     // 4. 最终失败处理
-    const res = await dialogService({
+    await dialogService({
       title: 'Something Went Wrong',
       message: 'Network error, please refresh or try again',
       type: 'fail'
