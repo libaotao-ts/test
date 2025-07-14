@@ -50,10 +50,11 @@
         </div>
         <div class="group">
           <div class="item" v-for="i in coinsArr" :key="i.productid">
+            <!-- 假设赠送的宝石数量和购买的宝石数量一致 -->
             <div class="coins">
               <div class="coins-bouns">
-                <div class="coins-count">{{ i.title }}</div>
-                <div class="coins-img" :class="i.icon === 'Pro_icon_large' ? 'large' : ''">
+                <div class="coins-count">{{ i.bonus }}</div>
+                <div class="coins-img">
                   <img :src="require(`@/assets/pic/${i.icon}.png`)" alt="">
                 </div>
               </div>
@@ -74,6 +75,8 @@
           </div>
         </div>
       </div>
+      <!-- 返回按钮 -->
+      <SimpleGoBackBtn class="go-back-btn" size="large" color="#9D74FE"/>
     </main>
   </div>
 </template>
@@ -87,6 +90,7 @@ import { useMainStore } from '@/store/main'
 import { useMediaQuery } from '@vueuse/core'
 import { buySubscription } from '@/utils/interact_custom/buy'
 import { ElLoading } from 'element-plus'
+import SimpleGoBackBtn from '@/components/common/SimpleGoBackBtn.vue'
 
 const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore()
@@ -98,6 +102,7 @@ onMounted(() => {
   storeSetting()
 })
 
+// 订阅套餐
 const stores = {
   store: {
     subscription: [
@@ -225,84 +230,87 @@ const stores = {
   }
 }
 
-const coinsArr = ref([])
-
-// const coinsArr = ref([{
-//     bonus: 260,
-//     icon: "Pro_icon_small",
-//     islike: false,
-//     messages: 0,
-//     price: "$ 9.99",
-//     productid: "item1",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "260",
-// }, {
-//     bonus: 520,
-//     icon: "Pro_icon_largest",
-//     islike: false,
-//     messages: 0,
-//     price: "$ 19.99",
-//     productid: "item2",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "520",
-// }, {
-//     bonus: 1500,
-//     icon: "Pro_icon_ultra",
-//     islike: false,
-//     messages: 0,
-//     price: "$ 49.99",
-//     productid: "item3",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "1500",
-// }, {
-//     bonus: 0,
-//     icon: "Pro_icon_smallest",
-//     islike: true,
-//     messages: 100,
-//     price: "$ 4.99",
-//     productid: "item4",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "100",
-// }, {
-//     bonus: 0,
-//     icon: "Pro_icon_medium",
-//     islike: true,
-//     messages: 220,
-//     price: "$ 9.99",
-//     productid: "item5",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "220",
-// }, {
-//     bonus: 0,
-//     icon: "Pro_icon_large",
-//     islike: false,
-//     messages: 500,
-//     price: "$ 19.99",
-//     productid: "item6",
-//     quantity: 1,
-//     subtitle: "",
-//     title: "660",
-// }])
+// 宝石套餐
+const coinsArr = ref([{
+  bonus: 260,
+  icon: "Pro_icon_small",
+  islike: false,
+  messages: 0,
+  price: "$ 9.99",
+  productid: "item1",
+  quantity: 1,
+  subtitle: "",
+  title: "260",
+}, {
+  bonus: 520,
+  icon: "Pro_icon_largest",
+  islike: false,
+  messages: 0,
+  price: "$ 19.99",
+  productid: "item2",
+  quantity: 1,
+  subtitle: "",
+  title: "520",
+}, {
+  bonus: 1500,
+  icon: "Pro_icon_ultra",
+  islike: false,
+  messages: 0,
+  price: "$ 49.99",
+  productid: "item3",
+  quantity: 1,
+  subtitle: "",
+  title: "1500",
+}, {
+  bonus: 0,
+  icon: "Pro_icon_smallest",
+  islike: true,
+  messages: 100,
+  price: "$ 4.99",
+  productid: "item4",
+  quantity: 1,
+  subtitle: "",
+  title: "100",
+}, {
+  bonus: 0,
+  icon: "Pro_icon_medium",
+  islike: true,
+  messages: 220,
+  price: "$ 9.99",
+  productid: "item5",
+  quantity: 1,
+  subtitle: "",
+  title: "220",
+}, {
+  bonus: 0,
+  icon: "Pro_icon_large",
+  islike: false,
+  messages: 500,
+  price: "$ 19.99",
+  productid: "item6",
+  quantity: 1,
+  subtitle: "",
+  title: "660",
+}])
 
 // 获取购买配置项
 const storeSetting = async () => {
   try {
     const res = await getStoreSetting()
 
-    console.log(res)
+    console.log("购买配置项数据：", res)
 
     if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
-      console.log(res.store.subscription)
+      console.log("订阅套餐数据：", res.store.subscription)
     }
 
-    if (Array.isArray(res.store.consumable.productlist) && res.store.consumable.productlist.length) {
-      coinsArr.value = res.store.consumable.productlist
-      console.log(res.store.consumable.productlist)
+    if (
+      res.store.purchase
+      && Array.isArray(res.store.purchase)
+      && res.store.purchase.length) {
+      const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
+      coinsArr.value = sortedPurchase
+      console.log("宝石套餐数据：", sortedPurchase)
     }
   } catch (error) {
     console.error('get store 请求失败:', error)
@@ -443,6 +451,8 @@ const separateNum = (str) => {
   }
 
   main {
+    position: relative;
+
     .transColor {
       color: transparent;
       background: linear-gradient(65.61deg, #FFFFFF 9.57%, #B1C3FF 24.62%, #D7C7ED 53.86%, #D6FFFF 87.13%);
@@ -724,7 +734,6 @@ const separateNum = (str) => {
           width: 31%;
           border-radius: 18px;
           border: 1px solid #786BAE;
-          overflow: hidden;
           margin-bottom: 6%;
           position: relative;
 
@@ -739,12 +748,12 @@ const separateNum = (str) => {
               width: 100%;
               display: flex;
               align-items: center;
-              justify-content: space-around;
+              justify-content: center;
+              gap: 10px;
 
               .coins-count {
                 color: white;
                 font-size: calc(14px + 0.5vw);
-                // margin-right: 30px;
               }
 
               .coins-img {
@@ -758,11 +767,6 @@ const separateNum = (str) => {
                   max-width: 100%;
                   max-height: 100%;
                 }
-              }
-
-              .large {
-                width: 35%;
-                height: 35%;
               }
             }
 
@@ -814,13 +818,14 @@ const separateNum = (str) => {
               position: absolute;
               top: 0;
               right: 0;
-              width: 30%;
-              height: 30%;
+              width: 35%;
+              height: 35%;
               display: flex;
               align-items: center;
-              justify-content: center;
+              justify-content: flex-end;
 
               img {
+                transform: translate(40%, -40%);
                 max-width: 100%;
                 max-height: 100%;
               }
@@ -848,12 +853,17 @@ const separateNum = (str) => {
               &:hover {
                 border: 1px solid transparent;
                 background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-
               }
             }
           }
         }
       }
+    }
+
+    .go-back-btn {
+      position: absolute;
+      top: 10px;
+      right: 100px;
     }
   }
 }

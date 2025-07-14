@@ -69,7 +69,7 @@ module.exports = {
     'no-trailing-spaces': 'warn',
     'no-multiple-empty-lines': ['warn', { max: 2 }],
     'semi': ['warn', 'never'],
-    'quotes': ['warn', 'single'],
+    // 'quotes': ['warn', 'single'],
     'indent': ['warn', 2],
     'comma-dangle': ['warn', 'never'],
     'object-curly-spacing': ['warn', 'always'],
