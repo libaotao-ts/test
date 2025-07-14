@@ -11,8 +11,8 @@
             </div>
         </div>
         <div class="chat-gruop-box">
-            <div class="chat-group-item pointer" :class="character.uuid === item.info.uuid ? 'active' : ''"
-                v-for="item in chatGroupArr" :key="item.info.uuid" @click="clickChat(item)">
+            <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
+                v-for="(item, ix) in chatGroupArr" :key="item.info.uuid" @click="clickChat(item, ix)">
                 <div class="item-avatar">
                     <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
                     <img v-lazyload="item.info.cover" alt="" v-else>
@@ -20,11 +20,11 @@
                 <div class="item-right">
                     <div class="item-right-box">
                         <div class="item-name">{{ item.info.name || item.info.theme }}</div>
-                        <div class="item-date">{{ dateFormate(item.init.message.ts) }}</div>
+                        <div class="item-date">{{ dateFormate(item.ts) }}</div>
                     </div>
                     <div class="item-right-box">
                         <div class="item-message">{{ item.init.message.content }}</div>
-                        <div class="item-delete-btn" @click.stop="clickDelete(item)"><img
+                        <div class="item-delete-btn" @click.stop="clickDelete(ix)"><img
                                 src="@/assets/pic/delete-o.png" alt=""></div>
                     </div>
                 </div>
@@ -43,15 +43,16 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMediaQuery } from '@vueuse/core'
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
-const store = useCharacterInfo()
-const { chatArr, character } = storeToRefs(store)
+const characterStore = useCharacterInfo()
+const { chatArr } = storeToRefs(characterStore)
 const keyword = ref('')  // 搜索关键词
+
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {
     // 如果搜索关键词为空, 则返回所有聊天对话历史
@@ -67,6 +68,10 @@ const chatGroupArr = computed(() => {
   }
 })
 
+const isActiveChat = (ix) => {
+  return ix === characterStore.curConversationIx
+}
+
 const dateFormate = (date) => {
   const d = new Date(date)
   const m = d.getMonth() + 1
@@ -74,24 +79,27 @@ const dateFormate = (date) => {
   return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`
 }
 
-const clickChat = (item) => {
-  console.log(item)
-  if (character.value.uuid === item.info.uuid) return
-  store.setCharacter(item.info)
-  store.changeChat(item)
+const clickChat = (item, ix) => {
+  if (isActiveChat(ix)) return
+  characterStore.setCharacter(item.info)
+  characterStore.changeChat(item)
+  characterStore.curConversationIx = ix
   if (isMobel.value) {
     setStore.showChatGroup = false
   }
 }
 
-const clickDelete = (data) => {
-  const index = chatArr.value.findIndex(item => item.info.uuid === data.info.uuid)
-  store.removeChat(index)
-  store.setCharacter({})
+const clickDelete = (ix) => {
+  if (ix >= chatGroupArr.value.length) return
+  characterStore.removeChat(ix)
+  characterStore.setCharacter({})
+  if (isMobel.value) {
+    setStore.showChatGroup = false
+  }
 }
 
 const clickClear = () => {
-  store.clearChat()
+  characterStore.clearChat()
 }
 </script>
 

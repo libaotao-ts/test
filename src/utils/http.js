@@ -44,17 +44,6 @@ service.interceptors.response.use(
     }
   },
   async(error) => {
-    // const res = dialogService({
-    //     title: 'Something Went Wrong',
-    //     message: 'There is a problem with the network, please refresh the page or click again',
-    //     type: 'fail',
-    //     confirmText: 'OK',
-    // })
-
-    // res.then(() => {
-    //     window.location.reload(true);
-    // })
-
     const originalRequest = error.config
 
     // 1. 判断是否为超时错误（关键特征）

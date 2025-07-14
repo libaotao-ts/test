@@ -20,6 +20,7 @@ const characterInfoHook = defineStore('info', {
     },
     addChat(data) {
       this.chatArr.unshift(data)
+      this.curConversationIx++
     },
     changeChat(data) {
       this.chat = data
@@ -27,6 +28,10 @@ const characterInfoHook = defineStore('info', {
     removeChat(index) {
       this.chatArr.splice(index, 1)
       this.chat = {}
+      // 如果删除的聊天在当前聊天之前，则当前聊天索引减一
+      if (index < this.curConversationIx) {
+        this.curConversationIx--
+      }
     },
     clearChat() {
       this.chatArr = []

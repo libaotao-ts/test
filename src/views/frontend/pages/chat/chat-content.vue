@@ -660,53 +660,6 @@ const createChatData2 = async (character, loading) => {
 }
 
 /**
- * 重新开始聊天
- */
-const createChatData = async () => {
-  const loading = ElLoading.service({
-    lock: true,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  userChat({
-    userId: user.value?.user_id,
-    character: character.value.uuid
-  }).then(initChatRes => {
-    console.log("userChat res:", initChatRes)
-    // characterStore.reStartMessage()  // 清空对话历史, 重新开始对话 (每个角色仅有一个对话实例)
-
-    // 添加新的聊天对话实例（每个角色可以有多个对话实例）
-    let currentChatCharacter = characterStore.character
-    if (!currentChatCharacter) {
-      queryCharacter({
-        userId: user.value?.user_id,
-        characterId: [character.value.uuid]
-      }).then(characterRes => {
-        currentChatCharacter = characterRes[0]
-      }).catch(error => {
-        console.error('queryCharacter 请求失败:', error)
-      })
-    }
-
-    const currentCharacterChatObj = {
-      info: currentChatCharacter,
-      init: initChatRes,
-      messages: [],
-      ts: new Date()
-    }
-    characterStore.addChat(currentCharacterChatObj)
-    characterStore.setCharacter(currentChatCharacter)
-    characterStore.changeChat(currentCharacterChatObj)
-  }).catch(error => {
-    console.error('init chat 请求失败:', error)
-  }).finally(() => {
-    loading.close()
-  })
-}
-
-/**
  * 输入框回车发送消息
  * @param {Event} e - 键盘事件
  */
@@ -739,10 +692,85 @@ const changeUnlockFlag = (flag) => {
 }
 
 /**
- * 重新开始聊天
+ * 开启新的聊天
+ * @param {Object} newChatData - 新的聊天数据
  */
-const clickRestart = () => {
-  createChatData()
+const restartNewChat = (newChatData) => {
+  if (!newChatData) return
+  characterStore.addChat(newChatData)
+  characterStore.setCharacter(newChatData.info)
+  characterStore.changeChat(newChatData)
+}
+
+/**
+ * 只保存发送了消息的聊天
+ */
+const needRestartNewChat = () => {
+  return characterStore.chat.messages.length > 0
+}
+
+const clickRestart = async() => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  // 如果当前聊天没有发送过消息，则不需要开启新的聊天
+  if (!needRestartNewChat()) {
+    loading.close()
+    return
+  }
+
+  const initChatInfo = new Promise((resolve, reject) => {
+    // 如果当前聊天数据存在，则直接使用，使用本地数据
+    if (characterStore.chat.init) {
+      resolve(characterStore.chat.init)
+    } else {
+      userChat({
+        userId: user.value?.user_id,
+        character: character.value.uuid
+      }).then(initChatRes => {
+        resolve(initChatRes)
+      }).catch(error => {
+        reject(error)
+      })
+    }
+  })
+
+  const characterInfo = new Promise((resolve, reject) => {
+    // 如果当前角色数据存在，则直接使用，使用本地数据
+    if (characterStore.character) {
+      resolve(characterStore.character)
+    } else {
+      queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [character.value.uuid]
+      }).then(characterRes => {
+        resolve(characterRes[0])
+      }).catch(error => {
+        reject(error)
+      })
+    }
+  })
+
+  await Promise.all([initChatInfo, characterInfo])
+    .then(([initChatRes, characterRes]) => {
+      // 构建新的聊天数据
+      const newChatData = {
+        info: characterRes,
+        init: initChatRes,
+        messages: [],
+        ts: new Date()
+      }
+      restartNewChat(newChatData)
+    })
+    .catch(error => {
+      console.error('重新开始聊天失败:', error)
+    }).finally(() => {
+      loading.close()
+    })
 }
 
 /**
