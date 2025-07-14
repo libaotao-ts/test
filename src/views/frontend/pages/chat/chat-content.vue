@@ -700,6 +700,7 @@ const restartNewChat = (newChatData) => {
   characterStore.addChat(newChatData)
   characterStore.setCharacter(newChatData.info)
   characterStore.changeChat(newChatData)
+  characterStore.curConversationIx = 0
 }
 
 /**
