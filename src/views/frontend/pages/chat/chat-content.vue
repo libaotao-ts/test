@@ -1,48 +1,69 @@
 <template>
-  <!-- Chat -->
+  <!-- 聊天内容主容器 -->
   <div class="chat-content-container">
+    <!-- 聊天内容框 - 当选中角色时显示 -->
     <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
+      <!-- 右侧显示/隐藏聊天群组的按钮 -->
       <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
         <img src="@/assets/pic/right_hide.png" alt="">
       </div>
+
+      <!-- 返回按钮 -->
       <div class="back-btn pointer" @click="router.go(-1)">Back</div>
+
+      <!-- 金币显示框 -->
       <div class="coins-box">
         <div class="coins pointer" @click="router.push('/store')">
           <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
         </div>
       </div>
+
+      <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
       <div class="left-btn pointer" @click="setStore.showChatRight = true" v-if="!setStore.showChatRight">
         <img src="@/assets/pic/left_hide.png" alt="">
       </div>
+
+      <!-- 聊天主要内容区域 -->
       <div class="chat-content-main" ref="mainScroll">
+        <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
           <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar" @click="gotoRole">
           <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole">
           <p>{{ character.name || character.theme }}</p>
         </div>
+
+        <!-- 角色信息描述 -->
         <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
-        <!-- init message -->
+
+        <!-- 初始消息时间戳 -->
         <div class="chat-message-ts">{{ dateFormate(chat.ts) }}</div>
+
+        <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
             <img :src="character.avatar" alt="avatar" v-if="character.avatar">
             <img :src="character.cover" alt="avatar" v-else>
           </div>
           <div class="chat-message-box">
+            <!-- 消息文本内容 -->
             <div class="chat-message-text">
               <p v-for="i in splitText(chat.init.message.content)" :key="i.text" :class="i.type === 3 ? 'text2' : ''">
                 {{ i.text }}</p>
             </div>
+            <!-- 消息图片 -->
             <div class="chat-message-image pointer" @click="clickImage(chat.init.image)" v-if="chat.init.image">
               <img :src="chat.init.image" alt="image">
             </div>
           </div>
         </div>
 
-        <!-- chat message -->
+        <!-- 聊天消息列表 -->
         <template v-for="item, index in chat.messages" :key="index">
+          <!-- 消息时间戳 -->
           <div class="chat-message-ts" v-if="item.ts && item.type">{{ dateFormate(item.ts) }}</div>
+          <!-- 发送的消息 -->
           <div class="chat-send-message" v-if="item.type">{{ item.content }}</div>
+          <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
               <img :src="character.avatar" alt="avatar" v-if="character.avatar">
@@ -52,12 +73,15 @@
               <div class="chat-message-text">
                 <p v-for="i in splitText(item.message.content)" :key="i.text" :class="i.type === 3 ? 'text2' : ''">
                   {{ i.text }}</p>
+                <!-- 重新生成消息按钮 -->
                 <div class="re-btn pointer" v-if="index + 1 === chat.messages.length" @click="clickReMessage">
                   <img src="@/assets/pic/re-icon.png" alt="">
                 </div>
               </div>
+              <!-- 消息图片（可能需要付费解锁） -->
               <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)" v-if="item.image">
                 <img :src="item.image" alt="image">
+                <!-- 未付费时显示锁定图标 -->
                 <div class="img-lock" v-if="!item.paid">
                   <el-icon size="26">
                     <Lock />
@@ -68,24 +92,31 @@
           </div>
         </template>
 
+        <!-- 消息加载中动画 -->
         <div class="chat-message-loading" v-if="messageLoading">
           <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
         </div>
 
+        <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea">
           <div class="idea-item pointer" v-for="item in chat.init.topic" :key="item" @click="sendIdea(item)">
             {{ item }}
           </div>
         </div>
       </div>
+
+      <!-- 聊天底部工具栏 -->
       <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
+        <!-- 功能按钮区域 -->
         <div class="chat-footer-header">
+          <!-- 灵感按钮 -->
           <div class="footer-header-item pointer" @click="clickIdea">
             <div class="footer-header-icon">
               <img src="@/assets/pic/idea-icon.png" alt="">
             </div>
             <div class="footer-header-name" :class="showIdea ? 'active' : ''">Inspiration</div>
           </div>
+          <!-- 模型选择按钮 -->
           <div class="footer-header-item pointer" @click="clickModel">
             <div class="footer-header-icon">
               <img src="@/assets/pic/model-icon.png">
@@ -93,39 +124,54 @@
             <div class="footer-header-name">Model</div>
           </div>
         </div>
+
+        <!-- 输入框区域 -->
         <div class="chat-input-box">
+          <!-- 重新开始聊天按钮 -->
           <div class="chat-restart pointer" @click="clickRestart">
             <img src="@/assets/pic/restart.png" alt="">
             <div class="restart-text">Restart</div>
           </div>
+
+          <!-- 消息输入区域 -->
           <div class="chat-enter-box">
+            <!-- 星号格式化按钮 -->
             <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png"
                 alt="">
             </div>
+            <!-- 文本输入框 -->
             <div class="chat-enter-input">
               <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
                 @keydown="handleKeyup" ref="inputRef">
             </div>
+            <!-- 发送按钮 -->
             <div class="chat-enter-btn pointer" @click="sendMessage">
               <img src="@/assets/pic/send.png" alt="" v-if="message">
               <img src="@/assets/pic/send2.png" alt="" v-else>
             </div>
           </div>
         </div>
+
+        <!-- 底部提示文本 -->
         <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
       </div>
     </div>
+
+    <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
       <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
         <img src="@/assets/pic/left_hide.png" alt="">
       </div>
       <div class="chat-default-title">Hot <img src="@/assets/pic/star.png" alt=""></div>
+
+      <!-- 热门角色列表 -->
       <div class="chat-hot-container">
         <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="toChatFn(item)">
           <img class="pic" v-lazyload="item.cover" alt="">
           <div class="mask"></div>
           <div>
             <div class="title">{{ item.name }}</div>
+            <!-- 角色标签 -->
             <div class="tags" v-if="!isBelow">
               <template v-for="(i, index) in item.personality">
                 <div v-if="index < 2" :key="i">
@@ -137,8 +183,12 @@
           </div>
         </div>
       </div>
+
+      <!-- 发现更多按钮 -->
       <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
     </div>
+
+    <!-- 模型选择弹窗 -->
     <div class="model-container" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
       <div class="model-item" v-for="item in modelArr" :key="item.uuid">
         <div class="model-item-img pointer" @click="changeModel(item)">
@@ -152,7 +202,8 @@
       </div>
     </div>
   </div>
-  <!-- Right sidebar -->
+
+  <!-- 右侧边栏 -->
   <transition name="drawer">
     <div class="right-sidebar right_sidebar_profile right-side-contact" id="middle1"
       v-if="character.uuid && setStore.showChatRight" :class="[{ 'show-right-sidebar': showSidebar, 'hide-right-sidebar': !showSidebar },
@@ -169,15 +220,17 @@
     </div>
   </transition>
 
-  <!-- Image -->
+  <!-- 图片预览组件 -->
   <vue-easy-lightbox :visible="visible" :index="index" :imgs="imgs" @hide="visible = false" @on-prev="handlePrev"
     @on-next="handleNext"></vue-easy-lightbox>
 
+  <!-- 图片解锁弹窗 -->
   <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
     :cover="curCover" :gems="curGems"></UnlockPhoto>
 </template>
 
-<script setup>
+<script setup lang="js">
+// 导入状态管理
 import { useCharacterInfo } from '@/store/info'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -191,12 +244,16 @@ import { userChat, quarySku, getModel, queryCharacter } from '@/utils/api'
 import { ElLoading } from 'element-plus'
 import { settingStore } from '@/store/notPresist'
 import { parseActionParams } from '@/utils/global'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 
+// 状态管理初始化
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const { character, chat, model, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
+
+// 热门角色数据（硬编码）
 const hotArr = [
   {
     uuid: '009c0a9f-1006-48cb-8768-e1f6f9fe2ca6', name: 'Hana',
@@ -223,43 +280,48 @@ const hotArr = [
     bio: 'Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn\'t give a fuck about her. But she is a fucking Melissa Brandson and she doesn\'t need your help at all. It\'s not that she likes you, but maybe you are not a total asshole compared to others. '
   }
 ]
-const showSidebar = ref(true)
-const visible = ref(false)
-const index = ref(0)
-const imgs = ref(null)
-const settings = ref({
+
+// 响应式状态定义
+const showSidebar = ref(true)            // 侧边栏显示状态
+const visible = ref(false)               // 图片预览显示状态
+const index = ref(0)                     // 图片预览索引
+const imgs = ref(null)                   // 图片预览数据
+const settings = ref({                   // 滚动条配置
   suppressScrollX: true,
   handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
   wheelPropagation: false,
   usePassiveScroll: true,
   usePassive: true
 })
-const isBelow = useMediaQuery('(max-width: 1620px)')
-const isMobel = useMediaQuery('(max-width: 767px)')
-const message = ref('')
-const showIdea = ref(true)
-const mainScroll = ref(null)
-const messageLoading = ref(false)
-const unlockFlag = ref(false)
-const curSku = ref('')
-const curCover = ref('')
-const curGems = ref(null)
-const modelArr = ref([])
-const modelShow = ref(false)
-const inputRef = ref(null)
+const isBelow = useMediaQuery('(max-width: 1620px)')  // 中等屏幕断点
+const isMobel = useMediaQuery('(max-width: 767px)')   // 移动端断点
+const message = ref('')                  // 输入消息内容
+const showIdea = ref(true)               // 灵感建议显示状态
+const mainScroll = ref(null)             // 主滚动区域引用
+const messageLoading = ref(false)        // 消息加载状态
+const unlockFlag = ref(false)            // 解锁弹窗显示状态
+const curSku = ref('')                   // 当前SKU
+const curCover = ref('')                 // 当前封面
+const curGems = ref(null)                // 当前宝石数量
+const modelArr = ref([])                 // 模型列表
+const modelShow = ref(false)             // 模型选择弹窗显示状态
+const inputRef = ref(null)               // 输入框引用
 
+// 注入对话框服务
 const action = inject('actionDialog')
 
+// 组件挂载时初始化
 onMounted(async () => {
-  // scrollToBottom()
   await mainStore.$hydrate()
   await modelList()
 })
 
+// 组件激活时滚动到底部
 onActivated(() => {
   scrollToBottom()
 })
 
+// 屏幕尺寸变化处理
 const handleWidthChange = () => {
   if (isBelow.value) {
     setStore.showChatRight = false
@@ -270,10 +332,13 @@ const handleWidthChange = () => {
 
 handleWidthChange()
 watch(isBelow, handleWidthChange)
+
+// 监听角色变化
 watch(character, () => {
   scrollToBottom()
   messageLoading.value = false
 
+  // 根据消息数量决定是否显示灵感建议
   if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
     showIdea.value = false
   } else {
@@ -281,27 +346,54 @@ watch(character, () => {
   }
 })
 
+/**
+ * 滚动到聊天底部
+ */
 const scrollToBottom = async () => {
   if (!chat.value.init) return
   await nextTick()
   mainScroll.value.scrollTop = mainScroll.value.scrollHeight
 }
 
+// 图片预览导航回调
 const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
 
+/**
+ * 发送消息
+ */
 const sendMessage = () => {
-  if (message.value.trim()) {
-    store.addMessage({
-      content: message.value,
-      ts: new Date().getTime(),
-      type: 1
-    })
-    chatMessage(message.value)
-    message.value = ''
+  if (!user.value?.user_id) {
+    console.warn("user not login")
+    return
   }
+
+  // 消息数量不足
+  if (user.value?.remains_message <= 0) {
+    console.warn("user message quota is not enough")
+    setStore.showGemsMessage = true
+    return
+  }
+
+  const trimmedMessage = message.value.trim()
+  if (!trimmedMessage) {
+    return
+  }
+
+  store.addMessage({
+    content: trimmedMessage,
+    ts: new Date().getTime(),
+    type: CONVERSATION_MESSAGE_TYPE.USER
+  })
+  chatMessage(trimmedMessage)
+  message.value = ''
 }
 
+/**
+ * 点击图片处理
+ * @param {string} data - 图片数据
+ * @param {boolean} type - 是否已付费
+ */
 const clickImage = (data, type = true) => {
   if (type) {
     imgs.value = data
@@ -311,50 +403,68 @@ const clickImage = (data, type = true) => {
   }
 }
 
+/**
+ * 切换灵感建议显示状态
+ */
 const clickIdea = () => {
   showIdea.value = !showIdea.value
   modelShow.value = false
   scrollToBottom()
 }
 
+/**
+ * 切换模型选择弹窗
+ */
 const clickModel = () => {
   modelShow.value = !modelShow.value
   showIdea.value = false
 }
 
+/**
+ * 跳转到角色详情页
+ */
 const gotoRole = () => {
   router.push('/role/' + character.value.uuid)
 }
 
-// 拆封文本函数
+/**
+ * 文本分割函数 - 解析消息中的格式化标记
+ * @param {string} text - 原始文本
+ * @returns {Array} 分割后的文本数组
+ */
 const splitText = (text) => {
-  // 正则表达式增加对 <a> 和 <i> 标签的匹配
+  // 正则表达式匹配粗体、引用、链接等格式
   const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
   const result = []
   const matches = text.matchAll(regex)
 
   for (const match of matches) {
     if (match[1]) {
+      // 粗体文本
       result.push({
         type: 1,
         text: match[1].slice(2, -2)
       })
     } else if (match[2]) {
+      // 引用文本
       result.push({
         type: 2,
         text: `"${match[2].slice(1, -1)}"`
       })
     } else if (match[3]) {
+      // 链接标签
       result.push({
         type: 4,
         text: match[3]
       })
     } else if (match[4]) {
+      // 斜体标签
       result.push({
         type: 5,
         text: match[4]
       })
     } else if (match[5]) {
+      // 普通文本
       result.push({
         type: 3,
         text: match[5]
@@ -364,7 +474,11 @@ const splitText = (text) => {
   return result
 }
 
-// 聊天日期展示
+/**
+ * 日期格式化函数
+ * @param {number} date - 时间戳
+ * @returns {string} 格式化后的日期字符串
+ */
 const dateFormate = (date) => {
   const d = new Date(date)
   const m = d.getMonth() + 1
@@ -374,7 +488,7 @@ const dateFormate = (date) => {
   const currentTimestamp = new Date().getTime()
   const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
 
-
+  // 2小时内的消息不显示时间
   if (d.getTime() > twoHoursAgo) {
     return ''
   } else {
@@ -382,19 +496,24 @@ const dateFormate = (date) => {
   }
 }
 
-// 角色聊天
-const chatMessage = async (message) => {
+/**
+ * 角色聊天功能
+ * @param {string} message - 消息内容
+ */
+const chatMessage = async(message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
 
   try {
+    // 检查角色是否已付费
     const res = await quarySku({
       userId: user.value?.user_id,
       sku: character.value.uuid
     })
 
     if (res.paid) {
+      // 已付费，直接发送消息
       const params = {
         userId: user.value.user_id,
         conversation: chat.value.init.conversation,
@@ -406,26 +525,24 @@ const chatMessage = async (message) => {
       }
       try {
         const res = await userChat(params)
+        console.log("user chat res:", res)
         store.addMessage({
-          type: 0,
+          type: CONVERSATION_MESSAGE_TYPE.AI,
           ts: new Date().getTime(),
           ...res
         })
-        messageLoading.value = false
         scrollToBottom()
         mainStore.updateUser()
       } catch (error) {
         console.error('chat 请求失败:', error)
-        messageLoading.value = false
       }
     } else {
+      // 未付费，处理付费提示
       const obj = parseActionParams(res.action)
       if (obj.action === 'action' && obj.type === 'store') {
-        messageLoading.value = false
-
         const result = await action({
           title: obj.title,
-          message: obj.message ? obj.message : 'Your current subscription’s message quota has been used up. Would you like to upgrade your subscription to continue chatting?',
+          message: obj.message ? obj.message : 'Your current subscription\'s message quota has been used up. Would you like to upgrade your subscription to continue chatting?',
           type: 'warn',
           confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
         })
@@ -437,29 +554,34 @@ const chatMessage = async (message) => {
 
       if (obj.action === 'action' && obj.type === 'exchange') {
         messageLoading.value = false
-        settingStore.showGemsMessage = true
+        setStore.showGemsMessage = true
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
         messageLoading.value = false
-        settingStore.showGemsDialog = true
+        setStore.showGemsDialog = true
       }
-
-      messageLoading.value = false
     }
   } catch (error) {
     console.error('chat 请求失败:', error)
+  } finally {
     messageLoading.value = false
   }
 }
 
+/**
+ * 点击热门角色进入聊天
+ * @param {Object} data - 角色数据
+ */
 const toChatFn = (data) => {
   if (chatArr.value.length) {
     const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
     if (index > -1) {
+      // 已有聊天记录，直接切换
       // store.setCharacter(data);
       // store.changeChat(chatArr.value[index])
     } else {
+      // 检查是否为付费角色
       isPayCharacter(data)
     }
   } else {
@@ -467,7 +589,10 @@ const toChatFn = (data) => {
   }
 }
 
-// 判断是否为付费角色
+/**
+ * 检查角色是否为付费角色
+ * @param {Object} character - 角色数据
+ */
 const isPayCharacter = async (character) => {
   const loading = ElLoading.service({
     lock: false,
@@ -485,6 +610,7 @@ const isPayCharacter = async (character) => {
     if (res.paid) {
       createChatData2(character, loading)
     } else {
+      // 需要付费，显示解锁弹窗
       curCover.value = character.cover
       curSku.value = res.sku
       curGems.value = res.gems
@@ -497,7 +623,11 @@ const isPayCharacter = async (character) => {
   }
 }
 
-// 创建角色聊天
+/**
+ * 创建角色聊天数据
+ * @param {Object} character - 角色数据
+ * @param {Object} loading - 加载实例
+ */
 const createChatData2 = async (character, loading) => {
   try {
     const res = await queryCharacter({
@@ -532,7 +662,9 @@ const createChatData2 = async (character, loading) => {
   }
 }
 
-// 创建角色聊天
+/**
+ * 重新开始聊天
+ */
 const createChatData = async () => {
   const loading = ElLoading.service({
     lock: false,
@@ -555,14 +687,20 @@ const createChatData = async () => {
   }
 }
 
-// 输入框回车发送消息
+/**
+ * 输入框回车发送消息
+ * @param {Event} e - 键盘事件
+ */
 const handleKeyup = (e) => {
   if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
     sendMessage()
   }
 }
 
-// 发送灵感
+/**
+ * 发送灵感建议
+ * @param {string} data - 灵感内容
+ */
 const sendIdea = (data) => {
   store.addMessage({
     content: data,
@@ -573,29 +711,40 @@ const sendIdea = (data) => {
   message.value = ''
 }
 
-// 解锁图片
+/**
+ * 切换解锁弹窗状态
+ * @param {boolean} flag - 显示状态
+ */
 const changeUnlockFlag = (flag) => {
   unlockFlag.value = flag
 }
 
-// 重新开始聊天
+/**
+ * 重新开始聊天
+ */
 const clickRestart = () => {
   createChatData()
 }
 
-// 点击重新ai 回复消息
+/**
+ * 重新生成AI回复消息
+ */
 const clickReMessage = () => {
   if (chat.value.messages.length && !messageLoading.value) {
     if (chat.value.messages.at(-1).type) {
+      // 最后一条是用户消息，直接重新发送
       chatMessage(chat.value.messages.at(-1).content)
     } else {
+      // 最后一条是AI消息，删除后重新生成
       store.reMessage()
       chatMessage(chat.value.messages.at(-1).content)
     }
   }
 }
 
-// 获取模型列表
+/**
+ * 获取模型列表
+ */
 const modelList = async () => {
   try {
     const res = await getModel()
@@ -611,18 +760,26 @@ const modelList = async () => {
   }
 }
 
-// 切换模型
+/**
+ * 切换模型
+ * @param {Object} data - 模型数据
+ */
 const changeModel = (data) => {
   if (data.paid) {
+    // 模型已付费，直接切换
     store.model = data.client_id
   } else if (user.value.product) {
+    // 用户有产品权限，可以切换
     store.model = data.client_id
   } else {
+    // 跳转到商店购买
     router.push('/store')
   }
 }
 
-// 生成星号*
+/**
+ * 在输入框中插入星号格式化标记
+ */
 const insertAsterisks = () => {
   if (!inputRef.value) return
 

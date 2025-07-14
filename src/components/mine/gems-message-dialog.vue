@@ -87,15 +87,14 @@ const clickMessage = async(data) => {
   })
 
   try {
+    // 兑换消息
     const res = await getDiamondExchange({
       userId: user.value?.user_id,
       product: data.product_id
     })
-
-    console.log(res)
-
-    loading.close()
-
+    console.log("getDiamondExchange res:", res)
+    // 更新用户信息
+    mainStore.updateUser()
   } catch (error) {
     action({
       title: 'Error',
@@ -103,9 +102,9 @@ const clickMessage = async(data) => {
       type: 'fail'
     })
     console.error('get 请求失败:', error)
+  } finally {
     loading.close()
   }
-
 }
 </script>
 

@@ -28,9 +28,9 @@ const userMainStoreHook = defineStore('main', {
         try {
           const res = await getUserInfo({})
           this.user = res
-          console.log('getUser res:', res)
+          console.log('initUser getUser res:', res)
         } catch (error) {
-          console.error('getUser error :', error)
+          console.error('initUser getUser error :', error)
         }
       } else {
         this.updateUser()
@@ -39,13 +39,16 @@ const userMainStoreHook = defineStore('main', {
     // 更新用户信息
     async updateUser() {
       try {
+        if (!this.user) {
+          return
+        }
         const res = await getUserInfo({
           userId: this.user.user_id
         })
         this.user = res
-        console.log('getUser res:', res)
+        console.log('updateUser getUser res:', res)
       } catch (error) {
-        console.error('getUser error :', error)
+        console.error('updateUser getUser error :', error)
       }
     },
     // 查询钻石记录
@@ -68,9 +71,9 @@ const userMainStoreHook = defineStore('main', {
           userId: userId
         })
         this.user = res
-        console.log('getUser res:', res)
+        console.log('loginUser getUser res:', res)
       } catch (error) {
-        console.error('getUser error :', error)
+        console.error('loginUser getUser error :', error)
       }
     },
     // 退出登录

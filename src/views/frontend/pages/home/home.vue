@@ -24,7 +24,7 @@ import HomeCate from './home-cate.vue'
 import TopMessage from '@/components/mine/top-message.vue'
 import { onMounted, ref, onUnmounted, inject } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { useRoute } from 'vue-router'
+// import { useRoute } from 'vue-router'
 import { useMainStore } from '@/store/main'
 
 const loginBox = ref(false)
@@ -35,7 +35,7 @@ mainStore.updateUser()
 
 const action = inject('actionDialog')
 
-const route = useRoute()
+// const route = useRoute()
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 
@@ -44,8 +44,6 @@ const ONLY_PAY_SUCCESS_STATUS = '2'
 
 const url = new URL(window.location.href)
 const status = url.searchParams.get('status')
-console.log('status: ', status)
-console.log('type: ', typeof status)
 
 onMounted(() => {
   if (status == ONLY_PAY_SUCCESS_STATUS) {

@@ -147,9 +147,7 @@ const { user } = storeToRefs(mainStore)
 const unlockFlag = ref(false)
 const visible = ref(false)
 const photoIndex = ref(0)
-const setName = ref('')
 const lightImg = ref(null)
-const isAll = ref(false)
 const curSku = ref('')
 const isUnlockAllBtn = ref(false)
 const allSku = ref([])
@@ -163,7 +161,7 @@ const gender = ref('')
 const persona = ref('')
 
 onMounted(() => {
-  console.log(character.value)
+  console.log("character.value", character.value)
   if (character.value.user_role) {
     name.value = character.value.user_role?.name || ''
     gender.value = genderToLowerCase(character.value.user_role?.gender || '')

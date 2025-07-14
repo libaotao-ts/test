@@ -43,7 +43,7 @@
             <div class="star-img"><img src="@/assets/pic/star.png" alt=""></div>
             <div class="side-menu-message-title">Supercharge</div>
             <div class="side-menu-message-title">Your Experience</div>
-            <div class="side-menu-message-free">Free Messages: <span>{{ user?.remains_message || '' }}</span></div>
+            <div class="side-menu-message-free">Free Messages: <span>{{ userGemsCount }}</span></div>
             <div class="side-menu-getpro pointer" @click="router.push('/store')">Get Pro+</div>
         </div>
     </div>
@@ -100,11 +100,19 @@ import { useRoute } from 'vue-router'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
+import { computed } from 'vue'
 
 const route = useRoute()
 const setStore = settingStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
+
+const userGemsCount = computed(() => {
+  if (Number.isInteger(user.value?.remains_message)) {
+    return user.value?.remains_message
+  }
+  return 'unknown'
+})
 </script>
 
 <style lang="scss" scoped>
@@ -348,11 +356,11 @@ const { user } = storeToRefs(mainStore)
             max-height: 100%;
         }
 
-        .small-item-text{
+        .small-item-text {
             color: #9F9F9F;
         }
 
-        .active{
+        .active {
             color: #fff;
         }
     }

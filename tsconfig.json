@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "outDir": "./dist",
     "target": "esnext",
     "module": "esnext",
     "moduleResolution": "node",
@@ -23,9 +24,6 @@
     "paths": {
       "@/*": [
         "src/*"
-      ],
-      "@store/*": [
-        "src/store/*"
       ]
     },
     "types": [
@@ -38,7 +36,7 @@
     "src/**/*.tsx",
     "src/**/*.vue",
     "src/types/**/*.d.ts"
-  ],
+, "src/config/constant.ts"  ],
   "exclude": [
     "node_modules",
     "dist",
