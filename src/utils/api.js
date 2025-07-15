@@ -186,3 +186,9 @@ export const getDiamondExchange = (params) => {
     ...params
   })
 }
+
+export const generateInspirationAutoReply = (params) => {
+  return http.post('/v3/ai/generateReply', {
+    ...params
+  })
+}

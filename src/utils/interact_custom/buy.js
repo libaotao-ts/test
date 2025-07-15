@@ -6,7 +6,6 @@ export const buyGemsSetmeal = (user, item) => {
     userId: user.user_id,
     priceStr: item.price,
     frontEndCallbackPathname: '/#/home',
-    backEndCallbackPathname: '/#/home',
     setmeal: {
       name: 'Test Item',
       category: 'digital',
@@ -24,7 +23,6 @@ export const buySubscription = (user, subscriptionPlan) => {
     userId: user.user_id,
     priceStr: subscriptionPlan.price,
     frontEndCallbackPathname: '/#/home',
-    backEndCallbackPathname: '/#/home',
     setmeal: {
       name: 'Subscription',
       category: 'subscription',

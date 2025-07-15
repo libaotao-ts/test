@@ -55,7 +55,7 @@
                 </div>
 
                 <div class="tab-pane fade" id="role-play">
-                    <div class="role-play-item" v-for="i in character.role_play">
+                    <div class="role-play-item" v-for="i in character.role_play" :key="i.uuid || i.name">
                         <div class="role-play-item-box">
                             <div class="item-box-left">
                                 <div class="left-img-box"><img v-lazyload="i.cover" alt=""></div>
@@ -201,10 +201,11 @@ watch(() => character.value.photos, (newVal) => {
 const clickPhoto = (data, isAll = false, index = 0) => {
   if (data.large) {
     if (isAll) {
-      lightImg.value = character.value.photos.map(item => item.large)
+      lightImg.value = character.value.photos.map(item => item.large).filter(img => img)
       photoIndex.value = index
     } else {
-      lightImg.value = data.large
+      lightImg.value = [data.large]
+      photoIndex.value = 0
     }
     visible.value = true
   } else {

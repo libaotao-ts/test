@@ -1,7 +1,8 @@
 // 将action字符串转成对象
 export const parseActionParams = (url) => {
+  if (!url || typeof url !== 'string') return {}
   const params = { action: '' }
-  const actionMatch = url.match(/^aichat:\/\/([^\/?#]+)/)
+  const actionMatch = url.match(/^aichat:\/\/([^/?#]+)/)
   if (actionMatch) {
     // params.action值为action时似乎表示什么也不做
     params.action = decodeURIComponent(actionMatch[1])

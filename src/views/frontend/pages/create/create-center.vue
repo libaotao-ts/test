@@ -104,32 +104,6 @@
                     </div>
                 </div>
                 <div class="create-title">
-                    <div class="create-text">Visibility</div>
-                    <img src="@/assets/pic/star.png" alt="">
-                </div>
-                <div class="create-visibility">
-                    <div class="create-visibility-item">
-                        <div class="visibility-doat pointer" :class="isPublic ? 'active' : ''" @click="isPublic = true">
-                            <el-icon color="#000" v-if="isPublic">
-                                <Check />
-                            </el-icon>
-                        </div>
-                        <div class="visibility-name">Public: Everyone can chat</div>
-                    </div>
-                    <div class="create-visibility-item">
-                        <div class="visibility-doat pointer" :class="isPublic ? '' : 'active'"
-                            @click="isPublic = false">
-                            <el-icon color="#000" v-if="!isPublic">
-                                <Check />
-                            </el-icon>
-                        </div>
-                        <div class="visibility-name">Private: Only you can chat</div>
-                    </div>
-                    <div class="create-visibility-info">Who can talk to them? Please do not use other creators' public
-                        characters directly. If the original creator requests, we will make your character private or
-                        banned. If you set your character to public, please follow the guidelines above.</div>
-                </div>
-                <div class="create-title">
                     <div class="create-text">Intro</div>
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
@@ -163,6 +137,32 @@
                         placeholder="e.g. Hello {{user}}. How are you today?" />
                     <div class="ai-write-btn pointer" @click="clickAiWrite(2)"><img src="@/assets/pic/ai-write-btn.png"
                             alt=""></div>
+                </div>
+                <div class="create-title">
+                    <div class="create-text">Visibility</div>
+                    <img src="@/assets/pic/star.png" alt="">
+                </div>
+                <div class="create-visibility">
+                    <div class="create-visibility-item">
+                        <div class="visibility-doat pointer" :class="isPublic ? 'active' : ''" @click="isPublic = true">
+                            <el-icon color="#000" v-if="isPublic">
+                                <Check />
+                            </el-icon>
+                        </div>
+                        <div class="visibility-name">Public: Everyone can chat</div>
+                    </div>
+                    <div class="create-visibility-item">
+                        <div class="visibility-doat pointer" :class="isPublic ? '' : 'active'"
+                            @click="isPublic = false">
+                            <el-icon color="#000" v-if="!isPublic">
+                                <Check />
+                            </el-icon>
+                        </div>
+                        <div class="visibility-name">Private: Only you can chat</div>
+                    </div>
+                    <div class="create-visibility-info">Who can talk to them? Please do not use other creators' public
+                        characters directly. If the original creator requests, we will make your character private or
+                        banned. If you set your character to public, please follow the guidelines above.</div>
                 </div>
                 <div class="create-submit-btn pointer" @click="submit">Create</div>
                 <div class="create-cancle-btn pointer" @click="cancle">Cancle</div>

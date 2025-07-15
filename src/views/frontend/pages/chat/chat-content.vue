@@ -74,7 +74,7 @@
                 <p v-for="i in splitText(item.message.content)" :key="i.text" :class="i.type === 3 ? 'text2' : ''">
                   {{ i.text }}</p>
                 <!-- 重新生成消息按钮 -->
-                <div class="re-btn pointer" v-if="index + 1 === chat.messages.length" @click="clickReMessage">
+                <div class="re-btn pointer" v-if="index + 1 === chat.messages.length" @click="clickGenerateMessage">
                   <img src="@/assets/pic/re-icon.png" alt="">
                 </div>
               </div>
@@ -99,7 +99,7 @@
 
         <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea">
-          <div class="idea-item pointer" v-for="item in chat.init.topic" :key="item" @click="sendIdea(item)">
+          <div class="idea-item pointer" v-for="item in inspirationAutoReply.data" :key="item" @click="sendIdea(item)">
             {{ item }}
           </div>
         </div>
@@ -240,7 +240,7 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { onMounted, ref, watch, nextTick, onActivated, inject } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { userChat, quarySku, getModel, queryCharacter } from '@/utils/api'
+import { userChat, quarySku, getModel, queryCharacter, generateInspirationAutoReply } from '@/utils/api'
 import { ElLoading } from 'element-plus'
 import { settingStore } from '@/store/notPresist'
 import { parseActionParams } from '@/utils/global'
@@ -250,7 +250,7 @@ import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { character, chat, model, chatArr } = storeToRefs(characterStore)
+const { character, chat, model, chatArr, inspirationAutoReply } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 
 console.log("characterStore", characterStore)
@@ -298,7 +298,7 @@ const settings = ref({                   // 滚动条配置
 const isBelow = useMediaQuery('(max-width: 1620px)')  // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)')   // 移动端断点
 const message = ref('')                  // 输入消息内容
-const showIdea = ref(true)               // 灵感建议显示状态
+const showIdea = ref(false)               // 灵感建议显示状态
 const mainScroll = ref(null)             // 主滚动区域引用
 const messageLoading = ref(false)        // 消息加载状态
 const unlockFlag = ref(false)            // 解锁弹窗显示状态
@@ -348,6 +348,12 @@ watch(character, () => {
   }
 })
 
+watch(messageLoading, (newVal, oldVal) => {
+  if (!newVal && oldVal) {
+    showIdea.value = false
+  }
+})
+
 /**
  * 滚动到聊天底部
  */
@@ -358,8 +364,8 @@ const scrollToBottom = async () => {
 }
 
 // 图片预览导航回调
-const handlePrev = (oldIndex, newIndex) => { }
-const handleNext = (oldIndex, newIndex) => { }
+// const handlePrev = (oldIndex, newIndex) => { }
+// const handleNext = (oldIndex, newIndex) => { }
 
 /**
  * 发送消息
@@ -405,12 +411,51 @@ const clickImage = (data, type = true) => {
   }
 }
 
+const clearOtherPopup = () => {
+  modelShow.value = false
+  showIdea.value = false
+}
+
+const regenerateInspirationAuReply = async () => {
+  const generateStrOrArr = await generateInspirationAutoReply({
+    userId: user.value?.user_id,
+    conversation: chat.value.init.conversation
+  })
+  console.log("regenerateInspirationAuReply generateStrOrArr:", generateStrOrArr)
+  const actionObj = parseActionParams(generateStrOrArr)
+
+  // 权限不足，返回商店
+  if (actionObj.action === 'action' && actionObj.type === 'store') {
+    router.push('/store')
+    return null
+  }
+
+  // 权限足够，返回灵感回复
+  return generateStrOrArr
+}
+
 /**
  * 切换灵感建议显示状态
  */
-const clickIdea = () => {
-  showIdea.value = !showIdea.value
-  modelShow.value = false
+const clickIdea = async () => {
+  clearOtherPopup()
+  // 是否显示灵感回复
+  const wantShowIdea = !showIdea.value
+
+  if (!user.value?.user_id || !chat.value.init.conversation) {
+    console.warn("user or conversation is not exist")
+    return
+  }
+
+  // 如果显示灵感回复，则刷新灵感回复
+  if (wantShowIdea) {
+    characterStore.inspirationAutoReply.data = await regenerateInspirationAuReply()
+    showIdea.value = true
+    // 否则，清空灵感回复
+  } else {
+    characterStore.inspirationAutoReply.data = []
+  }
+
   scrollToBottom()
 }
 
@@ -502,7 +547,7 @@ const dateFormate = (date) => {
  * 角色聊天功能
  * @param {string} message - 消息内容
  */
-const chatMessage = async(message) => {
+const chatMessage = async (message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -674,6 +719,7 @@ const handleKeyup = (e) => {
  * @param {string} data - 灵感内容
  */
 const sendIdea = (data) => {
+  // console.log("sendIdea data:", data)
   characterStore.addMessage({
     content: data,
     ts: new Date().getTime(),
@@ -710,7 +756,7 @@ const needRestartNewChat = () => {
   return characterStore.chat.messages.length > 0
 }
 
-const clickRestart = async() => {
+const clickRestart = async () => {
   const loading = ElLoading.service({
     lock: true,
     text: 'Loading',
@@ -777,14 +823,14 @@ const clickRestart = async() => {
 /**
  * 重新生成AI回复消息
  */
-const clickReMessage = () => {
+const clickGenerateMessage = () => {
   if (chat.value.messages.length && !messageLoading.value) {
-    if (chat.value.messages.at(-1).type) {
+    if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
       // 最后一条是用户消息，直接重新发送
       chatMessage(chat.value.messages.at(-1).content)
     } else {
       // 最后一条是AI消息，删除后重新生成
-      characterStore.reMessage()
+      characterStore.removeMessage()
       chatMessage(chat.value.messages.at(-1).content)
     }
   }

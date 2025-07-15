@@ -1,4 +1,4 @@
-import { CharacterCategory } from "./category";
+import { CharacterCategory } from "./category"
 
 export interface CharacterResponse {
   categories: CharacterCategory[];

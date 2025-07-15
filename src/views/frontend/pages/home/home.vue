@@ -19,7 +19,7 @@
 </template>
 
 <script setup>
-import HomeBanner from './home-banner.vue'
+import HomeBanner from './HomeBanner.vue'
 import HomeCate from './home-cate.vue'
 import TopMessage from '@/components/mine/top-message.vue'
 import { onMounted, ref, onUnmounted, inject } from 'vue'

@@ -259,7 +259,7 @@ const createChatData = async(character, loading) => {
     characterStore.addChat(obj)
     loading.close()
     characterStore.setCharacter(character)
-    characterStore.changeChat(obj)
+    characterStore.changeChat(obj, 0)
     router.push('/chat')
   } catch (error) {
     loading.close()
