@@ -3,6 +3,7 @@ export const parseActionParams = (url) => {
   const params = { action: '' }
   const actionMatch = url.match(/^aichat:\/\/([^\/?#]+)/)
   if (actionMatch) {
+    // params.action值为action时似乎表示什么也不做
     params.action = decodeURIComponent(actionMatch[1])
   }
   const regex = /[?&]([^&=]+)=([^&]*)/g

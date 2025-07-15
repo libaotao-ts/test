@@ -9,7 +9,7 @@
                 <div class="title" :title="item.name">{{ item.name }}</div>
                 <div class="tags">
                     <template v-for="(i, index) in item.personality">
-                        <div v-if="index < 2">
+                        <div v-if="index < 2" :key="index">
                             <span>{{ i }}</span>
                         </div>
                     </template>
