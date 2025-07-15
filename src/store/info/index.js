@@ -22,8 +22,15 @@ const characterInfoHook = defineStore('info', {
       this.chatArr.unshift(data)
       this.curConversationIx++
     },
-    changeChat(data) {
+    changeChat(data, index = -1) {
+      console.log('changeChat', data, index)
       this.chat = data
+      if (index > -1
+        && index < this.chatArr.length
+        && this.chatArr[index].info.uuid === data.info.uuid
+      ) {
+        this.curConversationIx = index
+      }
     },
     removeChat(index) {
       this.chatArr.splice(index, 1)

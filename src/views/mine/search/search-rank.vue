@@ -99,7 +99,7 @@ const toChatFn = (data) => {
     const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
     if (index > -1) {
       store.setCharacter(data)
-      store.changeChat(chatArr.value[index])
+      store.changeChat(chatArr.value[index], index)
       router.push('/chat')
     } else {
       isPayCharacter(data)

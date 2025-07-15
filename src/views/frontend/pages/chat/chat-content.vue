@@ -502,7 +502,7 @@ const dateFormate = (date) => {
  * 角色聊天功能
  * @param {string} message - 消息内容
  */
-const chatMessage = async (message) => {
+const chatMessage = async(message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -726,7 +726,7 @@ const clickRestart = async() => {
 
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
-    if (characterStore.chat.init) {
+    if (characterStore.chat.init && false) {
       resolve(characterStore.chat.init)
     } else {
       userChat({
@@ -742,7 +742,7 @@ const clickRestart = async() => {
 
   const characterInfo = new Promise((resolve, reject) => {
     // 如果当前角色数据存在，则直接使用，使用本地数据
-    if (characterStore.character) {
+    if (characterStore.character && false) {
       resolve(characterStore.character)
     } else {
       queryCharacter({

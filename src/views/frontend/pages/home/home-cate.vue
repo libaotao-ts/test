@@ -12,9 +12,9 @@ import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { useMediaQuery } from '@vueuse/core'
 
-const store = useCharacterInfo()
+const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
-const { chatArr } = storeToRefs(store)
+const { chatArr } = storeToRefs(characterStore)
 const { user, skuList } = storeToRefs(mainStore)
 
 // const webpArr = [
@@ -256,17 +256,16 @@ const createChatData = async(character, loading) => {
       messages: [],
       ts: new Date()
     }
-    store.addChat(obj)
+    characterStore.addChat(obj)
     loading.close()
-    store.setCharacter(character)
-    store.changeChat(obj)
+    characterStore.setCharacter(character)
+    characterStore.changeChat(obj)
     router.push('/chat')
   } catch (error) {
     loading.close()
     console.error('init chat 请求失败:', error)
   }
 }
-
 
 const clickNav = (data) => {
   cateAct.value = data
@@ -281,19 +280,30 @@ const clickNav = (data) => {
   }
 }
 
+const preConversationIsSameCharacter = (preChatCharacter, curChatCharacter) => {
+  return preChatCharacter.uuid === curChatCharacter.uuid
+}
+
 const toChatFn = (data) => {
   if (chatArr.value.length) {
-    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
-    if (index > -1) {
-      store.setCharacter(data)
-      store.changeChat(chatArr.value[index])
-      // const temp = chatArr.value[index];
-      // store.removeChat(index);
-      // store.addChat(temp);
-      router.push('/chat')
+    const preChatCharacterIx = characterStore.curConversationIx
+    if (Number.isInteger(preChatCharacterIx) && preChatCharacterIx > -1 && preChatCharacterIx < chatArr.value.length) {
+      const preChatCharacter = chatArr.value[preChatCharacterIx].info
+      if (preConversationIsSameCharacter(preChatCharacter, data)) {
+        router.push('/chat')
+      } else {
+        // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
+        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
+        if (index > -1) {
+          characterStore.setCharacter(data)
+          characterStore.changeChat(chatArr.value[index], index)
+          router.push('/chat')
+        } else {
+          isPayCharacter(data)
+        }
+      }
     } else {
       isPayCharacter(data)
-      // createChatData(data);
     }
   } else {
     // createChatData(data);
