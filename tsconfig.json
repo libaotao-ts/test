@@ -12,9 +12,10 @@
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true,
     "skipLibCheck": true,
-    "noEmit": false,
+    "noEmit": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "lib": [
       "esnext",
       "dom",
@@ -24,6 +25,36 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@img/*": [
+        "src/assets/img/*"
+      ],
+      "@assets/*": [
+        "src/assets/*"
+      ],
+      "@utils/*": [
+        "src/utils/*"
+      ],
+      "@components/*": [
+        "src/components/*"
+      ],
+      "@views/*": [
+        "src/views/*"
+      ],
+      "@config/*": [
+        "src/config/*"
+      ],
+      "@store/*": [
+        "src/store/*"
+      ],
+      "@router/*": [
+        "src/router/*"
+      ],
+      "@styles/*": [
+        "src/styles/*"
+      ],
+      "@types/*": [
+        "src/types/*"
       ]
     },
     "types": [
@@ -35,8 +66,9 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "src/types/**/*.d.ts"
-, "src/config/constant.ts"  ],
+    "src/types/**/*.d.ts",
+    "src/config/*.ts"
+  ],
   "exclude": [
     "node_modules",
     "dist",

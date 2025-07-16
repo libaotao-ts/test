@@ -12,9 +12,20 @@
     <main>
       <div class="aiChat">
         <div class="tit">
-          <img src="@/assets/pic/crown.png" alt="">
-          <span class="transColor">AI Chat</span>
-          <div class="pro">Pro</div>
+          <div class="tit-item-placeholder"></div>
+          <div class="tit-message">
+            <img src="@/assets/pic/crown.png" alt="">
+            <span class="transColor">AI Chat</span>
+            <div class="pro">Pro</div>
+          </div>
+          <div class="back-btn-wrapper">
+            <div class="back-btn pointer" @click="router.back()">
+              <el-icon>
+                <ArrowLeft />
+              </el-icon>
+              Back
+            </div>
+          </div>
         </div>
         <div class="desc">Upgrade your experience and unleash your imagination with advanced features</div>
         <div class="group" :class="isBelow ? 'isBlow-group' : ''">
@@ -75,8 +86,6 @@
           </div>
         </div>
       </div>
-      <!-- 返回按钮 -->
-      <SimpleGoBackBtn class="go-back-btn" size="large" color="#9D74FE"/>
     </main>
   </div>
 </template>
@@ -90,7 +99,7 @@ import { useMainStore } from '@/store/main'
 import { useMediaQuery } from '@vueuse/core'
 import { buySubscription } from '@/utils/interact_custom/buy'
 import { ElLoading } from 'element-plus'
-import SimpleGoBackBtn from '@/components/common/SimpleGoBackBtn.vue'
+import { ArrowLeft } from '@element-plus/icons-vue'
 
 const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore()
@@ -240,7 +249,7 @@ const coinsArr = ref([{
   productid: "item1",
   quantity: 1,
   subtitle: "",
-  title: "260",
+  title: "260"
 }, {
   bonus: 520,
   icon: "Pro_icon_largest",
@@ -250,7 +259,7 @@ const coinsArr = ref([{
   productid: "item2",
   quantity: 1,
   subtitle: "",
-  title: "520",
+  title: "520"
 }, {
   bonus: 1500,
   icon: "Pro_icon_ultra",
@@ -260,7 +269,7 @@ const coinsArr = ref([{
   productid: "item3",
   quantity: 1,
   subtitle: "",
-  title: "1500",
+  title: "1500"
 }, {
   bonus: 0,
   icon: "Pro_icon_smallest",
@@ -270,7 +279,7 @@ const coinsArr = ref([{
   productid: "item4",
   quantity: 1,
   subtitle: "",
-  title: "100",
+  title: "100"
 }, {
   bonus: 0,
   icon: "Pro_icon_medium",
@@ -280,7 +289,7 @@ const coinsArr = ref([{
   productid: "item5",
   quantity: 1,
   subtitle: "",
-  title: "220",
+  title: "220"
 }, {
   bonus: 0,
   icon: "Pro_icon_large",
@@ -290,11 +299,11 @@ const coinsArr = ref([{
   productid: "item6",
   quantity: 1,
   subtitle: "",
-  title: "660",
+  title: "660"
 }])
 
 // 获取购买配置项
-const storeSetting = async () => {
+const storeSetting = async() => {
   try {
     const res = await getStoreSetting()
 
@@ -468,29 +477,65 @@ const separateNum = (str) => {
         height: 56px;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
 
-        >img {
-          width: 48px;
-          height: 48px;
+        --side-tit-item-width: calc((100vw - 1100px) / 2);
+        --side-tit-item-min-width: 150px;
+
+        .tit-item-placeholder {
+          width: var(--side-tit-item-width);
+          min-width: var(--side-tit-item-min-width);
         }
 
-        >span {
-          font-size: calc(16px + 0.7vw);
-          display: block;
-          margin: 0 20px;
-        }
-
-        .pro {
-          width: 76px;
-          height: 36px;
+        .back-btn-wrapper {
+          width: var(--side-tit-item-width);
+          min-width: var(--side-tit-item-min-width);
           display: flex;
-          justify-content: center;
           align-items: center;
-          border-radius: 18px;
-          color: white;
-          font-size: calc(16px + 0.5vw);
-          background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+          justify-content: center;
+
+          .back-btn {
+            padding: 5px 20px 5px 10px;
+            background-color: #5F576B;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+          }
+
+          .back-btn:hover {
+            background-color: #9D74FE;
+          }
+        }
+
+        .tit-message {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          >img {
+            width: 48px;
+            height: 48px;
+          }
+
+          >span {
+            font-size: calc(16px + 0.7vw);
+            display: block;
+            margin: 0 20px;
+          }
+
+          .pro {
+            width: 76px;
+            height: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 18px;
+            color: white;
+            font-size: calc(16px + 0.5vw);
+            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+          }
         }
       }
 

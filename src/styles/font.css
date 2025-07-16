@@ -1,0 +1,13 @@
+@font-face {
+  font-family: "Radio Canada Big";
+  src: url("/src/assets/fonts/RadioCanadaBig-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Abhaya Libre";
+  src: url("/src/assets/fonts/AbhayaLibre-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}

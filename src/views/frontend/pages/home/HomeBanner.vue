@@ -81,7 +81,7 @@ const tempHandleBannerImgData = (res) => {
 }
 
 // 因为没有获取热门图片的接口，所以暂时用这个接口代替
-const tempFetchBannerImgData = async () => {
+const tempFetchBannerImgData = async() => {
   try {
     const bannerRes = await getExploreCharacter({
       userId: user.value?.user_id,

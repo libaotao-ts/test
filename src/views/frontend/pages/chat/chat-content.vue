@@ -96,60 +96,65 @@
         <div class="chat-message-loading" v-if="messageLoading">
           <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
         </div>
+      </div>
 
+      <div class="chat-footer-wrapper">
         <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea">
           <div class="idea-item pointer" v-for="item in inspirationAutoReply.data" :key="item" @click="sendIdea(item)">
             {{ item }}
           </div>
         </div>
-      </div>
 
-      <!-- 聊天底部工具栏 -->
-      <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
-        <!-- 功能按钮区域 -->
-        <div class="chat-footer-header">
+        <!-- 聊天底部占位 -->
+        <div class="chat-footer-placeholder"></div>
 
-          <InspirationBtn :showIdea="showIdea" :inspirationLoading="inspirationLoading" @clickIdea="clickIdea" />
+        <!-- 聊天底部工具栏 -->
+        <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
+          <!-- 功能按钮区域 -->
+          <div class="chat-footer-header">
 
-          <!-- 模型选择按钮 -->
-          <div class="footer-header-item pointer" @click="clickModel">
-            <div class="footer-header-icon">
-              <img src="@/assets/pic/model-icon.png">
+            <InspirationBtn :showIdea="showIdea" :inspirationLoading="inspirationLoading" @clickIdea="clickIdea" />
+
+            <!-- 模型选择按钮 -->
+            <div class="footer-header-item pointer" @click="clickModel">
+              <div class="footer-header-icon">
+                <img src="@/assets/pic/model-icon.png">
+              </div>
+              <div class="footer-header-name">Model</div>
             </div>
-            <div class="footer-header-name">Model</div>
           </div>
+
+          <!-- 输入框区域 -->
+          <div class="chat-input-box">
+            <!-- 重新开始聊天按钮 -->
+            <div class="chat-restart pointer" @click="clickRestart">
+              <img src="@/assets/pic/restart.png" alt="">
+              <div class="restart-text">Restart</div>
+            </div>
+
+            <!-- 消息输入区域 -->
+            <div class="chat-enter-box">
+              <!-- 星号格式化按钮 -->
+              <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png"
+                  alt="">
+              </div>
+              <!-- 文本输入框 -->
+              <div class="chat-enter-input">
+                <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
+                  @keydown="handleKeyup" ref="inputRef">
+              </div>
+              <!-- 发送按钮 -->
+              <div class="chat-enter-btn pointer" @click="sendMessage">
+                <img src="@/assets/pic/send.png" alt="" v-if="message">
+                <img src="@/assets/pic/send2.png" alt="" v-else>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部提示文本 -->
+          <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
         </div>
-
-        <!-- 输入框区域 -->
-        <div class="chat-input-box">
-          <!-- 重新开始聊天按钮 -->
-          <div class="chat-restart pointer" @click="clickRestart">
-            <img src="@/assets/pic/restart.png" alt="">
-            <div class="restart-text">Restart</div>
-          </div>
-
-          <!-- 消息输入区域 -->
-          <div class="chat-enter-box">
-            <!-- 星号格式化按钮 -->
-            <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png"
-                alt="">
-            </div>
-            <!-- 文本输入框 -->
-            <div class="chat-enter-input">
-              <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
-                @keydown="handleKeyup" ref="inputRef">
-            </div>
-            <!-- 发送按钮 -->
-            <div class="chat-enter-btn pointer" @click="sendMessage">
-              <img src="@/assets/pic/send.png" alt="" v-if="message">
-              <img src="@/assets/pic/send2.png" alt="" v-else>
-            </div>
-          </div>
-        </div>
-
-        <!-- 底部提示文本 -->
-        <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
       </div>
     </div>
 
@@ -311,7 +316,7 @@ const inputRef = ref(null)               // 输入框引用
 const action = inject('actionDialog')
 
 // 组件挂载时初始化
-onMounted(async () => {
+onMounted(async() => {
   await mainStore.$hydrate()
   await modelList()
 })
@@ -355,7 +360,7 @@ watch(messageLoading, (newVal, oldVal) => {
 /**
  * 滚动到聊天底部
  */
-const scrollToBottom = async () => {
+const scrollToBottom = async() => {
   if (!chat.value.init) return
   await nextTick()
   mainScroll.value.scrollTop = mainScroll.value.scrollHeight
@@ -374,9 +379,9 @@ const sendMessage = () => {
     return
   }
 
-  // 消息数量不足
-  if (user.value?.remains_message <= 0) {
-    console.warn("user message quota is not enough")
+  // 宝石数量不足
+  if (user.value?.gems <= 0) {
+    console.warn("user gems is not enough")
     setStore.showGemsMessage = true
     return
   }
@@ -414,7 +419,7 @@ const clearOtherPopup = () => {
   showIdea.value = false
 }
 
-const regenerateInspirationAuReply = async () => {
+const regenerateInspirationAuReply = async() => {
   const generateStrOrArr = await generateInspirationAutoReply({
     userId: user.value?.user_id,
     conversation: chat.value.init.conversation
@@ -435,10 +440,10 @@ const regenerateInspirationAuReply = async () => {
 /**
  * 切换灵感建议显示状态
  */
-const clickIdea = async () => {
-  clearOtherPopup()
+const clickIdea = async() => {
   // 是否显示灵感回复
   const wantShowIdea = !showIdea.value
+  clearOtherPopup()
 
   if (!user.value?.user_id || !chat.value.init.conversation) {
     console.warn("user or conversation is not exist")
@@ -459,6 +464,7 @@ const clickIdea = async () => {
   } else {
     characterStore.inspirationAutoReply.data = []
     inspirationLoading.value = false
+    showIdea.value = false
   }
 
   scrollToBottom()
@@ -552,7 +558,7 @@ const dateFormate = (date) => {
  * 角色聊天功能
  * @param {string} message - 消息内容
  */
-const chatMessage = async (message) => {
+const chatMessage = async(message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -640,7 +646,7 @@ const toChatFn = (data) => {
  * 检查角色是否为付费角色
  * @param {Object} character - 角色数据
  */
-const isPayCharacter = async (character) => {
+const isPayCharacter = async(character) => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',
@@ -675,7 +681,7 @@ const isPayCharacter = async (character) => {
  * @param {Object} character - 角色数据
  * @param {Object} loading - 加载实例
  */
-const createChatData2 = async (character, loading) => {
+const createChatData2 = async(character, loading) => {
   try {
     const res = await queryCharacter({
       userId: user.value?.user_id,
@@ -761,7 +767,7 @@ const needRestartNewChat = () => {
   return characterStore.chat.messages.length > 0
 }
 
-const clickRestart = async () => {
+const clickRestart = async() => {
   const loading = ElLoading.service({
     lock: true,
     text: 'Loading',
@@ -844,7 +850,7 @@ const clickGenerateMessage = () => {
 /**
  * 获取模型列表
  */
-const modelList = async () => {
+const modelList = async() => {
   try {
     const res = await getModel()
     if (Array.isArray(res) && res.length > 0) {
@@ -902,15 +908,18 @@ const insertAsterisks = () => {
 
 <style lang="scss" scoped>
 .chat-content-container {
-  flex: 1;
-  height: 100%;
+  height: 100vh;
   position: relative;
 
   .chat-content-box {
     width: 100%;
     height: 100%;
     position: relative;
-    overflow-y: auto;
+    transform: translate(0, 0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
 
     ::-webkit-scrollbar {
       width: 10px;
@@ -1003,7 +1012,6 @@ const insertAsterisks = () => {
 
     .chat-content-main {
       width: 100%;
-      height: calc(100% - 145px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1172,11 +1180,14 @@ const insertAsterisks = () => {
           max-height: 100%;
         }
       }
+    }
+
+    .chat-footer-wrapper {
+      width: 100%;
+      flex-shrink: 0;
 
       .chat-message-idea {
-        margin-left: 50px;
-        margin-right: auto;
-        margin-top: 20px;
+        margin: 0 50px;
 
         .idea-item {
           display: flex;
@@ -1194,144 +1205,150 @@ const insertAsterisks = () => {
           background-color: #5F576B;
         }
       }
-    }
 
-    .chat-footer {
-      width: 100%;
-      height: 120px;
-      position: absolute;
-      bottom: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-
-      .chat-footer-header {
-        width: 95%;
-        height: 30px;
-        display: flex;
-        align-items: center;
-        padding-left: 50px;
-
-        .footer-header-item {
-          display: flex;
-          align-items: center;
-          padding: 5px 10px 5px 2px;
-          height: 34px;
-          border: 1px solid #fff;
-          border-radius: 17px;
-          margin-right: 15px;
-          background-color: #141427;
-
-          .footer-header-icon {
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            img {
-              max-width: 100%;
-              max-height: 100%;
-            }
-          }
-
-          .footer-header-name {
-            margin-left: 7px;
-            color: #fff;
-            font-size: 14px;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-          }
-        }
-
-        .footer-header-item:hover {
-          background-color: #5F576B;
-        }
+      .chat-footer-placeholder {
+        height: 150px;
+        width: 100%;
+        flex-shrink: 0;
       }
 
-      .chat-input-box {
-        width: 97%;
-        height: 50px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: 10px;
-
-        .chat-restart {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          margin-right: 10px;
-
-          img {
-            max-width: 20px;
-            max-height: 20px;
-          }
-
-          .restart-text {
-            font-size: 12px;
-          }
-        }
-
-        .chat-enter-box {
-          flex: 1;
-          height: 100%;
-          border-radius: 25px;
-          background-color: #3B3148;
-          display: flex;
-          align-items: center;
-          padding: 0 5px;
-
-          .chat-star-text {
-            width: 30px;
-            height: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            img {
-              max-width: 100%;
-              max-height: 100%;
-            }
-          }
-
-          .chat-enter-input {
-            height: 100%;
-            flex: 1;
-
-            input {
-              width: 100%;
-              height: 100%;
-              border: none;
-              background: transparent;
-              color: #fff;
-            }
-          }
-
-          .chat-enter-btn {
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            img {
-              max-width: 100%;
-              max-height: 100%;
-            }
-          }
-        }
-      }
-
-      .chat-tips {
+      .chat-footer {
+        width: 100%;
+        height: 120px;
         position: absolute;
-        bottom: 5px;
-        left: 50%;
-        transform: translate(-50%);
-        color: #666666;
-        font-size: 12px;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        .chat-footer-header {
+          width: 95%;
+          height: 30px;
+          display: flex;
+          align-items: center;
+          padding-left: 50px;
+
+          .footer-header-item {
+            display: flex;
+            align-items: center;
+            padding: 5px 10px 5px 2px;
+            height: 34px;
+            border: 1px solid #fff;
+            border-radius: 17px;
+            margin-right: 15px;
+            background-color: #141427;
+
+            .footer-header-icon {
+              width: 30px;
+              height: 30px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              img {
+                max-width: 100%;
+                max-height: 100%;
+              }
+            }
+
+            .footer-header-name {
+              margin-left: 7px;
+              color: #fff;
+              font-size: 14px;
+              -webkit-user-select: none;
+              -moz-user-select: none;
+              -ms-user-select: none;
+              user-select: none;
+            }
+          }
+
+          .footer-header-item:hover {
+            background-color: #5F576B;
+          }
+        }
+
+        .chat-input-box {
+          width: 97%;
+          height: 50px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 10px;
+
+          .chat-restart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 10px;
+
+            img {
+              max-width: 20px;
+              max-height: 20px;
+            }
+
+            .restart-text {
+              font-size: 12px;
+            }
+          }
+
+          .chat-enter-box {
+            flex: 1;
+            height: 100%;
+            border-radius: 25px;
+            background-color: #3B3148;
+            display: flex;
+            align-items: center;
+            padding: 0 5px;
+
+            .chat-star-text {
+              width: 30px;
+              height: 30px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              img {
+                max-width: 100%;
+                max-height: 100%;
+              }
+            }
+
+            .chat-enter-input {
+              height: 100%;
+              flex: 1;
+
+              input {
+                width: 100%;
+                height: 100%;
+                border: none;
+                background: transparent;
+                color: #fff;
+              }
+            }
+
+            .chat-enter-btn {
+              width: 40px;
+              height: 40px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              img {
+                max-width: 100%;
+                max-height: 100%;
+              }
+            }
+          }
+        }
+
+        .chat-tips {
+          position: absolute;
+          bottom: 5px;
+          left: 50%;
+          transform: translate(-50%);
+          color: #666666;
+          font-size: 12px;
+        }
       }
     }
 

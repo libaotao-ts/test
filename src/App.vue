@@ -2,7 +2,8 @@
 import ClaimBox from '@/views/mine/message/claim-box.vue'
 import Benefits from './components/mine/benefits.vue'
 import LoginPage from '@/views/frontend/pages/email-login.vue'
-import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
+// import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
+import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
 import gemsDialog from './components/mine/gems-dialog.vue'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import { useUrlSearchParams } from '@vueuse/core'
@@ -12,6 +13,7 @@ import { watch, onBeforeMount } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { getSku } from '@/utils/api'
+import '@/styles/font.css'
 
 const route = useRoute()
 const mainStore = useMainStore()
@@ -142,7 +144,10 @@ const getSkus = async() => {
         <LoginPage v-show="setStore.showLogin"></LoginPage>
 
         <!-- Gems Message Dialog -->
-        <GemsMessageDialog v-show="setStore.showGemsMessage"></GemsMessageDialog>
+        <!-- <GemsMessageDialog v-show="setStore.showGemsMessage"></GemsMessageDialog> -->
+
+        <!-- Subscribe Popup -->
+        <SubscribePopup v-if="setStore.showGemsMessage"></SubscribePopup>
 
         <!-- Gems Dialog -->
         <gemsDialog v-show="setStore.showGemsDialog"></gemsDialog>

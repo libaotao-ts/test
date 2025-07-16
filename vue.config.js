@@ -30,19 +30,78 @@ module.exports = defineConfig({
 
     resolve: {
       alias: {
-        // "@": fileURLToPath(new URL("./src", import.meta.url)),
-        // "@img": fileURLToPath(new URL("./src/assets/img", import.meta.url)),
-        // "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
+        "@": path.resolve(__dirname, 'src'),
+        "@img": path.resolve(__dirname, 'src/assets/img'),
+        "@assets": path.resolve(__dirname, 'src/assets'),
+        "@utils": path.resolve(__dirname, 'src/utils'),
+        "@components": path.resolve(__dirname, 'src/components'),
+        "@views": path.resolve(__dirname, 'src/views'),
+        "@config": path.resolve(__dirname, 'src/config'),
+        "@store": path.resolve(__dirname, 'src/store'),
+        "@router": path.resolve(__dirname, 'src/router'),
+        "@styles": path.resolve(__dirname, 'src/styles'),
+        "@types": path.resolve(__dirname, 'src/types'),
       },
     },
   },
   chainWebpack: (config) => {
     config.devtool('source-map')
+
+    // TypeScript 支持
     config.module
       .rule('ts')
       .test(/\.ts$/)
       .use('ts-loader')
       .loader('ts-loader')
+      .options({
+        appendTsSuffixTo: [/\.vue$/],
+        transpileOnly: true,
+      })
+      .end()
+
+    // Vue文件中的TypeScript支持
+    config.module
+      .rule('vue')
+      .use('vue-loader')
+      .tap(options => {
+        options.compilerOptions = {
+          ...options.compilerOptions,
+          isCustomElement: tag => tag.startsWith('ion-')
+        }
+        return options
+      })
+
+    // svg支持 - 排除icons目录的svg文件不被默认处理
+    config.module
+      .rule('svg')
+      .exclude.add(path.resolve(__dirname, 'src/assets/icons'))
+      .end()
+
+    // 专门处理icons目录下的svg文件
+    config.module
+      .rule('icons')
+      .test(/\.svg$/)
+      .include.add(path.resolve(__dirname, 'src/assets/icons'))
+      .end()
+      .use('svg-sprite-loader')
+      .loader('svg-sprite-loader')
+      .options({
+        symbolId: 'icon-[name]',
+        extract: false
+      })
+      .end()
+      .use('svgo-loader')
+      .loader('svgo-loader')
+      .options({
+        plugins: [
+          {
+            name: 'removeAttrs',
+            params: {
+              attrs: '(fill|stroke)'
+            }
+          }
+        ]
+      })
       .end()
   },
 });

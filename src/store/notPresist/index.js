@@ -9,7 +9,7 @@ const settingStoreHook = defineStore('not-persist', {
     showChatGroup: true,
     showChatRight: true,
     showLogin: false,
-    showGemsMessage: false,
+    showGemsMessage: true,
     showGemsDialog: false,
     showGetGems: false,
     gemsCount: 0,

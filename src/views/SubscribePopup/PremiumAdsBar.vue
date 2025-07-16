@@ -1,0 +1,81 @@
+<template>
+  <div class="premium-ads-bar" @click="handleClick">
+    <div class="premium-ads-bar-inner">
+      <img class="crown-img" :src="require('@/assets/images/subscribePopup/crown.webp')" alt="">
+      <SimpleGradientText text="Go Pro" bgColor="linear-gradient(90deg, #FFED95 0%, #C58009 100%)" class="title" />
+      <span class="msg">Unlimited Ultra-Speed Messages!</span>
+    </div>
+  </div>
+</template>
+
+<script setup>
+// import router from '@/router';
+import SimpleGradientText from '../../components/SimpleGradientText.vue'
+
+function gotoSubscribe() {
+  // router.push('/subscribe');
+}
+
+function handleClick() {
+  gotoSubscribe()
+}
+</script>
+
+<style lang="scss" scoped>
+.premium-ads-bar {
+  width: 100%;
+  height: 43px;
+  background: linear-gradient(177.37deg, rgba(150, 116, 255, 0.44) 1.91%, rgba(87, 36, 63, 0.44) 97.54%);
+  box-shadow: 0px 0px 16.8px 0px #BC21FF14;
+  box-shadow: 0px 0px 4px 0px #FFD0D040 inset;
+  border-radius: 21.5px;
+  padding: 0 6px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+
+  .premium-ads-bar-inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+
+    .crown-img {
+      width: 40px;
+      height: 40px;
+      // 这里的translate可能不准确
+      transform: translateY(-6%);
+    }
+
+    .title {
+      flex-shrink: 0;
+      font-family: Futura;
+      font-weight: 500;
+      font-style: Italic;
+      font-size: 18.48px;
+      line-height: 100%;
+      letter-spacing: 6%;
+    }
+
+    .msg {
+      border-left: 2px solid #FFFFFF1C;
+      padding-left: 6px;
+
+      position: relative;
+      font-family: Futura;
+      font-weight: 500;
+      font-style: Medium;
+      font-size: 18.48px;
+      line-height: 100%;
+      letter-spacing: 3%;
+      color: #CCCCCC;
+      white-space: normal;
+      word-break: normal;
+      text-wrap: balance;
+      text-align: center;
+    }
+  }
+}
+</style>

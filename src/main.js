@@ -10,7 +10,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import dialogService from '@/hook/dialogService.js'
 import 'vue3-carousel-3d/dist/index.css'
 import 'element-plus/dist/index.css'
-
+import svgIcon from '@/components/svg/svg-icon.js'
 
 // *************** Frontend Layout Components ***************
 import SideMenu from '@/views/frontend/layouts/side-menu.vue'
@@ -60,5 +60,5 @@ images.keys().forEach(images)
 
 // **********
 
-app.use(router).use(store).mount('#app')
+app.use(router).use(store).use(svgIcon).mount('#app')
 

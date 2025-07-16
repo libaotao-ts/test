@@ -48,7 +48,7 @@ const preConversationIsSameCharacter = (preChatCharacter, curChatCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
 }
 
-const createChatData = async (character, loading) => {
+const createChatData = async(character, loading) => {
   try {
     const res = await userChat({
       userId: user.value?.user_id,
@@ -72,7 +72,7 @@ const createChatData = async (character, loading) => {
   }
 }
 
-const isPayCharacter = async (character) => {
+const isPayCharacter = async(character) => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',

@@ -133,7 +133,7 @@ onMounted(async() => {
     loading.close()
   } else {
     loading.close()
-    watch(user, async (newValue) => {
+    watch(user, async(newValue) => {
       if (newValue) {
         await fetchTaskData()
       }
@@ -142,7 +142,7 @@ onMounted(async() => {
 })
 
 // 获取任务数据
-const fetchTaskData = async () => {
+const fetchTaskData = async() => {
   try {
     const res = await getTask({
       userId: user.value.user_id

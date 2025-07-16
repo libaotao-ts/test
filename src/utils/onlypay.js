@@ -3,26 +3,26 @@ import axios from 'axios'
 
 // const MCH_ID = '1725013877'
 // const APP_ID = '1725013962893'
-const PRODUCT_ID = '8000'
+// const PRODUCT_ID = '8000'
 
 const DEFAULT_EXTRA = {
-  email: '',
-  billingFirstName: '',
-  billingLastName: '',
-  billingAddress: '',
-  billingCity: '',
-  billingState: 'US',
-  billingCountry: 'US',
-  billingZipCode: '10001',
-  billingPhone: '',
-  shippingFirstName: '',
-  shippingLastName: '',
-  shippingAddress: '',
-  shippingCity: '',
-  shippingState: '',
-  shippingCountry: '',
-  shippingZipCode: '',
-  shippingPhone: ''
+  // email: '',
+  // billingFirstName: '',
+  // billingLastName: '',
+  // billingAddress: '',
+  // billingCity: '',
+  // billingState: '',
+  // billingCountry: '',
+  // billingZipCode: '',
+  // billingPhone: '',
+  // shippingFirstName: '',
+  // shippingLastName: '',
+  // shippingAddress: '',
+  shippingCity: 'US',
+  // shippingState: '',
+  // shippingCountry: '',
+  // shippingZipCode: '',
+  // shippingPhone: ''
 }
 
 // 生成订单号
@@ -41,24 +41,25 @@ export const payByOnlyPay = (data) => {
 }
 
 export const commonOnlyPay = (params) => {
-  const { priceStr, frontEndCallbackPathname, setmeal, userId } = params
+  // const { priceStr, frontEndCallbackPathname, setmeal, userId } = params
+  const { frontEndCallbackPathname, userId } = params
 
-  const orderId = generateOrderId()
-  const amount = parseFloat(priceStr.replace('$', '').replace(' ', '')) * 100  // 金额转换为美分
+  // const orderId = generateOrderId()
+  // const amount = parseFloat(priceStr.replace('$', '').replace(' ', '')) * 100  // 金额转换为美分
   const frontEndCallbackUrl = window.location.origin + frontEndCallbackPathname
 
   return payByOnlyPay({
     'userId': userId,
     // 'mchId': MCH_ID,
     // 'appId': APP_ID,
-    'productId': PRODUCT_ID,
-    'mchOrderNo': orderId,
-    'currency': 'USD',
-    'amount': amount,
-    'type': 'weekly',
+    // 'productId': PRODUCT_ID,
+    // 'mchOrderNo': orderId,
+    // 'currency': 'USD',
+    // 'amount': amount,
+    // 'type': 'weekly',
     'returnUrl': frontEndCallbackUrl,
-    'quantity': '1',
-    'items': [setmeal],
+    // 'quantity': '1',
+    // 'items': [setmeal],
     'extra': DEFAULT_EXTRA  // 额外信息
   })
 }

@@ -5,7 +5,8 @@
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "lint": "vue-cli-service lint",
+    "copy-config": "node utils/config_copy.js"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
@@ -62,6 +63,9 @@
     "eslint-plugin-vue": "^9.22.0",
     "sass": "^1.78.0",
     "sass-loader": "^16.0.1",
+    "svg-sprite-loader": "^6.0.11",
+    "svgo": "^4.0.0",
+    "svgo-loader": "^4.0.0",
     "ts-loader": "^9.5.2",
     "typescript": "^5.8.3",
     "unplugin-auto-import": "^0.18.3",
