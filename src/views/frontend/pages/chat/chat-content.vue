@@ -109,13 +109,9 @@
       <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
         <!-- 功能按钮区域 -->
         <div class="chat-footer-header">
-          <!-- 灵感按钮 -->
-          <div class="footer-header-item pointer" @click="clickIdea">
-            <div class="footer-header-icon">
-              <img src="@/assets/pic/idea-icon.png" alt="">
-            </div>
-            <div class="footer-header-name" :class="showIdea ? 'active' : ''">Inspiration</div>
-          </div>
+
+          <InspirationBtn :showIdea="showIdea" :inspirationLoading="inspirationLoading" @clickIdea="clickIdea" />
+
           <!-- 模型选择按钮 -->
           <div class="footer-header-item pointer" @click="clickModel">
             <div class="footer-header-icon">
@@ -245,6 +241,7 @@ import { ElLoading } from 'element-plus'
 import { settingStore } from '@/store/notPresist'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 
 // 状态管理初始化
 const characterStore = useCharacterInfo()
@@ -301,6 +298,7 @@ const message = ref('')                  // 输入消息内容
 const showIdea = ref(false)               // 灵感建议显示状态
 const mainScroll = ref(null)             // 主滚动区域引用
 const messageLoading = ref(false)        // 消息加载状态
+const inspirationLoading = ref(false)    // 灵感回复加载状态
 const unlockFlag = ref(false)            // 解锁弹窗显示状态
 const curSku = ref('')                   // 当前SKU
 const curCover = ref('')                 // 当前封面
@@ -447,13 +445,20 @@ const clickIdea = async () => {
     return
   }
 
+  if (wantShowIdea && inspirationLoading.value) {
+    return
+  }
+
   // 如果显示灵感回复，则刷新灵感回复
   if (wantShowIdea) {
+    inspirationLoading.value = true
     characterStore.inspirationAutoReply.data = await regenerateInspirationAuReply()
     showIdea.value = true
+    inspirationLoading.value = false
     // 否则，清空灵感回复
   } else {
     characterStore.inspirationAutoReply.data = []
+    inspirationLoading.value = false
   }
 
   scrollToBottom()
