@@ -5,7 +5,7 @@
                 <img src="@/assets/pic/close2.png" alt="">
             </div>
             <div class="gems-box">
-                <div class="gems-count">+ {{ setStore.gemsCount }} Gems</div>
+                <div class="gems-count">+ {{ setStore.rewardGemsCount }} Gems</div>
             </div>
             <div class="gems-btn pointer" @click="setStore.showGetGems = false">Confirm</div>
         </div>

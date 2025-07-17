@@ -1,5 +1,5 @@
 <template>
-  <SimpleGradientBorderWrapper :borderColor="borderColor" :activeBorderColor="activeBorderColor" :isActive=false
+  <SimpleGradientBorderWrapper class="pointer" :borderColor="borderColor" :activeBorderColor="activeBorderColor" :isActive=false
     @click="handleWantBuyClick(interactData)">
     <div class="item-wrapper">
       <div class="item">
@@ -11,15 +11,24 @@
       <!-- 绝对定位的元素, 需要放在最外层 -->
       <div class="price">{{ price }}</div>
       <component :is="HotIcon" v-if="isHot" />
-      <div v-if="showBonus" class="gem_gif">{{ bonus }}Bonus</div>
+      <SimpleGradientStrokeText class="gem_gif" v-if="showBonus" :text="computedBonus" />
     </div>
   </SimpleGradientBorderWrapper>
 </template>
 
 <script setup lang="ts">
-import { inject, PropType } from 'vue'
+import { computed, PropType, inject } from 'vue'
+import { storeToRefs } from 'pinia'
+import { buyGemsSetmeal } from '@/utils/interact_custom/buy'
+import { useMainStore } from '@/store/main'
 import SimpleGradientBorderWrapper from '@/components/SimpleGradientBorderWrapper.vue'
 import Hot from '@/components/Hot.vue'
+import SimpleGradientStrokeText from '@/components/SimpleGradientStrokeText.vue'
+import { ElLoading } from 'element-plus'
+
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const action = inject('actionDialog') as (options: any) => void
 
 const props = defineProps({
   price: {
@@ -65,7 +74,38 @@ const props = defineProps({
 // 获取右上角icon的组件
 const HotIcon = inject('HotIcon', Hot)
 
-function handleWantBuyClick(interactData: { setmealId: string }) {
+const computedBonus = computed(() => {
+  return props.bonus + 'Bonus'
+})
+
+async function handleWantBuyClick(interactData: { setmealId: string }) {
+  ElLoading.service({
+    lock: true,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+  await buyGemsSetmeal(user.value, interactData.setmealId).then(res => {
+    if (res.payUrl) {
+      window.location.href = res.payUrl
+    } else {
+      console.error('购买失败', res)
+      action({
+        title: 'Error',
+        message: 'Failed to purchase',
+        type: 'error'
+      })
+    }
+  }).catch(err => {
+    console.error('购买失败', err)
+    action({
+      title: 'Error',
+      message: 'Failed to purchase',
+      type: 'error'
+    })
+  }).finally(() => {
+    ElLoading.service().close()
+  })
 }
 </script>
 
@@ -80,23 +120,26 @@ function handleWantBuyClick(interactData: { setmealId: string }) {
   background: linear-gradient(180deg, #110E1D 0%, #2F1F60 99.44%);
   border-radius: 10px;
 
-  --subscribe-gem-setmeal-item-height: 141px;
-  --subscribe-gem-setmeal-item-price-bar-height: 33px;
+  // 外围渐变文字的样式设置
+  --simple-gradient-stroke-width: 7px;
+
+  --default-gem-setmeal-item-height: 141px;
+  --default-gem-setmeal-item-price-bar-height: 33px;
 
   .item {
-    height: var(--subscribe-gem-setmeal-item-height);
+    height: var(--gem-setmeal-item-height, var(--default-gem-setmeal-item-height));
 
     // 使用padding-bottom: 100%来实现等比例正方形 (废弃的)
     // height: 0;
     // padding-bottom: 100%;
 
     .content {
-      height: calc(var(--subscribe-gem-setmeal-item-height) - var(--subscribe-gem-setmeal-item-price-bar-height));
+      height: calc(var(--gem-setmeal-item-height, var(--default-gem-setmeal-item-height)) - var(--gem-setmeal-item-price-bar-height, var(--default-gem-setmeal-item-price-bar-height)));
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      gap: 1.5px;
+      gap: 3px;
 
       .gem_icon {
         width: 50px;
@@ -127,7 +170,7 @@ function handleWantBuyClick(interactData: { setmealId: string }) {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: var(--subscribe-gem-setmeal-item-price-bar-height);
+    height: var(--gem-setmeal-item-price-bar-height, var(--default-gem-setmeal-item-price-bar-height));
     border-radius: 5px;
     background: linear-gradient(90deg, #FFFBF2 2.88%, #FEF5E0 51.44%, #F5BCF1 100%);
 
@@ -147,18 +190,12 @@ function handleWantBuyClick(interactData: { setmealId: string }) {
     left: 0;
     transform: translate(-5%, -30%);
     padding-right: 1.5px;
-    color: #000 !important;
-    -webkit-text-stroke: 3px transparent;
-    background: linear-gradient(90deg, #FFFAF1 0%, #858DFB 100%);
-    background-clip: text;
     font-family: Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-family: Arial;
     font-weight: 700;
     font-style: Italic;
     font-size: 18.48px;
     line-height: 100%;
     letter-spacing: 2%;
-    display: -webkit-flex;
     display: flex;
     align-items: center;
     justify-content: center;

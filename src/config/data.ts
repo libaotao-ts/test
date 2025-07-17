@@ -3,22 +3,9 @@ export const PREMIUM_SETMEAL = {
   name: 'Premium',
   list: [
     {
-      name: 'MonthSetmeal',
-      data: {
-        price: '$9.99',
-        pricePerDay: '$0.33/Day',
-        duration: 'Per Month',
-        unit: '/mo',
-        isActive: true,
-        lastMessage: 'Unlock my heart. no goodbyes.'
-      },
-      interact_data: {
-        setmealId: 'com.aismart.chat.monthly'
-      }
-    },
-    {
       name: 'YearSetmeal',
       data: {
+        title: 'Yearly',
         price: '$39.99',
         pricePerDay: '$1.33/Day',
         duration: 'Per Year',
@@ -28,6 +15,21 @@ export const PREMIUM_SETMEAL = {
       },
       interact_data: {
         setmealId: 'com.aismart.chat.yearly'
+      }
+    },
+    {
+      name: 'MonthSetmeal',
+      data: {
+        title: 'Monthly',
+        price: '$9.99',
+        pricePerDay: '$0.33/Day',
+        duration: 'Per Month',
+        unit: '/mo',
+        isActive: true,
+        lastMessage: 'Unlock my heart. no goodbyes.'
+      },
+      interact_data: {
+        setmealId: 'com.aismart.chat.monthly'
       }
     }
     // {
@@ -243,21 +245,21 @@ export const GEM_TRADE_RULE = {
     {
       name: 'Rule1',
       data: {
-        iconSrc: "subscribe/gem.webp",
+        iconSrc: "subscribe/gem2.png",
         message: '1 gem = 1 message'
       }
     },
     {
       name: 'Rule2',
       data: {
-        iconSrc: "subscribe/gem.webp",
+        iconSrc: "subscribe/gem2.png",
         message: '50 gems for one character image'
       }
     },
     {
       name: 'Rule3',
       data: {
-        iconSrc: "subscribe/gem.webp",
+        iconSrc: "subscribe/gem2.png",
         message: '50 gems for one popular character'
       }
     }

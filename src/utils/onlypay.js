@@ -1,5 +1,5 @@
-import { uuidv7 } from 'uuidv7'
-import axios from 'axios'
+import { subscribeOrBuy } from '@/utils/api'
+// import { uuidv7 } from 'uuidv7'
 
 // const MCH_ID = '1725013877'
 // const APP_ID = '1725013962893'
@@ -10,15 +10,15 @@ const DEFAULT_EXTRA = {
   // billingFirstName: '',
   // billingLastName: '',
   // billingAddress: '',
-  // billingCity: '',
+  billingCity: 'New York',
   // billingState: '',
-  // billingCountry: '',
-  // billingZipCode: '',
+  billingCountry: 'US',
+  billingZipCode: '11111'
   // billingPhone: '',
   // shippingFirstName: '',
   // shippingLastName: '',
   // shippingAddress: '',
-  shippingCity: 'US',
+  // shippingCity: 'US'
   // shippingState: '',
   // shippingCountry: '',
   // shippingZipCode: '',
@@ -26,33 +26,23 @@ const DEFAULT_EXTRA = {
 }
 
 // 生成订单号
-const generateOrderId = () => {
-  return uuidv7()
-}
-
-// 第三方支付onlypay的购买功能
-export const payByOnlyPay = (data) => {
-  // 测试链接
-  return axios.post('https://op.aiplus2.com/pay', data, {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  })
-}
+// const generateOrderId = () => {
+//   return uuidv7()
+// }
 
 export const commonOnlyPay = (params) => {
   // const { priceStr, frontEndCallbackPathname, setmeal, userId } = params
-  const { frontEndCallbackPathname, userId } = params
+  const { frontEndCallbackPathname, userId, productId } = params
 
   // const orderId = generateOrderId()
   // const amount = parseFloat(priceStr.replace('$', '').replace(' ', '')) * 100  // 金额转换为美分
   const frontEndCallbackUrl = window.location.origin + frontEndCallbackPathname
 
-  return payByOnlyPay({
+  return subscribeOrBuy({
     'userId': userId,
     // 'mchId': MCH_ID,
     // 'appId': APP_ID,
-    // 'productId': PRODUCT_ID,
+    'product': productId,
     // 'mchOrderNo': orderId,
     // 'currency': 'USD',
     // 'amount': amount,

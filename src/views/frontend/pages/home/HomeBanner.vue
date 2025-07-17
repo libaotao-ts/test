@@ -87,9 +87,9 @@ const tempFetchBannerImgData = async() => {
       userId: user.value?.user_id,
       page: 1
     })
-    console.log('banner 响应:', bannerRes)
+    console.log('banner images get 响应:', bannerRes)
     const handledData = tempHandleBannerImgData(bannerRes)
-    console.log('handledData', handledData)
+    console.log('banner images handledData', handledData)
     bannerArr.value = handledData
   } catch (error) {
     console.error('home post 请求失败:', error)

@@ -1,0 +1,64 @@
+<template>
+  <div class="gems-usage-tips">
+    <div class="title">
+      <span class="transColor">{{ props.title }}</span>
+    </div>
+    <div class="desc">
+      <p v-for="item in props.gemUsageTips" :key="item.name">
+        <img :src="require(`@/assets/images/${item.data.iconSrc}`)" alt="">
+        {{ item.data.message }}
+      </p>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+const props = defineProps<{
+  title: string
+  gemUsageTips: {
+    name: string
+    data: {
+      iconSrc: string
+      message: string
+    }
+  }[]
+}>()
+</script>
+
+<style lang="scss" scoped>
+.gems-usage-tips {
+  padding-top: 20px;
+  border-top: 1px solid #5F576B;
+
+  .title {
+    text-align: center;
+    margin-bottom: 30px;
+
+    .transColor {
+      color: transparent;
+      background: linear-gradient(65.61deg, #FFFFFF 9.57%, #B1C3FF 24.62%, #D7C7ED 53.86%, #D6FFFF 87.13%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      font-size: calc(16px + 1vw);
+    }
+  }
+
+  .desc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    p {
+      height: 48px;
+      font-size: calc(14px + 0.6vw);
+      line-height: 48px;
+
+      img {
+        max-width: 30px;
+        max-height: 30px;
+        margin-right: 12px;
+      }
+    }
+  }
+}
+</style>

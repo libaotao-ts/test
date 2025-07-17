@@ -5,17 +5,17 @@
                 <p>Welcome to AI Chat!</p>
                 <p>create an account or sign in to continue</p>
             </div>
-            <div class="login-buttom pointer" @click="GoogleSignIn">
-                <div class="login-buttom-img">
+            <div class="login-button pointer" @click="GoogleSignIn">
+                <div class="login-button-img">
                     <img src="@/assets/img/icons/google.svg" class="img-fluid" alt="Google" />
                 </div>
-                <div class="login-buttom-text">Continue With Google</div>
+                <div class="login-button-text">Continue With Google</div>
             </div>
-            <div class="login-buttom pointer" @click="AppleSignIn">
-                <div class="login-buttom-img">
+            <div class="login-button pointer" @click="AppleSignIn">
+                <div class="login-button-img">
                     <img src="@/assets/pic/apple.png" class="img-fluid" alt="Apple" />
                 </div>
-                <div class="login-buttom-text">Continue With Apple</div>
+                <div class="login-button-text">Continue With Apple</div>
             </div>
         </div>
     </div>
@@ -87,7 +87,7 @@ const AppleSignIn = () => {
             }
         }
 
-        .login-buttom {
+        .login-button {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -101,7 +101,7 @@ const AppleSignIn = () => {
             margin-bottom: 20px;
             min-width: 70%;
 
-            .login-buttom-img {
+            .login-button-img {
                 width: 30px;
                 height: 30px;
                 display: flex;
@@ -115,12 +115,12 @@ const AppleSignIn = () => {
                 }
             }
 
-            .login-buttom-text{
+            .login-button-text{
                 font-size: calc(16px + 0.2vw);
             }
         }
 
-        .login-buttom:hover {
+        .login-button:hover {
             background: #3A3A3A;
         }
     }

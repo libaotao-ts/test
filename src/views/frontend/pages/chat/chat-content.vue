@@ -94,6 +94,7 @@
 
         <!-- 消息加载中动画 -->
         <div class="chat-message-loading" v-if="messageLoading">
+          <img :src="character.avatar" alt="avatar" v-if="character.avatar">
           <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
         </div>
       </div>
@@ -367,8 +368,8 @@ const scrollToBottom = async() => {
 }
 
 // 图片预览导航回调
-// const handlePrev = (oldIndex, newIndex) => { }
-// const handleNext = (oldIndex, newIndex) => { }
+const handlePrev = (oldIndex, newIndex) => { }
+const handleNext = (oldIndex, newIndex) => { }
 
 /**
  * 发送消息
@@ -420,12 +421,12 @@ const clearOtherPopup = () => {
 }
 
 const regenerateInspirationAuReply = async() => {
-  const generateStrOrArr = await generateInspirationAutoReply({
+  const generateRes = await generateInspirationAutoReply({
     userId: user.value?.user_id,
     conversation: chat.value.init.conversation
   })
-  console.log("regenerateInspirationAuReply generateStrOrArr:", generateStrOrArr)
-  const actionObj = parseActionParams(generateStrOrArr)
+  console.log("regenerateInspirationAuReply generateRes:", generateRes)
+  const actionObj = parseActionParams(generateRes.action)
 
   // 权限不足，返回商店
   if (actionObj.action === 'action' && actionObj.type === 'store') {
@@ -434,7 +435,7 @@ const regenerateInspirationAuReply = async() => {
   }
 
   // 权限足够，返回灵感回复
-  return generateStrOrArr
+  return generateRes
 }
 
 /**

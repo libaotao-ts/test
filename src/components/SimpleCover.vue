@@ -4,15 +4,15 @@
 </template>
 
 <script setup lang="ts">
-const emit = defineEmits(['coverClick']);
+const emit = defineEmits(['coverClick'])
 
 const props = defineProps<{
   isShow: boolean
-}>();
+}>()
 
 const handleCoverClick = () => {
-  emit('coverClick');
-};
+  emit('coverClick')
+}
 </script>
 
 <style lang="scss" scoped>

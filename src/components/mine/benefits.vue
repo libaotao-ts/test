@@ -130,15 +130,14 @@ onMounted(async() => {
   await mainStore.$hydrate()
   if (user.value) {
     await fetchTaskData()
-    loading.close()
   } else {
-    loading.close()
     watch(user, async(newValue) => {
       if (newValue) {
         await fetchTaskData()
       }
     })
   }
+  loading.close()
 })
 
 // 获取任务数据
@@ -152,13 +151,8 @@ const fetchTaskData = async() => {
 
     gems.value = res.gems
     if (Array.isArray(res.task) && res.task.length > 0) {
-      dialyTask.value = res.task[0].tasks
-      console.log('dialyTask', dialyTask.value)
-
-      if (res.task.length > 1) {
-        taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
-        console.log('taskArr', taskArr.value)
-      }
+      taskArr.value = res.task[0].tasks.filter(item => item.icon !== 'ads')
+      console.log('taskArr', taskArr.value)
     }
   } catch (error) {
     console.error('task 请求失败:', error)
@@ -196,12 +190,12 @@ const claimTask = async(data) => {
       mainStore.updateUser()
       mainStore.queryUserHistory()
       await fetchTaskData()
-      loading.close()
 
       setStore.showGetGems = true
-      setStore.gemsCount = res.gems
+      setStore.rewardGemsCount = (res.task && res.task.reward) ? res.task.reward : '+'
     } catch (error) {
       console.error('getTaskReward 请求失败:', error)
+    } finally {
       loading.close()
     }
   }

@@ -9,11 +9,8 @@ const props = defineProps({
   text: {
     type: String,
     required: true
-  },
-  bgColor: {
-    type: String,
   }
-});
+})
 </script>
 
 <style lang="scss" scoped>

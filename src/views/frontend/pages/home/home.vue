@@ -48,8 +48,8 @@ const status = url.searchParams.get('status')
 onMounted(() => {
   if (status == ONLY_PAY_SUCCESS_STATUS) {
     action({
-      title: 'Payment Success',
-      message: 'Payment Success',
+      title: 'Success',
+      message: 'Payment Success!',
       type: 'success',
       confirmText: 'OK',
       visible: true

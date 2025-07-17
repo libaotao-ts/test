@@ -69,6 +69,7 @@ const handleCoverClick = () => {
 
     .header {
       height: 70px;
+      background: transparent;
     }
 
     .content {

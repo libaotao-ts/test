@@ -29,61 +29,15 @@
         </div>
         <div class="desc">Upgrade your experience and unleash your imagination with advanced features</div>
         <div class="group" :class="isBelow ? 'isBlow-group' : ''">
-          <div class="item" v-for="(item, index) in stores.store.subscription" :key="index">
-            <div>
-              <div class="item-time-text">{{ item.title }}</div>
-              <div class="item-price">{{ item.price }}</div>
-              <div class="item-weekly-price">{{ item.weeklyPrice }}<span v-if="item.weeklyPrice">/weekly</span></div>
-              <div class="line"></div>
-              <div class="item-options" v-for="(option, index) in item.options" :key="index">
-                <div class="item-options-icon" v-if="!isBelow">
-                  <el-icon color="#fff">
-                    <Check />
-                  </el-icon>
-                </div>
-                <div class="item-options-text">
-                  <span>{{ separateNum(option) }}</span>
-                  {{ separateStr(option) }}
-                </div>
-              </div>
-              <div class="item-bottom-btn pointer" @click="handleSubscriptionClick(item)">Buy Now</div>
-            </div>
-          </div>
+          <SubscribeSetmealNoticeBoard :setmealList="PREMIUM_SETMEAL.list" />
         </div>
       </div>
       <div class="moreGems">
-        <div class="tit">
-          <span class="transColor">Get More Gems</span>
-        </div>
-        <div class="desc">
-          <p><img src="@/assets/pic/coinsIcn.png" alt="">50 gems for one character image</p>
-          <p><img src="@/assets/pic/coinsIcn.png" alt="">100 gems for one popular character</p>
+        <div class="gems-usage-tips-wrapper">
+          <GemsUsageTips :gemUsageTips="GEM_TRADE_RULE.list" title="Get More Gems" />
         </div>
         <div class="group">
-          <div class="item" v-for="i in coinsArr" :key="i.productid">
-            <!-- 假设赠送的宝石数量和购买的宝石数量一致 -->
-            <div class="coins">
-              <div class="coins-bouns">
-                <div class="coins-count">{{ i.bonus }}</div>
-                <div class="coins-img">
-                  <img :src="require(`@/assets/pic/${i.icon}.png`)" alt="">
-                </div>
-              </div>
-              <div class="coins-pre">
-                <div class="pre-bonus" v-if="i.bonus">+{{ i.bonus }} Bonus</div>
-                <div class="pre-message" v-if="i.messages">
-                  <div class="message-count">+{{ i.messages }}</div>
-                  <div class="message-img">
-                    <img src="@/assets/pic/message.png" alt="">
-                  </div>
-                </div>
-              </div>
-              <div class="like-img" v-if="i.islike"><img src="@/assets/pic/store-like.png" alt=""></div>
-            </div>
-            <div class="price-box">
-              <div class="group-item-price pointer">{{ i.price }}</div>
-            </div>
-          </div>
+          <GemSetmealGrid class="gem-setmeal-grid-override" :gemSetmealList="GEM_SETMEAL.list" />
         </div>
       </div>
     </main>
@@ -92,152 +46,28 @@
 
 <script setup lang="js">
 import TopMessage from '@/components/mine/top-message.vue'
+import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
+import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
+import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
+import Good from '@/components/Good.vue'
+import { GEM_TRADE_RULE } from '@/config/data.ts'
 import { getStoreSetting } from '@/utils/api'
 import { useRouter } from 'vue-router'
-import { onMounted, ref, inject } from 'vue'
-import { useMainStore } from '@/store/main'
+import { onMounted, ref, provide } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { buySubscription } from '@/utils/interact_custom/buy'
-import { ElLoading } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
+import { GEM_SETMEAL } from "@/config/data.ts"
+import { PREMIUM_SETMEAL } from "@/config/data.ts"
+import { PREMIUM_POWER_MONTH } from "@/config/data.ts"
+import { PREMIUM_POWER_YEAR } from "@/config/data.ts"
 
-const action = inject('actionDialog') // action弹窗
-const mainStore = useMainStore()
+provide('HotIcon', Good)
 const router = useRouter()
 const isBelow = useMediaQuery('(max-width: 767px)')
-const user = mainStore.user
 
 onMounted(() => {
   storeSetting()
 })
-
-// 订阅套餐
-const stores = {
-  store: {
-    subscription: [
-      {
-        title: 'Weekly',
-        price: '$5.99',
-        weeklyPrice: '',
-        productid: 'weekly',
-        options: [
-          '100 messages/day',
-          '5 gems/day',
-          'Upgrade model',
-          'Skip the queue for priority chat',
-          'Faster responses'
-        ]
-      },
-      {
-        title: 'Yearly',
-        price: '$98.99',
-        weeklyPrice: '$1.80',
-        productid: 'yearly',
-        options: [
-          'Unlimited messages/day',
-          '20 gems/day',
-          '3 Advanced characters',
-          'Upgrade model',
-          'Skip the queue for priority chat',
-          'Faster responses'
-        ]
-      },
-      {
-        title: 'Monthly',
-        price: '$14.99',
-        weeklyPrice: '$3.49',
-        productid: 'monthly',
-        options: [
-          '200 messages/day',
-          '10 gems/day',
-          '1 Advanced characters',
-          'Upgrade model',
-          'Skip the queue for priority chat',
-          'Faster responses'
-        ]
-      }
-    ],
-    purchase: [
-      {
-        bonus: 260,
-        icon: 'Pro_icon_small',
-        islike: false,
-        message: 0,
-        price: '$ 9.99',
-        productid: 'item1',
-        quantity: 1,
-        extra: 260
-      },
-      {
-        bonus: 520,
-        icon: 'Pro_icon_largest',
-        islike: false,
-        message: 0,
-        price: '$ 19.99',
-        productid: 'item2',
-        quantity: 1,
-        extra: 520
-      },
-      {
-        bonus: 1500,
-        icon: 'Pro_icon_ultra',
-        islike: false,
-        message: 0,
-        price: '$ 49.99',
-        productid: 'item3',
-        quantity: 1,
-        extra: 1500
-      },
-      {
-        bonus: 100,
-        icon: 'Pro_icon_smallest',
-        islike: true,
-        message: 100,
-        price: '$ 4.99',
-        productid: 'item4',
-        quantity: 1,
-        extra: 0
-      },
-      {
-        bonus: 220,
-        icon: 'Pro_icon_medium',
-        islike: true,
-        message: 220,
-        price: '$ 9.99',
-        productid: 'item5',
-        quantity: 1,
-        extra: 0
-      },
-      {
-        bonus: 660,
-        icon: 'Pro_icon_large',
-        islike: false,
-        message: 500,
-        price: '$ 19.99',
-        productid: 'item6',
-        quantity: 1,
-        extra: 0
-      }
-    ],
-    exchange_list: [
-      {
-        product_id: 'redeem1',
-        gems: 100,
-        message: 100
-      },
-      {
-        product_id: 'redeem2',
-        gems: 500,
-        message: 500
-      },
-      {
-        product_id: 'redeem3',
-        gems: 1000,
-        message: 1000
-      }
-    ]
-  }
-}
 
 // 宝石套餐
 const coinsArr = ref([{
@@ -303,7 +133,7 @@ const coinsArr = ref([{
 }])
 
 // 获取购买配置项
-const storeSetting = async() => {
+const storeSetting = async () => {
   try {
     const res = await getStoreSetting()
 
@@ -326,72 +156,19 @@ const storeSetting = async() => {
   }
 }
 
-// stripe购买
-// const stripePurchase = async() => {
-//   const a = ''
-//   const b = ''
-//   const c = mainStore.user?.user_id
-//   const d = 'conis_1000'
-//   const e = 4.99
-//   const sandbox = 1
-//   const checkout = 1
-//   const source = 100
-//   const callbackurl = encodeURIComponent(
-//     // "https://devs2.aiplus2.com/order/receipt"
-//     'https://mapi.bestiglikes.com/order/receipt'
-//   )
-//   const url = `https://www.soloservicesonline.com/stripe-pay.php?a=${a}&b=${b}&c=${c}&d=${d}&e=${e}&checkout=${checkout}&source=${source}&callbackurl=${callbackurl}&sandbox=${sandbox}`
-//   window.open(url)
-// }
-
-const handleSubscriptionFailed = (message = 'Failed to purchase subscription', confirmText = 'OK') => {
-  action({
-    title: 'Failed',
-    message,
-    type: 'fail',
-    visible: true,
-    confirmText
+const makeSetmealHasPowerItems = () => {
+  PREMIUM_SETMEAL.list.forEach(setmeal => {
+    if (setmeal.name === 'YearSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = PREMIUM_POWER_YEAR.list
+    } else if (setmeal.name === 'MonthSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = PREMIUM_POWER_MONTH.list
+    }
   })
 }
 
-// 正式订阅
-const handleSubscriptionClick = (item) => {
-  if (user?.user_id) {
-    ElLoading.service({
-      lock: true,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
-    buySubscription(user, item).then(res => {
-      if (res.status === 200) {
-        // 购买成功, 跳转支付页面
-        window.location.href = res.data.payUrl
-      } else {
-        handleSubscriptionFailed('Happend an unexpected error, please try again later')
-      }
-    })
-      .catch(err => {
-        console.log('err', err)
-        handleSubscriptionFailed('Happend an unexpected error, please try again later')
-      })
-      .finally(() => {
-        ElLoading.service().close()
-      })
-  } else {
-    handleSubscriptionFailed('Please login first')
-  }
-}
-
-// 分离非数字
-const separateStr = (str) => {
-  return str.split(/\d+/).filter(Boolean)[0] || ''
-}
-
-// 分离数字
-const separateNum = (str) => {
-  return str.split(/[^\d]+/).filter(Boolean)[0] || ''
-}
+// 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
+// 所以需要将权益数据添加到套餐数据中
+makeSetmealHasPowerItems()
 </script>
 
 <style lang="scss" scoped>
@@ -550,184 +327,9 @@ const separateNum = (str) => {
         justify-content: center;
         align-items: end;
         max-width: 1100px;
-        height: 600px;
-
-        >.item {
-          width: 33%;
-          height: 100%;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          overflow: hidden;
-
-          >div {
-            width: calc(100% - 2px);
-            height: calc(100% - 2px);
-            background: #281A3F;
-            border-radius: 40px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-
-            .item-popular {
-              width: 70%;
-              height: 60px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-size: calc(14px + 0.7vw);
-              font-weight: 500;
-              background-color: #9D74FE;
-              border-radius: 0 0 20px 20px;
-              color: #fff;
-              text-align: center;
-            }
-
-            .item-time-text {
-              width: 100px;
-              height: 40px;
-              border: 1px solid #C2CCFF;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              border-radius: 20px;
-              margin-top: 30px;
-              font-weight: 500;
-            }
-
-            .item-price {
-              font-size: calc(16px + 1vw);
-              margin-top: 15px;
-              color: #fff;
-              font-weight: 600;
-
-            }
-
-            .item-weekly-price {
-              width: 100%;
-              height: 30px;
-              text-align: center;
-              color: #fff;
-
-              span {
-                color: #9F92C1;
-              }
-            }
-
-            .line {
-              width: 60%;
-              height: 1px;
-              background-color: rgba(204, 174, 243, 0.5);
-              margin-bottom: 10px;
-            }
-
-            .item-options {
-              display: flex;
-              align-items: center;
-              width: 90%;
-              margin-bottom: 10px;
-
-              .item-options-icon {
-                width: 24px;
-                height: 24px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                border-radius: 50%;
-                background-color: #665096;
-                margin-right: 15px;
-              }
-
-              .item-options-text {
-                font-size: calc(12px + 0.4vw);
-                color: #9F92C1;
-              }
-
-              span {
-                color: #fff;
-                font-size: calc(14px + 0.4vw);
-              }
-            }
-
-            .item-bottom-btn {
-              // margin-top: 30%;
-              // margin-bottom: 10%;
-              // width: 50%;
-              position: absolute;
-              bottom: 5%;
-              padding: 10px;
-              background-color: #5F576B;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              color: #fff;
-              font-size: calc(12px + 0.4vw);
-              border-radius: 10px;
-              box-sizing: border-box;
-              border: 1px solid transparent;
-              background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-            }
-
-            .item-bottom-btn:hover {
-              border: 1px solid transparent;
-              background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-            }
-          }
-
-        }
-
-        >.item:nth-child(1) {
-          position: relative;
-          // right: -16px;
-        }
-
-        >.item:nth-child(2) {
-          align-self: flex-end;
-          position: relative;
-          z-index: 9;
-          // height: 677px;
-
-          >div {
-            background: linear-gradient(to bottom, #752AEF, #281A3F 100%, rgba(0, 0, 0, .2));
-
-            .item-time-text {
-              border: 1px solid #F83F45;
-              color: #FF9D73;
-              margin-top: 20px;
-            }
-
-            .item-price {
-              color: #F83F45;
-            }
-
-            .item-options {
-              .item-options-icon {
-                background-color: #9D74FE;
-              }
-            }
-
-          }
-        }
-
-        >.item:nth-child(3) {
-          position: relative;
-          // left: -16px;
-
-          >div {
-            .item-time-text {
-              border: 1px solid #E3D9BE;
-              color: #E3D9BE;
-            }
-
-            .item-options {
-              .item-options-icon {
-                margin-left: 20px;
-              }
-            }
-          }
-        }
-
+        gap: calc(10px + 4vw);
+        padding-bottom: 20px;
+        height: 620px;
       }
 
       .isBlow-group {
@@ -736,35 +338,10 @@ const separateNum = (str) => {
     }
 
     .moreGems {
-      margin-top: 40px;
-
-      .tit {
-        text-align: center;
-        // height: 56px;
+      .gems-usage-tips-wrapper {
+        display: flex;
         justify-content: center;
         align-items: center;
-        margin-bottom: 10px;
-
-        span {
-          font-size: calc(16px + 1vw);
-        }
-      }
-
-      .desc {
-        // margin-top: 30px;
-
-        p {
-          height: 48px;
-          font-size: calc(14px + 0.6vw);
-          line-height: 48px;
-          text-align: center;
-
-          img {
-            max-width: 30px;
-            max-height: 30px;
-            margin-right: 12px;
-          }
-        }
       }
 
       .group {
@@ -773,133 +350,70 @@ const separateNum = (str) => {
         display: flex;
         justify-content: space-between;
         flex-wrap: wrap;
-        padding: 0 10px;
 
-        .item {
-          width: 31%;
-          border-radius: 18px;
-          border: 1px solid #786BAE;
-          margin-bottom: 6%;
-          position: relative;
+        --gem-setmeal-item-height: 282px;
+        --gem-setmeal-item-price-bar-height: 62px;
 
-          .coins {
-            background: #AEA1FE1A;
-            width: 100%;
-            // height: 200px;
-            position: relative;
-            padding: 25px 0;
+        .gem-setmeal-grid-override {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-rows: repeat(2, 1fr);
+          place-items: center;
+          gap: 40px 0;
 
-            .coins-bouns {
-              width: 100%;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              gap: 10px;
+          // SimpleGradientBorderWrapper组件的样式设置
+          --simple-gradient-border-wrapper-border-radius: 22px;
+          --simple-gradient-border-wrapper-padding: 4px;
 
-              .coins-count {
-                color: white;
-                font-size: calc(14px + 0.5vw);
-              }
-
-              .coins-img {
-                width: 30%;
-                height: 30%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
-                }
-              }
-            }
-
-            .coins-pre {
-              width: 100%;
-
-              .pre-bonus {
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background-image: linear-gradient(to right, #F8F9FF, #B0BBFC, #D4FBFF);
-                -webkit-background-clip: text;
-                -moz-background-clip: text;
-                background-clip: text;
-                color: transparent;
-                font-size: calc(14px + 0.5vw);
-              }
-
-              .pre-message {
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                .message-count {
-                  font-size: calc(14px + 0.5vw);
-                  color: #fff;
-                  margin-right: 10px;
-                }
-
-                .message-img {
-                  width: 15%;
-                  height: 15%;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  margin-left: 10px;
-
-                  img {
-                    max-width: 100%;
-                    max-height: 100%;
-                  }
-                }
-              }
-            }
-
-            .like-img {
-              position: absolute;
-              top: 0;
-              right: 0;
-              width: 35%;
-              height: 35%;
-              display: flex;
-              align-items: center;
-              justify-content: flex-end;
-
-              img {
-                transform: translate(40%, -40%);
-                max-width: 100%;
-                max-height: 100%;
-              }
-            }
+          :deep(.simple-gradient-border-wrapper) {
+            width: 280px;
           }
 
-          .price-box {
-            width: 100%;
-            // height: 116px;
+          :deep(.item-wrapper) {
+            border-radius: 20px;
+          }
+
+          :deep(.item-wrapper .item .content) {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 15px 0 10px 0;
+            justify-content: flex-end;
+            gap: 10px;
+          }
 
-            .group-item-price {
-              display: inline-block;
-              // height: 60px;
-              // line-height: 60px;
-              padding: 5px 10px;
-              border-radius: 12px;
-              border: 1px solid #FFFFFF;
-              font-size: calc(14px + 0.5vw);
-              transition: all .2s;
+          :deep(.item-wrapper .item .content .gem_icon) {
+            width: 100px;
+            height: 75px;
+          }
 
-              &:hover {
-                border: 1px solid transparent;
-                background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-              }
-            }
+          :deep(.item-wrapper .item .content .gem_count) {
+            height: 70px;
+            line-height: 70px;
+
+            font-family: PingFang HK;
+            font-weight: 500;
+            font-style: Medium;
+            font-size: calc(16px + 0.8vw);
+            letter-spacing: 0%;
+          }
+
+          :deep(.item-wrapper .gem_gif) {
+            font-family: Arial;
+            font-weight: 700;
+            font-style: Italic;
+            font-size: calc(14px + 0.8vw);
+            line-height: 100%;
+            letter-spacing: 2%;
+          }
+
+          :deep(.item-wrapper .price) {
+            font-family: Radio Canada Big;
+            font-weight: 600;
+            font-style: SemiBold;
+            font-size: calc(16px + 0.8vw);
+            line-height: 100%;
+            letter-spacing: 0%;
           }
         }
       }

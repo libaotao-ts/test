@@ -187,8 +187,16 @@ export const getDiamondExchange = (params) => {
   })
 }
 
+// 生成AI的灵感自动回复
 export const generateInspirationAutoReply = (params) => {
   return http.post('/v3/ai/generateReply', {
+    ...params
+  })
+}
+
+// 订阅或购买
+export const subscribeOrBuy = (params) => {
+  return http.post('/v3/ai/pay', {
     ...params
   })
 }

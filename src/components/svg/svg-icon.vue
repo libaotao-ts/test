@@ -8,27 +8,27 @@
 </template>
 
 <script setup>
-import { computed, defineProps } from "vue";
+import { computed, defineProps } from "vue"
 
 //外部传入的 svg名称
 const props = defineProps({
   icon: {
     type: String,
-    required: true,
+    required: true
   },
   size: {
     type: String,
     default: '24px'
   }
-});
+})
 
 //匹配是否为外链
 const isExternal = computed(() =>
   /^(https?:\/\/[^\s/$.?#].[^\s]*)$/i.test(props.icon)
-);
+)
 
 //拼接名称
-const iconName = computed(() => `#icon-${props.icon}`);
+const iconName = computed(() => `#icon-${props.icon}`)
 </script>
 
 <style scoped>

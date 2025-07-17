@@ -1,35 +1,19 @@
 import { commonOnlyPay } from '@/utils/onlypay'
 
 // 购买宝石套餐
-export const buyGemsSetmeal = (user, item) => {
+export const buyGemsSetmeal = (user, productId) => {
   return commonOnlyPay({
     userId: user.user_id,
-    priceStr: item.price,
-    frontEndCallbackPathname: '/#/home',
-    setmeal: {
-      name: 'Test Item',
-      category: 'digital',
-      sku: 'SKU12345',
-      url: 'https://web.aichat100.com/?#/store',
-      unitPrice: 100,
-      quantity: 1
-    }
+    productId: productId,
+    frontEndCallbackPathname: '/#/home'
   })
 }
 
 // 购买订阅
-export const buySubscription = (user, subscriptionPlan) => {
+export const buySubscription = (user, productId) => {
   return commonOnlyPay({
     userId: user.user_id,
-    priceStr: subscriptionPlan.price,
-    frontEndCallbackPathname: '/#/home',
-    setmeal: {
-      name: 'Subscription',
-      category: 'subscription',
-      sku: 'SKU12345',
-      url: 'https://web.aichat100.com/?#/store',
-      unitPrice: subscriptionPlan.price,
-      quantity: 1
-    }
+    productId: productId,
+    frontEndCallbackPathname: '/#/home'
   })
 }

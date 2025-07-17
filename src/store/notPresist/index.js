@@ -9,16 +9,14 @@ const settingStoreHook = defineStore('not-persist', {
     showChatGroup: true,
     showChatRight: true,
     showLogin: false,
-    showGemsMessage: true,
+    showGemsMessage: false,
     showGemsDialog: false,
     showGetGems: false,
-    gemsCount: 0,
+    rewardGemsCount: 0,
     appDev: '' // app1: PC  app2: 手机, app3: 平板
   }),
 
-  actions: {
-
-  },
+  actions: {},
 
   getters: {}
 })
