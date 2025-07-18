@@ -107,6 +107,20 @@
           </div>
         </div>
 
+        <!-- 模型选择弹窗 -->
+        <div class="model-container" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
+          <div class="model-item" v-for="item in modelArr" :key="item.uuid">
+            <div class="model-item-img pointer" @click="changeModel(item)">
+              <img :src="item.checked" alt="" v-if="model === item.client_id">
+              <img :src="item.unchecked" alt="" v-else>
+            </div>
+            <div class="model-item-right">
+              <div class="model-item-title">{{ item.title }}</div>
+              <div class="model-item-sub">{{ item.subtitle }}</div>
+            </div>
+          </div>
+        </div>
+
         <!-- 聊天底部占位 -->
         <div class="chat-footer-placeholder"></div>
 
@@ -188,20 +202,6 @@
 
       <!-- 发现更多按钮 -->
       <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
-    </div>
-
-    <!-- 模型选择弹窗 -->
-    <div class="model-container" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
-      <div class="model-item" v-for="item in modelArr" :key="item.uuid">
-        <div class="model-item-img pointer" @click="changeModel(item)">
-          <img :src="item.checked" alt="" v-if="model === item.client_id">
-          <img :src="item.unchecked" alt="" v-else>
-        </div>
-        <div class="model-item-right">
-          <div class="model-item-title">{{ item.title }}</div>
-          <div class="model-item-sub">{{ item.subtitle }}</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -317,7 +317,7 @@ const inputRef = ref(null)               // 输入框引用
 const action = inject('actionDialog')
 
 // 组件挂载时初始化
-onMounted(async() => {
+onMounted(async () => {
   await mainStore.$hydrate()
   await modelList()
 })
@@ -361,7 +361,7 @@ watch(messageLoading, (newVal, oldVal) => {
 /**
  * 滚动到聊天底部
  */
-const scrollToBottom = async() => {
+const scrollToBottom = async () => {
   if (!chat.value.init) return
   await nextTick()
   mainScroll.value.scrollTop = mainScroll.value.scrollHeight
@@ -420,7 +420,7 @@ const clearOtherPopup = () => {
   showIdea.value = false
 }
 
-const regenerateInspirationAuReply = async() => {
+const regenerateInspirationAuReply = async () => {
   const generateRes = await generateInspirationAutoReply({
     userId: user.value?.user_id,
     conversation: chat.value.init.conversation
@@ -441,7 +441,7 @@ const regenerateInspirationAuReply = async() => {
 /**
  * 切换灵感建议显示状态
  */
-const clickIdea = async() => {
+const clickIdea = async () => {
   // 是否显示灵感回复
   const wantShowIdea = !showIdea.value
   clearOtherPopup()
@@ -559,7 +559,7 @@ const dateFormate = (date) => {
  * 角色聊天功能
  * @param {string} message - 消息内容
  */
-const chatMessage = async(message) => {
+const chatMessage = async (message) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -647,7 +647,7 @@ const toChatFn = (data) => {
  * 检查角色是否为付费角色
  * @param {Object} character - 角色数据
  */
-const isPayCharacter = async(character) => {
+const isPayCharacter = async (character) => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',
@@ -682,7 +682,7 @@ const isPayCharacter = async(character) => {
  * @param {Object} character - 角色数据
  * @param {Object} loading - 加载实例
  */
-const createChatData2 = async(character, loading) => {
+const createChatData2 = async (character, loading) => {
   try {
     const res = await queryCharacter({
       userId: user.value?.user_id,
@@ -768,7 +768,7 @@ const needRestartNewChat = () => {
   return characterStore.chat.messages.length > 0
 }
 
-const clickRestart = async() => {
+const clickRestart = async () => {
   const loading = ElLoading.service({
     lock: true,
     text: 'Loading',
@@ -851,7 +851,7 @@ const clickGenerateMessage = () => {
 /**
  * 获取模型列表
  */
-const modelList = async() => {
+const modelList = async () => {
   try {
     const res = await getModel()
     if (Array.isArray(res) && res.length > 0) {
@@ -909,6 +909,7 @@ const insertAsterisks = () => {
 
 <style lang="scss" scoped>
 .chat-content-container {
+  width: 100%;
   height: 100vh;
   position: relative;
 
@@ -1204,6 +1205,46 @@ const insertAsterisks = () => {
 
         .idea-item:hover {
           background-color: #5F576B;
+        }
+      }
+
+      .model-container {
+        position: absolute;
+        width: 240px;
+        background-color: #2E2738;
+        bottom: 130px;
+        left: 55px;
+        padding: 5px;
+        border-radius: 10px;
+
+        .model-item {
+          display: flex;
+          align-items: center;
+
+          .model-item-img {
+            width: 70px;
+            height: 70px;
+            background-image: url('@/assets/pic/model-bg.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            img {
+              max-width: 40%;
+              max-height: 40%;
+            }
+          }
+
+          .model-item-right {
+            .model-item-title {}
+
+            .model-item-sub {
+              color: #E4DCF4;
+              font-size: 12px;
+            }
+          }
         }
       }
 
@@ -1519,46 +1560,6 @@ const insertAsterisks = () => {
       width: 0;
       height: 0;
       display: none;
-    }
-  }
-
-  .model-container {
-    position: absolute;
-    width: 240px;
-    background-color: #2E2738;
-    bottom: 130px;
-    left: 55px;
-    padding: 5px;
-    border-radius: 10px;
-
-    .model-item {
-      display: flex;
-      align-items: center;
-
-      .model-item-img {
-        width: 70px;
-        height: 70px;
-        background-image: url('@/assets/pic/model-bg.png');
-        background-size: 100% 100%;
-        background-repeat: no-repeat;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        img {
-          max-width: 40%;
-          max-height: 40%;
-        }
-      }
-
-      .model-item-right {
-        .model-item-title {}
-
-        .model-item-sub {
-          color: #E4DCF4;
-          font-size: 12px;
-        }
-      }
     }
   }
 

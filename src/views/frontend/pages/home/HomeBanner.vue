@@ -22,7 +22,7 @@
       </div>
     </div>
     <div class="banner-right">
-      <Carousel-3d :autoplay="true" :perspective="5" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
+      <Carousel-3d :autoplay="true" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
         width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length">
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">
@@ -81,7 +81,7 @@ const tempHandleBannerImgData = (res) => {
 }
 
 // 因为没有获取热门图片的接口，所以暂时用这个接口代替
-const tempFetchBannerImgData = async() => {
+const tempFetchBannerImgData = async () => {
   try {
     const bannerRes = await getExploreCharacter({
       userId: user.value?.user_id,
@@ -198,6 +198,11 @@ const tempFetchBannerImgData = async() => {
     display: flex;
     align-items: center;
     justify-content: center;
+
+    :deep(.carousel-3d-container .carousel-3d-slide) {
+      background: transparent;
+      border: none;
+    }
   }
 }
 </style>

@@ -133,25 +133,20 @@ const toChatFn = (data) => {
   width: 250px;
   height: 300px;
   position: relative;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
 
   .img {
     width: 100%;
     height: 100%;
-
-    img {
-      max-width: 100%;
-      max-height: 100%;
-    }
   }
 
   .name {
+    width: 100%;
     position: absolute;
-    left: 11px;
-    bottom: 30px;
-    width: 80%;
+    left: 0;
+    bottom: 25px;
     background-color: rgba(255, 255, 255, 0.8);
     transform: rotate(1deg);
-    padding: 0 15px;
     color: #000;
     font-weight: 500;
     font-size: 18px;
