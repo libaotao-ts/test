@@ -27,6 +27,7 @@ import { useMainStore } from '@/store/main'
 import { Check } from '@element-plus/icons-vue'
 import { inject } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
+import { openUrl } from '@/utils/common.ts'
 
 const props = defineProps<{
   setmealList: any[],
@@ -96,9 +97,9 @@ const handleSubscriptionClick = (item: any) => {
       customClass: 'el-custom-loading'
     })
     buySubscription(user, item.interact_data.setmealId).then(res => {
-      if (res.payUrl || res.status === 200) {
+      if (res.payUrl) {
         // 购买成功, 跳转支付页面
-        window.location.href = res.payUrl
+        openUrl(res.payUrl)
       } else {
         handleSubscriptionFailed('Happend an unexpected error, please try again later')
       }

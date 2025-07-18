@@ -25,6 +25,7 @@ import SimpleGradientBorderWrapper from '@/components/SimpleGradientBorderWrappe
 import Hot from '@/components/Hot.vue'
 import SimpleGradientStrokeText from '@/components/SimpleGradientStrokeText.vue'
 import { ElLoading } from 'element-plus'
+import { openUrl } from '@/utils/common.ts'
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
@@ -87,7 +88,7 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
   })
   await buyGemsSetmeal(user.value, interactData.setmealId).then(res => {
     if (res.payUrl) {
-      window.location.href = res.payUrl
+      openUrl(res.payUrl)
     } else {
       console.error('购买失败', res)
       action({

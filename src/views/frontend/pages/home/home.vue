@@ -26,11 +26,14 @@ import { onMounted, ref, onUnmounted, inject } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 // import { useRoute } from 'vue-router'
 import { useMainStore } from '@/store/main'
+import { useRoute } from 'vue-router'
 
 const loginBox = ref(false)
 const backTopBtn = ref(false)
+
 const isBelow = useMediaQuery('(max-width: 767px)')
 const mainStore = useMainStore()
+const route = useRoute()
 mainStore.updateUser()
 
 const action = inject('actionDialog')
