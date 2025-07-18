@@ -22,7 +22,7 @@
       </div>
     </div>
     <div class="banner-right">
-      <Carousel-3d :autoplay="true" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
+      <Carousel-3d :autoplay="false" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
         width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length">
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">
@@ -75,9 +75,14 @@ const tempCheckResFormat = (res) => {
 
 const tempHandleBannerImgData = (res) => {
   const data = tempCheckResFormat(res)
-  return data.map(category => {
-    return category.character[0]
-  }).slice(0, 5)
+  const selectedCharacter = new Map()
+  // 合并每个分类中的所有角色, 并选择前5个不相同的角色
+  data.forEach(category => {
+    category.character.forEach(character => {
+      selectedCharacter.set(character._id, character)
+    })
+  })
+  return Array.from(selectedCharacter.values()).slice(0, 5)
 }
 
 // 因为没有获取热门图片的接口，所以暂时用这个接口代替

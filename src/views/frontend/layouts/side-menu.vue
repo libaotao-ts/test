@@ -108,7 +108,9 @@ const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 
 const userGemsCount = computed(() => {
-  if (Number.isInteger(user.value?.remains_message)) {
+  if (
+    Number.isInteger(user.value?.remains_message)
+    || user.value?.remains_message === "Unlimited") {
     return user.value?.remains_message
   }
   return 'unknown'

@@ -92,10 +92,12 @@
           </div>
         </template>
 
-        <!-- 消息加载中动画 -->
-        <div class="chat-message-loading" v-if="messageLoading">
-          <img :src="character.avatar" alt="avatar" v-if="character.avatar">
-          <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
+        <div class="chat-message-loading-box" v-if="messageLoading">
+          <img class="character-avatar" :src="character.avatar" alt="avatar" v-if="character.avatar">
+          <!-- 消息加载中动画 -->
+          <div class="chat-message-loading">
+            <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
+          </div>
         </div>
       </div>
 
@@ -1163,23 +1165,36 @@ const insertAsterisks = () => {
         max-width: 80%;
       }
 
-      .chat-message-loading {
-        height: 40px;
+      .chat-message-loading-box {
+        width: 95%;
+        height: 100%;
         display: flex;
         align-items: center;
-        margin-right: auto;
-        margin-left: 2%;
-        margin-bottom: 30px;
-        width: 120px;
-        background-color: rgba(255, 255, 255, 0.2);
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        justify-content: flex-start;
 
-        img {
-          max-width: 100%;
-          max-height: 100%;
+        .character-avatar {
+          width: 50px;
+          height: 50px;
+          border-radius: 50%;
+          object-fit: cover;
+          margin-right: 10px;
+        }
+
+        .chat-message-loading {
+          height: 40px;
+          display: flex;
+          align-items: center;
+          width: 120px;
+          background-color: rgba(255, 255, 255, 0.2);
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          img {
+            max-width: 100%;
+            max-height: 100%;
+          }
         }
       }
     }

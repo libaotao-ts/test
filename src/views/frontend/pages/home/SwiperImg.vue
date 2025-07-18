@@ -1,18 +1,30 @@
 <template>
-  <div class="banner-character pointer" @click="clickBannerImg">
-    <div class="img"><img :src="character.cover" alt=""></div>
-    <div class="name">{{ character.name }}</div>
+  <div class="banner-character pointer" @click="clickBannerImg" @mouseenter="handleMouseEnter"
+    @mouseleave="handleMouseLeave">
+    <div class="img">
+      <SimpleCover :isShow="isHover" @coverClick="doNothing" />
+      <img :src="character.photos[0].large" alt="">
+    </div>
+    <div class="description-wrapper" v-show="isHover">
+      <p class="description-name">{{ character.name }}</p>
+      <p class="description">{{ character.bio }}</p>
+    </div>
+    <div class="title" :class="{ 'is-hover': isHover }">{{ bannerTitle }}</div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import SimpleCover from '@/components/SimpleCover.vue'
 import { useRouter } from 'vue-router'
 import { useCharacterInfo } from '@/store/info'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { quarySku, userChat } from '@/utils/api'
 import { useMainStore } from '@/store/main'
+import { ref, computed } from 'vue'
 // import { parseActionParams } from '@/utils/utils'
+
+const isHover = ref(false)
 
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
@@ -31,14 +43,34 @@ const props = defineProps({
   }
 })
 
+const bannerTitle = computed(() => {
+  return isHover.value ? 'CHAT NOW' : props.character.name
+})
+
 const chat2Character = (character) => {
   toChatFn(character)
 }
 
 const isCurrentShowImg = obj => obj.isCurrent
 
+const doNothing = () => {
+  console.log('doNothing')
+}
+
+const handleMouseEnter = () => {
+  if (isCurrentShowImg(props.obj) && !isHover.value) {
+    isHover.value = true
+  }
+}
+
+const handleMouseLeave = () => {
+  if (isCurrentShowImg(props.obj) && isHover.value) {
+    isHover.value = false
+  }
+}
+
 const clickBannerImg = () => {
-  console.log("obj", props.character)
+  // console.log("swiper3d obj", props.character)
   if (isCurrentShowImg(props.obj)) {
     chat2Character(props.character)
   }
@@ -48,7 +80,7 @@ const preConversationIsSameCharacter = (preChatCharacter, curChatCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
 }
 
-const createChatData = async(character, loading) => {
+const createChatData = async (character, loading) => {
   try {
     const res = await userChat({
       userId: user.value?.user_id,
@@ -72,7 +104,7 @@ const createChatData = async(character, loading) => {
   }
 }
 
-const isPayCharacter = async(character) => {
+const isPayCharacter = async (character) => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',
@@ -140,17 +172,89 @@ const toChatFn = (data) => {
     height: 100%;
   }
 
-  .name {
+  --title-height: 35px;
+  --title-bottom: 25px;
+
+  .description-wrapper {
     width: 100%;
     position: absolute;
+    z-index: 101;
     left: 0;
-    bottom: 25px;
+    bottom: calc(var(--title-bottom) + var(--title-height) + 10px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    --description-width: 80%;
+
+    .description-name {
+      width: var(--description-width);
+      margin-bottom: 0px;
+
+      font-family: SF Pro;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 30px;
+      color: #fff;
+    }
+
+    .description {
+      width: var(--description-width);
+      height: 75px;
+      margin-bottom: 0px;
+      overflow: hidden;
+
+      line-height: 25px;
+      color: #ddd;
+      font-family: SF Pro;
+      font-weight: 400;
+      font-size: 14px;
+      letter-spacing: 0%;
+
+      position: relative;
+
+      // 多行文本的省略号实现方式之一
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      display: -webkit-box;
+
+      // 多行文本的省略号实现方式之二
+      // &::after {
+      //   content: '...';
+      //   position: absolute;
+      //   right: 0;
+      //   bottom: 0;
+      //   padding-left: 0 10px;
+      // }
+    }
+  }
+
+  .title {
+    width: 100%;
+    height: var(--title-height);
+    line-height: var(--title-height);
+    padding-right: 20px;
     background-color: rgba(255, 255, 255, 0.8);
-    transform: rotate(1deg);
+
+    position: absolute;
+    z-index: 101;
+    left: 0;
+    bottom: var(--title-bottom);
+
     color: #000;
     font-weight: 500;
     font-size: 18px;
     text-align: center;
+  }
+
+  .is-hover {
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0.8));
+
+    color: #FFEF63;
+    font-family: Notable;
+    font-weight: 400;
+    font-size: 18px;
   }
 }
 </style>
