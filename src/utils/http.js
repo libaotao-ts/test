@@ -3,8 +3,8 @@ import dialogService from '@/hook/dialogService'
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
 const service = axios.create({
-  baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
-  // baseURL: 'https://talk.aichat100.com', // 正式域名
+  // baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
+  baseURL: 'https://talk.aichat100.com', // 正式域名
   timeout: 100000
 })
 

@@ -9,6 +9,9 @@ const routes = [
   {
     path: '/home',
     name: 'home',
+    beforeEnter: (to, from) => {
+      console.log('home route: ', to, from)
+    },
     component: () => import('@/views/frontend/pages/home/home.vue'),
     meta: {
       keepAlive: true
