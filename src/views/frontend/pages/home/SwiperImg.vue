@@ -2,14 +2,14 @@
   <div class="banner-character pointer" @click="clickBannerImg" @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave">
     <div class="img">
-      <SimpleCover :isShow="isHover" @coverClick="doNothing" />
+      <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
       <img :src="character.photos[0].large" alt="">
     </div>
-    <div class="description-wrapper" v-show="isHover">
+    <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>
       <p class="description">{{ character.bio }}</p>
     </div>
-    <div class="title" :class="{ 'is-hover': isHover }">{{ bannerTitle }}</div>
+    <div class="title" :class="{ 'is-show-cover': isShowCover }">{{ bannerTitle }}</div>
   </div>
 </template>
 
@@ -21,10 +21,10 @@ import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { quarySku, userChat } from '@/utils/api'
 import { useMainStore } from '@/store/main'
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 // import { parseActionParams } from '@/utils/utils'
 
-const isHover = ref(false)
+const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
@@ -40,11 +40,19 @@ const props = defineProps({
   obj: {
     type: Object,
     required: true
+  },
+  hoverSlideIx: {
+    type: Number,
+    required: true
   }
 })
 
 const bannerTitle = computed(() => {
-  return isHover.value ? 'CHAT NOW' : props.character.name
+  return props.hoverSlideIx === props.obj.index ? 'CHAT NOW' : props.character.name
+})
+
+const isShowCover = computed(() => {
+  return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
 })
 
 const chat2Character = (character) => {
@@ -58,14 +66,14 @@ const doNothing = () => {
 }
 
 const handleMouseEnter = () => {
-  if (isCurrentShowImg(props.obj) && !isHover.value) {
-    isHover.value = true
+  if (isCurrentShowImg(props.obj)) {
+    emit('slide-hover-enter', props.obj.index)
   }
 }
 
 const handleMouseLeave = () => {
-  if (isCurrentShowImg(props.obj) && isHover.value) {
-    isHover.value = false
+  if (isCurrentShowImg(props.obj)) {
+    emit('slide-hover-leave', props.obj.index)
   }
 }
 
@@ -248,7 +256,7 @@ const toChatFn = (data) => {
     text-align: center;
   }
 
-  .is-hover {
+  .is-show-cover {
     background: linear-gradient(to right, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0.8));
 
     color: #FFEF63;

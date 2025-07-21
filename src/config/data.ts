@@ -7,7 +7,7 @@ export const PREMIUM_SETMEAL = {
       data: {
         title: 'Yearly',
         price: '$39.99',
-        pricePerDay: '$1.33/Day',
+        pricePerDay: '$0.11/Day',
         duration: 'Per Year',
         unit: '/yr',
         isHot: true,

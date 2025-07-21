@@ -23,10 +23,11 @@
     </div>
     <div class="banner-right">
       <Carousel-3d :autoplay="true" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
-        width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length">
+        width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length" @before-slide-change="handleSlideChange">
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">
-            <SwiperImg :character="character" :obj="obj" />
+            <SwiperImg :character="character" :obj="obj" :hoverSlideIx="hoverSlideIx" @slide-hover-enter="handleSlideHoverEnter"
+              @slide-hover-leave="handleSlideHoverLeave" />
           </template>
         </Slide>
       </Carousel-3d>
@@ -55,11 +56,24 @@ const {
 //   { img: 'home-banner5.png', name: 'Emma' }
 // ]
 
+const hoverSlideIx = ref(-1)
 const bannerArr = ref([])
 
 onMounted(() => {
   tempFetchBannerImgData()
 })
+
+const handleSlideHoverEnter = (index) => {
+  hoverSlideIx.value = index
+}
+
+const handleSlideHoverLeave = () => {
+  hoverSlideIx.value = -1
+}
+
+const handleSlideChange = () => {
+  handleSlideHoverLeave()
+}
 
 const tempCheckResFormat = (res) => {
   if (!res

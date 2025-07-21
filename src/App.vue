@@ -4,7 +4,7 @@ import Benefits from './components/mine/benefits.vue'
 import LoginPage from '@/views/frontend/pages/email-login.vue'
 // import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
 import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
-import gemsDialog from './components/mine/gems-dialog.vue'
+// import gemsDialog from './components/mine/gems-dialog.vue'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import { useUrlSearchParams } from '@vueuse/core'
 import { useMainStore } from '@/store/main'
@@ -31,7 +31,7 @@ const setStore = settingStore()
 //     }
 // }
 
-onBeforeMount(async() => {
+onBeforeMount(async () => {
   // showClaimFn();
   // loginFn()
   detectDevice()
@@ -90,7 +90,7 @@ watch(
 // }
 
 // 获取sku列表数据
-const getSkus = async() => {
+const getSkus = async () => {
   try {
     const res = await getSku({
       userId: user.value.user_id,
@@ -127,77 +127,77 @@ const getSkus = async() => {
 </script>
 
 <template>
-    <div id="app">
-        <router-view v-slot="{ Component }">
-            <keep-alive :include="cachedViews">
-                <Component :is="Component" :key="$route.name" />
-            </keep-alive>
-        </router-view>
+  <div id="app">
+    <router-view v-slot="{ Component }">
+      <keep-alive :include="cachedViews">
+        <Component :is="Component" :key="$route.name" />
+      </keep-alive>
+    </router-view>
 
-        <!-- claim -->
-        <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
+    <!-- claim -->
+    <ClaimBox v-show="mainStore.showClaimData.show"></ClaimBox>
 
-        <!-- Benefits Center -->
-        <Benefits v-if="setStore.showBenefits"></Benefits>
+    <!-- Benefits Center -->
+    <Benefits v-if="setStore.showBenefits"></Benefits>
 
-        <!-- Login -->
-        <LoginPage v-show="setStore.showLogin"></LoginPage>
+    <!-- Login -->
+    <LoginPage v-show="setStore.showLogin"></LoginPage>
 
-        <!-- Subscribe Popup -->
-        <SubscribePopup v-if="setStore.showGemsDialog"></SubscribePopup>
+    <!-- Subscribe Popup -->
+    <SubscribePopup v-if="setStore.showGemsDialog"></SubscribePopup>
 
-        <!-- Get Gems Dialog -->
-        <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
-    </div>
+    <!-- Get Gems Dialog -->
+    <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
+  </div>
 </template>
 
 <style lang="scss">
 .text-ellipsis {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .pointer {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 .set-input {
-    border: none;
-    background: transparent;
-    outline: none;
-    resize: none;
+  border: none;
+  background: transparent;
+  outline: none;
+  resize: none;
 
-    &::placeholder {
-        border: none;
-    }
+  &::placeholder {
+    border: none;
+  }
 }
 
 .scrollbar {
-    &::-webkit-scrollbar {
-        width: 6px;
-        -webkit-transition: background-color .2s linear, width .2s ease-in-out;
-        background: transparent;
-    }
+  &::-webkit-scrollbar {
+    width: 6px;
+    -webkit-transition: background-color .2s linear, width .2s ease-in-out;
+    background: transparent;
+  }
 
-    &:hover::-webkit-scrollbar-thumb {
-        background-color: #aaa;
-        border-radius: 6px;
-        transition: background-color .2s linear, width .2s ease-in-out;
-        -webkit-transition: background-color .2s linear, width .2s ease-in-out;
-        width: 6px;
-        opacity: .6;
-    }
+  &:hover::-webkit-scrollbar-thumb {
+    background-color: #aaa;
+    border-radius: 6px;
+    transition: background-color .2s linear, width .2s ease-in-out;
+    -webkit-transition: background-color .2s linear, width .2s ease-in-out;
+    width: 6px;
+    opacity: .6;
+  }
 
-    &:hover::-webkit-scrollbar-thumb:hover {
-        background-color: darkgrey;
-        /* 激活状态下滑块颜色 */
-    }
+  &:hover::-webkit-scrollbar-thumb:hover {
+    background-color: darkgrey;
+    /* 激活状态下滑块颜色 */
+  }
 
-    &:hover::-webkit-scrollbar-thumb:hover {
-        background-color: #999;
-        width: 11px;
-        scrollbar-color: auto;
-    }
+  &:hover::-webkit-scrollbar-thumb:hover {
+    background-color: #999;
+    width: 11px;
+    scrollbar-color: auto;
+  }
 }
 </style>

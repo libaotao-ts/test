@@ -12,18 +12,23 @@
     <main>
       <div class="aiChat">
         <div class="tit">
-          <div class="tit-item-placeholder"></div>
-          <div class="tit-message">
-            <img src="@/assets/pic/crown.png" alt="">
-            <span class="transColor">AI Chat</span>
-            <div class="pro">Pro</div>
-          </div>
           <div class="back-btn-wrapper">
             <div class="back-btn pointer" @click="router.back()">
               <el-icon>
                 <ArrowLeft />
               </el-icon>
               Back
+            </div>
+          </div>
+          <div class="tit-message">
+            <img src="@/assets/pic/crown.png" alt="">
+            <span class="transColor">AI Chat</span>
+            <div class="pro">Pro</div>
+          </div>
+          <div class="task-center-wrapper pointer">
+            <div class="task-center" @click="handleTaskCenterClick">
+              <img class="task-center-icon" :src="require('@/assets/images/subscribe/gem2.png')" alt="">
+              <p class="task-center-text">Get More Gems</p>
             </div>
           </div>
         </div>
@@ -60,10 +65,12 @@ import { GEM_SETMEAL } from "@/config/data.ts"
 import { PREMIUM_SETMEAL } from "@/config/data.ts"
 import { PREMIUM_POWER_MONTH } from "@/config/data.ts"
 import { PREMIUM_POWER_YEAR } from "@/config/data.ts"
+import { settingStore as useSettingStore } from '@/store/notPresist'
 
 provide('HotIcon', Good)
 const router = useRouter()
 const isBelow = useMediaQuery('(max-width: 767px)')
+const settingStore = useSettingStore()
 
 onMounted(() => {
   storeSetting()
@@ -166,6 +173,10 @@ const makeSetmealHasPowerItems = () => {
   })
 }
 
+const handleTaskCenterClick = () => {
+  settingStore.showBenefits = true
+}
+
 // 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
 // 所以需要将权益数据添加到套餐数据中
 makeSetmealHasPowerItems()
@@ -259,9 +270,45 @@ makeSetmealHasPowerItems()
         --side-tit-item-width: calc((100vw - 1100px) / 2);
         --side-tit-item-min-width: 150px;
 
-        .tit-item-placeholder {
+        .task-center-wrapper {
           width: var(--side-tit-item-width);
           min-width: var(--side-tit-item-min-width);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          .task-center {
+            min-width: var(--side-tit-item-min-width);
+            padding: 6px 20px;
+            border-radius: 10px;
+            background: #5F576B;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+
+            .task-center-icon {
+              width: 36px;
+              height: 36px;
+            }
+
+            .task-center-text {
+              text-overflow: ellipsis;
+              overflow: hidden;
+              white-space: nowrap;
+              margin-bottom: 0;
+              display: block;
+              text-align: center;
+              flex: 1;
+              min-width: 0;
+
+              font-family: SF Pro;
+              font-weight: 510;
+              font-size: calc(14px + 0.6vw);
+              letter-spacing: 0%;
+              text-transform: capitalize;
+            }
+          }
         }
 
         .back-btn-wrapper {
