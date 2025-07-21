@@ -45,7 +45,7 @@ module.exports = defineConfig({
     },
   },
   chainWebpack: (config) => {
-    config.devtool('source-map')
+    config.devtool(process.env.NODE_ENV === 'production' ? false : 'source-map')
 
     // TypeScript 支持
     config.module
