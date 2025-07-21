@@ -1,5 +1,5 @@
 <template>
-  <span class="gradient-color-text" :style="{ '--gradient-color-text-bg': bgColor }">
+  <span class="gradient-color-text" >
     {{ text }}
   </span>
 </template>
@@ -9,7 +9,7 @@ const props = defineProps({
   text: {
     type: String,
     required: true
-  }
+  },
 })
 </script>
 

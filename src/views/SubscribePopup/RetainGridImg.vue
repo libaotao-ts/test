@@ -74,7 +74,7 @@
     position: absolute;
     top: -90%;
     right: -20%;
-    transform: translate(85%, -55%);
+    transform: translate(85%, -65%);
 
     img {
       width: 100%;
@@ -87,7 +87,7 @@
     width: 69px;
     height: 58px;
     position: absolute;
-    top: -58%;
+    top: -68%;
     right: 0%;
     z-index: -1;
 

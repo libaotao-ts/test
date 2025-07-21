@@ -1,16 +1,49 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useMainStore } from '@/store/main'
+import { inject } from 'vue'
+
+const ONLY_PAY_SUCCESS_STATUS = '2'
 
 const routes = [
   {
     path: '/',
-    redirect: '/home/normal'
+    redirect: '/home'
   },
   {
     path: '/home',
     name: 'home',
-    beforeEnter: (to, from) => {
-      console.log('home route: ', to, from)
+    beforeEnter: async (to, from, next) => {
+      const url = new URL(window.location.href)
+      const status = url.searchParams.get('status')
+      const action = inject('actionDialog')
+      const mainStore = useMainStore()
+
+      if (status == ONLY_PAY_SUCCESS_STATUS) {
+        // 清除URL中的所有query参数
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        // 使用setTimeout确保在组件挂载后显示对话框
+        setTimeout(async () => {
+          try {
+            if (action) {
+              action({
+                title: 'Success',
+                message: 'Payment Success!',
+                type: 'success',
+                confirmText: 'OK',
+                visible: true
+              })
+            }
+            // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
+            await mainStore.updateUser()
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 3000)
+      }
+      next() // 继续正常导航
     },
     component: () => import('@/views/frontend/pages/home/home.vue'),
     meta: {

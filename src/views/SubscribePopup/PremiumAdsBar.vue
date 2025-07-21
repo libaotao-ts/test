@@ -2,7 +2,7 @@
   <div class="premium-ads-bar" @click="handleClick">
     <div class="premium-ads-bar-inner">
       <img class="crown-img" :src="require('@/assets/images/subscribePopup/crown.webp')" alt="">
-      <SimpleGradientText text="Go Pro" bgColor="linear-gradient(90deg, #FFED95 0%, #C58009 100%)" class="title" />
+      <SimpleGradientText text="Go Pro" class="title" />
       <span class="msg">Unlimited Ultra-Speed Messages!</span>
     </div>
   </div>

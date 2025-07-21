@@ -385,7 +385,7 @@ const sendMessage = () => {
   // 宝石数量不足
   if (user.value?.gems <= 0) {
     console.warn("user gems is not enough")
-    setStore.showGemsMessage = true
+    setStore.showGemsDialog = true
     return
   }
 
@@ -611,7 +611,7 @@ const chatMessage = async (message) => {
       }
 
       if (obj.action === 'action' && obj.type === 'exchange') {
-        setStore.showGemsMessage = true
+        setStore.showGemsDialog = true
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {

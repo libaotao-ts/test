@@ -106,19 +106,19 @@ const unlockPoC = async() => {
         }
 
         if (obj2.action === 'gems') {
-          loading.close()
-
           setStore.showGemsDialog = true
+        }
+
+        if (obj2.action === 'store') {
+          router.push('/store')
         }
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
-        loading.close()
         setStore.showGemsDialog = true
       }
 
       if (obj.action === 'alert') {
-        loading.close()
         action({
           title: obj.title,
           message: obj.message ? obj.message : 'You don\'t have enough gems.Come to the store to buy it.',
@@ -134,8 +134,9 @@ const unlockPoC = async() => {
       emit('changeUnlockFlag', false)
       mainStore.updateUser()
     }
-    loading.close()
   } catch (error) {
+    console.error('unlock 请求失败:', error)
+  } finally {
     loading.close()
   }
 }
@@ -173,7 +174,6 @@ const unlockAll = async() => {
       const obj = parseActionParams(res.action)
       if (obj.action === 'action' && obj.type === 'gems') {
         emit('changeUnlockFlag', false)
-        loading.close()
         const result = await action({
           title: obj.title,
           message: obj.message ? obj.message : 'You don\'t have enough gems.Come to the store to buy it.',
@@ -205,10 +205,10 @@ const unlockAll = async() => {
     //     emit('changeUnlockFlag', false);
     //     mainStore.queryUserHistory()
     // }
-    loading.close()
   } catch (error) {
-    loading.close()
     console.error('unlock 请求失败:', error)
+  } finally {
+    loading.close()
   }
 }
 </script>

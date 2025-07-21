@@ -22,43 +22,17 @@
 import HomeBanner from './HomeBanner.vue'
 import HomeCate from './home-cate.vue'
 import TopMessage from '@/components/mine/top-message.vue'
-import { onMounted, ref, onUnmounted, inject } from 'vue'
+import { onMounted, ref, onUnmounted } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 // import { useRoute } from 'vue-router'
 import { useMainStore } from '@/store/main'
-import { useRoute } from 'vue-router'
 
 const loginBox = ref(false)
 const backTopBtn = ref(false)
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 const mainStore = useMainStore()
-const route = useRoute()
 mainStore.updateUser()
-
-const action = inject('actionDialog')
-
-// const route = useRoute()
-
-const ONLY_PAY_SUCCESS_STATUS = '2'
-
-// console.log('route.query.status', route.query.status)
-// console.log('type: ', typeof route.query.status)
-
-const url = new URL(window.location.href)
-const status = url.searchParams.get('status')
-
-onMounted(() => {
-  if (status == ONLY_PAY_SUCCESS_STATUS) {
-    action({
-      title: 'Success',
-      message: 'Payment Success!',
-      type: 'success',
-      confirmText: 'OK',
-      visible: true
-    })
-  }
-})
 
 function changeLoginFn(flag) {
   loginBox.value = flag

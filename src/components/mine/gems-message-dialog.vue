@@ -1,7 +1,7 @@
 <template>
     <div class="gems-message-dialog">
         <div class="gems-message-box">
-            <div class="benefits-close-btn pointer" @click="setStore.showGemsMessage = false">
+            <div class="benefits-close-btn pointer" @click="setStore.showGemsDialog = false">
                 <img src="@/assets/pic/close.png" alt="">
             </div>
             <div class="gems-message-title">"Oops, you're running low on messages~"</div>
@@ -73,7 +73,7 @@ const exchange_list = [
 ]
 
 const clickUpgrade = () => {
-  setStore.showGemsMessage = false
+  setStore.showGemsDialog = false
   router.push('/store')
 }
 

@@ -22,7 +22,7 @@
       </div>
     </div>
     <div class="banner-right">
-      <Carousel-3d :autoplay="false" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
+      <Carousel-3d :autoplay="true" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
         width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length">
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">

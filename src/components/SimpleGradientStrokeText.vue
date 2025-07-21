@@ -16,7 +16,7 @@ const props = defineProps({
 <style lang="scss" scoped>
 .simple-gradient-stroke-text {
   color: var(--simple-gradient-stroke-text-color, #000);
-  -webkit-text-stroke: var(--simple-gradient-stroke-width, 3px) transparent;
+  -webkit-text-stroke: var(--simple-gradient-stroke-width, 4px) transparent;
   background: var(--simple-gradient-stroke-text-background, linear-gradient(90deg, #FFFAF1 0%, #858DFB 100%));
   background-clip: text;
   -webkit-font-smoothing: antialiased;

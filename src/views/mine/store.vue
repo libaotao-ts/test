@@ -362,6 +362,8 @@ makeSetmealHasPowerItems()
           place-items: center;
           gap: 40px 0;
 
+          --simple-gradient-stroke-width: 7px;
+
           // SimpleGradientBorderWrapper组件的样式设置
           --simple-gradient-border-wrapper-border-radius: 22px;
           --simple-gradient-border-wrapper-padding: 4px;

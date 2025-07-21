@@ -23,6 +23,6 @@ const props = defineProps({
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);
-  gap: 10px 30px;
+  gap: 30px 5px;
 }
 </style>

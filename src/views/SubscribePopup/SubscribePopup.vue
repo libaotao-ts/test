@@ -13,7 +13,7 @@
       <svg-icon class="close-btn" icon="fork" size="20px" @click="handlePopupToggle" />
     </div>
   </div>
-  <SimpleCover :isShow="settingStore.showGemsMessage" @coverClick="handleCoverClick" />
+  <SimpleCover :isShow="settingStore.showGemsDialog" @coverClick="handleCoverClick" />
 </template>
 
 <script setup lang="ts">
@@ -37,26 +37,30 @@ const settingStore = useSettingStore()
 
 const handlePopupToggle = () => {
   // 关闭遮罩层
-  settingStore.showGemsMessage = false
+  settingStore.showGemsDialog = false
   // 关闭弹窗
 }
 
 const handleCoverClick = () => {
   // 关闭遮罩层
-  settingStore.showGemsMessage = false
+  settingStore.showGemsDialog = false
   // 关闭弹窗
 }
 </script>
 
 <style lang="scss" scoped>
 .subscribe-popup-wrapper {
+  --subscribe-popup-height: 625px;
+  --gradient-color-text-bg: linear-gradient(90deg, #FFED95 0%, #C58009 100%);
+
   width: 538px;
-  height: 625px;
+  height: var(--subscribe-popup-height);
   position: fixed;
   bottom: 50%;
   left: 50%;
   transform: translate(-50%, 50%);
   z-index: 1000;
+  border-radius: 25px;
 
   .subscribe-popup {
     width: 100%;
@@ -67,15 +71,19 @@ const handleCoverClick = () => {
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
 
+    --header-height: 90px;
     .header {
-      height: 70px;
+      height: var(--header-height);
       background: transparent;
     }
 
     .content {
       width: 100%;
-      padding: 20px 44px;
-      background: rgba(16, 14, 27, 0.24);
+      height: calc(var(--subscribe-popup-height) - var(--header-height));
+      padding: 0 44px 20px 44px;
+      border-bottom-left-radius: 25px;
+      border-bottom-right-radius: 25px;
+      background: rgba(0, 0, 0, 0.1);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       overflow: visible;

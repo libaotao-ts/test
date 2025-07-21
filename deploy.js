@@ -7,6 +7,13 @@ import { createGzip } from 'zlib'
 import readline from 'readline'
 import { fileURLToPath } from 'url'
 import chalk from 'chalk';
+// import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { NodeHttpHandler } from "@aws-sdk/node-http-handler";
+import { ProxyAgent } from "proxy-agent";
+
+// const command = new ListObjectsV2Command({
+//   Bucket: "tsaichat",
+// });
 
 // ES模块中获取__dirname
 const __filename = fileURLToPath(import.meta.url)
@@ -15,19 +22,31 @@ const __dirname = path.dirname(__filename)
 // Set the region 
 const accessKeyId = 'AKIA3UR5G456GFVG3MZW'
 const secretAccessKey = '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'
-const region = 'us-east-1' 
+const region = 'us-east-1'
 
 // Create S3 service object
-const s3Client = new S3Client({ 
-  region, 
-  credentials: { accessKeyId, secretAccessKey } 
+const s3Client = new S3Client({
+  region,
+  requestHandler: new NodeHttpHandler({
+    logger: console, // 输出日志到控制台
+    logging: true,   // 启用详细日志
+    connectionTimeout: 5000,  // 5秒连接超时
+    socketTimeout: 10000,      // 10秒响应超时
+    httpAgent: new ProxyAgent('http://localhost:8888') // Charles/Fiddler 代理,
+  }),
+  credentials: { accessKeyId, secretAccessKey },
+  maxAttempts: 5,  // 最大重试次数
+  retryMode: 'adaptive'  // 自适应重试模式
 })
 
 // Create CloudFront service object
-const cloudFrontClient = new CloudFrontClient({ 
-  region, 
-  credentials: { accessKeyId, secretAccessKey } 
+const cloudFrontClient = new CloudFrontClient({
+  region,
+  credentials: { accessKeyId, secretAccessKey }
 })
+
+// const response = await s3Client.send(command);
+// console.log(response.Contents);
 
 const rootPath = `./dist/`
 const bucketName = 'tsaichat'
@@ -51,7 +70,7 @@ rl.question(chalk.red("Are you sure to deploy 'dist' the code? Please input 'Yes
 
 function doUpload(folder) {
   console.log(`Uploading...`)
-  forEachFile(rootPath).then(()=>{
+  forEachFile(rootPath).then(() => {
     invalidateCf()
   }).catch(e => {
     console.log(e)
@@ -62,9 +81,9 @@ const forEachFile = async (dirPath) => {
   const dirList = fs.readdirSync(dirPath)
   await Promise.all(dirList.map(async (item) => {
     const currPath = dirPath + item
-    if (!fs.statSync(currPath).isDirectory() && item.indexOf('DS_Store') === -1){
+    if (!fs.statSync(currPath).isDirectory() && item.indexOf('DS_Store') === -1) {
       await uploadFile(currPath)
-    } else if (item.indexOf('DS_Store') === -1){
+    } else if (item.indexOf('DS_Store') === -1) {
       await forEachFile(currPath + '/')
     }
   }))
@@ -73,7 +92,7 @@ const forEachFile = async (dirPath) => {
 const uploadFile = async (localPath) => {
   let relativePath = localPath.replace(rootPath, '')
   let uploadPath = `${bucketFolder}`
-  
+
   if (relativePath.indexOf('/') !== -1) {
     let arr = relativePath.split('/')
     relativePath = relativePath.replace('/' + arr[arr.length - 1], '')
@@ -82,7 +101,7 @@ const uploadFile = async (localPath) => {
 
   // 获取文件内容类型
   let contentType
-  switch(path.extname(localPath)){
+  switch (path.extname(localPath)) {
     case '.html':
       contentType = 'text/html'
       break
@@ -128,7 +147,7 @@ const uploadFile = async (localPath) => {
 
     upload.on('httpUploadProgress', (progress) => {
       // 可选：显示上传进度
-      // console.log(`Progress: ${progress.loaded}/${progress.total}`);
+      console.log(`Progress: ${progress.loaded}/${progress.total}`);
     })
 
     await upload.done()
@@ -143,10 +162,10 @@ async function invalidateCf() {
   const params = {
     DistributionId: distributionId,
     InvalidationBatch: {
-      CallerReference: `${Date.now()}`, 
-      Paths: { 
+      CallerReference: `${Date.now()}`,
+      Paths: {
         Quantity: 5,
-        Items:["/*", "/js/*","/css/*","/fonts/*","/img/*"]
+        Items: ["/*", "/js/*", "/css/*", "/fonts/*", "/img/*"]
       }
     }
   }
@@ -155,14 +174,14 @@ async function invalidateCf() {
     console.log('Invalidating CloudFront cache...')
     const command = new CreateInvalidationCommand(params)
     const response = await cloudFrontClient.send(command)
-    
+
     console.log(`Invalidation ID: ${response.Invalidation.Id}, waiting for completion...`)
-    
+
     // 等待失效操作完成
     await waitUntilInvalidationCompleted(
       { client: cloudFrontClient, maxWaitTime: 600 },
       { DistributionId: distributionId, Id: response.Invalidation.Id }
-    ) 
+    )
     console.log('CloudFront invalidation completed successfully.')
   } catch (err) {
     console.error('Error invalidating CloudFront:', err)

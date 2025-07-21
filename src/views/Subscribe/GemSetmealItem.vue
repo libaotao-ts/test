@@ -121,9 +121,6 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
   background: linear-gradient(180deg, #110E1D 0%, #2F1F60 99.44%);
   border-radius: 10px;
 
-  // 外围渐变文字的样式设置
-  --simple-gradient-stroke-width: 7px;
-
   --default-gem-setmeal-item-height: 141px;
   --default-gem-setmeal-item-price-bar-height: 33px;
 
@@ -138,7 +135,7 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
       height: calc(var(--gem-setmeal-item-height, var(--default-gem-setmeal-item-height)) - var(--gem-setmeal-item-price-bar-height, var(--default-gem-setmeal-item-price-bar-height)));
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
       flex-direction: column;
       gap: 3px;
 
@@ -150,6 +147,7 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
       }
 
       .gem_count {
+        padding: 10px 0;
         font-family: PingFang HK;
         font-weight: 500;
         font-style: Medium;

@@ -1,7 +1,7 @@
 <template>
   <div class="header">
-    <RetainGridImg class="retain-grid-img" />
     <div class="gem-count-wrapper">
+      <RetainGridImg class="retain-grid-img" />
       <div class="title">
         <p>Gems</p>
         <p>Balance:</p>
@@ -9,7 +9,6 @@
       <span id="gem-count" class="gem-count">{{ gemCountAcronym }}</span>
       <img class="gem-icon" :src="require('@/assets/images/subscribe/gem.webp')" alt="">
     </div>
-    <div class="header-item-placeholder"></div>
   </div>
 </template>
 
@@ -39,15 +38,19 @@ const gemCountAcronym = computed(() => {
   flex-direction: row;
   justify-content: center;
 
-  // 女孩头像
-  .retain-grid-img {
-    flex-shrink: 0;
-  }
-
   .gem-count-wrapper {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: flex-start;
+
+    // 女孩头像
+    .retain-grid-img {
+      flex-shrink: 0;
+      position: absolute;
+      left: -130px;
+      top: 5px;
+    }
 
     .title {
       width: fit-content;

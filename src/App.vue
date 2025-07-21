@@ -143,14 +143,8 @@ const getSkus = async() => {
         <!-- Login -->
         <LoginPage v-show="setStore.showLogin"></LoginPage>
 
-        <!-- Gems Message Dialog -->
-        <!-- <GemsMessageDialog v-show="setStore.showGemsMessage"></GemsMessageDialog> -->
-
         <!-- Subscribe Popup -->
-        <SubscribePopup v-if="setStore.showGemsMessage"></SubscribePopup>
-
-        <!-- Gems Dialog -->
-        <gemsDialog v-show="setStore.showGemsDialog"></gemsDialog>
+        <SubscribePopup v-if="setStore.showGemsDialog"></SubscribePopup>
 
         <!-- Get Gems Dialog -->
         <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
