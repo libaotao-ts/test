@@ -12,7 +12,7 @@ const routes = [
   {
     path: '/home',
     name: 'home',
-    beforeEnter: async (to, from, next) => {
+    beforeEnter: async(to, from, next) => {
       const url = new URL(window.location.href)
       const status = url.searchParams.get('status')
       const action = inject('actionDialog')
@@ -25,7 +25,7 @@ const routes = [
         window.history.replaceState({}, '', newUrl.toString())
 
         // 使用setTimeout确保在组件挂载后显示对话框
-        setTimeout(async () => {
+        setTimeout(async() => {
           try {
             if (action) {
               action({

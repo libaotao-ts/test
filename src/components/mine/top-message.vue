@@ -1,10 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { defineEmits, onMounted, watch } from 'vue'
+import { onMounted, watch } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-// import { getUserHistory } from '@/utils/api';
 import { useDateFormat, useMediaQuery } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 
@@ -30,7 +29,6 @@ watch(
   { immediate: true }
 )
 
-
 // function callParent() {
 //     settingStore().showLogin = true;
 // }
@@ -55,9 +53,12 @@ const logOut = async() => {
                 <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
             </div>
             <div class="benefits-icon" v-if="isBelow && route.name !== 'store'" @click="setStore.showBenefits = !setStore.showBenefits">
-                <img src="@/assets/pic/gift.png" alt=""></div>
+                <img src="@/assets/pic/gift.png" alt="">
+            </div>
             <div class="line" v-if="!isBelow"></div>
-            <div class="search-icon pointer" @click="router.push('/search')"><img src="@/assets/pic/search-icon.png" alt=""></div>
+            <div class="search-icon pointer" @click="router.push('/search')">
+                <img src="@/assets/pic/search-icon.png" alt="">
+            </div>
             <div class="info" v-if="!isBelow">
                 <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
                     <img src="@/assets/pic/infoIcn.png" alt="">
@@ -95,7 +96,7 @@ const logOut = async() => {
                     </div>
                     <div class="user-item pointer" @click="router.push('/store')">
                         <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt=""></div>
-                        <div class="user-item-title">Get Pro+</div>
+                        <div class="user-item-title">Get Pro</div>
                     </div>
                     <div class="user-item pointer">
                         <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt=""></div>
@@ -114,7 +115,7 @@ const logOut = async() => {
     width: 100%;
     height: 48px;
     padding: env(safe-area-inset-top) 0 0;
-    padding-right: 3%;
+    padding-right: 24px;
 
     >div {
         display: flex;
@@ -126,7 +127,7 @@ const logOut = async() => {
         }
 
         >.getPro {
-            width: 103px;
+            width: 113px;
             height: 40px;
             padding: 0 10px;
             border-radius: 8px;
@@ -207,7 +208,7 @@ const logOut = async() => {
                 align-items: center;
 
                 >img {
-                    width: 19px;
+                    width: 20px;
                     height: 24px;
                 }
             }
@@ -268,6 +269,7 @@ const logOut = async() => {
                         height: 100%;
                         padding: 30px 0;
                         overflow: auto;
+                        overscroll-behavior: contain;
 
                         .item {
                             width: 90%;
@@ -316,6 +318,7 @@ const logOut = async() => {
         .profile {
             width: 48px;
             height: 48px;
+            margin-left: calc(24px + 14px);
 
             >a {
                 img {
@@ -395,9 +398,12 @@ const logOut = async() => {
             padding: 0 10px;
             border-radius: 8px;
             border: 1px solid #fff;
+            margin-left: calc(24px + 14px);
+
             color: white;
             font-size: 18px;
             font-weight: 700;
+
             display: flex;
             justify-content: center;
             align-items: center;

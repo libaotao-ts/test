@@ -67,7 +67,9 @@
     "src/**/*.tsx",
     "src/**/*.vue",
     "src/types/**/*.d.ts",
-    "src/config/*.ts"
+    "src/config/*.ts",
+    "src/utils/prefetch.ts",
+    "src/my-ts.d.ts"
   ],
   "exclude": [
     "node_modules",

@@ -28,7 +28,6 @@ import 'boxicons/css/boxicons.css'
 import 'boxicons/css/boxicons.min.css'
 import '@/assets/css/app.css'
 
-
 const app = createApp(App)
 imgLazy(app)
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
@@ -54,11 +53,6 @@ app.use(ElementUI)
 // 全局action弹窗方法
 app.provide('actionDialog', dialogService)
 
-// 预加载 assets/images 下所有图片
-const images = require.context('@/assets/pic', true, /\.(png|jpe?g|svg)$/)
-images.keys().forEach(images)
-
 // **********
 
 app.use(router).use(store).use(svgIcon).mount('#app')
-

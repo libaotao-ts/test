@@ -35,16 +35,16 @@
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
             <div class="side-menu-item-text">Gift Center</div>
         </div>
-        <div class="side-menu-item pointer" @click="router.push('/aboutus/about')">
+        <div class="side-menu-item pointer" @click="router.push('/aboutus/about')" :class="route.name === 'aboutus-type' ? 'active' : ''">
             <div class="side-menu-item-img"><img src="@/assets/pic/aboutus.png" alt=""></div>
             <div class="side-menu-item-text">About Us</div>
         </div>
-        <div class="side-menu-message">
+        <div class="side-menu-message pointer no-select" @click="router.push('/store')">
             <div class="star-img"><img src="@/assets/pic/star.png" alt=""></div>
             <div class="side-menu-message-title">Supercharge</div>
             <div class="side-menu-message-title">Your Experience</div>
             <div class="side-menu-message-free">Free Messages: <span>{{ userGemsCount }}</span></div>
-            <div class="side-menu-getpro pointer" @click="router.push('/store')">Get Pro+</div>
+            <div class="side-menu-getpro">Get Pro</div>
         </div>
     </div>
 
@@ -166,11 +166,11 @@ const userGemsCount = computed(() => {
 
     .logo-col {
         // width: 100%;
-        height: auto;
+        height: 48px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 25px;
+        margin-bottom: 10px;
 
         >img {
             max-width: 40px;
@@ -228,6 +228,10 @@ const userGemsCount = computed(() => {
 
     .gift {
         border: 2px solid #826EFE;
+
+        &:hover {
+            background: linear-gradient(90deg, #664A8D 0%, #12091E 100%);
+        }
     }
 
     .side-menu-message {

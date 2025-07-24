@@ -14,6 +14,7 @@ import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { getSku } from '@/utils/api'
 import '@/styles/font.css'
+import './global.css'
 
 const route = useRoute()
 const mainStore = useMainStore()
@@ -156,10 +157,6 @@ const getSkus = async () => {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.pointer {
-  cursor: pointer;
 }
 
 .set-input {

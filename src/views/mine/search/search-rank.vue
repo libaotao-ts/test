@@ -133,7 +133,7 @@ const isPayCharacter = async(character) => {
       loading.close()
       curCover.value = character.cover
       curSku.value = res.sku
-      curGems.value = number || 100
+      curGems.value = number || 50
       unlockFlag.value = true
     }
   } catch (error) {

@@ -3,7 +3,8 @@
     <side-menu v-if="isBelow"></side-menu>
     <header>
       <div class="logo pointer" @click="router.push('/')" v-if="!isBelow">
-        <img src="@/assets/pic/logo.png" alt=""> <span>AI Chat</span>
+        <img class="logo-icon" src="@/assets/pic/logo.png" alt="">
+        <img class="logo-text" src="@/assets/pic/logo-text.png" alt="">
       </div>
       <div>
         <TopMessage class="top-menu"></TopMessage>
@@ -219,22 +220,23 @@ makeSetmealHasPowerItems()
     // min-width: 900px;
 
     .logo {
+      height: 48px;
       position: fixed;
       top: 0;
       left: 60px;
       z-index: 99;
-      font-size: 24px;
-      font-weight: 1000;
+
       display: flex;
       align-items: center;
 
-      img {
-        width: 48px;
-        height: 48px;
+      .logo-icon {
+        width: 40px;
+        height: 40px;
       }
 
-      span {
-        margin-left: 10px;
+      .logo-text {
+        width: 80px;
+        height: 40px;
       }
     }
 

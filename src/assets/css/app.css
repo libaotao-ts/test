@@ -735,6 +735,7 @@ ul.list-inline .list-inline-item {
 	background-color: #fff;
 	z-index: 99;
 	padding: 15px;
+	padding-top: 0;
 	border-right: 1px solid rgba(224, 224, 224, 1)
 }
 

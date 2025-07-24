@@ -1,5 +1,22 @@
+<template>
+  <div class="unlock-photo" @click="unlockFn">
+    <div @click.stop class="unlock-inner">
+      <div class="unlock-cover">
+        <img :src="cover" alt="">
+        <div class="lock-img pointer" @click="unlockPhoto"><img src="@/assets/pic/unlockimg.png" alt=""></div>
+      </div>
+      <div class="unlock-btn pointer" @click="unlockPhoto">
+        <div class="gems-img"><img src="@/assets/pic/coins.png" alt=""></div>
+        <div class="gems-count">{{ gems }}</div>
+        <div class="unlock-text">{{ isCharacter ? 'Meet Characters' : 'Unlock photos' }}</div>
+      </div>
+      <SimpleCloseBtn class="close-btn" @click="unlockFn" />
+    </div>
+  </div>
+</template>
+
 <script setup>
-import { defineEmits, defineProps, onMounted, inject } from 'vue'
+import { defineEmits, defineProps, inject } from 'vue'
 import { ElLoading } from 'element-plus'
 import { unlock, quarySku, getImageInfo, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { useMainStore } from '@/store/main'
@@ -8,6 +25,7 @@ import { storeToRefs } from 'pinia'
 import { parseActionParams } from '@/utils/global'
 import { useCharacterInfo } from '@/store/info'
 import { useRouter } from 'vue-router'
+import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
 
 const router = useRouter()
 const emit = defineEmits(['changeUnlockFlag'])
@@ -33,7 +51,7 @@ const props = defineProps({
   },
   allSku: {
     type: Array,
-    default: []
+    default: () => []
   },
   cover: {
     type: String,
@@ -52,7 +70,7 @@ const unlockPhoto = () => {
 }
 
 // 解锁图片或角色
-const unlockPoC = async() => {
+const unlockPoC = async () => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',
@@ -142,7 +160,7 @@ const unlockPoC = async() => {
 }
 
 // 解锁全部图片
-const unlockAll = async() => {
+const unlockAll = async () => {
   const loading = ElLoading.service({
     lock: false,
     text: 'Loading',
@@ -213,108 +231,97 @@ const unlockAll = async() => {
 }
 </script>
 
-<template>
-    <div class="unlock-photo" @click="unlockFn">
-        <div @click.stop class="unlock-inner">
-            <div class="unlock-cover">
-                <img :src="cover" alt="">
-                <div class="lock-img pointer" @click="unlockPhoto"><img src="@/assets/pic/unlockimg.png" alt=""></div>
-            </div>
-            <div class="unlock-btn pointer" @click="unlockPhoto">
-                <div class="gems-img"><img src="@/assets/pic/coins.png" alt=""></div>
-                <div class="gems-count">{{ gems }}</div>
-                <div class="unlock-text">{{ isCharacter ? 'Meet Characters' : 'Unlock photos' }}</div>
-            </div>
-        </div>
-    </div>
-</template>
-
 <style lang="scss" scoped>
 .unlock-photo {
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #0F0617E0;
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 999;
-    transition: all 0.3s;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #0F0617E0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  transition: all 0.3s;
 
-    .unlock-inner {
-        padding-top: 13px;
-        box-sizing: border-box;
-        width: 558px;
-        height: 666px;
-        background: url('@/assets/pic/unlock-bgimg.png') no-repeat;
-        background-size: 100% 100%;
-        position: relative;
+  .unlock-inner {
+    box-sizing: border-box;
+    width: 558px;
+    height: 666px;
+    background: url('@/assets/pic/unlock-bgimg.png') no-repeat;
+    background-size: 100% 100%;
+    position: relative;
 
-        .unlock-cover {
-            position: absolute;
-            width: 285px;
-            height: 351px;
-            top: 80px;
-            left: 50%;
-            transform: translate(-50%, 0) rotate(-3deg);
+    .unlock-cover {
+      position: absolute;
+      width: 285px;
+      height: 351px;
+      top: 80px;
+      left: 50%;
+      transform: translate(-50%, 0) rotate(-3deg);
 
-            img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-            }
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
 
-            .lock-img{
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-            }
-        }
-
-        .unlock-btn {
-            width: 325px;
-            height: 70px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translate(-50%, 0);
-            background: url('@/assets/pic/action-btn.png') no-repeat;
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-
-            .gems-img {
-                width: 30px;
-                height: 30px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                img {
-                    max-width: 100%;
-                    max-height: 100%;
-                }
-            }
-
-            .gems-count {
-                color: #fff;
-                font-size: 24px;
-                font-weight: 500;
-                margin: 0 10px 0 5px;
-            }
-
-            .unlock-text {
-                color: #fff;
-                font-size: 20px;
-                font-weight: 500;
-            }
-        }
+      .lock-img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
     }
 
+    .unlock-btn {
+      width: 325px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translate(-50%, 0);
+      background: url('@/assets/pic/action-btn.png') no-repeat;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+
+      .gems-img {
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        img {
+          max-width: 100%;
+          max-height: 100%;
+        }
+      }
+
+      .gems-count {
+        color: #fff;
+        font-size: 24px;
+        font-weight: 500;
+        margin: 0 10px 0 5px;
+      }
+
+      .unlock-text {
+        color: #fff;
+        font-size: 20px;
+        font-weight: 500;
+      }
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      transform: translate(30%, -30%);
+    }
+  }
 }
 </style>

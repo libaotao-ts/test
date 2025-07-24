@@ -342,7 +342,7 @@ const isPayCharacter = async(character) => {
       const number = matches ? Number(matches[0]) : null // 转换为数字类型
       curCover.value = character.cover
       curSku.value = res.sku
-      curGems.value = number || 100
+      curGems.value = number || 50
       loading.close()
       unlockFlag.value = true
     }

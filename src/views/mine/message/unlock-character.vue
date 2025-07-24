@@ -1,10 +1,6 @@
 <script setup>
-import { useMainStore } from '@/store/main'
 import { defineEmits } from 'vue'
-
 const emit = defineEmits(['unlockFn'])
-
-const mainStore = useMainStore()
 
 // show claim
 function unlockFn() {
@@ -29,7 +25,7 @@ function unlockFn() {
     </div>
 </template>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .unlock-character {
     width: 100vw;
     height: 100vh;
@@ -43,7 +39,6 @@ function unlockFn() {
     z-index: 999;
 
     >.unlock-inner {
-        padding-top: 13px;
         box-sizing: border-box;
         width: 645px;
         height: 556px;

@@ -35,27 +35,27 @@ const mainStore = useMainStore()
 mainStore.updateUser()
 
 function changeLoginFn(flag) {
-  loginBox.value = flag
+    loginBox.value = flag
 }
 
 const handleScroll = () => {
-  const { scrollTop } = document.documentElement
-  backTopBtn.value = scrollTop > 800
+    const { scrollTop } = document.documentElement
+    backTopBtn.value = scrollTop > 800
 }
 
 const scrollToTop = () => {
-  window.scrollTo({
-    top: 0,
-    behavior: 'auto'
-  })
+    window.scrollTo({
+        top: 0,
+        behavior: 'auto'
+    })
 }
 
 onMounted(() => {
-  window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
+    window.removeEventListener('scroll', handleScroll)
 })
 </script>
 

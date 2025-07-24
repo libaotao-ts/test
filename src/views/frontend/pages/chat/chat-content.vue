@@ -8,9 +8,6 @@
         <img src="@/assets/pic/right_hide.png" alt="">
       </div>
 
-      <!-- 返回按钮 -->
-      <div class="back-btn pointer" @click="router.go(-1)">Back</div>
-
       <!-- 金币显示框 -->
       <div class="coins-box">
         <div class="coins pointer" @click="router.push('/store')">
@@ -110,9 +107,9 @@
         </div>
 
         <!-- 模型选择弹窗 -->
-        <div class="model-container" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
-          <div class="model-item" v-for="item in modelArr" :key="item.uuid">
-            <div class="model-item-img pointer" @click="changeModel(item)">
+        <div class="model-container no-select pointer" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']" @click.stop>
+          <div class="model-item" v-for="item in modelArr" :key="item.uuid" @click="changeModel(item)">
+            <div class="model-item-img pointer">
               <img :src="item.checked" alt="" v-if="model === item.client_id">
               <img :src="item.unchecked" alt="" v-else>
             </div>
@@ -134,7 +131,7 @@
             <InspirationBtn :showIdea="showIdea" :inspirationLoading="inspirationLoading" @clickIdea="clickIdea" />
 
             <!-- 模型选择按钮 -->
-            <div class="footer-header-item pointer" @click="clickModel">
+            <div class="footer-header-item pointer" tabindex="0" @click="clickModel" @blur="handleModelBlur">
               <div class="footer-header-icon">
                 <img src="@/assets/pic/model-icon.png">
               </div>
@@ -338,6 +335,12 @@ const handleWidthChange = () => {
   }
 }
 
+const handleModelBlur = () => {
+  setTimeout(() => {
+    modelShow.value = false
+  }, 120)
+}
+
 handleWidthChange()
 watch(isBelow, handleWidthChange)
 
@@ -351,12 +354,6 @@ watch(character, () => {
     showIdea.value = false
   } else {
     showIdea.value = true
-  }
-})
-
-watch(messageLoading, (newVal, oldVal) => {
-  if (!newVal && oldVal) {
-    showIdea.value = false
   }
 })
 
@@ -740,6 +737,8 @@ const sendIdea = (data) => {
     type: 1
   })
   chatMessage(data)
+  // 用户点击灵感选项后立刻关闭灵感回复
+  showIdea.value = false
   message.value = ''
 }
 
@@ -949,8 +948,8 @@ const insertAsterisks = () => {
     .coins-box {
       display: flex;
       position: absolute;
-      right: 12%;
-      top: 10px;
+      right: 4%;
+      top: 6px;
       z-index: 2;
 
       .coins {
@@ -984,21 +983,6 @@ const insertAsterisks = () => {
         max-width: 100%;
         max-height: 100%;
       }
-    }
-
-    .back-btn {
-      position: absolute;
-      top: 5px;
-      left: 35px;
-      width: 60px;
-      height: 33px;
-      border-radius: 6px;
-      background-color: #463e52;
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 2;
     }
 
     .left-btn {

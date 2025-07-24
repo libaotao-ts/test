@@ -1,5 +1,6 @@
 <template>
-  <div class="setmeal-item" v-for="(setmeal, index) in props.setmealList" :key="index">
+  <div class="setmeal-item" v-for="(setmeal, index) in props.setmealList" :key="index"
+    @mouseenter="handleMouseEnter(index)" :class="{ selected: isSelectedIx === index }">
     <div class="setmeal-time-text">{{ setmeal.data.title }}</div>
     <div class="setmeal-price">{{ setmeal.data.price }}</div>
     <div class="setmeal-day-price">{{ setmeal.data.pricePerDay }}</div>
@@ -25,13 +26,15 @@ import { ElLoading } from 'element-plus'
 import { buySubscription } from '@/utils/interact_custom/buy'
 import { useMainStore } from '@/store/main'
 import { Check } from '@element-plus/icons-vue'
-import { inject } from 'vue'
+import { inject, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { openUrl } from '@/utils/common.ts'
 
 const props = defineProps<{
   setmealList: any[],
 }>()
+
+const isSelectedIx = ref(0)
 
 const action = inject('actionDialog') as (power: any) => void
 
@@ -115,6 +118,11 @@ const handleSubscriptionClick = (item: any) => {
     handleSubscriptionFailed('Please login first')
   }
 }
+
+const handleMouseEnter = (index: number) => {
+  isSelectedIx.value = index
+}
+
 </script>
 
 <style lang="scss" scoped>
@@ -223,8 +231,7 @@ const handleSubscriptionClick = (item: any) => {
   }
 }
 
-// 第一个套餐热门
-.setmeal-item:nth-child(1) {
+.setmeal-item.selected {
   background: linear-gradient(180deg, #752AEF 0%, #281A3F 100%);
 
   .setmeal-time-text {
@@ -234,6 +241,10 @@ const handleSubscriptionClick = (item: any) => {
   }
 
   .setmeal-price {
+    color: #F83F45;
+  }
+
+  .setmeal-day-price {
     color: #F83F45;
   }
 
