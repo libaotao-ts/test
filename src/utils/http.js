@@ -2,9 +2,11 @@ import axios from 'axios'
 import dialogService from '@/hook/dialogService'
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
+const PRODUCTION_BASE_URL = 'https://talk.aichat100.com'
+const DEV_BASE_URL = 'http://devs.aiplus2.com:8800'
+
 const service = axios.create({
-  baseURL: 'http://devs.aiplus2.com:8800', // 测试域名
-  // baseURL: 'https://talk.aichat100.com', // 正式域名
+  baseURL: process.env.NODE_ENV === 'production' ? PRODUCTION_BASE_URL : DEV_BASE_URL,
   timeout: 100000
 })
 
