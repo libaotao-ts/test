@@ -205,7 +205,7 @@ const handleMouseEnter = (index: number) => {
 
   .setmeal-bottom-btn-placeholder {
     width: 100%;
-    height: 80px;
+    height: 100px;
   }
 
   .setmeal-bottom-btn {

@@ -2,65 +2,73 @@ import pinia from '@/store'
 import { defineStore } from 'pinia'
 // import { unlockAllPhoto } from '@/utils/api'
 import { cloneDeep } from 'lodash-es'
+import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 
+// @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
+    chatArr: [],  // 聊天对话历史数组
+    curConversationIx: 0,  // 当前对话数据索引
     inspirationAutoReply: {
       data: []
     }, // 灵感回复
-    character: {},  // 对话角色数据
-    curConversationIx: 0,  // 当前对话数据索引
-    chat: {},  // 当前聊天的对话数据
-    chatArr: [],  // 聊天对话历史数组
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {} // 创建oc数据
   }),
 
+  getters: {
+    character: (state) => state.chatArr[state.curConversationIx]?.info ?? {},
+    chat: (state) => state.chatArr[state.curConversationIx] ?? {}
+  },
+
   actions: {
-    setCharacter(character) {
-      this.character = character
+    setCurConversationIx(index: number) {
+      if (index < 0 || index >= this.chatArr.length) {
+        console.warn('curConversationIx out of range')
+        return
+      }
+      this.curConversationIx = index
     },
-    addChat(data) {
-      this.chatArr.unshift(data)
+    addChat(newChat: Chat) {
+      this.chatArr.unshift(newChat)
       this.curConversationIx++
     },
-    changeChat(chat, index = -1) {
-      this.chat = chat
-      if (index > -1
-        && index < this.chatArr.length
-        && this.chatArr[index].info.uuid === chat.info.uuid
-      ) {
-        this.curConversationIx = index
+    changeChat(index: number = -1, refreshInspirationAutoReply: boolean = true) {
+      this.setCurConversationIx(index)
+      if (refreshInspirationAutoReply) {
+        this.inspirationAutoReply.data = []
       }
     },
-    removeChat(index) {
+    removeChat(index: number) {
+      if (index < 0 || index >= this.chatArr.length) {
+        console.warn('curConversationIx out of range')
+        return
+      }
       this.chatArr.splice(index, 1)
-      this.chat = {}
       // 如果删除的聊天在当前聊天之前，则当前聊天索引减一
-      if (index < this.curConversationIx) {
-        this.curConversationIx--
+      if (0 < this.curConversationIx && index <= this.curConversationIx) {
+        this.changeChat(this.curConversationIx - 1)
+      }
+      if (this.curConversationIx === 0) {
+        this.inspirationAutoReply.data = []
       }
     },
     clearChat() {
       this.chatArr = []
-      this.chat = {}
-      this.character = {}
+      this.curConversationIx = -1
       this.inspirationAutoReply.data = []
-      this.curConversationIx = 0
     },
-    addMessage(data, index = -1) {
+    addMessage(message: MessageType1 | MessageType2, index = -1) {
       const toIndex = index !== -1 ? index : this.curConversationIx
       if (toIndex !== -1) {
-        this.chatArr[toIndex].messages.push(data)
-        this.chat = this.chatArr[toIndex]
+        this.chatArr[toIndex].messages.push(message)
       }
     },
     removeMessage(index = -1) {
       const toIndex = index !== -1 ? index : this.curConversationIx
       if (toIndex !== -1) {
         this.chatArr[toIndex].messages.pop()
-        this.chat = this.chatArr[toIndex]
       }
     },
     // 清空对话历史, 重新开始对话 (每个角色仅有一个对话实例)
@@ -69,10 +77,9 @@ const characterInfoHook = defineStore('info', {
       if (toIndex !== -1) {
         this.chatArr[toIndex].messages = []
         this.chatArr[toIndex].ts = Date.now()
-        this.chat = this.chatArr[toIndex]
       }
     },
-    unlockOnePhoto(data, index = -1) {
+    unlockOnePhoto(data: any, index = -1) {
       const toIndex = index !== -1 ? index : this.curConversationIx
       if (toIndex !== -1) {
         const i = this.chatArr[toIndex].info.photos.findIndex(item => item.sku === data.sku)
@@ -81,29 +88,23 @@ const characterInfoHook = defineStore('info', {
           this.chatArr[toIndex].info.photos[i].small = data.small
         }
       }
-      this.chat = this.chatArr[toIndex]
-      this.character = this.chatArr[toIndex].info
     },
-    unlockAllPhoto(data, index = -1) {
+    unlockAllPhoto(data: any, index = -1) {
       const toIndex = index !== -1 ? index : this.curConversationIx
       if (toIndex !== -1) {
         this.chatArr[toIndex].info.photos = data
       }
-      this.chat = this.chatArr[toIndex]
-      this.character = this.chatArr[toIndex].info
     },
-    updateCharacterInfo(data, index = -1) {
+    updateCharacterInfo(data: any, index = -1) {
       const toIndex = index !== -1 ? index : this.curConversationIx
       if (toIndex !== -1) {
         this.chatArr[toIndex].info.user_role.name = data.name
         this.chatArr[toIndex].info.user_role.gender = data.gender
         this.chatArr[toIndex].info.user_role.persona = data.persona
       }
-      this.chat = this.chatArr[toIndex]
-      this.character = this.chatArr[toIndex].info
     },
     // 新增搜索历史
-    addSearchHistory(data) {
+    addSearchHistory(data: any) {
       const index = this.searchHistory.findIndex(item => item === data)
       if (index === -1) {
         this.searchHistory.unshift(data)
@@ -113,7 +114,7 @@ const characterInfoHook = defineStore('info', {
       }
     },
     // 删除搜索历史
-    removeSearchHistory(data) {
+    removeSearchHistory(data: any) {
       const index = this.searchHistory.findIndex(item => item === data)
       if (index !== -1) {
         this.searchHistory.splice(index, 1)
@@ -124,7 +125,7 @@ const characterInfoHook = defineStore('info', {
       this.searchHistory = []
     },
     // 创建oc数据缓存
-    setCloneData(data) {
+    setCloneData(data: any) {
       const copied = cloneDeep(data)
       this.cloneData = copied
     }

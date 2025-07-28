@@ -12,7 +12,7 @@
         </div>
         <div class="chat-gruop-box">
             <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
-                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation" @click="clickChat(item, ix)">
+                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation" @click="clickChat(ix)">
                 <div class="item-avatar">
                     <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
                     <img v-lazyload="item.info.cover" alt="" v-else>
@@ -41,9 +41,9 @@
 </template>
 
 <script setup>
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMediaQuery } from '@vueuse/core'
 
@@ -52,6 +52,7 @@ const setStore = settingStore()
 const characterStore = useCharacterInfo()
 const { chatArr } = storeToRefs(characterStore)
 const keyword = ref('')  // 搜索关键词
+const action = inject('actionDialog')
 
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {
@@ -79,22 +80,43 @@ const dateFormate = (date) => {
   return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`
 }
 
-const clickChat = (item, ix) => {
+const clickChat = (ix) => {
   if (isActiveChat(ix)) return
-  characterStore.setCharacter(item.info)
-  characterStore.changeChat(item, ix)
-  characterStore.curConversationIx = ix
+  characterStore.changeChat(ix)
   if (isMobel.value) {
     setStore.showChatGroup = false
   }
 }
 
-const clickDelete = (ix) => {
-  if (ix >= chatGroupArr.value.length) return
-  characterStore.removeChat(ix)
-  characterStore.setCharacter({})
-  if (isMobel.value) {
-    setStore.showChatGroup = false
+const confirmDelete = (ix) => {
+  // 获取要删除的聊天记录
+  const chatToDelete = chatGroupArr.value[ix]
+  if (!chatToDelete) return
+
+  // 在原始数组中找到正确的索引
+  const realIndex = chatArr.value.findIndex(chat => 
+    chat.init?.conversation === chatToDelete.init?.conversation
+  )
+
+  if (realIndex !== -1) {
+    characterStore.removeChat(realIndex)
+    if (isMobel.value) {
+      setStore.showChatGroup = false
+    }
+  }
+}
+
+const clickDelete = async (ix) => {
+  const confirmed = await action({
+    title: 'Warning',
+    message: 'Are you sure you want to delete this chat?',
+    type: 'warn',
+    visible: true,
+    confirmText: 'Delete'
+  })
+
+  if (confirmed) {
+    confirmDelete(ix)
   }
 }
 
@@ -109,6 +131,7 @@ const clickClear = () => {
     height: 100%;
     background: linear-gradient(to bottom, #332940, #0E031D);
     position: relative;
+    z-index: 10;
 
     .chat-group-title {
         color: #fff;
@@ -302,6 +325,7 @@ const clickClear = () => {
         top: 5px;
         right: 0;
         position: absolute;
+        z-index: 11;
 
         img {
             max-width: 100%;

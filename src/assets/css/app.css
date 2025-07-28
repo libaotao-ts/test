@@ -5574,6 +5574,7 @@ body.darkmode {
 
 	.right-sidebar {
 		/* margin-right: -320px; */
+		min-width: 316px;
 	}
 
 	.right-sidebar.video-right-sidebar {

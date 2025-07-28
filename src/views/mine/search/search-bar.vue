@@ -25,7 +25,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 
 const store = useCharacterInfo()
 const mainStore = useMainStore()

@@ -23,7 +23,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
 import { parseActionParams } from '@/utils/global'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { useRouter } from 'vue-router'
 import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
 

@@ -16,6 +16,12 @@
 </template>
 
 <script setup>
+// 使用静态导入避免动态路径问题
+import actionConfuse from '@/assets/pic/action-confuse.png'
+import actionSuccess from '@/assets/pic/action-success.png'
+import actionFail from '@/assets/pic/action-fail.png'
+import actionWarn from '@/assets/pic/action-warn.png'
+
 const props = defineProps({
   title: {
     type: String,
@@ -57,7 +63,13 @@ const handleConfirm = () => {
 }
 
 const dialogImg = (data) => {
-  return require(`@/assets/pic/action-${data}.png`)
+  const imageMap = {
+    confuse: actionConfuse,
+    success: actionSuccess,
+    fail: actionFail,
+    warn: actionWarn
+  }
+  return imageMap[data] || actionFail
 }
 </script>
 

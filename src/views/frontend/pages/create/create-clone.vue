@@ -81,7 +81,7 @@
 <script setup>
 import { defineEmits, defineProps } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMediaQuery } from '@vueuse/core'
 
 const isBelow = useMediaQuery('(max-width: 767px)')

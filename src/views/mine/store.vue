@@ -27,10 +27,11 @@
             <div class="pro">Pro</div>
           </div>
           <div class="task-center-wrapper pointer">
-            <div class="task-center" @click="handleTaskCenterClick">
+            <div class="task-center" v-if="!isBelow" @click="handleTaskCenterClick">
               <img class="task-center-icon" :src="require('@/assets/images/subscribe/gem2.png')" alt="">
               <p class="task-center-text">Get More Gems</p>
             </div>
+            <img class="task-center-mini-icon" v-else @click="handleTaskCenterClick" src="@/assets/pic/gift.png" alt="">
           </div>
         </div>
         <div class="desc">Upgrade your experience and unleash your imagination with advanced features</div>
@@ -269,12 +270,19 @@ makeSetmealHasPowerItems()
         align-items: center;
         justify-content: space-between;
 
-        --side-tit-item-width: calc((100vw - 1100px) / 2);
-        --side-tit-item-min-width: 150px;
+        > * {
+          flex-basis: 100px;
+          flex-grow: 1;
+          flex-shrink: 1;
+        }
+
+        .task-center-mini-icon {
+          width: 36px;
+          height: 36px;
+          cursor: pointer;
+        }
 
         .task-center-wrapper {
-          width: var(--side-tit-item-width);
-          min-width: var(--side-tit-item-min-width);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -314,8 +322,6 @@ makeSetmealHasPowerItems()
         }
 
         .back-btn-wrapper {
-          width: var(--side-tit-item-width);
-          min-width: var(--side-tit-item-min-width);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -336,6 +342,7 @@ makeSetmealHasPowerItems()
         }
 
         .tit-message {
+
           display: flex;
           align-items: center;
           justify-content: center;
@@ -378,7 +385,7 @@ makeSetmealHasPowerItems()
         max-width: 1100px;
         gap: calc(10px + 4vw);
         padding-bottom: 20px;
-        height: 620px;
+        height: 666px;
       }
 
       .isBlow-group {
@@ -394,22 +401,23 @@ makeSetmealHasPowerItems()
       }
 
       .group {
+        width: 100%;
         max-width: 1100px;
         margin: 45px auto;
         display: flex;
         justify-content: space-between;
         flex-wrap: wrap;
 
-        --gem-setmeal-item-height: 282px;
-        --gem-setmeal-item-price-bar-height: 62px;
+        --gem-setmeal-item-height: 100%;
+        --gem-setmeal-item-price-bar-height: 20%;
 
         .gem-setmeal-grid-override {
           width: 100%;
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: repeat(3, minmax(176px, 1fr));
           grid-template-rows: repeat(2, 1fr);
-          place-items: center;
-          gap: 40px 0;
+          justify-content: center;
+          gap: clamp(10px, 4vw, 40px);
 
           --simple-gradient-stroke-width: 7px;
 
@@ -418,10 +426,13 @@ makeSetmealHasPowerItems()
           --simple-gradient-border-wrapper-padding: 4px;
 
           :deep(.simple-gradient-border-wrapper) {
-            width: 280px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
           }
 
           :deep(.item-wrapper) {
+            width: 100%;
+            height: 100%;
             border-radius: 20px;
           }
 
@@ -430,17 +441,26 @@ makeSetmealHasPowerItems()
             flex-direction: column;
             align-items: center;
             justify-content: flex-end;
-            gap: 10px;
           }
 
           :deep(.item-wrapper .item .content .gem_icon) {
-            width: 100px;
-            height: 75px;
+            // 使用响应式尺寸而不是固定尺寸
+            max-width: 120px;
+            max-height: 90px;
+            width: clamp(32px, 12vw, 120px);
+            height: clamp(24px, 9vw, 90px);
+            min-width: 0;
+            flex-shrink: 1;
           }
 
           :deep(.item-wrapper .item .content .gem_count) {
-            height: 70px;
-            line-height: 70px;
+            // 使用响应式高度
+            height: clamp(20px, 10vw, 70px);
+            line-height: clamp(20px, 10vw, 70px);
+            min-width: 0;
+            padding-top: 0;
+
+            flex-shrink: 1;
 
             font-family: PingFang HK;
             font-weight: 500;
@@ -456,6 +476,11 @@ makeSetmealHasPowerItems()
             font-size: calc(14px + 0.8vw);
             line-height: 100%;
             letter-spacing: 2%;
+          }
+
+          :deep(.item-wrapper .good_flag) {
+            width: clamp(10px, 10vw, 86px);
+            height: clamp(8px, 10vw, 80px);
           }
 
           :deep(.item-wrapper .price) {

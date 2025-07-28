@@ -35,7 +35,7 @@ import { storeToRefs } from 'pinia'
 import { onMounted, defineProps, ref, defineEmits, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { userChat, quarySku, searchCharacter } from '@/utils/api'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { parseActionParams } from '@/utils/global'
@@ -98,8 +98,7 @@ const toChatFn = (data) => {
   if (chatArr.value.length) {
     const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
     if (index > -1) {
-      store.setCharacter(data)
-      store.changeChat(chatArr.value[index], index)
+      store.changeChat(index)
       router.push('/chat')
     } else {
       isPayCharacter(data)
@@ -158,8 +157,7 @@ const createChatData = async(character, loading) => {
     }
     store.addChat(obj)
     loading.close()
-    store.setCharacter(character)
-    store.changeChat(obj)
+    store.changeChat(0)
     router.push('/chat')
   } catch (error) {
     loading.close()

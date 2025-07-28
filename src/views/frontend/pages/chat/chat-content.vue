@@ -29,6 +29,8 @@
           <p>{{ character.name || character.theme }}</p>
         </div>
 
+        <div class="chat-main-avatar-placeholder"></div>
+
         <!-- 角色信息描述 -->
         <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
 
@@ -110,8 +112,7 @@
         <div class="model-container no-select pointer" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']" @click.stop>
           <div class="model-item" v-for="item in modelArr" :key="item.uuid" @click="changeModel(item)">
             <div class="model-item-img pointer">
-              <img :src="item.checked" alt="" v-if="model === item.client_id">
-              <img :src="item.unchecked" alt="" v-else>
+              <img :src="model === item.client_id ? item.checked : item.unchecked" alt="">
             </div>
             <div class="model-item-right">
               <div class="model-item-title">{{ item.title }}</div>
@@ -160,8 +161,7 @@
               </div>
               <!-- 发送按钮 -->
               <div class="chat-enter-btn pointer" @click="sendMessage">
-                <img src="@/assets/pic/send.png" alt="" v-if="message">
-                <img src="@/assets/pic/send2.png" alt="" v-else>
+                <img :src="message ? sendImg : send2Img" alt="">
               </div>
             </div>
           </div>
@@ -232,14 +232,14 @@
 
 <script setup lang="js">
 // 导入状态管理
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { router } from '@/router/index'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-import { onMounted, ref, watch, nextTick, onActivated, inject } from 'vue'
+import { onMounted, ref, watch, nextTick, onActivated, inject, computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { userChat, quarySku, getModel, queryCharacter, generateInspirationAutoReply } from '@/utils/api'
 import { ElLoading } from 'element-plus'
@@ -247,6 +247,17 @@ import { settingStore } from '@/store/notPresist'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
+import { importImage } from '@/utils/assets.ts'
+
+let sendImg = ''
+let send2Img = ''
+
+importImage('send.png').then(res => {
+  sendImg = res
+})
+importImage('send2.png').then(res => {
+  send2Img = res
+})
 
 // 状态管理初始化
 const characterStore = useCharacterInfo()
@@ -300,7 +311,6 @@ const settings = ref({                   // 滚动条配置
 const isBelow = useMediaQuery('(max-width: 1620px)')  // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)')   // 移动端断点
 const message = ref('')                  // 输入消息内容
-const showIdea = ref(false)               // 灵感建议显示状态
 const mainScroll = ref(null)             // 主滚动区域引用
 const messageLoading = ref(false)        // 消息加载状态
 const inspirationLoading = ref(false)    // 灵感回复加载状态
@@ -314,6 +324,10 @@ const inputRef = ref(null)               // 输入框引用
 
 // 注入对话框服务
 const action = inject('actionDialog')
+
+const showIdea = computed(() => {
+  return inspirationAutoReply.value.data.length > 0
+})
 
 // 组件挂载时初始化
 onMounted(async () => {
@@ -349,12 +363,12 @@ watch(character, () => {
   scrollToBottom()
   messageLoading.value = false
 
-  // 根据消息数量决定是否显示灵感建议
-  if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
-    showIdea.value = false
-  } else {
-    showIdea.value = true
-  }
+  // // 根据消息数量决定是否显示灵感建议
+  // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
+  //   showIdea.value = false
+  // } else {
+  //   showIdea.value = true
+  // }
 })
 
 /**
@@ -380,7 +394,7 @@ const sendMessage = () => {
   }
 
   // 宝石数量不足
-  if (user.value?.gems <= 0) {
+  if (user.value.remains_message <= 0 && user.value.gems <= 0) {
     console.warn("user gems is not enough")
     setStore.showGemsDialog = true
     return
@@ -416,7 +430,7 @@ const clickImage = (data, type = true) => {
 
 const clearOtherPopup = () => {
   modelShow.value = false
-  showIdea.value = false
+  inspirationAutoReply.value.data = []
 }
 
 const regenerateInspirationAuReply = async () => {
@@ -442,7 +456,7 @@ const regenerateInspirationAuReply = async () => {
  */
 const clickIdea = async () => {
   // 是否显示灵感回复
-  const wantShowIdea = !showIdea.value
+  const wantShowIdea = !inspirationAutoReply.value.data.length
   clearOtherPopup()
 
   if (!user.value?.user_id || !chat.value.init.conversation) {
@@ -458,13 +472,11 @@ const clickIdea = async () => {
   if (wantShowIdea) {
     inspirationLoading.value = true
     characterStore.inspirationAutoReply.data = await regenerateInspirationAuReply()
-    showIdea.value = true
     inspirationLoading.value = false
     // 否则，清空灵感回复
   } else {
     characterStore.inspirationAutoReply.data = []
     inspirationLoading.value = false
-    showIdea.value = false
   }
 
   scrollToBottom()
@@ -475,7 +487,7 @@ const clickIdea = async () => {
  */
 const clickModel = () => {
   modelShow.value = !modelShow.value
-  showIdea.value = false
+  inspirationAutoReply.value.data = []
 }
 
 /**
@@ -491,6 +503,9 @@ const gotoRole = () => {
  * @returns {Array} 分割后的文本数组
  */
 const splitText = (text) => {
+  if (!text) {
+    return []
+  }
   // 正则表达式匹配粗体、引用、链接等格式
   const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
   const result = []
@@ -631,8 +646,7 @@ const toChatFn = (data) => {
     const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
     if (index > -1) {
       // 已有聊天记录，直接切换
-      // store.setCharacter(data);
-      // store.changeChat(chatArr.value[index])
+      // characterStore.changeChat(index)
     } else {
       // 检查是否为付费角色
       isPayCharacter(data)
@@ -705,8 +719,7 @@ const createChatData2 = async (character, loading) => {
         ts: new Date()
       }
       characterStore.addChat(obj)
-      characterStore.setCharacter(res[0])
-      characterStore.changeChat(obj)
+      characterStore.changeChat(0)
     }
   } catch (error) {
     console.error('init chat 请求失败:', error)
@@ -738,7 +751,7 @@ const sendIdea = (data) => {
   })
   chatMessage(data)
   // 用户点击灵感选项后立刻关闭灵感回复
-  showIdea.value = false
+  inspirationAutoReply.value.data = []
   message.value = ''
 }
 
@@ -757,9 +770,7 @@ const changeUnlockFlag = (flag) => {
 const restartNewChat = (newChatData) => {
   if (!newChatData) return
   characterStore.addChat(newChatData)
-  characterStore.setCharacter(newChatData.info)
-  characterStore.changeChat(newChatData)
-  characterStore.curConversationIx = 0
+  characterStore.changeChat(0)
 }
 
 /**
@@ -948,7 +959,7 @@ const insertAsterisks = () => {
     .coins-box {
       display: flex;
       position: absolute;
-      right: 4%;
+      right: clamp(40px, 4vw, 60px);
       top: 6px;
       z-index: 2;
 
@@ -978,6 +989,7 @@ const insertAsterisks = () => {
       top: 5px;
       left: 0;
       position: absolute;
+      z-index: 11;
 
       img {
         max-width: 100%;
@@ -991,6 +1003,7 @@ const insertAsterisks = () => {
       top: 5px;
       right: 0;
       position: absolute;
+      z-index: 11;
 
       img {
         max-width: 100%;
@@ -1007,13 +1020,16 @@ const insertAsterisks = () => {
       overflow-x: hidden;
 
       .chat-main-avatar {
-        width: 200px;
-        border-radius: 50%;
+        width: 100%;
+        padding-bottom: 10px;
+        background-color: #141427;
+        backdrop-filter: blur(4px);
+        mask-image: linear-gradient(to bottom, #141427 90%, transparent);
         margin: 0 auto;
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin-top: 10px;
+        position: fixed;
 
         img {
           width: 80px;
@@ -1029,6 +1045,12 @@ const insertAsterisks = () => {
           margin: 0;
           text-align: center;
         }
+      }
+
+      .chat-main-avatar-placeholder {
+        width: 100%;
+        height: 117px;
+        flex-shrink: 0;
       }
 
       .chat-main-info {
@@ -1073,6 +1095,7 @@ const insertAsterisks = () => {
         .chat-message-box {
           height: auto;
           max-width: 70%;
+          z-index: -1;
 
           .chat-message-text {
             padding: 10px;
@@ -1569,7 +1592,12 @@ const insertAsterisks = () => {
 
 .right-sidebar {
   width: 362px;
+  min-width: 361px;
   position: relative;
+
+  .right-sidebar-wrap {
+    width: 100%;
+  }
 
   .show-right-btn {
     position: absolute;

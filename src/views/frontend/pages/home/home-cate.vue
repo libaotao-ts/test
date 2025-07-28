@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { ref, onActivated, onUnmounted, watch, onBeforeUnmount, onMounted, onBeforeMount } from 'vue'
+import { ref, onActivated, onUnmounted, watch, onBeforeUnmount, onMounted, onBeforeMount, computed } from 'vue'
 import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { useIntersectionObserver } from '@vueuse/core'
 import { useMainStore } from '@/store/main'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { settingStore } from '@/store/notPresist'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -32,10 +31,9 @@ const unlockFlag = ref(false)
 const homeCategory = ref('')
 const activeCategory = ref('')
 const categoryArray = ref([])
-const currentCharaterArrary = ref([])
+const currentCharaterArraryIx = ref(0)
 const characterCache = ref({})
 const isHomeLoading = ref(false)
-const targetRef = ref(null)
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
@@ -45,7 +43,22 @@ const curSku = ref('')
 const curCover = ref('')
 const curGems = ref(50)
 
-const isLoadingArray = ref([])
+const isLoadingArray = ref<{ name: string, isLoading: boolean }[]>([])
+const isCategoryHasMore = computed(() => {
+  return characterCache.value[activeCategory.value]?.hasMore
+})
+const isCategoryLoading = computed(() => {
+  return isLoadingArray.value.find(item => item.name === activeCategory.value)?.isLoading
+})
+
+const currentCharaterArrary = computed(() => {
+  if (currentCharaterArraryIx.value > -1 && categoryArray.value[currentCharaterArraryIx.value]) {
+    const categoryName = categoryArray.value[currentCharaterArraryIx.value].name
+    return characterCache.value[categoryName]?.arr || []
+  } else {
+    return []
+  }
+})
 
 onBeforeMount(async () => {
   const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
@@ -62,14 +75,6 @@ onMounted(async () => {
         await fetchHomeData(1)
       }
     })
-  }
-
-  if (targetRef.value) {
-    useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-      if (isIntersecting) {
-        loadMoreData()
-      }
-    }, { threshold: 0.2 })
   }
   handleScroll()
   window.addEventListener('resize', handleScroll)
@@ -132,6 +137,10 @@ const fetchHomeData = async (targetPage: number) => {
     }
     isHomeLoading.value = true
 
+    if (homeCategory.value) {
+      currentCharaterArraryIx.value = categoryArray.value.findIndex(item => item.name === homeCategory.value)
+    }
+
     const res = await getHomeData({
       page: targetPage,
       userId: user.value?.user_id
@@ -175,8 +184,8 @@ const fetchHomeData = async (targetPage: number) => {
           hasMore: res.has_more,
           page: res.page
         }
+        currentCharaterArraryIx.value = categoryArray.value.findIndex(item => item.name === res.name)
       }
-      currentCharaterArrary.value = characterCache.value[res.name].arr
     }
   } catch (error) {
     console.error('get 请求失败:', error)
@@ -198,6 +207,8 @@ const fetchCategoryData = async (targetCategory: string, targetPage: number) => 
     targetCategoryFlag.isLoading = true
     hasSendRequest = true
 
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(item => item.name === targetCategory)
+
     const res = await getCategoryCharacter({
       page: targetPage,
       userId: user.value?.user_id,
@@ -208,6 +219,10 @@ const fetchCategoryData = async (targetCategory: string, targetPage: number) => 
     if (Array.isArray(res.characters) && res.characters.length) {
       if (targetCategory in characterCache.value) {
         const currentCharaterCache = characterCache.value[targetCategory]
+        // 请求重复检测，如果请求重复，则不进行缓存
+        if (targetPage <= currentCharaterCache.page) {
+          return
+        }
         currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
         currentCharaterCache.hasMore = res.has_more
         currentCharaterCache.page = res.page
@@ -218,7 +233,6 @@ const fetchCategoryData = async (targetCategory: string, targetPage: number) => 
           page: res.page
         }
       }
-      currentCharaterArrary.value = characterCache.value[targetCategory].arr
     }
   } catch (error) {
     console.error('get 请求失败:', error)
@@ -303,8 +317,7 @@ const createChatData = async (character, loading) => {
     }
     characterStore.addChat(obj)
     loading.close()
-    characterStore.setCharacter(character)
-    characterStore.changeChat(obj, 0)
+    characterStore.changeChat(0)
     router.push('/chat')
   } catch (error) {
     loading.close()
@@ -317,9 +330,9 @@ const clickNav = async (targetCategory: string) => {
   const targetCategoryArray = characterCache.value[targetCategory]
   // 有缓存使用缓存，否则加载分类数据
   if (targetCategoryArray) {
-    currentCharaterArrary.value = targetCategoryArray.arr
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(item => item.name === targetCategory)
   } else {
-    currentCharaterArrary.value = []
+    currentCharaterArraryIx.value = -1
     await fetchCategoryData(targetCategory, 1)
   }
 }
@@ -339,8 +352,7 @@ const toChatFn = (data) => {
         // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
         const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
         if (index > -1) {
-          characterStore.setCharacter(data)
-          characterStore.changeChat(chatArr.value[index], index)
+          characterStore.changeChat(index)
           router.push('/chat')
         } else {
           isPayCharacter(data)
@@ -391,6 +403,13 @@ const clickNavScrool = (type) => {
   }
 
   window.requestAnimationFrame(animateScroll)
+}
+
+const setIsLoading = (isLoading: boolean) => {
+  const targetCategory = isLoadingArray.value.find(item => item.name === activeCategory.value)
+  if (targetCategory) {
+    targetCategory.isLoading = isLoading
+  }
 }
 
 onUnmounted(() => {
@@ -468,8 +487,11 @@ onUnmounted(() => {
         </el-skeleton>
       </div>
 
-      <Sentinel :has-more="characterCache[activeCategory]?.hasMore"
-        :is-loading="isLoadingArray[activeCategory]?.isLoading" @load-more="loadMoreData">
+      <Sentinel
+        :hasMore="isCategoryHasMore"
+        :isLoading="isCategoryLoading"
+        :setIsLoading="setIsLoading"
+        :loadMore="loadMoreData">
         <template #default="{ hasMore }">
           <div class="sentinel-content">
             <div v-if="hasMore===undefined">{{ hasMore }}</div>  <!-- 空白占位符 -->

@@ -150,7 +150,7 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 // import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { onMounted, ref } from 'vue'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -159,6 +159,10 @@ import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } f
 import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import { parseActionParams } from '@/utils/global'
+// 使用静态导入避免动态路径问题
+import maleIcon from '@/assets/pic/male.png'
+import femaleIcon from '@/assets/pic/female.png'
+import nonBinaryIcon from '@/assets/pic/non-binary.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -330,15 +334,19 @@ const clickSave = async() => {
 // 性别icon
 const genderImg = (data) => {
   const str = data.toLowerCase()
-  return require(`@/assets/pic/${str}.png`)
+  const genderIconMap = {
+    male: maleIcon,
+    female: femaleIcon,
+    'non-binary': nonBinaryIcon
+  }
+  return genderIconMap[str] || maleIcon
 }
 
 const toChatFn = (data) => {
   if (chatArr.value.length) {
     const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
     if (index > -1) {
-      store.setCharacter(data)
-      store.changeChat(chatArr.value[index], index)
+      store.changeChat(index)
       router.push('/chat')
     } else {
       isPayCharacter(data)
@@ -395,8 +403,7 @@ const createChatData = async(character, loading) => {
     }
     store.addChat(obj)
     loading.close()
-    store.setCharacter(character)
-    store.changeChat(obj)
+    store.changeChat(0)
     router.push('/chat')
   } catch (error) {
     loading.close()

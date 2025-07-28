@@ -24,9 +24,9 @@
             <div class="side-menu-item-text">Chats</div>
         </div>
         <div class="side-menu-item pointer" @click="router.push('/create')"
-            :class="route.name === 'create' ? 'active' : ''">
+            :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''">
             <div class="side-menu-item-img">
-                <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+                <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
                 <img src="@/assets/pic/create-0.png" alt="" v-else>
             </div>
             <div class="side-menu-item-text">Create Center</div>
@@ -58,8 +58,8 @@
             <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
             <img src="@/assets/pic/chaticon.png" alt="" v-else>
         </div>
-        <div class="middle-item" :class="route.name === 'create' ? 'active' : ''" @click="router.push('/create')">
-            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+        <div class="middle-item" :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''" @click="router.push('/create')">
+            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
             <img src="@/assets/pic/create-0.png" alt="" v-else>
         </div>
         <div class="middle-item" @click="setStore.showBenefits = !setStore.showBenefits">
@@ -82,9 +82,9 @@
             <div class="small-item-text" :class="route.name === 'chat' ? 'active' : ''">Chats</div>
         </div>
         <div class="small-item pointer" @click="router.push('/create')">
-            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create'">
+            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
             <img src="@/assets/pic/create-0.png" alt="" v-else>
-            <div class="small-item-text" :class="route.name === 'create' ? 'active' : ''">Create</div>
+            <div class="small-item-text" :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''">Create</div>
         </div>
         <div class="small-item pointer" @click="router.push('/store')">
             <img src="@/assets/pic/store-icon.png" alt="" v-if="route.name === 'store'">
@@ -131,7 +131,7 @@ const userGemsCount = computed(() => {
 
     .sidebar-menu-small {
         display: block;
-    }
+    } 
 }
 
 /* 中等屏幕设备（宽度在 768px 到 991px 之间） */

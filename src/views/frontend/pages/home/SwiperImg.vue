@@ -16,7 +16,7 @@
 <script setup lang="ts">
 import SimpleCover from '@/components/SimpleCover.vue'
 import { useRouter } from 'vue-router'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { quarySku, userChat } from '@/utils/api'
@@ -102,8 +102,7 @@ const createChatData = async (character, loading) => {
       ts: new Date()
     }
     characterStore.addChat(obj)
-    characterStore.setCharacter(character)
-    characterStore.changeChat(obj, 0)
+    characterStore.changeChat(0)
     router.push('/chat')
   } catch (error) {
     console.error('init chat 请求失败:', error)
@@ -152,8 +151,7 @@ const toChatFn = (data) => {
         // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
         const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
         if (index > -1) {
-          characterStore.setCharacter(data)
-          characterStore.changeChat(chatArr.value[index], index)
+          characterStore.changeChat(index)
           router.push('/chat')
         } else {
           isPayCharacter(data)

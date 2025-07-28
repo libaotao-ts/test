@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useMainStore } from '@/store/main'
 import { inject } from 'vue'
+import { useCharacterInfo } from '@/store/info/index.ts'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 
@@ -159,6 +160,12 @@ router.afterEach((to, from) => {
       top: document.documentElement.scrollTop,
       left: document.documentElement.scrollLeft
     }
+  }
+
+  // 离开chat页面时清空灵感回复
+  if (from.name === 'chat' && to.name !== 'chat') {
+    const characterStore = useCharacterInfo()
+    characterStore.inspirationAutoReply.data = []
   }
 })
 

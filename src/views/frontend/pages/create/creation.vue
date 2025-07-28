@@ -49,7 +49,7 @@ import { parseActionParams } from '@/utils/global'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useMainStore } from '@/store/main'
-import { useCharacterInfo } from '@/store/info'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
@@ -246,8 +246,7 @@ const createChatData = async(character, loading) => {
     }
     store.addChat(obj)
     loading.close()
-    store.setCharacter(character)
-    store.changeChat(obj)
+    store.changeChat(0)
     router.push('/chat')
   } catch (error) {
     loading.close()
