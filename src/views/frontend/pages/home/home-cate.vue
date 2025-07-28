@@ -174,6 +174,9 @@ const fetchHomeData = async (targetPage: number) => {
       // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
       if (res.name in characterCache.value) {
         const currentCharaterCache = characterCache.value[res.name]
+        if (targetPage <= currentCharaterCache.page) {
+          return
+        }
         currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
         currentCharaterCache.hasMore = res.has_more
         currentCharaterCache.page = res.page
