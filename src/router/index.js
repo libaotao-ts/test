@@ -77,9 +77,9 @@ const routes = [
     },
     // ?characterSku=7749ddec-01f3-4b29-8447-e5d2b9730163&characterId=7749ddec-01f3-4b29-8447-e5d2b9730163
     beforeEnter: async(to, from, next) => {
-      if (to.query.characterSku && to.query.characterId) {
+      if (to.query.character) {
         const characterStore = useCharacterInfo()
-        const tempCharacter = createCharacterFormQuerySearch(to.query.characterSku, to.query.characterId)
+        const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
         enterCharacterChatPage(tempCharacter, characterStore.chatArr)
       }
       next()
