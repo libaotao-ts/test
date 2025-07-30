@@ -181,7 +181,7 @@
 
       <!-- 热门角色列表 -->
       <div class="chat-hot-container">
-        <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="toChatFn(item)">
+        <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="enterCharacterChatPage(item, chatArr)">
           <img class="pic" v-lazyload="item.cover" alt="">
           <div class="mask"></div>
           <div>
@@ -226,8 +226,7 @@
     @on-next="handleNext"></vue-easy-lightbox>
 
   <!-- 图片解锁弹窗 -->
-  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
-    :cover="curCover" :gems="curGems"></UnlockPhoto>
+  <UnlockPhoto />
 </template>
 
 <script setup lang="js">
@@ -248,6 +247,7 @@ import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import { importImage } from '@/utils/assets.ts'
+import { enterCharacterChatPage } from '@/shared/char.ts'
 
 let sendImg = ''
 let send2Img = ''
@@ -263,7 +263,7 @@ importImage('send2.png').then(res => {
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { character, chat, model, chatArr, inspirationAutoReply } = storeToRefs(characterStore)
+const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 
 console.log("characterStore", characterStore)
@@ -314,10 +314,6 @@ const message = ref('')                  // 输入消息内容
 const mainScroll = ref(null)             // 主滚动区域引用
 const messageLoading = ref(false)        // 消息加载状态
 const inspirationLoading = ref(false)    // 灵感回复加载状态
-const unlockFlag = ref(false)            // 解锁弹窗显示状态
-const curSku = ref('')                   // 当前SKU
-const curCover = ref('')                 // 当前封面
-const curGems = ref(null)                // 当前宝石数量
 const modelArr = ref([])                 // 模型列表
 const modelShow = ref(false)             // 模型选择弹窗显示状态
 const inputRef = ref(null)               // 输入框引用
@@ -424,7 +420,10 @@ const clickImage = (data, type = true) => {
     imgs.value = data
     visible.value = true
   } else {
-    changeUnlockFlag(true)
+    settingStore.unlockPhotoDialogModel.showFlag = true
+    settingStore.unlockPhotoDialogModel.targetSku = data.sku
+    settingStore.unlockPhotoDialogModel.coverImg = data.blur
+    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -638,97 +637,6 @@ const chatMessage = async (message) => {
 }
 
 /**
- * 点击热门角色进入聊天
- * @param {Object} data - 角色数据
- */
-const toChatFn = (data) => {
-  if (chatArr.value.length) {
-    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
-    if (index > -1) {
-      // 已有聊天记录，直接切换
-      // characterStore.changeChat(index)
-    } else {
-      // 检查是否为付费角色
-      isPayCharacter(data)
-    }
-  } else {
-    isPayCharacter(data)
-  }
-}
-
-/**
- * 检查角色是否为付费角色
- * @param {Object} character - 角色数据
- */
-const isPayCharacter = async (character) => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await quarySku({
-      userId: user.value?.user_id,
-      sku: character.uuid
-    })
-    console.log('isPayCharacter 响应:', res)
-    if (res.paid) {
-      createChatData2(character, loading)
-    } else {
-      // 需要付费，显示解锁弹窗
-      curCover.value = character.cover
-      curSku.value = res.sku
-      curGems.value = res.gems
-      loading.close()
-      unlockFlag.value = true
-    }
-  } catch (error) {
-    loading.close()
-    console.error('isPayCharacter 请求失败:', error)
-  }
-}
-
-/**
- * 创建角色聊天数据
- * @param {Object} character - 角色数据
- * @param {Object} loading - 加载实例
- */
-const createChatData2 = async (character, loading) => {
-  try {
-    const res = await queryCharacter({
-      userId: user.value?.user_id,
-      characterId: [character.uuid]
-    })
-
-    console.log("queryCharacter res:", res)
-
-    if (res[0]) {
-      console.log(res[0])
-
-      const resData = await userChat({
-        userId: user.value?.user_id,
-        character: character.uuid
-      })
-      console.log('init chat 响应:', res)
-      const obj = {
-        info: res[0],
-        init: resData,
-        messages: [],
-        ts: new Date()
-      }
-      characterStore.addChat(obj)
-      characterStore.changeChat(0)
-    }
-  } catch (error) {
-    console.error('init chat 请求失败:', error)
-  } finally {
-    loading.close()
-  }
-}
-
-/**
  * 输入框回车发送消息
  * @param {Event} e - 键盘事件
  */
@@ -753,14 +661,6 @@ const sendIdea = (data) => {
   // 用户点击灵感选项后立刻关闭灵感回复
   inspirationAutoReply.value.data = []
   message.value = ''
-}
-
-/**
- * 切换解锁弹窗状态
- * @param {boolean} flag - 显示状态
- */
-const changeUnlockFlag = (flag) => {
-  unlockFlag.value = flag
 }
 
 /**

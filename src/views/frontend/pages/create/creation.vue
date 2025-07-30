@@ -214,7 +214,7 @@ const goChat = (item) => {
       spinner: 'el-icon-loading',
       background: 'rgba(0, 0, 0, 0.7)'
     })
-    createChatData(item, loading)
+    createNewChatData(item, loading)
   } else if (item.review_status === 'pending') {
     action({
       title: 'Pedding',
@@ -231,7 +231,7 @@ const goChat = (item) => {
 }
 
 // 创建角色聊天
-const createChatData = async(character, loading) => {
+const createNewChatData = async(character, loading) => {
   try {
     const res = await userChat({
       userId: user.value?.user_id,

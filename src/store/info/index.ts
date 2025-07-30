@@ -18,8 +18,8 @@ const characterInfoHook = defineStore('info', {
   }),
 
   getters: {
-    character: (state) => state.chatArr[state.curConversationIx]?.info ?? {},
-    chat: (state) => state.chatArr[state.curConversationIx] ?? {}
+    character: (state: any) => state.chatArr[state.curConversationIx]?.info ?? {},
+    chat: (state: any) => state.chatArr[state.curConversationIx] ?? {}
   },
 
   actions: {
@@ -133,6 +133,9 @@ const characterInfoHook = defineStore('info', {
   persist: true
 })
 
-export function useCharacterInfo() {
+// 导出 store 类型
+export type CharacterInfoStore = ReturnType<typeof characterInfoHook>
+
+export function useCharacterInfo(): CharacterInfoStore {
   return characterInfoHook(pinia)
 }

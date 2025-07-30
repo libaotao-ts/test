@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { ref, onActivated, onUnmounted, watch, onBeforeUnmount, onMounted, onBeforeMount, computed } from 'vue'
-import { getHomeData, getCategoryCharacter, userChat, quarySku, queryCharacter, getSku } from '@/utils/api'
-import { parseActionParams } from '@/utils/global'
+import { getHomeData, getCategoryCharacter, queryCharacter, getSku } from '@/utils/api'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { useMainStore } from '@/store/main'
 import { useCharacterInfo } from '@/store/info/index.ts'
-import { settingStore } from '@/store/notPresist'
+import { settingStore as useSettingStore } from '@/store/notPresist'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { useMediaQuery } from '@vueuse/core'
 import { prefetchImage } from '@/utils/prefetch.ts'
+import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
 import Sentinel from '@/components/Sentinel.vue'
 
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const { chatArr } = storeToRefs(characterStore)
 const { user, skuList } = storeToRefs(mainStore)
+const settingStore = useSettingStore()
 
 // const webpArr = [
 //     'https://img.aichat100.com/hmIqFkwilh.jpg',
@@ -27,7 +28,6 @@ const { user, skuList } = storeToRefs(mainStore)
 // ]
 
 const router = useRouter()
-const unlockFlag = ref(false)
 const homeCategory = ref('')
 const activeCategory = ref('')
 const categoryArray = ref([])
@@ -39,9 +39,6 @@ const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 const isBelow = useMediaQuery('(max-width: 767px)')
 const isMin = useMediaQuery('(max-width: 688px)')
-const curSku = ref('')
-const curCover = ref('')
-const curGems = ref(50)
 
 const isLoadingArray = ref<{ name: string, isLoading: boolean }[]>([])
 const isCategoryHasMore = computed(() => {
@@ -89,7 +86,7 @@ onBeforeUnmount(() => {
 })
 
 // 获取sku列表数据
-const getSkus = async () => {
+const getSkus = async() => {
   try {
     const res = await getSku({
       userId: user.value.user_id,
@@ -105,8 +102,9 @@ const getSkus = async () => {
 }
 
 // 关闭弹窗
-const changeUnlockFlag = async (flag, data) => {
-  unlockFlag.value = flag
+const changeUnlockFlag = async(flag: boolean, data: any) => {
+  settingStore.unlockPhotoDialogModel.showFlag = flag
+
   if (data && data.paid) {
     const loading = ElLoading.service({
       lock: false,
@@ -124,7 +122,7 @@ const changeUnlockFlag = async (flag, data) => {
       mainStore.updateUser()
       mainStore.queryUserHistory()
       getSkus()
-      createChatData(res[0], loading)
+      createNewChatData(res[0], loading)
     }
   }
 }
@@ -270,64 +268,6 @@ const isPaid = (item) => {
   }
 }
 
-// 判断是否为付费角色
-const isPayCharacter = async (character) => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await quarySku({
-      userId: user.value?.user_id,
-      sku: character.sku
-    })
-    console.log('isPayCharacter 响应:', res)
-    if (res.paid) {
-      createChatData(character, loading)
-    } else {
-      console.log("res.action", res.action)
-      const obj = parseActionParams(res.action)
-      const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
-      const number = matches ? Number(matches[0]) : null // 转换为数字类型
-      loading.close()
-      curCover.value = character.cover
-      curSku.value = res.sku
-      curGems.value = number || 50
-      unlockFlag.value = true
-    }
-  } catch (error) {
-    loading.close()
-    console.error('isPayCharacter 请求失败:', error)
-  }
-}
-
-// 创建角色聊天
-const createChatData = async (character, loading) => {
-  try {
-    const res = await userChat({
-      userId: user.value?.user_id,
-      character: character.uuid
-    })
-    console.log('init chat 响应:', res)
-    const obj = {
-      info: character,
-      init: res,
-      messages: [],
-      ts: new Date()
-    }
-    characterStore.addChat(obj)
-    loading.close()
-    characterStore.changeChat(0)
-    router.push('/chat')
-  } catch (error) {
-    loading.close()
-    console.error('init chat 请求失败:', error)
-  }
-}
-
 const clickNav = async (targetCategory: string) => {
   activeCategory.value = targetCategory
   const targetCategoryArray = characterCache.value[targetCategory]
@@ -337,36 +277,6 @@ const clickNav = async (targetCategory: string) => {
   } else {
     currentCharaterArraryIx.value = -1
     await fetchCategoryData(targetCategory, 1)
-  }
-}
-
-const preConversationIsSameCharacter = (preChatCharacter, curChatCharacter) => {
-  return preChatCharacter.uuid === curChatCharacter.uuid
-}
-
-const toChatFn = (data) => {
-  if (chatArr.value.length) {
-    const preChatCharacterIx = characterStore.curConversationIx
-    if (Number.isInteger(preChatCharacterIx) && preChatCharacterIx > -1 && preChatCharacterIx < chatArr.value.length) {
-      const preChatCharacter = chatArr.value[preChatCharacterIx].info
-      if (preConversationIsSameCharacter(preChatCharacter, data)) {
-        router.push('/chat')
-      } else {
-        // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
-        if (index > -1) {
-          characterStore.changeChat(index)
-          router.push('/chat')
-        } else {
-          isPayCharacter(data)
-        }
-      }
-    } else {
-      isPayCharacter(data)
-    }
-  } else {
-    // createChatData(data);
-    isPayCharacter(data)
   }
 }
 
@@ -454,7 +364,7 @@ onUnmounted(() => {
 
       <div class="list" :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']"
         v-if="currentCharaterArrary.length">
-        <div @click="toChatFn(item)" class="item pointer" v-for="item in currentCharaterArrary" :key="item.uuid">
+        <div @click="enterCharacterChatPage(item, chatArr as any)" class="item pointer" v-for="item in currentCharaterArrary" :key="item.uuid">
           <img class="pic" v-lazyload="item.webp_cover" alt="" v-if="item.webp_cover">
           <img class="pic" v-lazyload="item.cover" alt="" v-else>
           <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
@@ -505,8 +415,7 @@ onUnmounted(() => {
       </Sentinel>
     </div>
   </div>
-  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :is-character="true" :sku="curSku"
-    :cover="curCover" :gems="curGems"></UnlockPhoto>
+  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
 </template>
 
 <style lang="scss" scoped>

@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { useMainStore } from '@/store/main'
 import { inject } from 'vue'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { enterCharacterChatPage } from '@/shared/char.ts'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 
@@ -13,7 +14,7 @@ const routes = [
   {
     path: '/home',
     name: 'home',
-    beforeEnter: async(to, from, next) => {
+    beforeEnter: async (to, from, next) => {
       const url = new URL(window.location.href)
       const status = url.searchParams.get('status')
       const action = inject('actionDialog')
@@ -26,7 +27,7 @@ const routes = [
         window.history.replaceState({}, '', newUrl.toString())
 
         // 使用setTimeout确保在组件挂载后显示对话框
-        setTimeout(async() => {
+        setTimeout(async () => {
           try {
             if (action) {
               action({
@@ -73,6 +74,15 @@ const routes = [
     component: () => import('@/views/frontend/pages/chat/chat.vue'),
     meta: {
       keepAlive: true
+    },
+    // ?characterSku=7749ddec-01f3-4b29-8447-e5d2b9730163&characterId=7749ddec-01f3-4b29-8447-e5d2b9730163
+    beforeEnter: async(to, from, next) => {
+      if (to.query.characterSku && to.query.characterId) {
+        const characterStore = useCharacterInfo()
+        const tempCharacter = createCharacterFormQuerySearch(to.query.characterSku, to.query.characterId)
+        enterCharacterChatPage(tempCharacter, characterStore.chatArr)
+      }
+      next()
     }
   },
   {
@@ -138,19 +148,23 @@ export const router = createRouter({
 const scrollPositions = {}
 
 // router.js
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
+  const mainStore = useMainStore()
 
   // 判断是否匹配有效路由
   if (!to.matched.length) {
     next('/home') // 未匹配则跳转至Home
-  } else {
-    const store = useMainStore()
-    if (to.meta.keepAlive && !store.cachedViews.includes(to.name)) {
-      store.addView(to.name)
-    }
-    next()
   }
 
+  if (to.query.userId) {
+    await mainStore.loginUser(to.query.userId)
+    mainStore.queryUserHistory()
+  } else if (!mainStore.user) {
+    await mainStore.initUser()
+    mainStore.queryUserHistory()
+  }
+
+  next()
 })
 
 // 监听路由变化记录位置
@@ -169,3 +183,11 @@ router.afterEach((to, from) => {
   }
 })
 
+// 局部方法
+const createCharacterFormQuerySearch = (sku, uuid) => {
+  return {
+    sku,
+    uuid,
+    isMini: true
+  }
+}

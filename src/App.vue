@@ -32,24 +32,11 @@ const setStore = settingStore()
 //     }
 // }
 
-onBeforeMount(async () => {
+onBeforeMount(async() => {
   // showClaimFn();
   // loginFn()
   detectDevice()
   await mainStore.$hydrate()
-
-  const params = useUrlSearchParams('hash')
-
-  if (params.userId) {
-    await mainStore.loginUser(params.userId)
-    mainStore.queryUserHistory()
-    return
-  }
-
-  await mainStore.initUser()
-  mainStore.queryUserHistory()
-  getSkus()
-  // storeSetting()
 })
 
 // 判断设备

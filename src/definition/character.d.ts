@@ -10,24 +10,34 @@ export interface CharacterResponse {
 }
 
 export interface Character {
-  __v?: number;
-  _id: string;
-  photos?: Photo[];
   age?: number;
   avatar?: string;
-  bio?: string;
-  chat_count?: number;
+  bio: string;
+  category?: string;
+  chat_count: number;
   cover: string;
   createdAt: string;
+  description?: string;
   gender: string;
-  greeting?: string;
+  greeting: string;
+  isMini?: false;
+  is_premium?: boolean;
   name: string;
-  personality?: string[];
+  personality: string[];
+  photos: Photo[];
   role_play?: RolePlay[];
-  sku?: string;
-  updatedAt: string;
+  sku: string;
+  updatedAt?: string;
   user_role: UserRole;
   uuid: string;
+  __v?: number;
+  _id: string;
+}
+
+export interface MiniCharacter {
+  sku: string;
+  uuid: string;
+  isMini: true;
 }
 
 export interface Photo {
@@ -38,8 +48,6 @@ export interface Photo {
 }
 
 export interface RolePlay {
-  __v?: number;
-  _id: string;
   age?: number;
   bio?: string;
   cover: string;
@@ -53,10 +61,12 @@ export interface RolePlay {
   theme?: string;
   updatedAt: string;
   uuid: string;
+  __v?: number;
+  _id: string;
 }
 
 export interface UserRole {
-  gender?: string;
   name?: string;
+  gender?: string;
   persona?: string;
 }

@@ -72,7 +72,7 @@
                 </div>
               </div>
             </div>
-            <div class="role-play-item-btn pointer" @click="toChatFn(i)">Start Chat</div>
+            <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">Start Chat</div>
           </div>
         </div>
 
@@ -120,8 +120,7 @@
     @on-prev="handlePrev" @on-next="handleNext"></vue-easy-lightbox>
 
   <!-- message-box -->
-  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag" v-show="unlockFlag" :sku="curSku" :all-sku="allSku"
-    :cover="curCover" :gems="curGems"></UnlockPhoto>
+  <UnlockPhoto />
 </template>
 
 <script setup>
@@ -132,11 +131,12 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
-import { userChat, quarySku, updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
+import { updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { settingStore } from '@/store/notPresist'
 import * as bootstrap from 'bootstrap'
 import { useRouter } from 'vue-router'
+import { enterCharacterChatPage } from '@/shared/char.ts'
 
 const router = useRouter()
 const store = useCharacterInfo()
@@ -144,16 +144,11 @@ const mainStore = useMainStore()
 const setStore = settingStore()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
-const unlockFlag = ref(false)
 const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
-const curSku = ref('')
 const isUnlockAllBtn = ref(false)
-const allSku = ref([])
 const rightNav1 = ref()
-const curCover = ref('')
-const curGems = ref(50)
 
 // 角色信息
 const name = ref('')
@@ -209,9 +204,10 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     }
     visible.value = true
   } else {
-    curSku.value = data.sku
-    unlockFlag.value = true
-    curCover.value = data.blur
+    settingStore.unlockPhotoDialogModel.showFlag = true
+    settingStore.unlockPhotoDialogModel.coverImg = data.blur
+    settingStore.unlockPhotoDialogModel.targetSku = data.sku
+    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -305,75 +301,6 @@ const checkUnlock = () => {
   }
 }
 
-const toChatFn = (data) => {
-  if (chatArr.value.length) {
-    const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
-    if (index > -1) {
-      store.changeChat(index)
-    } else {
-      isPayCharacter(data)
-    }
-  } else {
-    isPayCharacter(data)
-  }
-}
-
-// 判断是否为付费角色
-const isPayCharacter = async (character) => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await quarySku({
-      userId: user.value?.user_id,
-      sku: character.sku
-    })
-    console.log('isPayCharacter 响应:', res)
-    if (res.paid) {
-      createChatData(character, loading)
-    } else {
-      const obj = parseActionParams(res.action)
-      const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
-      const number = matches ? Number(matches[0]) : null // 转换为数字类型
-      curCover.value = character.cover
-      curSku.value = res.sku
-      curGems.value = number || 50
-      loading.close()
-      unlockFlag.value = true
-    }
-  } catch (error) {
-    loading.close()
-    console.error('isPayCharacter 请求失败:', error)
-  }
-}
-
-// 创建角色聊天
-const createChatData = async (character, loading) => {
-  try {
-    const res = await userChat({
-      userId: user.value?.user_id,
-      character: character.uuid
-    })
-    console.log('init chat 响应:', res)
-    const obj = {
-      info: character,
-      init: res,
-      messages: [],
-      ts: new Date()
-    }
-    store.addChat(obj)
-    loading.close()
-    store.changeChat(0)
-  } catch (error) {
-    loading.close()
-    console.error('init chat 请求失败:', error)
-  }
-}
-
 // 保存角色信息
 const clickSave = async () => {
   const loading = ElLoading.service({
@@ -404,10 +331,6 @@ const clickSave = async () => {
 const handleClick = myClickHandler
 const handlePrev = (oldIndex, newIndex) => { }
 const handleNext = (oldIndex, newIndex) => { }
-
-const changeUnlockFlag = (flag) => {
-  unlockFlag.value = flag
-}
 </script>
 
 <style lang="scss" scoped>

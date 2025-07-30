@@ -1,5 +1,5 @@
 <template>
-  <div class="banner-character pointer" @click="clickBannerImg" @mouseenter="handleMouseEnter"
+  <div class="banner-character pointer" @click="clickBannerImg(chatArr)" @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave">
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
@@ -15,22 +15,17 @@
 
 <script setup lang="ts">
 import SimpleCover from '@/components/SimpleCover.vue'
-import { useRouter } from 'vue-router'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
-import { ElLoading } from 'element-plus'
-import { quarySku, userChat } from '@/utils/api'
-import { useMainStore } from '@/store/main'
 import { computed } from 'vue'
+import { enterCharacterChatPage } from '@/shared/char.ts'
+import type { Character } from "@/definition/character"
 // import { parseActionParams } from '@/utils/utils'
 
 const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
-const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
-const router = useRouter()
 const { chatArr } = storeToRefs(characterStore)
-const { user } = storeToRefs(mainStore)
 
 const props = defineProps({
   character: {
@@ -55,10 +50,6 @@ const isShowCover = computed(() => {
   return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
 })
 
-const chat2Character = (character) => {
-  toChatFn(character)
-}
-
 const isCurrentShowImg = obj => obj.isCurrent
 
 const doNothing = () => {
@@ -77,91 +68,10 @@ const handleMouseLeave = () => {
   }
 }
 
-const clickBannerImg = () => {
+const clickBannerImg = (chatArr) => {
   // console.log("swiper3d obj", props.character)
   if (isCurrentShowImg(props.obj)) {
-    chat2Character(props.character)
-  }
-}
-
-const preConversationIsSameCharacter = (preChatCharacter, curChatCharacter) => {
-  return preChatCharacter.uuid === curChatCharacter.uuid
-}
-
-const createChatData = async (character, loading) => {
-  try {
-    const res = await userChat({
-      userId: user.value?.user_id,
-      character: character.uuid
-    })
-    console.log('init chat 响应:', res)
-    const obj = {
-      info: character,
-      init: res,
-      messages: [],
-      ts: new Date()
-    }
-    characterStore.addChat(obj)
-    characterStore.changeChat(0)
-    router.push('/chat')
-  } catch (error) {
-    console.error('init chat 请求失败:', error)
-  } finally {
-    loading?.close()
-  }
-}
-
-const isPayCharacter = async (character) => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await quarySku({
-      userId: user.value?.user_id,
-      sku: character.sku
-    })
-    console.log('isPayCharacter 响应:', res)
-    if (res.paid) {
-      createChatData(character, loading)
-    } else {
-      // const obj = parseActionParams(res.action)
-      // const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
-      // const number = matches ? Number(matches[0]) : null // 转换为数字类型
-    }
-  } catch (error) {
-    console.error('isPayCharacter 请求失败:', error)
-  } finally {
-    loading.close()
-  }
-}
-
-// Copy from chat-content.vue
-const toChatFn = (data) => {
-  if (chatArr.value.length) {
-    const preChatCharacterIx = characterStore.curConversationIx
-    if (Number.isInteger(preChatCharacterIx) && preChatCharacterIx > -1 && preChatCharacterIx < chatArr.value.length) {
-      const preChatCharacter = chatArr.value[preChatCharacterIx].info
-      if (preConversationIsSameCharacter(preChatCharacter, data)) {
-        router.push('/chat')
-      } else {
-        // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
-        const index = chatArr.value.findIndex(item => item.info.uuid === data.uuid)
-        if (index > -1) {
-          characterStore.changeChat(index)
-          router.push('/chat')
-        } else {
-          isPayCharacter(data)
-        }
-      }
-    } else {
-      isPayCharacter(data)
-    }
-  } else {
-    isPayCharacter(data)
+    enterCharacterChatPage(props.character as unknown as Character, chatArr)
   }
 }
 </script>

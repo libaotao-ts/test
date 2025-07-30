@@ -1,39 +1,38 @@
 <template>
-    <div class="search-container">
-        <side-menu></side-menu>
-        <main>
-            <div class="back-btn pointer" @click="router.go(-1)"><img src="@/assets/pic/back.png" alt=""></div>
-            <div class="search-header">
-                <SearchBar @searchEnter="querySearchData" :search-text="searchText" @clearInput="clickClear">
-                </SearchBar>
+  <div class="search-container">
+    <side-menu></side-menu>
+    <main>
+      <div class="back-btn pointer" @click="router.go(-1)"><img src="@/assets/pic/back.png" alt=""></div>
+      <div class="search-header">
+        <SearchBar @searchEnter="querySearchData" :search-text="searchText" @clearInput="clickClear">
+        </SearchBar>
+      </div>
+      <template v-if="!isSearch">
+        <div class="search-title" v-if="searchHistory.length">Search History
+          <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true">
+            <img src="@/assets/pic/delete.png" alt="">
+          </div>
+          <div class="options-box" v-else>
+            <div class="options-text pointer" @click="clearHistory" style="color: #B3A6BF;margin-right: 20px;">Clear
             </div>
-            <template v-if="!isSearch">
-                <div class="search-title" v-if="searchHistory.length">Search History
-                    <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true">
-                        <img src="@/assets/pic/delete.png" alt="">
-                    </div>
-                    <div class="options-box" v-else>
-                        <div class="options-text pointer" @click="clearHistory"
-                            style="color: #B3A6BF;margin-right: 20px;">Clear</div>
-                        <div class="options-text pointer" @click="isDelete = false">Finish</div>
-                    </div>
-                </div>
-                <div class="search-text-container">
-                    <div class="search-text-item pointer" v-for="i in searchHistory" @click="clickSearchText(i)">
-                        {{ i }} <img src="@/assets/pic/close.png" alt="" v-if="isDelete"
-                            @click.stop="store.removeSearchHistory(i)">
-                    </div>
-                </div>
-                <div class="search-title">Hot Search</div>
-                <div class="search-text-container">
-                    <div class="search-text-item pointer" v-for="i in hotArr" @click="clickSearchText(i)">{{ i }}</div>
-                </div>
-                <div class="search-title">Recommended Ranking</div>
-            </template>
-            <SearchRank :dataArr="dataArr" :hasMore="hasMore" :page="page" :keyword="keyword" @getMore="getMore">
-            </SearchRank>
-        </main>
-    </div>
+            <div class="options-text pointer" @click="isDelete = false">Finish</div>
+          </div>
+        </div>
+        <div class="search-text-container">
+          <div class="search-text-item pointer" v-for="i in searchHistory" @click="clickSearchText(i)">
+            {{ i }} <img src="@/assets/pic/close.png" alt="" v-if="isDelete" @click.stop="store.removeSearchHistory(i)">
+          </div>
+        </div>
+        <div class="search-title">Hot Search</div>
+        <div class="search-text-container">
+          <div class="search-text-item pointer" v-for="i in hotArr" @click="clickSearchText(i)">{{ i }}</div>
+        </div>
+        <div class="search-title">Recommended Ranking</div>
+      </template>
+      <SearchRank :dataArr="dataArr" :hasMore="hasMore" :page="page" :keyword="keyword" @getMore="getMore">
+      </SearchRank>
+    </main>
+  </div>
 </template>
 
 <script setup>
@@ -62,13 +61,13 @@ const initDataArr = ref([]) // 初始化数据
 const keyword = ref('') // 搜索关键词
 const isDelete = ref(false) // 是否删除搜索记录
 
-onMounted(async() => {
+onMounted(async () => {
   await mainStore.$hydrate()
   await initSearchData()
 })
 
 // 搜索页数据
-const initSearchData = async() => {
+const initSearchData = async () => {
   try {
     const res = await getSearchData({
       userId: user.value?.user_id
@@ -116,12 +115,12 @@ const clickClear = () => {
 }
 
 // 加载更多数据
-const getMore = async(data) => {
+const getMore = async (data) => {
   dataArr.value = dataArr.value.concat(data)
 }
 
 // 清空搜索记录
-const clearHistory = async() => {
+const clearHistory = async () => {
   const result = await action({
     title: 'Confirm to search history',
     message: 'After clearing,it cannot be restored',
@@ -138,118 +137,118 @@ const clearHistory = async() => {
 
 <style lang="scss" scoped>
 @media (max-width: 768px) {
-    .search-container {
-        padding-left: 0;
-    }
+  .search-container {
+    padding-left: 0;
+  }
 }
 
 @media (min-width: 768px) and (max-width: 991px) {
-    .search-container {
-        padding-left: 0;
-    }
+  .search-container {
+    padding-left: 0;
+  }
 }
 
 @media (min-width: 992px) {
-    .search-container {
-        padding-left: 242px;
-    }
+  .search-container {
+    padding-left: 242px;
+  }
 }
 
 .search-container {
+  width: 100%;
+  height: 100vh;
+  background-color: #20182e;
+  overflow-y: auto;
+
+  main {
     width: 100%;
-    height: 100vh;
-    background-color: #20182e;
-    overflow-y: auto;
+    height: 100%;
+    padding: 15px;
+    position: relative;
 
-    main {
-        width: 100%;
-        height: 100%;
-        padding: 15px;
-        position: relative;
+    .back-btn {
+      width: 75px;
+      height: 45px;
+      margin-bottom: 80px;
+      // position: fixed;
 
-        .back-btn {
-            width: 75px;
-            height: 45px;
-            margin-bottom: 80px;
-            // position: fixed;
-
-            img {
-                max-width: 100%;
-                max-height: 100%;
-            }
-        }
-
-        .search-header {
-            width: 40%;
-            min-width: 400px;
-            position: absolute;
-            top: 50px;
-            left: 50%;
-            transform: translate(-50%);
-            z-index: 999;
-        }
-
-        .search-title {
-            color: #fff;
-            font-size: 18px;
-            margin: 20px 0;
-            display: flex;
-            align-items: center;
-            padding-right: 5%;
-
-            .delete-btn {
-                width: 24px;
-                height: 24px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin-left: auto;
-
-                img {
-                    max-width: 100%;
-                    max-height: 100%;
-                }
-            }
-
-            .options-box {
-                display: flex;
-                align-items: center;
-                margin-left: auto;
-
-                .options-text {
-                    color: #fff;
-                    font-size: 16px;
-                }
-            }
-        }
-
-        .search-text-container {
-            display: flex;
-            flex-wrap: wrap;
-            padding-left: 2%;
-            width: 100%;
-
-            .search-text-item {
-                display: inline-block;
-                padding: 5px 15px;
-                border-radius: 18px;
-                background-color: #463E52;
-                margin-right: 15px;
-                margin-bottom: 15px;
-                display: flex;
-                align-items: center;
-
-                img {
-                    max-width: 16px;
-                    max-height: 16px;
-                    margin-left: 5px;
-                }
-            }
-
-            .search-text-item:hover {
-                background-color: #5E5469;
-            }
-        }
+      img {
+        max-width: 100%;
+        max-height: 100%;
+      }
     }
+
+    .search-header {
+      width: 40%;
+      min-width: 400px;
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translate(-50%);
+      z-index: 999;
+    }
+
+    .search-title {
+      color: #fff;
+      font-size: 18px;
+      margin: 20px 0;
+      display: flex;
+      align-items: center;
+      padding-right: 5%;
+
+      .delete-btn {
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+
+        img {
+          max-width: 100%;
+          max-height: 100%;
+        }
+      }
+
+      .options-box {
+        display: flex;
+        align-items: center;
+        margin-left: auto;
+
+        .options-text {
+          color: #fff;
+          font-size: 16px;
+        }
+      }
+    }
+
+    .search-text-container {
+      display: flex;
+      flex-wrap: wrap;
+      padding-left: 2%;
+      width: 100%;
+
+      .search-text-item {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 18px;
+        background-color: #463E52;
+        margin-right: 15px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+
+        img {
+          max-width: 16px;
+          max-height: 16px;
+          margin-left: 5px;
+        }
+      }
+
+      .search-text-item:hover {
+        background-color: #5E5469;
+      }
+    }
+  }
 }
 </style>

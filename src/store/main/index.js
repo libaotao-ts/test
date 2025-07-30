@@ -88,10 +88,6 @@ const userMainStoreHook = defineStore('main', {
       } catch (error) {
         console.error('getUser error :', error)
       }
-    },
-    // 添加缓存路由
-    addView(name) {
-      if (!this.cachedViews.includes(name)) this.cachedViews.push(name)
     }
   },
 

@@ -12,7 +12,15 @@ const settingStoreHook = defineStore('not-persist', {
     showGemsDialog: false,
     showGetGems: false,
     rewardGemsCount: 0,
-    appDev: '' // app1: PC  app2: 手机, app3: 平板
+    appDev: '', // app1: PC  app2: 手机, app3: 平板，
+    unlockPhotoDialogModel: {
+      unlockTargetType: '', // character: 角色, photo: 照片
+      coverImg: '',
+      targetSku: '',
+      allSku: [],
+      needPayGems: 0,
+      showFlag: false
+    }
   }),
 
   actions: {},

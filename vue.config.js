@@ -41,6 +41,7 @@ module.exports = defineConfig({
         "@router": path.resolve(__dirname, 'src/router'),
         "@styles": path.resolve(__dirname, 'src/styles'),
         "@types": path.resolve(__dirname, 'src/types'),
+        "@shared": path.resolve(__dirname, 'src/shared'),
       },
     },
   },
