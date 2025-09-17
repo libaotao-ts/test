@@ -151,7 +151,8 @@ const fetchTaskData = async() => {
 
     gems.value = res.gems
     if (Array.isArray(res.task) && res.task.length > 0) {
-      taskArr.value = res.task[0].tasks.filter(item => item.icon !== 'ads')
+      dialyTask.value = res.task[0].tasks
+      taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
       console.log('taskArr', taskArr.value)
     }
   } catch (error) {
@@ -164,7 +165,12 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
-    router.push('/store')
+    router.push({
+      path: '/store',
+      query: {
+        isTask: 'true'
+      }
+    })
   }
 
   if (obj.action === 'chat') {
@@ -201,7 +207,7 @@ const claimTask = async(data) => {
   }
 
   if (obj.action === 'login') {
-    setStore.showBenefits = false
+    // setStore.showBenefits = false
     setStore.showLogin = true
   }
 }
@@ -219,6 +225,7 @@ const claimTask = async(data) => {
   top: 0;
   left: 0;
   z-index: 99;
+  padding: 10px 0;
 
   .benefits-box {
     border: 2px solid #9483FF;

@@ -103,7 +103,7 @@ const dialogImg = (data) => {
             background-size: 100% 100%;
             background-repeat: no-repeat;
             overflow: hidden;
-            padding: 16% 20px 20px 20px;
+            padding: 13% 20px 20px 20px;
 
             .dialog-title {
                 color: #fff;
@@ -113,7 +113,7 @@ const dialogImg = (data) => {
             }
 
             .dialog-content {
-                margin-top: 20px;
+                margin-top: 10px;
                 text-align: center;
                 color: #BBA9D8;
                 padding: 0 20px;

@@ -14,7 +14,7 @@
       <div class="aiChat">
         <div class="tit">
           <div class="back-btn-wrapper">
-            <div class="back-btn pointer" @click="router.back()">
+            <div class="back-btn pointer" @click="goBack">
               <el-icon>
                 <ArrowLeft />
               </el-icon>
@@ -59,7 +59,7 @@ import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoti
 import Good from '@/components/Good.vue'
 import { GEM_TRADE_RULE } from '@/config/data.ts'
 import { getStoreSetting } from '@/utils/api'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { onMounted, ref, provide } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ArrowLeft } from '@element-plus/icons-vue'
@@ -71,12 +71,20 @@ import { settingStore as useSettingStore } from '@/store/notPresist'
 
 provide('HotIcon', Good)
 const router = useRouter()
+const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 
 onMounted(() => {
   storeSetting()
 })
+
+const goBack = () => {
+  if (route.query?.isTask == 'true') {
+    settingStore.showBenefits = true
+  }
+  router.back()
+}
 
 // 宝石套餐
 const coinsArr = ref([{

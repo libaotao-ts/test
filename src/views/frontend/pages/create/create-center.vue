@@ -564,7 +564,14 @@ const submit = async() => {
 }
 
 // 取消创建
-const cancle = () => {
+const cancle = async () => {
+  const res = await action({
+    title: 'Tips',
+    message: 'The information filled in after cancellation will not be saved. Do you want to continue?',
+    type: 'confuse',
+    confirmText: 'Yes'
+  })
+  if (!res) return
   router.go(-1)
 }
 </script>

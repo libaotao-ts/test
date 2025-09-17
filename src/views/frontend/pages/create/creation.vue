@@ -140,6 +140,12 @@ const queryOCUser = async(page = 1) => {
 
 // 删除OC数据
 const deleteOC = async(uuid) => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'deleting',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
   try {
     const res = await deleteOcCharacter({
       userId: user.value?.user_id,
@@ -147,13 +153,16 @@ const deleteOC = async(uuid) => {
     })
 
     if (res.success) {
-      ocUserArr.value = []
-      queryOCUser()
+      ocUserArr.value = ocUserArr.value.filter(item => item.uuid != uuid)
+      // queryOCUser()
     }
 
     console.log('get 响应:', res)
 
   } catch (error) { }
+  finally {
+    loading.close()
+  }
 }
 
 // 加载更多数据的函数
@@ -182,16 +191,15 @@ const clickCreate = () => {
 }
 
 // 点击删除
-const clickDelete = (data) => {
-  const result = action({
+const clickDelete = async (data) => {
+  const result = await action({
     title: 'Delete',
     type: 'confuse',
     message: 'Are you sure you want to delete this character?'
   })
-
-  result.then(async() => {
+  if (result) {
     await deleteOC(data.uuid)
-  })
+  }
 }
 
 // 判断审核状态
