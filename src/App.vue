@@ -45,9 +45,9 @@ const detectDevice = () => {
   const isMobile = /iPhone|iPad|iPod|Android|Mobile|Windows Phone/i.test(ua)
   const isTablet = /iPad|Android|PlayBook/i.test(ua) && !/Mobile/i.test(ua)
 
-  if (isTablet) settingStore.appDev = 'app3'
-  else if (isMobile) settingStore.appDev = 'app2'
-  else settingStore.appDev = 'app1'
+  if (isTablet) setStore.appDev = 'app3'
+  else if (isMobile) setStore.appDev = 'app2'
+  else setStore.appDev = 'app1'
 }
 
 watch(

@@ -78,7 +78,7 @@
                 </div>
               </div>
               <!-- 消息图片（可能需要付费解锁） -->
-              <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)" v-if="item.image">
+              <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid, item)" v-if="item.image">
                 <img :src="item.image" alt="image">
                 <!-- 未付费时显示锁定图标 -->
                 <div class="img-lock" v-if="!item.paid">
@@ -415,15 +415,16 @@ const sendMessage = () => {
  * @param {string} data - 图片数据
  * @param {boolean} type - 是否已付费
  */
-const clickImage = (data, type = true) => {
+const clickImage = (data, type = true, item = null) => {
   if (type) {
-    imgs.value = data
+    imgs.value = Array.isArray(data) ? data : [data]
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = item?.sku
+    setStore.unlockPhotoDialogModel.coverImg = item?.image
+    setStore.unlockPhotoDialogModel.needPayGems = item?.price
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -920,6 +921,7 @@ const insertAsterisks = () => {
       overflow-x: hidden;
 
       .chat-main-avatar {
+        z-index: 22;
         width: 100%;
         padding-bottom: 10px;
         background-color: #141427;
@@ -995,7 +997,6 @@ const insertAsterisks = () => {
         .chat-message-box {
           height: auto;
           max-width: 70%;
-          z-index: -1;
 
           .chat-message-text {
             padding: 10px;
@@ -1026,7 +1027,7 @@ const insertAsterisks = () => {
           }
 
           .chat-message-image {
-            width: 20%;
+            width: 140px;
             margin-top: 1%;
             position: relative;
 
