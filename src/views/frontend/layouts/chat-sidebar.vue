@@ -120,8 +120,15 @@ const clickDelete = async (ix) => {
   }
 }
 
-const clickClear = () => {
-  characterStore.clearChat()
+const clickClear = async () => {
+  const confirm = await action({
+    title: 'Delete',
+    message: 'Are you sure you want to delete all conversations?',
+    type: 'confuse'
+  })
+  if (confirm) {
+    characterStore.clearChat()
+  }
 }
 </script>
 

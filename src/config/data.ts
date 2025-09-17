@@ -260,7 +260,7 @@ export const GEM_TRADE_RULE = {
       name: 'Rule3',
       data: {
         iconSrc: "subscribe/gem2.png",
-        message: '50 gems for one popular character'
+        message: '100 gems for one popular character'
       }
     }
   ]

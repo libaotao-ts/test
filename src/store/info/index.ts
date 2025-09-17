@@ -33,6 +33,7 @@ const characterInfoHook = defineStore('info', {
     addChat(newChat: Chat) {
       this.chatArr.unshift(newChat)
       this.curConversationIx++
+      this.inspirationAutoReply.data = newChat.init.topic
     },
     changeChat(index: number = -1, refreshInspirationAutoReply: boolean = true) {
       this.setCurConversationIx(index)
@@ -87,6 +88,16 @@ const characterInfoHook = defineStore('info', {
           this.chatArr[toIndex].info.photos[i].large = data.large
           this.chatArr[toIndex].info.photos[i].small = data.small
         }
+      }
+    },
+    // 聊天图片解锁
+    unlockChatPhoto(data: any) {
+      // 从this.chatArr中找到sku对应的图片，解锁
+      const currentChat = this.chatArr[this.curConversationIx]
+      const index = currentChat.messages.findIndex((t: any) => t?.sku == data?.sku)
+      if (index != -1) {
+        currentChat.messages[index].image = data.large
+        currentChat.messages[index].paid = true
       }
     },
     unlockAllPhoto(data: any, index = -1) {

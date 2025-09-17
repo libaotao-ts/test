@@ -109,7 +109,7 @@
         </div>
 
         <!-- 模型选择弹窗 -->
-        <div class="model-container no-select pointer" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']" @click.stop>
+        <div class="model-container no-select pointer" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']">
           <div class="model-item" v-for="item in modelArr" :key="item.uuid" @click="changeModel(item)">
             <div class="model-item-img pointer">
               <img :src="model === item.client_id ? item.checked : item.unchecked" alt="">
@@ -329,6 +329,7 @@ const showIdea = computed(() => {
 onMounted(async () => {
   await mainStore.$hydrate()
   await modelList()
+  scrollToBottom()
 })
 
 // 组件激活时滚动到底部
@@ -464,18 +465,18 @@ const clickIdea = async () => {
     return
   }
 
-  if (wantShowIdea && inspirationLoading.value) {
+  if (inspirationLoading.value) {
     return
   }
 
   // 如果显示灵感回复，则刷新灵感回复
   if (wantShowIdea) {
     inspirationLoading.value = true
-    characterStore.inspirationAutoReply.data = await regenerateInspirationAuReply()
+    inspirationAutoReply.value.data = await regenerateInspirationAuReply() || []
     inspirationLoading.value = false
     // 否则，清空灵感回复
   } else {
-    characterStore.inspirationAutoReply.data = []
+    inspirationAutoReply.value.data = []
     inspirationLoading.value = false
   }
 
@@ -671,7 +672,7 @@ const sendIdea = (data) => {
 const restartNewChat = (newChatData) => {
   if (!newChatData) return
   characterStore.addChat(newChatData)
-  characterStore.changeChat(0)
+  characterStore.changeChat(0, false)
 }
 
 /**
@@ -768,6 +769,7 @@ const modelList = async () => {
   try {
     const res = await getModel()
     if (Array.isArray(res) && res.length > 0) {
+      console.log('input--> model.value', model.value)
       if (!model.value) {
         characterStore.model = res[0].client_id
       }
