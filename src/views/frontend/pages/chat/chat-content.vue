@@ -328,7 +328,7 @@ const showIdea = computed(() => {
 // 组件挂载时初始化
 onMounted(async () => {
   await mainStore.$hydrate()
-  await modelList()
+  // await modelList()
   scrollToBottom()
 })
 
@@ -781,6 +781,7 @@ const modelList = async () => {
   }
 }
 
+modelList()
 /**
  * 切换模型
  * @param {Object} data - 模型数据
