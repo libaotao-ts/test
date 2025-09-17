@@ -117,7 +117,8 @@
 
   <!-- Image -->
   <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false"
-    @on-prev="handlePrev" @on-next="handleNext"></vue-easy-lightbox>
+    @on-prev="handlePrev" @on-next="handleNext" >
+  </vue-easy-lightbox>
 
   <!-- message-box -->
   <UnlockPhoto />
@@ -194,6 +195,7 @@ watch(() => character.value.photos, (newVal) => {
 }, { deep: true })
 
 const clickPhoto = (data, isAll = false, index = 0) => {
+  console.log('input--> data', data)
   if (data.large) {
     if (isAll) {
       lightImg.value = character.value.photos.map(item => item.large).filter(img => img)
@@ -204,10 +206,11 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     }
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -430,7 +433,6 @@ const handleNext = (oldIndex, newIndex) => { }
 
   nav {
     padding: 0 8px;
-
     .nav {
       width: 100% !important;
 
@@ -735,4 +737,5 @@ const handleNext = (oldIndex, newIndex) => { }
     }
   }
 }
+
 </style>

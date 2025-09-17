@@ -61,7 +61,7 @@
           <!-- 消息时间戳 -->
           <div class="chat-message-ts" v-if="item.ts && item.type">{{ dateFormate(item.ts) }}</div>
           <!-- 发送的消息 -->
-          <div class="chat-send-message" v-if="item.type">{{ item.content }}</div>
+          <div class="chat-send-message" v-if="item.type" v-html="formatText(item.content)" />
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
@@ -691,10 +691,10 @@ const clickRestart = async () => {
   })
 
   // 如果当前聊天没有发送过消息，则不需要开启新的聊天
-  if (!needRestartNewChat()) {
-    loading.close()
-    return
-  }
+  // if (!needRestartNewChat()) {
+  //   loading.close()
+  //   return
+  // }
 
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
@@ -821,6 +821,11 @@ const insertAsterisks = () => {
     inputRef.value.focus()
   }, 0)
 }
+
+// **样式改变
+const formatText = (str) => {
+  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+}
 </script>
 
 <style lang="scss" scoped>
@@ -893,7 +898,7 @@ const insertAsterisks = () => {
       top: 5px;
       left: 0;
       position: absolute;
-      z-index: 11;
+      z-index: 30;
 
       img {
         max-width: 100%;
@@ -905,9 +910,9 @@ const insertAsterisks = () => {
       width: 32px;
       height: 32px;
       top: 5px;
-      right: 0;
+      right: 12px;
       position: absolute;
-      z-index: 11;
+      z-index: 30;
 
       img {
         max-width: 100%;
@@ -934,7 +939,8 @@ const insertAsterisks = () => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        position: fixed;
+        position: sticky;
+        top: 0;
 
         img {
           width: 80px;
@@ -1030,13 +1036,12 @@ const insertAsterisks = () => {
           }
 
           .chat-message-image {
-            width: 140px;
+            width: 150px;
             margin-top: 1%;
             position: relative;
 
             img {
-              max-width: 200px;
-              max-height: 200px;
+              width: 150px;
               border-radius: 8px;
             }
 
@@ -1494,19 +1499,21 @@ const insertAsterisks = () => {
   }
 }
 
+
+
 .right-sidebar {
   width: 362px;
   min-width: 361px;
   position: relative;
-
   .right-sidebar-wrap {
     width: 100%;
   }
 
+
   .show-right-btn {
     position: absolute;
     top: 5px;
-    left: -32px;
+    left: -44px;
     width: 32px;
     height: 32px;
 
@@ -1535,5 +1542,16 @@ const insertAsterisks = () => {
 
 .drawer-leave-to {
   transform: translateX(100%);
+}
+</style>
+
+
+<style lang="scss">
+/* 这段不要加 scoped */
+.right-sidebar .ps__rail-x,
+.right-sidebar .ps__rail-y,
+.right-sidebar .ps__thumb-x,
+.right-sidebar .ps__thumb-y {
+  display: none !important;
 }
 </style>
