@@ -73,6 +73,7 @@ onMounted(async () => {
       }
     })
   }
+  await getSkus()
   handleScroll()
   window.addEventListener('resize', handleScroll)
 })

@@ -127,7 +127,7 @@
 <script setup>
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, onActivated } from 'vue'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -173,6 +173,14 @@ onMounted(() => {
   if (firstTabEl) {
     const firstTab = new bootstrap.Tab(firstTabEl)
     firstTab.show()
+  }
+})
+
+onActivated(() => {
+  if (character.value.user_role) {
+    name.value = character.value.user_role?.name || ''
+    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+    persona.value = character.value.user_role?.persona || ''
   }
 })
 

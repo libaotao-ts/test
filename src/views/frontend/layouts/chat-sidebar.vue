@@ -12,7 +12,7 @@
         </div>
         <div class="chat-gruop-box">
             <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
-                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation" @click="clickChat(ix)">
+                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation" @click="clickChat(ix, item)">
                 <div class="item-avatar">
                     <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
                     <img v-lazyload="item.info.cover" alt="" v-else>
@@ -80,9 +80,9 @@ const dateFormate = (date) => {
   return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`
 }
 
-const clickChat = (ix) => {
+const clickChat = (ix, item) => {
   if (isActiveChat(ix)) return
-  characterStore.changeChat(ix)
+  characterStore.searchChangeChat(item?.init?.conversation)
   if (isMobel.value) {
     setStore.showChatGroup = false
   }

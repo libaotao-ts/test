@@ -161,7 +161,7 @@
               </div>
               <!-- 发送按钮 -->
               <div class="chat-enter-btn pointer" @click="sendMessage">
-                <img :src="message ? sendImg : send2Img" alt="">
+                <img :src="message && !messageLoading ? sendImg : send2Img" alt="">
               </div>
             </div>
           </div>
@@ -385,6 +385,7 @@ const handleNext = (oldIndex, newIndex) => { }
  * 发送消息
  */
 const sendMessage = () => {
+  if (messageLoading.value) return
   if (!user.value?.user_id) {
     console.warn("user not login")
     return
@@ -401,7 +402,7 @@ const sendMessage = () => {
   if (!trimmedMessage) {
     return
   }
-
+  inspirationAutoReply.value.data = []
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),

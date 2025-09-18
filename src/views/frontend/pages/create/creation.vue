@@ -1,5 +1,5 @@
 <template>
-    <div class="creation">
+    <div class="creation" v-loading="loading">
         <div class="tit">My Creation</div>
         <div class="creation-container" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
             v-if="ocArr.length">
@@ -72,10 +72,10 @@ const more = ref(false)
 const morePage = ref(1)
 const userMore = ref(false)
 const userMorePage = ref(1)
+const loading = ref(false)
 
 onMounted(async() => {
   await mainStore.$hydrate()
-
   if (user.value) {
     queryOCUser(1)
     queryOC(1)
@@ -97,8 +97,10 @@ onMounted(async() => {
 
 onActivated(() => {
   if (route.query.action === 'create') {
-    ocUserArr.value = []
-    queryOCUser(userMorePage.value)
+    ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
+    localStorage.removeItem('character')
+    router.replace({ path: route.path })
+    // queryOCUser(userMorePage.value)
   }
 })
 
@@ -110,7 +112,7 @@ const queryOC = async(page = 1) => {
       page: page
     })
 
-    console.log('get 响应:', res)
+    console.log('模版get 响应:', res)
 
     if (Array.isArray(res.role_templates.characters) && res.role_templates.characters.length > 0) {
       ocArr.value = ocArr.value.concat(res.role_templates.characters)
@@ -123,12 +125,13 @@ const queryOC = async(page = 1) => {
 // 获取用户创建的OC数据
 const queryOCUser = async(page = 1) => {
   try {
+    loading.value = true
     const res = await userCreateOc({
       userId: user.value?.user_id,
       page: page
     })
 
-    console.log('get 响应:', res)
+    console.log('用户创建的oc get 响应:', res)
 
     if (Array.isArray(res.characters) && res.characters.length > 0) {
       ocUserArr.value = ocUserArr.value.concat(res.characters)
@@ -136,6 +139,9 @@ const queryOCUser = async(page = 1) => {
       userMorePage.value = res.page
     }
   } catch (error) { }
+  finally {
+    loading.value = false
+  }
 }
 
 // 删除OC数据
@@ -265,6 +271,12 @@ const createNewChatData = async(character, loading) => {
 
 <style lang="scss" scoped>
 .creation {
+    :deep(.el-loading-mask) {
+      background: linear-gradient(
+        rgba(56, 34, 85, 0.55),
+        rgba(56, 34, 85, 0.35)
+      );
+    }
     padding-bottom: 40px;
     .tit {
         width: 100%;

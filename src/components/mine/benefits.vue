@@ -54,11 +54,12 @@
 import { settingStore } from '@/store/notPresist'
 import { router } from '@/router'
 import { getTask, getTaskReward } from '@/utils/api'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, inject } from 'vue'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { parseActionParams } from '@/utils/global'
+const action = inject('actionDialog') // action弹窗
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
@@ -176,6 +177,16 @@ const claimTask = async(data) => {
   if (obj.action === 'chat') {
     setStore.showBenefits = false
     router.push('/home')
+  }
+
+  if (obj.action == 'action') {
+    action({
+      title: obj?.title || 'Tips',
+      message: obj?.message || 'Not meeting the conditions for receiving!',
+      type: 'warn',
+      confirmText: obj?.confirmTitle || 'OK'
+    })
+    return
   }
 
   // state 1 未领取 2 已领取

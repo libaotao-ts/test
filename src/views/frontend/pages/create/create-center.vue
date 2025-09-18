@@ -540,6 +540,7 @@ const submit = async() => {
         type: 'success',
         confirmText: 'OK'
       })
+      localStorage.setItem('character', JSON.stringify(res))
       if (result) {
         router.push({
           path: '/create',

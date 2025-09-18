@@ -72,7 +72,7 @@
     width: 223px;
     height: 90px;
     position: absolute;
-    top: -90%;
+    top: -50%;
     right: -20%;
     transform: translate(85%, -65%);
 

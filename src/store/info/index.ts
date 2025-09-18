@@ -41,6 +41,12 @@ const characterInfoHook = defineStore('info', {
         this.inspirationAutoReply.data = []
       }
     },
+    searchChangeChat(conversation: string) {
+      const index = this.chatArr.findIndex(item => item.init.conversation == conversation)
+      if (index !== -1) {
+        this.changeChat(index)
+      }
+    },
     removeChat(index: number) {
       if (index < 0 || index >= this.chatArr.length) {
         console.warn('curConversationIx out of range')

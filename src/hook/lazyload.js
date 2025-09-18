@@ -1,27 +1,123 @@
-// 图片懒加载
-export default  (app) => {
+// src/directives/lazyload.js
+import defaultImg from '@/assets/pic/img_default.png' // Vite/webpack 方式引入默认图
+
+export default (app) => {
   app.directive('lazyload', {
     mounted(el, binding) {
-      const observer = new IntersectionObserver(([{ isIntersecting }]) => {
-        if (isIntersecting) {
-          observer.unobserve(el)
-          el.onerror = () => {
-            el.src = require('@/assets/pic/img_default.png')
-          }
-          el.src = binding.value
+      // 把真实地址存在 data-src，默认先展示占位图
+      el.dataset.src = binding.value || ''
+      el.src = defaultImg
+
+      let loaded = false
+      const loadImage = () => {
+        if (loaded) return
+        loaded = true
+        el.onerror = () => { el.src = defaultImg }
+        if (el.dataset.src) el.src = el.dataset.src
+        el.removeAttribute('data-src')
+        // cleanup observer if any
+        if (el.__io) { el.__io.unobserve(el); el.__io.disconnect(); delete el.__io }
+        if (el.__lazy_transition_target && el.__lazy_on_transition_end) {
+          el.__lazy_transition_target.removeEventListener('transitionend', el.__lazy_on_transition_end)
+          el.__lazy_transition_target.removeEventListener('animationend', el.__lazy_on_transition_end)
+          delete el.__lazy_transition_target
+          delete el.__lazy_on_transition_end
         }
-      }, {
-        threshold: 0.01,
-        rootMargin: '100px'
-      })
-      observer.observe(el)
+      }
+      // 允许外部/updated 调用立即加载
+      el.__lazy_load = loadImage
+
+      const io = new IntersectionObserver((entries) => {
+        const entry = entries[0]
+        if (entry && entry.isIntersecting) {
+          loadImage()
+        }
+      }, { threshold: 0.01, rootMargin: '120px' })
+
+      el.__io = io
+      io.observe(el)
+
+      // 找最近的有 transition 的祖先（通常是被 transition 控制显示/隐藏的节点），如果找到就监听 transitionend
+      let ancestor = el.parentElement
+      while (ancestor) {
+        const cs = window.getComputedStyle(ancestor)
+        const tp = cs.transitionProperty || ''
+        if (tp.includes('transform') || tp.includes('all')) break
+        ancestor = ancestor.parentElement
+      }
+      if (ancestor) {
+        const onTransitionEnd = (e) => {
+          // 只对 transform/all 的 transition 反应（防止无关的 transition）
+          if (!e.propertyName || e.propertyName === 'all' || e.propertyName.includes('transform')) {
+            // 等一小会儿布局稳定
+            setTimeout(() => {
+              const rect = el.getBoundingClientRect()
+              if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
+                loadImage()
+              } else {
+                // 再重新 observe，留给 intersection observer 去触发
+                try { el.__io && el.__io.observe(el) } catch(e) {}
+              }
+            }, 30)
+          }
+        }
+        ancestor.addEventListener('transitionend', onTransitionEnd)
+        ancestor.addEventListener('animationend', onTransitionEnd)
+        el.__lazy_transition_target = ancestor
+        el.__lazy_on_transition_end = onTransitionEnd
+      }
     },
+
     updated(el, binding) {
-      if (el.src !== binding.value) {
-        el.src = binding.value
+      // 值变了，更新 data-src 并尝试立即加载（如果可见）
+      if (binding.value !== el.dataset.src && el.src !== binding.value) {
+        el.dataset.src = binding.value || ''
+        const rect = el.getBoundingClientRect()
+        if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
+          el.__lazy_load && el.__lazy_load()
+        } else {
+          try { el.__io && el.__io.observe(el) } catch(e) {}
+        }
+      }
+    },
+
+    unmounted(el) {
+      if (el.__io) { el.__io.disconnect(); delete el.__io }
+      if (el.__lazy_transition_target && el.__lazy_on_transition_end) {
+        el.__lazy_transition_target.removeEventListener('transitionend', el.__lazy_on_transition_end)
+        el.__lazy_transition_target.removeEventListener('animationend', el.__lazy_on_transition_end)
       }
     }
   })
 }
+
+
+// 旧版
+// 图片懒加载
+// export default  (app) => {
+//   app.directive('lazyload', {
+//     mounted(el, binding) {
+//       const observer = new IntersectionObserver(([{ isIntersecting }]) => {
+//         if (isIntersecting) {
+//           observer.unobserve(el)
+//           el.onerror = () => {
+//             el.src = require('@/assets/pic/img_default.png')
+//           }
+//           el.src = binding.value
+//         }
+//       }, {
+//         threshold: 0.01,
+//         rootMargin: '100px'
+//       })
+//       observer.observe(el)
+//     },
+//     updated(el, binding) {
+//       if (el.src !== binding.value) {
+//         el.src = binding.value
+//       }
+//     }
+//   })
+// }
+
 
 
