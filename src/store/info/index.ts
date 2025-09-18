@@ -47,6 +47,17 @@ const characterInfoHook = defineStore('info', {
         this.changeChat(index)
       }
     },
+    moveConversationToFirst(targetConversation) {
+      // 找到目标项的索引
+      const index = this.chatArr.findIndex(item => item.init.conversation == targetConversation)
+
+      if (index !== -1) {
+        // 将找到的项移到数组第一项
+        const [item] = this.chatArr.splice(index, 1)
+        this.chatArr.unshift(item)
+        this.curConversationIx = 0
+      }
+    },
     removeChat(index: number) {
       if (index < 0 || index >= this.chatArr.length) {
         console.warn('curConversationIx out of range')

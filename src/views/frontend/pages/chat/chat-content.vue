@@ -175,7 +175,7 @@
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
       <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
-        <img src="@/assets/pic/left_hide.png" alt="">
+        <img src="@/assets/pic/right_hide.png" alt="">
       </div>
       <div class="chat-default-title">Hot <img src="@/assets/pic/star.png" alt=""></div>
 
@@ -606,6 +606,7 @@ const chatMessage = async (message) => {
         ts: new Date().getTime(),
         ...res
       })
+      characterStore.moveConversationToFirst(chat.value.init.conversation)
       scrollToBottom()
       mainStore.updateUser()
     } else {
@@ -830,6 +831,7 @@ const formatText = (str) => {
 </script>
 
 <style lang="scss" scoped>
+
 .chat-content-container {
   width: 100%;
   height: 100vh;

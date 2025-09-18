@@ -298,13 +298,14 @@ const clickClear = async () => {
         }
 
         .group-default {
-            width: 100%;
+            width: 350px;
             height: 150px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
             margin-top: 50%;
+            margin-left: -20px;
 
             .default-img {
                 width: 120px;

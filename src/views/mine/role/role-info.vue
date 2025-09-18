@@ -217,10 +217,11 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     }
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 

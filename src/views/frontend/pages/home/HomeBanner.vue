@@ -36,7 +36,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, onActivated } from 'vue'
 import { Carousel3d, Slide } from 'vue3-carousel-3d'
 import { getExploreCharacter } from '@/utils/api'
 import { useMainStore } from '@/store/main'
@@ -60,6 +60,10 @@ const hoverSlideIx = ref(-1)
 const bannerArr = ref([])
 
 onMounted(() => {
+  tempFetchBannerImgData()
+})
+
+onActivated(() => {
   tempFetchBannerImgData()
 })
 
