@@ -2,8 +2,8 @@
     <div class="create-page content">
         <side-menu></side-menu>
         <main v-show="!showClone">
-            <header v-if="!isBelow">
-                <div class="create-btn pointer" @click="router.push('/create-center')"><img src="@/assets/pic/add.png" alt=""></div>
+            <header class="pointer" v-if="!isBelow" @click="router.push('/create-center')">
+                <div class="create-btn pointer" ><img src="@/assets/pic/add.png" alt=""></div>
             </header>
             <creation @clone="clickClone"></creation>
         </main>
@@ -68,17 +68,18 @@ const clickClone = (data, arr) => {
 
         header {
             width: 100%;
-            height: 386px;
+            // height: 386px;
+            height: 40vh;
             margin-bottom: 24px;
             margin-top: 30px;
             background-image: url('@/assets/pic/create-topimg.png');
-            background-size: cover;
+            // background-size: cover;
+            background-size: 100% 100%;
             background-repeat: no-repeat;
             position: relative;
 
             .create-btn {
-                width: 60px;
-                height: 60px;
+                width: 3rem;
                 position: absolute;
                 left: 50px;
                 bottom: 50px;

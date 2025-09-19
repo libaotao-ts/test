@@ -1534,18 +1534,18 @@ const formatText = (str) => {
   z-index: 2;
 }
 
-.drawer-enter-active,
-.drawer-leave-active {
-  transition: transform 0.3s ease;
-}
+// .drawer-enter-active,
+// .drawer-leave-active {
+//   transition: transform 0.3s ease;
+// }
 
-.drawer-enter-from {
-  transform: translateX(100%);
-}
+// .drawer-enter-from {
+//   transform: translateX(100%);
+// }
 
-.drawer-leave-to {
-  transform: translateX(100%);
-}
+// .drawer-leave-to {
+//   transform: translateX(100%);
+// }
 </style>
 
 

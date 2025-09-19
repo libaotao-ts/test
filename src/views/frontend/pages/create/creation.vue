@@ -2,7 +2,7 @@
     <div class="creation" v-loading="loading">
         <div class="tit">My Creation</div>
         <div class="creation-container" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-            v-if="ocArr.length">
+            v-if="ocUserArr.length" ref="userCreationRef">
             <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
                 <img class="pic" v-lazyload="item.cover" alt="">
                 <div class="mask"></div>
@@ -19,6 +19,8 @@
             <div class="loading-img" v-if="userMore"><img src="@/assets/pic/loading.svg" alt=""></div>
             <div ref="usertargetRef" class="bottom-loading"></div>
         </div>
+        <div class="show_more" v-show="showMoreBtn" @click="expandList">show more</div>
+        <div class="show_less" v-show="isExpanded" @click="collapseList">show less</div>
         <div class="creation-default" v-if="!ocUserArr.length">
             <div class="default-img"><img src="@/assets/pic/creat-default.png" alt=""></div>
             <div class="default-text">Want your own AI companion? <span class="pointer"
@@ -43,7 +45,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits } from 'vue'
+import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits, nextTick } from 'vue'
 import { createOc, userCreateOc, deleteOcCharacter, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -74,6 +76,67 @@ const userMore = ref(false)
 const userMorePage = ref(1)
 const loading = ref(false)
 
+const userCreationRef = ref(null)
+const showMoreBtn = ref(false)
+const isExpanded = ref(false)
+
+const checkShowMore = () => {
+  nextTick(() => {
+    const el = userCreationRef.value
+    if (!el) return
+    // 只显示一行的高度
+    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
+    // 容器实际高度
+    const containerHeight = el.offsetHeight
+    // 如果内容高度大于一行，则显示按钮
+    showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
+    console.log('input--> showMoreBtn.value', showMoreBtn.value)
+    // 如果未展开，限制高度
+    if (!isExpanded.value && showMoreBtn.value) {
+      el.style.maxHeight = rowHeight + 'px'
+      el.style.overflow = 'hidden'
+    } else {
+      el.style.maxHeight = ''
+      el.style.overflow = ''
+    }
+  })
+}
+watch(ocUserArr, () => {
+  isExpanded.value = false
+  showMoreBtn.value = false
+  nextTick(() => {
+    checkShowMore()
+  })
+})
+
+// 展开全部
+const expandList = () => {
+  isExpanded.value = true
+  const el = userCreationRef.value
+  if (el) {
+    el.style.maxHeight = el.scrollHeight + 'px'
+    el.style.overflow = ''
+    setTimeout(() => {
+      el.style.maxHeight = ''
+    }, 400)
+  }
+  showMoreBtn.value = false
+}
+// 收起
+const collapseList = () => {
+  isExpanded.value = false
+  const el = userCreationRef.value
+  if (el) {
+    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
+    el.style.maxHeight = el.scrollHeight + 'px'
+    el.style.overflow = 'hidden'
+    requestAnimationFrame(() => {
+      el.style.maxHeight = rowHeight + 'px'
+    })
+  }
+  showMoreBtn.value = true
+}
+
 onMounted(async() => {
   await mainStore.$hydrate()
   if (user.value) {
@@ -87,6 +150,7 @@ onMounted(async() => {
       }
     })
   }
+  checkShowMore()
 
   useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
     if (isIntersecting) {
@@ -102,6 +166,7 @@ onActivated(() => {
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
   }
+  checkShowMore()
 })
 
 // 获取OC数据
@@ -295,6 +360,11 @@ const createNewChatData = async(character, loading) => {
         overflow: auto;
         align-items: stretch;
         position: relative;
+        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
+        will-change: max-height;
+        &::-webkit-scrollbar {
+            display: none;
+        }
 
         .item {
             width: 100%;
@@ -373,6 +443,7 @@ const createNewChatData = async(character, loading) => {
             }
         }
 
+
         .loading-img {
             position: absolute;
             bottom: 0;
@@ -400,6 +471,50 @@ const createNewChatData = async(character, loading) => {
 
         }
 
+    }
+
+    .show_more, .show_less {
+      z-index: 10;
+      width: 100%;
+      text-align: center;
+      color: #826EFE;
+      font-size: 16px;
+      cursor: pointer;
+      position: relative;
+      background: rgba(48,46,59,0.95);
+      border-radius: 0 0 16px 16px;
+      margin-top: -10px;
+      padding: 18px 0 12px 0;
+      box-shadow: 0 -4px 24px -8px rgba(130, 110, 254, 0.12);
+
+      // 展开箭头
+      &::after {
+        content: "▼";
+        display: inline-block;
+        margin-left: 8px;
+        font-size: 14px;
+        color: #B3A6BF;
+        vertical-align: middle;
+        transition: transform 0.2s;
+      }
+
+      &:hover {
+        color: #fff;
+        background: linear-gradient(90deg, #826EFE 0%, #6A5ACD 100%);
+        box-shadow: 0 -6px 32px -8px rgba(130, 110, 254, 0.18);
+
+        &::after {
+          transform: scale(1.1);
+          color: #fff;
+        }
+      }
+    }
+
+    .show_less {
+      margin-top: 6px;
+      &::after {
+        content: "▲";
+      }
     }
 
     .loading-active {
