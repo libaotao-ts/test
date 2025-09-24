@@ -29,17 +29,20 @@
     <div class="about-media-tabs" style="border: none;">
       <nav class="functional-tabs">
         <div class="nav nav-tabs" id="nav-tab">
-          <a class="nav-item nav-link active" id="nav-home-tab" data-bs-toggle="tab" href="#gallary-image"
+          <a class="nav-item nav-link" :class="{ active: activeTab === 'gallary' }"
+            @click="activeTab = 'gallary'" id="nav-home-tab" data-bs-toggle="tab" href="#gallary-image"
             ref="rightNav1">Gallary</a>
-          <a class="nav-item nav-link" id="nav-profile-tab2" data-bs-toggle="tab" href="#role-play"
+          <a class="nav-item nav-link" :class="{ active: activeTab === 'role' }"
+            @click="activeTab = 'role'" id="nav-profile-tab2" data-bs-toggle="tab" href="#role-play"
             v-if="character.role_play">Role-Play</a>
-          <a class="nav-item nav-link" id="nav-profile-tab3" data-bs-toggle="tab" href="#your-persona">Your
+          <a class="nav-item nav-link" :class="{ active: activeTab === 'persona' }"
+            @click="activeTab = 'persona'" id="nav-profile-tab3" data-bs-toggle="tab" href="#your-persona">Your
             Persona</a>
         </div>
       </nav>
       <div class="tab-content pt-0" id="nav-tabContent">
-        <div class="tab-pane fade show active" id="gallary-image">
-          <div class="gallary-image">
+        <div class="tab-pane fade show" :class="{ active: activeTab === 'gallary' }" id="gallary-image">
+          <div class="gallary-image" :key="galleryKey">
             <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
             <div class="gallary-container">
               <div @click="clickPhoto(i, true, index)" class="item pointer" v-for="i, index in character.photos"
@@ -54,7 +57,7 @@
           </div>
         </div>
 
-        <div class="tab-pane fade" id="role-play">
+        <div class="tab-pane fade" :class="{ active: activeTab === 'role' }" id="role-play">
           <div class="role-play-item" v-for="i in character.role_play" :key="i.uuid || i.name">
             <div class="role-play-item-box">
               <div class="item-box-left">
@@ -76,7 +79,7 @@
           </div>
         </div>
 
-        <div class="tab-pane fade" id="your-persona">
+        <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
           <div class="persona-tips">The information below is only for chatting with this character and improve
             their converstations with you</div>
           <div class="setName">
@@ -117,7 +120,8 @@
 
   <!-- Image -->
   <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false"
-    @on-prev="handlePrev" @on-next="handleNext"></vue-easy-lightbox>
+    @on-prev="handlePrev" @on-next="handleNext" >
+  </vue-easy-lightbox>
 
   <!-- message-box -->
   <UnlockPhoto />
@@ -126,7 +130,7 @@
 <script setup>
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, onActivated } from 'vue'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -135,10 +139,11 @@ import { updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { settingStore } from '@/store/notPresist'
 import * as bootstrap from 'bootstrap'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 
 const router = useRouter()
+const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
@@ -149,12 +154,33 @@ const photoIndex = ref(0)
 const lightImg = ref(null)
 const isUnlockAllBtn = ref(false)
 const rightNav1 = ref()
+const activeTab = ref('gallary')
 
+const galleryKey = ref(0);
 // 角色信息
-const name = ref('')
-const gender = ref('')
-const persona = ref('')
+const name = ref("");
+const gender = ref("");
+const persona = ref("");
 
+watch(
+  () => character.value,
+  (newVal, oldVal) => {
+    if (newVal && newVal.photos) {
+      galleryKey.value++;
+    }
+  },
+  { deep: true }
+);
+watch(
+  () => route.fullPath,
+  (newPath, oldPath) => {
+    console.log("路由变化:", oldPath, "→", newPath);
+    visible.value = false;
+    activeTab.value = 'gallary'; // 重置为默认选项卡
+    galleryKey.value++; // 触发图片更新
+    lightImg.value = null; // 清空图片
+  }
+);
 onMounted(() => {
   console.log("character.value", character.value)
   if (character.value.user_role) {
@@ -172,6 +198,14 @@ onMounted(() => {
   if (firstTabEl) {
     const firstTab = new bootstrap.Tab(firstTabEl)
     firstTab.show()
+  }
+})
+
+onActivated(() => {
+  if (character.value.user_role) {
+    name.value = character.value.user_role?.name || ''
+    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+    persona.value = character.value.user_role?.persona || ''
   }
 })
 
@@ -194,6 +228,7 @@ watch(() => character.value.photos, (newVal) => {
 }, { deep: true })
 
 const clickPhoto = (data, isAll = false, index = 0) => {
+  console.log('input--> data', data)
   if (data.large) {
     if (isAll) {
       lightImg.value = character.value.photos.map(item => item.large).filter(img => img)
@@ -204,10 +239,11 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     }
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -430,7 +466,6 @@ const handleNext = (oldIndex, newIndex) => { }
 
   nav {
     padding: 0 8px;
-
     .nav {
       width: 100% !important;
 
@@ -735,4 +770,5 @@ const handleNext = (oldIndex, newIndex) => { }
     }
   }
 }
+
 </style>

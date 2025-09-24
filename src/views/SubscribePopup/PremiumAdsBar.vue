@@ -9,11 +9,16 @@
 </template>
 
 <script setup>
-// import router from '@/router';
+import { useRouter } from 'vue-router'
 import SimpleGradientText from '../../components/SimpleGradientText.vue'
+import { settingStore } from '@/store/notPresist'
+const setStore = settingStore()
+
+const router = useRouter()
 
 function gotoSubscribe() {
-  // router.push('/subscribe');
+  router.push('/store')
+  setStore.showGemsDialog = false
 }
 
 function handleClick() {

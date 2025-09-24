@@ -54,11 +54,12 @@
 import { settingStore } from '@/store/notPresist'
 import { router } from '@/router'
 import { getTask, getTaskReward } from '@/utils/api'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, inject } from 'vue'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { parseActionParams } from '@/utils/global'
+const action = inject('actionDialog') // action弹窗
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
@@ -151,7 +152,8 @@ const fetchTaskData = async() => {
 
     gems.value = res.gems
     if (Array.isArray(res.task) && res.task.length > 0) {
-      taskArr.value = res.task[0].tasks.filter(item => item.icon !== 'ads')
+      dialyTask.value = res.task[0].tasks
+      taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
       console.log('taskArr', taskArr.value)
     }
   } catch (error) {
@@ -164,12 +166,27 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
-    router.push('/store')
+    router.push({
+      path: '/store',
+      query: {
+        isTask: 'true'
+      }
+    })
   }
 
   if (obj.action === 'chat') {
     setStore.showBenefits = false
     router.push('/home')
+  }
+
+  if (obj.action == 'action') {
+    action({
+      title: obj?.title || 'Tips',
+      message: obj?.message || 'Not meeting the conditions for receiving!',
+      type: 'warn',
+      confirmText: obj?.confirmTitle || 'OK'
+    })
+    return
   }
 
   // state 1 未领取 2 已领取
@@ -201,7 +218,7 @@ const claimTask = async(data) => {
   }
 
   if (obj.action === 'login') {
-    setStore.showBenefits = false
+    // setStore.showBenefits = false
     setStore.showLogin = true
   }
 }
@@ -219,6 +236,7 @@ const claimTask = async(data) => {
   top: 0;
   left: 0;
   z-index: 99;
+  padding: 10px 0;
 
   .benefits-box {
     border: 2px solid #9483FF;

@@ -82,8 +82,10 @@ const unlockPoC = async () => {
           })
 
           chatStore.unlockOnePhoto(res)
+          chatStore.unlockChatPhoto(res)
           emit('changeUnlockFlag', false)
           mainStore.queryUserHistory()
+          settingStore.unlockPhotoDialogModel.showFlag = false
         }
       }
 

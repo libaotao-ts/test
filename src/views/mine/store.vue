@@ -3,8 +3,8 @@
     <side-menu v-if="isBelow"></side-menu>
     <header>
       <div class="logo pointer" @click="router.push('/')" v-if="!isBelow">
-        <img class="logo-icon" src="@/assets/pic/logo.png" alt="">
-        <img class="logo-text" src="@/assets/pic/logo-text.png" alt="">
+        <img class="logo-icon" src="@/assets/pic/logo.png" alt="" />
+        <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
       </div>
       <div>
         <TopMessage class="top-menu"></TopMessage>
@@ -14,7 +14,7 @@
       <div class="aiChat">
         <div class="tit">
           <div class="back-btn-wrapper">
-            <div class="back-btn pointer" @click="router.back()">
+            <div class="back-btn pointer" @click="goBack">
               <el-icon>
                 <ArrowLeft />
               </el-icon>
@@ -22,29 +22,54 @@
             </div>
           </div>
           <div class="tit-message">
-            <img src="@/assets/pic/crown.png" alt="">
+            <img src="@/assets/pic/crown.png" alt="" />
             <span class="transColor">AI Chat</span>
             <div class="pro">Pro</div>
           </div>
           <div class="task-center-wrapper pointer">
-            <div class="task-center" v-if="!isBelow" @click="handleTaskCenterClick">
-              <img class="task-center-icon" :src="require('@/assets/images/subscribe/gem2.png')" alt="">
+            <div
+              class="task-center"
+              v-if="!isBelow"
+              @click="handleTaskCenterClick"
+            >
+              <img
+                class="task-center-icon"
+                :src="require('@/assets/images/subscribe/gem2.png')"
+                alt=""
+              />
               <p class="task-center-text">Get More Gems</p>
             </div>
-            <img class="task-center-mini-icon" v-else @click="handleTaskCenterClick" src="@/assets/pic/gift.png" alt="">
+            <img
+              class="task-center-mini-icon"
+              v-else
+              @click="handleTaskCenterClick"
+              src="@/assets/pic/gift.png"
+              alt=""
+            />
           </div>
         </div>
-        <div class="desc">Upgrade your experience and unleash your imagination with advanced features</div>
+        <div class="desc">
+          Upgrade your experience and unleash your imagination with advanced
+          features
+        </div>
         <div class="group" :class="isBelow ? 'isBlow-group' : ''">
-          <SubscribeSetmealNoticeBoard :setmealList="PREMIUM_SETMEAL.list" />
+          <SubscribeSetmealNoticeBoard
+            :setmealList="config.PREMIUM_SETMEAL.list"
+          />
         </div>
       </div>
       <div class="moreGems">
         <div class="gems-usage-tips-wrapper">
-          <GemsUsageTips :gemUsageTips="GEM_TRADE_RULE.list" title="Get More Gems" />
+          <GemsUsageTips
+            :gemUsageTips="config.GEM_TRADE_RULE.list"
+            title="Get More Gems"
+          />
         </div>
         <div class="group">
-          <GemSetmealGrid class="gem-setmeal-grid-override" :gemSetmealList="GEM_SETMEAL.list" />
+          <GemSetmealGrid
+            class="gem-setmeal-grid-override"
+            :gemSetmealList="config.GEM_SETMEAL.list"
+          />
         </div>
       </div>
     </main>
@@ -57,26 +82,32 @@ import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
 import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
 import Good from '@/components/Good.vue'
-import { GEM_TRADE_RULE } from '@/config/data.ts'
 import { getStoreSetting } from '@/utils/api'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { onMounted, ref, provide } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ArrowLeft } from '@element-plus/icons-vue'
-import { GEM_SETMEAL } from "@/config/data.ts"
-import { PREMIUM_SETMEAL } from "@/config/data.ts"
-import { PREMIUM_POWER_MONTH } from "@/config/data.ts"
-import { PREMIUM_POWER_YEAR } from "@/config/data.ts"
+import { config } from '@/config/data.ts' //引入订阅数据
+
 import { settingStore as useSettingStore } from '@/store/notPresist'
 
 provide('HotIcon', Good)
 const router = useRouter()
+const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 
-onMounted(() => {
-  storeSetting()
-})
+onMounted(async() => {
+  makeSetmealHasPowerItems()
+  await storeSetting()
+});
+
+const goBack = () => {
+  if (route.query?.isTask == 'true') {
+    settingStore.showBenefits = true
+  }
+  router.back()
+}
 
 // 宝石套餐
 const coinsArr = ref([{
@@ -140,37 +171,48 @@ const coinsArr = ref([{
   subtitle: "",
   title: "660"
 }])
-
+const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // 获取购买配置项
 const storeSetting = async () => {
   try {
     const res = await getStoreSetting()
 
-    console.log("购买配置项数据：", res)
+    Object.keys(config).forEach((key) => {
+      if (res[key]) {
+        const newVal = res[key].list ?? res[key]
+        const oldVal = config[key].list
+        if (!deepEqual(newVal, oldVal)) {
+          config[key].list = newVal
+        }
+      }
+    })
+    makeSetmealHasPowerItems()
+    // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
+    //   console.log("订阅套餐数据：", res.store.subscription)
+    // }
 
-    if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
-      console.log("订阅套餐数据：", res.store.subscription)
-    }
-
-    if (
-      res.store.purchase
-      && Array.isArray(res.store.purchase)
-      && res.store.purchase.length) {
-      const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
-      coinsArr.value = sortedPurchase
-      console.log("宝石套餐数据：", sortedPurchase)
-    }
+    // if (
+    //   res.store.purchase
+    //   && Array.isArray(res.store.purchase)
+    //   && res.store.purchase.length) {
+    //   const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
+    //   coinsArr.value = sortedPurchase
+    //   console.log("宝石套餐数据：", sortedPurchase)
+    // }
   } catch (error) {
     console.error('get store 请求失败:', error)
   }
 }
-
+// 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
+// 所以需要将权益数据添加到套餐数据中
 const makeSetmealHasPowerItems = () => {
-  PREMIUM_SETMEAL.list.forEach(setmeal => {
+  config.PREMIUM_SETMEAL.list.forEach(setmeal => {
     if (setmeal.name === 'YearSetmeal' && !setmeal.data.powerList) {
-      setmeal.data.powerList = PREMIUM_POWER_YEAR.list
+      setmeal.data.powerList = config.PREMIUM_POWER_YEAR.list
     } else if (setmeal.name === 'MonthSetmeal' && !setmeal.data.powerList) {
-      setmeal.data.powerList = PREMIUM_POWER_MONTH.list
+      setmeal.data.powerList = config.PREMIUM_POWER_MONTH.list
+    }else if(setmeal.name === 'SemiannualSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = config.PREMIUM_POWER_SEMIANNUAL.list
     }
   })
 }
@@ -178,10 +220,6 @@ const makeSetmealHasPowerItems = () => {
 const handleTaskCenterClick = () => {
   settingStore.showBenefits = true
 }
-
-// 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
-// 所以需要将权益数据添加到套餐数据中
-makeSetmealHasPowerItems()
 </script>
 
 <style lang="scss" scoped>
@@ -255,7 +293,13 @@ makeSetmealHasPowerItems()
 
     .transColor {
       color: transparent;
-      background: linear-gradient(65.61deg, #FFFFFF 9.57%, #B1C3FF 24.62%, #D7C7ED 53.86%, #D6FFFF 87.13%);
+      background: linear-gradient(
+        65.61deg,
+        #ffffff 9.57%,
+        #b1c3ff 24.62%,
+        #d7c7ed 53.86%,
+        #d6ffff 87.13%
+      );
       background-clip: text;
       -webkit-background-clip: text;
     }
@@ -291,7 +335,7 @@ makeSetmealHasPowerItems()
             min-width: var(--side-tit-item-min-width);
             padding: 6px 20px;
             border-radius: 10px;
-            background: #5F576B;
+            background: #5f576b;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -328,7 +372,7 @@ makeSetmealHasPowerItems()
 
           .back-btn {
             padding: 5px 20px 5px 10px;
-            background-color: #5F576B;
+            background-color: #5f576b;
             border-radius: 4px;
             display: flex;
             align-items: center;
@@ -337,22 +381,21 @@ makeSetmealHasPowerItems()
           }
 
           .back-btn:hover {
-            background-color: #9D74FE;
+            background-color: #9d74fe;
           }
         }
 
         .tit-message {
-
           display: flex;
           align-items: center;
           justify-content: center;
 
-          >img {
+          > img {
             width: 48px;
             height: 48px;
           }
 
-          >span {
+          > span {
             font-size: calc(16px + 0.7vw);
             display: block;
             margin: 0 20px;
@@ -367,7 +410,11 @@ makeSetmealHasPowerItems()
             border-radius: 18px;
             color: white;
             font-size: calc(16px + 0.5vw);
-            background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
+            background: linear-gradient(
+              93.06deg,
+              #9d74fe 0.21%,
+              #814fff 98.89%
+            );
           }
         }
       }

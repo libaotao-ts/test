@@ -1,7 +1,7 @@
 <template>
   <div class="search-container">
     <side-menu></side-menu>
-    <main>
+    <main v-loading="loading">
       <div class="back-btn pointer" @click="router.go(-1)"><img src="@/assets/pic/back.png" alt=""></div>
       <div class="search-header">
         <SearchBar @searchEnter="querySearchData" :search-text="searchText" @clearInput="clickClear">
@@ -60,6 +60,7 @@ const isSearch = ref(false) // 是否已经搜索
 const initDataArr = ref([]) // 初始化数据
 const keyword = ref('') // 搜索关键词
 const isDelete = ref(false) // 是否删除搜索记录
+const loading = ref(false) // 进入搜索加载
 
 onMounted(async () => {
   await mainStore.$hydrate()
@@ -69,6 +70,7 @@ onMounted(async () => {
 // 搜索页数据
 const initSearchData = async () => {
   try {
+    loading.value = true
     const res = await getSearchData({
       userId: user.value?.user_id
     })
@@ -87,6 +89,8 @@ const initSearchData = async () => {
     }
   } catch (error) {
     console.error('getSearchData 请求失败:', error)
+  } finally {
+    loading.value = false
   }
 }
 
@@ -144,7 +148,7 @@ const clearHistory = async () => {
 
 @media (min-width: 768px) and (max-width: 991px) {
   .search-container {
-    padding-left: 0;
+    padding-left: 66px;
   }
 }
 
@@ -152,6 +156,12 @@ const clearHistory = async () => {
   .search-container {
     padding-left: 242px;
   }
+}
+
+:deep(.el-loading-mask) {
+  // 磨砂玻璃样式
+  backdrop-filter: blur(6px);
+  background-color: rgba(0, 0, 0, 0.7);
 }
 
 .search-container {

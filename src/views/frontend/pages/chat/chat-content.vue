@@ -2,37 +2,63 @@
   <!-- 聊天内容主容器 -->
   <div class="chat-content-container">
     <!-- 聊天内容框 - 当选中角色时显示 -->
-    <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
+    <div
+      class="chat-content-box"
+      v-if="character.uuid"
+      :class="[isMobel ? 'chat-isBleow' : '']"
+    >
       <!-- 右侧显示/隐藏聊天群组的按钮 -->
-      <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
-        <img src="@/assets/pic/right_hide.png" alt="">
+      <div
+        class="right-btn pointer"
+        @click="setStore.showChatGroup = true"
+        v-if="!setStore.showChatGroup"
+      >
+        <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
 
       <!-- 金币显示框 -->
       <div class="coins-box">
         <div class="coins pointer" @click="router.push('/store')">
-          <img src="@/assets/pic/coinsIcn.png" alt="">{{ user?.gems || 0 }}
+          <img src="@/assets/pic/coinsIcn.png" alt="" />{{ user?.gems || 0 }}
         </div>
       </div>
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
-      <div class="left-btn pointer" @click="setStore.showChatRight = true" v-if="!setStore.showChatRight">
-        <img src="@/assets/pic/left_hide.png" alt="">
+      <div
+        class="left-btn pointer"
+        @click="setStore.showChatRight = true"
+        v-if="!setStore.showChatRight"
+      >
+        <img src="@/assets/pic/left_hide.png" alt="" />
       </div>
 
       <!-- 聊天主要内容区域 -->
       <div class="chat-content-main" ref="mainScroll">
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
-          <img :src="character.avatar" class="pointer" alt="avatar" v-if="character.avatar" @click="gotoRole">
-          <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole">
+          <img
+            :src="character.avatar"
+            class="pointer"
+            alt="avatar"
+            v-if="character.avatar"
+            @click="gotoRole"
+          />
+          <img
+            :src="character.cover"
+            class="pointer"
+            alt="avatar"
+            v-else
+            @click="gotoRole"
+          />
           <p>{{ character.name || character.theme }}</p>
         </div>
 
         <div class="chat-main-avatar-placeholder"></div>
 
         <!-- 角色信息描述 -->
-        <div class="chat-main-info"><span class="title">Info.</span>{{ character.bio }}</div>
+        <div class="chat-main-info">
+          <span class="title">Info.</span>{{ character.bio }}
+        </div>
 
         <!-- 初始消息时间戳 -->
         <div class="chat-message-ts">{{ dateFormate(chat.ts) }}</div>
@@ -40,46 +66,78 @@
         <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
-            <img :src="character.avatar" alt="avatar" v-if="character.avatar">
-            <img :src="character.cover" alt="avatar" v-else>
+            <img :src="character.avatar" alt="avatar" v-if="character.avatar" />
+            <img :src="character.cover" alt="avatar" v-else />
           </div>
           <div class="chat-message-box">
             <!-- 消息文本内容 -->
             <div class="chat-message-text">
-              <p v-for="i in splitText(chat.init.message.content)" :key="i.text" :class="i.type === 3 ? 'text2' : ''">
-                {{ i.text }}</p>
+              <p
+                v-for="i in splitText(chat.init.message.content)"
+                :key="i.text"
+                :class="i.type === 3 ? 'text2' : ''"
+              >
+                {{ i.text }}
+              </p>
             </div>
             <!-- 消息图片 -->
-            <div class="chat-message-image pointer" @click="clickImage(chat.init.image)" v-if="chat.init.image">
-              <img :src="chat.init.image" alt="image">
+            <div
+              class="chat-message-image pointer"
+              @click="clickImage(chat.init.image)"
+              v-if="chat.init.image"
+            >
+              <img :src="chat.init.image" alt="image" />
             </div>
           </div>
         </div>
 
         <!-- 聊天消息列表 -->
-        <template v-for="item, index in chat.messages" :key="index">
+        <template v-for="(item, index) in chat.messages" :key="index">
           <!-- 消息时间戳 -->
-          <div class="chat-message-ts" v-if="item.ts && item.type">{{ dateFormate(item.ts) }}</div>
+          <div class="chat-message-ts" v-if="item.ts && item.type">
+            {{ dateFormate(item.ts) }}
+          </div>
           <!-- 发送的消息 -->
-          <div class="chat-send-message" v-if="item.type">{{ item.content }}</div>
+          <div
+            class="chat-send-message"
+            v-if="item.type"
+            v-html="formatText(item.content)"
+          />
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img :src="character.avatar" alt="avatar" v-if="character.avatar">
-              <img :src="character.cover" alt="avatar" v-else>
+              <img
+                :src="character.avatar"
+                alt="avatar"
+                v-if="character.avatar"
+              />
+              <img :src="character.cover" alt="avatar" v-else />
             </div>
             <div class="chat-message-box">
               <div class="chat-message-text">
-                <p v-for="i in splitText(item.message.content)" :key="i.text" :class="i.type === 3 ? 'text2' : ''">
-                  {{ i.text }}</p>
+                <p
+                  v-for="i in splitText(item.message.content)"
+                  :key="i.text"
+                  :class="i.type === 3 ? 'text2' : ''"
+                >
+                  {{ i.text }}
+                </p>
                 <!-- 重新生成消息按钮 -->
-                <div class="re-btn pointer" v-if="index + 1 === chat.messages.length" @click="clickGenerateMessage">
-                  <img src="@/assets/pic/re-icon.png" alt="">
+                <div
+                  class="re-btn pointer"
+                  v-if="index + 1 === chat.messages.length"
+                  @click="clickGenerateMessage"
+                >
+                  <img src="@/assets/pic/re-icon.png" alt="" />
                 </div>
               </div>
               <!-- 消息图片（可能需要付费解锁） -->
-              <div class="chat-message-image pointer" @click="clickImage(item.image, item.paid)" v-if="item.image">
-                <img :src="item.image" alt="image">
+              <div
+                class="chat-message-image pointer"
+                @click="clickImage(item.image, item.paid, item)"
+                v-if="item.image"
+              >
+                <img :src="item.image" alt="image" />
                 <!-- 未付费时显示锁定图标 -->
                 <div class="img-lock" v-if="!item.paid">
                   <el-icon size="26">
@@ -92,7 +150,12 @@
         </template>
 
         <div class="chat-message-loading-box" v-if="messageLoading">
-          <img class="character-avatar" :src="character.avatar" alt="avatar" v-if="character.avatar">
+          <img
+            class="character-avatar"
+            :src="character.avatar"
+            alt="avatar"
+            v-if="character.avatar"
+          />
           <!-- 消息加载中动画 -->
           <div class="chat-message-loading">
             <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
@@ -103,16 +166,33 @@
       <div class="chat-footer-wrapper">
         <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea">
-          <div class="idea-item pointer" v-for="item in inspirationAutoReply.data" :key="item" @click="sendIdea(item)">
+          <div
+            class="idea-item pointer"
+            v-for="item in inspirationAutoReply.data"
+            :key="item"
+            @click="sendIdea(item)"
+          >
             {{ item }}
           </div>
         </div>
 
         <!-- 模型选择弹窗 -->
-        <div class="model-container no-select pointer" v-show="modelShow" :class="[isMobel ? 'model-mobel' : '']" @click.stop>
-          <div class="model-item" v-for="item in modelArr" :key="item.uuid" @click="changeModel(item)">
+        <div
+          class="model-container no-select pointer"
+          v-show="modelShow"
+          :class="[isMobel ? 'model-mobel' : '']"
+        >
+          <div
+            class="model-item"
+            v-for="item in modelArr"
+            :key="item.uuid"
+            @click="changeModel(item)"
+          >
             <div class="model-item-img pointer">
-              <img :src="model === item.client_id ? item.checked : item.unchecked" alt="">
+              <img
+                :src="model === item.client_id ? item.checked : item.unchecked"
+                alt=""
+              />
             </div>
             <div class="model-item-right">
               <div class="model-item-title">{{ item.title }}</div>
@@ -128,13 +208,21 @@
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
           <div class="chat-footer-header">
-
-            <InspirationBtn :showIdea="showIdea" :inspirationLoading="inspirationLoading" @clickIdea="clickIdea" />
+            <InspirationBtn
+              :showIdea="showIdea"
+              :inspirationLoading="inspirationLoading"
+              @clickIdea="clickIdea"
+            />
 
             <!-- 模型选择按钮 -->
-            <div class="footer-header-item pointer" tabindex="0" @click="clickModel" @blur="handleModelBlur">
+            <div
+              class="footer-header-item pointer"
+              tabindex="0"
+              @click="clickModel"
+              @blur="handleModelBlur"
+            >
               <div class="footer-header-icon">
-                <img src="@/assets/pic/model-icon.png">
+                <img src="@/assets/pic/model-icon.png" />
               </div>
               <div class="footer-header-name">Model</div>
             </div>
@@ -144,45 +232,67 @@
           <div class="chat-input-box">
             <!-- 重新开始聊天按钮 -->
             <div class="chat-restart pointer" @click="clickRestart">
-              <img src="@/assets/pic/restart.png" alt="">
+              <img src="@/assets/pic/restart.png" alt="" />
               <div class="restart-text">Restart</div>
             </div>
 
             <!-- 消息输入区域 -->
             <div class="chat-enter-box">
               <!-- 星号格式化按钮 -->
-              <div class="chat-star-text pointer" @click="insertAsterisks"><img src="@/assets/pic/star-text-btn.png"
-                  alt="">
+              <div class="chat-star-text pointer" @click="insertAsterisks">
+                <img src="@/assets/pic/star-text-btn.png" alt="" />
               </div>
               <!-- 文本输入框 -->
               <div class="chat-enter-input">
-                <input type="text" class="form-control" placeholder="Enter you message" v-model="message"
-                  @keydown="handleKeyup" ref="inputRef">
+                <input
+                  type="text"
+                  class="form-control"
+                  placeholder="Enter you message"
+                  v-model="message"
+                  @keydown="handleKeyup"
+                  ref="inputRef"
+                />
               </div>
               <!-- 发送按钮 -->
               <div class="chat-enter-btn pointer" @click="sendMessage">
-                <img :src="message ? sendImg : send2Img" alt="">
+                <img
+                  :src="message && !messageLoading ? sendImg : send2Img"
+                  alt=""
+                />
               </div>
             </div>
           </div>
 
           <!-- 底部提示文本 -->
-          <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
+          <div class="chat-tips" v-if="!isMobel">
+            Remember: Everything AI says is made up!
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
-      <div class="right-btn pointer" @click="setStore.showChatGroup = true" v-if="!setStore.showChatGroup">
-        <img src="@/assets/pic/left_hide.png" alt="">
+      <div
+        class="right-btn pointer"
+        @click="setStore.showChatGroup = true"
+        v-if="!setStore.showChatGroup"
+      >
+        <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
-      <div class="chat-default-title">Hot <img src="@/assets/pic/star.png" alt=""></div>
+      <div class="chat-default-title">
+        Hot <img src="@/assets/pic/star.png" alt="" />
+      </div>
 
       <!-- 热门角色列表 -->
       <div class="chat-hot-container">
-        <div class="chat-hot-box pointer" v-for="item in hotArr" :key="item.uuid" @click="enterCharacterChatPage(item, chatArr)">
-          <img class="pic" v-lazyload="item.cover" alt="">
+        <div
+          class="chat-hot-box pointer"
+          v-for="item in hotArr"
+          :key="item.uuid"
+          @click="enterCharacterChatPage(item, chatArr)"
+        >
+          <img class="pic" v-lazyload="item.cover" alt="" />
           <div class="mask"></div>
           <div>
             <div class="title">{{ item.name }}</div>
@@ -200,15 +310,26 @@
       </div>
 
       <!-- 发现更多按钮 -->
-      <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
+      <div class="chat-hot-btn pointer" @click="router.push('/')">
+        Discover More
+      </div>
     </div>
   </div>
 
   <!-- 右侧边栏 -->
   <transition name="drawer">
-    <div class="right-sidebar right_sidebar_profile right-side-contact" id="middle1"
-      v-if="character.uuid && setStore.showChatRight" :class="[{ 'show-right-sidebar': showSidebar, 'hide-right-sidebar': !showSidebar },
-      isMobel ? 'right-sidebar-mobel' : '']">
+    <div
+      class="right-sidebar right_sidebar_profile right-side-contact"
+      id="middle1"
+      v-if="character.uuid && setStore.showChatRight"
+      :class="[
+        {
+          'show-right-sidebar': showSidebar,
+          'hide-right-sidebar': !showSidebar,
+        },
+        isMobel ? 'right-sidebar-mobel' : '',
+      ]"
+    >
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
           <perfect-scrollbar class="scroll-area" :settings="settings">
@@ -216,14 +337,24 @@
           </perfect-scrollbar>
         </div>
       </div>
-      <div class="show-right-btn pointer" @click="setStore.showChatRight = false"><img src="@/assets/pic/right_hide.png"
-          alt=""></div>
+      <div
+        class="show-right-btn pointer"
+        @click="setStore.showChatRight = false"
+      >
+        <img src="@/assets/pic/right_hide.png" alt="" />
+      </div>
     </div>
   </transition>
 
   <!-- 图片预览组件 -->
-  <vue-easy-lightbox :visible="visible" :index="index" :imgs="imgs" @hide="visible = false" @on-prev="handlePrev"
-    @on-next="handleNext"></vue-easy-lightbox>
+  <vue-easy-lightbox
+    :visible="visible"
+    :index="index"
+    :imgs="imgs"
+    @hide="visible = false"
+    @on-prev="handlePrev"
+    @on-next="handleNext"
+  ></vue-easy-lightbox>
 
   <!-- 图片解锁弹窗 -->
   <UnlockPhoto />
@@ -272,24 +403,28 @@ console.log("characterStore", characterStore)
 const hotArr = [
   {
     uuid: '009c0a9f-1006-48cb-8768-e1f6f9fe2ca6', name: 'Hana',
+    sku:'009c0a9f-1006-48cb-8768-e1f6f9fe2ca6',
     cover: 'https://img.aichat100.com/XppKLKsikN.jpg',
     personality: ['Sexy stepmother', 'Sexy'],
     bio: 'Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?'
   },
   {
     uuid: '04ea9b93-2417-4cc6-91b8-ff57329f2a9a', name: 'Mai',
+    sku:'04ea9b93-2417-4cc6-91b8-ff57329f2a9a',
     cover: 'https://img.aichat100.com/CsqbxyvsVp.jpg',
     personality: ['Robot', 'Science Fiction', 'Killer'],
     bio: 'In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?'
   },
   {
     uuid: 'ae189071-1af3-434c-a15c-6b91fea3a294', name: 'Demon Mitsuri',
+    sku:'ae189071-1af3-434c-a15c-6b91fea3a294',
     cover: 'https://img.aichat100.com/rwAhvIVAsB.jpg',
     personality: ['Anime', 'Demon', 'Hero', 'Impregnation'],
     bio: 'Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He\'s been by your side ever since, following your every command. Although he\'s obedient and hand'
   },
   {
     uuid: '462173d4-f532-467b-b4ff-ef06b0b0cc00', name: 'Melissa Brandson',
+    sku:'462173d4-f532-467b-b4ff-ef06b0b0cc00',
     cover: 'https://img.aichat100.com/JSdgWGYtha.jpg',
     personality: ['Virgin', 'Gyaru', 'Abuse Victim', 'Violent'],
     bio: 'Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn\'t give a fuck about her. But she is a fucking Melissa Brandson and she doesn\'t need your help at all. It\'s not that she likes you, but maybe you are not a total asshole compared to others. '
@@ -328,7 +463,8 @@ const showIdea = computed(() => {
 // 组件挂载时初始化
 onMounted(async () => {
   await mainStore.$hydrate()
-  await modelList()
+  // await modelList()
+  scrollToBottom()
 })
 
 // 组件激活时滚动到底部
@@ -384,6 +520,7 @@ const handleNext = (oldIndex, newIndex) => { }
  * 发送消息
  */
 const sendMessage = () => {
+  if (messageLoading.value) return
   if (!user.value?.user_id) {
     console.warn("user not login")
     return
@@ -400,7 +537,7 @@ const sendMessage = () => {
   if (!trimmedMessage) {
     return
   }
-
+  inspirationAutoReply.value.data = []
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
@@ -415,15 +552,16 @@ const sendMessage = () => {
  * @param {string} data - 图片数据
  * @param {boolean} type - 是否已付费
  */
-const clickImage = (data, type = true) => {
+const clickImage = (data, type = true, item = null) => {
   if (type) {
-    imgs.value = data
+    imgs.value = Array.isArray(data) ? data : [data]
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = item?.sku
+    setStore.unlockPhotoDialogModel.coverImg = item?.image
+    setStore.unlockPhotoDialogModel.needPayGems = item?.price
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
@@ -463,18 +601,18 @@ const clickIdea = async () => {
     return
   }
 
-  if (wantShowIdea && inspirationLoading.value) {
+  if (inspirationLoading.value) {
     return
   }
 
   // 如果显示灵感回复，则刷新灵感回复
   if (wantShowIdea) {
     inspirationLoading.value = true
-    characterStore.inspirationAutoReply.data = await regenerateInspirationAuReply()
+    inspirationAutoReply.value.data = await regenerateInspirationAuReply() || []
     inspirationLoading.value = false
     // 否则，清空灵感回复
   } else {
-    characterStore.inspirationAutoReply.data = []
+    inspirationAutoReply.value.data = []
     inspirationLoading.value = false
   }
 
@@ -603,6 +741,7 @@ const chatMessage = async (message) => {
         ts: new Date().getTime(),
         ...res
       })
+      characterStore.moveConversationToFirst(chat.value.init.conversation)
       scrollToBottom()
       mainStore.updateUser()
     } else {
@@ -670,7 +809,7 @@ const sendIdea = (data) => {
 const restartNewChat = (newChatData) => {
   if (!newChatData) return
   characterStore.addChat(newChatData)
-  characterStore.changeChat(0)
+  characterStore.changeChat(0, false)
 }
 
 /**
@@ -689,10 +828,10 @@ const clickRestart = async () => {
   })
 
   // 如果当前聊天没有发送过消息，则不需要开启新的聊天
-  if (!needRestartNewChat()) {
-    loading.close()
-    return
-  }
+  // if (!needRestartNewChat()) {
+  //   loading.close()
+  //   return
+  // }
 
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
@@ -767,6 +906,7 @@ const modelList = async () => {
   try {
     const res = await getModel()
     if (Array.isArray(res) && res.length > 0) {
+      console.log('input--> model.value', model.value)
       if (!model.value) {
         characterStore.model = res[0].client_id
       }
@@ -778,6 +918,7 @@ const modelList = async () => {
   }
 }
 
+modelList()
 /**
  * 切换模型
  * @param {Object} data - 模型数据
@@ -816,6 +957,11 @@ const insertAsterisks = () => {
     inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
     inputRef.value.focus()
   }, 0)
+}
+
+// **样式改变
+const formatText = (str) => {
+  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
 }
 </script>
 
@@ -869,7 +1015,7 @@ const insertAsterisks = () => {
         font-size: 14px;
         color: white;
         border-radius: 8px;
-        border: 1px solid #FFFFFF;
+        border: 1px solid #ffffff;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -889,7 +1035,7 @@ const insertAsterisks = () => {
       top: 5px;
       left: 0;
       position: absolute;
-      z-index: 11;
+      z-index: 30;
 
       img {
         max-width: 100%;
@@ -901,9 +1047,9 @@ const insertAsterisks = () => {
       width: 32px;
       height: 32px;
       top: 5px;
-      right: 0;
+      right: 12px;
       position: absolute;
-      z-index: 11;
+      z-index: 30;
 
       img {
         max-width: 100%;
@@ -920,6 +1066,7 @@ const insertAsterisks = () => {
       overflow-x: hidden;
 
       .chat-main-avatar {
+        z-index: 22;
         width: 100%;
         padding-bottom: 10px;
         background-color: #141427;
@@ -929,7 +1076,8 @@ const insertAsterisks = () => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        position: fixed;
+        position: sticky;
+        top: 0;
 
         img {
           width: 80px;
@@ -957,9 +1105,9 @@ const insertAsterisks = () => {
         max-width: 95%;
         padding: 5px 10px;
         margin: 15px 0 30px 0;
-        background-color: #3B3148;
+        background-color: #3b3148;
         border-radius: 8px;
-        color: #9F9F9F;
+        color: #9f9f9f;
         padding: 10px;
 
         .title {
@@ -967,8 +1115,8 @@ const insertAsterisks = () => {
           font-size: 20px;
           font-weight: 800;
           font-style: italic;
-          border-bottom: .1rem solid white;
-          color: #E0E0E0;
+          border-bottom: 0.1rem solid white;
+          color: #e0e0e0;
           margin-right: 10px;
         }
       }
@@ -995,7 +1143,6 @@ const insertAsterisks = () => {
         .chat-message-box {
           height: auto;
           max-width: 70%;
-          z-index: -1;
 
           .chat-message-text {
             padding: 10px;
@@ -1026,13 +1173,12 @@ const insertAsterisks = () => {
           }
 
           .chat-message-image {
-            width: 20%;
+            width: 150px;
             margin-top: 1%;
             position: relative;
 
             img {
-              max-width: 200px;
-              max-height: 200px;
+              width: 150px;
               border-radius: 8px;
             }
 
@@ -1055,7 +1201,7 @@ const insertAsterisks = () => {
 
       .chat-message-ts {
         text-align: center;
-        color: #9F9F9F;
+        color: #9f9f9f;
         font-size: 12px;
         margin-bottom: 20px;
       }
@@ -1116,24 +1262,23 @@ const insertAsterisks = () => {
         .idea-item {
           display: flex;
           align-items: center;
-          height: 30px;
-          padding: 20px 10px;
+          padding: 10px;
           margin: 15px 0;
-          background-image: url('@/assets/pic/inspiration-bg.png');
+          background-image: url("@/assets/pic/inspiration-bg.png");
           background-size: 100% 100%;
           background-repeat: no-repeat;
           padding-left: 20px;
         }
 
         .idea-item:hover {
-          background-color: #5F576B;
+          background-color: #5f576b;
         }
       }
 
       .model-container {
         position: absolute;
         width: 240px;
-        background-color: #2E2738;
+        background-color: #2e2738;
         bottom: 130px;
         left: 55px;
         padding: 5px;
@@ -1146,7 +1291,7 @@ const insertAsterisks = () => {
           .model-item-img {
             width: 70px;
             height: 70px;
-            background-image: url('@/assets/pic/model-bg.png');
+            background-image: url("@/assets/pic/model-bg.png");
             background-size: 100% 100%;
             background-repeat: no-repeat;
             display: flex;
@@ -1160,10 +1305,11 @@ const insertAsterisks = () => {
           }
 
           .model-item-right {
-            .model-item-title {}
+            .model-item-title {
+            }
 
             .model-item-sub {
-              color: #E4DCF4;
+              color: #e4dcf4;
               font-size: 12px;
             }
           }
@@ -1227,7 +1373,7 @@ const insertAsterisks = () => {
           }
 
           .footer-header-item:hover {
-            background-color: #5F576B;
+            background-color: #5f576b;
           }
         }
 
@@ -1259,7 +1405,7 @@ const insertAsterisks = () => {
             flex: 1;
             height: 100%;
             border-radius: 25px;
-            background-color: #3B3148;
+            background-color: #3b3148;
             display: flex;
             align-items: center;
             padding: 0 5px;
@@ -1306,10 +1452,10 @@ const insertAsterisks = () => {
         }
 
         .chat-tips {
+          width: 100%;
+          text-align: center;
           position: absolute;
           bottom: 5px;
-          left: 50%;
-          transform: translate(-50%);
           color: #666666;
           font-size: 12px;
         }
@@ -1371,7 +1517,7 @@ const insertAsterisks = () => {
     .chat-hot-container {
       width: 80%;
       height: 300px;
-      background-color: #2A2037;
+      background-color: #2a2037;
       border-radius: 20px;
       margin-top: 100px;
       margin-left: 50%;
@@ -1400,10 +1546,10 @@ const insertAsterisks = () => {
           width: 100%;
           height: 60%;
           border-radius: 16px;
-          background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
+          background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
         }
 
-        >div {
+        > div {
           width: 100%;
           height: 156px;
           padding: 16px 12px 16px 12px;
@@ -1424,10 +1570,10 @@ const insertAsterisks = () => {
             display: flex;
             flex-wrap: wrap;
             margin: 10px 0;
-            color: #C5C5C5;
+            color: #c5c5c5;
             overflow: hidden;
 
-            >div {
+            > div {
               background-color: rgba(0, 0, 0, 0.18);
               backdrop-filter: blur(8px);
               -webkit-backdrop-filter: blur(8px);
@@ -1464,7 +1610,7 @@ const insertAsterisks = () => {
       align-items: center;
       justify-content: center;
       border-radius: 12px;
-      background: linear-gradient(to right, #9D74FE, #814FFF);
+      background: linear-gradient(to right, #9d74fe, #814fff);
       font-size: 20px;
       margin-left: 50%;
       transform: translate(-50%);
@@ -1494,7 +1640,6 @@ const insertAsterisks = () => {
   width: 362px;
   min-width: 361px;
   position: relative;
-
   .right-sidebar-wrap {
     width: 100%;
   }
@@ -1502,7 +1647,7 @@ const insertAsterisks = () => {
   .show-right-btn {
     position: absolute;
     top: 5px;
-    left: -32px;
+    left: -44px;
     width: 32px;
     height: 32px;
 
@@ -1520,16 +1665,26 @@ const insertAsterisks = () => {
   z-index: 2;
 }
 
-.drawer-enter-active,
-.drawer-leave-active {
-  transition: transform 0.3s ease;
-}
+// .drawer-enter-active,
+// .drawer-leave-active {
+//   transition: transform 0.3s ease;
+// }
 
-.drawer-enter-from {
-  transform: translateX(100%);
-}
+// .drawer-enter-from {
+//   transform: translateX(100%);
+// }
 
-.drawer-leave-to {
-  transform: translateX(100%);
+// .drawer-leave-to {
+//   transform: translateX(100%);
+// }
+</style>
+
+<style lang="scss">
+/* 这段不要加 scoped */
+.right-sidebar .ps__rail-x,
+.right-sidebar .ps__rail-y,
+.right-sidebar .ps__thumb-x,
+.right-sidebar .ps__thumb-y {
+  display: none !important;
 }
 </style>

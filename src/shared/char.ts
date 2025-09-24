@@ -32,7 +32,7 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
       ts: new Date()
     }
     characterStore.addChat(newChat)
-    characterStore.changeChat(0)
+    characterStore.changeChat(0, false)
     router.push('/chat')
   } catch (error) {
     console.error('init chat 请求失败:', error)

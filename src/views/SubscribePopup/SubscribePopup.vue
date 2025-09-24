@@ -79,7 +79,8 @@ const handleCoverClick = () => {
 
     .content {
       width: 100%;
-      height: calc(var(--subscribe-popup-height) - var(--header-height));
+      // height: calc(var(--subscribe-popup-height) - var(--header-height));
+      margin-top: 24px;
       padding: 0 44px 20px 44px;
       border-bottom-left-radius: 25px;
       border-bottom-right-radius: 25px;

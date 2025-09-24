@@ -86,7 +86,7 @@
                     <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">The information below is only for chatting with
                         this roleCharacter and improve
-                        their converstations with you</div>
+                        their conversations with you</div>
                       <div class="setName">
                         <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname">
                       </div>
@@ -217,10 +217,11 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     }
     visible.value = true
   } else {
-    settingStore.unlockPhotoDialogModel.showFlag = true
-    settingStore.unlockPhotoDialogModel.targetSku = data.sku
-    settingStore.unlockPhotoDialogModel.coverImg = data.blur
-    settingStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
 
