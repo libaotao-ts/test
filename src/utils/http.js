@@ -17,9 +17,9 @@ const timezoneOffset = new Date().getTimezoneOffset()
 service.interceptors.request.use(
   (config) => {
     // 添加自定义请求头
-    // config.headers['x-uuid'] = 'your-uuid';
+    config.headers['x-uuid'] = localStorage.getItem("uuid");
     config.headers['x-client-time'] = new Date().toISOString()
-    config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ?  'web-release' : 'web-debug'
+    config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
     config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
