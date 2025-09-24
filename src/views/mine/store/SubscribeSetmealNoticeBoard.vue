@@ -29,6 +29,7 @@ import { Check } from '@element-plus/icons-vue'
 import { inject, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { openUrl } from '@/utils/common.ts'
+import { onlypay } from '@/utils/api'
 
 const props = defineProps<{
   setmealList: any[],
@@ -100,9 +101,18 @@ const handleSubscriptionClick = (item: any) => {
       customClass: 'el-custom-loading'
     })
     buySubscription(user, item.interact_data.setmealId).then(res => {
-      if (res.payUrl) {
-        // 购买成功, 跳转支付页面
-        openUrl(res.payUrl)
+      if (res) {
+        console.log('subscribe res: ', res)
+        onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
+          const data = res2.data
+          console.log('sign onlypay params: ', data)
+          if (data.payParams && data.payParams.payUrl) {
+            openUrl(data.payParams.payUrl)
+          }
+          else {
+            handleSubscriptionFailed('Happend an unexpected error, please try again later')
+          }
+        })
       } else {
         handleSubscriptionFailed('Happend an unexpected error, please try again later')
       }

@@ -160,16 +160,16 @@ let buildPaymentParams = function (payParams, info, debug = false) {
   console.log(`Notify URL: ${notifyUrl}`);
 
   const params = {
-    mchId,
-    appId,
-    productId: payParams.productId || '8000',
-    mchOrderNo,
-    currency: "USD",
     amount: info?.amount || 0,
-    returnUrl: payParams.returnUrl,
-    notifyUrl,
-    items: JSON.stringify(normalizedItems),
+    appId,
+    currency: "USD",
     extra: JSON.stringify(normalizedExtra),
+    items: JSON.stringify(normalizedItems),
+    mchId,
+    mchOrderNo,
+    notifyUrl,
+    productId: payParams.productId || '8000',
+    returnUrl: payParams.returnUrl,
   };
 
   const sign = generateSign(params, signKey);

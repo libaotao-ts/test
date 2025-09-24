@@ -1,6 +1,6 @@
 <template>
-  <SimpleGradientBorderWrapper class="pointer" :borderColor="borderColor" :activeBorderColor="activeBorderColor" :isActive=false
-    @click="handleWantBuyClick(interactData)">
+  <SimpleGradientBorderWrapper class="pointer" :borderColor="borderColor" :activeBorderColor="activeBorderColor"
+    :isActive=false @click="handleWantBuyClick(interactData)">
     <div class="item-wrapper">
       <div class="item">
         <div class="content">
@@ -26,6 +26,7 @@ import Hot from '@/components/Hot.vue'
 import SimpleGradientStrokeText from '@/components/SimpleGradientStrokeText.vue'
 import { ElLoading } from 'element-plus'
 import { openUrl } from '@/utils/common.ts'
+import { onlypay } from '@/utils/api'
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
@@ -87,8 +88,22 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
     customClass: 'el-custom-loading'
   })
   await buyGemsSetmeal(user.value, interactData.setmealId).then(res => {
-    if (res.payUrl) {
-      openUrl(res.payUrl)
+    if (res) {
+      onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
+        const data = res2.data
+        console.log('sign onlypay params: ', data)
+        if (data.payParams && data.payParams.payUrl) {
+          openUrl(data.payParams.payUrl)
+        }
+        else {
+          console.error('购买失败', res)
+          action({
+            title: 'Error',
+            message: 'Failed to purchase',
+            type: 'error'
+          })
+        }
+      })
     } else {
       console.error('购买失败', res)
       action({

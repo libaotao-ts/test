@@ -1,4 +1,5 @@
 import http from './http'
+import axios from 'axios'
 
 // 创建用户or获取用户信息
 export const getUserInfo = (params) => {
@@ -199,4 +200,20 @@ export const subscribeOrBuy = (params) => {
   return http.post('/v3/ai/pay', {
     ...params
   })
+}
+
+// 第三方支付
+export const onlypay = async (params, debug = true) => {
+  const data = JSON.stringify(params);
+  const url = debug ? 'https://test.storepay.cn/api/pay/create_order' : 'https://international.storepay.cn/api/pay/create_order';
+  const config = {
+    method: 'post',
+    url,
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    data: data
+  };
+
+  return axios(config)
 }

@@ -150,9 +150,17 @@ const handleBuyGemsClick = (item) => {
       customClass: 'el-custom-loading'
     })
     buyGemsSetmeal(user, item).then(res => {
-      if (res.status === 200) {
-        // 购买成功, 跳转支付页面
-        window.location.href = res.data.payUrl
+      if (res) {
+        onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
+          const data = res2.data
+          console.log('sign onlypay params: ', data)
+          if (data.payParams && data.payParams.payUrl) {
+            openUrl(data.payParams.payUrl)
+          }
+          else {
+            handleSubscriptionFailed('Happend an unexpected error, please try again later')
+          }
+        })
       } else {
         handleBuyFailed('Happend an unexpected error, please try again later')
       }

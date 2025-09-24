@@ -19,7 +19,7 @@ service.interceptors.request.use(
     // 添加自定义请求头
     // config.headers['x-uuid'] = 'your-uuid';
     config.headers['x-client-time'] = new Date().toISOString()
-    config.headers['x-build-type'] = 'web-debug'
+    config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ?  'web-release' : 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
     config.headers['x-bundle-id'] = 'com.aismart.chat'
     config.headers['x-timezone'] = timezoneOffset
