@@ -108,7 +108,7 @@
                     <img src="@/assets/pic/star.png" alt="">
                 </div>
                 <div class="create-aiwrite">
-                    <el-input v-model="intro" autosize type="textarea"
+                    <el-input v-model="intro" type="textarea" :autosize="{ minRows: 3 }"
                         placeholder="A brief description of your character. This description will appear on your character details page." />
                     <div class="ai-write-btn pointer" @click="clickAiWrite(0)"><img src="@/assets/pic/ai-write-btn.png"
                             alt=""></div>
@@ -123,7 +123,7 @@
                     recommended to describe as detailed as possible. Recommend char count for personality is 200-2000.
                 </div>
                 <div class="create-aiwrite">
-                    <el-input v-model="personality" autosize type="textarea" />
+                    <el-input v-model="personality" type="textarea" :autosize="{ minRows: 3 }" />
                     <div class="ai-write-btn pointer" @click="clickAiWrite(1)"><img src="@/assets/pic/ai-write-btn.png"
                             alt=""></div>
                 </div>
@@ -133,7 +133,7 @@
                 </div>
                 <div class="create-info" style="margin-bottom: 15px;">The first message your character sends</div>
                 <div class="create-aiwrite">
-                    <el-input v-model="greeting" autosize type="textarea"
+                    <el-input v-model="greeting" type="textarea" :autosize="{ minRows: 3 }"
                         placeholder="e.g. Hello {{user}}. How are you today?" />
                     <div class="ai-write-btn pointer" @click="clickAiWrite(2)"><img src="@/assets/pic/ai-write-btn.png"
                             alt=""></div>
@@ -1002,8 +1002,6 @@ const cancle = async () => {
                     align-items: center;
                     justify-content: center;
                     margin-left: auto;
-                    margin-top: 70px;
-
                     img {
                         max-width: 100%;
                         max-height: 100%;

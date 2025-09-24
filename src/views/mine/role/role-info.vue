@@ -86,7 +86,7 @@
                     <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">The information below is only for chatting with
                         this roleCharacter and improve
-                        their converstations with you</div>
+                        their conversations with you</div>
                       <div class="setName">
                         <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname">
                       </div>

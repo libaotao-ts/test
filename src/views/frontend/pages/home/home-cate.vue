@@ -260,7 +260,7 @@ const loadMoreData = async () => {
 }
 
 // 角色付费
-const isPaid = (item) => {
+const isPaid = (item:any) => {
   if (skuList.value.length === 0) {
     return false
   } else {

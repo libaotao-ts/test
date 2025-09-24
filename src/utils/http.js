@@ -21,7 +21,7 @@ service.interceptors.request.use(
     config.headers['x-client-time'] = new Date().toISOString()
     config.headers['x-build-type'] = 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
-    config.headers['x-bundle-id'] = 'com.aismart.chat'
+    config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
 
     return config
