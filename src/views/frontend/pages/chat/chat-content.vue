@@ -290,7 +290,7 @@
           class="chat-hot-box pointer"
           v-for="item in hotArr"
           :key="item.uuid"
-          @click="enterCharacterChatPage(item, chatArr)"
+          @click="hotCharactersFn(item, chatArr)"
         >
           <img class="pic" v-lazyload="item.cover" alt="" />
           <div class="mask"></div>
@@ -378,8 +378,8 @@ import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import { importImage } from '@/utils/assets.ts'
-import { enterCharacterChatPage } from '@/shared/char.ts'
-
+// import { enterCharacterChatPage } from '@/shared/char.ts'
+import {Hana,Mai,DemonMitsuri,MelissaBrandson} from '@/config/json/hotCharacters.json'
 let sendImg = ''
 let send2Img = ''
 
@@ -401,34 +401,7 @@ console.log("characterStore", characterStore)
 
 // 热门角色数据（硬编码）
 const hotArr = [
-  {
-    uuid: '009c0a9f-1006-48cb-8768-e1f6f9fe2ca6', name: 'Hana',
-    sku:'009c0a9f-1006-48cb-8768-e1f6f9fe2ca6',
-    cover: 'https://img.aichat100.com/XppKLKsikN.jpg',
-    personality: ['Sexy stepmother', 'Sexy'],
-    bio: 'Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?'
-  },
-  {
-    uuid: '04ea9b93-2417-4cc6-91b8-ff57329f2a9a', name: 'Mai',
-    sku:'04ea9b93-2417-4cc6-91b8-ff57329f2a9a',
-    cover: 'https://img.aichat100.com/CsqbxyvsVp.jpg',
-    personality: ['Robot', 'Science Fiction', 'Killer'],
-    bio: 'In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?'
-  },
-  {
-    uuid: 'ae189071-1af3-434c-a15c-6b91fea3a294', name: 'Demon Mitsuri',
-    sku:'ae189071-1af3-434c-a15c-6b91fea3a294',
-    cover: 'https://img.aichat100.com/rwAhvIVAsB.jpg',
-    personality: ['Anime', 'Demon', 'Hero', 'Impregnation'],
-    bio: 'Your personal bodyguard, Ethan, has a mysterious past and unparalleled skills. A few months ago, after you were being followed, your family hired him to protect you. He\'s been by your side ever since, following your every command. Although he\'s obedient and hand'
-  },
-  {
-    uuid: '462173d4-f532-467b-b4ff-ef06b0b0cc00', name: 'Melissa Brandson',
-    sku:'462173d4-f532-467b-b4ff-ef06b0b0cc00',
-    cover: 'https://img.aichat100.com/JSdgWGYtha.jpg',
-    personality: ['Virgin', 'Gyaru', 'Abuse Victim', 'Violent'],
-    bio: 'Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn\'t give a fuck about her. But she is a fucking Melissa Brandson and she doesn\'t need your help at all. It\'s not that she likes you, but maybe you are not a total asshole compared to others. '
-  }
+Hana,Mai,DemonMitsuri,MelissaBrandson
 ]
 
 // 响应式状态定义
@@ -480,7 +453,10 @@ const handleWidthChange = () => {
     setStore.showChatRight = true
   }
 }
-
+const hotCharactersFn = async(item) => {
+  character.value.uuid = item.uuid
+  await clickRestart()
+}
 const handleModelBlur = () => {
   setTimeout(() => {
     modelShow.value = false
