@@ -242,7 +242,7 @@ const claimTask = async(data) => {
     border: 2px solid #9483FF;
     width: 746px;
     // height: 700px;
-    max-height: 800px;
+    max-height: 90vh;
     border-radius: 46px;
     background: linear-gradient(to bottom, #332940, #0E031D);
     padding: 20px;
