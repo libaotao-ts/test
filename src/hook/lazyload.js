@@ -1,5 +1,6 @@
 // src/directives/lazyload.js
 import defaultImg from '@/assets/pic/img_default.png' // Vite/webpack 方式引入默认图
+import errorImg from '@/assets/pic/img_error.png' // Vite/webpack 方式引入失败图
 
 export default (app) => {
   app.directive('lazyload', {
@@ -12,8 +13,8 @@ export default (app) => {
       const loadImage = () => {
         if (loaded) return
         loaded = true
-        el.onerror = () => { el.src = defaultImg }
-        if (el.dataset.src) el.src = el.dataset.src
+        el.onerror = () => { el.src = errorImg }
+        if (el.dataset.src) { el.src = el.dataset.src }
         el.removeAttribute('data-src')
         // cleanup observer if any
         if (el.__io) { el.__io.unobserve(el); el.__io.disconnect(); delete el.__io }
@@ -56,7 +57,7 @@ export default (app) => {
                 loadImage()
               } else {
                 // 再重新 observe，留给 intersection observer 去触发
-                try { el.__io && el.__io.observe(el) } catch(e) {}
+                try { el.__io && el.__io.observe(el) } catch (e) { }
               }
             }, 30)
           }
@@ -76,7 +77,7 @@ export default (app) => {
         if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
           el.__lazy_load && el.__lazy_load()
         } else {
-          try { el.__io && el.__io.observe(el) } catch(e) {}
+          try { el.__io && el.__io.observe(el) } catch (e) { }
         }
       }
     },

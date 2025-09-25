@@ -15,7 +15,6 @@ import { storeToRefs } from "pinia";
 import { getSku } from "@/utils/api";
 import "@/styles/font.css";
 import "./global.css";
-import { uuidv7 } from "uuidv7";
 const route = useRoute();
 const mainStore = useMainStore();
 const { user, cachedViews } = storeToRefs(mainStore);
@@ -37,7 +36,6 @@ onBeforeMount(async () => {
   // loginFn()
   detectDevice();
   await mainStore.$hydrate();
-  getUuid();
 });
 
 // 判断设备
@@ -111,16 +109,7 @@ const getSkus = async () => {
 //         console.error('get store 请求失败:', error);
 //     }
 // }
-// 生成uuid 并存到本地
-const getUuid = () => {
-  const uuid = localStorage.getItem("uuid");
-  if (!uuid) {
-    const newUuid = uuidv7();
-    localStorage.setItem("uuid", newUuid);
-  }
-  console.log("uuid:", localStorage.getItem("uuid"));
-  
-};
+
 </script>
 
 <template>

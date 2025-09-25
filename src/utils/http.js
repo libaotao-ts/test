@@ -1,9 +1,21 @@
 import axios from 'axios'
 import dialogService from '@/hook/dialogService'
+import { uuidv7 } from "uuidv7";
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
 const PRODUCTION_BASE_URL = 'https://talk.aichat100.com'
 const DEV_BASE_URL = 'http://devs.aiplus2.com:8800'
+
+// 生成uuid 并存到本地
+const getUuid = () => {
+  let uuid = localStorage.getItem("uuid");
+  if (!uuid) {
+    uuid = uuidv7();
+    localStorage.setItem("uuid", uuid);
+  }
+  return uuid;
+};
+
 
 const service = axios.create({
   baseURL: process.env.NODE_ENV === 'production' ? PRODUCTION_BASE_URL : DEV_BASE_URL,
@@ -17,7 +29,7 @@ const timezoneOffset = new Date().getTimezoneOffset()
 service.interceptors.request.use(
   (config) => {
     // 添加自定义请求头
-    config.headers['x-uuid'] = localStorage.getItem("uuid");
+    config.headers['x-uuid'] = getUuid();
     config.headers['x-client-time'] = new Date().toISOString()
     config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
@@ -32,7 +44,7 @@ service.interceptors.request.use(
 )
 
 service.interceptors.response.use(
-  async(response) => {
+  async (response) => {
     try {
       return response
     } catch (e) {
@@ -45,12 +57,12 @@ service.interceptors.response.use(
       return Promise.reject(e)
     }
   },
-  async(error) => {
+  async (error) => {
     const originalRequest = error.config
 
     // 1. 判断是否为超时错误（关键特征）
     const isTimeout = error.code === 'ECONNABORTED' &&
-            error.message.includes('timeout')
+      error.message.includes('timeout')
 
     // 2. 配置重试策略（默认全局参数）
     const maxRetry = 3 // 最大重试次数[2,4](@ref)
@@ -110,5 +122,6 @@ const http = {
     })
   }
 }
+
 
 export default http
