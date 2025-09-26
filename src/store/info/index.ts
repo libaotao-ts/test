@@ -35,6 +35,12 @@ const characterInfoHook = defineStore('info', {
       this.curConversationIx++
       this.inspirationAutoReply.data = newChat.init.topic
     },
+    updataChat(newChat: Chat, index: number) {
+      const targetChat = this.chatArr[index];
+      if (targetChat) {
+        targetChat.init.message = newChat;
+      }
+    },
     changeChat(index: number = -1, refreshInspirationAutoReply: boolean = true) {
       this.setCurConversationIx(index)
       if (refreshInspirationAutoReply) {

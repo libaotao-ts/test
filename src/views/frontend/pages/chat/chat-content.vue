@@ -717,6 +717,7 @@ const chatMessage = async (message) => {
         ts: new Date().getTime(),
         ...res
       })
+      characterStore.updataChat({...res.message}, characterStore.curConversationIx)
       characterStore.moveConversationToFirst(chat.value.init.conversation)
       scrollToBottom()
       mainStore.updateUser()

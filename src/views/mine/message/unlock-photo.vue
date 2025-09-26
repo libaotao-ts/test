@@ -130,11 +130,11 @@ const unlockPoC = async () => {
       })
       chatStore.unlockOnePhoto(res)
       emit('changeUnlockFlag', false)
-      mainStore.updateUser()
     }
   } catch (error) {
     console.error('unlock 请求失败:', error)
   } finally {
+    mainStore.updateUser()
     loading.close()
   }
 }

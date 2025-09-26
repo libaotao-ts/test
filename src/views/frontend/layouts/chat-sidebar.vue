@@ -12,15 +12,15 @@
         </div>
         <div class="chat-gruop-box">
             <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
-                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation" @click="clickChat(ix, item)">
+                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation + ix" @click="clickChat(ix, item)">
                 <div class="item-avatar">
-                    <img v-lazyload="item.info.avatar" alt="" v-if="item.info.avatar">
-                    <img v-lazyload="item.info.cover" alt="" v-else>
+                    <img :src="item.info.avatar" alt="" v-if="item.info.avatar">
+                    <img :src="item.info.cover" alt="" v-else>
                 </div>
                 <div class="item-right">
                     <div class="item-right-box">
                         <div class="item-name">{{ item.info.name || item.info.theme }}</div>
-                        <div class="item-date">{{ dateFormate(item.ts) }}</div>
+                        <div class="item-date">{{ dateFormate(item.init.message.ts) }}</div>
                     </div>
                     <div class="item-right-box">
                         <div class="item-message">{{ item.init.message.content }}</div>
@@ -57,8 +57,9 @@ const action = inject('actionDialog')
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {
     // 如果搜索关键词为空, 则返回所有聊天对话历史
+    console.log("聊天记录",chatArr.value);
     return chatArr.value
-  } else {
+  } else {    
     return chatArr.value.filter(role => {
       if (role.info.name) {
         return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
@@ -74,11 +75,15 @@ const isActiveChat = (ix) => {
 }
 
 const dateFormate = (date) => {
-  const d = new Date(date)
-  const m = d.getMonth() + 1
-  const day = d.getDate()
-  return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${d.getHours()}:${d.getMinutes()}`
+  const d = new Date(date);
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const hours = d.getHours();
+  const minutes = d.getMinutes();
+  
+  return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${hours < 10 ? '0' + hours : hours}:${minutes < 10 ? '0' + minutes : minutes}`;
 }
+
 
 const clickChat = (ix, item) => {
   if (isActiveChat(ix)) return
