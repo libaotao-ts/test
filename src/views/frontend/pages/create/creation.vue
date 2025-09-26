@@ -296,7 +296,7 @@ const goChat = (item) => {
     createNewChatData(item, loading)
   } else if (item.review_status === 'pending') {
     action({
-      title: 'Pedding',
+      title: 'Pending',
       type: 'warn',
       message: 'This character is under review, please wait for the review to pass before chatting.'
     })

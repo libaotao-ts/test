@@ -14,8 +14,14 @@
             <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
                 v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation + ix" @click="clickChat(ix, item)">
                 <div class="item-avatar">
-                    <img :src="item.info.avatar" alt="" v-if="item.info.avatar">
-                    <img :src="item.info.cover" alt="" v-else>
+                    <el-image  :src="item.info.avatar || item.info.cover" >
+                        <template #placeholder>
+                            <img src="../../../assets/pic/img_default.png" alt="img_default">
+                        </template>
+                        <template #error>
+                            <img src="../../../assets/pic/img_error.png" alt="img_error">
+                            </template>
+                    </el-image>
                 </div>
                 <div class="item-right">
                     <div class="item-right-box">
@@ -46,7 +52,6 @@ import { storeToRefs } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMediaQuery } from '@vueuse/core'
-
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
