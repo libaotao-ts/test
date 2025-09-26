@@ -62,7 +62,6 @@ const action = inject('actionDialog')
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {
     // 如果搜索关键词为空, 则返回所有聊天对话历史
-    console.log("聊天记录",chatArr.value);
     return chatArr.value
   } else {    
     return chatArr.value.filter(role => {

@@ -58,6 +58,7 @@ import { useRoute } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 
 const store = useCharacterInfo()
+const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
 const route = useRoute()
 const action = inject('actionDialog') // action弹窗
@@ -293,7 +294,15 @@ const goChat = (item) => {
       spinner: 'el-icon-loading',
       background: 'rgba(0, 0, 0, 0.7)'
     })
-    createNewChatData(item, loading)
+    // 查找聊天记录
+    if (chatArr.value.some(chat => chat.info.uuid === item.uuid)) {
+      // 如果存在聊天记录，直接跳转
+      loading.close()
+      store.changeChat(chatArr.value.findIndex(chat => chat.info.uuid === item.uuid))
+      router.push('/chat')
+    }else{
+      createNewChatData(item, loading)
+    }
   } else if (item.review_status === 'pending') {
     action({
       title: 'Pending',
