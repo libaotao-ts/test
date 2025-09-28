@@ -185,7 +185,7 @@
           <div
             class="model-item"
             v-for="item in modelArr"
-            :key="item.uuid"
+            :key="item.id"
             @click="changeModel(item)"
           >
             <div class="model-item-img pointer">
@@ -219,7 +219,6 @@
               class="footer-header-item pointer"
               tabindex="0"
               @click="clickModel"
-              @blur="handleModelBlur"
             >
               <div class="footer-header-icon">
                 <img src="@/assets/pic/model-icon.png" />
@@ -360,7 +359,7 @@
   <UnlockPhoto />
 </template>
 
-<script setup lang="js">
+<script setup>
 // 导入状态管理
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -456,11 +455,6 @@ const handleWidthChange = () => {
 const hotCharactersFn = async(item) => {
   character.value.uuid = item.uuid
   await clickRestart()
-}
-const handleModelBlur = () => {
-  setTimeout(() => {
-    modelShow.value = false
-  }, 120)
 }
 
 handleWidthChange()
@@ -911,6 +905,7 @@ const changeModel = (data) => {
     // 跳转到商店购买
     router.push('/store')
   }
+  modelShow.value = false
 }
 
 /**
@@ -1262,9 +1257,9 @@ const formatText = (str) => {
         border-radius: 10px;
 
         .model-item {
+          width: 100%;
           display: flex;
           align-items: center;
-
           .model-item-img {
             width: 70px;
             height: 70px;
