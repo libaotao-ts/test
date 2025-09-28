@@ -186,7 +186,7 @@
             class="model-item"
             v-for="item in modelArr"
             :key="item.id"
-            @click="changeModel(item)"
+            @mousedown="changeModel(item)"
           >
             <div class="model-item-img pointer">
               <img
@@ -219,6 +219,7 @@
               class="footer-header-item pointer"
               tabindex="0"
               @click="clickModel"
+              @blur="modelShow = false"
             >
               <div class="footer-header-icon">
                 <img src="@/assets/pic/model-icon.png" />

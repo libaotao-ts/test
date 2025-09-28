@@ -23,7 +23,7 @@
     </div>
     <div class="banner-right">
       <Carousel-3d :autoplay="true" :perspective="20" :display="5" :animationSpeed="800" :autoplayTimeout="4000"
-        width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length" @before-slide-change="handleSlideChange">
+        width="250" height="300" space="200" inverseScaling="80" v-if="bannerArr.length" @before-slide-change="handleSlideChange" class="carousel-fixed">
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">
             <SwiperImg :character="character" :obj="obj" :hoverSlideIx="hoverSlideIx" @slide-hover-enter="handleSlideHoverEnter"
@@ -226,6 +226,9 @@ const tempFetchBannerImgData = async () => {
       background: transparent;
       border: none;
     }
+  }
+  .carousel-fixed {
+    height: 300px !important; /* 强制保证 Carousel-3d 有高度 */
   }
 }
 </style>
