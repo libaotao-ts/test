@@ -26,10 +26,10 @@
                 <div class="item-right">
                     <div class="item-right-box">
                         <div class="item-name">{{ item.info.name || item.info.theme }}</div>
-                        <div class="item-date">{{ dateFormate(item.init.message.ts) }}</div>
+                        <div class="item-date">{{ dateFormate(item.init.messageNew?item.init.messageNew.ts:item.init.message.ts) }}</div>
                     </div>
                     <div class="item-right-box">
-                        <div class="item-message">{{ item.init.message.content }}</div>
+                        <div class="item-message">{{ item.init.messageNew?item.init.messageNew.content:item.init.message.content }}</div>
                         <div class="item-delete-btn" @click.stop="clickDelete(ix)"><img
                                 src="@/assets/pic/delete-o.png" alt=""></div>
                     </div>

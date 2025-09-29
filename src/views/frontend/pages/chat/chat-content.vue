@@ -397,8 +397,6 @@ const setStore = settingStore()
 const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 
-console.log("characterStore", characterStore)
-
 // 热门角色数据（硬编码）
 const hotArr = [
 Hana,Mai,DemonMitsuri,MelissaBrandson
@@ -1611,8 +1609,7 @@ const formatText = (str) => {
 
 .right-sidebar {
   width: 362px;
-  // min-width: 361px;
-  min-width: 322px;
+  min-width: 350px;
   position: relative;
   .right-sidebar-wrap {
     width: 100%;

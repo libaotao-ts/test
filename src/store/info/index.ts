@@ -43,7 +43,7 @@ const characterInfoHook = defineStore('info', {
      updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find(item => item.init.conversation === conversationId)
       if (target) {
-        target.init.message = newChat
+        target.init.messageNew = newChat
       }
     },
     changeChat(conversationId: string, refreshInspirationAutoReply = true) {
