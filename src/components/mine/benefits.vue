@@ -171,12 +171,12 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
-    router.push({
-      path: '/store',
-      query: {
-        isTask: 'true'
-      }
-    })
+    // router.push({
+    //   path: '/store',
+    //   query: {
+    //     isTask: 'true'
+    //   }
+    // })
   }
 
   if (obj.action === 'chat') {

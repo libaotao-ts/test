@@ -103,12 +103,13 @@ onMounted(async() => {
 });
 
 const goBack = () => {
-  if (route.query?.isTask == 'true') {
-    settingStore.showBenefits = false
-    router.push({ path: '/' })
-  }else{
-    router.push({ path: '/' })
-  }
+  // if (route.query?.isTask == 'true') {
+  //   settingStore.showBenefits = false
+  //   // router.push({ path: '/' })
+  //   router.back()
+  // }else{
+    router.back()
+  // }
     
 }
 
