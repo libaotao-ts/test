@@ -712,7 +712,7 @@ const chatMessage = async (message) => {
         ts: new Date().getTime(),
         ...res
       })
-      characterStore.updataChat({...res.message}, characterStore.curConversationIx)
+      characterStore.updateChat({...res.message}, characterStore.curConversationId)
       characterStore.moveConversationToFirst(chat.value.init.conversation)
       scrollToBottom()
       mainStore.updateUser()
@@ -781,7 +781,7 @@ const sendIdea = (data) => {
 const restartNewChat = (newChatData) => {
   if (!newChatData) return
   characterStore.addChat(newChatData)
-  characterStore.changeChat(0, false)
+  characterStore.changeChat(newChatData.init.conversation, false)
 }
 
 /**
@@ -1611,7 +1611,8 @@ const formatText = (str) => {
 
 .right-sidebar {
   width: 362px;
-  min-width: 361px;
+  // min-width: 361px;
+  min-width: 322px;
   position: relative;
   .right-sidebar-wrap {
     width: 100%;

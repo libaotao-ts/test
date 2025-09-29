@@ -11,8 +11,8 @@
             </div>
         </div>
         <div class="chat-gruop-box">
-            <div class="chat-group-item pointer" :class="isActiveChat(ix) ? 'active' : ''"
-                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation + ix" @click="clickChat(ix, item)">
+            <div class="chat-group-item pointer" :class="isActiveChat(item.init?.conversation) ? 'active' : ''"
+                v-for="(item, ix) in chatGroupArr" :key="item.init?.conversation + ix" @click="clickChat(item)">
                 <div class="item-avatar">
                     <el-image  :src="item.info.avatar || item.info.cover" >
                         <template #placeholder>
@@ -74,8 +74,8 @@ const chatGroupArr = computed(() => {
   }
 })
 
-const isActiveChat = (ix) => {
-  return ix === characterStore.curConversationIx
+const isActiveChat = (id) => {
+  return id === characterStore.curConversationId
 }
 
 const dateFormate = (date) => {
@@ -89,9 +89,9 @@ const dateFormate = (date) => {
 }
 
 
-const clickChat = (ix, item) => {
-  if (isActiveChat(ix)) return
-  characterStore.searchChangeChat(item?.init?.conversation)
+const clickChat = (item) => {
+  if (isActiveChat(item.init.conversation)) return
+  characterStore.searchChangeChat(item.init.conversation)
   if (isMobel.value) {
     setStore.showChatGroup = false
   }
@@ -108,7 +108,7 @@ const confirmDelete = (ix) => {
   )
 
   if (realIndex !== -1) {
-    characterStore.removeChat(realIndex)
+    characterStore.removeChat(chatToDelete.init.conversation)
     if (isMobel.value) {
       setStore.showChatGroup = false
     }

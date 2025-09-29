@@ -32,7 +32,7 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
       ts: new Date()
     }
     characterStore.addChat(newChat)
-    characterStore.changeChat(0, false)
+    characterStore.changeChat(newChat.init.conversation, false)
     router.push('/chat')
   } catch (error) {
     console.error('init chat 请求失败:', error)
@@ -105,7 +105,7 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     return
   }
   const characterStore: CharacterInfoStore = useCharacterInfo()
-  const preChatCharacterIx = characterStore.curConversationIx
+  const preChatCharacterIx = chatArr.findIndex (item => item.init.conversation === characterStore.curConversationId)
 
   if (chatArr.length === 0
     || !Number.isInteger(preChatCharacterIx)
@@ -124,7 +124,7 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
     const index = chatArr.findIndex(item => item.info.uuid === character.uuid)
     if (index > -1) {
-      characterStore.changeChat(index)
+      characterStore.changeChat(chatArr[index].init.conversation)
       router.push('/chat')
     } else {
       hasCharacterPayed(character)

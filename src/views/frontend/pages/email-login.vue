@@ -1,6 +1,7 @@
 <template>
   <div class="login-page" @click="callParent">
     <div class="login-box" @click.stop>
+      <img class="closeImg" src="@/assets/pic/action-close.png" alt="close" @click="callParent" />
       <div class="login">
         <div class="login-text">
           <p>Welcome to AI Chat!</p>
@@ -64,7 +65,6 @@ const AppleSignIn = () => {
   top: 0;
   left: 0;
   z-index: 99;
-
   .login-box {
     width: 50vw;
     height: 80vh;
@@ -134,9 +134,16 @@ const AppleSignIn = () => {
         font-size: calc(16px + 0.2vw);
       }
     }
-
     .login-button:hover {
       background: #3a3a3a;
+    }
+    .closeImg {
+      width: 30px;
+      height: 30px;
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      cursor: pointer;
     }
   }
 }

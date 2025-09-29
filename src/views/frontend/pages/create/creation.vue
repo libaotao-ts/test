@@ -297,8 +297,10 @@ const goChat = (item) => {
     // 查找聊天记录
     if (chatArr.value.some(chat => chat.info.uuid === item.uuid)) {
       // 如果存在聊天记录，直接跳转
+      const targetChat = chatArr.value.find(chat => chat.info.uuid === item.uuid)
+      const conversationId = targetChat?.init?.conversation
       loading.close()
-      store.changeChat(chatArr.value.findIndex(chat => chat.info.uuid === item.uuid))
+      store.changeChat(conversationId)
       router.push('/chat')
     }else{
       createNewChatData(item, loading)
@@ -334,7 +336,7 @@ const createNewChatData = async(character, loading) => {
     }
     store.addChat(obj)
     loading.close()
-    store.changeChat(0)
+    store.changeChat(obj.init.conversation)
     router.push('/chat')
   } catch (error) {
     loading.close()

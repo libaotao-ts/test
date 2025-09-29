@@ -53,7 +53,7 @@
             </div>
             <div class="right-title">Clone From</div>
             <div class="right-group">
-                <div class="role-play-item" v-for="i in filterOc()">
+                <div class="role-play-item" v-for="i in props.ocArr">
                     <div class="role-play-item-box">
                         <div class="item-box-left">
                             <div class="left-img-box"><img v-lazyload="i.cover" alt=""></div>
@@ -144,10 +144,10 @@ const clickCreate = () => {
 }
 
 // 去除本身
-const filterOc = () => {
-  const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
-  return newArr
-}
+// const filterOc = () => {
+//   const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
+//   return newArr
+// }
 </script>
 
 <style lang="scss" scoped>
