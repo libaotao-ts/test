@@ -1,564 +1,631 @@
 <template>
-    <div class="creation" v-loading="loading">
-        <div class="tit">My Creation</div>
-        <div class="creation-container" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-            v-if="ocUserArr.length" ref="userCreationRef">
-            <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
-                <img class="pic" v-lazyload="item.cover" alt="">
-                <div class="mask"></div>
-                <div class="item-info">
-                    <div class="title" :title="item.name">{{ item.name }}</div>
-                    <div class="used-box">{{ checkStatus(item.review_status) }}</div>
-                </div>
-                <div class="edit-box" @click.stop="clickDelete(item)">
-                    <el-icon>
-                        <Delete />
-                    </el-icon>
-                </div>
-            </div>
-            <div class="loading-img" v-if="userMore"><img src="@/assets/pic/loading.svg" alt=""></div>
-            <div ref="usertargetRef" class="bottom-loading"></div>
+  <div class="creation" v-loading="loading">
+    <div class="tit">My Creation</div>
+    <div
+      class="creation-container"
+      :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+      v-if="ocUserArr.length"
+      ref="userCreationRef"
+    >
+      <div
+        @click="goChat(item)"
+        class="item pointer"
+        v-for="item in ocUserArr"
+        :key="item.uuid"
+      >
+        <img class="pic" v-lazyload="item.cover" alt="" />
+        <div class="mask"></div>
+        <div class="item-info">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+          <div class="used-box">{{ checkStatus(item.review_status) }}</div>
         </div>
-        <div class="show_more" v-show="showMoreBtn" @click="expandList">show more</div>
-        <div class="show_less" v-show="isExpanded" @click="collapseList">show less</div>
-        <div class="creation-default" v-if="!ocUserArr.length">
-            <div class="default-img"><img src="@/assets/pic/creat-default.png" alt=""></div>
-            <div class="default-text">Want your own AI companion? <span class="pointer"
-                    @click="clickCreate">Create</span> your first character</div>
+        <div class="edit-box" @click.stop="clickDelete(item)">
+          <el-icon>
+            <Delete />
+          </el-icon>
         </div>
-        <div class="tit" style="margin-top: 40px;">Clone From</div>
-        <div class="creation-container" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-            v-if="ocArr.length">
-            <div @click="clickClone(item)" class="item pointer" v-for="item in ocArr" :key="item.uuid">
-                <img class="pic" v-lazyload="item.cover" alt="">
-                <div class="mask"></div>
-                <div class="item-info">
-                    <div class="title" :title="item.name">{{ item.name }}</div>
-                    <div class="used-box">{{ item.chat_count }} Used</div>
-                </div>
-            </div>
-            <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt=""></div>
-            <div ref="targetRef" class="bottom-loading"></div>
-        </div>
+      </div>
+      <div class="loading-img" v-if="userLoading">
+        <img src="@/assets/pic/loading.svg" alt="" />
+      </div>
+      <div ref="usertargetRef" class="bottom-loading"></div>
     </div>
+    <div class="show_more" v-show="showMoreBtn" @click="expandList">
+      show more
+    </div>
+    <div class="show_less" v-show="isExpanded" @click="collapseList">
+      show less
+    </div>
+    <div class="creation-default" v-if="!ocUserArr.length">
+      <div class="default-img">
+        <img src="@/assets/pic/creat-default.png" alt="" />
+      </div>
+      <div class="default-text">
+        Want your own AI companion?
+        <span class="pointer" @click="clickCreate">Create</span> your first
+        character
+      </div>
+    </div>
+    <div class="tit" style="margin-top: 40px">Clone From</div>
+    <div
+      class="creation-container"
+      :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+      v-if="ocArr.length"
+    >
+      <div
+        @click="clickClone(item)"
+        class="item pointer"
+        v-for="item in ocArr"
+        :key="item.uuid"
+      >
+        <img class="pic" v-lazyload="item.cover" alt="" />
+        <div class="mask"></div>
+        <div class="item-info">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+          <div class="used-box">{{ item.chat_count }} Used</div>
+        </div>
+      </div>
+      <div class="loading-img" v-if="isLoadingMore">
+        <img src="@/assets/pic/loading.svg" alt="" />
+      </div>
+      <div ref="targetRef" class="bottom-loading"></div>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
-import { onMounted, ref, onActivated, onDeactivated, onUnmounted, watch, inject, defineEmits, nextTick } from 'vue'
-import { createOc, userCreateOc, deleteOcCharacter, userChat } from '@/utils/api'
-import { parseActionParams } from '@/utils/global'
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { useIntersectionObserver } from '@vueuse/core'
-import { useMainStore } from '@/store/main'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { ElLoading } from 'element-plus'
-import { storeToRefs } from 'pinia'
-import { useRoute } from 'vue-router'
-import { useMediaQuery } from '@vueuse/core'
+import { useRouter } from "vue-router";
+import {
+  onMounted,
+  ref,
+  onActivated,
+  onDeactivated,
+  onUnmounted,
+  watch,
+  inject,
+  defineEmits,
+  nextTick,
+} from "vue";
+import {
+  createOc,
+  userCreateOc,
+  deleteOcCharacter,
+  userChat,
+} from "@/utils/api";
+import { parseActionParams } from "@/utils/global";
+import UnlockPhoto from "@/views/mine/message/unlock-photo.vue";
+import { useIntersectionObserver } from "@vueuse/core";
+import { useMainStore } from "@/store/main";
+import { useCharacterInfo } from "@/store/info/index.ts";
+import { ElLoading } from "element-plus";
+import { storeToRefs } from "pinia";
+import { useRoute } from "vue-router";
+import { useMediaQuery } from "@vueuse/core";
 
-const store = useCharacterInfo()
-const { chatArr } = storeToRefs(store)
-const mainStore = useMainStore()
-const route = useRoute()
-const action = inject('actionDialog') // action弹窗
-const { user } = storeToRefs(mainStore)
-const router = useRouter()
-const isBelow = useMediaQuery('(max-width: 500px)')
-const emit = defineEmits(['clone'])
-const ocUserArr = ref([]) // 用户创建的OC数据
-const ocArr = ref([]) // OC数据
-const targetRef = ref(null)
-const usertargetRef = ref(null)
-const isLoading = ref(false)
-const more = ref(false)
-const morePage = ref(1)
-const userMore = ref(false)
-const userMorePage = ref(1)
-const loading = ref(false)
-
-const userCreationRef = ref(null)
-const showMoreBtn = ref(false)
-const isExpanded = ref(false)
+const store = useCharacterInfo();
+const { chatArr } = storeToRefs(store);
+const mainStore = useMainStore();
+const route = useRoute();
+const action = inject("actionDialog"); // action弹窗
+const { user } = storeToRefs(mainStore);
+const router = useRouter();
+const isBelow = useMediaQuery("(max-width: 500px)");
+const emit = defineEmits(["clone"]);
+const ocUserArr = ref([]); // 用户创建的OC数据
+const ocArr = ref([]); // OC数据
+const targetRef = ref(null);
+const usertargetRef = ref(null);
+const isLoading = ref(false);
+const morePage = ref(1);
+// 是否还有下一页 
+// （用户创建的OC数据）
+const isUserMore = ref(false);
+// （模版OC数据）
+const isMore = ref(false);
+// 用户加载
+const userLoading = ref(false);
+// 模版加载
+const isLoadingMore = ref(false);
+const loading = ref(true);
+const userMorePage = ref(1);
+const userCreationRef = ref(null);
+const showMoreBtn = ref(false);
+const isExpanded = ref(false);
 
 const checkShowMore = () => {
   nextTick(() => {
-    const el = userCreationRef.value
-    if (!el) return
+    const el = userCreationRef.value;
+    if (!el) return;
     // 只显示一行的高度
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
+    const rowHeight = el.firstElementChild
+      ? el.firstElementChild.offsetHeight
+      : 0;
     // 容器实际高度
-    const containerHeight = el.offsetHeight
+    const containerHeight = el.offsetHeight;
     // 如果内容高度大于一行，则显示按钮
-    showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
-    console.log('input--> showMoreBtn.value', showMoreBtn.value)
+    // showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
+    showMoreBtn.value = ocUserArr.value.length > 7;
+    // console.log('input--> showMoreBtn.value',ocUserArr.value.length, showMoreBtn.value,isExpanded.value)
     // 如果未展开，限制高度
     if (!isExpanded.value && showMoreBtn.value) {
-      el.style.maxHeight = rowHeight + 'px'
-      el.style.overflow = 'hidden'
+      el.style.maxHeight = rowHeight + "px";
+      el.style.overflow = "hidden";
     } else {
-      el.style.maxHeight = ''
-      el.style.overflow = ''
+      el.style.maxHeight = "";
+      el.style.overflow = "";
+      showMoreBtn.value = false;
     }
-  })
-}
+  });
+};
 watch(ocUserArr, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
+  isExpanded.value = false;
+  showMoreBtn.value = false;
   nextTick(() => {
-    checkShowMore()
-  })
-})
+    checkShowMore();
+  });
+});
+watch(route.fullPath, () => {
+  isExpanded.value = false;
+  showMoreBtn.value = false;
+  nextTick(() => {
+    checkShowMore();
+  });
+});
 
 // 展开全部
 const expandList = () => {
-  isExpanded.value = true
-  const el = userCreationRef.value
+  isExpanded.value = true;
+  const el = userCreationRef.value;
   if (el) {
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = ''
+    el.style.maxHeight = el.scrollHeight + "px";
+    el.style.overflow = "";
     setTimeout(() => {
-      el.style.maxHeight = ''
-    }, 400)
+      el.style.maxHeight = "";
+    }, 400);
   }
-  showMoreBtn.value = false
-}
+  showMoreBtn.value = false;
+};
 // 收起
 const collapseList = () => {
-  isExpanded.value = false
-  const el = userCreationRef.value
+  isExpanded.value = false;
+  const el = userCreationRef.value;
   if (el) {
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = 'hidden'
+    const rowHeight = el.firstElementChild
+      ? el.firstElementChild.offsetHeight
+      : 0;
+    el.style.maxHeight = el.scrollHeight + "px";
+    el.style.overflow = "hidden";
     requestAnimationFrame(() => {
-      el.style.maxHeight = rowHeight + 'px'
-    })
+      el.style.maxHeight = rowHeight + "px";
+    });
   }
-  showMoreBtn.value = true
-}
+  showMoreBtn.value = true;
+};
 
-onMounted(async() => {
-  await mainStore.$hydrate()
+onMounted(async () => {
+  await mainStore.$hydrate();
   if (user.value) {
-    queryOCUser(1)
-    queryOC(1)
+    queryOCUser(1);
+    queryOC(1);
   } else {
-    watch(user, async(newValue) => {
+    watch(user, async (newValue) => {
       if (newValue) {
-        queryOCUser(1)
-        queryOC(1)
+        queryOCUser(1);
+        queryOC(1);
       }
-    })
+    });
   }
-  checkShowMore()
+  checkShowMore();
 
-  useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-    if (isIntersecting) {
-      loadMoreData()
-    }
-  }, { threshold: 0.2 })
-})
+  useIntersectionObserver(
+    targetRef,
+    ([{ isIntersecting }]) => {
+      if (isIntersecting) {
+        loadMoreData();
+      }
+    },
+    { threshold: 0.2 }
+  );
+});
 
 onActivated(() => {
-  if (route.query.action === 'create') {
-    ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
-    localStorage.removeItem('character')
-    router.replace({ path: route.path })
+  if (route.query.action === "create") {
+    ocUserArr.value.unshift(JSON.parse(localStorage.getItem("character")));
+    localStorage.removeItem("character");
+    router.replace({ path: route.path });
     // queryOCUser(userMorePage.value)
   }
-  checkShowMore()
-})
+  checkShowMore();
+});
 
 // 获取OC数据
-const queryOC = async(page = 1) => {
+const queryOC = async (page = 1) => {
   try {
     const res = await createOc({
       userId: user.value?.user_id,
-      page: page
-    })
-
-    console.log('模版get 响应:', res)
-
-    if (Array.isArray(res.role_templates.characters) && res.role_templates.characters.length > 0) {
-      ocArr.value = ocArr.value.concat(res.role_templates.characters)
-      more.value = res.role_templates.has_more
-      morePage.value = res.role_templates.page
+      page: page,
+    });
+    if (
+      Array.isArray(res.role_templates.characters) &&
+      res.role_templates.characters.length > 0
+    ) {
+      ocArr.value = ocArr.value.concat(res.role_templates.characters);
+      isMore.value = res.role_templates.has_more;
+      morePage.value = res.role_templates.page;
     }
-  } catch (error) { }
-}
+  } catch (error) {
+  } finally {
+    isLoadingMore.value = false;
+    loading.value = false;
+  }
+};
 
 // 获取用户创建的OC数据
-const queryOCUser = async(page = 1) => {
+const queryOCUser = async (page = 1) => {
   try {
-    loading.value = true
+    userLoading.value = true;
     const res = await userCreateOc({
       userId: user.value?.user_id,
-      page: page
-    })
-
-    console.log('用户创建的oc get 响应:', res)
-
+      page: page,
+    });
     if (Array.isArray(res.characters) && res.characters.length > 0) {
-      ocUserArr.value = ocUserArr.value.concat(res.characters)
-      userMore.value = res.has_more
-      userMorePage.value = res.page
+      ocUserArr.value = ocUserArr.value.concat(res.characters);
+      isUserMore.value = res.has_more;
+      userMorePage.value = res.page;
     }
-  } catch (error) { }
-  finally {
-    loading.value = false
+  } catch (error) {
+  } finally {
+    userLoading.value = false;
+    loading.value = false;
   }
-}
+};
 
 // 删除OC数据
-const deleteOC = async(uuid) => {
+const deleteOC = async (uuid) => {
   const loading = ElLoading.service({
     lock: true,
-    text: 'deleting',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
+    text: "deleting",
+    background: "rgba(0, 0, 0, 0.7)",
+    customClass: "el-custom-loading",
+  });
   try {
     const res = await deleteOcCharacter({
       userId: user.value?.user_id,
-      characterId: uuid
-    })
+      characterId: uuid,
+    });
 
     if (res.success) {
-      ocUserArr.value = ocUserArr.value.filter(item => item.uuid != uuid)
+      ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid);
       // queryOCUser()
     }
 
-    console.log('get 响应:', res)
-
-  } catch (error) { }
-  finally {
-    loading.close()
+    console.log("get 响应:", res);
+  } catch (error) {
+  } finally {
+    loading.close();
   }
-}
+};
 
 // 加载更多数据的函数
-const loadMoreData = async() => {
-  if (userMore.value) {
-    if (isLoading.value) return
-    isLoading.value = true
-    queryOCUser(userMorePage.value + 1)
+const loadMoreData = async () => {
+  if (isUserMore.value) {
+    if (isLoading.value) return;
+    userLoading.value = true;
+    queryOCUser(userMorePage.value + 1);
   }
 
-  if (more.value) {
-    if (isLoading.value) return
-    isLoading.value = true
-    queryOC(morePage.value + 1)
+  if (isMore.value) {
+    if (isLoading.value) return;
+    isLoadingMore.value = true;
+    queryOC(morePage.value + 1);
   }
-}
+};
 
 // 点击克隆
 const clickClone = (data) => {
-  emit('clone', data, ocArr.value)
-}
+  emit("clone", data, ocArr.value);
+};
 
 // 点击创建
 const clickCreate = () => {
-  router.push('/create-center')
-}
+  router.push("/create-center");
+};
 
 // 点击删除
 const clickDelete = async (data) => {
   const result = await action({
-    title: 'Delete',
-    type: 'confuse',
-    message: 'Are you sure you want to delete this character?'
-  })
+    title: "Delete",
+    type: "confuse",
+    message: "Are you sure you want to delete this character?",
+  });
   if (result) {
-    await deleteOC(data.uuid)
+    await deleteOC(data.uuid);
   }
-}
+};
 
 // 判断审核状态
 const checkStatus = (status) => {
-  if (status === 'pending') {
-    return 'Pending'
-  } else if (status === 'approved') {
-    return 'Go Chat'
+  if (status === "pending") {
+    return "Pending";
+  } else if (status === "approved") {
+    return "Go Chat";
   } else {
-    return 'Rejected'
+    return "Rejected";
   }
-}
+};
 
 // 点击聊天
 const goChat = (item) => {
-  if (item.review_status === 'approved') {
+  if (item.review_status === "approved") {
     const loading = ElLoading.service({
       lock: true,
-      text: 'Loading',
-      spinner: 'el-icon-loading',
-      background: 'rgba(0, 0, 0, 0.7)'
-    })
+      text: "Loading",
+      spinner: "el-icon-loading",
+      background: "rgba(0, 0, 0, 0.7)",
+    });
     // 查找聊天记录
-    if (chatArr.value.some(chat => chat.info.uuid === item.uuid)) {
+    if (chatArr.value.some((chat) => chat.info.uuid === item.uuid)) {
       // 如果存在聊天记录，直接跳转
-      const targetChat = chatArr.value.find(chat => chat.info.uuid === item.uuid)
-      const conversationId = targetChat?.init?.conversation
-      loading.close()
-      store.changeChat(conversationId)
-      router.push('/chat')
-    }else{
-      createNewChatData(item, loading)
+      const targetChat = chatArr.value.find(
+        (chat) => chat.info.uuid === item.uuid
+      );
+      const conversationId = targetChat?.init?.conversation;
+      loading.close();
+      store.changeChat(conversationId);
+      router.push("/chat");
+    } else {
+      createNewChatData(item, loading);
     }
-  } else if (item.review_status === 'pending') {
+  } else if (item.review_status === "pending") {
     action({
-      title: 'Pending',
-      type: 'warn',
-      message: 'This character is under review, please wait for the review to pass before chatting.'
-    })
+      title: "Pending",
+      type: "warn",
+      message:
+        "This character is under review, please wait for the review to pass before chatting.",
+    });
   } else {
     action({
-      title: 'Rejected',
-      type: 'fail',
-      message: 'This character has been rejected, please create a new character.'
-    })
+      title: "Rejected",
+      type: "fail",
+      message:
+        "This character has been rejected, please create a new character.",
+    });
   }
-}
+};
 
 // 创建角色聊天
-const createNewChatData = async(character, loading) => {
+const createNewChatData = async (character, loading) => {
   try {
     const res = await userChat({
       userId: user.value?.user_id,
-      character: character.uuid
-    })
-    console.log('init chat 响应:', res)
+      character: character.uuid,
+    });
+    console.log("init chat 响应:", res);
     const obj = {
       info: character,
       init: res,
       messages: [],
-      ts: new Date()
-    }
-    store.addChat(obj)
-    loading.close()
-    store.changeChat(obj.init.conversation)
-    router.push('/chat')
+      ts: new Date(),
+    };
+    store.addChat(obj);
+    loading.close();
+    store.changeChat(obj.init.conversation);
+    router.push("/chat");
   } catch (error) {
-    loading.close()
-    console.error('init chat 请求失败:', error)
+    loading.close();
+    console.error("init chat 请求失败:", error);
   }
-}
+};
 </script>
 
 <style lang="scss" scoped>
 .creation {
-    :deep(.el-loading-mask) {
-      background: linear-gradient(
-        rgba(56, 34, 85, 0.55),
-        rgba(56, 34, 85, 0.35)
-      );
-    }
-    padding-bottom: 40px;
-    .tit {
-        width: 100%;
-        line-height: 36px;
-        font-weight: 500;
-        font-size: 22px;
-        color: white;
-        margin: 24px 0;
-    }
+  :deep(.el-loading-mask) {
+    background: linear-gradient(rgba(56, 34, 85, 0.55), rgba(56, 34, 85, 0.35));
+  }
+  padding-bottom: 40px;
+  .tit {
+    width: 100%;
+    line-height: 36px;
+    font-weight: 500;
+    font-size: 22px;
+    color: white;
+    margin: 24px 0;
+  }
 
-    .creation-container {
-        width: 100%;
-        display: grid;
-        gap: 15px;
-        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-        overflow: auto;
-        align-items: stretch;
-        position: relative;
-        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
-        will-change: max-height;
-        &::-webkit-scrollbar {
-            display: none;
-        }
-
-        .item {
-            width: 100%;
-            height: 280px;
-            border-radius: 16px;
-            border: 1px solid var(--, #3B3148);
-            position: relative;
-            overflow: hidden;
-
-            .pic {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                object-position: center;
-            }
-
-            .mask {
-                width: 100%;
-                height: 60%;
-                border-radius: 16px;
-                position: absolute;
-                z-index: 9;
-                bottom: 0;
-                left: 0;
-                background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
-            }
-
-            .item-info {
-                width: 100%;
-                height: 125px;
-                padding: 16px 0;
-                position: absolute;
-                z-index: 9;
-                bottom: 0;
-                left: 0;
-
-                .title {
-                    color: white;
-                    font-size: 18px;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    padding: 0 12px;
-                    text-align: center;
-                }
-
-                .used-box {
-                    width: 120px;
-                    height: 30px;
-                    border-radius: 15px;
-                    padding: 5px 10px;
-                    background-color: rgba(252, 251, 252, 0.25);
-                    color: #fff;
-                    font-size: 14px;
-                    margin-left: 50%;
-                    transform: translate(-50%, 0);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    margin-top: 20px;
-                }
-            }
-
-            .edit-box {
-                position: absolute;
-                top: 6px;
-                right: 6px;
-                border-radius: 50%;
-                width: 24px;
-                height: 24px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background-color: rgba(0, 0, 0, 1);
-
-            }
-        }
-
-
-        .loading-img {
-            position: absolute;
-            bottom: 0;
-            width: 40px;
-            height: 60px;
-            left: 50%;
-            transform: translate(-50%, 0);
-            display: flex;
-            align-items: flex-end;
-
-            img {
-                max-width: 100%;
-                max-height: 100%;
-            }
-        }
-
-        .bottom-loading {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-        }
-
+  .creation-container {
+    width: 100%;
+    display: grid;
+    gap: 15px;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    overflow: auto;
+    align-items: stretch;
+    position: relative;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
+    will-change: max-height;
+    &::-webkit-scrollbar {
+      display: none;
     }
 
-    .show_more, .show_less {
-      z-index: 10;
+    .item {
       width: 100%;
-      text-align: center;
-      color: #826EFE;
-      font-size: 16px;
-      cursor: pointer;
+      height: 280px;
+      border-radius: 16px;
+      border: 1px solid var(--, #3b3148);
       position: relative;
-      background: rgba(48,46,59,0.95);
-      border-radius: 0 0 16px 16px;
-      margin-top: -10px;
-      padding: 18px 0 12px 0;
-      box-shadow: 0 -4px 24px -8px rgba(130, 110, 254, 0.12);
+      overflow: hidden;
 
-      // 展开箭头
-      &::after {
-        content: "▼";
-        display: inline-block;
-        margin-left: 8px;
-        font-size: 14px;
-        color: #B3A6BF;
-        vertical-align: middle;
-        transition: transform 0.2s;
-      }
-
-      &:hover {
-        color: #fff;
-        background: linear-gradient(90deg, #826EFE 0%, #6A5ACD 100%);
-        box-shadow: 0 -6px 32px -8px rgba(130, 110, 254, 0.18);
-
-        &::after {
-          transform: scale(1.1);
-          color: #fff;
-        }
-      }
-    }
-
-    .show_less {
-      margin-top: 6px;
-      &::after {
-        content: "▲";
-      }
-    }
-
-    .loading-active {
-        padding-bottom: 40px;
-    }
-
-    .minlist {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .creation-default {
+      .pic {
         width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
 
-        .default-img {
-            width: 200px;
-            height: 100px;
-            margin: 30px auto 30px auto;
+      .mask {
+        width: 100%;
+        height: 60%;
+        border-radius: 16px;
+        position: absolute;
+        z-index: 9;
+        bottom: 0;
+        left: 0;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
+      }
 
-            img {
-                max-width: 100%;
-                max-height: 100%;
-            }
+      .item-info {
+        width: 100%;
+        height: 125px;
+        padding: 16px 0;
+        position: absolute;
+        z-index: 9;
+        bottom: 0;
+        left: 0;
+
+        .title {
+          color: white;
+          font-size: 18px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          padding: 0 12px;
+          text-align: center;
         }
 
-        .default-text {
-            text-align: center;
-            color: #B3A6BF;
-            font-size: 18px;
-
-            span {
-                color: #826EFE;
-            }
+        .used-box {
+          width: 120px;
+          height: 30px;
+          border-radius: 15px;
+          padding: 5px 10px;
+          background-color: rgba(252, 251, 252, 0.25);
+          color: #fff;
+          font-size: 14px;
+          margin-left: 50%;
+          transform: translate(-50%, 0);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: 20px;
         }
+      }
+
+      .edit-box {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(0, 0, 0, 1);
+      }
     }
+
+    .loading-img {
+      position: absolute;
+      bottom: 0;
+      width: 40px;
+      height: 60px;
+      left: 50%;
+      transform: translate(-50%, 0);
+      display: flex;
+      align-items: flex-end;
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+    }
+
+    .bottom-loading {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  .show_more,
+  .show_less {
+    z-index: 10;
+    width: 100%;
+    text-align: center;
+    color: #826efe;
+    font-size: 16px;
+    cursor: pointer;
+    position: relative;
+    background: rgba(48, 46, 59, 0.95);
+    border-radius: 0 0 16px 16px;
+    margin-top: -10px;
+    padding: 18px 0 12px 0;
+    box-shadow: 0 -4px 24px -8px rgba(130, 110, 254, 0.12);
+
+    // 展开箭头
+    &::after {
+      content: "▼";
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 14px;
+      color: #b3a6bf;
+      vertical-align: middle;
+      transition: transform 0.2s;
+    }
+
+    &:hover {
+      color: #fff;
+      background: linear-gradient(90deg, #826efe 0%, #6a5acd 100%);
+      box-shadow: 0 -6px 32px -8px rgba(130, 110, 254, 0.18);
+
+      &::after {
+        transform: scale(1.1);
+        color: #fff;
+      }
+    }
+  }
+
+  .show_less {
+    margin-top: 6px;
+    &::after {
+      content: "▲";
+    }
+  }
+
+  .loading-active {
+    padding-bottom: 40px;
+  }
+
+  .minlist {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .creation-default {
+    width: 100%;
+
+    .default-img {
+      width: 200px;
+      height: 100px;
+      margin: 30px auto 30px auto;
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+    }
+
+    .default-text {
+      text-align: center;
+      color: #b3a6bf;
+      font-size: 18px;
+
+      span {
+        color: #826efe;
+      }
+    }
+  }
 }
 </style>

@@ -104,9 +104,12 @@ onMounted(async() => {
 
 const goBack = () => {
   if (route.query?.isTask == 'true') {
-    settingStore.showBenefits = true
+    settingStore.showBenefits = false
+    router.push({ path: '/' })
+  }else{
+    router.push({ path: '/' })
   }
-  router.back()
+    
 }
 
 // 宝石套餐
@@ -425,14 +428,16 @@ const handleTaskCenterClick = () => {
       }
 
       .group {
+        // height: 666px;
+        height: 100%;
         margin: 44px auto 0;
-        display: flex;
-        justify-content: center;
-        align-items: end;
-        max-width: 1100px;
-        gap: calc(10px + 4vw);
         padding-bottom: 20px;
-        height: 666px;
+        display: grid;
+        // justify-content: center;
+        // align-items: end;
+        max-width: 1100px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: calc(10px + 4vw);
       }
 
       .isBlow-group {
