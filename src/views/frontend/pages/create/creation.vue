@@ -243,22 +243,33 @@ const queryOC = async (page = 1) => {
   try {
     const res = await createOc({
       userId: user.value?.user_id,
-      page: page,
+      page,
     });
-    if (
-      Array.isArray(res.role_templates.characters) &&
-      res.role_templates.characters.length > 0
-    ) {
-      ocArr.value = ocArr.value.concat(res.role_templates.characters);
+
+    const characters = res.role_templates?.characters || [];
+
+    if (characters.length > 0) {
+      if (page === 1) {
+        ocArr.value = characters;
+      } else {
+        ocArr.value = ocArr.value.concat(characters);
+      }
+
       isMore.value = res.role_templates.has_more;
       morePage.value = res.role_templates.page;
+    } else {
+      if (page === 1) {
+        ocArr.value = [];
+      }
     }
   } catch (error) {
+    console.error(error);
   } finally {
     isLoadingMore.value = false;
     loading.value = false;
   }
 };
+
 
 // 获取用户创建的OC数据
 const queryOCUser = async (page = 1) => {
@@ -266,19 +277,31 @@ const queryOCUser = async (page = 1) => {
     userLoading.value = true;
     const res = await userCreateOc({
       userId: user.value?.user_id,
-      page: page,
+      page,
     });
+
     if (Array.isArray(res.characters) && res.characters.length > 0) {
-      ocUserArr.value = ocUserArr.value.concat(res.characters);
+      if (page === 1) {
+        ocUserArr.value = res.characters;
+      } else {
+        ocUserArr.value = ocUserArr.value.concat(res.characters);
+      }
+
       isUserMore.value = res.has_more;
       userMorePage.value = res.page;
+    } else {
+      if (page === 1) {
+        ocUserArr.value = [];
+      }
     }
   } catch (error) {
+    console.error(error);
   } finally {
     userLoading.value = false;
     loading.value = false;
   }
 };
+
 
 // 删除OC数据
 const deleteOC = async (uuid) => {

@@ -59,7 +59,7 @@
                             <div class="left-img-box"><img v-lazyload="i.cover" alt=""></div>
                         </div>
                         <div class="item-box-right">
-                            <div class="role-play-item-name"> {{ i.name || i.theme }}
+                            <div class="role-play-item-name"> <p>{{ i.name || i.theme }}</p>
                                 <img :src="genderImg(i.gender)" alt="">
                             </div>
                             <div class="role-play-item-tags">
@@ -414,7 +414,16 @@ const clickCreate = () => {
                             color: #fff;
                             font-size: 18px;
                             font-weight: 500;
-
+                            display: flex;
+                            align-items: center;
+                            p{
+                                display: -webkit-box;
+                                -webkit-box-orient: vertical;
+                                -webkit-line-clamp: 2;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                                margin-bottom:0
+                            }
                             img {
                                 max-width: 20px;
                                 max-height: 20px;
