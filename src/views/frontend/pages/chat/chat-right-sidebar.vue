@@ -119,7 +119,7 @@
 
 
   <!-- Image -->
-  <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="visible = false"
+  <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="hideFn()"
     @on-prev="handlePrev" @on-next="handleNext" >
   </vue-easy-lightbox>
 
@@ -142,6 +142,7 @@ import * as bootstrap from 'bootstrap'
 import { useRouter, useRoute } from 'vue-router'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 
+const emit = defineEmits(['lockFn'])
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -176,6 +177,7 @@ watch(
   (newPath, oldPath) => {
     console.log("路由变化:", oldPath, "→", newPath);
     visible.value = false;
+    emit('lockFn',false)
     activeTab.value = 'gallary'; // 重置为默认选项卡
     galleryKey.value++; // 触发图片更新
     lightImg.value = null; // 清空图片
@@ -238,6 +240,7 @@ const clickPhoto = (data, isAll = false, index = 0) => {
       photoIndex.value = 0
     }
     visible.value = true
+    emit('lockFn',true)
   } else {
     setStore.unlockPhotoDialogModel.showFlag = true
     setStore.unlockPhotoDialogModel.coverImg = data.blur
@@ -246,7 +249,10 @@ const clickPhoto = (data, isAll = false, index = 0) => {
     setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
 }
-
+const hideFn = () => {
+  visible.value = false
+  emit('lockFn',false)
+}
 const gotoRole = () => {
   router.push('/role/' + character.value.uuid)
 }

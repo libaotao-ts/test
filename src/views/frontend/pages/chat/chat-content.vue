@@ -332,8 +332,8 @@
     >
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
-          <perfect-scrollbar class="scroll-area" :settings="settings">
-            <chat-right-sidebar></chat-right-sidebar>
+          <perfect-scrollbar class="scroll-area" :settings="settings" :class="{ 'no-scroll': isLocked }">
+            <chat-right-sidebar @lockFn="(state)=>lockFn(state)" ></chat-right-sidebar>
           </perfect-scrollbar>
         </div>
       </div>
@@ -414,6 +414,7 @@ const settings = ref({                   // 滚动条配置
   usePassiveScroll: true,
   usePassive: true
 })
+const isLocked = ref(false)              // 滚动条锁定状态
 const isBelow = useMediaQuery('(max-width: 1620px)')  // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)')   // 移动端断点
 const message = ref('')                  // 输入消息内容
@@ -424,6 +425,9 @@ const modelArr = ref([])                 // 模型列表
 const modelShow = ref(false)             // 模型选择弹窗显示状态
 const inputRef = ref(null)               // 输入框引用
 
+const lockFn = (state) => {
+  isLocked.value = state
+}
 // 注入对话框服务
 const action = inject('actionDialog')
 

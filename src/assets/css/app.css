@@ -5508,7 +5508,9 @@ body.darkmode {
 	height: calc(100vh);
 	background-color: transparent !important;
 }
-
+.no-scroll{
+	height: auto !important;
+}
 .scroll-area-side {
 	position: relative;
 	margin: auto;
