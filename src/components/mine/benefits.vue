@@ -59,10 +59,12 @@ import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
 import { parseActionParams } from '@/utils/global'
+import { useRoute } from "vue-router";
 const action = inject('actionDialog') // action弹窗
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
+const route = useRoute();
 const setStore = settingStore()
 const gems = ref(0)
 const dialyTask = ref([
@@ -171,6 +173,9 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
+    if(route.fullPath!=="/store"){
+      router.push({ path: '/store' })
+    }
     // router.push({
     //   path: '/store',
     //   query: {
