@@ -152,9 +152,14 @@ const fetchTaskData = async() => {
 
     gems.value = res.gems
     if (Array.isArray(res.task) && res.task.length > 0) {
-      dialyTask.value = res.task[0].tasks
-      taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
-      console.log('taskArr', taskArr.value)
+      if(res.task.length > 1){
+        dialyTask.value = res.task[0].tasks
+        taskArr.value = res.task[1].tasks.filter(item => item.icon !== 'ads')
+      }else{
+        dialyTask.value ={}
+        taskArr.value = res.task[0].tasks.filter(item => item.icon !== 'ads')
+      }
+        console.log('taskArr', taskArr.value)
     }
   } catch (error) {
     console.error('task 请求失败:', error)
