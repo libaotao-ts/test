@@ -26,7 +26,8 @@
         <div class="side-menu-item pointer" @click="router.push('/create')"
             :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''">
             <div class="side-menu-item-img">
-                <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
+                <img src="@/assets/pic/create.png" alt=""
+                    v-if="route.name === 'create' || route.name === 'create-center'">
                 <img src="@/assets/pic/create-0.png" alt="" v-else>
             </div>
             <div class="side-menu-item-text">Create Center</div>
@@ -35,7 +36,8 @@
             <div class="side-menu-item-img"><img src="@/assets/pic/gift.png" alt=""></div>
             <div class="side-menu-item-text">Gift Center</div>
         </div>
-        <div class="side-menu-item pointer" @click="router.push('/aboutus/about')" :class="route.name === 'aboutus-type' ? 'active' : ''">
+        <div class="side-menu-item pointer" @click="router.push('/aboutus/about')"
+            :class="route.name === 'aboutus-type' ? 'active' : ''">
             <div class="side-menu-item-img"><img src="@/assets/pic/aboutus.png" alt=""></div>
             <div class="side-menu-item-text">About Us</div>
         </div>
@@ -58,7 +60,8 @@
             <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
             <img src="@/assets/pic/chaticon.png" alt="" v-else>
         </div>
-        <div class="middle-item" :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''" @click="router.push('/create')">
+        <div class="middle-item" :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''"
+            @click="router.push('/create')">
             <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
             <img src="@/assets/pic/create-0.png" alt="" v-else>
         </div>
@@ -71,25 +74,30 @@
     </div>
 
     <div class="sidebar-menu-small">
-        <div class="small-item pointer" @click="router.push('/home')">
-            <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'">
-            <img src="@/assets/pic/explore-0.png" alt="" v-else>
-            <div class="small-item-text" :class="route.name === 'home' ? 'active' : ''">Explore</div>
-        </div>
-        <div class="small-item pointer" @click="router.push('/chat')">
-            <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
-            <img src="@/assets/pic/chaticon.png" alt="" v-else>
-            <div class="small-item-text" :class="route.name === 'chat' ? 'active' : ''">Chats</div>
-        </div>
-        <div class="small-item pointer" @click="router.push('/create')">
-            <img src="@/assets/pic/create.png" alt="" v-if="route.name === 'create' || route.name === 'create-center'">
-            <img src="@/assets/pic/create-0.png" alt="" v-else>
-            <div class="small-item-text" :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''">Create</div>
-        </div>
-        <div class="small-item pointer" @click="router.push('/store')">
-            <img src="@/assets/pic/store-icon.png" alt="" v-if="route.name === 'store'">
-            <img src="@/assets/pic/store-icon-o.png" alt="" v-else>
-            <div class="small-item-text" :class="route.name === 'store' ? 'active' : ''">Store</div>
+        <downloadBanner v-if="(isIOS() || isAndroid()) && showDownloadBanner" @download="handleDownload" @close="showDownloadBanner = false"/>
+        <div class="menu-item">
+            <div class="small-item pointer" @click="router.push('/home')">
+                <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'">
+                <img src="@/assets/pic/explore-0.png" alt="" v-else>
+                <div class="small-item-text" :class="route.name === 'home' ? 'active' : ''">Explore</div>
+            </div>
+            <div class="small-item pointer" @click="router.push('/chat')">
+                <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'">
+                <img src="@/assets/pic/chaticon.png" alt="" v-else>
+                <div class="small-item-text" :class="route.name === 'chat' ? 'active' : ''">Chats</div>
+            </div>
+            <div class="small-item pointer" @click="router.push('/create')">
+                <img src="@/assets/pic/create.png" alt=""
+                    v-if="route.name === 'create' || route.name === 'create-center'">
+                <img src="@/assets/pic/create-0.png" alt="" v-else>
+                <div class="small-item-text"
+                    :class="(route.name === 'create' || route.name === 'create-center') ? 'active' : ''">Create</div>
+            </div>
+            <div class="small-item pointer" @click="router.push('/store')">
+                <img src="@/assets/pic/store-icon.png" alt="" v-if="route.name === 'store'">
+                <img src="@/assets/pic/store-icon-o.png" alt="" v-else>
+                <div class="small-item-text" :class="route.name === 'store' ? 'active' : ''">Store</div>
+            </div>
         </div>
     </div>
 </template>
@@ -100,21 +108,43 @@ import { useRoute } from 'vue-router'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import downloadBanner from './download-banner.vue'
 
 const route = useRoute()
 const setStore = settingStore()
 const mainStore = useMainStore()
+const showDownloadBanner = ref(true)
 const { user } = storeToRefs(mainStore)
 
 const userGemsCount = computed(() => {
-  if (
-    Number.isInteger(user.value?.remains_message)
-    || user.value?.remains_message === "Unlimited") {
-    return user.value?.remains_message
-  }
-  return 'unknown'
+    if (
+        Number.isInteger(user.value?.remains_message)
+        || user.value?.remains_message === "Unlimited") {
+        return user.value?.remains_message
+    }
+    return 'unknown'
 })
+
+function isIOS() {
+    const t = navigator.userAgent.toLowerCase(),
+        e = /iphone|ipod/.test(t) || /ipad/.test(t),
+        n = /macintosh/.test(t) && navigator.maxTouchPoints > 0;
+    return e || n
+}
+
+function isAndroid() {
+    const t = navigator.userAgent.toLowerCase();
+    return /android/.test(t)
+}
+
+const handleDownload = () => {
+    if (isIOS()) {
+        window.location.href = 'https://apps.apple.com/app/id6683297635';
+    } else if (isAndroid()) {
+        window.location.href = 'https://play.google.com/store/apps/details?id=com.aismart.chat.android';
+    }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -131,7 +161,7 @@ const userGemsCount = computed(() => {
 
     .sidebar-menu-small {
         display: block;
-    } 
+    }
 }
 
 /* 中等屏幕设备（宽度在 768px 到 991px 之间） */
@@ -162,7 +192,6 @@ const userGemsCount = computed(() => {
 
 .sidebar-menu {
     height: 100%;
-
 
     .logo-col {
         // width: 100%;
@@ -305,7 +334,6 @@ const userGemsCount = computed(() => {
     height: 100%;
     background-color: #161819;
 
-
     .middle-logo {
         width: 40px;
         height: 40px;
@@ -341,33 +369,44 @@ const userGemsCount = computed(() => {
     position: fixed;
     left: 0;
     bottom: 0;
+
     width: 100vw;
-    z-index: 99;
-    background-color: #20182e;
+    background: transparent;
+
     display: flex;
     align-items: center;
-    justify-content: space-around;
-    padding: 15px 0;
+    flex-direction: column;
+    z-index: 99;
 
-    .small-item {
-        width: 30px;
-        height: 30px;
+    .menu-item {
+        width: 100%;
+        padding: 20px 0;
+        background-color: #20182e;
+
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: space-around;
 
-        img {
-            max-width: 100%;
-            max-height: 100%;
-        }
+        .small-item {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
 
-        .small-item-text {
-            color: #9F9F9F;
-        }
+            img {
+                max-width: 100%;
+                max-height: 100%;
+            }
 
-        .active {
-            color: #fff;
+            .small-item-text {
+                color: #9F9F9F;
+            }
+
+            .active {
+                color: #fff;
+            }
         }
     }
 }

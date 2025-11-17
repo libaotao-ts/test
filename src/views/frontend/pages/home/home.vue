@@ -110,7 +110,7 @@ onUnmounted(() => {
                     height: 46px;
                     border-radius: 50%;
                     background: rgba(52, 52, 52, 1);
-                    bottom: 100px;
+                    bottom: 180px;
                     right: 2%;
                     z-index: 99;
                     display: flex;

@@ -3,9 +3,6 @@ import dialogService from '@/hook/dialogService'
 import { uuidv7 } from "uuidv7";
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
-const PRODUCTION_BASE_URL = 'https://talk.aichat100.com'
-const DEV_BASE_URL = 'http://devs.aiplus2.com:8800'
-
 // 生成uuid 并存到本地
 const getUuid = () => {
   let uuid = localStorage.getItem("uuid");
@@ -16,9 +13,8 @@ const getUuid = () => {
   return uuid;
 };
 
-
 const service = axios.create({
-  baseURL: process.env.NODE_ENV === 'production' ? PRODUCTION_BASE_URL : DEV_BASE_URL,
+  baseURL: process.env.NODE_ENV === 'production' ? process.env.VUE_APP_PRODUCTION_BASE_URL : process.env.VUE_APP_DEV_BASE_URL,
   timeout: 100000
 })
 
