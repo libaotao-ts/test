@@ -68,34 +68,35 @@
     font-size: clamp(10px, 0.6rem + 0.5vw, 24px);
   }
 
-  @media (max-width: 768px) {
-    .home {
-      padding-left: 0;
-    }
-  }
+  // @media (max-width: 768px) {
+  //   .home {
+  //     padding-left: 0;
+  //   }
+  // }
 
-  @media (min-width: 768px) and (max-width: 991px) {
-    .home {
-      padding-left: 65px;
-    }
-  }
+  // @media (min-width: 768px) and (max-width: 991px) {
+  //   .home {
+  //     padding-left: 65px;
+  //   }
+  // }
 
-  @media (min-width: 992px) {
-    .home {
-      padding-left: 242px;
-    }
-  }
+  // @media (min-width: 992px) {
+  //   .home {
+  //     padding-left: 242px;
+  //   }
+  // }
 
   .home {
     width: 100%;
     height: 100%;
 
     > .content {
+      display: flex;
       width: 100%;
       height: 100%;
-      padding: 0 px2rem(30);
 
       > main {
+        padding: 0 px2rem(15);
         width: 100%;
         height: 100%;
         background-color: #20182e;

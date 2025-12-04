@@ -629,7 +629,7 @@
       > .list {
         width: 100%;
         display: grid;
-        gap: px2rem(30);
+        gap: calc(0.5rem + 1vw);
         grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
         overflow-y: auto;
         align-items: stretch;
