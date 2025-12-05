@@ -1,9 +1,13 @@
 <template>
-  <div class="banner-character pointer" @click="clickBannerImg(chatArr)" @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave">
+  <div
+    class="banner-character pointer"
+    @click="clickBannerImg(chatArr)"
+    @mouseenter="handleMouseEnter"
+    @mouseleave="handleMouseLeave"
+  >
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
-      <img :src="character.photos[0].large" alt="">
+      <img :src="character.photos[0].large" alt="" />
     </div>
     <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>
@@ -14,163 +18,177 @@
 </template>
 
 <script setup lang="ts">
-import SimpleCover from '@/components/SimpleCover.vue'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
-import { enterCharacterChatPage } from '@/shared/char.ts'
-import type { Character } from "@/definition/character"
-// import { parseActionParams } from '@/utils/utils'
+  import SimpleCover from '@/components/SimpleCover.vue'
+  import type { Character } from '@/definition/character'
+  import { enterCharacterChatPage } from '@/shared/char.ts'
+  import { useCharacterInfo } from '@/store/info/index.ts'
+  import { storeToRefs } from 'pinia'
+  import { computed } from 'vue'
+  // import { parseActionParams } from '@/utils/utils'
 
-const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
+  const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
-const characterStore = useCharacterInfo()
-const { chatArr } = storeToRefs(characterStore)
+  const characterStore = useCharacterInfo()
+  const { chatArr } = storeToRefs(characterStore)
 
-const props = defineProps({
-  character: {
-    type: Object,
-    required: true
-  },
-  obj: {
-    type: Object,
-    required: true
-  },
-  hoverSlideIx: {
-    type: Number,
-    required: true
+  const props = defineProps({
+    character: {
+      type: Object,
+      required: true
+    },
+    obj: {
+      type: Object,
+      required: true
+    },
+    hoverSlideIx: {
+      type: Number,
+      required: true
+    }
+  })
+
+  const bannerTitle = computed(() => {
+    return props.hoverSlideIx === props.obj.index ? 'CHAT NOW' : props.character.name
+  })
+
+  const isShowCover = computed(() => {
+    return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
+  })
+
+  const isCurrentShowImg = (obj) => obj.isCurrent
+
+  const doNothing = () => {
+    console.log('doNothing')
   }
-})
 
-const bannerTitle = computed(() => {
-  return props.hoverSlideIx === props.obj.index ? 'CHAT NOW' : props.character.name
-})
-
-const isShowCover = computed(() => {
-  return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
-})
-
-const isCurrentShowImg = obj => obj.isCurrent
-
-const doNothing = () => {
-  console.log('doNothing')
-}
-
-const handleMouseEnter = () => {
-  if (isCurrentShowImg(props.obj)) {
-    emit('slide-hover-enter', props.obj.index)
+  const handleMouseEnter = () => {
+    if (isCurrentShowImg(props.obj)) {
+      emit('slide-hover-enter', props.obj.index)
+    }
   }
-}
 
-const handleMouseLeave = () => {
-  if (isCurrentShowImg(props.obj)) {
-    emit('slide-hover-leave', props.obj.index)
+  const handleMouseLeave = () => {
+    if (isCurrentShowImg(props.obj)) {
+      emit('slide-hover-leave', props.obj.index)
+    }
   }
-}
 
-const clickBannerImg = (chatArr) => {
-  // console.log("swiper3d obj", props.character)
-  if (isCurrentShowImg(props.obj)) {
-    enterCharacterChatPage(props.character as unknown as Character, chatArr)
+  const clickBannerImg = (chatArr) => {
+    // console.log("swiper3d obj", props.character)
+    if (isCurrentShowImg(props.obj)) {
+      enterCharacterChatPage(props.character as unknown as Character, chatArr)
+    }
   }
-}
 </script>
 
 <style lang="scss" scoped>
-.banner-character {
-  width: 250px;
-  height: 300px;
-  position: relative;
-  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
-
-  .img {
-    width: 100%;
-    height: 100%;
+  @function px2rem($px) {
+    @return ($px / 16) * 1rem;
   }
 
-  --title-height: 35px;
-  --title-bottom: 25px;
+  :global(html) {
+    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
+  }
 
-  .description-wrapper {
-    width: 100%;
-    position: absolute;
-    z-index: 101;
-    left: 0;
-    bottom: calc(var(--title-bottom) + var(--title-height) + 10px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
+  .banner-character {
+    width: px2rem(250);
+    height: px2rem(300);
+    position: relative;
+    clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
 
-    --description-width: 80%;
+    .img {
+      width: 100%;
+      height: 100%;
 
-    .description-name {
-      width: var(--description-width);
-      margin-bottom: 0px;
-
-      font-family: SF Pro;
-      font-weight: 700;
-      font-size: 16px;
-      line-height: 30px;
-      color: #fff;
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
     }
 
-    .description {
-      width: var(--description-width);
-      height: 75px;
-      margin-bottom: 0px;
-      overflow: hidden;
+    --title-height: 35px;
+    --title-bottom: 25px;
 
-      line-height: 25px;
-      color: #ddd;
-      font-family: SF Pro;
+    .description-wrapper {
+      width: 100%;
+      position: absolute;
+      z-index: 101;
+      left: 0;
+      bottom: calc(var(--title-bottom) + var(--title-height) + 10px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+
+      --description-width: 80%;
+
+      .description-name {
+        width: var(--description-width);
+        margin-bottom: 0px;
+
+        font-family: SF Pro;
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 30px;
+        color: #fff;
+      }
+
+      .description {
+        width: var(--description-width);
+        height: 75px;
+        margin-bottom: 0px;
+        overflow: hidden;
+
+        line-height: 25px;
+        color: #ddd;
+        font-family: SF Pro;
+        font-weight: 400;
+        font-size: 14px;
+        letter-spacing: 0%;
+
+        position: relative;
+
+        // 多行文本的省略号实现方式之一
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        display: -webkit-box;
+
+        // 多行文本的省略号实现方式之二
+        // &::after {
+        //   content: '...';
+        //   position: absolute;
+        //   right: 0;
+        //   bottom: 0;
+        //   padding-left: 0 10px;
+        // }
+      }
+    }
+
+    .title {
+      width: 100%;
+      height: var(--title-height);
+      line-height: var(--title-height);
+      padding-right: 20px;
+      background-color: rgba(255, 255, 255, 0.8);
+
+      position: absolute;
+      z-index: 101;
+      left: 0;
+      bottom: var(--title-bottom);
+
+      color: #000;
+      font-weight: 500;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    .is-show-cover {
+      background: linear-gradient(to right, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0.8));
+
+      color: #ffef63;
+      font-family: Notable;
       font-weight: 400;
-      font-size: 14px;
-      letter-spacing: 0%;
-
-      position: relative;
-
-      // 多行文本的省略号实现方式之一
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      display: -webkit-box;
-
-      // 多行文本的省略号实现方式之二
-      // &::after {
-      //   content: '...';
-      //   position: absolute;
-      //   right: 0;
-      //   bottom: 0;
-      //   padding-left: 0 10px;
-      // }
+      font-size: 18px;
     }
   }
-
-  .title {
-    width: 100%;
-    height: var(--title-height);
-    line-height: var(--title-height);
-    padding-right: 20px;
-    background-color: rgba(255, 255, 255, 0.8);
-
-    position: absolute;
-    z-index: 101;
-    left: 0;
-    bottom: var(--title-bottom);
-
-    color: #000;
-    font-weight: 500;
-    font-size: 18px;
-    text-align: center;
-  }
-
-  .is-show-cover {
-    background: linear-gradient(to right, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0.8));
-
-    color: #FFEF63;
-    font-family: Notable;
-    font-weight: 400;
-    font-size: 18px;
-  }
-}
 </style>

@@ -305,6 +305,7 @@
         .title {
           font-size: px2rem(18);
           line-height: px2rem(35);
+          height: px2rem(35);
         }
       }
     }

@@ -639,7 +639,7 @@
 
         .item {
           width: 100%;
-          height: px2rem(280);
+          height: 280px;
           border-radius: 16px;
           border: 1px solid var(--, #3b3148);
           position: relative;
