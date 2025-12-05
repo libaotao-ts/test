@@ -16,7 +16,7 @@
     <div
       class="side-menu-item pointer"
       :class="route.name === 'chat' ? 'active' : ''"
-      @click="router.push('/chat')"
+      @click="router.push({ path: '/chat', query: { from: 'sidebar' } })"
     >
       <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
       <img v-else src="@/assets/pic/chaticon.png" alt="" />
@@ -111,7 +111,7 @@
 
 <style lang="scss" scoped>
   @function px2rem($px) {
-    @return ($px / 16) * 1rem;
+    @return calc($px / 16) * 1rem;
   }
 
   :global(html) {
@@ -122,8 +122,8 @@
     position: relative;
     flex-shrink: 0;
     height: 100vh;
-    width: px2rem(200);
-    padding: px2rem(15);
+    width: 200px;
+    padding: 15px;
     padding-top: 0;
     border: none;
     background: #161819;
@@ -131,46 +131,46 @@
     transition: all 0.3s ease;
 
     .logo-col {
-      height: px2rem(50);
+      height: 50px;
       display: flex;
       align-items: center;
-      gap: px2rem(10);
-      margin-bottom: px2rem(10);
+      gap: 10px;
+      margin-bottom: 10px;
 
       img {
-        width: px2rem(40);
-        height: px2rem(40);
+        width: 40px;
+        height: 40px;
         object-fit: contain;
       }
 
       .logo-text {
-        width: px2rem(80);
+        width: 80px;
       }
 
       .arrow-left {
-        width: px2rem(20);
-        height: px2rem(20);
+        width: 20px;
+        height: 20px;
       }
     }
 
     .side-menu-item {
-      height: px2rem(50);
-      margin-bottom: px2rem(10);
-      border-radius: px2rem(8);
+      height: 50px;
+      margin-bottom: 10px;
+      border-radius: 8px;
       display: flex;
-      gap: px2rem(20);
+      gap: 20px;
       align-items: center;
-      padding: px2rem(10);
+      padding: 10px;
 
       img {
-        width: px2rem(25);
-        height: px2rem(25);
+        width: 25px;
+        height: 25px;
       }
 
       .side-menu-item-text {
         display: flex;
         align-items: center;
-        font-size: px2rem(16);
+        font-size: 16px;
         color: #fff;
       }
     }
@@ -180,7 +180,7 @@
     }
 
     .gift {
-      border: px2rem(2) solid #826efe;
+      border: 2px solid #826efe;
 
       &:hover {
         background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
@@ -189,23 +189,23 @@
 
     .side-menu-message {
       position: absolute;
-      left: px2rem(15);
-      right: px2rem(15);
+      left: 15px;
+      right: 15px;
       bottom: 5%;
-      height: px2rem(160);
+      height: 160px;
       background-image: url('@/assets/pic/side-message.png');
       background-size: 100% 100%;
       background-repeat: no-repeat;
-      padding: px2rem(10);
+      padding: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
 
       .star-img {
         position: absolute;
-        width: px2rem(20);
-        height: px2rem(20);
-        left: px2rem(20);
+        width: 20px;
+        height: 20px;
+        left: 20px;
 
         img {
           max-width: 100%;
@@ -216,14 +216,14 @@
       .side-menu-message-title {
         text-align: center;
         font-weight: bold;
-        font-size: px2rem(18);
+        font-size: 18px;
         color: #fff;
       }
 
       .side-menu-message-free {
         text-align: center;
-        font-size: px2rem(14);
-        margin: px2rem(15) 0;
+        font-size: 14px;
+        margin: 15px 0;
 
         span:nth-child(1) {
           color: #ffb800;
@@ -236,14 +236,14 @@
 
       .side-menu-getpro {
         width: 80%;
-        height: px2rem(40);
+        height: 40px;
         display: flex;
         align-items: center;
         justify-content: center;
         background-color: #141427;
-        border-radius: px2rem(8);
+        border-radius: 8px;
         color: #fff;
-        font-size: px2rem(20);
+        font-size: 20px;
         font-weight: bold;
       }
     }

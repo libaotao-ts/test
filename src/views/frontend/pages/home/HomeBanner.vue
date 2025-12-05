@@ -168,7 +168,7 @@
 
 <style lang="scss" scoped>
   @function px2rem($px) {
-    @return ($px / 16) * 1rem;
+    @return calc($px / 16) * 1rem;
   }
 
   :global(html) {

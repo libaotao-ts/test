@@ -483,7 +483,7 @@
 
 <style lang="scss" scoped>
   @function px2rem($px) {
-    @return ($px / 16) * 1rem;
+    @return calc($px / 16) * 1rem;
   }
 
   :global(html) {
@@ -683,7 +683,6 @@
 
           .item-info {
             width: 100%;
-            height: px2rem(165);
             padding: 16px 0;
             position: absolute;
             z-index: 9;
@@ -693,7 +692,7 @@
 
             .title {
               color: white;
-              font-size: px2rem(20);
+              font-size: 18px;
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
@@ -720,7 +719,7 @@
                 justify-content: center;
                 height: 24px;
                 overflow: hidden;
-                font-size: px2rem(16);
+                font-size: 16px;
                 color: #c5c5c5;
                 white-space: nowrap;
               }
@@ -728,7 +727,7 @@
 
             .desc {
               width: 100%;
-              font-size: px2rem(15);
+              font-size: 14px;
               color: rgba(255, 255, 255, 0.75);
               line-height: 1.5;
               -webkit-line-clamp: 3;

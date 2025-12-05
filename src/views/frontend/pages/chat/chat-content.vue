@@ -2,11 +2,7 @@
   <!-- 聊天内容主容器 -->
   <div class="chat-content-container">
     <!-- 聊天内容框 - 当选中角色时显示 -->
-    <div
-      class="chat-content-box"
-      v-if="character.uuid"
-      :class="[isMobel ? 'chat-isBleow' : '']"
-    >
+    <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
       <!-- 右侧显示/隐藏聊天群组的按钮 -->
       <div
         class="right-btn pointer"
@@ -19,18 +15,19 @@
       <!-- 金币显示框 -->
       <div class="coins-box">
         <div class="coins pointer" @click="router.push('/store')">
-          <img src="@/assets/pic/coinsIcn.png" alt="" />{{ user?.gems || 0 }}
+          <img src="@/assets/pic/coinsIcn.png" alt="" />
+          {{ user?.gems || 0 }}
         </div>
       </div>
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
-      <div
+      <!-- <div
         class="left-btn pointer"
         @click="setStore.showChatRight = true"
         v-if="!setStore.showChatRight"
       >
         <img src="@/assets/pic/left_hide.png" alt="" />
-      </div>
+      </div> -->
 
       <!-- 聊天主要内容区域 -->
       <div class="chat-content-main" ref="mainScroll">
@@ -43,13 +40,7 @@
             v-if="character.avatar"
             @click="gotoRole"
           />
-          <img
-            :src="character.cover"
-            class="pointer"
-            alt="avatar"
-            v-else
-            @click="gotoRole"
-          />
+          <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
         </div>
 
@@ -57,7 +48,8 @@
 
         <!-- 角色信息描述 -->
         <div class="chat-main-info">
-          <span class="title">Info.</span>{{ character.bio }}
+          <span class="title">Info.</span>
+          {{ character.bio }}
         </div>
 
         <!-- 初始消息时间戳 -->
@@ -98,19 +90,11 @@
             {{ dateFormate(item.ts) }}
           </div>
           <!-- 发送的消息 -->
-          <div
-            class="chat-send-message"
-            v-if="item.type"
-            v-html="formatText(item.content)"
-          />
+          <div class="chat-send-message" v-if="item.type" v-html="formatText(item.content)" />
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img
-                :src="character.avatar"
-                alt="avatar"
-                v-if="character.avatar"
-              />
+              <img :src="character.avatar" alt="avatar" v-if="character.avatar" />
               <img :src="character.cover" alt="avatar" v-else />
             </div>
             <div class="chat-message-box">
@@ -189,10 +173,7 @@
             @mousedown="changeModel(item)"
           >
             <div class="model-item-img pointer">
-              <img
-                :src="model === item.client_id ? item.checked : item.unchecked"
-                alt=""
-              />
+              <img :src="model === item.client_id ? item.checked : item.unchecked" alt="" />
             </div>
             <div class="model-item-right">
               <div class="model-item-title">{{ item.title }}</div>
@@ -255,18 +236,13 @@
               </div>
               <!-- 发送按钮 -->
               <div class="chat-enter-btn pointer" @click="sendMessage">
-                <img
-                  :src="message && !messageLoading ? sendImg : send2Img"
-                  alt=""
-                />
+                <img :src="message && !messageLoading ? sendImg : send2Img" alt="" />
               </div>
             </div>
           </div>
 
           <!-- 底部提示文本 -->
-          <div class="chat-tips" v-if="!isMobel">
-            Remember: Everything AI says is made up!
-          </div>
+          <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
         </div>
       </div>
     </div>
@@ -281,7 +257,8 @@
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
       <div class="chat-default-title">
-        Hot <img src="@/assets/pic/star.png" alt="" />
+        Hot
+        <img src="@/assets/pic/star.png" alt="" />
       </div>
 
       <!-- 热门角色列表 -->
@@ -310,9 +287,7 @@
       </div>
 
       <!-- 发现更多按钮 -->
-      <div class="chat-hot-btn pointer" @click="router.push('/')">
-        Discover More
-      </div>
+      <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
     </div>
   </div>
 
@@ -325,22 +300,23 @@
       :class="[
         {
           'show-right-sidebar': showSidebar,
-          'hide-right-sidebar': !showSidebar,
+          'hide-right-sidebar': !showSidebar
         },
-        isMobel ? 'right-sidebar-mobel' : '',
+        isMobel ? 'right-sidebar-mobel' : ''
       ]"
     >
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
-          <perfect-scrollbar class="scroll-area" :settings="settings" :class="{ 'no-scroll': isLocked }">
-            <chat-right-sidebar @lockFn="(state)=>lockFn(state)" ></chat-right-sidebar>
+          <perfect-scrollbar
+            class="scroll-area"
+            :settings="settings"
+            :class="{ 'no-scroll': isLocked }"
+          >
+            <chat-right-sidebar @lockFn="(state) => lockFn(state)"></chat-right-sidebar>
           </perfect-scrollbar>
         </div>
       </div>
-      <div
-        class="show-right-btn pointer"
-        @click="setStore.showChatRight = false"
-      >
+      <div class="show-right-btn pointer" @click="setStore.showChatRight = false">
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
     </div>
@@ -361,1305 +337,1316 @@
 </template>
 
 <script setup>
-// 导入状态管理
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { useMainStore } from '@/store/main'
-import { storeToRefs } from 'pinia'
-import { router } from '@/router/index'
-import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-import { onMounted, ref, watch, nextTick, onActivated, inject, computed } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
-import { userChat, quarySku, getModel, queryCharacter, generateInspirationAutoReply } from '@/utils/api'
-import { ElLoading } from 'element-plus'
-import { settingStore } from '@/store/notPresist'
-import { parseActionParams } from '@/utils/global'
-import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
-import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
-import { importImage } from '@/utils/assets.ts'
-// import { enterCharacterChatPage } from '@/shared/char.ts'
-import {Hana,Mai,DemonMitsuri,MelissaBrandson} from '@/config/json/hotCharacters.json'
-let sendImg = ''
-let send2Img = ''
+  // 导入状态管理
+  import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+  import { router } from '@/router/index'
+  import { useCharacterInfo } from '@/store/info/index.ts'
+  import { useMainStore } from '@/store/main'
+  import { settingStore } from '@/store/notPresist'
+  import {
+    generateInspirationAutoReply,
+    getModel,
+    quarySku,
+    queryCharacter,
+    userChat
+  } from '@/utils/api'
+  import { importImage } from '@/utils/assets.ts'
+  import { parseActionParams } from '@/utils/global'
+  import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
+  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+  import { useMediaQuery } from '@vueuse/core'
+  import { ElLoading } from 'element-plus'
+  import { storeToRefs } from 'pinia'
+  import { computed, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+  import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+  import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+  // import { enterCharacterChatPage } from '@/shared/char.ts'
+  import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+  let sendImg = ''
+  let send2Img = ''
 
-importImage('send.png').then(res => {
-  sendImg = res
-})
-importImage('send2.png').then(res => {
-  send2Img = res
-})
-
-// 状态管理初始化
-const characterStore = useCharacterInfo()
-const mainStore = useMainStore()
-const setStore = settingStore()
-const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
-const { user } = storeToRefs(mainStore)
-
-// 热门角色数据（硬编码）
-const hotArr = [
-Hana,Mai,DemonMitsuri,MelissaBrandson
-]
-
-// 响应式状态定义
-const showSidebar = ref(true)            // 侧边栏显示状态
-const visible = ref(false)               // 图片预览显示状态
-const index = ref(0)                     // 图片预览索引
-const imgs = ref(null)                   // 图片预览数据
-const settings = ref({                   // 滚动条配置
-  suppressScrollX: true,
-  handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
-  wheelPropagation: false,
-  usePassiveScroll: true,
-  usePassive: true
-})
-const isLocked = ref(false)              // 滚动条锁定状态
-const isBelow = useMediaQuery('(max-width: 1620px)')  // 中等屏幕断点
-const isMobel = useMediaQuery('(max-width: 767px)')   // 移动端断点
-const message = ref('')                  // 输入消息内容
-const mainScroll = ref(null)             // 主滚动区域引用
-const messageLoading = ref(false)        // 消息加载状态
-const inspirationLoading = ref(false)    // 灵感回复加载状态
-const modelArr = ref([])                 // 模型列表
-const modelShow = ref(false)             // 模型选择弹窗显示状态
-const inputRef = ref(null)               // 输入框引用
-
-const lockFn = (state) => {
-  isLocked.value = state
-}
-// 注入对话框服务
-const action = inject('actionDialog')
-
-const showIdea = computed(() => {
-  return inspirationAutoReply.value.data.length > 0
-})
-
-// 组件挂载时初始化
-onMounted(async () => {
-  await mainStore.$hydrate()
-  // await modelList()
-  scrollToBottom()
-})
-
-// 组件激活时滚动到底部
-onActivated(() => {
-  scrollToBottom()
-})
-
-// 屏幕尺寸变化处理
-const handleWidthChange = () => {
-  if (isBelow.value) {
-    setStore.showChatRight = false
-  } else {
-    setStore.showChatRight = true
-  }
-}
-const hotCharactersFn = async(item) => {
-  character.value.uuid = item.uuid
-  await clickRestart()
-}
-
-handleWidthChange()
-watch(isBelow, handleWidthChange)
-
-// 监听角色变化
-watch(character, () => {
-  scrollToBottom()
-  messageLoading.value = false
-
-  // // 根据消息数量决定是否显示灵感建议
-  // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
-  //   showIdea.value = false
-  // } else {
-  //   showIdea.value = true
-  // }
-})
-
-/**
- * 滚动到聊天底部
- */
-const scrollToBottom = async () => {
-  if (!chat.value.init) return
-  await nextTick()
-  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
-}
-
-// 图片预览导航回调
-const handlePrev = (oldIndex, newIndex) => { }
-const handleNext = (oldIndex, newIndex) => { }
-
-/**
- * 发送消息
- */
-const sendMessage = () => {
-  if (messageLoading.value) return
-  if (!user.value?.user_id) {
-    console.warn("user not login")
-    return
-  }
-
-  // 宝石数量不足
-  if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-    console.warn("user gems is not enough")
-    setStore.showGemsDialog = true
-    return
-  }
-
-  const trimmedMessage = message.value.trim()
-  if (!trimmedMessage) {
-    return
-  }
-  inspirationAutoReply.value.data = []
-  characterStore.addMessage({
-    content: trimmedMessage,
-    ts: new Date().getTime(),
-    type: CONVERSATION_MESSAGE_TYPE.USER
+  importImage('send.png').then((res) => {
+    sendImg = res
   })
-  chatMessage(trimmedMessage)
-  message.value = ''
-}
-
-/**
- * 点击图片处理
- * @param {string} data - 图片数据
- * @param {boolean} type - 是否已付费
- */
-const clickImage = (data, type = true, item = null) => {
-  if (type) {
-    imgs.value = Array.isArray(data) ? data : [data]
-    visible.value = true
-  } else {
-    setStore.unlockPhotoDialogModel.showFlag = true
-    setStore.unlockPhotoDialogModel.targetSku = item?.sku
-    setStore.unlockPhotoDialogModel.coverImg = item?.image
-    setStore.unlockPhotoDialogModel.needPayGems = item?.price
-    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
-  }
-}
-
-const clearOtherPopup = () => {
-  modelShow.value = false
-  inspirationAutoReply.value.data = []
-}
-
-const regenerateInspirationAuReply = async () => {
-  const generateRes = await generateInspirationAutoReply({
-    userId: user.value?.user_id,
-    conversation: chat.value.init.conversation
+  importImage('send2.png').then((res) => {
+    send2Img = res
   })
-  console.log("regenerateInspirationAuReply generateRes:", generateRes)
-  const actionObj = parseActionParams(generateRes.action)
 
-  // 权限不足，返回商店
-  if (actionObj.action === 'action' && actionObj.type === 'store') {
-    router.push('/store')
-    return null
+  // 状态管理初始化
+  const characterStore = useCharacterInfo()
+  const mainStore = useMainStore()
+  const setStore = settingStore()
+  const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
+  const { user } = storeToRefs(mainStore)
+
+  // 热门角色数据（硬编码）
+  const hotArr = [Hana, Mai, DemonMitsuri, MelissaBrandson]
+
+  // 响应式状态定义
+  const showSidebar = ref(true) // 侧边栏显示状态
+  const visible = ref(false) // 图片预览显示状态
+  const index = ref(0) // 图片预览索引
+  const imgs = ref(null) // 图片预览数据
+  const settings = ref({
+    // 滚动条配置
+    suppressScrollX: true,
+    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
+    wheelPropagation: false,
+    usePassiveScroll: true,
+    usePassive: true
+  })
+  const isLocked = ref(false) // 滚动条锁定状态
+  const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
+  const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
+  const message = ref('') // 输入消息内容
+  const mainScroll = ref(null) // 主滚动区域引用
+  const messageLoading = ref(false) // 消息加载状态
+  const inspirationLoading = ref(false) // 灵感回复加载状态
+  const modelArr = ref([]) // 模型列表
+  const modelShow = ref(false) // 模型选择弹窗显示状态
+  const inputRef = ref(null) // 输入框引用
+
+  const lockFn = (state) => {
+    isLocked.value = state
   }
+  // 注入对话框服务
+  const action = inject('actionDialog')
 
-  // 权限足够，返回灵感回复
-  return generateRes
-}
+  const showIdea = computed(() => {
+    return inspirationAutoReply.value.data.length > 0
+  })
 
-/**
- * 切换灵感建议显示状态
- */
-const clickIdea = async () => {
-  // 是否显示灵感回复
-  const wantShowIdea = !inspirationAutoReply.value.data.length
-  clearOtherPopup()
+  // 组件挂载时初始化
+  onMounted(async () => {
+    await mainStore.$hydrate()
+    // await modelList()
+    scrollToBottom()
+  })
 
-  if (!user.value?.user_id || !chat.value.init.conversation) {
-    console.warn("user or conversation is not exist")
-    return
-  }
+  // 组件激活时滚动到底部
+  onActivated(() => {
+    scrollToBottom()
+  })
 
-  if (inspirationLoading.value) {
-    return
-  }
-
-  // 如果显示灵感回复，则刷新灵感回复
-  if (wantShowIdea) {
-    inspirationLoading.value = true
-    inspirationAutoReply.value.data = await regenerateInspirationAuReply() || []
-    inspirationLoading.value = false
-    // 否则，清空灵感回复
-  } else {
-    inspirationAutoReply.value.data = []
-    inspirationLoading.value = false
-  }
-
-  scrollToBottom()
-}
-
-/**
- * 切换模型选择弹窗
- */
-const clickModel = () => {
-  modelShow.value = !modelShow.value
-  inspirationAutoReply.value.data = []
-}
-
-/**
- * 跳转到角色详情页
- */
-const gotoRole = () => {
-  router.push('/role/' + character.value.uuid)
-}
-
-/**
- * 文本分割函数 - 解析消息中的格式化标记
- * @param {string} text - 原始文本
- * @returns {Array} 分割后的文本数组
- */
-const splitText = (text) => {
-  if (!text) {
-    return []
-  }
-  // 正则表达式匹配粗体、引用、链接等格式
-  const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
-  const result = []
-  const matches = text.matchAll(regex)
-
-  for (const match of matches) {
-    if (match[1]) {
-      // 粗体文本
-      result.push({
-        type: 1,
-        text: match[1].slice(2, -2)
-      })
-    } else if (match[2]) {
-      // 引用文本
-      result.push({
-        type: 2,
-        text: `"${match[2].slice(1, -1)}"`
-      })
-    } else if (match[3]) {
-      // 链接标签
-      result.push({
-        type: 4,
-        text: match[3]
-      })
-    } else if (match[4]) {
-      // 斜体标签
-      result.push({
-        type: 5,
-        text: match[4]
-      })
-    } else if (match[5]) {
-      // 普通文本
-      result.push({
-        type: 3,
-        text: match[5]
-      })
+  // 屏幕尺寸变化处理
+  const handleWidthChange = () => {
+    if (isBelow.value) {
+      setStore.showChatRight = false
+    } else {
+      setStore.showChatRight = true
     }
   }
-  return result
-}
-
-/**
- * 日期格式化函数
- * @param {number} date - 时间戳
- * @returns {string} 格式化后的日期字符串
- */
-const dateFormate = (date) => {
-  const d = new Date(date)
-  const m = d.getMonth() + 1
-  const day = d.getDate()
-  const h = d.getHours()
-  const min = d.getMinutes()
-  const currentTimestamp = new Date().getTime()
-  const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
-
-  // 2小时内的消息不显示时间
-  if (d.getTime() > twoHoursAgo) {
-    return ''
-  } else {
-    return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${min < 10 ? '0' + min : min}`
+  const hotCharactersFn = async (item) => {
+    character.value.uuid = item.uuid
+    await clickRestart()
   }
-}
 
-/**
- * 角色聊天功能
- * @param {string} message - 消息内容
- */
-const chatMessage = async (message) => {
-  if (messageLoading.value) return
-  messageLoading.value = true
-  scrollToBottom()
+  handleWidthChange()
+  watch(isBelow, handleWidthChange)
 
-  try {
-    // 检查角色是否已付费
-    const res = await quarySku({
-      userId: user.value?.user_id,
-      sku: character.value.uuid
+  // 监听角色变化
+  watch(character, () => {
+    scrollToBottom()
+    messageLoading.value = false
+
+    // // 根据消息数量决定是否显示灵感建议
+    // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
+    //   showIdea.value = false
+    // } else {
+    //   showIdea.value = true
+    // }
+  })
+
+  /**
+   * 滚动到聊天底部
+   */
+  const scrollToBottom = async () => {
+    if (!chat.value.init) return
+    await nextTick()
+    mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+  }
+
+  // 图片预览导航回调
+  const handlePrev = (oldIndex, newIndex) => {}
+  const handleNext = (oldIndex, newIndex) => {}
+
+  /**
+   * 发送消息
+   */
+  const sendMessage = () => {
+    if (messageLoading.value) return
+    if (!user.value?.user_id) {
+      console.warn('user not login')
+      return
+    }
+
+    // 宝石数量不足
+    if (user.value.remains_message <= 0 && user.value.gems <= 0) {
+      console.warn('user gems is not enough')
+      setStore.showGemsDialog = true
+      return
+    }
+
+    const trimmedMessage = message.value.trim()
+    if (!trimmedMessage) {
+      return
+    }
+    inspirationAutoReply.value.data = []
+    characterStore.addMessage({
+      content: trimmedMessage,
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.USER
     })
+    chatMessage(trimmedMessage)
+    message.value = ''
+  }
 
-    if (res.paid) {
-      // 已付费，直接发送消息
-      const params = {
-        userId: user.value.user_id,
-        conversation: chat.value.init.conversation,
-        message: {
-          'content': message.trim(),
-          'ts': new Date().getTime()
-        },
-        model: model.value
-      }
-
-      const res = await userChat(params)
-      console.log("user chat res:", res)
-      characterStore.addMessage({
-        type: CONVERSATION_MESSAGE_TYPE.AI,
-        ts: new Date().getTime(),
-        ...res
-      })
-      characterStore.updateChat({...res.message}, characterStore.curConversationId)
-      characterStore.moveConversationToFirst(chat.value.init.conversation)
-      scrollToBottom()
-      mainStore.updateUser()
+  /**
+   * 点击图片处理
+   * @param {string} data - 图片数据
+   * @param {boolean} type - 是否已付费
+   */
+  const clickImage = (data, type = true, item = null) => {
+    if (type) {
+      imgs.value = Array.isArray(data) ? data : [data]
+      visible.value = true
     } else {
-      // 未付费，处理付费提示
-      const obj = parseActionParams(res.action)
-      if (obj.action === 'action' && obj.type === 'store') {
-        const result = await action({
-          title: obj.title,
-          message: obj.message ? obj.message : 'Your current subscription\'s message quota has been used up. Would you like to upgrade your subscription to continue chatting?',
-          type: 'warn',
-          confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
-        })
+      setStore.unlockPhotoDialogModel.showFlag = true
+      setStore.unlockPhotoDialogModel.targetSku = item?.sku
+      setStore.unlockPhotoDialogModel.coverImg = item?.image
+      setStore.unlockPhotoDialogModel.needPayGems = item?.price
+      setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    }
+  }
 
-        if (result) {
-          router.push('/store')
+  const clearOtherPopup = () => {
+    modelShow.value = false
+    inspirationAutoReply.value.data = []
+  }
+
+  const regenerateInspirationAuReply = async () => {
+    const generateRes = await generateInspirationAutoReply({
+      userId: user.value?.user_id,
+      conversation: chat.value.init.conversation
+    })
+    console.log('regenerateInspirationAuReply generateRes:', generateRes)
+    const actionObj = parseActionParams(generateRes.action)
+
+    // 权限不足，返回商店
+    if (actionObj.action === 'action' && actionObj.type === 'store') {
+      router.push('/store')
+      return null
+    }
+
+    // 权限足够，返回灵感回复
+    return generateRes
+  }
+
+  /**
+   * 切换灵感建议显示状态
+   */
+  const clickIdea = async () => {
+    // 是否显示灵感回复
+    const wantShowIdea = !inspirationAutoReply.value.data.length
+    clearOtherPopup()
+
+    if (!user.value?.user_id || !chat.value.init.conversation) {
+      console.warn('user or conversation is not exist')
+      return
+    }
+
+    if (inspirationLoading.value) {
+      return
+    }
+
+    // 如果显示灵感回复，则刷新灵感回复
+    if (wantShowIdea) {
+      inspirationLoading.value = true
+      inspirationAutoReply.value.data = (await regenerateInspirationAuReply()) || []
+      inspirationLoading.value = false
+      // 否则，清空灵感回复
+    } else {
+      inspirationAutoReply.value.data = []
+      inspirationLoading.value = false
+    }
+
+    scrollToBottom()
+  }
+
+  /**
+   * 切换模型选择弹窗
+   */
+  const clickModel = () => {
+    modelShow.value = !modelShow.value
+    inspirationAutoReply.value.data = []
+  }
+
+  /**
+   * 跳转到角色详情页
+   */
+  const gotoRole = () => {
+    router.push('/role/' + character.value.uuid)
+  }
+
+  /**
+   * 文本分割函数 - 解析消息中的格式化标记
+   * @param {string} text - 原始文本
+   * @returns {Array} 分割后的文本数组
+   */
+  const splitText = (text) => {
+    if (!text) {
+      return []
+    }
+    // 正则表达式匹配粗体、引用、链接等格式
+    const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
+    const result = []
+    const matches = text.matchAll(regex)
+
+    for (const match of matches) {
+      if (match[1]) {
+        // 粗体文本
+        result.push({
+          type: 1,
+          text: match[1].slice(2, -2)
+        })
+      } else if (match[2]) {
+        // 引用文本
+        result.push({
+          type: 2,
+          text: `"${match[2].slice(1, -1)}"`
+        })
+      } else if (match[3]) {
+        // 链接标签
+        result.push({
+          type: 4,
+          text: match[3]
+        })
+      } else if (match[4]) {
+        // 斜体标签
+        result.push({
+          type: 5,
+          text: match[4]
+        })
+      } else if (match[5]) {
+        // 普通文本
+        result.push({
+          type: 3,
+          text: match[5]
+        })
+      }
+    }
+    return result
+  }
+
+  /**
+   * 日期格式化函数
+   * @param {number} date - 时间戳
+   * @returns {string} 格式化后的日期字符串
+   */
+  const dateFormate = (date) => {
+    const d = new Date(date)
+    const m = d.getMonth() + 1
+    const day = d.getDate()
+    const h = d.getHours()
+    const min = d.getMinutes()
+    const currentTimestamp = new Date().getTime()
+    const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
+
+    // 2小时内的消息不显示时间
+    if (d.getTime() > twoHoursAgo) {
+      return ''
+    } else {
+      return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${
+        min < 10 ? '0' + min : min
+      }`
+    }
+  }
+
+  /**
+   * 角色聊天功能
+   * @param {string} message - 消息内容
+   */
+  const chatMessage = async (message) => {
+    if (messageLoading.value) return
+    messageLoading.value = true
+    scrollToBottom()
+
+    try {
+      // 检查角色是否已付费
+      const res = await quarySku({
+        userId: user.value?.user_id,
+        sku: character.value.uuid
+      })
+
+      if (res.paid) {
+        // 已付费，直接发送消息
+        const params = {
+          userId: user.value.user_id,
+          conversation: chat.value.init.conversation,
+          message: {
+            content: message.trim(),
+            ts: new Date().getTime()
+          },
+          model: model.value
+        }
+
+        const res = await userChat(params)
+        console.log('user chat res:', res)
+        characterStore.addMessage({
+          type: CONVERSATION_MESSAGE_TYPE.AI,
+          ts: new Date().getTime(),
+          ...res
+        })
+        characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
+        characterStore.moveConversationToFirst(chat.value.init.conversation)
+        scrollToBottom()
+        mainStore.updateUser()
+      } else {
+        // 未付费，处理付费提示
+        const obj = parseActionParams(res.action)
+        if (obj.action === 'action' && obj.type === 'store') {
+          const result = await action({
+            title: obj.title,
+            message: obj.message
+              ? obj.message
+              : "Your current subscription's message quota has been used up. Would you like to upgrade your subscription to continue chatting?",
+            type: 'warn',
+            confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
+          })
+
+          if (result) {
+            router.push('/store')
+          }
+        }
+
+        if (obj.action === 'action' && obj.type === 'exchange') {
+          setStore.showGemsDialog = true
+        }
+
+        if (obj.action === 'action' && obj.type === 'gems') {
+          setStore.showGemsDialog = true
         }
       }
-
-      if (obj.action === 'action' && obj.type === 'exchange') {
-        setStore.showGemsDialog = true
-      }
-
-      if (obj.action === 'action' && obj.type === 'gems') {
-        setStore.showGemsDialog = true
-      }
+    } catch (error) {
+      console.error('chat 请求失败:', error)
+    } finally {
+      messageLoading.value = false
     }
-  } catch (error) {
-    console.error('chat 请求失败:', error)
-  } finally {
-    messageLoading.value = false
   }
-}
 
-/**
- * 输入框回车发送消息
- * @param {Event} e - 键盘事件
- */
-const handleKeyup = (e) => {
-  if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
-    sendMessage()
+  /**
+   * 输入框回车发送消息
+   * @param {Event} e - 键盘事件
+   */
+  const handleKeyup = (e) => {
+    if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
+      sendMessage()
+    }
   }
-}
 
-/**
- * 发送灵感建议
- * @param {string} data - 灵感内容
- */
-const sendIdea = (data) => {
-  // console.log("sendIdea data:", data)
-  characterStore.addMessage({
-    content: data,
-    ts: new Date().getTime(),
-    type: 1
-  })
-  chatMessage(data)
-  // 用户点击灵感选项后立刻关闭灵感回复
-  inspirationAutoReply.value.data = []
-  message.value = ''
-}
-
-/**
- * 开启新的聊天
- * @param {Object} newChatData - 新的聊天数据
- */
-const restartNewChat = (newChatData) => {
-  if (!newChatData) return
-  characterStore.addChat(newChatData)
-  characterStore.changeChat(newChatData.init.conversation, false)
-}
-
-/**
- * 只保存发送了消息的聊天
- */
-const needRestartNewChat = () => {
-  return characterStore.chat.messages.length > 0
-}
-
-const clickRestart = async () => {
-  const loading = ElLoading.service({
-    lock: true,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  // 如果当前聊天没有发送过消息，则不需要开启新的聊天
-  // if (!needRestartNewChat()) {
-  //   loading.close()
-  //   return
-  // }
-
-  const initChatInfo = new Promise((resolve, reject) => {
-    // 如果当前聊天数据存在，则直接使用，使用本地数据
-    if (characterStore.chat.init && false) {
-      resolve(characterStore.chat.init)
-    } else {
-      userChat({
-        userId: user.value?.user_id,
-        character: character.value.uuid
-      }).then(initChatRes => {
-        resolve(initChatRes)
-      }).catch(error => {
-        reject(error)
-      })
-    }
-  })
-
-  const characterInfo = new Promise((resolve, reject) => {
-    // 如果当前角色数据存在，则直接使用，使用本地数据
-    if (characterStore.character && false) {
-      resolve(characterStore.character)
-    } else {
-      queryCharacter({
-        userId: user.value?.user_id,
-        characterId: [character.value.uuid]
-      }).then(characterRes => {
-        resolve(characterRes[0])
-      }).catch(error => {
-        reject(error)
-      })
-    }
-  })
-
-  await Promise.all([initChatInfo, characterInfo])
-    .then(([initChatRes, characterRes]) => {
-      // 构建新的聊天数据
-      const newChatData = {
-        info: characterRes,
-        init: initChatRes,
-        messages: [],
-        ts: new Date()
-      }
-      restartNewChat(newChatData)
+  /**
+   * 发送灵感建议
+   * @param {string} data - 灵感内容
+   */
+  const sendIdea = (data) => {
+    // console.log("sendIdea data:", data)
+    characterStore.addMessage({
+      content: data,
+      ts: new Date().getTime(),
+      type: 1
     })
-    .catch(error => {
-      console.error('重新开始聊天失败:', error)
-    }).finally(() => {
-      loading.close()
+    chatMessage(data)
+    // 用户点击灵感选项后立刻关闭灵感回复
+    inspirationAutoReply.value.data = []
+    message.value = ''
+  }
+
+  /**
+   * 开启新的聊天
+   * @param {Object} newChatData - 新的聊天数据
+   */
+  const restartNewChat = (newChatData) => {
+    if (!newChatData) return
+    characterStore.addChat(newChatData)
+    characterStore.changeChat(newChatData.init.conversation, false)
+  }
+
+  /**
+   * 只保存发送了消息的聊天
+   */
+  const needRestartNewChat = () => {
+    return characterStore.chat.messages.length > 0
+  }
+
+  const clickRestart = async () => {
+    const loading = ElLoading.service({
+      lock: true,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
     })
-}
 
-/**
- * 重新生成AI回复消息
- */
-const clickGenerateMessage = () => {
-  if (chat.value.messages.length && !messageLoading.value) {
-    if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
-      // 最后一条是用户消息，直接重新发送
-      chatMessage(chat.value.messages.at(-1).content)
-    } else {
-      // 最后一条是AI消息，删除后重新生成
-      characterStore.removeMessage()
-      chatMessage(chat.value.messages.at(-1).content)
-    }
-  }
-}
+    // 如果当前聊天没有发送过消息，则不需要开启新的聊天
+    // if (!needRestartNewChat()) {
+    //   loading.close()
+    //   return
+    // }
 
-/**
- * 获取模型列表
- */
-const modelList = async () => {
-  try {
-    const res = await getModel()
-    if (Array.isArray(res) && res.length > 0) {
-      console.log('input--> model.value', model.value)
-      if (!model.value) {
-        characterStore.model = res[0].client_id
+    const initChatInfo = new Promise((resolve, reject) => {
+      // 如果当前聊天数据存在，则直接使用，使用本地数据
+      if (characterStore.chat.init && false) {
+        resolve(characterStore.chat.init)
+      } else {
+        userChat({
+          userId: user.value?.user_id,
+          character: character.value.uuid
+        })
+          .then((initChatRes) => {
+            resolve(initChatRes)
+          })
+          .catch((error) => {
+            reject(error)
+          })
       }
-      modelArr.value = res
+    })
+
+    const characterInfo = new Promise((resolve, reject) => {
+      // 如果当前角色数据存在，则直接使用，使用本地数据
+      if (characterStore.character && false) {
+        resolve(characterStore.character)
+      } else {
+        queryCharacter({
+          userId: user.value?.user_id,
+          characterId: [character.value.uuid]
+        })
+          .then((characterRes) => {
+            resolve(characterRes[0])
+          })
+          .catch((error) => {
+            reject(error)
+          })
+      }
+    })
+
+    await Promise.all([initChatInfo, characterInfo])
+      .then(([initChatRes, characterRes]) => {
+        // 构建新的聊天数据
+        const newChatData = {
+          info: characterRes,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        }
+        restartNewChat(newChatData)
+      })
+      .catch((error) => {
+        console.error('重新开始聊天失败:', error)
+      })
+      .finally(() => {
+        loading.close()
+      })
+  }
+
+  /**
+   * 重新生成AI回复消息
+   */
+  const clickGenerateMessage = () => {
+    if (chat.value.messages.length && !messageLoading.value) {
+      if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
+        // 最后一条是用户消息，直接重新发送
+        chatMessage(chat.value.messages.at(-1).content)
+      } else {
+        // 最后一条是AI消息，删除后重新生成
+        characterStore.removeMessage()
+        chatMessage(chat.value.messages.at(-1).content)
+      }
     }
-    console.log('get model 响应:', res)
-  } catch (error) {
-    console.error('get model 请求失败:', error)
   }
-}
 
-modelList()
-/**
- * 切换模型
- * @param {Object} data - 模型数据
- */
-const changeModel = (data) => {
-  if (data.paid) {
-    // 模型已付费，直接切换
-    characterStore.model = data.client_id
-  } else if (user.value.product) {
-    // 用户有产品权限，可以切换
-    characterStore.model = data.client_id
-  } else {
-    // 跳转到商店购买
-    router.push('/store')
+  /**
+   * 获取模型列表
+   */
+  const modelList = async () => {
+    try {
+      const res = await getModel()
+      if (Array.isArray(res) && res.length > 0) {
+        console.log('input--> model.value', model.value)
+        if (!model.value) {
+          characterStore.model = res[0].client_id
+        }
+        modelArr.value = res
+      }
+      console.log('get model 响应:', res)
+    } catch (error) {
+      console.error('get model 请求失败:', error)
+    }
   }
-  modelShow.value = false
-}
 
-/**
- * 在输入框中插入星号格式化标记
- */
-const insertAsterisks = () => {
-  if (!inputRef.value) return
+  modelList()
+  /**
+   * 切换模型
+   * @param {Object} data - 模型数据
+   */
+  const changeModel = (data) => {
+    if (data.paid) {
+      // 模型已付费，直接切换
+      characterStore.model = data.client_id
+    } else if (user.value.product) {
+      // 用户有产品权限，可以切换
+      characterStore.model = data.client_id
+    } else {
+      // 跳转到商店购买
+      router.push('/store')
+    }
+    modelShow.value = false
+  }
 
-  // 获取当前光标位置
-  const cursorPos = inputRef.value.selectionStart
-  // 在光标位置插入 **
-  const newValue =
-    message.value.slice(0, cursorPos) +
-    '**' +
-    message.value.slice(cursorPos)
+  /**
+   * 在输入框中插入星号格式化标记
+   */
+  const insertAsterisks = () => {
+    if (!inputRef.value) return
 
-  message.value = newValue
+    // 获取当前光标位置
+    const cursorPos = inputRef.value.selectionStart
+    // 在光标位置插入 **
+    const newValue = message.value.slice(0, cursorPos) + '**' + message.value.slice(cursorPos)
 
-  // 设置光标位置到两个 * 中间（第一个 * 后）
-  setTimeout(() => {
-    inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
-    inputRef.value.focus()
-  }, 0)
-}
+    message.value = newValue
 
-// **样式改变
-const formatText = (str) => {
-  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
-}
+    // 设置光标位置到两个 * 中间（第一个 * 后）
+    setTimeout(() => {
+      inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
+      inputRef.value.focus()
+    }, 0)
+  }
+
+  // **样式改变
+  const formatText = (str) => {
+    return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+  }
 </script>
 
 <style lang="scss" scoped>
-.chat-content-container {
-  width: 100%;
-  height: 100vh;
-  position: relative;
-
-  .chat-content-box {
+  .chat-content-container {
     width: 100%;
-    height: 100%;
+    height: 100vh;
     position: relative;
-    transform: translate(0, 0);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
 
-    ::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background-color: transparent;
-    }
-
-    ::-webkit-scrollbar-track:hover {
-      background-color: #d6d6d6;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background-color: #555;
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background-color: #555;
-    }
-
-    .coins-box {
-      display: flex;
-      position: absolute;
-      right: clamp(40px, 4vw, 60px);
-      top: 6px;
-      z-index: 2;
-
-      .coins {
-        height: 30px;
-        padding: 0 10px;
-        font-size: 14px;
-        color: white;
-        border-radius: 8px;
-        border: 1px solid #ffffff;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background-color: #161718;
-
-        img {
-          width: 18px;
-          height: 18px;
-          margin-right: 8px;
-        }
-      }
-    }
-
-    .right-btn {
-      width: 32px;
-      height: 32px;
-      top: 5px;
-      left: 0;
-      position: absolute;
-      z-index: 30;
-
-      img {
-        max-width: 100%;
-        max-height: 100%;
-      }
-    }
-
-    .left-btn {
-      width: 32px;
-      height: 32px;
-      top: 5px;
-      right: 12px;
-      position: absolute;
-      z-index: 30;
-
-      img {
-        max-width: 100%;
-        max-height: 100%;
-      }
-    }
-
-    .chat-content-main {
+    .chat-content-box {
       width: 100%;
+      height: 100%;
+      position: relative;
+      transform: translate(0, 0);
       display: flex;
       flex-direction: column;
       align-items: center;
-      overflow-y: overlay;
-      overflow-x: hidden;
+      justify-content: space-between;
 
-      .chat-main-avatar {
-        z-index: 22;
+      ::-webkit-scrollbar {
+        width: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background-color: transparent;
+      }
+
+      ::-webkit-scrollbar-track:hover {
+        background-color: #d6d6d6;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background-color: #555;
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background-color: #555;
+      }
+
+      .coins-box {
+        display: flex;
+        position: absolute;
+        right: clamp(40px, 4vw, 60px);
+        top: 6px;
+        z-index: 2;
+
+        .coins {
+          height: 30px;
+          padding: 0 10px;
+          font-size: 14px;
+          color: white;
+          border-radius: 8px;
+          border: 1px solid #ffffff;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background-color: #161718;
+
+          img {
+            width: 18px;
+            height: 18px;
+            margin-right: 8px;
+          }
+        }
+      }
+
+      .right-btn {
+        width: 32px;
+        height: 32px;
+        top: 5px;
+        left: 0;
+        position: absolute;
+        z-index: 30;
+
+        img {
+          max-width: 100%;
+          max-height: 100%;
+        }
+      }
+
+      .left-btn {
+        width: 32px;
+        height: 32px;
+        top: 5px;
+        right: 12px;
+        position: absolute;
+        z-index: 30;
+
+        img {
+          max-width: 100%;
+          max-height: 100%;
+        }
+      }
+
+      .chat-content-main {
         width: 100%;
-        padding-bottom: 10px;
-        background-color: #141427;
-        backdrop-filter: blur(4px);
-        mask-image: linear-gradient(to bottom, #141427 90%, transparent);
-        margin: 0 auto;
         display: flex;
         flex-direction: column;
         align-items: center;
-        position: sticky;
-        top: 0;
+        overflow-y: overlay;
+        overflow-x: hidden;
 
-        img {
-          width: 80px;
-          height: 80px;
-          border-radius: 50%;
-          object-fit: cover;
-        }
-
-        p {
-          font-size: 18px;
-          font-weight: 700;
-          color: #fff;
-          margin: 0;
-          text-align: center;
-        }
-      }
-
-      .chat-main-avatar-placeholder {
-        width: 100%;
-        height: 117px;
-        flex-shrink: 0;
-      }
-
-      .chat-main-info {
-        max-width: 95%;
-        padding: 5px 10px;
-        margin: 15px 0 30px 0;
-        background-color: #3b3148;
-        border-radius: 8px;
-        color: #9f9f9f;
-        padding: 10px;
-
-        .title {
-          width: 60px;
-          font-size: 20px;
-          font-weight: 800;
-          font-style: italic;
-          border-bottom: 0.1rem solid white;
-          color: #e0e0e0;
-          margin-right: 10px;
-        }
-      }
-
-      .chat-receive-message {
-        width: 95%;
-        height: auto;
-        display: flex;
-        margin-bottom: 30px;
-
-        .chat-message-avatar {
-          width: 50px;
-          height: 50px;
-          margin-right: 10px;
+        .chat-main-avatar {
+          z-index: 22;
+          width: 100%;
+          padding-bottom: 10px;
+          background-color: #141427;
+          backdrop-filter: blur(4px);
+          mask-image: linear-gradient(to bottom, #141427 90%, transparent);
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          position: sticky;
+          top: 0;
 
           img {
-            width: 100%;
-            height: 100%;
+            width: 80px;
+            height: 80px;
             border-radius: 50%;
             object-fit: cover;
           }
+
+          p {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            margin: 0;
+            text-align: center;
+          }
         }
 
-        .chat-message-box {
+        .chat-main-avatar-placeholder {
+          width: 100%;
+          height: 117px;
+          flex-shrink: 0;
+        }
+
+        .chat-main-info {
+          max-width: 95%;
+          padding: 5px 10px;
+          margin: 15px 0 30px 0;
+          background-color: #3b3148;
+          border-radius: 8px;
+          color: #9f9f9f;
+          padding: 10px;
+
+          .title {
+            width: 60px;
+            font-size: 20px;
+            font-weight: 800;
+            font-style: italic;
+            border-bottom: 0.1rem solid white;
+            color: #e0e0e0;
+            margin-right: 10px;
+          }
+        }
+
+        .chat-receive-message {
+          width: 95%;
           height: auto;
-          max-width: 70%;
+          display: flex;
+          margin-bottom: 30px;
 
-          .chat-message-text {
-            padding: 10px;
-            background-color: #665096;
-            border-radius: 8px;
-            position: relative;
+          .chat-message-avatar {
+            width: 50px;
+            height: 50px;
+            margin-right: 10px;
 
-            p {
-              margin: 0;
+            img {
+              width: 100%;
+              height: 100%;
+              border-radius: 50%;
+              object-fit: cover;
+            }
+          }
+
+          .chat-message-box {
+            height: auto;
+            max-width: 70%;
+
+            .chat-message-text {
+              padding: 10px;
+              background-color: #665096;
+              border-radius: 8px;
+              position: relative;
+
+              p {
+                margin: 0;
+              }
+
+              .text2 {
+                color: #df8461;
+              }
+
+              .re-btn {
+                position: absolute;
+                width: 22px;
+                height: 22px;
+                right: -27px;
+                bottom: 5px;
+
+                img {
+                  max-width: 100%;
+                  max-height: 100%;
+                }
+              }
             }
 
-            .text2 {
-              color: #df8461;
-            }
-
-            .re-btn {
-              position: absolute;
-              width: 22px;
-              height: 22px;
-              right: -27px;
-              bottom: 5px;
+            .chat-message-image {
+              width: 150px;
+              margin-top: 1%;
+              position: relative;
 
               img {
-                max-width: 100%;
-                max-height: 100%;
+                width: 150px;
+                border-radius: 8px;
+              }
+
+              .img-lock {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                border-radius: 8px;
+                top: 0;
+                left: 0;
+                background: rgba(0, 0, 0, 0.2);
+                backdrop-filter: blur(8px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
               }
             }
           }
-
-          .chat-message-image {
-            width: 150px;
-            margin-top: 1%;
-            position: relative;
-
-            img {
-              width: 150px;
-              border-radius: 8px;
-            }
-
-            .img-lock {
-              position: absolute;
-              width: 100%;
-              height: 100%;
-              border-radius: 8px;
-              top: 0;
-              left: 0;
-              background: rgba(0, 0, 0, 0.2);
-              backdrop-filter: blur(8px);
-              display: flex;
-              align-items: center;
-              justify-content: center;
-            }
-          }
-        }
-      }
-
-      .chat-message-ts {
-        text-align: center;
-        color: #9f9f9f;
-        font-size: 12px;
-        margin-bottom: 20px;
-      }
-
-      .chat-send-message {
-        margin-left: auto;
-        margin-right: 3%;
-        width: auto;
-        height: auto;
-        padding: 10px;
-        background-color: rgba(255, 255, 255, 0.2);
-        border-radius: 8px;
-        margin-bottom: 50px;
-        max-width: 80%;
-      }
-
-      .chat-message-loading-box {
-        width: 95%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-
-        .character-avatar {
-          width: 50px;
-          height: 50px;
-          border-radius: 50%;
-          object-fit: cover;
-          margin-right: 10px;
         }
 
-        .chat-message-loading {
-          height: 40px;
-          display: flex;
-          align-items: center;
-          width: 120px;
+        .chat-message-ts {
+          text-align: center;
+          color: #9f9f9f;
+          font-size: 12px;
+          margin-bottom: 20px;
+        }
+
+        .chat-send-message {
+          margin-left: auto;
+          margin-right: 3%;
+          width: auto;
+          height: auto;
+          padding: 10px;
           background-color: rgba(255, 255, 255, 0.2);
           border-radius: 8px;
+          margin-bottom: 50px;
+          max-width: 80%;
+        }
+
+        .chat-message-loading-box {
+          width: 95%;
+          height: 100%;
           display: flex;
           align-items: center;
-          justify-content: center;
+          justify-content: flex-start;
 
-          img {
-            max-width: 100%;
-            max-height: 100%;
+          .character-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
           }
-        }
-      }
-    }
 
-    .chat-footer-wrapper {
-      width: 100%;
-      flex-shrink: 0;
-
-      .chat-message-idea {
-        margin: 0 50px;
-
-        .idea-item {
-          display: flex;
-          align-items: center;
-          padding: 10px;
-          margin: 15px 0;
-          background-image: url("@/assets/pic/inspiration-bg.png");
-          background-size: 100% 100%;
-          background-repeat: no-repeat;
-          padding-left: 20px;
-        }
-
-        .idea-item:hover {
-          background-color: #5f576b;
-        }
-      }
-
-      .model-container {
-        position: absolute;
-        width: 240px;
-        background-color: #2e2738;
-        bottom: 130px;
-        left: 55px;
-        padding: 5px;
-        border-radius: 10px;
-
-        .model-item {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          .model-item-img {
-            width: 70px;
-            height: 70px;
-            background-image: url("@/assets/pic/model-bg.png");
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
+          .chat-message-loading {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            width: 120px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
 
             img {
-              max-width: 40%;
-              max-height: 40%;
-            }
-          }
-
-          .model-item-right {
-            .model-item-title {
-            }
-
-            .model-item-sub {
-              color: #e4dcf4;
-              font-size: 12px;
+              max-width: 100%;
+              max-height: 100%;
             }
           }
         }
       }
 
-      .chat-footer-placeholder {
-        height: 150px;
+      .chat-footer-wrapper {
         width: 100%;
         flex-shrink: 0;
-      }
 
-      .chat-footer {
-        width: 100%;
-        height: 120px;
-        position: absolute;
-        bottom: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        .chat-message-idea {
+          margin: 0 50px;
 
-        .chat-footer-header {
-          width: 95%;
-          height: 30px;
-          display: flex;
-          align-items: center;
-          padding-left: 50px;
-
-          .footer-header-item {
+          .idea-item {
             display: flex;
             align-items: center;
-            padding: 5px 10px 5px 2px;
-            height: 34px;
-            border: 1px solid #fff;
-            border-radius: 17px;
-            margin-right: 15px;
-            background-color: #141427;
-
-            .footer-header-icon {
-              width: 30px;
-              height: 30px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-
-              img {
-                max-width: 100%;
-                max-height: 100%;
-              }
-            }
-
-            .footer-header-name {
-              margin-left: 7px;
-              color: #fff;
-              font-size: 14px;
-              -webkit-user-select: none;
-              -moz-user-select: none;
-              -ms-user-select: none;
-              user-select: none;
-            }
+            padding: 10px;
+            margin: 15px 0;
+            background-image: url('@/assets/pic/inspiration-bg.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            padding-left: 20px;
           }
 
-          .footer-header-item:hover {
+          .idea-item:hover {
             background-color: #5f576b;
           }
         }
 
-        .chat-input-box {
-          width: 97%;
-          height: 50px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-top: 10px;
-
-          .chat-restart {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-right: 10px;
-
-            img {
-              max-width: 20px;
-              max-height: 20px;
-            }
-
-            .restart-text {
-              font-size: 12px;
-            }
-          }
-
-          .chat-enter-box {
-            flex: 1;
-            height: 100%;
-            border-radius: 25px;
-            background-color: #3b3148;
-            display: flex;
-            align-items: center;
-            padding: 0 5px;
-
-            .chat-star-text {
-              width: 30px;
-              height: 30px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-
-              img {
-                max-width: 100%;
-                max-height: 100%;
-              }
-            }
-
-            .chat-enter-input {
-              height: 100%;
-              flex: 1;
-
-              input {
-                width: 100%;
-                height: 100%;
-                border: none;
-                background: transparent;
-                color: #fff;
-              }
-            }
-
-            .chat-enter-btn {
-              width: 40px;
-              height: 40px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-
-              img {
-                max-width: 100%;
-                max-height: 100%;
-              }
-            }
-          }
-        }
-
-        .chat-tips {
-          width: 100%;
-          text-align: center;
+        .model-container {
           position: absolute;
-          bottom: 5px;
-          color: #666666;
-          font-size: 12px;
+          width: 240px;
+          background-color: #2e2738;
+          bottom: 130px;
+          left: 55px;
+          padding: 5px;
+          border-radius: 10px;
+
+          .model-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            .model-item-img {
+              width: 70px;
+              height: 70px;
+              background-image: url('@/assets/pic/model-bg.png');
+              background-size: 100% 100%;
+              background-repeat: no-repeat;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              img {
+                max-width: 40%;
+                max-height: 40%;
+              }
+            }
+
+            .model-item-right {
+              .model-item-title {
+              }
+
+              .model-item-sub {
+                color: #e4dcf4;
+                font-size: 12px;
+              }
+            }
+          }
         }
+
+        .chat-footer-placeholder {
+          height: 150px;
+          width: 100%;
+          flex-shrink: 0;
+        }
+
+        .chat-footer {
+          width: 100%;
+          height: 120px;
+          position: absolute;
+          bottom: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+
+          .chat-footer-header {
+            width: 95%;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            padding-left: 50px;
+
+            .footer-header-item {
+              display: flex;
+              align-items: center;
+              padding: 5px 10px 5px 2px;
+              height: 34px;
+              border: 1px solid #fff;
+              border-radius: 17px;
+              margin-right: 15px;
+              background-color: #141427;
+
+              .footer-header-icon {
+                width: 30px;
+                height: 30px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                img {
+                  max-width: 100%;
+                  max-height: 100%;
+                }
+              }
+
+              .footer-header-name {
+                margin-left: 7px;
+                color: #fff;
+                font-size: 14px;
+                -webkit-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+              }
+            }
+
+            .footer-header-item:hover {
+              background-color: #5f576b;
+            }
+          }
+
+          .chat-input-box {
+            width: 97%;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+
+            .chat-restart {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              margin-right: 10px;
+
+              img {
+                max-width: 20px;
+                max-height: 20px;
+              }
+
+              .restart-text {
+                font-size: 12px;
+              }
+            }
+
+            .chat-enter-box {
+              flex: 1;
+              height: 100%;
+              border-radius: 25px;
+              background-color: #3b3148;
+              display: flex;
+              align-items: center;
+              padding: 0 5px;
+
+              .chat-star-text {
+                width: 30px;
+                height: 30px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                img {
+                  max-width: 100%;
+                  max-height: 100%;
+                }
+              }
+
+              .chat-enter-input {
+                height: 100%;
+                flex: 1;
+
+                input {
+                  width: 100%;
+                  height: 100%;
+                  border: none;
+                  background: transparent;
+                  color: #fff;
+                }
+              }
+
+              .chat-enter-btn {
+                width: 40px;
+                height: 40px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                img {
+                  max-width: 100%;
+                  max-height: 100%;
+                }
+              }
+            }
+          }
+
+          .chat-tips {
+            width: 100%;
+            text-align: center;
+            position: absolute;
+            bottom: 5px;
+            color: #666666;
+            font-size: 12px;
+          }
+        }
+      }
+
+      .chat-footer-mobel {
+        bottom: 30px;
       }
     }
 
-    .chat-footer-mobel {
-      bottom: 30px;
+    .chat-isBleow {
+      ::-webkit-scrollbar:horizontal {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+
+      ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+    }
+
+    .chat-default {
+      width: 100%;
+      height: 100%;
+      background-color: #1a1523;
+      // padding: 80px 120px;
+      position: relative;
+      overflow: hidden;
+
+      .right-btn {
+        width: 32px;
+        height: 32px;
+        top: 5px;
+        left: 0;
+        position: absolute;
+
+        img {
+          max-width: 100%;
+          max-height: 100%;
+        }
+      }
+
+      .chat-default-title {
+        font-size: 30px;
+        font-weight: bold;
+        padding-left: 10%;
+        margin-top: 10%;
+
+        img {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      .chat-hot-container {
+        width: 80%;
+        height: 300px;
+        background-color: #2a2037;
+        border-radius: 20px;
+        margin-top: 100px;
+        margin-left: 50%;
+        transform: translate(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 10px 5px;
+        overflow-x: auto;
+
+        .chat-hot-box {
+          width: 23%;
+          height: 100%;
+          border-radius: 8px;
+          gap: 0px;
+          position: relative;
+
+          .pic {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 16px;
+          }
+
+          .mask {
+            width: 100%;
+            height: 60%;
+            border-radius: 16px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
+          }
+
+          > div {
+            width: 100%;
+            height: 156px;
+            padding: 16px 12px 16px 12px;
+            position: absolute;
+            z-index: 9;
+            bottom: 0;
+            left: 0;
+
+            .title {
+              color: white;
+              font-size: 18px;
+              text-overflow: ellipsis;
+              overflow: hidden;
+            }
+
+            .tags {
+              height: 24px;
+              display: flex;
+              flex-wrap: wrap;
+              margin: 10px 0;
+              color: #c5c5c5;
+              overflow: hidden;
+
+              > div {
+                background-color: rgba(0, 0, 0, 0.18);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                padding: 4px;
+                border-radius: 4px;
+                margin-right: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                height: 24px;
+                word-spacing: nowrap;
+              }
+            }
+
+            .desc {
+              width: 100%;
+              font-size: 14px;
+              color: rgba(255, 255, 255, 0.75);
+              line-height: 1.5;
+              -webkit-line-clamp: 3;
+              // backdrop-filter: blur(8px);
+              // background-color: rgba(0, 0, 0, 0.4);
+              // -webkit-backdrop-filter: blur(8px);
+              padding: 0 5px;
+            }
+          }
+        }
+      }
+
+      .chat-hot-btn {
+        width: 200px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: linear-gradient(to right, #9d74fe, #814fff);
+        font-size: 20px;
+        margin-left: 50%;
+        transform: translate(-50%);
+        margin-top: 160px;
+        font-weight: 500;
+      }
+
+      ::-webkit-scrollbar:horizontal {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+
+      ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+    }
+
+    .model-mobel {
+      bottom: 160px;
     }
   }
 
-  .chat-isBleow {
-    ::-webkit-scrollbar:horizontal {
-      width: 0;
-      height: 0;
-      display: none;
-    }
-
-    ::-webkit-scrollbar {
-      width: 0;
-      height: 0;
-      display: none;
-    }
-  }
-
-  .chat-default {
-    width: 100%;
-    height: 100%;
-    background-color: #1a1523;
-    // padding: 80px 120px;
+  .right-sidebar {
+    width: 362px;
+    min-width: 350px;
     position: relative;
-    overflow: hidden;
+    .right-sidebar-wrap {
+      width: 100%;
+    }
 
-    .right-btn {
+    .show-right-btn {
+      position: absolute;
+      top: 5px;
+      left: -44px;
       width: 32px;
       height: 32px;
-      top: 5px;
-      left: 0;
-      position: absolute;
 
       img {
         max-width: 100%;
         max-height: 100%;
       }
     }
-
-    .chat-default-title {
-      font-size: 30px;
-      font-weight: bold;
-      padding-left: 10%;
-      margin-top: 10%;
-
-      img {
-        width: 20px;
-        height: 20px;
-      }
-    }
-
-    .chat-hot-container {
-      width: 80%;
-      height: 300px;
-      background-color: #2a2037;
-      border-radius: 20px;
-      margin-top: 100px;
-      margin-left: 50%;
-      transform: translate(-50%);
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      padding: 10px 5px;
-      overflow-x: auto;
-
-      .chat-hot-box {
-        width: 23%;
-        height: 100%;
-        border-radius: 8px;
-        gap: 0px;
-        position: relative;
-
-        .pic {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          border-radius: 16px;
-        }
-
-        .mask {
-          width: 100%;
-          height: 60%;
-          border-radius: 16px;
-          background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
-        }
-
-        > div {
-          width: 100%;
-          height: 156px;
-          padding: 16px 12px 16px 12px;
-          position: absolute;
-          z-index: 9;
-          bottom: 0;
-          left: 0;
-
-          .title {
-            color: white;
-            font-size: 18px;
-            text-overflow: ellipsis;
-            overflow: hidden;
-          }
-
-          .tags {
-            height: 24px;
-            display: flex;
-            flex-wrap: wrap;
-            margin: 10px 0;
-            color: #c5c5c5;
-            overflow: hidden;
-
-            > div {
-              background-color: rgba(0, 0, 0, 0.18);
-              backdrop-filter: blur(8px);
-              -webkit-backdrop-filter: blur(8px);
-              padding: 4px;
-              border-radius: 4px;
-              margin-right: 8px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              height: 24px;
-              word-spacing: nowrap;
-            }
-          }
-
-          .desc {
-            width: 100%;
-            font-size: 14px;
-            color: rgba(255, 255, 255, 0.75);
-            line-height: 1.5;
-            -webkit-line-clamp: 3;
-            // backdrop-filter: blur(8px);
-            // background-color: rgba(0, 0, 0, 0.4);
-            // -webkit-backdrop-filter: blur(8px);
-            padding: 0 5px;
-          }
-        }
-      }
-    }
-
-    .chat-hot-btn {
-      width: 200px;
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      background: linear-gradient(to right, #9d74fe, #814fff);
-      font-size: 20px;
-      margin-left: 50%;
-      transform: translate(-50%);
-      margin-top: 160px;
-      font-weight: 500;
-    }
-
-    ::-webkit-scrollbar:horizontal {
-      width: 0;
-      height: 0;
-      display: none;
-    }
-
-    ::-webkit-scrollbar {
-      width: 0;
-      height: 0;
-      display: none;
-    }
   }
 
-  .model-mobel {
-    bottom: 160px;
-  }
-}
-
-.right-sidebar {
-  width: 362px;
-  min-width: 350px;
-  position: relative;
-  .right-sidebar-wrap {
-    width: 100%;
-  }
-
-  .show-right-btn {
+  .right-sidebar-mobel {
+    width: 90vw;
     position: absolute;
-    top: 5px;
-    left: -44px;
-    width: 32px;
-    height: 32px;
-
-    img {
-      max-width: 100%;
-      max-height: 100%;
-    }
+    right: 0;
+    z-index: 2;
   }
-}
 
-.right-sidebar-mobel {
-  width: 90vw;
-  position: absolute;
-  right: 0;
-  z-index: 2;
-}
+  // .drawer-enter-active,
+  // .drawer-leave-active {
+  //   transition: transform 0.3s ease;
+  // }
 
-// .drawer-enter-active,
-// .drawer-leave-active {
-//   transition: transform 0.3s ease;
-// }
+  // .drawer-enter-from {
+  //   transform: translateX(100%);
+  // }
 
-// .drawer-enter-from {
-//   transform: translateX(100%);
-// }
-
-// .drawer-leave-to {
-//   transform: translateX(100%);
-// }
+  // .drawer-leave-to {
+  //   transform: translateX(100%);
+  // }
 </style>
 
 <style lang="scss">
-/* 这段不要加 scoped */
-.right-sidebar .ps__rail-x,
-.right-sidebar .ps__rail-y,
-.right-sidebar .ps__thumb-x,
-.right-sidebar .ps__thumb-y {
-  display: none !important;
-}
+  /* 这段不要加 scoped */
+  .right-sidebar .ps__rail-x,
+  .right-sidebar .ps__rail-y,
+  .right-sidebar .ps__thumb-x,
+  .right-sidebar .ps__thumb-y {
+    display: none !important;
+  }
 </style>

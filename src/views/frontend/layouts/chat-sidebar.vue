@@ -193,6 +193,8 @@
         justify-content: center;
 
         img {
+          width: 20px;
+          height: 20px;
           margin-left: 25px;
         }
       }

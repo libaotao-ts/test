@@ -50,7 +50,7 @@
 
 <style lang="scss" scoped>
   @function px2rem($px) {
-    @return ($px / 16) * 1rem;
+    @return calc($px / 16) * 1rem;
   }
 
   :global(html) {
@@ -69,7 +69,6 @@
 
       .header {
         height: px2rem(350);
-        margin-bottom: 24px;
         margin-top: 30px;
         border: 1px solid #5f576b;
         border-radius: 24px;
