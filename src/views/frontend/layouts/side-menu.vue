@@ -1,15 +1,8 @@
 <template>
   <div class="sidebar-menu">
     <div class="logo-col pointer" @click="router.push('/home')">
-      <img src="@/assets/pic/logo.png" alt="Logo" @click="isShowSideMenu = true" />
-      <img v-if="isShowSideMenu" class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
-      <img
-        v-if="isShowSideMenu"
-        class="arrow-left"
-        src="@/assets/pic/arrow-left.png"
-        alt=""
-        @click="isShowSideMenu = false"
-      />
+      <img src="@/assets/pic/logo.png" alt="Logo" />
+      <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
     </div>
     <div
       class="side-menu-item pointer"
@@ -18,7 +11,7 @@
     >
       <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
       <img v-else src="@/assets/pic/explore-0.png" alt="" />
-      <div v-if="isShowSideMenu" class="side-menu-item-text">Explore</div>
+      <div class="side-menu-item-text">Explore</div>
     </div>
     <div
       class="side-menu-item pointer"
@@ -27,7 +20,7 @@
     >
       <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
       <img v-else src="@/assets/pic/chaticon.png" alt="" />
-      <div v-if="isShowSideMenu" class="side-menu-item-text">Chats</div>
+      <div class="side-menu-item-text">Chats</div>
     </div>
     <div
       class="side-menu-item pointer"
@@ -40,14 +33,14 @@
         alt=""
       />
       <img v-else src="@/assets/pic/create-0.png" alt="" />
-      <div v-if="isShowSideMenu" class="side-menu-item-text">Create Center</div>
+      <div class="side-menu-item-text">Create Center</div>
     </div>
     <div
       class="side-menu-item pointer gift"
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
       <img src="@/assets/pic/gift.png" alt="" />
-      <div v-if="isShowSideMenu" class="side-menu-item-text">Gift Center</div>
+      <div class="side-menu-item-text">Gift Center</div>
     </div>
     <div
       class="side-menu-item pointer"
@@ -55,13 +48,9 @@
       @click="router.push('/aboutus/about')"
     >
       <img src="@/assets/pic/aboutus.png" alt="" />
-      <div v-if="isShowSideMenu" class="side-menu-item-text">About Us</div>
+      <div class="side-menu-item-text">About Us</div>
     </div>
-    <div
-      class="side-menu-message pointer no-select"
-      @click="router.push('/store')"
-      v-if="isShowSideMenu"
-    >
+    <div class="side-menu-message pointer no-select" @click="router.push('/store')">
       <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
       <div class="side-menu-message-title">Supercharge</div>
       <div class="side-menu-message-title">Your Experience</div>
@@ -70,45 +59,6 @@
         <span>{{ userGemsCount }}</span>
       </div>
       <div class="side-menu-getpro">Get Pro</div>
-    </div>
-  </div>
-
-  <div class="sidebar-menu-small">
-    <downloadBanner
-      v-if="(isIOS() || isAndroid()) && showDownloadBanner"
-      @download="handleDownload"
-      @close="showDownloadBanner = false"
-    />
-    <div class="menu-item">
-      <div class="small-item pointer" @click="router.push('/home')">
-        <img src="@/assets/pic/explore.png" alt="" v-if="route.name === 'home'" />
-        <img src="@/assets/pic/explore-0.png" alt="" v-else />
-        <div class="small-item-text" :class="route.name === 'home' ? 'active' : ''">Explore</div>
-      </div>
-      <div class="small-item pointer" @click="router.push('/chat')">
-        <img src="@/assets/pic/chaticon-0.png" alt="" v-if="route.name === 'chat'" />
-        <img src="@/assets/pic/chaticon.png" alt="" v-else />
-        <div class="small-item-text" :class="route.name === 'chat' ? 'active' : ''">Chats</div>
-      </div>
-      <div class="small-item pointer" @click="router.push('/create')">
-        <img
-          src="@/assets/pic/create.png"
-          alt=""
-          v-if="route.name === 'create' || route.name === 'create-center'"
-        />
-        <img src="@/assets/pic/create-0.png" alt="" v-else />
-        <div
-          class="small-item-text"
-          :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
-        >
-          Create
-        </div>
-      </div>
-      <div class="small-item pointer" @click="router.push('/store')">
-        <img src="@/assets/pic/store-icon.png" alt="" v-if="route.name === 'store'" />
-        <img src="@/assets/pic/store-icon-o.png" alt="" v-else />
-        <div class="small-item-text" :class="route.name === 'store' ? 'active' : ''">Store</div>
-      </div>
     </div>
   </div>
 </template>
@@ -120,14 +70,12 @@
   import { storeToRefs } from 'pinia'
   import { computed, ref } from 'vue'
   import { useRoute } from 'vue-router'
-  import downloadBanner from './download-banner.vue'
 
   const route = useRoute()
   const setStore = settingStore()
   const mainStore = useMainStore()
   const showDownloadBanner = ref(true)
   const { user } = storeToRefs(mainStore)
-  const isShowSideMenu = ref(true)
 
   const userGemsCount = computed(() => {
     if (
@@ -163,48 +111,30 @@
 
 <style lang="scss" scoped>
   @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
+    @return ($px / 16) * 1rem;
   }
 
   :global(html) {
-    font-size: clamp(10px, 0.6rem + 0.5vw, 22px);
-  }
-
-  /* 小屏幕设备（宽度小于 750px） */
-  @media (max-width: 375px) {
-    .sidebar-menu {
-      /* 隐藏侧边栏 */
-      display: none;
-    }
-
-    .sidebar-menu-small {
-      display: block;
-    }
-  }
-
-  /* 大屏幕设备（宽度大于等于 992px） */
-  @media (min-width: 376px) {
-    .sidebar-menu-small {
-      display: none !important;
-    }
+    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .sidebar-menu {
     position: relative;
+    flex-shrink: 0;
     height: 100vh;
+    width: px2rem(200);
     padding: px2rem(15);
     padding-top: 0;
     border: none;
     background: #161819;
-    transition: all 0.3s ease;
-    min-width: fit-content;
     white-space: nowrap;
+    transition: all 0.3s ease;
 
     .logo-col {
       height: px2rem(50);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: px2rem(10);
       margin-bottom: px2rem(10);
 
       img {
@@ -238,9 +168,9 @@
       }
 
       .side-menu-item-text {
-        width: px2rem(100);
         display: flex;
         align-items: center;
+        font-size: px2rem(16);
         color: #fff;
       }
     }
@@ -250,7 +180,7 @@
     }
 
     .gift {
-      border: 2px solid #826efe;
+      border: px2rem(2) solid #826efe;
 
       &:hover {
         background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
@@ -315,52 +245,6 @@
         color: #fff;
         font-size: px2rem(20);
         font-weight: bold;
-      }
-    }
-  }
-
-  .sidebar-menu-small {
-    position: fixed;
-    left: 0;
-    bottom: 0;
-
-    width: 100vw;
-    background: transparent;
-
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    z-index: 99;
-
-    .menu-item {
-      width: 100%;
-      padding: 20px 0;
-      background-color: #20182e;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-
-      .small-item {
-        width: 30px;
-        height: 30px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-
-        img {
-          max-width: 100%;
-          max-height: 100%;
-        }
-
-        .small-item-text {
-          color: #9f9f9f;
-        }
-
-        .active {
-          color: #fff;
-        }
       }
     }
   }

@@ -355,46 +355,47 @@
 <template>
   <div class="home-cate">
     <div class="tit" v-if="!isBelow">Category</div>
-    <div class="tab" :class="[isBelow ? 'tab-isbelow' : '']">
-      <nav :class="[isBelow ? 'nav-isBelow' : '']">
-        <div ref="navScroll">
-          <template v-if="categoryArray.length">
-            <div
-              class="pointer"
-              @click="clickNav(item.name)"
-              :class="[activeCategory === item.name ? 'act' : '', 'item']"
-              v-for="(item, index) in categoryArray"
-              :key="index"
-            >
-              {{ item.name }}
-            </div>
-          </template>
-          <template v-else>
-            <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
-          </template>
-        </div>
-        <div
-          class="nav-left-btn pointer"
-          v-if="canScrollLeft && settingStore.appDev === 'app1'"
-          @click="clickNavScrool(1)"
-          :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
-        >
-          <el-icon color="#fff">
-            <ArrowLeft />
-          </el-icon>
-        </div>
-        <div
-          class="nav-left-btn pointer right-btn"
-          v-if="canScrollRight && settingStore.appDev === 'app1'"
-          @click="clickNavScrool(0)"
-          :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
-        >
-          <el-icon color="#fff">
-            <ArrowRight />
-          </el-icon>
-        </div>
-      </nav>
-
+    <!-- 选择分类导航 -->
+    <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
+      <div class="nav-scroll" ref="navScroll">
+        <template v-if="categoryArray.length">
+          <div
+            class="pointer"
+            @click="clickNav(item.name)"
+            :class="[activeCategory === item.name ? 'act' : '', 'item']"
+            v-for="(item, index) in categoryArray"
+            :key="index"
+          >
+            {{ item.name }}
+          </div>
+        </template>
+        <template v-else>
+          <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
+        </template>
+      </div>
+      <div
+        class="nav-left-btn pointer"
+        v-if="canScrollLeft && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(1)"
+        :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
+      >
+        <el-icon color="#fff">
+          <ArrowLeft />
+        </el-icon>
+      </div>
+      <div
+        class="nav-left-btn pointer right-btn"
+        v-if="canScrollRight && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(0)"
+        :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
+      >
+        <el-icon color="#fff">
+          <ArrowRight />
+        </el-icon>
+      </div>
+    </div>
+    <!-- 内容区域 -->
+    <div class="tab">
       <div
         class="list"
         :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']"
@@ -460,7 +461,6 @@
           </template>
         </el-skeleton>
       </div>
-
       <Sentinel
         :hasMore="isCategoryHasMore"
         :isLoading="isCategoryLoading"
@@ -487,144 +487,144 @@
   }
 
   :global(html) {
-    font-size: clamp(10px, 0.6rem + 0.5vw, 24px);
+    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .home-cate {
+    position: relative;
+    padding-top: 15px;
+
     .tit {
-      width: 100%;
-      line-height: 36px;
+      line-height: px2rem(36);
       font-weight: 500;
-      font-size: 28px;
+      font-size: px2rem(28);
       color: white;
-      margin: 15px 0;
     }
 
-    .tab {
-      width: 100%;
+    .nav-container {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: px2rem(80);
+      color: white;
+      display: flex;
+      align-items: center;
+      font-size: px2rem(20);
       overflow: hidden;
 
-      > nav {
-        font-size: px2rem(20);
-        color: white;
+      ::-webkit-scrollbar:horizontal {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+
+      ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+      }
+
+      div {
+        display: flex;
         width: 100%;
-        position: relative;
+        align-items: center;
+        overflow-x: auto;
+
+        .item {
+          padding: px2rem(20);
+          border-radius: 10px;
+          background-color: #3b3148;
+          margin: 0 10px 0 0;
+          height: px2rem(46);
+          white-space: pre;
+          flex-shrink: 0;
+          width: auto;
+        }
+
+        .nav-skeletton {
+          flex: 0 0 120px;
+          height: 46px;
+          margin: 0 15px 0 0;
+          background-color: #343434;
+          border-radius: 10px;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .nav-skeletton::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 100px;
+          height: 100%;
+          background: linear-gradient(
+            to right,
+            transparent 0%,
+            rgba(255, 255, 255, 0.2) 50%,
+            transparent 100%
+          );
+          animation: shine 2s infinite linear;
+        }
+
+        @keyframes shine {
+          0% {
+            left: -100%;
+            opacity: 0;
+          }
+
+          50% {
+            opacity: 1;
+          }
+
+          100% {
+            left: 100%;
+            opacity: 0;
+          }
+        }
+
+        .act {
+          background: var(--tab_select_color, #5f576b);
+        }
+      }
+
+      .nav-left-btn {
+        position: absolute;
+        width: 60px;
+        height: px2rem(80);
+        background: linear-gradient(to right, rgba(29, 24, 41, 1), rgba(29, 24, 41, 0));
+        top: 0;
         display: flex;
         align-items: center;
+        justify-content: center;
+      }
 
-        ::-webkit-scrollbar:horizontal {
-          width: 0;
-          height: 0;
-          display: none;
-        }
+      .right-btn {
+        background: linear-gradient(to left, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
+        left: auto;
+        right: -5px;
+      }
 
-        ::-webkit-scrollbar {
-          width: 0;
-          height: 0;
-          display: none;
-        }
+      .nav-left-btn-isBleow {
+        top: 0;
+        left: -10px;
+      }
 
-        div {
-          display: flex;
-          width: 100%;
-          align-items: center;
-          overflow-x: auto;
-
-          .item {
-            padding: px2rem(20);
-            border-radius: 10px;
-            background-color: #3b3148;
-            margin: 0 10px 0 0;
-            height: px2rem(46);
-            white-space: pre;
-            flex-shrink: 0;
-            width: auto;
-          }
-
-          .nav-skeletton {
-            flex: 0 0 120px;
-            height: 46px;
-            margin: 0 15px 0 0;
-            background-color: #343434;
-            border-radius: 10px;
-            position: relative;
-            overflow: hidden;
-          }
-
-          .nav-skeletton::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100px;
-            height: 100%;
-            background: linear-gradient(
-              to right,
-              transparent 0%,
-              rgba(255, 255, 255, 0.2) 50%,
-              transparent 100%
-            );
-            animation: shine 2s infinite linear;
-          }
-
-          @keyframes shine {
-            0% {
-              left: -100%;
-              opacity: 0;
-            }
-
-            50% {
-              opacity: 1;
-            }
-
-            100% {
-              left: 100%;
-              opacity: 0;
-            }
-          }
-
-          .act {
-            background: var(--tab_select_color, #5f576b);
-          }
-        }
-
-        .nav-left-btn {
-          position: absolute;
-          width: 60px;
-          height: 46px;
-          background: linear-gradient(to right, rgba(29, 24, 41, 1), rgba(29, 24, 41, 0));
-          top: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .right-btn {
-          background: linear-gradient(to left, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
-          left: auto;
-          right: -5px;
-        }
-
-        .nav-left-btn-isBleow {
-          top: 0;
-          left: -10px;
-        }
-
-        .right-btn-isBleow {
-          left: auto;
-        }
+      .right-btn-isBleow {
+        left: auto;
       }
 
       .nav-isBelow {
-        position: fixed;
-        z-index: 10;
+        width: 100%;
         background-color: #141427;
-        // top: 48px;
-        // height: 60px;
-        top: 48px;
         padding: env(safe-area-inset-top) 0 0;
         padding: px2rem(8);
       }
+    }
+
+    .tab {
+      margin-top: px2rem(80);
+      overflow: hidden;
 
       > .list {
         width: 100%;
@@ -636,7 +636,6 @@
         // flex-wrap: wrap;
         // justify-content: space-around;
         position: relative;
-        margin-top: 15px;
 
         .item {
           width: 100%;
@@ -763,7 +762,6 @@
       }
 
       .list-isbelow {
-        margin-top: 90px;
         padding-bottom: 60px;
         padding-top: 10px;
       }
@@ -775,10 +773,6 @@
       .loading-active {
         padding-bottom: 40px;
       }
-    }
-
-    .tab-isbelow {
-      // padding-top: 60px;
     }
   }
 </style>

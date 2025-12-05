@@ -33,10 +33,6 @@
     @return ($px / 16) * 1rem;
   }
 
-  :global(html) {
-    font-size: clamp(10px, 0.6rem + 0.5vw, 24px);
-  }
-
   .banner {
     display: flex;
     align-items: center;

@@ -722,23 +722,6 @@ ul.list-inline .list-inline-item {
   height: calc(100vh - 60px);
 }
 
-.sidebar-menu {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 242px;
-  /* 72px */
-  background-color: #fff;
-  z-index: 99;
-  padding: 15px;
-  padding-top: 0;
-  border-right: 1px solid rgba(224, 224, 224, 1);
-}
-
-.sidebar-menu .logo-col {
-  text-align: center;
-}
-
 .chat-menus {
   margin-top: 40px;
 }
@@ -4855,11 +4838,6 @@ body.darkmode {
   color: #e0e0e0;
 }
 
-.darkmode .sidebar-menu {
-  background: #161819;
-  border-left: 1px solid rgb(60 62 72);
-}
-
 .darkmode .main-wrapper .content .sidebar-group .sidebar {
   border-left: 1px solid rgb(60 62 72);
 }
@@ -4972,7 +4950,6 @@ body.darkmode {
   border-bottom: 1px solid rgba(78, 80, 114, 0.3);
 }
 
-.darkmode .sidebar-menu,
 .darkmode .main-wrapper .content .sidebar-group .sidebar {
   border-right: 1px solid transparent;
 }
@@ -5742,11 +5719,6 @@ body.darkmode {
     margin-right: 0;
   }
 
-  .sidebar-menu {
-    width: 65px;
-    padding: 20px 10px;
-  }
-
   .settings-option {
     display: block;
     margin-bottom: 10px;
@@ -5898,18 +5870,6 @@ body.darkmode {
   .missed-call-widget .card-body h6,
   .other-call-widget .card-body h6 {
     font-size: 13px;
-  }
-
-  .sidebar-menu {
-    /* width: 100%; */
-    top: inherit;
-    bottom: 0;
-    box-shadow: 0px 0px 5px 2px rgba(66, 11, 161, 0.2);
-    padding: 10px 15px;
-  }
-
-  .sidebar-menu .logo-col {
-    display: none;
   }
 
   .menus-col {
@@ -6214,10 +6174,6 @@ body.darkmode {
 
   .chat .chat-footer form .form-buttons .btn.send-btn {
     margin-left: 8px;
-  }
-
-  .left-sidebar.hide-left-sidebar .sidebar-menu {
-    display: none;
   }
 }
 
