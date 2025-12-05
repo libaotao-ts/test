@@ -48,11 +48,23 @@
 
 <template>
   <div class="top-message">
-    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">Get Pro</div>
     <!-- 汉堡菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
       <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store'" />
     </div>
+    <!-- 礼包中心 -->
+    <div
+      v-if="isBelow && route.name !== 'store'"
+      class="benefits-icon"
+      @click="setStore.showBenefits = !setStore.showBenefits"
+    >
+      <img src="@/assets/pic/gift.png" alt="" />
+    </div>
+    <!-- 搜索 -->
+    <div class="search-icon pointer" @click="router.push('/search')">
+      <img src="@/assets/pic/search-icon.png" alt="" />
+    </div>
+    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">Get Pro</div>
     <!-- 钻石余额 -->
     <div
       class="coins pointer"
@@ -64,11 +76,7 @@
     </div>
     <!-- 分割线 -->
     <div v-if="!isBelow" class="line"></div>
-    <!-- 搜索 -->
-    <div class="search-icon pointer" @click="router.push('/search')">
-      <img src="@/assets/pic/search-icon.png" alt="" />
-    </div>
-    <!-- 消息中心 -->
+    <!-- notification -->
     <div v-if="!isBelow" class="info">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
         <img src="@/assets/pic/infoIcn.png" alt="" />
@@ -94,7 +102,7 @@
         </div>
       </div>
     </div>
-    <div v-if="user?.email && !isBelow" class="profile avatar avatar-online">
+    <div class="profile avatar avatar-online">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
         <img :src="user?.avatar" alt="" />
       </a>
@@ -114,25 +122,10 @@
         </div>
         <div class="user-item pointer">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
-          <div class="user-item-title" @click="logOut">Log Out</div>
+          <div v-if="user?.email" class="user-item-title" @click="logOut">Log Out</div>
+          <div v-else class="user-item-title" @click="setStore.showLogin = true">LogIn</div>
         </div>
       </div>
-    </div>
-    <!-- 登录 -->
-    <div
-      v-if="!user?.email && !isBelow"
-      class="login-btn pointer"
-      @click="setStore.showLogin = true"
-    >
-      Login
-    </div>
-    <!-- 礼包中心 -->
-    <div
-      v-if="isBelow && route.name !== 'store'"
-      class="benefits-icon"
-      @click="setStore.showBenefits = !setStore.showBenefits"
-    >
-      <img src="@/assets/pic/gift.png" alt="" />
     </div>
   </div>
 </template>
@@ -205,6 +198,7 @@
     }
 
     .benefits-icon {
+      margin-right: px2rem(20);
       width: px2rem(36);
       height: px2rem(36);
       display: flex;
@@ -357,11 +351,12 @@
     .profile {
       width: px2rem(48);
       height: px2rem(48);
-      margin-left: calc(px2rem(24) + px2rem(14));
+      margin-left: px2rem(14);
 
       > a {
         img {
           border-radius: 50%;
+          padding: px2rem(4);
         }
       }
 
@@ -427,22 +422,6 @@
           margin-left: px2rem(25);
         }
       }
-    }
-
-    .login-btn {
-      width: px2rem(93);
-      height: px2rem(36);
-      padding: 0 px2rem(10);
-      border-radius: px2rem(8);
-      border: 1px solid #fff;
-
-      color: white;
-      font-size: px2rem(18);
-      font-weight: 700;
-
-      display: flex;
-      justify-content: center;
-      align-items: center;
     }
   }
 </style>
