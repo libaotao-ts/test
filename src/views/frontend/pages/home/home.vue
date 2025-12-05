@@ -130,20 +130,16 @@
   }
 
   @media (min-width: 768px) {
-    .home {
-      .sidebar-menu {
-        left: 0 !important;
-      }
+    .sidebar-menu {
+      left: 0 !important;
     }
   }
 
   @media (max-width: 767px) {
-    .home {
-      .sidebar-menu {
-        position: fixed;
-        top: 0;
-        z-index: 1000;
-      }
+    .sidebar-menu {
+      position: fixed;
+      top: 0;
+      z-index: 1000;
     }
   }
 </style>

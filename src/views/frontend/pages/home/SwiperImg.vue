@@ -180,6 +180,10 @@
       font-weight: 500;
       font-size: 18px;
       text-align: center;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .is-show-cover {
