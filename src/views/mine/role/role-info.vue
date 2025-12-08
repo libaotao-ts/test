@@ -14,7 +14,7 @@
                 class="back pointer"
                 v-if="route.params.roleId === character.uuid"
               >
-                Back
+                <img src="@/assets/pic/back-arrow.png" alt="" />
               </div>
               <div @click="$router.push('/')" class="back pointer" v-else>Home</div>
               <div class="role-profile">
@@ -472,17 +472,16 @@
             position: relative;
 
             > .back {
-              width: 95px;
-              height: 55px;
-              border-radius: 8px;
-              background: #0000007a;
-              color: #fff;
-              display: flex;
-              justify-content: center;
-              align-items: center;
+              width: 20px;
+              height: 20px;
               position: absolute;
-              top: 0;
+              top: 20px;
               left: 0;
+
+              img {
+                width: 100%;
+                height: 100%;
+              }
             }
 
             > .role-profile {

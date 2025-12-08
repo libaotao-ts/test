@@ -1,9 +1,9 @@
 <template>
   <div class="create-center">
-    <side-menu></side-menu>
+    <side-menu class="sidebar-menu"></side-menu>
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
       <div class="back-btn pointer" @click="router.go(-1)">
-        <img src="@/assets/pic/back.png" alt="" />
+        <img src="@/assets/pic/back-arrow.png" alt="" />
       </div>
       <div class="create-center-box">
         <div class="create-title">
@@ -222,8 +222,10 @@
             your character to public, please follow the guidelines above.
           </div>
         </div>
-        <div class="create-submit-btn pointer" @click="submit">Create</div>
-        <div class="create-cancle-btn pointer" @click="cancle">Cancle</div>
+        <div class="create-bottom-btn">
+          <div class="create-submit-btn pointer" @click="submit">Create</div>
+          <div class="create-cancle-btn pointer" @click="cancle">Cancle</div>
+        </div>
       </div>
     </div>
   </div>
@@ -652,9 +654,10 @@
       padding: 0 24px;
 
       .back-btn {
-        width: 100px;
-        height: 50px;
+        width: 20px;
+        height: 20px;
         margin-top: 20px;
+        margin-left: 20px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1051,38 +1054,59 @@
           }
         }
 
-        .create-submit-btn {
-          width: 50%;
+        .create-bottom-btn {
+          margin-top: 20px;
           height: 56px;
-          color: #fff;
-          background: linear-gradient(to right, #9d74fe, #814fff);
           display: flex;
           align-items: center;
-          justify-content: center;
-          font-weight: bold;
-          font-size: 18px;
-          border-radius: 28px;
-          margin: 100px auto 20px auto;
-        }
+          justify-content: space-between;
 
-        .create-cancle-btn {
-          width: 50%;
-          height: 56px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 40px auto;
-          border-radius: 28px;
-          background: #463e52;
-          color: #fff;
-          font-size: 18px;
-          font-weight: bold;
+          .create-submit-btn {
+            width: 40%;
+            height: 100%;
+            color: #fff;
+            background: linear-gradient(to right, #9d74fe, #814fff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 28px;
+          }
+
+          .create-cancle-btn {
+            width: 40%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 28px;
+            background: #463e52;
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+          }
         }
       }
     }
 
     .create-center-container-bleow {
       padding: 0 7px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .sidebar-menu {
+      left: 0 !important;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .sidebar-menu {
+      position: fixed;
+      top: 0;
+      left: -200px;
+      z-index: 1000;
     }
   }
 </style>

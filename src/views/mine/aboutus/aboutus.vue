@@ -1,8 +1,17 @@
 <template>
   <div class="create-page content">
-    <side-menu class="sidebar-menu"></side-menu>
+    <!-- 侧边栏 -->
+    <side-menu class="sidebar-menu" :style="{ left: isShowSide ? '0' : '-200px' }"></side-menu>
+
+    <!--遮罩层 -->
+    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+
     <main>
       <div class="aboutus">
+        <div v-if="isBelow" class="side-menu-icon" @click="isShowSide = true">
+          <img src="@/assets/pic/side-menu.png" alt="" />
+        </div>
+
         <div class="aboutus-inner">
           <h2 id="about">About Us</h2>
           <p>
@@ -106,6 +115,10 @@
 </template>
 
 <script setup>
+  import { useMediaQuery } from '@vueuse/core'
+  import { ref } from 'vue'
+  const isShowSide = ref(false)
+  const isBelow = useMediaQuery('(max-width: 767px)')
   // import { onMounted } from 'vue'
   // import { useRoute } from 'vue-router'
 
@@ -126,13 +139,47 @@
 </script>
 
 <style lang="scss" scoped>
+  @function px2rem($px) {
+    @return calc($px / 16) * 1rem;
+  }
+
+  :global(html) {
+    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
+  }
+
   .create-page {
     display: flex;
     background-color: #20182e;
 
+    .sidebar-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
+      z-index: 98; /* 比侧边栏(99)低，比内容高 */
+      animation: fadeIn 0.3s ease;
+    }
+
     main {
       width: 100%;
       padding: 0 8px 0 14px;
+      position: relative;
+
+      .side-menu-icon {
+        position: absolute;
+        left: 30px;
+        top: 10px;
+        transform: translateY(-50%);
+        width: px2rem(24);
+        height: px2rem(24);
+
+        img {
+          width: 100%;
+          height: 100%;
+        }
+      }
 
       header {
         width: 100%;
@@ -166,6 +213,7 @@
       justify-content: center;
       align-items: center;
       padding: 20px;
+      padding-top: 40px;
       box-sizing: border-box;
 
       .aboutus-inner {
