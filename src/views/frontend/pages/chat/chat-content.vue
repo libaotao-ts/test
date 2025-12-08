@@ -87,6 +87,18 @@
           </div>
         </div>
 
+        <!-- 话题灵感建议 -->
+        <div class="chat-message-idea" v-show="showIdea">
+          <div
+            class="idea-item pointer"
+            v-for="item in inspirationAutoReply.data"
+            :key="item"
+            @click="sendIdea(item)"
+          >
+            {{ item }}
+          </div>
+        </div>
+
         <!-- 聊天消息列表 -->
         <template v-for="(item, index) in chat.messages" :key="index">
           <!-- 消息时间戳 -->
@@ -152,18 +164,6 @@
       </div>
 
       <div class="chat-footer-wrapper">
-        <!-- 话题灵感建议 -->
-        <div class="chat-message-idea" v-show="showIdea">
-          <div
-            class="idea-item pointer"
-            v-for="item in inspirationAutoReply.data"
-            :key="item"
-            @click="sendIdea(item)"
-          >
-            {{ item }}
-          </div>
-        </div>
-
         <!-- 模型选择弹窗 -->
         <div
           class="model-container no-select pointer"
@@ -1012,7 +1012,7 @@
         width: 20px;
         height: 20px;
         position: absolute;
-        top: 5px;
+        top: calc(env(safe-area-inset-top) + 10px);
         left: 10px;
         z-index: 30;
 
@@ -1047,6 +1047,7 @@
         overscroll-behavior: contain;
 
         .chat-main-avatar {
+          padding-top: calc(env(safe-area-inset-top) + 10px);
           z-index: 22;
           width: 100%;
           padding-bottom: 10px;
@@ -1180,6 +1181,25 @@
           }
         }
 
+        .chat-message-idea {
+          margin: 0 50px;
+
+          .idea-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin: 15px 0;
+            background-image: url('@/assets/pic/inspiration-bg.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            padding-left: 20px;
+          }
+
+          .idea-item:hover {
+            background-color: #5f576b;
+          }
+        }
+
         .chat-message-ts {
           text-align: center;
           color: #9f9f9f;
@@ -1236,25 +1256,6 @@
       .chat-footer-wrapper {
         height: 150px;
         width: 100%;
-
-        .chat-message-idea {
-          margin: 0 50px;
-
-          .idea-item {
-            display: flex;
-            align-items: center;
-            padding: 10px;
-            margin: 15px 0;
-            background-image: url('@/assets/pic/inspiration-bg.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            padding-left: 20px;
-          }
-
-          .idea-item:hover {
-            background-color: #5f576b;
-          }
-        }
 
         .model-container {
           position: absolute;

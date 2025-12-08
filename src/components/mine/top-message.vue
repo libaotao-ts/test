@@ -20,7 +20,7 @@
   onMounted(async () => {
     await mainStore.$hydrate()
 
-    document.documentElement.style.fontSize = 'clamp(10px, 0.4rem + 0.6vw, 24px)'
+    document.documentElement.style.fontSize = 'clamp(12px, 0.4rem + 0.6vw, 24px)'
   })
 
   onUnmounted(() => {

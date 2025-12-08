@@ -21,16 +21,8 @@
           </div>
         </div>
       </div>
-      <creation @clone="clickClone"></creation>
+      <Creation @clone="clickClone"></Creation>
     </div>
-
-    <CreateClone
-      @clone="clickClone"
-      @back="clickBack"
-      :show-clone="showClone"
-      :cur-clone="curClone"
-      :oc-arr="ocArr"
-    ></CreateClone>
   </div>
 </template>
 
@@ -38,25 +30,20 @@
   import { useMediaQuery } from '@vueuse/core'
   import { ref } from 'vue'
   import { useRouter } from 'vue-router'
-  import CreateClone from './create-clone.vue'
-  import creation from './creation.vue'
+  import Creation from './creation.vue'
 
   const isBelow = useMediaQuery('(max-width: 767px)')
   const router = useRouter()
-  const showClone = ref(false)
-  const curClone = ref(null)
-  const ocArr = ref([]) // OC数据
   const isShowSide = ref(false)
 
-  const clickBack = () => {
-    showClone.value = false
-  }
-
   const clickClone = (data, arr) => {
-    showClone.value = true
-    curClone.value = data
-    // const newArr = arr.filter(item => item.uuid !== data.uuid);
-    ocArr.value = arr
+    router.push({
+      path: '/create-clone',
+      query: {
+        curClone: JSON.stringify(data),
+        ocArr: JSON.stringify(arr)
+      }
+    })
   }
 </script>
 
@@ -66,7 +53,7 @@
   }
 
   :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
+    font-size: clamp(12px, 0.4rem + 0.6vw, 24px);
   }
 
   .create-page {
@@ -93,22 +80,27 @@
       margin: 0 8px 0 14px;
 
       .side-menu-icon {
-        position: absolute;
-        left: 0;
-        top: 10px;
-        transform: translateY(-50%);
-        width: px2rem(24);
-        height: px2rem(24);
+        height: px2rem(50);
+        width: 100%;
+        position: fixed;
+        top: 0;
+        z-index: 999;
+        background-color: #20182e;
+        border: none;
 
         img {
-          width: 100%;
-          height: 100%;
+          position: absolute;
+          left: 0;
+          top: 50%;
+          transform: translateY(-50%);
+          width: px2rem(24);
+          height: px2rem(24);
         }
       }
 
       .header {
-        height: px2rem(350);
-        margin-top: 40px;
+        height: px2rem(320);
+        margin-top: px2rem(50);
         border: 1px solid #5f576b;
         border-radius: 24px;
         position: relative;
