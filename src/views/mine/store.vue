@@ -3,11 +3,8 @@
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
-          <div class="back-btn pointer" @click="goBack">
-            <el-icon>
-              <ArrowLeft />
-            </el-icon>
-            Back
+          <div class="back-btn" @click="goBack">
+            <img src="@/assets/pic/back-arrow.png" alt="" />
           </div>
         </div>
         <TopMessage class="top-menu"></TopMessage>
@@ -53,7 +50,6 @@
   import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
   import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
   import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
-  import { ArrowLeft } from '@element-plus/icons-vue'
   import { useMediaQuery } from '@vueuse/core'
   import { onMounted, provide, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
@@ -258,16 +254,11 @@
 
         .back-btn {
           padding: px2rem(5);
-          background-color: #5f576b;
-          border-radius: 4px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 4px;
-        }
 
-        .back-btn:hover {
-          background-color: #9d74fe;
+          img {
+            width: 20px;
+            height: 20px;
+          }
         }
       }
 
