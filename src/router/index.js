@@ -1,8 +1,8 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { enterCharacterChatPage } from '@/shared/char.ts'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { inject } from 'vue'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { enterCharacterChatPage } from '@/shared/char.ts'
+import { createRouter, createWebHashHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 
@@ -76,7 +76,23 @@ const routes = [
       keepAlive: true
     },
     // ?characterSku=7749ddec-01f3-4b29-8447-e5d2b9730163&characterId=7749ddec-01f3-4b29-8447-e5d2b9730163
-    beforeEnter: async(to, from, next) => {
+    beforeEnter: async (to, from, next) => {
+      if (to.query.character) {
+        const characterStore = useCharacterInfo()
+        const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
+        enterCharacterChatPage(tempCharacter, characterStore.chatArr)
+      }
+      next()
+    }
+  },
+  {
+    path: '/chat-sidebar',
+    name: 'chat-sidebar',
+    component: () => import('@/views/frontend/layouts/chat-sidebar.vue'),
+    meta: {
+      keepAlive: true
+    },
+    beforeEnter: async (to, from, next) => {
       if (to.query.character) {
         const characterStore = useCharacterInfo()
         const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
@@ -133,7 +149,6 @@ export const router = createRouter({
   linkActiveClass: 'active',
   routes,
   scrollBehavior(to, from, savedPosition) {
-
     if (savedPosition) {
       return savedPosition // 从缓存恢复滚动位置
     }

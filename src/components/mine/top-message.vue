@@ -3,7 +3,7 @@
   import { settingStore } from '@/store/notPresist'
   import { useDateFormat, useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
-  import { onMounted, watch } from 'vue'
+  import { onMounted, onUnmounted, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
   const mainStore = useMainStore()
@@ -15,9 +15,16 @@
   const isBelow = useMediaQuery('(max-width: 767px)')
 
   const emit = defineEmits(['showSideMenu'])
+  const fontSize = document.documentElement.style.fontSize
 
   onMounted(async () => {
     await mainStore.$hydrate()
+
+    document.documentElement.style.fontSize = 'clamp(10px, 0.4rem + 0.6vw, 24px)'
+  })
+
+  onUnmounted(() => {
+    document.documentElement.style.fontSize = fontSize
   })
 
   watch(
@@ -133,10 +140,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .top-message {

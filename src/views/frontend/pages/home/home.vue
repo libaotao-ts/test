@@ -1,7 +1,11 @@
 <template>
   <div class="home" :style="loginBox ? 'height: 100vh; overflow: hidden;' : ''">
     <!-- 侧边栏 -->
-    <side-menu class="sidebar-menu" :style="{ left: isShowSide ? '0' : '-200px' }"></side-menu>
+    <side-menu
+      class="sidebar-menu"
+      @closeSideMenu="isShowSide = false"
+      :style="{ left: isShowSide ? '0' : '-200px' }"
+    ></side-menu>
 
     <!--遮罩层 -->
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>

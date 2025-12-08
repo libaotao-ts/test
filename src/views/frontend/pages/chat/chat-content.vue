@@ -7,18 +7,22 @@
       <div
         class="right-btn pointer"
         @click="setStore.showChatGroup = true"
-        v-if="!setStore.showChatGroup"
+        v-if="!isMobel && !setStore.showChatGroup"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
+      <!-- 小屏返回 -->
+      <div v-if="isMobel" class="back-btn">
+        <img src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
+      </div>
 
       <!-- 金币显示框 -->
-      <div class="coins-box">
+      <!-- <div class="coins-box">
         <div class="coins pointer" @click="router.push('/store')">
           <img src="@/assets/pic/coinsIcn.png" alt="" />
           {{ user?.gems || 0 }}
         </div>
-      </div>
+      </div> -->
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
       <!-- <div
@@ -183,7 +187,7 @@
         </div>
 
         <!-- 聊天底部占位 -->
-        <div class="chat-footer-placeholder"></div>
+        <!-- <div class="chat-footer-placeholder"></div> -->
 
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
@@ -929,9 +933,8 @@
 
 <style lang="scss" scoped>
   .chat-content-container {
-    width: 100%;
-    height: 100vh;
     position: relative;
+    height: 100vh;
 
     .chat-content-box {
       width: 100%;
@@ -995,13 +998,27 @@
         width: 32px;
         height: 32px;
         top: 5px;
-        left: 0;
+        left: 10px;
         position: absolute;
         z-index: 30;
 
         img {
           max-width: 100%;
           max-height: 100%;
+        }
+      }
+
+      .back-btn {
+        width: 20px;
+        height: 20px;
+        position: absolute;
+        top: 5px;
+        left: 10px;
+        z-index: 30;
+
+        img {
+          width: 100%;
+          height: 100%;
         }
       }
 
@@ -1020,12 +1037,14 @@
       }
 
       .chat-content-main {
+        flex: 1;
         width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
         overflow-y: overlay;
         overflow-x: hidden;
+        overscroll-behavior: contain;
 
         .chat-main-avatar {
           z-index: 22;
@@ -1215,8 +1234,8 @@
       }
 
       .chat-footer-wrapper {
+        height: 150px;
         width: 100%;
-        flex-shrink: 0;
 
         .chat-message-idea {
           margin: 0 50px;

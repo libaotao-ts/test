@@ -1,13 +1,13 @@
 <template>
   <div class="sidebar-menu">
-    <div class="logo-col pointer" @click="router.push('/home')">
+    <div class="logo-col pointer" @click="pushRouter('/home')">
       <img src="@/assets/pic/logo.png" alt="Logo" />
       <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
     </div>
     <div
       class="side-menu-item pointer"
       :class="route.name === 'home' ? 'active' : ''"
-      @click="router.push('/home')"
+      @click="pushRouter('/home')"
     >
       <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
       <img v-else src="@/assets/pic/explore-0.png" alt="" />
@@ -16,7 +16,7 @@
     <div
       class="side-menu-item pointer"
       :class="route.name === 'chat' ? 'active' : ''"
-      @click="router.push({ path: '/chat', query: { from: 'sidebar' } })"
+      @click="pushRouter('/chat')"
     >
       <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
       <img v-else src="@/assets/pic/chaticon.png" alt="" />
@@ -25,7 +25,7 @@
     <div
       class="side-menu-item pointer"
       :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
-      @click="router.push('/create')"
+      @click="pushRouter('/create')"
     >
       <img
         v-if="route.name === 'create' || route.name === 'create-center'"
@@ -35,22 +35,19 @@
       <img v-else src="@/assets/pic/create-0.png" alt="" />
       <div class="side-menu-item-text">Create Center</div>
     </div>
-    <div
-      class="side-menu-item pointer gift"
-      @click="setStore.showBenefits = !setStore.showBenefits"
-    >
+    <div class="side-menu-item pointer gift" @click="showGiftCenter">
       <img src="@/assets/pic/gift.png" alt="" />
       <div class="side-menu-item-text">Gift Center</div>
     </div>
     <div
       class="side-menu-item pointer"
       :class="route.name === 'aboutus-type' ? 'active' : ''"
-      @click="router.push('/aboutus/about')"
+      @click="pushRouter('/aboutus/about')"
     >
       <img src="@/assets/pic/aboutus.png" alt="" />
       <div class="side-menu-item-text">About Us</div>
     </div>
-    <div class="side-menu-message pointer no-select" @click="router.push('/store')">
+    <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
       <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
       <div class="side-menu-message-title">Supercharge</div>
       <div class="side-menu-message-title">Your Experience</div>
@@ -67,6 +64,7 @@
   import { router } from '@/router'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
+  import { useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
   import { computed, ref } from 'vue'
   import { useRoute } from 'vue-router'
@@ -76,6 +74,23 @@
   const mainStore = useMainStore()
   const showDownloadBanner = ref(true)
   const { user } = storeToRefs(mainStore)
+  const emit = defineEmits(['closeSideMenu'])
+  const isMobel = useMediaQuery('(max-width: 767px)')
+
+  const showGiftCenter = () => {
+    setStore.showBenefits = !setStore.showBenefits
+    emit('closeSideMenu')
+  }
+
+  const pushRouter = (path) => {
+    emit('closeSideMenu')
+
+    if (isMobel.value && path === '/chat') {
+      router.push('/chat-sidebar')
+    } else {
+      router.push(path)
+    }
+  }
 
   const userGemsCount = computed(() => {
     if (

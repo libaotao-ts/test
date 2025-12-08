@@ -108,11 +108,14 @@
   }
 
   const clickChat = (item) => {
-    if (isActiveChat(item.init.conversation) & !isMobel.value) return
-    characterStore.searchChangeChat(item.init.conversation)
     if (isMobel.value) {
-      setStore.showChatGroup = false
+      router.push('/chat')
+      characterStore.searchChangeChat(item.init.conversation)
+      return
     }
+
+    if (isActiveChat(item.init.conversation)) return
+    characterStore.searchChangeChat(item.init.conversation)
   }
 
   const confirmDelete = (ix) => {
@@ -373,5 +376,11 @@
     position: absolute;
     width: 90vw;
     z-index: 10;
+  }
+
+  @media (max-width: 767px) {
+    .chat-group-mobile {
+      width: 100%;
+    }
   }
 </style>
