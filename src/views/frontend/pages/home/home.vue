@@ -102,9 +102,10 @@
       .top-message {
         position: fixed;
         top: 0;
-        right: px2rem(15);
-        width: 100%;
+        right: 0;
+        left: 0;
         z-index: 999;
+        padding-right: px2rem(15);
       }
 
       .banxin {

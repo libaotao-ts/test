@@ -11,9 +11,13 @@
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
     <div class="content">
-      <div v-if="isBelow" class="side-menu-icon" @click="isShowSide = true">
-        <img src="@/assets/pic/side-menu.png" alt="" />
-      </div>
+      <!-- 导航栏 -->
+      <TopMessage
+        class="top-message"
+        @callParentLogin="changeLoginFn"
+        @showSideMenu="isShowSide = true"
+      ></TopMessage>
+
       <div class="header" @click="router.push('/create-center')">
         <div class="create-bg">
           <div class="create-btn pointer">
@@ -27,6 +31,7 @@
 </template>
 
 <script setup>
+  import TopMessage from '@/components/mine/top-message.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { ref } from 'vue'
   import { useRouter } from 'vue-router'
@@ -61,7 +66,11 @@
     display: flex;
     height: 100vh;
     background-color: #20182e;
-    overflow: auto;
+    // overflow: auto;
+
+    .sidebar-menu {
+      z-index: 1000;
+    }
 
     .sidebar-mask {
       position: fixed;
@@ -77,30 +86,20 @@
     .content {
       position: relative;
       width: 100%;
-      margin: 0 8px 0 14px;
+      padding-top: px2rem(70);
+      padding: 0 px2rem(15);
 
-      .side-menu-icon {
-        height: px2rem(50);
-        width: 100%;
+      .top-message {
         position: fixed;
         top: 0;
+        right: 0;
+        left: 0;
         z-index: 999;
-        background-color: #20182e;
-        border: none;
-
-        img {
-          position: absolute;
-          left: 0;
-          top: 50%;
-          transform: translateY(-50%);
-          width: px2rem(24);
-          height: px2rem(24);
-        }
+        padding-right: px2rem(15);
       }
 
       .header {
         height: px2rem(320);
-        margin-top: px2rem(50);
         border: 1px solid #5f576b;
         border-radius: 24px;
         position: relative;
