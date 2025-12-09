@@ -1,12 +1,26 @@
 <template>
   <div class="create-clone" :class="[isBelow ? 'create-clone-below' : '']">
+    <!-- 导航栏 -->
+    <TopMessage
+      class="top-message"
+      @callParentLogin="changeLoginFn"
+      @showSideMenu="isShowSide = true"
+    ></TopMessage>
+
     <!-- 侧边栏 -->
-    <side-menu class="sidebar-menu"></side-menu>
+    <side-menu
+      class="sidebar-menu"
+      @closeSideMenu="isShowSide = false"
+      :style="{ left: isShowSide ? '0' : '-200px' }"
+    ></side-menu>
+
+    <!--遮罩层 -->
+    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
     <div class="create-clone-content">
-      <div class="back-btn pointer" @click="clickBack">
+      <!-- <div class="back-btn pointer" @click="clickBack">
         <img src="@/assets/pic/back-arrow.png" alt="" />
-      </div>
+      </div> -->
 
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
@@ -97,12 +111,14 @@
 </template>
 
 <script setup>
+  import TopMessage from '@/components/mine/top-message.vue'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMediaQuery } from '@vueuse/core'
   import { defineEmits, onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
   const isBelow = useMediaQuery('(max-width: 767px)')
+  const isShowSide = ref(false)
   const curClone = ref(null)
   const ocArr = ref([])
   const router = useRouter()
@@ -164,6 +180,14 @@
 </script>
 
 <style lang="scss" scoped>
+  @function px2rem($px) {
+    @return calc($px / 16) * 1rem;
+  }
+
+  :global(html) {
+    font-size: clamp(12px, 0.4rem + 0.6vw, 24px);
+  }
+
   .create-clone {
     position: relative;
     display: flex;
@@ -181,9 +205,35 @@
       display: none;
     }
 
+    .top-message {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 999;
+      padding-right: px2rem(15);
+    }
+
+    .sidebar-menu {
+      z-index: 1000;
+    }
+
+    .sidebar-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
+      z-index: 98; /* 比侧边栏(99)低，比内容高 */
+      animation: fadeIn 0.3s ease;
+    }
+
     .create-clone-content {
       display: flex;
       position: relative;
+      padding: 0 px2rem(15);
+      padding-top: px2rem(70);
     }
 
     .back-btn {
@@ -303,10 +353,11 @@
     }
 
     .clone-right {
+      padding: px2rem(15);
       height: 100vh;
       width: 360px;
       background-color: #1c1427;
-      overflow: auto;
+      // overflow: auto;
 
       .sidebar-body {
         padding: 0;

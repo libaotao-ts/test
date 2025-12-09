@@ -1,6 +1,22 @@
 <template>
   <div class="create-center">
-    <side-menu class="sidebar-menu"></side-menu>
+    <!-- 导航栏 -->
+    <TopMessage
+      class="top-message"
+      @callParentLogin="changeLoginFn"
+      @showSideMenu="isShowSide = true"
+    ></TopMessage>
+
+    <!-- 侧边栏 -->
+    <side-menu
+      class="sidebar-menu"
+      @closeSideMenu="isShowSide = false"
+      :style="{ left: isShowSide ? '0' : '-200px' }"
+    ></side-menu>
+
+    <!--遮罩层 -->
+    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
       <div class="back-btn pointer" @click="router.go(-1)">
         <img src="@/assets/pic/back-arrow.png" alt="" />
@@ -238,6 +254,7 @@
 
 <script setup>
   import ImgCorpper from '@/components/mine/img-corpper.vue'
+  import TopMessage from '@/components/mine/top-message.vue'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
   import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
@@ -245,7 +262,7 @@
   import { useFileDialog, useMediaQuery } from '@vueuse/core'
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { inject, onMounted, ref, watch } from 'vue'
+  import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
   const isBleow = useMediaQuery('(max-width: 767px)')
@@ -274,8 +291,17 @@
   const originFile = ref(null)
   const coverUrl = ref('')
   const avatarUrl = ref('')
+  const isShowSide = ref(false)
+  const fontSize = ref(16)
+
+  const setFontSize = () => {
+    fontSize.value = document.documentElement.style.fontSize
+    document.documentElement.style.fontSize = 'clamp(12px, 0.4rem + 0.6vw, 24px)'
+  }
 
   onMounted(() => {
+    setFontSize()
+
     getTagsList()
 
     if (route.query.action === 'clone' && cloneData.value) {
@@ -290,6 +316,10 @@
       avatarUrl.value = cloneData.value.avatar
       coverUrl.value = cloneData.value.cover
     }
+  })
+
+  onUnmounted(() => {
+    document.documentElement.style.fontSize = fontSize.value + 'px'
   })
 
   const toggleIcon = () => (isExpanded.value = !isExpanded.value)
@@ -642,12 +672,38 @@
 </script>
 
 <style lang="scss" scoped>
+  @function px2rem($px) {
+    @return calc($px / 16) * 1rem;
+  }
+
   .create-center {
     display: flex;
-    width: 100%;
     height: 100vh;
     background-color: #20182e;
-    overflow: auto;
+
+    .top-message {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 999;
+      padding-right: px2rem(15);
+    }
+
+    .sidebar-menu {
+      z-index: 1000;
+    }
+
+    .sidebar-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
+      z-index: 98; /* 比侧边栏(99)低，比内容高 */
+      animation: fadeIn 0.3s ease;
+    }
 
     .create-center-container {
       width: 100%;
