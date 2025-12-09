@@ -4,9 +4,9 @@
     <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-clone-content">
-      <div class="back-btn pointer" @click="clickBack">
+      <!-- <div class="back-btn pointer" @click="clickBack">
         <img src="@/assets/pic/back-arrow.png" alt="" />
-      </div>
+      </div> -->
 
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
@@ -124,8 +124,7 @@
   // 性别icon
   const genderImg = (data) => {
     const str = data.toLowerCase()
-    //   return require(`@/assets/pic/${str}.png`)
-    return require(`@/assets/pic/male.png`)
+    return require(`@/assets/pic/${str}.png`)
   }
 
   // 点击克隆
@@ -179,8 +178,8 @@
     }
 
     .create-clone-content {
+      display: flex;
       position: relative;
-      padding: 0 20px;
     }
 
     .back-btn {
@@ -201,12 +200,14 @@
 
     .clone-content {
       flex: 1;
-      overflow-y: auto;
+      padding: 0 20px;
 
       .chat-main-avatar {
         width: 200px;
         border-radius: 50%;
         margin: 20px auto;
+        margin-top: 0;
+        padding-top: 20px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -263,7 +264,8 @@
         font-weight: bold;
         font-size: 18px;
         border-radius: 8px;
-        margin: 80px auto 50px auto;
+        margin: auto;
+        margin-bottom: 20px;
       }
     }
 
@@ -272,8 +274,10 @@
     }
 
     .clone-right {
-      display: flex;
+      height: 100vh;
+      width: 360px;
       background-color: #1c1427;
+      overflow: auto;
 
       .sidebar-body {
         padding: 0;
@@ -417,6 +421,7 @@
                 font-weight: 500;
                 display: flex;
                 align-items: center;
+
                 p {
                   display: -webkit-box;
                   -webkit-box-orient: vertical;
