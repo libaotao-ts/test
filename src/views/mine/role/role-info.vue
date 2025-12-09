@@ -219,7 +219,7 @@
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { onMounted, ref } from 'vue'
+  import { onMounted, onUnmounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   // 使用静态导入避免动态路径问题
   import femaleIcon from '@/assets/pic/female.png'
@@ -251,7 +251,19 @@
   // const handlePrev = (oldIndex, newIndex) => { }
   // const handleNext = (oldIndex, newIndex) => { }
 
+  const fontSize = ref(16)
+  const setFontSize = () => {
+    fontSize.value = document.documentElement.style.fontSize
+    document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
+  }
+
+  onUnmounted(() => {
+    document.documentElement.style.fontSize = fontSize.value + 'px'
+  })
+
   onMounted(async () => {
+    setFontSize()
+
     if (character.value.uuid !== route.params.roleId) {
       const res = await queryCharacter({
         userId: user.value?.user_id,
@@ -418,10 +430,6 @@
     @return calc($px / 16) * 1rem;
   }
 
-  :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
-  }
-
   .role-info-page {
     width: 100%;
     height: 100vh;
@@ -493,14 +501,14 @@
               align-items: center;
 
               img {
-                width: 108px;
-                height: 108px;
+                width: px2rem(108);
+                height: px2rem(108);
                 border-radius: 50%;
                 object-fit: cover;
               }
 
               p {
-                font-size: 20px;
+                font-size: px2rem(20);
                 font-weight: 700;
                 color: #fff;
                 margin: 0;
@@ -525,14 +533,14 @@
             .clone-btn {
               position: absolute;
               right: 20px;
-              width: 80px;
-              height: 36px;
+              width: px2rem(80);
+              height: px2rem(36);
               display: flex;
               align-items: center;
               justify-content: center;
               border: 1px solid #fff;
               border-radius: 18px;
-              font-size: 18px;
+              font-size: px2rem(18);
             }
 
             .clone-btn:hover {
@@ -548,15 +556,15 @@
 
               .title {
                 width: 60px;
-                font-size: 24px;
+                font-size: px2rem(24);
                 font-weight: 800;
                 font-style: italic;
                 border-bottom: 0.1rem solid white;
               }
 
               p {
-                line-height: 24px;
-                font-size: 16px;
+                line-height: px2rem(24);
+                font-size: px2rem(16);
                 color: #ffffffbf;
                 margin: 12px 0;
                 word-wrap: break-word;
@@ -583,19 +591,19 @@
 
                 .nav-tabs {
                   margin: 0 auto;
-                  padding: 0 16px;
-                  width: 400px;
-                  height: 36px;
+                  padding: 0 px2rem(16);
+                  width: px2rem(400);
+                  height: px2rem(36);
                   padding: 0;
                   display: flex;
 
                   > a {
                     height: 100%;
                     padding: 0 10px;
-                    line-height: 36px;
+                    line-height: px2rem(36);
                     border-radius: 4px;
                     background: #ffffff45;
-                    font-size: 20px;
+                    font-size: px2rem(20);
                     color: white;
                     margin-right: 15px;
                     border: none;
@@ -632,17 +640,16 @@
 
                   .gallary-image {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(px2rem(192), 1fr));
-                    grid-gap: px2rem(10);
+                    grid-template-columns: repeat(3, 1fr);
+                    grid-gap: px2rem(20);
                     padding: 20px 0 40px 0;
 
                     .item {
-                      width: px2rem(192);
-                      height: 256px;
+                      width: 100%; // 宽度跟父元素走
+                      aspect-ratio: 3 / 4; // 宽:高 = 3:4
                       border-radius: 16px;
                       position: relative;
                       overflow: hidden;
-                      margin-bottom: 20px;
 
                       > img {
                         width: 100%;
