@@ -1,26 +1,19 @@
 <template>
   <div class="create-center">
-    <!-- 导航栏 -->
-    <TopMessage
-      class="top-message"
-      @callParentLogin="changeLoginFn"
-      @showSideMenu="isShowSide = true"
-    ></TopMessage>
-
     <!-- 侧边栏 -->
-    <side-menu
-      class="sidebar-menu"
-      @closeSideMenu="isShowSide = false"
-      :style="{ left: isShowSide ? '0' : '-200px' }"
-    ></side-menu>
-
-    <!--遮罩层 -->
-    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+    <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
-      <div class="back-btn pointer" @click="router.go(-1)">
-        <img src="@/assets/pic/back-arrow.png" alt="" />
+      <div class="top-message">
+        <img
+          @click="router.back()"
+          class="back-arrow pointer"
+          :style="{ marginLeft: isBleow ? '20px' : '220px' }"
+          src="@/assets/pic/back-arrow.png"
+          alt=""
+        />
       </div>
+
       <div class="create-center-box">
         <div class="create-title">
           <div class="create-text">Character Name</div>
@@ -254,7 +247,6 @@
 
 <script setup>
   import ImgCorpper from '@/components/mine/img-corpper.vue'
-  import TopMessage from '@/components/mine/top-message.vue'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
   import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
@@ -685,9 +677,18 @@
       position: fixed;
       top: 0;
       right: 0;
-      left: 0;
       z-index: 999;
-      padding-right: px2rem(15);
+      width: 100%;
+      height: px2rem(70);
+      background-color: #20182e;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+
+      img {
+        width: 20px;
+        height: 20px;
+      }
     }
 
     .sidebar-menu {
@@ -707,7 +708,7 @@
 
     .create-center-container {
       width: 100%;
-      padding: 0 24px;
+      padding: 0 20px;
 
       .back-btn {
         width: 20px;
@@ -726,8 +727,7 @@
 
       .create-center-box {
         width: 100%;
-        padding: 0 20px;
-        margin-top: 20px;
+        margin-top: px2rem(70);
         padding-bottom: 50px;
 
         .create-title {
@@ -1144,10 +1144,6 @@
           }
         }
       }
-    }
-
-    .create-center-container-bleow {
-      padding: 0 7px;
     }
   }
 
