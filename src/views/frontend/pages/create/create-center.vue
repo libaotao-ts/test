@@ -164,7 +164,7 @@
           for personality is 200-2000.
         </div>
         <div class="create-aiwrite">
-          <el-input v-model="personality" type="textarea" :autosize="{ minRows: 3 }" />
+          <el-input v-model="personality" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" />
           <div class="ai-write-btn pointer" @click="clickAiWrite(1)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>

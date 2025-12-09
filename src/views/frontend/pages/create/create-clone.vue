@@ -4,9 +4,9 @@
     <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-clone-content">
-      <!-- <div class="back-btn pointer" @click="clickBack">
+      <div class="back-btn pointer" @click="clickBack">
         <img src="@/assets/pic/back-arrow.png" alt="" />
-      </div> -->
+      </div>
 
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
@@ -25,7 +25,11 @@
         </div>
         <div class="clone-title" v-if="curClone.description">Personality</div>
         <div class="clone-box" v-if="curClone.description">
-          <div class="clone-text" v-for="i in personText(curClone.description)">{{ i }}</div>
+          <div class="personality-scroll">
+            <div class="clone-text personality-text" v-for="i in personText(curClone.description)">
+              {{ i }}
+            </div>
+          </div>
         </div>
         <div class="create-submit-btn pointer" @click="clickCreate">Create</div>
       </div>
@@ -266,6 +270,31 @@
         border-radius: 8px;
         margin: auto;
         margin-bottom: 20px;
+      }
+
+      .personality-scroll {
+        max-height: 200px;
+        overflow: auto;
+
+        .personality-text {
+          display: block;
+          overflow: visible;
+        }
+      }
+
+      .personality-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+        display: block;
+      }
+
+      .personality-scroll::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 3px;
+      }
+
+      .personality-scroll::-webkit-scrollbar-track {
+        background: transparent;
       }
     }
 
