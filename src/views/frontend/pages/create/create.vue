@@ -84,10 +84,10 @@
     }
 
     .content {
-      position: relative;
       width: 100%;
-      padding-top: px2rem(70);
+      position: relative;
       padding: 0 px2rem(15);
+      padding-top: px2rem(70);
 
       .top-message {
         position: fixed;
