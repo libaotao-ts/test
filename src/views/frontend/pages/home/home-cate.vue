@@ -68,7 +68,7 @@
 
   onBeforeMount(async () => {
     const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
-    console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
+    // console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
     prefetchImage(dynamicImage.default || dynamicImage)
   })
 
@@ -105,7 +105,7 @@
       if (Array.isArray(res) && res.length > 0) {
         mainStore.skuList = res
       }
-      console.log('getSku 响应:', res)
+      // console.log('getSku 响应:', res)
     } catch (error) {
       console.error('getSku error :', error)
     }
@@ -156,7 +156,7 @@
         userId: user.value?.user_id
       })
 
-      console.log('getHomeData 响应:', res)
+      // console.log('getHomeData 响应:', res)
 
       // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
       if (!activeCategory.value) {
@@ -216,7 +216,7 @@
 
     try {
       if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
-        console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
+        // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
         return
       }
       targetCategoryFlag.isLoading = true
@@ -231,7 +231,7 @@
         userId: user.value?.user_id,
         type: targetCategory
       })
-      console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
+      // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
 
       if (Array.isArray(res.characters) && res.characters.length) {
         if (targetCategory in characterCache.value) {
@@ -592,7 +592,7 @@
         position: absolute;
         width: 60px;
         height: px2rem(80);
-        background: linear-gradient(to right, rgba(29, 24, 41, 1), rgba(29, 24, 41, 0));
+        background: linear-gradient(to right, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
         top: 0;
         display: flex;
         align-items: center;

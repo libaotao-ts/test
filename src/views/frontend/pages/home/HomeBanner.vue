@@ -31,6 +31,9 @@
     </div>
     <div class="banner-right">
       <Carousel-3d
+        v-if="bannerArr.length"
+        class="carousel-fixed"
+        @before-slide-change="handleSlideChange"
         :autoplay="true"
         :perspective="20"
         :display="5"
@@ -40,9 +43,6 @@
         :height="jsPx2Rem(300)"
         space="200"
         inverseScaling="80"
-        v-if="bannerArr.length"
-        @before-slide-change="handleSlideChange"
-        class="carousel-fixed"
       >
         <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
           <template #default="obj">
@@ -159,7 +159,7 @@
       console.log('banner images get 响应:', bannerRes)
       const handledData = tempHandleBannerImgData(bannerRes)
       console.log('banner images handledData', handledData)
-      bannerArr.value = handledData
+      if (handledData.length) bannerArr.value = handledData
     } catch (error) {
       console.error('home post 请求失败:', error)
     }

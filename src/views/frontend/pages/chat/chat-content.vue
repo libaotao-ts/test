@@ -25,13 +25,13 @@
       </div> -->
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
-      <!-- <div
+      <div
         class="left-btn pointer"
         @click="setStore.showChatRight = true"
         v-if="!setStore.showChatRight"
       >
         <img src="@/assets/pic/left_hide.png" alt="" />
-      </div> -->
+      </div>
 
       <!-- 聊天主要内容区域 -->
       <div class="chat-content-main" ref="mainScroll">
@@ -47,8 +47,6 @@
           <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
         </div>
-
-        <div class="chat-main-avatar-placeholder"></div>
 
         <!-- 角色信息描述 -->
         <div class="chat-main-info">
@@ -87,18 +85,6 @@
           </div>
         </div>
 
-        <!-- 话题灵感建议 -->
-        <div class="chat-message-idea" v-show="showIdea">
-          <div
-            class="idea-item pointer"
-            v-for="item in inspirationAutoReply.data"
-            :key="item"
-            @click="sendIdea(item)"
-          >
-            {{ item }}
-          </div>
-        </div>
-
         <!-- 聊天消息列表 -->
         <template v-for="(item, index) in chat.messages" :key="index">
           <!-- 消息时间戳 -->
@@ -114,7 +100,7 @@
               <img :src="character.cover" alt="avatar" v-else />
             </div>
             <div class="chat-message-box">
-              <div class="chat-message-text">
+              <div v-if="item.message" class="chat-message-text">
                 <p
                   v-for="i in splitText(item.message.content)"
                   :key="i.text"
@@ -164,6 +150,18 @@
       </div>
 
       <div class="chat-footer-wrapper">
+        <!-- 话题灵感建议 -->
+        <div class="chat-message-idea" v-show="showIdea">
+          <div
+            class="idea-item pointer"
+            v-for="item in inspirationAutoReply.data"
+            :key="item"
+            @click="sendIdea(item)"
+          >
+            {{ item }}
+          </div>
+        </div>
+
         <!-- 模型选择弹窗 -->
         <div
           class="model-container no-select pointer"
@@ -185,9 +183,6 @@
             </div>
           </div>
         </div>
-
-        <!-- 聊天底部占位 -->
-        <!-- <div class="chat-footer-placeholder"></div> -->
 
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
@@ -533,7 +528,7 @@
       userId: user.value?.user_id,
       conversation: chat.value.init.conversation
     })
-    console.log('regenerateInspirationAuReply generateRes:', generateRes)
+    // console.log('regenerateInspirationAuReply generateRes:', generateRes)
     const actionObj = parseActionParams(generateRes.action)
 
     // 权限不足，返回商店
@@ -550,8 +545,6 @@
    * 切换灵感建议显示状态
    */
   const clickIdea = async () => {
-    // 是否显示灵感回复
-    const wantShowIdea = !inspirationAutoReply.value.data.length
     clearOtherPopup()
 
     if (!user.value?.user_id || !chat.value.init.conversation) {
@@ -562,6 +555,9 @@
     if (inspirationLoading.value) {
       return
     }
+
+    // 是否显示灵感回复
+    const wantShowIdea = !inspirationAutoReply.value.data.length
 
     // 如果显示灵感回复，则刷新灵感回复
     if (wantShowIdea) {
@@ -753,6 +749,12 @@
    * @param {string} data - 灵感内容
    */
   const sendIdea = (data) => {
+    if (user.value.remains_message <= 0 && user.value.gems <= 0) {
+      console.warn('user gems is not enough')
+      setStore.showGemsDialog = true
+      return
+    }
+
     // console.log("sendIdea data:", data)
     characterStore.addMessage({
       content: data,
@@ -1077,12 +1079,6 @@
           }
         }
 
-        .chat-main-avatar-placeholder {
-          width: 100%;
-          height: 117px;
-          flex-shrink: 0;
-        }
-
         .chat-main-info {
           max-width: 95%;
           padding: 5px 10px;
@@ -1181,25 +1177,6 @@
           }
         }
 
-        .chat-message-idea {
-          margin: 0 50px;
-
-          .idea-item {
-            display: flex;
-            align-items: center;
-            padding: 10px;
-            margin: 15px 0;
-            background-image: url('@/assets/pic/inspiration-bg.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            padding-left: 20px;
-          }
-
-          .idea-item:hover {
-            background-color: #5f576b;
-          }
-        }
-
         .chat-message-ts {
           text-align: center;
           color: #9f9f9f;
@@ -1254,8 +1231,27 @@
       }
 
       .chat-footer-wrapper {
-        height: 150px;
         width: 100%;
+
+        .chat-message-idea {
+          width: 100%;
+          margin: 0 50px 40px;
+
+          .idea-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin: 15px 0;
+            background-image: url('@/assets/pic/inspiration-bg.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            padding-left: 20px;
+          }
+
+          .idea-item:hover {
+            background-color: #5f576b;
+          }
+        }
 
         .model-container {
           position: absolute;
@@ -1298,17 +1294,9 @@
           }
         }
 
-        .chat-footer-placeholder {
-          height: 150px;
-          width: 100%;
-          flex-shrink: 0;
-        }
-
         .chat-footer {
           width: 100%;
           height: 120px;
-          position: absolute;
-          bottom: 0;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -1620,8 +1608,8 @@
 
   .right-sidebar {
     width: 362px;
-    min-width: 350px;
     position: relative;
+
     .right-sidebar-wrap {
       width: 100%;
     }
@@ -1641,7 +1629,7 @@
   }
 
   .right-sidebar-mobel {
-    width: 90vw;
+    width: 85vw;
     position: absolute;
     right: 0;
     z-index: 2;
