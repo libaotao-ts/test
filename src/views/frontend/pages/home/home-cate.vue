@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import Sentinel from '@/components/Sentinel.vue'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
@@ -21,6 +22,8 @@
     watch
   } from 'vue'
   import { useRouter } from 'vue-router'
+
+  useSetFontSize()
 
   const characterStore = useCharacterInfo()
   const mainStore = useMainStore()
@@ -484,10 +487,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .home-cate {

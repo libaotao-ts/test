@@ -32,10 +32,13 @@
 
 <script setup>
   import TopMessage from '@/components/mine/top-message.vue'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useMediaQuery } from '@vueuse/core'
   import { ref } from 'vue'
   import { useRouter } from 'vue-router'
   import Creation from './creation.vue'
+
+  useSetFontSize()
 
   const isBelow = useMediaQuery('(max-width: 767px)')
   const router = useRouter()
@@ -55,10 +58,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(12px, 0.4rem + 0.6vw, 24px);
   }
 
   .create-page {

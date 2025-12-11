@@ -103,10 +103,13 @@
 </template>
 
 <script setup>
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMediaQuery } from '@vueuse/core'
   import { defineEmits, onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+
+  useSetFontSize()
 
   const isBelow = useMediaQuery('(max-width: 767px)')
   const isShowSide = ref(false)
@@ -173,10 +176,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(12px, 0.4rem + 0.6vw, 24px);
   }
 
   .create-clone {

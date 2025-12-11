@@ -20,11 +20,14 @@
 <script setup lang="ts">
   import SimpleCover from '@/components/SimpleCover.vue'
   import type { Character } from '@/definition/character'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { enterCharacterChatPage } from '@/shared/char.ts'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { storeToRefs } from 'pinia'
   import { computed } from 'vue'
   // import { parseActionParams } from '@/utils/utils'
+
+  useSetFontSize()
 
   const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
@@ -83,10 +86,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .banner-character {

@@ -1,5 +1,5 @@
-import { createApp } from 'vue'
 import GlobalDialog from '@/components/mine/action-dialog.vue'
+import { createApp } from 'vue'
 
 // action弹窗
 const createDialog = (options) => {

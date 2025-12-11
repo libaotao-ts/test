@@ -45,6 +45,7 @@
   import Good from '@/components/Good.vue'
   import TopMessage from '@/components/mine/top-message.vue'
   import { config } from '@/config/data.ts' //引入订阅数据
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { settingStore as useSettingStore } from '@/store/notPresist'
   import { getStoreSetting } from '@/utils/api'
   import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
@@ -54,6 +55,9 @@
   import { onMounted, provide, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   provide('HotIcon', Good)
+
+  useSetFontSize()
+
   const router = useRouter()
   const route = useRoute()
   const isBelow = useMediaQuery('(max-width: 767px)')
@@ -197,10 +201,6 @@
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
-  }
-
-  :global(html) {
-    font-size: clamp(8px, 0.4rem + 0.6vw, 24px);
   }
 
   .store-page {

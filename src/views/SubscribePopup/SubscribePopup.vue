@@ -17,108 +17,110 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { GEM_SETMEAL } from '@/config/data.ts'
-import PremiumAdsBar from './PremiumAdsBar.vue'
-import GemCountHeader from './GemCountHeader.vue'
-import GemSetmealGrid from '../Subscribe/GemSetmealGrid.vue'
-// import LeanHot from '@/component/svg/LeanHot.vue';
-import SimpleCover from '@/components/SimpleCover.vue'
-import { settingStore as useSettingStore } from '@/store/notPresist'
+  import { GEM_SETMEAL } from '@/config/data.ts'
+  import { computed } from 'vue'
+  import GemSetmealGrid from '../Subscribe/GemSetmealGrid.vue'
+  import GemCountHeader from './GemCountHeader.vue'
+  import PremiumAdsBar from './PremiumAdsBar.vue'
+  // import LeanHot from '@/component/svg/LeanHot.vue';
+  import SimpleCover from '@/components/SimpleCover.vue'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
+  import { settingStore as useSettingStore } from '@/store/notPresist'
 
-const gemSetmealList = computed(() => {
-  return GEM_SETMEAL.list
-})
+  useSetFontSize()
 
-// 向GemSetmealGrid提供右上角icon的组件
-// provide('HotIcon', LeanHot);
+  const gemSetmealList = computed(() => {
+    return GEM_SETMEAL.list
+  })
 
-const settingStore = useSettingStore()
+  // 向GemSetmealGrid提供右上角icon的组件
+  // provide('HotIcon', LeanHot);
 
-const handlePopupToggle = () => {
-  // 关闭遮罩层
-  settingStore.showGemsDialog = false
-  // 关闭弹窗
-}
+  const settingStore = useSettingStore()
 
-const handleCoverClick = () => {
-  // 关闭遮罩层
-  settingStore.showGemsDialog = false
-  // 关闭弹窗
-}
+  const handlePopupToggle = () => {
+    // 关闭遮罩层
+    settingStore.showGemsDialog = false
+    // 关闭弹窗
+  }
+
+  const handleCoverClick = () => {
+    // 关闭遮罩层
+    settingStore.showGemsDialog = false
+    // 关闭弹窗
+  }
 </script>
 
 <style lang="scss" scoped>
-.subscribe-popup-wrapper {
-  --subscribe-popup-height: 625px;
-  --gradient-color-text-bg: linear-gradient(90deg, #FFED95 0%, #C58009 100%);
+  .subscribe-popup-wrapper {
+    --subscribe-popup-height: 625px;
+    --gradient-color-text-bg: linear-gradient(90deg, #ffed95 0%, #c58009 100%);
 
-  width: 538px;
-  height: var(--subscribe-popup-height);
-  position: fixed;
-  bottom: 50%;
-  left: 50%;
-  transform: translate(-50%, 50%);
-  z-index: 1000;
-  border-radius: 25px;
-
-  .subscribe-popup {
-    width: 100%;
-    height: 100%;
-    padding: 20px 0;
+    width: 550px;
+    position: fixed;
+    bottom: 50%;
+    left: 50%;
+    transform: translate(-50%, 50%);
+    z-index: 1000;
     border-radius: 25px;
-    background: linear-gradient(135deg, #63215A 0%, #211343 30%);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
 
-    --header-height: 90px;
-    .header {
-      height: var(--header-height);
-      background: transparent;
-    }
-
-    .content {
+    .subscribe-popup {
       width: 100%;
-      // height: calc(var(--subscribe-popup-height) - var(--header-height));
-      margin-top: 24px;
-      padding: 0 44px 20px 44px;
-      border-bottom-left-radius: 25px;
-      border-bottom-right-radius: 25px;
-      background: rgba(0, 0, 0, 0.1);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      overflow: visible;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 10px;
+      height: 100%;
+      padding: 20px 0;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #63215a 0%, #211343 30%);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
 
-      .gem-trade-rule {
-        p {
-          font-family: PingFang HK;
-          font-weight: 500;
-          font-style: Medium;
-          font-size: 19.8px;
-          line-height: 100%;
-          letter-spacing: 3%;
-          color: #FFFFFF;
-        }
+      --header-height: 90px;
+      .header {
+        height: var(--header-height);
+        background: transparent;
+      }
 
-        p:last-child {
-          padding-bottom: 0;
+      .content {
+        width: 100%;
+        // height: calc(var(--subscribe-popup-height) - var(--header-height));
+        margin-top: 24px;
+        padding: 0 44px 20px 44px;
+        border-bottom-left-radius: 25px;
+        border-bottom-right-radius: 25px;
+        background: rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        overflow: visible;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+
+        .gem-trade-rule {
+          p {
+            font-family: PingFang HK;
+            font-weight: 500;
+            font-style: Medium;
+            font-size: 19.8px;
+            line-height: 100%;
+            letter-spacing: 3%;
+            color: #ffffff;
+          }
+
+          p:last-child {
+            padding-bottom: 0;
+          }
         }
       }
-    }
 
-    .close-btn {
-      transform: translate(-200%, 80%);
-      cursor: pointer;
-      position: absolute;
-      right: 0px;
-      top: 0;
+      .close-btn {
+        transform: translate(-200%, 80%);
+        cursor: pointer;
+        position: absolute;
+        right: 0px;
+        top: 0;
+      }
     }
   }
-}
 </style>
