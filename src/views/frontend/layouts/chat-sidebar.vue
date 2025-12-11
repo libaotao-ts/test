@@ -164,7 +164,6 @@
 
 <style lang="scss" scoped>
   .chat-group-container {
-    width: 350px;
     height: 100vh;
     background: linear-gradient(to bottom, #332940, #0e031d);
     position: relative;

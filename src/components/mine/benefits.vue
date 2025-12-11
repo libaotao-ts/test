@@ -70,7 +70,7 @@
   import { parseActionParams } from '@/utils/global'
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { inject, onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   const action = inject('actionDialog') // action弹窗
 
@@ -90,57 +90,48 @@
       state: 0
     }
   ])
-  const taskArr = ref([
-    {
-      task_id: '3a35253f-900c-49e6-be44-837aa1c3adc7',
-      icon: 'conversation',
-      title: 'Daily Conversation',
-      subtitle: 'Have five conversations with any character.',
-      reward: 10,
-      action: 'aichat://chat',
-      state: 0
-    },
-    {
-      task_id: 'c663699b-d8e3-4d27-8804-526e2de2c68f',
-      icon: 'character',
-      title: 'Chat with 5 Characters Daily',
-      subtitle: 'Chat with 5 characters to get\ngems.(5/5)',
-      reward: 10,
-      action:
-        'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-      state: 0
-    },
-    {
-      task_id: '9ddf6fdb-efba-4180-b717-e8d701a3be86',
-      icon: 'checkin',
-      title: 'Rewards for Daily Check-In',
-      subtitle: 'Check in daily to get gems.',
-      reward: 10,
-      action:
-        'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-      state: 0
-    },
-    {
-      task_id: '7ae561ab-55bd-473d-b874-b1517798a555',
-      icon: 'time',
-      title: '7:00-10:00, 11:00-15:00, 18:00-24:00',
-      subtitle: 'Get 10 coins at specific times.',
-      reward: 5,
-      action:
-        'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-      state: 0
-    }
-  ])
-
-  const fontSize = ref(16)
-  const setFontSize = () => {
-    fontSize.value = document.documentElement.style.fontSize
-    document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
-  }
-
-  onUnmounted(() => {
-    document.documentElement.style.fontSize = fontSize.value + 'px'
-  })
+  const taskArr = ref()
+  // const taskArr = ref([
+  //   {
+  //     task_id: '3a35253f-900c-49e6-be44-837aa1c3adc7',
+  //     icon: 'conversation',
+  //     title: 'Daily Conversation',
+  //     subtitle: 'Have five conversations with any character.',
+  //     reward: 10,
+  //     action: 'aichat://chat',
+  //     state: 0
+  //   },
+  //   {
+  //     task_id: 'c663699b-d8e3-4d27-8804-526e2de2c68f',
+  //     icon: 'character',
+  //     title: 'Chat with 5 Characters Daily',
+  //     subtitle: 'Chat with 5 characters to get\ngems.(5/5)',
+  //     reward: 10,
+  //     action:
+  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
+  //     state: 0
+  //   },
+  //   {
+  //     task_id: '9ddf6fdb-efba-4180-b717-e8d701a3be86',
+  //     icon: 'checkin',
+  //     title: 'Rewards for Daily Check-In',
+  //     subtitle: 'Check in daily to get gems.',
+  //     reward: 10,
+  //     action:
+  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
+  //     state: 0
+  //   },
+  //   {
+  //     task_id: '7ae561ab-55bd-473d-b874-b1517798a555',
+  //     icon: 'time',
+  //     title: '7:00-10:00, 11:00-15:00, 18:00-24:00',
+  //     subtitle: 'Get 10 coins at specific times.',
+  //     reward: 5,
+  //     action:
+  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
+  //     state: 0
+  //   }
+  // ])
 
   const clickCoins = () => {
     setStore.showBenefits = false

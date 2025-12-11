@@ -15,7 +15,7 @@ const excludeFile = [
 module.exports = {
   plugins: [
     pxtorem({
-      rootValue: 16, // 1rem = 16px，可按设计稿改
+      rootValue: 16, // 基准转换，渲染时会再次根据根元素的font-size进行转换
       propList: ['*'], // 所有属性都转
       unitPrecision: 5, // 保留小数位
       minPixelValue: 1, // 小于等于 1px 不转

@@ -301,7 +301,8 @@
           'show-right-sidebar': showSidebar,
           'hide-right-sidebar': !showSidebar
         },
-        isMobel ? 'right-sidebar-mobel' : ''
+        isMobel ? 'right-sidebar-mobel' : '',
+        isMiddleMobel ? 'right-sidebar-middle-mobel' : ''
       ]"
     >
       <div class="right-sidebar-wrap active">
@@ -397,6 +398,7 @@
   const isLocked = ref(false) // 滚动条锁定状态
   const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
   const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
+  const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
   const message = ref('') // 输入消息内容
   const mainScroll = ref(null) // 主滚动区域引用
   const messageLoading = ref(false) // 消息加载状态
@@ -1630,9 +1632,18 @@
 
   .right-sidebar-mobel {
     width: 85vw;
+    max-width: 350px;
     position: absolute;
     right: 0;
     z-index: 2;
+  }
+
+  .right-sidebar-middle-mobel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 999;
+    padding-right: 0px !important;
   }
 
   // .drawer-enter-active,

@@ -151,14 +151,14 @@
           <div class="create-text">Intro</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
-        <div class="create-aiwrite">
+        <div class="create-aiwrite info-textarea">
           <el-input
             v-model="intro"
             type="textarea"
-            :autosize="{ minRows: 3 }"
+            :autosize="{ minRows: 5 }"
             placeholder="A brief description of your character. This description will appear on your character details page."
           />
-          <div class="ai-write-btn pointer" @click="clickAiWrite(0)">
+          <div class="ai-write-btn pointer ai-writer" @click="clickAiWrite(0)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
@@ -247,6 +247,7 @@
 
 <script setup>
   import ImgCorpper from '@/components/mine/img-corpper.vue'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
   import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
@@ -254,8 +255,10 @@
   import { useFileDialog, useMediaQuery } from '@vueuse/core'
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { inject, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+
+  useSetFontSize()
 
   const isBleow = useMediaQuery('(max-width: 767px)')
   const route = useRoute()
@@ -284,16 +287,8 @@
   const coverUrl = ref('')
   const avatarUrl = ref('')
   const isShowSide = ref(false)
-  const fontSize = ref(16)
-
-  const setFontSize = () => {
-    fontSize.value = document.documentElement.style.fontSize
-    document.documentElement.style.fontSize = 'clamp(12px, 0.4rem + 0.6vw, 24px)'
-  }
 
   onMounted(() => {
-    setFontSize()
-
     getTagsList()
 
     if (route.query.action === 'clone' && cloneData.value) {
@@ -308,10 +303,6 @@
       avatarUrl.value = cloneData.value.avatar
       coverUrl.value = cloneData.value.cover
     }
-  })
-
-  onUnmounted(() => {
-    document.documentElement.style.fontSize = fontSize.value + 'px'
   })
 
   const toggleIcon = () => (isExpanded.value = !isExpanded.value)
@@ -1110,6 +1101,15 @@
           }
         }
 
+        .info-textarea {
+          position: relative;
+
+          .ai-writer {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+          }
+        }
         .create-bottom-btn {
           margin-top: 20px;
           height: 56px;

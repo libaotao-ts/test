@@ -3,9 +3,9 @@
     <div class="content">
       <side-menu class="sidebar-menu"></side-menu>
 
-      <chat-sidebar v-if="!isMobel && setStore.showChatGroup" class="chat-sidebar"></chat-sidebar>
+      <chat-sidebar class="chat-sidebar" v-if="!isMobel && setStore.showChatGroup"></chat-sidebar>
 
-      <chat-content></chat-content>
+      <chat-content class="chat-content"></chat-content>
     </div>
   </div>
 </template>

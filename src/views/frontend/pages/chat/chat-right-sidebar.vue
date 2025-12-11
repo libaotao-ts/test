@@ -9,16 +9,20 @@
         <div class="member-details">
           <ul>
             <li class="info-name">
-              <div class="left">{{ character.name || character.theme }}
-                <img :src="genderImg(character.gender)" alt="">
+              <div class="left">
+                {{ character.name || character.theme }}
+                <img :src="genderImg(character.gender)" alt="" />
               </div>
               <div class="pointer" @click="gotoRole">Profile ></div>
             </li>
             <li class="intro text-ellipsis">
-              <span>Intro.</span> {{ character.bio }}
+              <span>Intro.</span>
+              {{ character.bio }}
             </li>
             <li class="tags">
-              <div class="item" v-for="item, index in character.personality" :key="index">{{ item }}</div>
+              <div class="item" v-for="(item, index) in character.personality" :key="index">
+                {{ item }}
+              </div>
             </li>
           </ul>
         </div>
@@ -26,32 +30,63 @@
     </div>
   </div>
   <div class="right-sidebar-head share-media">
-    <div class="about-media-tabs" style="border: none;">
+    <div class="about-media-tabs" style="border: none">
       <nav class="functional-tabs">
         <div class="nav nav-tabs" id="nav-tab">
-          <a class="nav-item nav-link" :class="{ active: activeTab === 'gallary' }"
-            @click="activeTab = 'gallary'" id="nav-home-tab" data-bs-toggle="tab" href="#gallary-image"
-            ref="rightNav1">Gallary</a>
-          <a class="nav-item nav-link" :class="{ active: activeTab === 'role' }"
-            @click="activeTab = 'role'" id="nav-profile-tab2" data-bs-toggle="tab" href="#role-play"
-            v-if="character.role_play">Role-Play</a>
-          <a class="nav-item nav-link" :class="{ active: activeTab === 'persona' }"
-            @click="activeTab = 'persona'" id="nav-profile-tab3" data-bs-toggle="tab" href="#your-persona">Your
-            Persona</a>
+          <a
+            class="nav-item nav-link"
+            :class="{ active: activeTab === 'gallary' }"
+            @click="activeTab = 'gallary'"
+            id="nav-home-tab"
+            data-bs-toggle="tab"
+            href="#gallary-image"
+            ref="rightNav1"
+          >
+            Gallary
+          </a>
+          <a
+            class="nav-item nav-link"
+            :class="{ active: activeTab === 'role' }"
+            @click="activeTab = 'role'"
+            id="nav-profile-tab2"
+            data-bs-toggle="tab"
+            href="#role-play"
+            v-if="character.role_play"
+          >
+            Role-Play
+          </a>
+          <a
+            class="nav-item nav-link"
+            :class="{ active: activeTab === 'persona' }"
+            @click="activeTab = 'persona'"
+            id="nav-profile-tab3"
+            data-bs-toggle="tab"
+            href="#your-persona"
+          >
+            Your Persona
+          </a>
         </div>
       </nav>
       <div class="tab-content pt-0" id="nav-tabContent">
-        <div class="tab-pane fade show" :class="{ active: activeTab === 'gallary' }" id="gallary-image">
+        <div
+          class="tab-pane fade show"
+          :class="{ active: activeTab === 'gallary' }"
+          id="gallary-image"
+        >
           <div class="gallary-image" :key="galleryKey">
             <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
             <div class="gallary-container">
-              <div @click="clickPhoto(i, true, index)" class="item pointer" v-for="i, index in character.photos"
-                :key="index">
+              <div
+                @click="clickPhoto(i, true, index)"
+                class="item pointer"
+                v-for="(i, index) in character.photos"
+                :key="index"
+              >
                 <div class="mask" v-if="!i.large">
-                  <img src="@/assets/pic/unlockimg.png" alt="">
+                  <img src="@/assets/pic/unlockimg.png" alt="" />
                 </div>
-                <img v-lazyload="i.large" alt="" v-if="i.large">
-                <img v-lazyload="i.blur" alt="" v-else>
+                <img v-lazyload="i.large" alt="" v-if="i.large" />
+                <img v-lazyload="i.blur" alt="" v-else />
               </div>
             </div>
           </div>
@@ -61,29 +96,36 @@
           <div class="role-play-item" v-for="i in character.role_play" :key="i.uuid || i.name">
             <div class="role-play-item-box">
               <div class="item-box-left">
-                <div class="left-img-box"><img v-lazyload="i.cover" alt=""></div>
+                <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
               </div>
               <div class="item-box-right">
-                <div class="role-play-item-name"> {{ i.name || i.theme }}
-                  <img :src="genderImg(i.gender)" alt="">
+                <div class="role-play-item-name">
+                  {{ i.name || i.theme }}
+                  <img :src="genderImg(i.gender)" alt="" />
                 </div>
                 <div class="role-play-item-tags">
-                  <div class="item" v-for="item, index in i.personality" :key="index">{{ item }}</div>
+                  <div class="item" v-for="(item, index) in i.personality" :key="index">
+                    {{ item }}
+                  </div>
                 </div>
                 <div class="role-play-item-intro">
                   {{ i.bio }}
                 </div>
               </div>
             </div>
-            <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">Start Chat</div>
+            <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
+              Start Chat
+            </div>
           </div>
         </div>
 
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
-          <div class="persona-tips">The information below is only for chatting with this character and improve
-            their converstations with you</div>
+          <div class="persona-tips">
+            The information below is only for chatting with this character and improve their
+            converstations with you
+          </div>
           <div class="setName">
-            <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname">
+            <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname" />
           </div>
           <div class="gender">
             <div class="tit">Your Gender</div>
@@ -91,23 +133,27 @@
               <div class="gender-item pointer" @click="gender = 'male'">
                 <div class="gender-doat" :class="gender === 'male' ? 'active' : ''"></div>
                 <div class="gender-name">male</div>
-                <img src="@/assets/pic/male.png" alt="">
+                <img src="@/assets/pic/male.png" alt="" />
               </div>
               <div class="gender-item pointer" @click="gender = 'female'">
                 <div class="gender-doat" :class="gender === 'female' ? 'active' : ''"></div>
                 <div class="gender-name">female</div>
-                <img src="@/assets/pic/female.png" alt="">
+                <img src="@/assets/pic/female.png" alt="" />
               </div>
               <div class="gender-item pointer" @click="gender = 'non-binary'">
                 <div class="gender-doat" :class="gender === 'non-binary' ? 'active' : ''"></div>
                 <div class="gender-name">non-binary</div>
-                <img src="@/assets/pic/non-binary.png" alt="">
+                <img src="@/assets/pic/non-binary.png" alt="" />
               </div>
             </div>
           </div>
           <div class="persona">
             <div class="tit">Your Persona</div>
-            <textarea class="set-input" placeholder="Information about you..." v-model="persona"></textarea>
+            <textarea
+              class="set-input"
+              placeholder="Information about you..."
+              v-model="persona"
+            ></textarea>
           </div>
           <div class="save pointer" @click="clickSave">Save</div>
         </div>
@@ -117,107 +163,86 @@
 
   <!-- Right sidebar -->
 
-
   <!-- Image -->
-  <vue-easy-lightbox :visible="visible" :index="photoIndex" :imgs="lightImg" @hide="hideFn()"
-    @on-prev="handlePrev" @on-next="handleNext" >
-  </vue-easy-lightbox>
+  <vue-easy-lightbox
+    :visible="visible"
+    :index="photoIndex"
+    :imgs="lightImg"
+    @hide="hideFn()"
+    @on-prev="handlePrev"
+    @on-next="handleNext"
+  ></vue-easy-lightbox>
 
   <!-- message-box -->
   <UnlockPhoto />
 </template>
 
 <script setup>
-import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { onMounted, ref, watch, onActivated } from 'vue'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { useMainStore } from '@/store/main'
-import { storeToRefs } from 'pinia'
-import { ElLoading } from 'element-plus'
-import { updateCharacter, unlockAllPhoto, queryCharacter } from '@/utils/api'
-import { parseActionParams } from '@/utils/global'
-import { settingStore } from '@/store/notPresist'
-import * as bootstrap from 'bootstrap'
-import { useRouter, useRoute } from 'vue-router'
-import { enterCharacterChatPage } from '@/shared/char.ts'
+  import { enterCharacterChatPage } from '@/shared/char.ts'
+  import { useCharacterInfo } from '@/store/info/index.ts'
+  import { useMainStore } from '@/store/main'
+  import { settingStore } from '@/store/notPresist'
+  import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+  import { parseActionParams } from '@/utils/global'
+  import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
+  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+  import * as bootstrap from 'bootstrap'
+  import { ElLoading } from 'element-plus'
+  import { storeToRefs } from 'pinia'
+  import { onActivated, onMounted, ref, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
 
-const emit = defineEmits(['lockFn'])
-const router = useRouter()
-const route = useRoute()
-const store = useCharacterInfo()
-const mainStore = useMainStore()
-const setStore = settingStore()
-const { character, chatArr } = storeToRefs(store)
-const { user } = storeToRefs(mainStore)
-const visible = ref(false)
-const photoIndex = ref(0)
-const lightImg = ref(null)
-const isUnlockAllBtn = ref(false)
-const rightNav1 = ref()
-const activeTab = ref('gallary')
+  const emit = defineEmits(['lockFn'])
+  const router = useRouter()
+  const route = useRoute()
+  const store = useCharacterInfo()
+  const mainStore = useMainStore()
+  const setStore = settingStore()
+  const { character, chatArr } = storeToRefs(store)
+  const { user } = storeToRefs(mainStore)
+  const visible = ref(false)
+  const photoIndex = ref(0)
+  const lightImg = ref(null)
+  const isUnlockAllBtn = ref(false)
+  const rightNav1 = ref()
+  const activeTab = ref('gallary')
 
-const galleryKey = ref(0);
-// 角色信息
-const name = ref("");
-const gender = ref("");
-const persona = ref("");
+  const galleryKey = ref(0)
+  // 角色信息
+  const name = ref('')
+  const gender = ref('')
+  const persona = ref('')
 
-watch(
-  () => character.value,
-  (newVal, oldVal) => {
-    if (newVal && newVal.photos) {
-      galleryKey.value++;
+  watch(
+    () => character.value,
+    (newVal, oldVal) => {
+      if (newVal && newVal.photos) {
+        galleryKey.value++
+      }
+    },
+    { deep: true }
+  )
+  watch(
+    () => route.fullPath,
+    (newPath, oldPath) => {
+      console.log('路由变化:', oldPath, '→', newPath)
+      visible.value = false
+      emit('lockFn', false)
+      activeTab.value = 'gallary' // 重置为默认选项卡
+      galleryKey.value++ // 触发图片更新
+      lightImg.value = null // 清空图片
     }
-  },
-  { deep: true }
-);
-watch(
-  () => route.fullPath,
-  (newPath, oldPath) => {
-    console.log("路由变化:", oldPath, "→", newPath);
-    visible.value = false;
-    emit('lockFn',false)
-    activeTab.value = 'gallary'; // 重置为默认选项卡
-    galleryKey.value++; // 触发图片更新
-    lightImg.value = null; // 清空图片
-  }
-);
-onMounted(() => {
-  console.log("character.value", character.value)
-  if (character.value.user_role) {
-    name.value = character.value.user_role?.name || ''
-    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-    persona.value = character.value.user_role?.persona || ''
-  }
-  checkUnlock()
-  if (!character.value.uuid) {
-    handleClick()
-  }
-
-  // 获取第一个选项卡的 DOM 元素
-  const firstTabEl = document.querySelector('#nav-tab a:first-child')
-  if (firstTabEl) {
-    const firstTab = new bootstrap.Tab(firstTabEl)
-    firstTab.show()
-  }
-})
-
-onActivated(() => {
-  if (character.value.user_role) {
-    name.value = character.value.user_role?.name || ''
-    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-    persona.value = character.value.user_role?.persona || ''
-  }
-})
-
-watch(() => character.value.photos, (newVal) => {
-  if (newVal.length) {
-    checkUnlock()
+  )
+  onMounted(() => {
+    console.log('character.value', character.value)
     if (character.value.user_role) {
       name.value = character.value.user_role?.name || ''
       gender.value = genderToLowerCase(character.value.user_role?.gender || '')
       persona.value = character.value.user_role?.persona || ''
+    }
+    checkUnlock()
+    if (!character.value.uuid) {
+      handleClick()
     }
 
     // 获取第一个选项卡的 DOM 元素
@@ -226,555 +251,580 @@ watch(() => character.value.photos, (newVal) => {
       const firstTab = new bootstrap.Tab(firstTabEl)
       firstTab.show()
     }
-  }
-}, { deep: true })
-
-const clickPhoto = (data, isAll = false, index = 0) => {
-  console.log('input--> data', data)
-  if (data.large) {
-    if (isAll) {
-      lightImg.value = character.value.photos.map(item => item.large).filter(img => img)
-      photoIndex.value = index
-    } else {
-      lightImg.value = [data.large]
-      photoIndex.value = 0
-    }
-    visible.value = true
-    emit('lockFn',true)
-  } else {
-    setStore.unlockPhotoDialogModel.showFlag = true
-    setStore.unlockPhotoDialogModel.coverImg = data.blur
-    setStore.unlockPhotoDialogModel.targetSku = data.sku
-    setStore.unlockPhotoDialogModel.needPayGems = data?.price
-    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
-  }
-}
-const hideFn = () => {
-  visible.value = false
-  emit('lockFn',false)
-}
-const gotoRole = () => {
-  router.push('/role/' + character.value.uuid)
-}
-
-// 性别icon
-const genderImg = (data) => {
-  const str = data.toLowerCase()
-  return require(`@/assets/pic/${str}.png`)
-}
-
-// 小写gender
-const genderToLowerCase = (data) => {
-  if (data) {
-    return data.toLowerCase()
-  } else {
-    return ''
-  }
-}
-
-// 解锁全部图片
-const clickUnlockAll = async () => {
-  const skuList = character.value.photos.filter(item => item.large === null).map(item => item.sku)
-
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
   })
 
-  try {
-    const res = await unlockAllPhoto({
-      userId: user.value?.user_id,
-      product: skuList
+  onActivated(() => {
+    if (character.value.user_role) {
+      name.value = character.value.user_role?.name || ''
+      gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+      persona.value = character.value.user_role?.persona || ''
+    }
+  })
+
+  watch(
+    () => character.value.photos,
+    (newVal) => {
+      if (newVal.length) {
+        checkUnlock()
+        if (character.value.user_role) {
+          name.value = character.value.user_role?.name || ''
+          gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+          persona.value = character.value.user_role?.persona || ''
+        }
+
+        // 获取第一个选项卡的 DOM 元素
+        const firstTabEl = document.querySelector('#nav-tab a:first-child')
+        if (firstTabEl) {
+          const firstTab = new bootstrap.Tab(firstTabEl)
+          firstTab.show()
+        }
+      }
+    },
+    { deep: true }
+  )
+
+  const clickPhoto = (data, isAll = false, index = 0) => {
+    console.log('input--> data', data)
+    if (data.large) {
+      if (isAll) {
+        lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+        photoIndex.value = index
+      } else {
+        lightImg.value = [data.large]
+        photoIndex.value = 0
+      }
+      visible.value = true
+      emit('lockFn', true)
+    } else {
+      setStore.unlockPhotoDialogModel.showFlag = true
+      setStore.unlockPhotoDialogModel.coverImg = data.blur
+      setStore.unlockPhotoDialogModel.targetSku = data.sku
+      setStore.unlockPhotoDialogModel.needPayGems = data?.price
+      setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    }
+  }
+  const hideFn = () => {
+    visible.value = false
+    emit('lockFn', false)
+  }
+  const gotoRole = () => {
+    router.push('/role/' + character.value.uuid)
+  }
+
+  // 性别icon
+  const genderImg = (data) => {
+    const str = data.toLowerCase()
+    return require(`@/assets/pic/${str}.png`)
+  }
+
+  // 小写gender
+  const genderToLowerCase = (data) => {
+    if (data) {
+      return data.toLowerCase()
+    } else {
+      return ''
+    }
+  }
+
+  // 解锁全部图片
+  const clickUnlockAll = async () => {
+    const skuList = character.value.photos
+      .filter((item) => item.large === null)
+      .map((item) => item.sku)
+
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
     })
 
-    if (!res.action) {
-      const res = await queryCharacter({
+    try {
+      const res = await unlockAllPhoto({
         userId: user.value?.user_id,
-        characterId: [character.value.uuid]
+        product: skuList
       })
 
-      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-        store.unlockAllPhoto(res[0].photos)
-        mainStore.updateUser()
-        mainStore.queryUserHistory()
+      if (!res.action) {
+        const res = await queryCharacter({
+          userId: user.value?.user_id,
+          characterId: [character.value.uuid]
+        })
+
+        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+          store.unlockAllPhoto(res[0].photos)
+          mainStore.updateUser()
+          mainStore.queryUserHistory()
+        }
+      } else {
+        const obj = parseActionParams(res.action)
+        if (obj.action === 'action' && obj.type === 'gems') {
+          loading.close()
+          setStore.showGemsDialog = true
+        }
       }
-    } else {
-      const obj = parseActionParams(res.action)
-      if (obj.action === 'action' && obj.type === 'gems') {
-        loading.close()
-        setStore.showGemsDialog = true
-      }
+
+      console.log(res)
+
+      // console.log(res);
+
+      // if (res.paid) {
+      //     const res = await getImageInfo({
+      //         sku: props.sku,
+      //     })
+      //     console.log(res);
+
+      //     ElMessage({
+      //         message: 'Unlocked Successfully',
+      //         type: 'success',
+      //     })
+      //     store.unlockAllPhoto(res)
+      //     emit('changeUnlockFlag', false);
+      //     mainStore.queryUserHistory()
+      // }
+      loading.close()
+    } catch (error) {
+      loading.close()
+      console.error('unlock 请求失败:', error)
     }
-
-    console.log(res)
-
-    // console.log(res);
-
-    // if (res.paid) {
-    //     const res = await getImageInfo({
-    //         sku: props.sku,
-    //     })
-    //     console.log(res);
-
-    //     ElMessage({
-    //         message: 'Unlocked Successfully',
-    //         type: 'success',
-    //     })
-    //     store.unlockAllPhoto(res)
-    //     emit('changeUnlockFlag', false);
-    //     mainStore.queryUserHistory()
-    // }
-    loading.close()
-  } catch (error) {
-    loading.close()
-    console.error('unlock 请求失败:', error)
   }
-}
 
-// 判断是否还有需要解锁的图片
-const checkUnlock = () => {
-  const hasLargeNull = character.value.photos.some(photo => photo?.large === null)
-  if (hasLargeNull) {
-    isUnlockAllBtn.value = true
-  } else {
-    isUnlockAllBtn.value = false
+  // 判断是否还有需要解锁的图片
+  const checkUnlock = () => {
+    const hasLargeNull = character.value.photos.some((photo) => photo?.large === null)
+    if (hasLargeNull) {
+      isUnlockAllBtn.value = true
+    } else {
+      isUnlockAllBtn.value = false
+    }
   }
-}
 
-// 保存角色信息
-const clickSave = async () => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: 'Loading',
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await updateCharacter({
-      character: character.value.uuid,
-      userId: user.value?.user_id,
-      info: {
-        name: name.value,
-        gender: gender.value,
-        persona: persona.value
-      }
+  // 保存角色信息
+  const clickSave = async () => {
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
     })
-    store.updateCharacterInfo(res)
-    console.log(res)
-    loading.close()
-  } catch (error) {
-    loading.close()
-  }
-}
 
-const handleClick = myClickHandler
-const handlePrev = (oldIndex, newIndex) => { }
-const handleNext = (oldIndex, newIndex) => { }
+    try {
+      const res = await updateCharacter({
+        character: character.value.uuid,
+        userId: user.value?.user_id,
+        info: {
+          name: name.value,
+          gender: gender.value,
+          persona: persona.value
+        }
+      })
+      store.updateCharacterInfo(res)
+      console.log(res)
+      loading.close()
+    } catch (error) {
+      loading.close()
+    }
+  }
+
+  const handleClick = myClickHandler
+  const handlePrev = (oldIndex, newIndex) => {}
+  const handleNext = (oldIndex, newIndex) => {}
 </script>
 
 <style lang="scss" scoped>
-.sidebar-body {
-  padding: 0;
+  .sidebar-body {
+    padding: 0;
 
-  .mt-0.right_sidebar_logo {
-    .avatar {
-      width: 100%;
-      padding-top: 100%;
-      position: relative;
-      margin: 0;
-
-      >div {
-        position: absolute;
-        top: 0;
-        left: 0;
-        z-index: 9;
+    .mt-0.right_sidebar_logo {
+      .avatar {
         width: 100%;
+        padding-top: 100%;
+        position: relative;
+        margin: 0;
+
+        > div {
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 9;
+          width: 100%;
+        }
+
+        img {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 0;
+        }
       }
 
-      img {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        border-radius: 0;
+      .chat-member-details {
+        padding: 0 10px;
+
+        .member-details {
+          ul {
+            .info-name {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+
+              .left {
+                flex: 1;
+                font-size: 22px;
+                font-weight: bold;
+                margin-right: 20px;
+
+                img {
+                  max-width: 22px;
+                  max-height: 22px;
+                  margin-left: 5px;
+                }
+              }
+
+              div {
+                font-size: 16px;
+              }
+            }
+
+            .intro {
+              -webkit-line-clamp: 4;
+              line-height: 24px;
+              color: #88898f;
+              padding-right: 10px;
+              margin-top: 10px;
+
+              span {
+                font-weight: 700;
+                color: #88898f;
+              }
+            }
+
+            .tags {
+              display: flex;
+              flex-wrap: wrap;
+              margin-top: 10px;
+
+              .item {
+                background: #2b2b2b;
+                line-height: 25px;
+                padding: 5px 18px;
+                border-radius: 6px;
+                margin: 0 12px 12px 0;
+                font-size: 14px;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .right-sidebar-head {
+    // padding: 0 10px !important;
+
+    nav {
+      padding: 0 8px;
+      .nav {
+        width: 100% !important;
+
+        .nav-item {
+          margin-right: 5px;
+          padding: 5px 10px;
+          flex-grow: 1;
+          text-align: center;
+        }
+
+        .active {
+          border-radius: 10px;
+        }
+
+        .nav-item:hover {
+          border-radius: 10px;
+        }
       }
     }
 
-    .chat-member-details {
-      padding: 0 10px;
+    .tab-content {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding-bottom: 15px;
 
-      .member-details {
-        ul {
-          .info-name {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+      .unlock {
+        width: 322px;
+        height: 70px;
+        border-radius: 12px;
+        background: url('@/assets/pic/unlock.png') no-repeat;
+        background-size: cover;
+        margin: 20px 0;
+      }
 
-            .left {
-              flex: 1;
-              font-size: 22px;
-              font-weight: bold;
-              margin-right: 20px;
+      #gallary-image {
+        .gallary-image {
+          .gallary-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-auto-rows: 200px;
+            gap: 16px;
+            margin-top: 20px;
+            padding-bottom: 50px;
+
+            .item {
+              width: 150px;
+              height: 200px;
+              width: 150px;
+              border-radius: 16px;
+              position: relative;
+              overflow: hidden;
+              margin-bottom: 16px;
+
+              > img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+              }
+
+              .mask {
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                top: 0;
+                left: 0;
+                background: rgba(0, 0, 0, 0.2);
+                backdrop-filter: blur(8px);
+                z-index: 9;
+
+                img {
+                  width: 77px;
+                  height: 46px;
+                  position: absolute;
+                  top: 50%;
+                  left: 50%;
+                  transform: translate(-50%, -50%);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      #role-play {
+        padding-top: 5px;
+      }
+
+      .role-play-item {
+        width: 322px;
+        height: 200px;
+        margin: 15px 0;
+        position: relative;
+
+        .role-play-item-box {
+          width: 100%;
+          height: 180px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background-color: #323344;
+          border-radius: 16px;
+
+          .item-box-left {
+            width: 120px;
+            height: 100%;
+            background-color: #4c3f8c;
+            border-radius: 16px;
+            flex-shrink: 0;
+
+            .left-img-box {
+              width: 100%;
+              height: 100%;
+              border: 2px solid #fff;
+              border-radius: 16px;
+              transform: rotate(-10deg);
 
               img {
-                max-width: 22px;
-                max-height: 22px;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                border-radius: 16px;
+              }
+            }
+          }
+
+          .item-box-right {
+            flex: 1;
+            height: 100%;
+            border-radius: 0 10px 10px 0;
+            padding: 5px 15px 30px 20px;
+
+            .role-play-item-name {
+              color: #fff;
+              font-size: 20px;
+              line-height: 24px;
+              font-weight: 500;
+
+              img {
+                max-width: 20px;
+                max-height: 20px;
                 margin-left: 5px;
               }
             }
 
-            div {
-              font-size: 16px;
+            .role-play-item-tags {
+              width: 100%;
+              display: flex;
+              flex-wrap: wrap;
+              margin-top: 5px;
+
+              .item {
+                width: fit-content;
+                height: fit-content;
+                padding: 5px;
+                border-radius: 8px;
+                background-color: #6357b5;
+                margin: 0 5px 5px 0;
+                font-size: 12px;
+              }
             }
-          }
 
-          .intro {
-            -webkit-line-clamp: 4;
-            line-height: 24px;
-            color: #88898F;
-            padding-right: 10px;
-            margin-top: 10px;
-
-            span {
-              font-weight: 700;
-              color: #88898F;
-            }
-
-          }
-
-          .tags {
-            display: flex;
-            flex-wrap: wrap;
-            margin-top: 10px;
-
-            .item {
-              background: #2B2B2B;
-              line-height: 25px;
-              padding: 5px 18px;
-              border-radius: 6px;
-              margin: 0 12px 12px 0;
+            .role-play-item-intro {
+              display: -webkit-box;
+              -webkit-box-orient: vertical;
+              -webkit-line-clamp: 2;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              line-height: 15px;
               font-size: 14px;
             }
           }
         }
-      }
-    }
-  }
-}
 
-.right-sidebar-head {
-  // padding: 0 10px !important;
-
-  nav {
-    padding: 0 8px;
-    .nav {
-      width: 100% !important;
-
-      .nav-item {
-        margin-right: 5px;
-        padding: 5px 10px;
-        flex-grow: 1;
-        text-align: center;
-      }
-
-      .active {
-        border-radius: 10px;
-      }
-
-      .nav-item:hover {
-        border-radius: 10px;
-      }
-    }
-  }
-
-  .tab-content {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-bottom: 15px;
-
-    .unlock {
-      width: 322px;
-      height: 70px;
-      border-radius: 12px;
-      background: url('@/assets/pic/unlock.png') no-repeat;
-      background-size: cover;
-      margin: 20px 0;
-    }
-
-    #gallary-image {
-      .gallary-image {
-
-        .gallary-container {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          grid-auto-rows: 200px;
-          gap: 16px;
-          margin-top: 20px;
-          padding-bottom: 50px;
-
-          .item {
-            width: 150px;
-            height: 200px;
-            width: 150px;
-            border-radius: 16px;
-            position: relative;
-            overflow: hidden;
-            margin-bottom: 16px;
-
-            >img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
-            }
-
-            .mask {
-              width: 100%;
-              height: 100%;
-              position: absolute;
-              top: 0;
-              left: 0;
-              background: rgba(0, 0, 0, 0.2);
-              backdrop-filter: blur(8px);
-              z-index: 9;
-
-              img {
-                width: 77px;
-                height: 46px;
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-              }
-            }
-
-          }
+        .role-play-item-btn {
+          position: absolute;
+          right: 40px;
+          bottom: 0;
+          width: 120px;
+          height: 40px;
+          background: linear-gradient(to right, #9d74fe, #814fff);
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #fff;
+          font-size: 18px;
+          font-weight: 500;
         }
       }
-    }
 
-    #role-play {
-      padding-top: 5px;
-    }
+      #your-persona {
+        padding-bottom: 60px;
 
-    .role-play-item {
-      width: 322px;
-      height: 200px;
-      margin: 15px 0;
-      position: relative;
+        .persona-tips {
+          width: 292px;
+          color: #666666;
+          font-size: 12px;
+          margin: 15px 0;
+        }
 
-      .role-play-item-box {
-        width: 100%;
-        height: 180px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background-color: #323344;
-        border-radius: 16px;
+        .setName {
+          width: 292px;
+          height: 40px;
+          border-radius: 20px;
+          padding: 0 16px;
+          background: var(--tab_select_color, #5f576b);
+          color: #8e888f;
+          margin-top: 10px;
 
-        .item-box-left {
-          width: 120px;
-          height: 100%;
-          background-color: #4c3f8c;
-          border-radius: 16px;
-          flex-shrink: 0;
-
-          .left-img-box {
+          input {
+            color: white;
             width: 100%;
             height: 100%;
-            border: 2px solid #fff;
-            border-radius: 16px;
-            transform: rotate(-10deg);
-
-            img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
-              border-radius: 16px;
-            }
+            line-height: 40px;
           }
         }
 
-        .item-box-right {
-          flex: 1;
-          height: 100%;
-          border-radius: 0 10px 10px 0;
-          padding: 5px 15px 30px 20px;
+        .gender {
+          margin-bottom: 20px;
+          width: 292px;
 
-          .role-play-item-name {
-            color: #fff;
-            font-size: 20px;
-            line-height: 24px;
-            font-weight: 500;
-
-            img {
-              max-width: 20px;
-              max-height: 20px;
-              margin-left: 5px;
-            }
+          .tit {
+            line-height: 20px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            margin: 10px 0;
           }
 
-          .role-play-item-tags {
+          .gender-group {
             width: 100%;
             display: flex;
             flex-wrap: wrap;
-            margin-top: 5px;
 
-            .item {
-              width: fit-content;
-              height: fit-content;
-              padding: 5px;
-              border-radius: 8px;
-              background-color: #6357B5;
-              margin: 0 5px 5px 0;
-              font-size: 12px;
+            .gender-item {
+              display: flex;
+              align-items: center;
+              margin-bottom: 10px;
+              margin-right: 20px;
+
+              .gender-doat {
+                width: 16px;
+                height: 16px;
+                border: 1px solid #fff;
+                border-radius: 50%;
+              }
+
+              .active {
+                background-color: #fff;
+              }
+
+              .gender-name {
+                color: #fff;
+                margin: 0 10px;
+                font-weight: 500;
+              }
+
+              img {
+                max-width: 20px;
+                max-height: 20px;
+              }
             }
           }
-
-          .role-play-item-intro {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            line-height: 15px;
-            font-size: 14px;
-          }
-        }
-      }
-
-      .role-play-item-btn {
-        position: absolute;
-        right: 40px;
-        bottom: 0;
-        width: 120px;
-        height: 40px;
-        background: linear-gradient(to right, #9D74FE, #814FFF);
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        font-size: 18px;
-        font-weight: 500;
-      }
-    }
-
-    #your-persona {
-      padding-bottom: 60px;
-
-      .persona-tips {
-        width: 292px;
-        color: #666666;
-        font-size: 12px;
-        margin: 15px 0;
-      }
-
-      .setName {
-        width: 292px;
-        height: 40px;
-        border-radius: 20px;
-        padding: 0 16px;
-        background: var(--tab_select_color, #5F576B);
-        color: #8E888F;
-        margin-top: 10px;
-
-        input {
-          color: white;
-          width: 100%;
-          height: 100%;
-          line-height: 40px;
         }
 
-      }
-
-      .gender {
-        margin-bottom: 20px;
-        width: 292px;
-
-        .tit {
-          line-height: 20px;
-          color: white;
-          font-weight: 700;
-          font-size: 16px;
-          margin: 10px 0;
-        }
-
-        .gender-group {
-          width: 100%;
-          display: flex;
-          flex-wrap: wrap;
-
-          .gender-item {
-            display: flex;
-            align-items: center;
+        .persona {
+          .tit {
+            line-height: 20px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
             margin-bottom: 10px;
-            margin-right: 20px;
+          }
 
-            .gender-doat {
-              width: 16px;
-              height: 16px;
-              border: 1px solid #fff;
-              border-radius: 50%;
-            }
-
-            .active {
-              background-color: #fff;
-            }
-
-            .gender-name {
-              color: #fff;
-              margin: 0 10px;
-              font-weight: 500;
-            }
-
-            img {
-              max-width: 20px;
-              max-height: 20px;
-            }
+          textarea {
+            width: 292px;
+            height: 105px;
+            border-radius: 8px;
+            background: #5f576b;
+            padding: 10px;
+            overflow: auto;
+            margin-bottom: 12px;
+            color: #fff;
           }
         }
-      }
 
-      .persona {
-
-        .tit {
-          line-height: 20px;
-          color: white;
-          font-weight: 700;
-          font-size: 16px;
-          margin-bottom: 10px;
-        }
-
-        textarea {
-          width: 292px;
-          height: 105px;
+        .save {
+          width: 290px;
+          height: 39px;
+          line-height: 39px;
           border-radius: 8px;
-          background: #5F576B;
-          padding: 10px;
-          overflow: auto;
-          margin-bottom: 12px;
-          color: #fff;
+          background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
+          font-weight: 700;
+          font-size: 18px;
+          text-align: center;
         }
-      }
-
-      .save {
-        width: 290px;
-        height: 39px;
-        line-height: 39px;
-        border-radius: 8px;
-        background: linear-gradient(93.06deg, #9D74FE 0.21%, #814FFF 98.89%);
-        font-weight: 700;
-        font-size: 18px;
-        text-align: center;
       }
     }
   }
-}
-
 </style>
