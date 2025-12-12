@@ -70,7 +70,7 @@
   import { parseActionParams } from '@/utils/global'
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { inject, onMounted, ref, watch } from 'vue'
+  import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   const action = inject('actionDialog') // action弹窗
 
@@ -91,47 +91,6 @@
     }
   ])
   const taskArr = ref()
-  // const taskArr = ref([
-  //   {
-  //     task_id: '3a35253f-900c-49e6-be44-837aa1c3adc7',
-  //     icon: 'conversation',
-  //     title: 'Daily Conversation',
-  //     subtitle: 'Have five conversations with any character.',
-  //     reward: 10,
-  //     action: 'aichat://chat',
-  //     state: 0
-  //   },
-  //   {
-  //     task_id: 'c663699b-d8e3-4d27-8804-526e2de2c68f',
-  //     icon: 'character',
-  //     title: 'Chat with 5 Characters Daily',
-  //     subtitle: 'Chat with 5 characters to get\ngems.(5/5)',
-  //     reward: 10,
-  //     action:
-  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-  //     state: 0
-  //   },
-  //   {
-  //     task_id: '9ddf6fdb-efba-4180-b717-e8d701a3be86',
-  //     icon: 'checkin',
-  //     title: 'Rewards for Daily Check-In',
-  //     subtitle: 'Check in daily to get gems.',
-  //     reward: 10,
-  //     action:
-  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-  //     state: 0
-  //   },
-  //   {
-  //     task_id: '7ae561ab-55bd-473d-b874-b1517798a555',
-  //     icon: 'time',
-  //     title: '7:00-10:00, 11:00-15:00, 18:00-24:00',
-  //     subtitle: 'Get 10 coins at specific times.',
-  //     reward: 5,
-  //     action:
-  //       'aichat://action?type=alert&title=tips&message=The reward has been claimed!&confirmTitle=Yes',
-  //     state: 0
-  //   }
-  // ])
 
   const clickCoins = () => {
     setStore.showBenefits = false
@@ -139,6 +98,8 @@
   }
 
   onMounted(async () => {
+    document.body.style.overflow = 'hidden'
+
     const loading = ElLoading.service({
       lock: false,
       text: 'Loading',
@@ -156,7 +117,12 @@
         }
       })
     }
+
     loading.close()
+  })
+
+  onUnmounted(() => {
+    document.body.style.overflow = 'auto'
   })
 
   // 获取任务数据
@@ -166,7 +132,7 @@
         userId: user.value.user_id
       })
 
-      console.log('task data', res)
+      // console.log('task data', res)
 
       gems.value = res.gems
       if (Array.isArray(res.task) && res.task.length > 0) {
@@ -177,10 +143,10 @@
           dialyTask.value = {}
           taskArr.value = res.task[0].tasks.filter((item) => item.icon !== 'ads')
         }
-        console.log('taskArr', taskArr.value)
+        // console.log('taskArr', taskArr.value)
       }
     } catch (error) {
-      console.error('task 请求失败:', error)
+      // console.error('task 请求失败:', error)
     }
   }
 
@@ -265,7 +231,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 99999;
+    z-index: 2000;
     padding: 10px 0;
 
     ::-webkit-scrollbar:horizontal {

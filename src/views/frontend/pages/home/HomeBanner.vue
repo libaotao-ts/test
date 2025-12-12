@@ -170,10 +170,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .hidden-slide {
     opacity: 0;
     transition: opacity 0.5s ease;
@@ -186,51 +182,52 @@
 
   .home-banner-container {
     border: 1px solid var(--tab_select_color, #5f576b);
-    border-radius: px2rem(24);
+    border-radius: 24px;
     background: linear-gradient(to right, #180a2a 30%, #865cbe, #180a2a);
     overflow: hidden;
-    padding: 0 px2rem(20);
+    padding: 0 20px;
+    margin-top: 5px;
     display: flex;
     align-items: center;
-    gap: px2rem(40);
+    gap: 40px;
 
     .banner-left {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      min-height: px2rem(300);
+      min-height: 300px;
       margin: 20px 0;
 
       .banner-title {
         color: #fff;
         font-weight: 600;
-        font-size: px2rem(30);
+        font-size: 30px;
       }
 
       .banner-info {
         color: #8883a6;
-        font-size: px2rem(16);
-        margin-top: px2rem(10);
+        font-size: 16px;
+        margin-top: 10px;
       }
 
       .banner-bottom {
         display: flex;
         align-items: center;
-        gap: px2rem(20);
-        margin-top: px2rem(20);
+        gap: 20px;
+        margin-top: 20px;
 
         .banner-bottom-item {
           flex: 1;
-          height: px2rem(80);
-          border-radius: px2rem(12);
+          height: 80px;
+          border-radius: 12px;
           background: linear-gradient(
             180deg,
             rgba(130, 110, 254, 0.2) 0%,
             rgba(37, 36, 38, 0.2) 100%
           );
           box-shadow: 0px -0.4px 0px 0px #c4baffb5;
-          padding: px2rem(5);
+          padding: 5px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -238,7 +235,7 @@
 
           .bottom-item-count {
             color: #ffffff;
-            font-size: px2rem(16);
+            font-size: 16px;
             text-align: center;
 
             span {
@@ -252,12 +249,12 @@
             justify-content: center;
 
             .icon-img {
-              width: px2rem(20);
-              height: px2rem(20);
+              width: 20px;
+              height: 20px;
               display: flex;
               align-items: center;
               justify-content: center;
-              margin-right: px2rem(5);
+              margin-right: 5px;
 
               img {
                 width: 100%;
@@ -267,7 +264,7 @@
 
             .icon-text {
               text-align: center;
-              font-size: px2rem(14);
+              font-size: 14px;
               color: rgba(255, 255, 255, 0.5);
             }
           }
@@ -288,29 +285,29 @@
         border: none;
 
         .description-wrapper {
-          bottom: calc(var(--title-bottom) + var(--title-height) + px2rem(10));
+          bottom: calc(var(--title-bottom) + var(--title-height) + 10px);
 
           .description-name {
-            font-size: px2rem(16);
-            line-height: px2rem(30);
+            font-size: 16px;
+            line-height: 30px;
           }
 
           .description {
-            font-size: px2rem(14);
-            line-height: px2rem(25);
+            font-size: 14px;
+            line-height: 25px;
           }
         }
 
         .title {
-          font-size: px2rem(16);
-          line-height: px2rem(17);
-          height: px2rem(34);
+          font-size: 16px;
+          line-height: 17px;
+          height: 34px;
         }
       }
     }
 
     .carousel-fixed {
-      min-height: px2rem(300) !important; /* 强制保证 Carousel-3d 有高度 */
+      min-height: 300px !important; /* 强制保证 Carousel-3d 有高度 */
     }
   }
 </style>

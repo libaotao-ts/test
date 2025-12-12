@@ -7,6 +7,8 @@
   import { onMounted, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
+  useSetFontSize()
+
   const mainStore = useMainStore()
   const setStore = settingStore()
   const { user, gemHistory } = storeToRefs(mainStore)
@@ -16,8 +18,6 @@
   const isBelow = useMediaQuery('(max-width: 767px)')
 
   const emit = defineEmits(['showSideMenu'])
-
-  useSetFontSize()
 
   onMounted(async () => {
     await mainStore.$hydrate()
@@ -134,14 +134,15 @@
 </template>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .top-message {
-    position: relative;
-    height: px2rem(70);
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 20;
+    height: 70px;
     padding: env(safe-area-inset-top) 0 0;
+    padding-right: 15px;
     background-color: #20182e;
     display: flex;
     align-items: center;
@@ -152,8 +153,8 @@
       left: 5%;
       top: 50%;
       transform: translateY(-50%);
-      width: px2rem(24);
-      height: px2rem(24);
+      width: 24px;
+      height: 24px;
 
       img {
         width: 100%;
@@ -162,15 +163,15 @@
     }
 
     > .getPro {
-      margin-right: px2rem(24);
-      width: px2rem(113);
-      height: px2rem(40);
-      padding: 0 px2rem(10);
-      border-radius: px2rem(8);
+      margin-right: 24px;
+      width: 113px;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 8px;
       border: 1px solid #5f576b;
       color: white;
       background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
-      font-size: px2rem(20);
+      font-size: 20px;
       font-weight: 600;
       display: flex;
       justify-content: center;
@@ -178,28 +179,28 @@
     }
 
     > .coins {
-      margin-right: px2rem(10);
-      height: px2rem(40);
-      padding: 0 px2rem(10);
-      font-size: px2rem(20);
+      margin-right: 10px;
+      height: 40px;
+      padding: 0 10px;
+      font-size: 20px;
       color: white;
-      border-radius: px2rem(8);
+      border-radius: 8px;
       border: 1px solid #ffffff;
       display: flex;
       justify-content: center;
       align-items: center;
 
       img {
-        width: px2rem(24);
-        height: px2rem(24);
-        margin-right: px2rem(8);
+        width: 24px;
+        height: 24px;
+        margin-right: 8px;
       }
     }
 
     .benefits-icon {
-      margin-right: px2rem(20);
-      width: px2rem(36);
-      height: px2rem(36);
+      margin-right: 20px;
+      width: 36px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -211,16 +212,16 @@
     }
 
     > .line {
-      margin: 0 px2rem(20);
+      margin: 0 20px;
       background: #4b4356;
       width: 1px;
-      height: px2rem(37);
+      height: 37px;
     }
 
     .search-icon {
-      margin-right: px2rem(10);
-      width: px2rem(48);
-      height: px2rem(48);
+      margin-right: 10px;
+      width: 48px;
+      height: 48px;
 
       img {
         max-width: 100%;
@@ -229,8 +230,8 @@
     }
 
     > .info {
-      width: px2rem(48);
-      height: px2rem(48);
+      width: 48px;
+      height: 48px;
       position: relative;
 
       > a {
@@ -242,41 +243,41 @@
         align-items: center;
 
         > img {
-          width: px2rem(20);
-          height: px2rem(24);
+          width: 20px;
+          height: 24px;
         }
       }
 
       > .dot {
         position: absolute;
-        width: px2rem(6);
-        height: px2rem(6);
-        top: px2rem(8);
-        right: px2rem(8);
+        width: 6px;
+        height: 6px;
+        top: 8px;
+        right: 8px;
         border-radius: 50%;
         background: #ff5935;
       }
 
       > .infoList {
-        width: px2rem(400);
-        height: px2rem(400);
+        width: 400px;
+        height: 400px;
         color: white;
         overflow: hidden;
 
         > .tit {
-          padding: px2rem(30) 0 px2rem(5) px2rem(28);
-          line-height: px2rem(24);
+          padding: 30px 0 5px 28px;
+          line-height: 24px;
           font-weight: 500;
-          font-size: px2rem(20);
+          font-size: 20px;
           position: relative;
           border-bottom: 1px solid var(--tab_select_color, #5f576b);
 
           .line {
             position: absolute;
-            width: px2rem(65);
-            height: px2rem(3);
+            width: 65px;
+            height: 3px;
             bottom: 0;
-            left: px2rem(30);
+            left: 30px;
             background-color: #fff;
           }
         }
@@ -284,13 +285,13 @@
         .content {
           position: relative;
           width: 100%;
-          height: calc(100% - px2rem(60));
+          height: calc(100% - 60px);
 
           > p {
             text-align: center;
-            font-size: px2rem(14);
+            font-size: 14px;
             color: #c4c4c4;
-            top: px2rem(120);
+            top: 120px;
             position: absolute;
             width: 100%;
             opacity: 0;
@@ -299,27 +300,27 @@
           .msg {
             width: 100%;
             height: 100%;
-            padding: px2rem(30) 0;
+            padding: 30px 0;
             overflow: auto;
             overscroll-behavior: contain;
 
             .item {
               width: 90%;
-              height: px2rem(46);
-              margin: 0 auto px2rem(24);
+              height: 46px;
+              margin: 0 auto 24px;
               position: relative;
               border-bottom: 1px solid #5f576b;
-              padding: 0 px2rem(10);
+              padding: 0 10px;
 
               > .tit {
-                font-size: px2rem(16);
-                line-height: px2rem(22);
+                font-size: 16px;
+                line-height: 22px;
               }
 
               .date {
                 color: #878787;
-                height: px2rem(20);
-                font-size: px2rem(14);
+                height: 20px;
+                font-size: 14px;
               }
 
               > .coins {
@@ -327,20 +328,20 @@
                 justify-content: center;
                 align-items: center;
                 position: absolute;
-                top: px2rem(11);
-                right: px2rem(28);
+                top: 11px;
+                right: 28px;
 
                 img {
-                  width: px2rem(24);
-                  height: px2rem(24);
-                  margin-right: px2rem(4);
+                  width: 24px;
+                  height: 24px;
+                  margin-right: 4px;
                 }
               }
             }
 
             .default-text {
               text-align: center;
-              margin-top: px2rem(30);
+              margin-top: 30px;
             }
           }
         }
@@ -348,26 +349,26 @@
     }
 
     .profile {
-      width: px2rem(48);
-      height: px2rem(48);
-      margin-left: px2rem(14);
+      width: 48px;
+      height: 48px;
+      margin-left: 14px;
 
       > a {
         img {
           border-radius: 50%;
-          padding: px2rem(4);
+          padding: 4px;
         }
       }
 
       .user-content {
-        width: px2rem(260);
+        width: 260px;
         display: flex;
         align-items: center;
-        margin: px2rem(20) 0;
+        margin: 20px 0;
 
         .user-avart {
-          width: px2rem(56);
-          height: px2rem(56);
+          width: 56px;
+          height: 56px;
           border-radius: 50%;
           overflow: hidden;
 
@@ -378,19 +379,19 @@
         }
 
         .user-right {
-          margin-left: px2rem(10);
+          margin-left: 10px;
 
           .user-name {
-            font-size: px2rem(16);
+            font-size: 16px;
             color: #fff;
             font-weight: 500;
-            margin-bottom: px2rem(5);
-            margin-left: px2rem(5);
+            margin-bottom: 5px;
+            margin-left: 5px;
           }
 
           .pro-img {
-            width: px2rem(80);
-            height: px2rem(30);
+            width: 80px;
+            height: 30px;
 
             img {
               max-width: 100%;
@@ -403,12 +404,12 @@
       .user-item {
         display: flex;
         align-items: center;
-        padding-left: px2rem(15);
-        margin-bottom: px2rem(20);
+        padding-left: 15px;
+        margin-bottom: 20px;
 
         .user-item-icon {
-          width: px2rem(24);
-          height: px2rem(24);
+          width: 24px;
+          height: 24px;
 
           img {
             max-width: 100%;
@@ -418,7 +419,7 @@
 
         .user-item-title {
           color: #c5c5c5;
-          margin-left: px2rem(25);
+          margin-left: 25px;
         }
       }
     }

@@ -1,21 +1,14 @@
 <template>
   <div class="create-page content">
     <!-- 侧边栏 -->
-    <side-menu
-      class="sidebar-menu"
-      @closeSideMenu="isShowSide = false"
-      :style="{ left: isShowSide ? '0' : '-200px' }"
-    ></side-menu>
-
-    <!--遮罩层 -->
-    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+    <side-menu class="sidebar-menu" v-model="isShowSide"></side-menu>
 
     <main>
-      <div class="aboutus">
-        <div v-if="isBelow" class="side-menu-icon" @click="isShowSide = true">
-          <img src="@/assets/pic/side-menu.png" alt="" />
-        </div>
+      <div v-if="isBelow" class="side-menu-icon" @click="isShowSide = true">
+        <img src="@/assets/pic/side-menu.png" alt="" />
+      </div>
 
+      <div class="aboutus">
         <div class="aboutus-inner">
           <h2 id="about">About Us</h2>
           <p>
@@ -168,20 +161,23 @@
 
     main {
       width: 100%;
-      padding: 0 8px 0 14px;
+      padding: 0 20px 0 20px;
       position: relative;
 
       .side-menu-icon {
-        position: absolute;
-        left: 30px;
-        top: 10px;
-        transform: translateY(-50%);
-        width: px2rem(24);
-        height: px2rem(24);
+        height: px2rem(70);
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        background-color: #20182e;
+        display: flex;
+        align-items: center;
 
         img {
-          width: 100%;
-          height: 100%;
+          margin-left: 20px;
+          width: px2rem(24);
+          height: px2rem(24);
         }
       }
 
@@ -211,14 +207,12 @@
     }
 
     .aboutus {
-      width: 100%;
-      height: 100%;
+      margin-left: 200px;
+      padding-top: px2rem(75);
+      box-sizing: border-box;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px;
-      padding-top: 40px;
-      box-sizing: border-box;
 
       .aboutus-inner {
         max-width: 800px;
@@ -248,18 +242,11 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
-      z-index: 1000;
+    .create-page {
+      .aboutus {
+        margin-left: 0;
+      }
     }
   }
 </style>

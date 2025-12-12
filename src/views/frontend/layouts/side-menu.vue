@@ -1,61 +1,66 @@
 <template>
   <div class="sidebar-menu">
-    <div class="logo-col pointer" @click="pushRouter('/home')">
-      <img src="@/assets/pic/logo.png" alt="Logo" />
-      <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
-    </div>
-    <div
-      class="side-menu-item pointer"
-      :class="route.name === 'home' ? 'active' : ''"
-      @click="pushRouter('/home')"
-    >
-      <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
-      <img v-else src="@/assets/pic/explore-0.png" alt="" />
-      <div class="side-menu-item-text">Explore</div>
-    </div>
-    <div
-      class="side-menu-item pointer"
-      :class="route.name === 'chat' ? 'active' : ''"
-      @click="pushRouter('/chat')"
-    >
-      <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
-      <img v-else src="@/assets/pic/chaticon.png" alt="" />
-      <div class="side-menu-item-text">Chats</div>
-    </div>
-    <div
-      class="side-menu-item pointer"
-      :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
-      @click="pushRouter('/create')"
-    >
-      <img
-        v-if="route.name === 'create' || route.name === 'create-center'"
-        src="@/assets/pic/create.png"
-        alt=""
-      />
-      <img v-else src="@/assets/pic/create-0.png" alt="" />
-      <div class="side-menu-item-text">Create Center</div>
-    </div>
-    <div class="side-menu-item pointer gift" @click="showGiftCenter">
-      <img src="@/assets/pic/gift.png" alt="" />
-      <div class="side-menu-item-text">Gift Center</div>
-    </div>
-    <div
-      class="side-menu-item pointer"
-      :class="route.name === 'aboutus-type' ? 'active' : ''"
-      @click="pushRouter('/aboutus/about')"
-    >
-      <img src="@/assets/pic/aboutus.png" alt="" />
-      <div class="side-menu-item-text">About Us</div>
-    </div>
-    <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
-      <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
-      <div class="side-menu-message-title">Supercharge</div>
-      <div class="side-menu-message-title">Your Experience</div>
-      <div class="side-menu-message-free">
-        Free Messages:
-        <span>{{ userGemsCount }}</span>
+    <!--遮罩层 -->
+    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+
+    <div class="sidebar-content" :style="sideStyle">
+      <div class="logo-col pointer" @click="pushRouter('/home')">
+        <img src="@/assets/pic/logo.png" alt="Logo" />
+        <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
       </div>
-      <div class="side-menu-getpro">Get Pro</div>
+      <div
+        class="side-menu-item pointer"
+        :class="route.name === 'home' ? 'active' : ''"
+        @click="pushRouter('/home')"
+      >
+        <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
+        <img v-else src="@/assets/pic/explore-0.png" alt="" />
+        <div class="side-menu-item-text">Explore</div>
+      </div>
+      <div
+        class="side-menu-item pointer"
+        :class="route.name === 'chat' ? 'active' : ''"
+        @click="pushRouter('/chat')"
+      >
+        <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
+        <img v-else src="@/assets/pic/chaticon.png" alt="" />
+        <div class="side-menu-item-text">Chats</div>
+      </div>
+      <div
+        class="side-menu-item pointer"
+        :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
+        @click="pushRouter('/create')"
+      >
+        <img
+          v-if="route.name === 'create' || route.name === 'create-center'"
+          src="@/assets/pic/create.png"
+          alt=""
+        />
+        <img v-else src="@/assets/pic/create-0.png" alt="" />
+        <div class="side-menu-item-text">Create Center</div>
+      </div>
+      <div class="side-menu-item pointer gift" @click="showGiftCenter">
+        <img src="@/assets/pic/gift.png" alt="" />
+        <div class="side-menu-item-text">Gift Center</div>
+      </div>
+      <div
+        class="side-menu-item pointer"
+        :class="route.name === 'aboutus-type' ? 'active' : ''"
+        @click="pushRouter('/aboutus/about')"
+      >
+        <img src="@/assets/pic/aboutus.png" alt="" />
+        <div class="side-menu-item-text">About Us</div>
+      </div>
+      <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
+        <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
+        <div class="side-menu-message-title">Supercharge</div>
+        <div class="side-menu-message-title">Your Experience</div>
+        <div class="side-menu-message-free">
+          Free Messages:
+          <span>{{ userGemsCount }}</span>
+        </div>
+        <div class="side-menu-getpro">Get Pro</div>
+      </div>
     </div>
   </div>
 </template>
@@ -77,17 +82,27 @@
   const mainStore = useMainStore()
   const showDownloadBanner = ref(true)
   const { user } = storeToRefs(mainStore)
-  const emit = defineEmits(['closeSideMenu'])
+
   const isMobel = useMediaQuery('(max-width: 767px)')
+  const isShowSide = defineModel({ type: Boolean, default: false })
+
+  const sideStyle = computed(() => {
+    if (!isMobel.value) {
+      return {
+        left: '0'
+      }
+    }
+
+    return {
+      left: isShowSide.value ? '0' : '-200px'
+    }
+  })
 
   const showGiftCenter = () => {
     setStore.showBenefits = !setStore.showBenefits
-    emit('closeSideMenu')
   }
 
   const pushRouter = (path) => {
-    emit('closeSideMenu')
-
     if (isMobel.value && path === '/chat') {
       router.push('/chat-sidebar')
     } else {
@@ -128,21 +143,32 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .sidebar-menu {
-    position: relative;
-    flex-shrink: 0;
-    height: 100vh;
-    width: 200px;
-    padding: 15px;
-    padding-top: 0;
-    border: none;
-    background: #161819;
-    white-space: nowrap;
-    transition: all 0.3s ease;
+    .sidebar-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 90;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .sidebar-content {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+      height: 100vh;
+      width: 200px;
+      padding: 15px;
+      padding-top: 0;
+      border: none;
+      background: #161819;
+      white-space: nowrap;
+      transition: all 0.3s ease;
+    }
 
     .logo-col {
       height: 50px;

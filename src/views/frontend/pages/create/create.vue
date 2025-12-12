@@ -1,14 +1,7 @@
 <template>
   <div class="create-page">
     <!-- 侧边栏 -->
-    <side-menu
-      class="sidebar-menu"
-      @closeSideMenu="isShowSide = false"
-      :style="{ left: isShowSide ? '0' : '-200px' }"
-    ></side-menu>
-
-    <!--遮罩层 -->
-    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
+    <side-menu class="sidebar-menu" v-model="isShowSide"></side-menu>
 
     <div class="content">
       <!-- 导航栏 -->
@@ -65,39 +58,20 @@
     display: flex;
     height: 100vh;
     background-color: #20182e;
-    // overflow: auto;
 
-    .sidebar-menu {
-      z-index: 1000;
-    }
-
-    .sidebar-mask {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
-      z-index: 98; /* 比侧边栏(99)低，比内容高 */
-      animation: fadeIn 0.3s ease;
+    .top-message {
+      left: 200px;
     }
 
     .content {
+      margin-left: 200px;
       width: 100%;
       position: relative;
       padding: 0 px2rem(15);
       padding-top: px2rem(70);
 
-      .top-message {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
-        z-index: 999;
-        padding-right: px2rem(15);
-      }
-
       .header {
+        margin-top: 5px;
         height: px2rem(320);
         border: 1px solid #5f576b;
         border-radius: 24px;
@@ -129,18 +103,15 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
-      z-index: 1000;
+    .create-page {
+      .content {
+        margin-left: 0;
+      }
+
+      .top-message {
+        left: 0;
+      }
     }
   }
 </style>

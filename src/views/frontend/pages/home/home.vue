@@ -1,29 +1,25 @@
 <template>
   <div class="home" :style="loginBox ? 'height: 100vh; overflow: hidden;' : ''">
     <!-- 侧边栏 -->
-    <side-menu
-      class="sidebar-menu"
-      @closeSideMenu="isShowSide = false"
-      :style="{ left: isShowSide ? '0' : '-200px' }"
-    ></side-menu>
+    <side-menu class="sidebar-menu" v-model="isShowSide"></side-menu>
 
-    <!--遮罩层 -->
-    <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
-
+    <!-- 主体 -->
     <div class="content">
+      <!--顶部消息栏 -->
       <TopMessage
         class="top-message"
         @callParentLogin="changeLoginFn"
         @showSideMenu="isShowSide = true"
       ></TopMessage>
+      <!-- 内容区域 -->
       <div class="banxin">
-        <HomeBanner class="banner"></HomeBanner>
+        <HomeBanner></HomeBanner>
         <HomeCate></HomeCate>
-        <!-- <div class="back-top-btn pointer" v-if="backTopBtn" @click="scrollToTop">
+        <div class="back-top-btn pointer" v-if="backTopBtn" @click="scrollToTop">
           <el-icon size="24">
             <Top />
           </el-icon>
-        </div> -->
+        </div>
       </div>
     </div>
   </div>
@@ -36,7 +32,10 @@
   import HomeBanner from './HomeBanner.vue'
   import HomeCate from './home-cate.vue'
   // import { useRoute } from 'vue-router'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useMainStore } from '@/store/main'
+
+  useSetFontSize()
 
   const loginBox = ref(false)
   const backTopBtn = ref(false)
@@ -72,44 +71,18 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .home {
-    display: flex;
-
-    .sidebar-menu {
-      z-index: 1000;
-    }
-
-    .sidebar-mask {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
-      z-index: 98; /* 比侧边栏(99)低，比内容高 */
-      animation: fadeIn 0.3s ease;
-    }
-
     .content {
-      flex: 1;
-      padding: 0 px2rem(15);
+      margin-left: 200px;
+      padding: 0 15px;
       background-color: #20182e;
 
       .top-message {
-        position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
-        z-index: 999;
-        padding-right: px2rem(15);
+        left: 200px;
       }
 
       .banxin {
-        padding-top: px2rem(70);
+        padding-top: calc(70 / 16 * 1rem);
 
         .back-top-btn {
           position: fixed;
@@ -134,17 +107,15 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      z-index: 1000;
+    .home {
+      .content {
+        margin-left: 0;
+
+        .top-message {
+          left: 0;
+        }
+      }
     }
   }
 </style>

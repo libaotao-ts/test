@@ -8,7 +8,6 @@
         <img
           @click="router.back()"
           class="back-arrow pointer"
-          :style="{ marginLeft: isBelow ? '20px' : '220px' }"
           src="@/assets/pic/back-arrow.png"
           alt=""
         />
@@ -199,9 +198,13 @@
       position: fixed;
       top: 0;
       right: 0;
-      left: 0;
-      z-index: 999;
+      left: 200px;
+      z-index: 10;
       padding-right: px2rem(15);
+
+      .back-arrow {
+        margin-left: 20px;
+      }
     }
 
     .sidebar-menu {
@@ -220,6 +223,7 @@
     }
 
     .create-clone-content {
+      margin-left: 200px;
       display: flex;
       position: relative;
       padding: 0 px2rem(15);
@@ -570,18 +574,15 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
-      z-index: 1000;
+    .create-clone {
+      .create-clone-content {
+        margin-left: 0;
+      }
+
+      .top-message {
+        left: 0;
+      }
     }
   }
 </style>

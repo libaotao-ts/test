@@ -6,7 +6,6 @@
     <div class="role-info-bg">
       <perfect-scrollbar class="scroll-area">
         <div class="content main_content">
-          <!-- <side-menu></side-menu> -->
           <main>
             <div class="banxin">
               <div

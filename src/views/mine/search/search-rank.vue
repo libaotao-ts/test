@@ -1,9 +1,20 @@
 <template>
-  <div class="search-rank" :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']" v-if="dataArr.length">
-    <div @click="enterCharacterChatPage(item, chatArr)" class="item pointer" v-for="item in dataArr" :key="item.uuid">
-      <img class="pic" v-lazyload="item.cover" alt="">
+  <div
+    class="search-rank"
+    :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+    v-if="dataArr.length"
+  >
+    <div
+      @click="enterCharacterChatPage(item, chatArr)"
+      class="item pointer"
+      v-for="item in dataArr"
+      :key="item.uuid"
+    >
+      <img class="pic" v-lazyload="item.cover" alt="" />
       <div class="mask"></div>
-      <div class="lock-box" v-if="isPaid(item)"><img src="@/assets/pic/lock-icon.png" alt=""></div>
+      <div class="lock-box" v-if="isPaid(item)">
+        <img src="@/assets/pic/lock-icon.png" alt="" />
+      </div>
       <div class="item-info">
         <div class="title" :title="item.name">{{ item.name }}</div>
         <div class="tags">
@@ -16,311 +27,316 @@
         <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
       </div>
     </div>
-    <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt=""></div>
+    <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt="" /></div>
     <div ref="targetRef" class="bottom-loading"></div>
   </div>
   <div class="default-container" v-else>
-    <div class="default-img"><img src="@/assets/pic/creat-default.png" alt=""></div>
+    <div class="default-img"><img src="@/assets/pic/creat-default.png" alt="" /></div>
     <div class="default-text">No search result</div>
   </div>
   <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
 </template>
 
 <script setup>
-import { useMainStore } from '@/store/main'
-import { storeToRefs } from 'pinia'
-import { onMounted, defineProps, ref, defineEmits, watch } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
-import { ElLoading } from 'element-plus'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { queryCharacter, searchCharacter } from '@/utils/api'
-import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
-import { useIntersectionObserver } from '@vueuse/core'
+  import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
+  import { useCharacterInfo } from '@/store/info/index.ts'
+  import { useMainStore } from '@/store/main'
+  import { queryCharacter, searchCharacter } from '@/utils/api'
+  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+  import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
+  import { ElLoading } from 'element-plus'
+  import { storeToRefs } from 'pinia'
+  import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
 
-const store = useCharacterInfo()
-const mainStore = useMainStore()
-const { chatArr } = storeToRefs(store)
-const { user, skuList } = storeToRefs(mainStore)
-const isBelow = useMediaQuery('(max-width: 767px)')
-const targetRef = ref(null)
-const isLoading = ref(false)
-const more = ref(false)
-const morePage = ref(1)
+  const store = useCharacterInfo()
+  const mainStore = useMainStore()
+  const { chatArr } = storeToRefs(store)
+  const { user, skuList } = storeToRefs(mainStore)
+  const isBelow = useMediaQuery('(max-width: 767px)')
+  const targetRef = ref(null)
+  const isLoading = ref(false)
+  const more = ref(false)
+  const morePage = ref(1)
 
-const emit = defineEmits(['getMore'])
-const props = defineProps({
-  dataArr: {
-    type: Array,
-    default: () => []
-  },
-  hasMore: {
-    type: Boolean,
-    default: false
-  },
-  page: {
-    type: Number,
-    default: 1
-  },
-  keyword: {
-    type: String,
-    default: ''
-  }
-})
-
-onMounted(() => {
-  more.value = props.hasMore
-  morePage.value = props.page
-  useIntersectionObserver(targetRef, ([{ isIntersecting }]) => {
-    if (isIntersecting) {
-      loadMoreData()
+  const emit = defineEmits(['getMore'])
+  const props = defineProps({
+    dataArr: {
+      type: Array,
+      default: () => []
+    },
+    hasMore: {
+      type: Boolean,
+      default: false
+    },
+    page: {
+      type: Number,
+      default: 1
+    },
+    keyword: {
+      type: String,
+      default: ''
     }
-  }, { threshold: 0.2 })
-})
+  })
 
-watch(() => props.dataArr, (newVal) => {
-  if (newVal.length) {
+  onMounted(() => {
     more.value = props.hasMore
-  }
-})
+    morePage.value = props.page
+    useIntersectionObserver(
+      targetRef,
+      ([{ isIntersecting }]) => {
+        if (isIntersecting) {
+          loadMoreData()
+        }
+      },
+      { threshold: 0.2 }
+    )
+  })
 
-const changeUnlockFlag = async(data) => {
-  if (data && data.paid) {
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
+  watch(
+    () => props.dataArr,
+    (newVal) => {
+      if (newVal.length) {
+        more.value = props.hasMore
+      }
+    }
+  )
 
-    const res = await queryCharacter({
-      userId: user.value?.user_id,
-      characterId: [data.sku]
-    })
+  const changeUnlockFlag = async (data) => {
+    if (data && data.paid) {
+      const loading = ElLoading.service({
+        lock: false,
+        text: 'Loading',
+        background: 'rgba(0, 0, 0, 0.7)',
+        customClass: 'el-custom-loading'
+      })
 
-    if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-      mainStore.updateUser()
-      mainStore.queryUserHistory()
-      createNewChatData(res[0], loading)
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [data.sku]
+      })
+
+      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+        mainStore.updateUser()
+        mainStore.queryUserHistory()
+        createNewChatData(res[0], loading)
+      }
     }
   }
-}
 
-// 加载更多数据的函数
-const loadMoreData = async () => {
-  if (more.value) {
-    if (isLoading.value) return
-    isLoading.value = true
-    searchCharacterFn(morePage.value + 1)
-  }
-}
-
-// 搜索角色
-const searchCharacterFn = async (page = 1) => {
-  try {
-    const res = await searchCharacter({
-      userId: user.value?.user_id,
-      keyword: props.keyword,
-      page: page
-    })
-    if (Array.isArray(res.characters) && res.characters.length > 0) {
-      emit('getMore', res.characters)
-      more.value = res.has_more
-      morePage.value = res.page
+  // 加载更多数据的函数
+  const loadMoreData = async () => {
+    if (more.value) {
+      if (isLoading.value) return
+      isLoading.value = true
+      searchCharacterFn(morePage.value + 1)
     }
-    isLoading.value = false
-  } catch (error) {
-    console.error('searchCharacter 请求失败:', error)
-    isLoading.value = false
   }
-}
 
-// 角色付费
-const isPaid = (item) => {
-  if (skuList.value.length === 0) {
-    return false
-  } else {
-    const res = skuList.value.find(skuItem => skuItem.sku === item.uuid)
-    return !res.paid
+  // 搜索角色
+  const searchCharacterFn = async (page = 1) => {
+    try {
+      const res = await searchCharacter({
+        userId: user.value?.user_id,
+        keyword: props.keyword,
+        page: page
+      })
+      if (Array.isArray(res.characters) && res.characters.length > 0) {
+        emit('getMore', res.characters)
+        more.value = res.has_more
+        morePage.value = res.page
+      }
+      isLoading.value = false
+    } catch (error) {
+      console.error('searchCharacter 请求失败:', error)
+      isLoading.value = false
+    }
   }
-}
+
+  // 角色付费
+  const isPaid = (item) => {
+    if (skuList.value.length === 0) {
+      return false
+    } else {
+      const res = skuList.value.find((skuItem) => skuItem.sku === item.uuid)
+      return !res.paid
+    }
+  }
 </script>
 
 <style lang="scss" scoped>
-.search-rank {
-  width: 100%;
-  display: grid;
-  gap: 15px;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  overflow: auto;
-  align-items: stretch;
-  position: relative;
-  padding-bottom: 65px;
-
-  .item {
+  .search-rank {
     width: 100%;
-    height: 280px;
-    border-radius: 16px;
-    border: 1px solid var(--, #3B3148);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 16rem));
+    justify-content: center;
+    gap: 15px;
+    overflow: auto;
     position: relative;
-    overflow: hidden;
+    padding-bottom: 65px;
 
-    .pic {
+    .item {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-    }
-
-    .mask {
-      width: 100%;
-      height: 60%;
+      height: 280px;
       border-radius: 16px;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302E3B);
-      position: absolute;
-      z-index: 9;
-      bottom: 0;
-      left: 0;
-    }
+      border: 1px solid var(--, #3b3148);
+      position: relative;
+      overflow: hidden;
 
-    .lock-box {
-      position: absolute;
-      width: 40px;
-      height: 30px;
-      background-color: #FF4BF8;
-      top: 0;
-      left: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 16px 0 16px 0;
-
-      img {
-        max-width: 50%;
-        max-height: 50%;
-      }
-    }
-
-    .item-info {
-      width: 100%;
-      height: 165px;
-      padding: 16px 0;
-      position: absolute;
-      z-index: 9;
-      bottom: 0;
-      left: 0;
-
-      .title {
-        color: white;
-        font-size: 18px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        padding: 0 12px;
+      .pic {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
       }
 
-      .tags {
-        height: 24px;
+      .mask {
+        width: 100%;
+        height: 60%;
+        border-radius: 16px;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
+        position: absolute;
+        z-index: 9;
+        bottom: 0;
+        left: 0;
+      }
+
+      .lock-box {
+        position: absolute;
+        width: 40px;
+        height: 30px;
+        background-color: #ff4bf8;
+        top: 0;
+        left: 0;
         display: flex;
-        flex-wrap: wrap;
-        margin: 10px 0;
-        overflow: hidden;
-        padding: 0 12px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px 0 16px 0;
 
-        >div {
-          background-color: rgba(0, 0, 0, 0.18);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          padding: 4px;
-          border-radius: 4px;
-          margin-right: 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          height: 24px;
-          overflow: hidden;
-          font-size: 14px;
-          color: #C5C5C5;
+        img {
+          max-width: 50%;
+          max-height: 50%;
         }
       }
 
-      .desc {
+      .item-info {
         width: 100%;
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.75);
-        line-height: 1.5;
-        -webkit-line-clamp: 3;
-        // backdrop-filter: blur(8px);
-        // background-color: rgba(0, 0, 0, 0.4);
-        // -webkit-backdrop-filter: blur(8px);
-        padding: 5px;
-        padding: 0 12px;
+        height: 165px;
+        padding: 16px 0;
+        position: absolute;
+        z-index: 9;
+        bottom: 0;
+        left: 0;
+
+        .title {
+          color: white;
+          font-size: 18px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          padding: 0 12px;
+        }
+
+        .tags {
+          height: 24px;
+          display: flex;
+          flex-wrap: wrap;
+          margin: 10px 0;
+          overflow: hidden;
+          padding: 0 12px;
+
+          > div {
+            background-color: rgba(0, 0, 0, 0.18);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 4px;
+            border-radius: 4px;
+            margin-right: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 24px;
+            overflow: hidden;
+            font-size: 14px;
+            color: #c5c5c5;
+          }
+        }
+
+        .desc {
+          width: 100%;
+          font-size: 14px;
+          color: rgba(255, 255, 255, 0.75);
+          line-height: 1.5;
+          -webkit-line-clamp: 3;
+          // backdrop-filter: blur(8px);
+          // background-color: rgba(0, 0, 0, 0.4);
+          // -webkit-backdrop-filter: blur(8px);
+          padding: 5px;
+          padding: 0 12px;
+        }
+      }
+    }
+
+    .loading-img {
+      position: absolute;
+      bottom: 0;
+      width: 40px;
+      height: 60px;
+      left: 50%;
+      transform: translate(-50%, 0);
+      display: flex;
+      align-items: flex-end;
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+    }
+
+    .bottom-loading {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  .default-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 5%;
+
+    .default-img {
+      width: 200px;
+      height: 100px;
+      margin: 100px auto 40px auto;
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+    }
+
+    .default-text {
+      text-align: center;
+      color: #b3a6bf;
+      font-size: 18px;
+
+      span {
+        color: #826efe;
       }
     }
   }
 
-  .loading-img {
-    position: absolute;
-    bottom: 0;
-    width: 40px;
-    height: 60px;
-    left: 50%;
-    transform: translate(-50%, 0);
-    display: flex;
-    align-items: flex-end;
-
-    img {
-      max-width: 100%;
-      max-height: 100%;
-    }
+  .minlist {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .bottom-loading {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
+  .loading-active {
+    padding-bottom: 40px;
   }
-}
-
-.default-container {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 5%;
-
-  .default-img {
-    width: 200px;
-    height: 100px;
-    margin: 100px auto 40px auto;
-
-    img {
-      max-width: 100%;
-      max-height: 100%;
-    }
-  }
-
-  .default-text {
-    text-align: center;
-    color: #B3A6BF;
-    font-size: 18px;
-
-    span {
-      color: #826EFE;
-    }
-  }
-}
-
-.minlist {
-  grid-template-columns: 1fr 1fr;
-}
-
-.loading-active {
-  padding-bottom: 40px;
-}
 </style>

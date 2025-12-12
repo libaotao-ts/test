@@ -8,7 +8,6 @@
         <img
           @click="router.back()"
           class="back-arrow pointer"
-          :style="{ marginLeft: isBleow ? '20px' : '220px' }"
           src="@/assets/pic/back-arrow.png"
           alt=""
         />
@@ -668,7 +667,8 @@
       position: fixed;
       top: 0;
       right: 0;
-      z-index: 999;
+      left: 200px;
+      z-index: 10;
       width: 100%;
       height: px2rem(70);
       background-color: #20182e;
@@ -676,28 +676,18 @@
       align-items: center;
       justify-content: flex-start;
 
+      .back-arrow {
+        margin-left: 20px;
+      }
+
       img {
         width: 20px;
         height: 20px;
       }
     }
 
-    .sidebar-menu {
-      z-index: 1000;
-    }
-
-    .sidebar-mask {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: rgba(0, 0, 0, 0.5); /* 半透明黑色背景 */
-      z-index: 98; /* 比侧边栏(99)低，比内容高 */
-      animation: fadeIn 0.3s ease;
-    }
-
     .create-center-container {
+      margin-left: 200px;
       width: 100%;
       padding: 0 20px;
 
@@ -1147,18 +1137,15 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
-      z-index: 1000;
+    .create-center {
+      .create-center-container {
+        margin-left: 0;
+      }
+
+      .top-message {
+        left: 0;
+      }
     }
   }
 </style>

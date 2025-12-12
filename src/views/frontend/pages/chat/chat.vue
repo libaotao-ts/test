@@ -26,16 +26,8 @@
   }
 
   @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
+    .chat-sidebar {
+      margin-left: 200px;
     }
   }
 </style>

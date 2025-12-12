@@ -9,7 +9,9 @@ const excludeFile = [
   'PremiumAdsBar.vue',
   'PremiumAdsBar.vue',
   'SimpleGradientStrokeText.vue',
-  'unlock-photo.vue'
+  'unlock-photo.vue',
+  'top-message.vue',
+  'HomeBanner.vue'
 ]
 
 module.exports = {

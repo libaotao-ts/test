@@ -174,14 +174,12 @@
   }
 
   .search-container {
-    display: flex;
-    height: 100vh;
     background-color: #20182e;
-    overflow-y: auto;
+    overflow: auto;
 
     main {
-      width: 100%;
-      height: 100%;
+      min-height: 100vh;
+      margin-left: 200px;
       padding: 15px;
       position: relative;
 
@@ -213,7 +211,7 @@
         margin: 20px 0;
         display: flex;
         align-items: center;
-        padding-right: 5%;
+        justify-content: center;
 
         .delete-btn {
           width: 24px;
@@ -243,6 +241,8 @@
 
       .search-text-container {
         display: flex;
+        justify-content: center;
+        align-items: center;
         flex-wrap: wrap;
         padding-left: 2%;
         width: 100%;
@@ -271,18 +271,9 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .sidebar-menu {
-      left: 0 !important;
-    }
-  }
-
   @media (max-width: 767px) {
-    .sidebar-menu {
-      position: fixed;
-      top: 0;
-      left: -200px;
-      z-index: 1000;
+    .search-container main {
+      margin-left: 0;
     }
   }
 </style>
