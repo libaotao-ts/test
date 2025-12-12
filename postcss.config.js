@@ -1,6 +1,7 @@
 // postcss.config.js
 const pxtorem = require('postcss-pxtorem')
 
+// 实际为需要转换的文件
 const excludeFile = [
   'SubscribePopup.vue',
   'RetainGridImg.vue',
