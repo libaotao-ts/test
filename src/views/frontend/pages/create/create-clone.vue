@@ -173,10 +173,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .create-clone {
     position: relative;
     display: flex;
@@ -200,7 +196,7 @@
       right: 0;
       left: 200px;
       z-index: 10;
-      padding-right: px2rem(15);
+      padding-right: 15px;
 
       .back-arrow {
         margin-left: 20px;
@@ -224,10 +220,11 @@
 
     .create-clone-content {
       margin-left: 200px;
+      min-height: 100vh;
       display: flex;
       position: relative;
-      padding: 0 px2rem(15);
-      padding-top: px2rem(70);
+      padding: 0 15px;
+      padding-top: 70px;
 
       .top-message {
         position: fixed;
@@ -235,7 +232,7 @@
         right: 0;
         z-index: 999;
         width: 100%;
-        height: px2rem(70);
+        height: 70px;
         background-color: #20182e;
         display: flex;
         align-items: center;
@@ -365,7 +362,7 @@
     }
 
     .clone-right {
-      padding: px2rem(15);
+      padding: 15px;
       height: 100vh;
       width: 360px;
       background-color: #1c1427;

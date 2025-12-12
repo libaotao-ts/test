@@ -16,53 +16,23 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
-    "lib": [
-      "esnext",
-      "dom",
-      "dom.iterable"
-    ],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "src/*"
-      ],
-      "@img/*": [
-        "src/assets/img/*"
-      ],
-      "@assets/*": [
-        "src/assets/*"
-      ],
-      "@utils/*": [
-        "src/utils/*"
-      ],
-      "@components/*": [
-        "src/components/*"
-      ],
-      "@views/*": [
-        "src/views/*"
-      ],
-      "@config/*": [
-        "src/config/*"
-      ],
-      "@store/*": [
-        "src/store/*"
-      ],
-      "@router/*": [
-        "src/router/*"
-      ],
-      "@styles/*": [
-        "src/styles/*"
-      ],
-      "@types/*": [
-        "src/types/*"
-      ],
-      "@shared/*": [
-        "src/shared/*"
-      ]
+      "@/*": ["src/*"],
+      "@img/*": ["src/assets/img/*"],
+      "@assets/*": ["src/assets/*"],
+      "@utils/*": ["src/utils/*"],
+      "@components/*": ["src/components/*"],
+      "@views/*": ["src/views/*"],
+      "@config/*": ["src/config/*"],
+      "@store/*": ["src/store/*"],
+      "@router/*": ["src/router/*"],
+      "@styles/*": ["src/styles/*"],
+      "@types/*": ["src/types/*"],
+      "@shared/*": ["src/shared/*"]
     },
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
   "include": [
     "src/**/*.ts",
@@ -72,12 +42,8 @@
     "src/types/**/*.d.ts",
     "src/config/*.ts",
     "src/utils/prefetch.ts",
-    "src/my-ts.d.ts"
+    "src/my-ts.d.ts",
+    "src/images.d.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "public",
-    ".history"
-  ]
+  "exclude": ["node_modules", "dist", "public", ".history"]
 }

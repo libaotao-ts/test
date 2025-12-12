@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import userAvatar from '@/assets/pic/user_avatar.png'
   import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
@@ -107,11 +108,11 @@
     </div>
     <div class="profile avatar avatar-online">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
-        <img :src="user?.avatar" alt="" />
+        <img :src="user?.avatar || userAvatar" alt="" />
       </a>
       <div class="dropdown-menu dropdown-menu-end">
         <div class="user-content">
-          <div class="user-avart"><img :src="user?.avatar" alt="" /></div>
+          <div class="user-avart"><img :src="user?.avatar || userAvatar" alt="" /></div>
           <div class="user-right">
             <div class="user-name">{{ user?.name || '' }}</div>
             <div class="pro-img pointer" @click="router.push('/store')">

@@ -224,7 +224,10 @@
   import femaleIcon from '@/assets/pic/female.png'
   import maleIcon from '@/assets/pic/male.png'
   import nonBinaryIcon from '@/assets/pic/non-binary.png'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { enterCharacterChatPage } from '@/shared/char.ts'
+
+  useSetFontSize()
 
   const router = useRouter()
   const route = useRoute()
@@ -425,10 +428,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .role-info-page {
     width: 100%;
     height: 100vh;
@@ -500,14 +499,14 @@
               align-items: center;
 
               img {
-                width: px2rem(108);
-                height: px2rem(108);
+                width: 108px;
+                height: 108px;
                 border-radius: 50%;
                 object-fit: cover;
               }
 
               p {
-                font-size: px2rem(20);
+                font-size: 20px;
                 font-weight: 700;
                 color: #fff;
                 margin: 0;
@@ -532,14 +531,14 @@
             .clone-btn {
               position: absolute;
               right: 20px;
-              width: px2rem(80);
-              height: px2rem(36);
+              width: 80px;
+              height: 36px;
               display: flex;
               align-items: center;
               justify-content: center;
               border: 1px solid #fff;
               border-radius: 18px;
-              font-size: px2rem(18);
+              font-size: 18px;
             }
 
             .clone-btn:hover {
@@ -555,15 +554,15 @@
 
               .title {
                 width: 60px;
-                font-size: px2rem(24);
+                font-size: 24px;
                 font-weight: 800;
                 font-style: italic;
                 border-bottom: 0.1rem solid white;
               }
 
               p {
-                line-height: px2rem(24);
-                font-size: px2rem(16);
+                line-height: 24px;
+                font-size: 16px;
                 color: #ffffffbf;
                 margin: 12px 0;
                 word-wrap: break-word;
@@ -590,19 +589,19 @@
 
                 .nav-tabs {
                   margin: 0 auto;
-                  padding: 0 px2rem(16);
-                  width: px2rem(400);
-                  height: px2rem(36);
+                  padding: 0 16px;
+                  width: 400px;
+                  height: 36px;
                   padding: 0;
                   display: flex;
 
                   > a {
                     height: 100%;
                     padding: 0 10px;
-                    line-height: px2rem(36);
+                    line-height: 36px;
                     border-radius: 4px;
                     background: #ffffff45;
-                    font-size: px2rem(20);
+                    font-size: 20px;
                     color: white;
                     margin-right: 15px;
                     border: none;
@@ -640,7 +639,7 @@
                   .gallary-image {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
-                    grid-gap: px2rem(20);
+                    grid-gap: 20px;
                     padding: 20px 0 40px 0;
 
                     .item {

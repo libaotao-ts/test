@@ -49,10 +49,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .create-page {
     position: relative;
     display: flex;
@@ -67,12 +63,12 @@
       margin-left: 200px;
       width: 100%;
       position: relative;
-      padding: 0 px2rem(15);
-      padding-top: px2rem(70);
+      padding: 0 15px;
+      padding-top: 70px;
 
       .header {
         margin-top: 5px;
-        height: px2rem(320);
+        height: 320px;
         border: 1px solid #5f576b;
         border-radius: 24px;
         position: relative;

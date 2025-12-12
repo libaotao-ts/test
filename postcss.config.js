@@ -11,7 +11,14 @@ const excludeFile = [
   'SimpleGradientStrokeText.vue',
   'unlock-photo.vue',
   'top-message.vue',
-  'HomeBanner.vue'
+  'HomeBanner.vue',
+  'benefits.vue',
+  'aboutus.vue',
+  'create.vue',
+  'home-cate.vue',
+  'role-info.vue',
+  'store.vue',
+  'create-clone.vue'
 ]
 
 module.exports = {

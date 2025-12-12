@@ -199,17 +199,13 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .store-page {
     width: 100%;
     height: 100%;
 
     header {
       width: 100%;
-      height: px2rem(70);
+      height: 70px;
       padding: env(safe-area-inset-top) 0 0;
       display: flex;
       justify-content: space-between;
@@ -238,7 +234,7 @@
 
       .header-below {
         width: 100%;
-        padding: 0 px2rem(15);
+        padding: 0 15px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -246,14 +242,14 @@
       }
 
       .back-btn-wrapper {
-        height: px2rem(70);
+        height: 70px;
         z-index: 99;
         display: flex;
         align-items: center;
         justify-content: center;
 
         .back-btn {
-          padding: px2rem(5);
+          padding: 5px;
 
           img {
             width: 20px;
@@ -377,12 +373,12 @@
 
         .desc {
           text-align: center;
-          font-size: calc(14px + 0.6vw);
+          font-size: 18px;
         }
 
         .group {
           margin: 44px auto 0;
-          padding: 0 px2rem(20);
+          padding: 0 20px;
           padding-bottom: 20px;
           display: grid;
           /* 修改第 390 行 */
@@ -412,7 +408,7 @@
 
           .gem-setmeal-grid-override {
             width: 100%;
-            padding: 0 px2rem(20);
+            padding: 0 20px;
             display: grid;
             grid-template-columns: repeat(3, minmax(1px, 1fr));
             grid-template-rows: repeat(2, 1fr);

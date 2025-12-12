@@ -29,17 +29,13 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .banner {
     display: flex;
     align-items: center;
 
     width: 100%;
     max-width: 680px;
-    padding: px2rem(20) px2rem(32) px2rem(20) px2rem(20);
+    padding: 20px 32px 20px 20px;
 
     background: rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(20px);

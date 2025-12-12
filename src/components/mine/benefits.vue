@@ -63,6 +63,7 @@
 </template>
 
 <script setup>
+  import { useSetFontSize } from '@/hook/useSetFontSize'
   import { router } from '@/router'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
@@ -72,6 +73,9 @@
   import { storeToRefs } from 'pinia'
   import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
+
+  useSetFontSize()
+
   const action = inject('actionDialog') // action弹窗
 
   const mainStore = useMainStore()
@@ -217,10 +221,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .benefits {
     width: 100vw;
     height: 100vh;
@@ -247,15 +247,16 @@
     }
 
     .benefits-box {
-      margin: px2rem(20);
+      margin: 20px;
       border: 2px solid #9483ff;
       // height: 700px;
       max-height: 90vh;
       border-radius: 46px;
       background: linear-gradient(to bottom, #332940, #0e031d);
-      padding: px2rem(20);
+      padding: 30px;
+      padding-top: 10px;
       overflow-y: auto;
-      padding-bottom: px2rem(50);
+      padding-bottom: 50px;
 
       .benefits-close-btn {
         width: 26px;
@@ -292,7 +293,7 @@
 
         .benefits-title {
           color: #fff;
-          font-size: px2rem(20);
+          font-size: 20px;
           margin-left: 10px;
           font-weight: 500;
         }
@@ -330,14 +331,14 @@
           }
 
           .benefits-coins-count {
-            font-size: px2rem(14);
+            font-size: 14px;
           }
         }
       }
 
       .benefits-item {
         width: calc(100% - 20px);
-        height: px2rem(80);
+        height: 90px;
         margin-left: 10px;
         display: flex;
         align-items: center;
@@ -366,13 +367,13 @@
 
         .benefits-item-text-box {
           .benefits-item-title {
-            font-size: px2rem(12);
+            font-size: 15px;
             color: #fff;
           }
 
           .benefits-item-span {
             color: #a28fad;
-            font-size: px2rem(12);
+            font-size: 15px;
           }
         }
 
@@ -393,14 +394,15 @@
 
           .benefits-item-coins-count {
             position: absolute;
-            font-size: px2rem(12);
+            font-size: 12px;
             bottom: 5px;
           }
         }
 
         .benefits-item-btn {
           flex-shrink: 0;
-          width: px2rem(50);
+          font-size: 16px;
+          width: 50px;
           height: 70%;
           background-color: #fff;
           display: flex;
@@ -441,7 +443,7 @@
 
           .benefit-center-left-span {
             color: #a28fad;
-            font-size: px2rem(14);
+            font-size: 14px;
             margin-top: 5px;
           }
         }

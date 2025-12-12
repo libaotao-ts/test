@@ -1,13 +1,13 @@
 import pinia from '@/store'
 import { defineStore } from 'pinia'
 // import { unlockAllPhoto } from '@/utils/api'
-import { cloneDeep } from 'lodash-es'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
+import { cloneDeep } from 'lodash-es'
 
 // @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
-    chatArr: [],  // 聊天对话历史数组
+    chatArr: [], // 聊天对话历史数组
     curConversationId: '' as string, // 当前对话ID
     inspirationAutoReply: {
       data: []
@@ -19,16 +19,18 @@ const characterInfoHook = defineStore('info', {
 
   getters: {
     character: (state: any) => {
-      return state.chatArr.find(item => item.init.conversation === state.curConversationId)?.info ?? {}
+      return (
+        state.chatArr.find((item) => item.init.conversation === state.curConversationId)?.info ?? {}
+      )
     },
     chat: (state: any) => {
-      return state.chatArr.find(item => item.init.conversation === state.curConversationId) ?? {}
+      return state.chatArr.find((item) => item.init.conversation === state.curConversationId) ?? {}
     }
   },
 
   actions: {
     setCurConversation(conversationId: string) {
-      const exists = this.chatArr.find(item => item.init.conversation === conversationId)
+      const exists = this.chatArr.find((item) => item.init.conversation === conversationId)
       if (!exists) {
         console.warn('conversation not found:', conversationId)
         return
@@ -40,8 +42,8 @@ const characterInfoHook = defineStore('info', {
       this.curConversationId = newChat.init.conversation
       this.inspirationAutoReply.data = newChat.init.topic
     },
-     updateChat(newChat: Chat, conversationId: string) {
-      const target = this.chatArr.find(item => item.init.conversation === conversationId)
+    updateChat(newChat: Chat, conversationId: string) {
+      const target = this.chatArr.find((item) => item.init.conversation === conversationId)
       if (target) {
         target.init.messageNew = newChat
       }
@@ -53,13 +55,13 @@ const characterInfoHook = defineStore('info', {
       }
     },
     searchChangeChat(conversationId: string) {
-      const exists = this.chatArr.find(item => item.init.conversation === conversationId)
+      const exists = this.chatArr.find((item) => item.init.conversation === conversationId)
       if (exists) {
         this.changeChat(conversationId)
       }
     },
     moveConversationToFirst(conversationId: string) {
-      const index = this.chatArr.findIndex(item => item.init.conversation === conversationId)
+      const index = this.chatArr.findIndex((item) => item.init.conversation === conversationId)
       if (index !== -1) {
         const [item] = this.chatArr.splice(index, 1)
         this.chatArr.unshift(item)
@@ -67,7 +69,7 @@ const characterInfoHook = defineStore('info', {
       }
     },
     removeChat(conversationId: string) {
-      const index = this.chatArr.findIndex(item => item.init.conversation === conversationId)
+      const index = this.chatArr.findIndex((item) => item.init.conversation === conversationId)
       if (index !== -1) {
         this.chatArr.splice(index, 1)
         if (conversationId === this.curConversationId) {
@@ -82,14 +84,14 @@ const characterInfoHook = defineStore('info', {
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.messages.push(message)
       }
     },
     removeMessage(conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.messages.pop()
       }
@@ -97,7 +99,7 @@ const characterInfoHook = defineStore('info', {
     // 清空对话历史, 重新开始对话 (每个角色仅有一个对话实例)
     restartMessage(conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.messages = []
         target.ts = Date.now()
@@ -105,9 +107,9 @@ const characterInfoHook = defineStore('info', {
     },
     unlockOnePhoto(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
-        const i = target.info.photos.findIndex(item => item.sku === data.sku)
+        const i = target.info.photos.findIndex((item) => item.sku === data.sku)
         if (i !== -1) {
           target.info.photos[i].large = data.large
           target.info.photos[i].small = data.small
@@ -117,7 +119,7 @@ const characterInfoHook = defineStore('info', {
     // 聊天图片解锁
     unlockChatPhoto(data: any) {
       // 从this.chatArr中找到sku对应的图片，解锁
-      const target = this.chatArr.find(item => item.init.conversation === this.curConversationId)
+      const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
       if (target) {
         const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
         if (index != -1) {
@@ -128,14 +130,14 @@ const characterInfoHook = defineStore('info', {
     },
     unlockAllPhoto(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.info.photos = data
       }
     },
     updateCharacterInfo(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
-      const target = this.chatArr.find(item => item.init.conversation === id)
+      const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.info.user_role.name = data.name
         target.info.user_role.gender = data.gender
@@ -144,7 +146,7 @@ const characterInfoHook = defineStore('info', {
     },
     // 新增搜索历史
     addSearchHistory(data: any) {
-      const index = this.searchHistory.findIndex(item => item === data)
+      const index = this.searchHistory.findIndex((item) => item === data)
       if (index === -1) {
         this.searchHistory.unshift(data)
       } else {
@@ -154,7 +156,7 @@ const characterInfoHook = defineStore('info', {
     },
     // 删除搜索历史
     removeSearchHistory(data: any) {
-      const index = this.searchHistory.findIndex(item => item === data)
+      const index = this.searchHistory.findIndex((item) => item === data)
       if (index !== -1) {
         this.searchHistory.splice(index, 1)
       }

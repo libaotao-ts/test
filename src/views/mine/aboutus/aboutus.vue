@@ -140,10 +140,6 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .create-page {
     display: flex;
     background-color: #20182e;
@@ -165,7 +161,7 @@
       position: relative;
 
       .side-menu-icon {
-        height: px2rem(70);
+        height: 70px;
         position: fixed;
         top: 0;
         right: 0;
@@ -176,8 +172,8 @@
 
         img {
           margin-left: 20px;
-          width: px2rem(24);
-          height: px2rem(24);
+          width: 24px;
+          height: 24px;
         }
       }
 
@@ -208,7 +204,7 @@
 
     .aboutus {
       margin-left: 200px;
-      padding-top: px2rem(75);
+      padding-top: 75px;
       box-sizing: border-box;
       display: flex;
       justify-content: center;

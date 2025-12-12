@@ -164,6 +164,8 @@
 
 <style lang="scss" scoped>
   .chat-group-container {
+    flex-shrink: 0;
+    width: 350px;
     height: 100vh;
     background: linear-gradient(to bottom, #332940, #0e031d);
     position: relative;
@@ -341,14 +343,13 @@
       }
 
       .group-default {
-        width: 350px;
+        width: 100%;
         height: 150px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         margin-top: 50%;
-        margin-left: -20px;
 
         .default-img {
           width: 120px;

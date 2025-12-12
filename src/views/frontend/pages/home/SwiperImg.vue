@@ -25,7 +25,6 @@
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { storeToRefs } from 'pinia'
   import { computed } from 'vue'
-  // import { parseActionParams } from '@/utils/utils'
 
   useSetFontSize()
 
@@ -84,13 +83,9 @@
 </script>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .banner-character {
-    width: px2rem(250);
-    height: px2rem(300);
+    width: 250px;
+    height: 300px;
     position: relative;
     clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
 

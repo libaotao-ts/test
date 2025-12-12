@@ -485,18 +485,14 @@
 </template>
 
 <style lang="scss" scoped>
-  @function px2rem($px) {
-    @return calc($px / 16) * 1rem;
-  }
-
   .home-cate {
     position: relative;
     padding-top: 15px;
 
     .tit {
-      line-height: px2rem(36);
+      line-height: 36px;
       font-weight: 500;
-      font-size: px2rem(28);
+      font-size: 28px;
       color: white;
     }
 
@@ -504,11 +500,11 @@
       position: absolute;
       left: 0;
       right: 0;
-      height: px2rem(80);
+      height: 80px;
       color: white;
       display: flex;
       align-items: center;
-      font-size: px2rem(20);
+      font-size: 20px;
       overflow: hidden;
 
       ::-webkit-scrollbar:horizontal {
@@ -530,12 +526,11 @@
         overflow-x: auto;
 
         .item {
-          padding: px2rem(20);
+          padding: 0 20px;
           border-radius: 10px;
           background-color: #3b3148;
           margin: 0 10px 0 0;
-          height: px2rem(46);
-          white-space: pre;
+          height: 46px;
           flex-shrink: 0;
           width: auto;
         }
@@ -590,7 +585,7 @@
       .nav-left-btn {
         position: absolute;
         width: 60px;
-        height: px2rem(80);
+        height: 80px;
         background: linear-gradient(to right, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
         top: 0;
         display: flex;
@@ -617,12 +612,12 @@
         width: 100%;
         background-color: #141427;
         padding: env(safe-area-inset-top) 0 0;
-        padding: px2rem(8);
+        padding: 8px;
       }
     }
 
     .tab {
-      margin-top: px2rem(80);
+      margin-top: 80px;
       overflow: hidden;
 
       > .list {
@@ -735,7 +730,7 @@
               // -webkit-backdrop-filter: blur(8px);
               padding: 5px;
               padding: 0 12px;
-              margin-top: px2rem(10);
+              margin-top: 10px;
             }
           }
         }
