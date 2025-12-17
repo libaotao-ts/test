@@ -18,13 +18,13 @@
           </p>
           <p>
             Whether you are looking for a friendly chat, emotional support, or just someone to share
-            your thoughts with, AIChat is here for you.
+            your thoughts with, SoulTalk is here for you.
           </p>
           <p>
             We believe in the power of AI to enhance human connections and provide a platform where
             everyone can find companionship and understanding.
           </p>
-          <p>Thank you for choosing AIChat. We look forward to being a part of your journey!</p>
+          <p>Thank you for choosing SoulTalk. We look forward to being a part of your journey!</p>
 
           <h2 id="terms">Terms of Use</h2>
           <p>
@@ -104,7 +104,7 @@
           <p>Address: 19 Hing Yip St, Kwun Tong, Hong Kong</p>
           <p>Email: contact@aichat100.com</p>
 
-          <p>© 2025 AIChat100. All Rights Reserved</p>
+          <p>© 2025 SoulTalk. All Rights Reserved</p>
         </div>
       </div>
     </main>

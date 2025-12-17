@@ -1,21 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- 图片预加载失败，因为资源打包后，路径不正确。并且不在公开目录无法访问。 -->
-    <!-- <link rel="prefetch" href="@/assets/pic/unlock-bgimg.png"> -->
-
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no">
-    <link rel="icon" href="<%= BASE_URL %>favicon.png">
-    <title>
-        <%= htmlWebpackPlugin.options.title %>
-    </title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"> <!-- 180x180px -->
+    <link rel="manifest" href="/site.webmanifest">
+
+    <title>SoulTalk | Unlimited Talk with AI Characters</title>
+    <meta name="description" content="AI-powered roleplay chat platform where you can interact with custom virtual characters, build unique storylines, and enjoy immersive conversations. Chat with anime, game, or fictional characters in real-time—free to use!">
+    <meta name="keywords" content="AI roleplay, roleplay chat, virtual character chat, AI story generator, AI Girls, AI spicy chat, AI boyfriend, AI girlfriend, anime roleplay, game character chat, free AI chat">
+
+    <!-- Search Engine Optimization -->
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="SoulTalk">
+    <meta name="copyright" content="© 2025 SoulTalk. All rights reserved.">
+
+    <!-- Mobile Optimization -->
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Open Graph (Social Media Sharing) -->
+    <meta property="og:title" content="SoulTalk | Unlimited Talk with AI Characters">
+    <meta property="og:description" content="Create immersive stories and chat with AI-powered virtual characters. Customize roles, build plots, and enjoy realistic conversations.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.soultalk.cc"> <!-- Replace with your actual URL -->
+    <meta property="og:image" content="https://www.soultalk.cc/ogimage.png"> <!-- Add a relevant image -->
+    <meta property="og:site_name" content="SoulTalk">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SoulTalk | Unlimited Talk with AI Characters">
+    <meta name="twitter:description" content="Build unique stories with AI-powered roleplay chat. Chat with custom characters in real-time.">
+    <meta name="twitter:image" content="https://www.soultalk.cc/ogimage.png"> <!-- Same or different image -->
 </head>
 
 <body class="darkmode">
     <noscript>
-        <strong>We're sorry but <%= htmlWebpackPlugin.options.title %> doesn't work properly without JavaScript enabled.
+        <strong>We're sorry but SoulTalk needs JavaScript enabled.
                 Please enable it to continue.</strong>
     </noscript>
     <div id="app"></div>
