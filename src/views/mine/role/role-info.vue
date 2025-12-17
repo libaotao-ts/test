@@ -425,6 +425,9 @@
       }
     })
   }
+  const clickChat = () => {
+    enterCharacterChatPage(roleCharacter.value, chatArr.value)
+  }
 </script>
 
 <style lang="scss" scoped>
