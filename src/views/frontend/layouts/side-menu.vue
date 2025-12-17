@@ -185,6 +185,10 @@
 
       .logo-text {
         width: 80px;
+        height: 24px;
+        font-size: 20px;
+        font-family: 'Arial', Gadget, sans-serif;
+        color: #fff;
       }
 
       .arrow-left {
