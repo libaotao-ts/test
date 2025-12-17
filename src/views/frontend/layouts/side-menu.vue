@@ -6,7 +6,7 @@
     <div class="sidebar-content" :style="sideStyle">
       <div class="logo-col pointer" @click="pushRouter('/home')">
         <img src="@/assets/pic/logo.png" alt="Logo" />
-        <img class="logo-text" src="@/assets/pic/logo-text.png" alt="" />
+        <span class="logo-text">SoulTalk</span>
       </div>
       <div
         class="side-menu-item pointer"
