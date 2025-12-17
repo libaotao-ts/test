@@ -4,7 +4,7 @@
       <img class="closeImg" src="@/assets/pic/action-close.png" alt="close" @click="callParent" />
       <div class="login">
         <div class="login-text">
-          <p>Welcome to AI Chat!</p>
+          <p>Welcome to SoulTalk!</p>
           <p>create an account or sign in to continue</p>
         </div>
         <div class="login-button pointer" @click="GoogleSignIn">
