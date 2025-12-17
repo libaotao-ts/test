@@ -41,7 +41,7 @@
           </p>
           <p>
             For more details on our terms of use, please visit our website or contact us at
-            <a href="mailto:contact@aichat100.com">contact@aichat100.com</a>
+            <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
             .
           </p>
 
@@ -61,7 +61,7 @@
           </p>
           <p>
             For any questions or concerns regarding our compliance practices, please contact us at
-            <a href="mailto:contact@aichat100.com">contact@aichat100.com</a>
+            <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
             .
           </p>
 
@@ -94,7 +94,7 @@
           </p>
           <p>
             To initiate a refund, please contact our support team at
-            <a href="mailto:contact@aichat100.com">contact@aichat100.com</a>
+            <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
           </p>
           <p>
             We appreciate your understanding and support as we continue to improve our services.
@@ -102,7 +102,7 @@
 
           <h2>Contacts</h2>
           <p>Address: 19 Hing Yip St, Kwun Tong, Hong Kong</p>
-          <p>Email: contact@aichat100.com</p>
+          <p>Email: support@soultalk.cc</p>
 
           <p>© 2025 SoulTalk. All Rights Reserved</p>
         </div>
