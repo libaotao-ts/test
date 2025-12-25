@@ -13,7 +13,11 @@
       <p class="description-name">{{ character.name }}</p>
       <p class="description">{{ character.bio }}</p>
     </div>
-    <div class="title" :class="{ 'is-show-cover': isShowCover }">{{ bannerTitle }}</div>
+    <div class="title" :class="{ 'is-show-cover': isShowCover }">
+      <p>
+        {{ bannerTitle }}
+      </p>
+    </div>
   </div>
 </template>
 
@@ -160,33 +164,46 @@
 
     .title {
       width: 100%;
+      padding: 0 5%;
+
       height: var(--title-height);
       line-height: var(--title-height);
-      padding-right: 20px;
-      background-color: rgba(255, 255, 255, 0.8);
+      background-color: rgba(255, 255, 255, 0.4);
+      // background: rgba(255, 255, 255, 0.1); 
+      // backdrop-filter: blur(5px);
 
       position: absolute;
       z-index: 101;
       left: 0;
       bottom: var(--title-bottom);
 
-      color: #000;
-      font-weight: 500;
-      font-size: 18px;
-      text-align: center;
-
       display: flex;
-      align-items: center;
       justify-content: center;
+      align-items: center;
+      p{
+        margin: 0;
+        padding: 5%;
+
+        color: #000;
+        font-weight: 500;
+        font-style: italic;
+        font-size: 18px;
+        line-height:100%;
+    
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     .is-show-cover {
       background: linear-gradient(to right, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0.8));
-
-      color: #ffef63;
-      font-family: Notable;
-      font-weight: 400;
-      font-size: 18px;
+      p{
+        color: #ffef63;
+        font-family: Notable;
+        font-weight: 400;
+        font-size: 18px;
+      }
     }
   }
 </style>

@@ -52,7 +52,7 @@
 
 <template>
   <div class="top-message">
-    <!-- 汉堡菜单 -->
+    <!-- 侧边栏菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
       <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store'" />
     </div>

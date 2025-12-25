@@ -1,5 +1,6 @@
 <template>
   <div class="home-banner-container">
+    <!-- 左侧信息部分 -->
     <div class="banner-left">
       <div class="banner-title">Meeting Future Friends Starts Here</div>
       <div class="banner-info">
@@ -29,10 +30,12 @@
         </div>
       </div>
     </div>
+    <!-- 右侧轮播图 -->
     <div class="banner-right">
       <Carousel-3d
         v-if="bannerArr.length"
         class="carousel-fixed"
+        :key="bannerArr.length"
         @before-slide-change="handleSlideChange"
         :autoplay="true"
         :perspective="20"

@@ -2,17 +2,24 @@
   <div class="search-container">
     <side-menu class="sidebar-menu"></side-menu>
     <main v-loading="loading">
-      <div class="back-btn pointer" @click="router.go(-1)">
-        <img src="@/assets/pic/back-arrow.png" alt="" />
+      <!-- header -->
+      <div class="header">
+        <!-- 返回按钮 -->
+        <img class="back-btn" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
       </div>
+
+      <!-- 搜索框 -->
       <div class="search-header">
-        <SearchBar
-          @searchEnter="querySearchData"
-          :search-text="searchText"
-          @clearInput="clickClear"
-        ></SearchBar>
+          <SearchBar
+            @searchEnter="querySearchData"
+            :search-text="searchText"
+            @clearInput="clickClear"
+          ></SearchBar>
       </div>
-      <template v-if="!isSearch">
+
+      <!-- 其他内容 -->
+      <div v-if="!isSearch" style="width: 90%;margin-left: auto;margin-right: auto;">
+        <!-- 搜索历史 -->
         <div class="search-title" v-if="searchHistory.length">
           Search History
           <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true">
@@ -28,7 +35,9 @@
             </div>
             <div class="options-text pointer" @click="isDelete = false">Finish</div>
           </div>
+
         </div>
+        <!-- 搜索历史具体内容 -->
         <div class="search-text-container">
           <div
             class="search-text-item pointer"
@@ -44,21 +53,26 @@
             />
           </div>
         </div>
+
+        <!-- 热门搜索 -->
         <div class="search-title">Hot Search</div>
         <div class="search-text-container">
           <div class="search-text-item pointer" v-for="i in hotArr" @click="clickSearchText(i)">
             {{ i }}
           </div>
         </div>
+
+        <!-- 推荐角色 -->
         <div class="search-title">Recommended Ranking</div>
-      </template>
+      </div>
+
       <SearchRank
         :dataArr="dataArr"
         :hasMore="hasMore"
         :page="page"
         :keyword="keyword"
         @getMore="getMore"
-      ></SearchRank>
+        ></SearchRank>
     </main>
   </div>
 </template>
@@ -174,8 +188,11 @@
   }
 
   .search-container {
+    width: 100%;
+    height: auto;
     background-color: #20182e;
     overflow: auto;
+
 
     main {
       min-height: 100vh;
@@ -183,35 +200,31 @@
       padding: 15px;
       position: relative;
 
-      .back-btn {
-        width: 20px;
-        height: 20px;
-        margin-bottom: 80px;
-        // position: fixed;
-
-        img {
-          max-width: 100%;
-          max-height: 100%;
+      .header{
+        height: 30px;
+        margin-bottom: 10px;
+        background-color: transparent;
+        .back-btn{
+          width: 20px;
+          height: 20px;
         }
       }
-
-      .search-header {
-        width: 40%;
-        min-width: 400px;
-        position: absolute;
-        top: 50px;
-        left: 50%;
-        transform: translate(-50%);
-        z-index: 999;
+      
+      .search-header{
+        width: 60%;
+        min-width: 300px;
+        margin-left: auto;
+        margin-right: auto;
+        margin-bottom: 20px;
       }
-
+      
       .search-title {
         color: #fff;
         font-size: 18px;
         margin: 20px 0;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: left;
 
         .delete-btn {
           width: 24px;
@@ -241,7 +254,7 @@
 
       .search-text-container {
         display: flex;
-        justify-content: center;
+        justify-content: left;
         align-items: center;
         flex-wrap: wrap;
         padding-left: 2%;

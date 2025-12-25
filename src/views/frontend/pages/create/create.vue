@@ -4,10 +4,9 @@
     <side-menu class="sidebar-menu" v-model="isShowSide"></side-menu>
 
     <div class="content">
-      <!-- 导航栏 -->
+      <!-- 导航栏   @callParentLogin="changeLoginFn" -->
       <TopMessage
         class="top-message"
-        @callParentLogin="changeLoginFn"
         @showSideMenu="isShowSide = true"
       ></TopMessage>
 

@@ -11,6 +11,7 @@
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
+      
       <!-- 小屏返回 -->
       <div v-if="isMobel" class="back-btn">
         <img src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
@@ -149,7 +150,9 @@
         </div>
       </div>
 
+      <!-- 底部区域 -->
       <div class="chat-footer-wrapper">
+
         <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea">
           <div
@@ -243,6 +246,7 @@
           <!-- 底部提示文本 -->
           <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
         </div>
+
       </div>
     </div>
 
@@ -288,6 +292,7 @@
       <!-- 发现更多按钮 -->
       <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
     </div>
+
   </div>
 
   <!-- 右侧边栏 -->
@@ -1234,10 +1239,11 @@
 
       .chat-footer-wrapper {
         width: 100%;
+        margin-top: 2px;
 
         .chat-message-idea {
           width: 100%;
-          margin: 0 50px 40px;
+          // margin: 0 50px 40px;
 
           .idea-item {
             display: flex;
@@ -1308,7 +1314,7 @@
             height: 30px;
             display: flex;
             align-items: center;
-            padding-left: 50px;
+            padding-left: 4px;
 
             .footer-header-item {
               display: flex;

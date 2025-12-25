@@ -4,10 +4,13 @@
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
     <div class="sidebar-content" :style="sideStyle">
+      <!-- 顶部标签 -->
       <div class="logo-col pointer" @click="pushRouter('/home')">
         <img src="@/assets/pic/logo.png" alt="Logo" />
         <span class="logo-text">SoulTalk</span>
       </div>
+
+      <!-- explore -->
       <div
         class="side-menu-item pointer"
         :class="route.name === 'home' ? 'active' : ''"
@@ -17,6 +20,8 @@
         <img v-else src="@/assets/pic/explore-0.png" alt="" />
         <div class="side-menu-item-text">Explore</div>
       </div>
+
+      <!-- chat -->
       <div
         class="side-menu-item pointer"
         :class="route.name === 'chat' ? 'active' : ''"
@@ -26,6 +31,8 @@
         <img v-else src="@/assets/pic/chaticon.png" alt="" />
         <div class="side-menu-item-text">Chats</div>
       </div>
+
+      <!-- create -->
       <div
         class="side-menu-item pointer"
         :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
@@ -39,10 +46,14 @@
         <img v-else src="@/assets/pic/create-0.png" alt="" />
         <div class="side-menu-item-text">Create Center</div>
       </div>
+
+      <!-- gift center -->
       <div class="side-menu-item pointer gift" @click="showGiftCenter">
         <img src="@/assets/pic/gift.png" alt="" />
         <div class="side-menu-item-text">Gift Center</div>
       </div>
+
+      <!-- about us -->
       <div
         class="side-menu-item pointer"
         :class="route.name === 'aboutus-type' ? 'active' : ''"
@@ -51,6 +62,8 @@
         <img src="@/assets/pic/aboutus.png" alt="" />
         <div class="side-menu-item-text">About Us</div>
       </div>
+      
+      <!-- 底部内容 -->
       <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">Supercharge</div>

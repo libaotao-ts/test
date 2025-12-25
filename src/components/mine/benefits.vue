@@ -1,18 +1,21 @@
 <template>
   <div class="benefits">
     <div class="benefits-box">
+      <!-- 关闭按钮 -->
       <div class="benefits-close-btn pointer" @click="setStore.showBenefits = false">
         <img src="@/assets/pic/close.png" alt="" />
       </div>
+      <!-- header -->
       <div class="benefits-header">
         <div class="benefits-gift-img"><img src="@/assets/pic/gift.png" alt="" /></div>
         <div class="benefits-title">Gift Center</div>
         <div class="benefits-star"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="benefits-coins-box pointer" @click="clickCoins">
-          <div class="benefits-coins-img"><img src="@/assets/pic/coins.png" alt="" /></div>
+          <img class="benefit-gem" src="@/assets/pic/coins.png" alt="" />
           <div class="benefits-coins-count">{{ gems }}</div>
         </div>
       </div>
+      <!-- 每日任务 -->
       <div class="benefits-item" v-for="item in dialyTask" :key="item.task_id">
         <div class="benefits-item-icon"><img src="../../assets/pic/sublogo.png" alt="" /></div>
         <div class="benefits-item-text-box">
@@ -31,6 +34,7 @@
           {{ item.state ? 'Claim' : 'Go' }}
         </div>
       </div>
+      <!-- 任务标题 -->
       <div class="benefit-center">
         <div class="benefit-center-left">
           <div class="benefit-center-left-title">Daily Tasks</div>
@@ -38,6 +42,7 @@
         </div>
         <div class="benefit-center-right"><img src="@/assets/pic/coinsIcn.png" alt="" /></div>
       </div>
+      <!-- 任务栏 -->
       <div class="benefits-item" v-for="item in taskArr" :key="item.task_id">
         <div class="benefits-item-icon">
           <img :src="require(`@/assets/pic/${item.icon}.png`)" alt="" />
@@ -231,7 +236,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 2000;
+    z-index: 999;
     padding: 10px 0;
 
     ::-webkit-scrollbar:horizontal {
@@ -302,7 +307,7 @@
           width: 14px;
           height: 14px;
           position: absolute;
-          left: 240px;
+          left: 200px;
           top: 10px;
 
           img {
@@ -320,14 +325,9 @@
           padding: 3px 10px;
           border-radius: 8px;
 
-          .benefits-coins-img {
-            width: 22px;
-            height: 22px;
-
-            img {
-              width: 100%;
-              height: 100%;
-            }
+          .benefit-gem{
+            width: 18px;
+            height: 18px;
           }
 
           .benefits-coins-count {
@@ -395,7 +395,7 @@
           .benefits-item-coins-count {
             position: absolute;
             font-size: 12px;
-            bottom: 5px;
+            bottom: 20px;
           }
         }
 

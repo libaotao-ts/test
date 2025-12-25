@@ -1,5 +1,6 @@
 <template>
   <div class="search-bar-container" :class="{ active: showSearchInfo }">
+    
     <div class="search-bar">
       <div class="search-icon"><img src="@/assets/pic/search-bar-icon.png" alt="" /></div>
       <div class="search-input">
@@ -18,6 +19,7 @@
         <img src="@/assets/pic/search-bar-close.png" alt="" />
       </div>
     </div>
+
     <div class="search-info" v-if="showSearchInfo">
       <div
         class="info-item pointer"
@@ -29,6 +31,7 @@
         <div class="info-item-text">{{ i }}</div>
       </div>
     </div>
+    
   </div>
 </template>
 

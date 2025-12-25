@@ -1,12 +1,15 @@
 <template>
   <div class="login-page" @click="callParent">
     <div class="login-box" @click.stop>
+      <!-- 关闭按钮 -->
       <img class="closeImg" src="@/assets/pic/action-close.png" alt="close" @click="callParent" />
       <div class="login">
+        <!-- 欢迎内容 -->
         <div class="login-text">
           <p>Welcome to SoulTalk!</p>
           <p>create an account or sign in to continue</p>
         </div>
+        <!-- 谷歌登录按钮 -->
         <div class="login-button pointer" @click="GoogleSignIn">
           <div class="login-button-img">
             <img
@@ -17,6 +20,7 @@
           </div>
           <div class="login-button-text">Continue With Google</div>
         </div>
+        <!-- 苹果登陆按钮 -->
         <div class="login-button pointer" @click="AppleSignIn">
           <div class="login-button-img">
             <img src="@/assets/pic/apple.png" class="img-fluid" alt="Apple" />
@@ -64,10 +68,10 @@ const AppleSignIn = () => {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 99;
+  z-index: 999;
   .login-box {
-    width: 50vw;
-    height: 80vh;
+    width: 80vw;
+    height: 60vh;
     max-width: 746px;
     max-height: 800px;
     padding: 20px;
