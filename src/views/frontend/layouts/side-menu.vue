@@ -172,7 +172,7 @@
       position: fixed;
       top: 0;
       left: 0;
-      z-index: 100;
+      z-index: 99;
       height: 100vh;
       width: 200px;
       padding: 15px;

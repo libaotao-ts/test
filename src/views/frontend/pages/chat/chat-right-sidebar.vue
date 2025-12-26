@@ -2,10 +2,14 @@
   <!-- Right sidebar -->
   <div class="sidebar-body">
     <div class="mt-0 right_sidebar_logo">
+      <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
         <img :src="character.cover" alt="image" />
       </figure>
+
+      <!-- 具体信息 -->
       <div class="chat-member-details">
+        <!-- 角色信息 -->
         <div class="member-details">
           <ul>
             <li class="info-name">
@@ -29,8 +33,10 @@
       </div>
     </div>
   </div>
+  <!-- 栏目 -->
   <div class="right-sidebar-head share-media">
     <div class="about-media-tabs" style="border: none">
+      <!-- 选择标签 -->
       <nav class="functional-tabs">
         <div class="nav nav-tabs" id="nav-tab">
           <a
@@ -67,7 +73,9 @@
           </a>
         </div>
       </nav>
+      <!-- 标签内容 -->
       <div class="tab-content pt-0" id="nav-tabContent">
+        <!-- gallery -->
         <div
           class="tab-pane fade show"
           :class="{ active: activeTab === 'gallary' }"
@@ -92,33 +100,42 @@
           </div>
         </div>
 
+        <!-- roleplay  -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'role' }" id="role-play">
           <div class="role-play-item" v-for="i in character.role_play" :key="i.uuid || i.name">
             <div class="role-play-item-box">
+              <!-- 左侧图片 -->
               <div class="item-box-left">
                 <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
               </div>
+              <!-- 右侧内容 -->
               <div class="item-box-right">
+                <!-- 角色名 -->
                 <div class="role-play-item-name">
                   {{ i.name || i.theme }}
                   <img :src="genderImg(i.gender)" alt="" />
                 </div>
+                <!-- 角色标签 -->
                 <div class="role-play-item-tags">
                   <div class="item" v-for="(item, index) in i.personality" :key="index">
                     {{ item }}
                   </div>
                 </div>
+                <!-- 角色介绍 -->
                 <div class="role-play-item-intro">
                   {{ i.bio }}
                 </div>
+                <!-- 按钮 -->
+                <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
+                  Start Chat
+                </div>
               </div>
             </div>
-            <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
-              Start Chat
-            </div>
+            
           </div>
         </div>
 
+        <!-- personal -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
           <div class="persona-tips">
             The information below is only for chatting with this character and improve their
@@ -171,6 +188,7 @@
     @hide="hideFn()"
     @on-prev="handlePrev"
     @on-next="handleNext"
+    style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
   <!-- message-box -->
@@ -616,14 +634,17 @@
       }
 
       .role-play-item {
-        width: 322px;
+        // width: 322px;
+        width: 100%;
         height: 200px;
         margin: 15px 0;
         position: relative;
 
         .role-play-item-box {
-          width: 100%;
-          height: 180px;
+          width: 90%;
+          // height: 180px;
+          margin-left: auto;
+          margin-right: auto;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -631,8 +652,9 @@
           border-radius: 16px;
 
           .item-box-left {
-            width: 120px;
-            height: 100%;
+            // width: 120px;
+            width: 40%;
+            // height: 100%;
             background-color: #4c3f8c;
             border-radius: 16px;
             flex-shrink: 0;
@@ -661,7 +683,7 @@
 
             .role-play-item-name {
               color: #fff;
-              font-size: 20px;
+              font-size: 14px;
               line-height: 24px;
               font-weight: 500;
 
@@ -685,7 +707,10 @@
                 border-radius: 8px;
                 background-color: #6357b5;
                 margin: 0 5px 5px 0;
-                font-size: 12px;
+                font-size: 10px;
+              }
+              .item:nth-child(n+5){
+                display: none;
               }
             }
 
@@ -696,25 +721,28 @@
               overflow: hidden;
               text-overflow: ellipsis;
               line-height: 15px;
-              font-size: 14px;
+              font-size: 12px;
+            }
+
+            .role-play-item-btn {
+              // position: absolute;
+              // right: 40px;
+              // bottom: 0;
+              margin-top: 5px;
+              width: 50%;
+              padding: 4px;
+              background: linear-gradient(to right, #9d74fe, #814fff);
+              border-radius: 8px;
+
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              color: #fff;
+              font-size: 12px;
+              font-weight: 500;
             }
           }
-        }
-
-        .role-play-item-btn {
-          position: absolute;
-          right: 40px;
-          bottom: 0;
-          width: 120px;
-          height: 40px;
-          background: linear-gradient(to right, #9d74fe, #814fff);
-          border-radius: 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #fff;
-          font-size: 18px;
-          font-weight: 500;
         }
       }
 

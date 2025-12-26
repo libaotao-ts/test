@@ -4,6 +4,7 @@
     <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
+      <!-- 顶部栏 -->
       <div class="top-message">
         <img
           @click="router.back()"
@@ -12,8 +13,9 @@
           alt=""
         />
       </div>
-
+      <!-- 创造盒子 -->
       <div class="create-center-box">
+        <!-- 角色名 -->
         <div class="create-title">
           <div class="create-text">Character Name</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -28,6 +30,8 @@
           />
           <div class="input-count">{{ name ? name.length : 0 }}/18</div>
         </div>
+
+        <!-- 角色性别 -->
         <div class="create-title">
           <div class="create-text">Gender (Unmodified after Creation)</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -52,6 +56,8 @@
             <div class="gender-item-name">Non-Binary</div>
           </div>
         </div>
+
+        <!-- 角色图片 -->
         <div class="create-title">
           <div class="create-text">Character Photo</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -99,6 +105,8 @@
             </div>
           </div>
         </div>
+
+        <!-- 角色标签 -->
         <div class="create-title">
           <div class="create-text">Character Tags</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -146,6 +154,8 @@
             </div>
           </div>
         </div>
+
+        <!-- 角色介绍 -->
         <div class="create-title">
           <div class="create-text">Intro</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -161,9 +171,14 @@
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
+
+        <!-- 角色性格 -->
         <div class="create-title">
           <div class="create-text">Personality</div>
           <img src="@/assets/pic/star.png" alt="" />
+        </div>
+        <div >
+
         </div>
         <div class="create-info" style="margin-bottom: 15px">
           A detailed description and characteristics of the character, such as appearance, likes,
@@ -171,12 +186,18 @@
           experience. It is recommended to describe as detailed as possible. Recommend char count
           for personality is 200-2000.
         </div>
-        <div class="create-aiwrite">
-          <el-input v-model="personality" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" />
-          <div class="ai-write-btn pointer" @click="clickAiWrite(1)">
+        <div class="create-aiwrite" @click="focusTextarea">
+          <el-input 
+            v-model="personality" 
+            type="textarea" 
+            :autosize="{ minRows: 3, maxRows: 8 }" 
+          />
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
+
+        <!-- 开场语 -->
         <div class="create-title">
           <div class="create-text">Opening</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -195,6 +216,8 @@
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
+
+        <!-- 角色可见性 -->
         <div class="create-title">
           <div class="create-text">Visibility</div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -230,6 +253,8 @@
             your character to public, please follow the guidelines above.
           </div>
         </div>
+
+        <!-- 创建按钮 -->
         <div class="create-bottom-btn">
           <div class="create-submit-btn pointer" @click="submit">Create</div>
           <div class="create-cancle-btn pointer" @click="cancle">Cancle</div>
@@ -398,6 +423,7 @@
     }
   }
 
+ 
   // 点击add tags
   const clickAddTags = () => {
     showTags.value = true
@@ -1043,7 +1069,9 @@
 
         .create-aiwrite {
           width: 100%;
-          padding: 20px;
+          min-height: 150px;
+          
+          padding:20px 10px;
           background-color: #463e52;
           border-radius: 20px;
 
@@ -1094,11 +1122,11 @@
         .info-textarea {
           position: relative;
 
-          .ai-writer {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-          }
+          // .ai-writer {
+          //   position: absolute;
+          //   bottom: 20px;
+          //   right: 20px;
+          // }
         }
         .create-bottom-btn {
           margin-top: 20px;

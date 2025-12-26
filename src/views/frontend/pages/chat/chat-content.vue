@@ -148,6 +148,12 @@
             <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
           </div>
         </div>
+
+        <div class="show-right-btn pointer" 
+        v-if="setStore.showChatRight"
+        @click="setStore.showChatRight = false">
+          <img src="@/assets/pic/right_hide.png" alt="" />
+        </div>
       </div>
 
       <!-- 底部区域 -->
@@ -246,8 +252,11 @@
           <!-- 底部提示文本 -->
           <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
         </div>
+        
+        
 
       </div>
+
     </div>
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
@@ -321,9 +330,7 @@
           </perfect-scrollbar>
         </div>
       </div>
-      <div class="show-right-btn pointer" @click="setStore.showChatRight = false">
-        <img src="@/assets/pic/right_hide.png" alt="" />
-      </div>
+      
     </div>
   </transition>
 
@@ -335,7 +342,9 @@
     @hide="visible = false"
     @on-prev="handlePrev"
     @on-next="handleNext"
-  ></vue-easy-lightbox>
+    style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
+  >
+  </vue-easy-lightbox>
 
   <!-- 图片解锁弹窗 -->
   <UnlockPhoto />
@@ -949,7 +958,7 @@
       width: 100%;
       height: 100%;
       position: relative;
-      transform: translate(0, 0);
+      // transform: translate(0, 0);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1057,7 +1066,7 @@
 
         .chat-main-avatar {
           padding-top: calc(env(safe-area-inset-top) + 10px);
-          z-index: 22;
+          z-index: 2;
           width: 100%;
           padding-bottom: 10px;
           background-color: #141427;
@@ -1233,6 +1242,21 @@
               max-width: 100%;
               max-height: 100%;
             }
+          }
+        }
+
+        .show-right-btn {
+          position: absolute;
+          top: 5px;
+          // left: -44px;
+          right: 10px;
+          width: 32px;
+          height: 32px;
+          // border: 3px solid white;
+          z-index: 99;
+          img {
+            max-width: 100%;
+            max-height: 100%;
           }
         }
       }
@@ -1617,23 +1641,11 @@
   .right-sidebar {
     width: 362px;
     position: relative;
+    
 
     .right-sidebar-wrap {
       width: 100%;
-    }
-
-    .show-right-btn {
-      position: absolute;
-      top: 5px;
-      left: -44px;
-      width: 32px;
-      height: 32px;
-
-      img {
-        max-width: 100%;
-        max-height: 100%;
-      }
-    }
+    }  
   }
 
   .right-sidebar-mobel {
@@ -1651,7 +1663,6 @@
     z-index: 999;
     padding-right: 0px !important;
   }
-
   // .drawer-enter-active,
   // .drawer-leave-active {
   //   transition: transform 0.3s ease;

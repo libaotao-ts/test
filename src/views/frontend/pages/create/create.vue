@@ -59,7 +59,7 @@
     }
 
     .content {
-      margin-left: 200px;
+      margin-left: 220px;
       width: 100%;
       position: relative;
       padding: 0 15px;

@@ -70,6 +70,8 @@
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
+
+                    <!-- gallery页面 -->
                     <div class="tab-pane fade show active" id="gallary-image">
                       <div class="unlock pointer" v-if="isUnlockAllBtn">
                         <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
@@ -90,17 +92,21 @@
                       </div>
                     </div>
 
+                    <!-- roleplay页面 -->
                     <div class="tab-pane fade" id="role-play">
                       <div class="role-play">
+                        <!-- item -->
                         <div
                           class="role-play-item"
                           v-for="i in roleCharacter.role_play"
                           :key="i.uuid"
                         >
                           <div class="role-play-item-box">
+                            <!-- img -->
                             <div class="item-box-left">
                               <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
                             </div>
+                            <!-- 描述 -->
                             <div class="item-box-right">
                               <div class="role-play-item-name">
                                 {{ i.name || i.theme }}
@@ -118,18 +124,21 @@
                               <div class="role-play-item-intro">
                                 {{ i.bio }}
                               </div>
+                              <!-- 按钮 -->
+                              <div
+                                class="role-play-item-btn pointer"
+                                @click="enterCharacterChatPage(i, chatArr)"
+                              >
+                                Start Chat
+                              </div>
                             </div>
                           </div>
-                          <div
-                            class="role-play-item-btn pointer"
-                            @click="enterCharacterChatPage(i, chatArr)"
-                          >
-                            Start Chat
-                          </div>
+                          
                         </div>
                       </div>
                     </div>
 
+                    <!-- your persona页面 -->
                     <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">
                         The information below is only for chatting with this roleCharacter and
@@ -201,6 +210,7 @@
     @hide="visible = false"
     @on-prev="handlePrev"
     @on-next="handleNext"
+    style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
   <UnlockPhoto />
@@ -689,15 +699,26 @@
                     padding: 20px 0 50px 0;
                     gap: 50px;
 
+                    @media (max-width: 768px) {
+                        display: flex ;
+                        flex-direction: column;
+                        justify-content: center ;
+                        align-items: center ;         
+                    }
+
                     .role-play-item {
                       width: 100%;
                       height: 200px;
                       margin: 15px 0;
                       position: relative;
 
+                      @media (max-width:768px) {
+                        width: 80%;
+                      }
                       .role-play-item-box {
                         width: 100%;
-                        height: 180px;
+                        height: 200px;
+         
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
@@ -705,8 +726,9 @@
                         border-radius: 16px;
 
                         .item-box-left {
-                          width: 120px;
+                          width: auto;
                           height: 100%;
+                          
                           background-color: #4c3f8c;
                           border-radius: 16px;
 
@@ -730,11 +752,11 @@
                           flex: 1;
                           height: 100%;
                           border-radius: 0 10px 10px 0;
-                          padding: 5px 15px 30px 20px;
-
+                          padding: 15px 15px 30px 20px;
+          
                           .role-play-item-name {
                             color: #fff;
-                            font-size: 20px;
+                            font-size: 16px;
                             font-weight: 500;
 
                             img {
@@ -755,7 +777,7 @@
                               border-radius: 8px;
                               margin: 0 5px 5px 0;
                               font-size: 12px;
-                              padding: 5px;
+                              padding: 2px 5px;
                             }
                           }
 
@@ -766,25 +788,32 @@
                             overflow: hidden;
                             text-overflow: ellipsis;
                             // line-height: 1.5;
-                            font-size: 14px;
+                            font-size: 12px;
+                          }
+
+                          .role-play-item-btn {
+                            // position: absolute;
+                            // left: 50%;
+                            // bottom: 0;
+                            // width: 120px;
+                            // height: 40px;
+                            width: 60%;
+                            margin-top: 15px;
+                            // margin-left: auto;
+                            // margin-right: auto;
+                            padding: 10px 10px;
+
+                            background: linear-gradient(to right, #9d74fe, #814fff);
+                            border-radius: 8px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+
+                            color: #fff;
+                            font-size: 12px;
+                            font-weight: 500;
                           }
                         }
-                      }
-
-                      .role-play-item-btn {
-                        position: absolute;
-                        left: 50%;
-                        bottom: 0;
-                        width: 120px;
-                        height: 40px;
-                        background: linear-gradient(to right, #9d74fe, #814fff);
-                        border-radius: 8px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        color: #fff;
-                        font-size: 18px;
-                        font-weight: 500;
                       }
                     }
                   }

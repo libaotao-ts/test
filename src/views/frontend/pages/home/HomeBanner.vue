@@ -187,6 +187,7 @@
     border: 1px solid var(--tab_select_color, #5f576b);
     border-radius: 24px;
     background: linear-gradient(to right, #180a2a 30%, #865cbe, #180a2a);
+    min-height: 300px;
     overflow: hidden;
     padding: 0 20px;
     margin-top: 5px;

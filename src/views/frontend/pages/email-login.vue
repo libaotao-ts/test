@@ -145,8 +145,9 @@ const AppleSignIn = () => {
       width: 30px;
       height: 30px;
       position: absolute;
-      right: 16px;
-      top: 16px;
+      right: 3%;
+      top: 3%;
+      z-index: 10;
       cursor: pointer;
     }
   }

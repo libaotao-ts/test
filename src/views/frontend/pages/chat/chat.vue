@@ -25,9 +25,15 @@
     }
   }
 
-  @media (min-width: 768px) {
-    .chat-sidebar {
-      margin-left: 200px;
+  // @media (min-width: 768px) {
+  //   .chat-sidebar {
+  //     margin-left: 200px;
+  //   }
+  // }
+  
+  @media (min-width:768px) {
+    .main-wrapper{
+      padding-left: 210px;
     }
   }
 </style>
