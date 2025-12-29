@@ -122,7 +122,7 @@ const routes = [
     name: 'create-clone',
     component: () => import('@/views/frontend/pages/create/create-clone.vue'),
     meta: {
-      keepAlive: true
+      keepAlive: false
     }
   },
   {

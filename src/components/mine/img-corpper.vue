@@ -1,42 +1,54 @@
 <template>
     <div class="avatar-container" @click="editImage()">
-        <el-dialog :model-value="dialogVisibleCorpper" width="800px" append-to-body @opened="openDialog"
-            :before-close="beforeClose">
+        <!-- 800px -->
+        <el-dialog 
+        :model-value="dialogVisibleCorpper" 
+        width="80%" 
+        append-to-body 
+        @opened="openDialog"
+        :before-close="beforeClose">
+            <!-- 图片区域 -->
             <el-row>
-                <el-col :span="12" style="height: 300px">
+              <!-- 裁剪区域 -->
+                <el-col :span="isMobile? 24:12" style="height: 300px">
                     <vue-cropper ref="cropper" :img="imgUrl" :info="true" :autoCrop="options.autoCrop"
                         :autoCropWidth="options.autoCropWidth" :autoCropHeight="options.autoCropHeight"
                         :fixedBox="options.fixedBox" :outputType="options.outputType" @realTime="realTime"
                         v-if="showCropper" />
                 </el-col>
-                <el-col :span="12" style="height: 300px">
+                <!-- 预览区域 -->
+                <el-col  v-if="!isMobile" :span="12" style="height: 300px">
                     <div class="preview-box">
                         <img v-if="previews.url" :src="previews.url" :style="previews.img" />
                         <span v-else></span>
                     </div>
                 </el-col>
             </el-row>
+
+            <!-- 图片操作按钮 -->
             <el-row style="margin-top: 12px">
                 <el-col :span="12">
                     <el-row>
-                        <el-col :span="4">
-                            <el-button :icon="Plus" @click="changeScale(1)"></el-button>
+                        <el-col :span="isMobile? 6:4">
+                            <el-button class="action-btn" :icon="Plus" @click="changeScale(1)"></el-button>
                         </el-col>
-                        <el-col :span="4">
-                            <el-button :icon="Minus" @click="changeScale(-1)"></el-button>
+                        <el-col :span="isMobile? 6:4">
+                            <el-button class="action-btn" :icon="Minus" @click="changeScale(-1)"></el-button>
                         </el-col>
-                        <el-col :span="4">
-                            <el-button :icon="RefreshLeft" @click="rotateLeft()"></el-button>
+                        <el-col :span="isMobile? 6:4">
+                            <el-button class="action-btn"  :icon="RefreshLeft" @click="rotateLeft()"></el-button>
                         </el-col>
-                        <el-col :span="4">
-                            <el-button :icon="RefreshRight" @click="rotateRight()"></el-button>
+                        <el-col :span="isMobile? 6:4">
+                            <el-button class="action-btn" :icon="RefreshRight" @click="rotateRight()"></el-button>
                         </el-col>
                     </el-row>
                 </el-col>
-                <el-col :span="4" :offset="8" style="margin-left: 22.3%">
+                <!-- 提交按钮 -->
+                <el-col :span="4" :offset="8" :style="{ marginLeft: isMobile ? '10%' : '20%' }">
                     <el-button type="primary" @click="determine()">Confirm</el-button>
                 </el-col>
             </el-row>
+
         </el-dialog>
     </div>
 </template>
@@ -47,6 +59,13 @@ import { ElMessage } from 'element-plus'
 import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
 import { getCurrentInstance, ref, reactive, watch, defineProps } from 'vue'
+import { breakpointsTailwind,useBreakpoints} from'@vueuse/core'
+
+
+const breakpoints = useBreakpoints(breakpointsTailwind)
+// 判断是否为小屏 (768px)
+const isMobile = breakpoints.smaller('md')
+
 
 const { proxy } = getCurrentInstance()
 const props = defineProps({
@@ -60,6 +79,7 @@ const props = defineProps({
   }
 })
 const showCropper = ref(false)
+
 // cropper配置  更多配置可参考 https://www.npmjs.com/package/vue-cropper
 const options = reactive({
   autoCropWidth: 200, // 默认生成截图框宽度 默认容器的 80%
@@ -156,4 +176,11 @@ const determine = () => {
     border: 1px solid #ccc;
     overflow: hidden;
 }
+
+.action-btn {
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
+}
+
 </style>

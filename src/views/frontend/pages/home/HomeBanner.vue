@@ -30,7 +30,7 @@
         </div>
       </div>
     </div>
-    <!-- 右侧轮播图 -->
+    <!-- 右侧轮播图  jsPx2Rem(300)-->
     <div class="banner-right">
       <Carousel-3d
         v-if="bannerArr.length"
@@ -42,8 +42,8 @@
         :display="5"
         :animationSpeed="800"
         :autoplayTimeout="4000"
-        :width="jsPx2Rem(250)"
-        :height="jsPx2Rem(300)"
+        :width="250"
+        :height="280"
         space="200"
         inverseScaling="80"
       >
@@ -280,6 +280,7 @@
       flex: 1;
       --banner-img-width: 250px;
       flex-grow: 1;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -311,6 +312,7 @@
     }
 
     .carousel-fixed {
+      height: 100% !important;
       min-height: 300px !important; /* 强制保证 Carousel-3d 有高度 */
     }
   }

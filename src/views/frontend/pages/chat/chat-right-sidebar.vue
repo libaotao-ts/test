@@ -452,6 +452,7 @@
 <style lang="scss" scoped>
   .sidebar-body {
     padding: 0;
+    width: 322px;
 
     .mt-0.right_sidebar_logo {
       .avatar {

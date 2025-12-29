@@ -330,7 +330,7 @@
   })
 
   const toggleIcon = () => (isExpanded.value = !isExpanded.value)
-
+ 
   const { open, files } = useFileDialog({
     multiple: false,
     accept: 'image/png, image/jpeg'
@@ -850,6 +850,8 @@
               img {
                 max-width: 100%;
                 max-height: 100%;
+                object-fit: cover;
+                border-radius: 20px;
               }
             }
 

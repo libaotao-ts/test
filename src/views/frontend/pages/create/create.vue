@@ -10,6 +10,7 @@
         @showSideMenu="isShowSide = true"
       ></TopMessage>
 
+      <!-- 头部 -->
       <div class="header" @click="router.push('/create-center')">
         <div class="create-bg">
           <div class="create-btn pointer">
@@ -17,8 +18,10 @@
           </div>
         </div>
       </div>
+      <!-- clone区域 -->
       <Creation @clone="clickClone"></Creation>
     </div>
+
   </div>
 </template>
 

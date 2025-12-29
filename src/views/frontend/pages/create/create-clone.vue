@@ -3,16 +3,18 @@
     <!-- 侧边栏 -->
     <side-menu class="sidebar-menu"></side-menu>
 
-    <div class="create-clone-content">
-      <div class="top-message">
-        <img
-          @click="router.back()"
-          class="back-arrow pointer"
-          src="@/assets/pic/back-arrow.png"
-          alt=""
-        />
-      </div>
+    <!-- 顶部栏 -->
+    <div class="top-message">
+      <img
+        @click="router.back()"
+        class="back-arrow pointer"
+        src="@/assets/pic/back-arrow.png"
+        alt=""
+      />
+    </div>
 
+    <div class="create-clone-content">
+   
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
         <div class="chat-main-avatar">
@@ -43,9 +45,11 @@
       <div class="clone-right" v-if="curClone && !isBelow">
         <div class="sidebar-body">
           <div class="mt-0 right_sidebar_logo">
+            <!-- 角色头像 -->
             <figure class="avatar avatar-xl">
               <img :src="curClone.cover" alt="image" />
             </figure>
+            <!-- 角色信息 -->
             <div class="chat-member-details">
               <div class="member-details">
                 <ul>
@@ -70,29 +74,37 @@
           </div>
         </div>
 
+        <!-- 其他clone模版 -->
         <div class="right-group">
           <div class="role-play-item" v-for="i in ocArr">
+            <!-- 模版box -->
             <div class="role-play-item-box">
+              <!-- 左侧图片 -->
               <div class="item-box-left">
                 <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
               </div>
+              <!-- 右侧信息 -->
               <div class="item-box-right">
+                <!-- 角色名字 -->
                 <div class="role-play-item-name">
                   <p>{{ i.name || i.theme }}</p>
                   <img :src="genderImg(i.gender)" alt="" />
                 </div>
+                <!-- 角色标签 -->
                 <div class="role-play-item-tags">
                   <div class="item" v-for="(item, index) in i.personality.slice(0, 2)" :key="index">
                     {{ item }}
                   </div>
                 </div>
+                <!-- 角色介绍 -->
                 <div class="role-play-item-intro">
                   {{ i.bio }}
                 </div>
+                  <!-- 使用按钮 -->
+                <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr.value)">
+                  {{ i.chat_count }} Used
+                </div>
               </div>
-            </div>
-            <div class="role-play-item-btn pointer" @click="clickClone(i)">
-              {{ i.chat_count }} Used
             </div>
           </div>
         </div>
@@ -105,22 +117,47 @@
   import { useSetFontSize } from '@/hook/useSetFontSize'
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMediaQuery } from '@vueuse/core'
-  import { defineEmits, onMounted, ref } from 'vue'
+  import { defineEmits, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
   useSetFontSize()
 
   const isBelow = useMediaQuery('(max-width: 767px)')
   const isShowSide = ref(false)
-  const curClone = ref(null)
-  const ocArr = ref([])
   const router = useRouter()
-  const route = useRoute()
   const store = useCharacterInfo()
   const emit = defineEmits(['back', 'clone'])
   const clickBack = () => {
     router.back()
   }
+
+  //获取数据 
+  // onMounted(() => {
+  //   if (route.query.curClone) {
+  //     curClone.value = JSON.parse(route.query.curClone)
+  //   }
+  //   if (route.query.ocArr) {
+  //     ocArr.value = JSON.parse(route.query.ocArr)
+  //   }
+  // })
+  const route=useRoute();
+  const curClone=ref(null);
+  const ocArr = ref([])
+  const initData=()=>{
+    if(route.query.curClone){
+      curClone.value=JSON.parse(route.query.curClone)
+    }
+    if(route.query.ocArr){
+      ocArr.value=JSON.parse(route.query.ocArr)
+    }
+  }
+  watch(
+    ()=>route.query,
+    ()=>{
+      initData();
+    },
+    {deep:true,immediate:true}
+  );
 
   // 处理人物文本
   const personText = (str) => {
@@ -141,9 +178,19 @@
   }
 
   // 点击克隆
-  const clickClone = (data) => {
-    emit('clone', data, ocArr.value)
+  // const clickClone = (data) => {
+  //   emit('clone', data, ocArr.value)
+  // }
+  const clickClone = (data, arr) => {
+    router.push({
+      path: '/create-clone',
+      query: {
+        curClone: JSON.stringify(data),
+        ocArr: JSON.stringify(arr)
+      }
+    })
   }
+
 
   // 创建oc数据
   const clickCreate = () => {
@@ -157,14 +204,7 @@
     emit('back')
   }
 
-  onMounted(() => {
-    if (route.query.curClone) {
-      curClone.value = JSON.parse(route.query.curClone)
-    }
-    if (route.query.ocArr) {
-      ocArr.value = JSON.parse(route.query.ocArr)
-    }
-  })
+  
   // 去除本身
   // const filterOc = () => {
   //   const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
@@ -218,31 +258,33 @@
       animation: fadeIn 0.3s ease;
     }
 
+    .top-message {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 999;
+      width: 100%;
+      height: 70px;
+      background-color: #20182e;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+
+      img {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
     .create-clone-content {
       margin-left: 200px;
-      min-height: 100vh;
+      // min-height: 100vh;
+      max-height: 1200px;
       display: flex;
       position: relative;
       padding: 0 15px;
       padding-top: 70px;
-
-      .top-message {
-        position: fixed;
-        top: 0;
-        right: 0;
-        z-index: 999;
-        width: 100%;
-        height: 70px;
-        background-color: #20182e;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-
-        img {
-          width: 20px;
-          height: 20px;
-        }
-      }
+      overflow: hidden;
     }
 
     .back-btn {
@@ -264,7 +306,7 @@
     .clone-content {
       flex: 1;
       padding: 0 20px;
-
+      overflow: auto;
       .chat-main-avatar {
         width: 200px;
         border-radius: 50%;
@@ -366,7 +408,7 @@
       height: 100vh;
       width: 360px;
       background-color: #1c1427;
-      // overflow: auto;
+      overflow: auto;
 
       .sidebar-body {
         padding: 0;
@@ -459,7 +501,10 @@
       }
 
       .right-group {
-        padding: 0 20px;
+        padding-top: 5px;
+        padding-left: 5px;
+        padding-right: 5px;
+        padding-bottom: 30px;
 
         .role-play-item {
           width: 100%;
@@ -555,7 +600,7 @@
           .role-play-item-btn {
             position: absolute;
             right: 40px;
-            bottom: -10px;
+            bottom: 5px;
             width: 120px;
             height: 34px;
             background: linear-gradient(to right, #9d74fe, #814fff);

@@ -252,11 +252,7 @@
           <!-- 底部提示文本 -->
           <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
         </div>
-        
-        
-
       </div>
-
     </div>
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
@@ -427,6 +423,9 @@
   // 注入对话框服务
   const action = inject('actionDialog')
 
+
+  //灵感提示显示控制状态
+  // const Selected =ref(false);
   const showIdea = computed(() => {
     return inspirationAutoReply.value.data.length > 0
   })
@@ -563,6 +562,7 @@
   const clickIdea = async () => {
     clearOtherPopup()
 
+    // Selected.value = !Selected.value;
     if (!user.value?.user_id || !chat.value.init.conversation) {
       console.warn('user or conversation is not exist')
       return
@@ -869,11 +869,12 @@
       })
   }
 
-  /**
-   * 重新生成AI回复消息
-   */
-  const clickGenerateMessage = () => {
-    if (chat.value.messages.length && !messageLoading.value) {
+  
+  //重新生成AI回复消息
+  const clickGenerateMessage = async () => {
+    
+    //有钻石且有消息才能重新生成
+    if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
       if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
         // 最后一条是用户消息，直接重新发送
         chatMessage(chat.value.messages.at(-1).content)
@@ -882,6 +883,11 @@
         characterStore.removeMessage()
         chatMessage(chat.value.messages.at(-1).content)
       }
+    }else{
+      // alert("no gems");
+      console.warn('user gems is not enough')
+      setStore.showGemsDialog = true
+      return;
     }
   }
 

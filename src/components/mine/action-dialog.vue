@@ -88,8 +88,8 @@
     z-index: 9999;
 
     .dialog-container {
-      min-width: 370px;
-      min-height: 260px;
+      min-width: 320px;
+      min-height: 200px;
       width: 21%;
       height: 35%;
       position: relative;

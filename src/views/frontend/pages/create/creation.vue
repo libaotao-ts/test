@@ -1,5 +1,6 @@
 <template>
   <div class="creation" v-loading="loading">
+    <!-- my creation -->
     <div class="tit">My Creation</div>
     <div
       class="creation-container"
@@ -37,6 +38,8 @@
         your first character
       </div>
     </div>
+
+    <!-- clone模版 -->
     <div class="tit">Clone From</div>
     <div
       class="creation-container"
