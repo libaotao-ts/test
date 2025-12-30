@@ -160,7 +160,7 @@
           <div class="create-text">Intro</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
-        <div class="create-aiwrite info-textarea">
+        <div class="create-aiwrite info-textarea" @click="focusTextarea($event)">
           <el-input
             v-model="intro"
             type="textarea"
@@ -177,20 +177,20 @@
           <div class="create-text">Personality</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
-        <div >
-
-        </div>
+        
         <div class="create-info" style="margin-bottom: 15px">
           A detailed description and characteristics of the character, such as appearance, likes,
           dislikes, experience, behavior, etc. These contents will affect the character chat
           experience. It is recommended to describe as detailed as possible. Recommend char count
           for personality is 200-2000.
         </div>
-        <div class="create-aiwrite" @click="focusTextarea">
+
+        <div class="create-aiwrite" @click="focusTextarea($event)">
           <el-input 
             v-model="personality" 
             type="textarea" 
             :autosize="{ minRows: 3, maxRows: 8 }" 
+            placeholder="Describe your character's personality."
           />
           <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
@@ -205,7 +205,7 @@
         <div class="create-info" style="margin-bottom: 15px">
           The first message your character sends
         </div>
-        <div class="create-aiwrite">
+        <div class="create-aiwrite" @click="focusTextarea($event)">
           <el-input
             v-model="greeting"
             type="textarea"
@@ -423,6 +423,13 @@
     }
   }
 
+  const focusTextarea=(event)=>{
+    const container=event.currentTarget;
+    const textarea=container.querySelector('textarea');
+    if(textarea){
+      textarea.focus();
+    }
+  }
  
   // 点击add tags
   const clickAddTags = () => {

@@ -19,6 +19,7 @@ const excludeFile = [
   'home-cate.vue',
   'role-info.vue',
   'store.vue',
+  'SwiperImg.vue',
   'create-clone.vue'
 ]
 

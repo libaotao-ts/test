@@ -14,7 +14,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'home' ? 'active' : ''"
-        @click="pushRouter('/home')"
+        @click="pushRouter('/home'); isShowSide = false"
       >
         <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
         <img v-else src="@/assets/pic/explore-0.png" alt="" />
@@ -36,7 +36,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
-        @click="pushRouter('/create')"
+        @click="pushRouter('/create'); isShowSide = false"
       >
         <img
           v-if="route.name === 'create' || route.name === 'create-center'"
@@ -63,7 +63,7 @@
         <div class="side-menu-item-text">About Us</div>
       </div>
       
-      <!-- 底部内容 -->
+      <!-- 底部订阅内容 -->
       <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">Supercharge</div>
@@ -163,7 +163,7 @@
       left: 0;
       z-index: 90;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       background-color: rgba(0, 0, 0, 0.5);
       animation: fadeIn 0.3s ease;
     }
@@ -173,7 +173,7 @@
       top: 0;
       left: 0;
       z-index: 99;
-      height: 100vh;
+      height: 100dvh;
       width: 200px;
       padding: 15px;
       padding-top: 0;
@@ -248,7 +248,9 @@
       position: absolute;
       left: 15px;
       right: 15px;
-      bottom: 5%;
+      // bottom: calc(5% + env(safe-area-inset-bottom));
+      bottom: 2dvh;
+    
       height: 160px;
       background-image: url('@/assets/pic/side-message.png');
       background-size: 100% 100%;
@@ -257,6 +259,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      box-sizing: border-box;
 
       .star-img {
         position: absolute;

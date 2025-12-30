@@ -32,6 +32,7 @@
     </div>
     <!-- 右侧轮播图  jsPx2Rem(300)-->
     <div class="banner-right">
+      <!--  jsPx2Rem(280) -->
       <Carousel-3d
         v-if="bannerArr.length"
         class="carousel-fixed"
@@ -43,7 +44,7 @@
         :animationSpeed="800"
         :autoplayTimeout="4000"
         :width="250"
-        :height="280"
+        :height="300"
         space="200"
         inverseScaling="80"
       >
@@ -88,6 +89,11 @@
 
   onMounted(() => {
     updateRootFontSize()
+    setTimeout(()=>{
+      window.dispatchEvent(new Event('resize'));
+      console.log('resize action')
+    },100)
+
   })
 
   const { width: windowWidth } = useWindowSize()
@@ -193,7 +199,7 @@
     margin-top: 5px;
     display: flex;
     align-items: center;
-    gap: 40px;
+    gap: 20px;
 
     .banner-left {
       flex: 1;
@@ -278,6 +284,8 @@
 
     .banner-right {
       flex: 1;
+      min-width:0;
+      width: 100%;
       --banner-img-width: 250px;
       flex-grow: 1;
       height: 100%;
@@ -312,7 +320,7 @@
     }
 
     .carousel-fixed {
-      height: 100% !important;
+      height: 300px !important;
       min-height: 300px !important; /* 强制保证 Carousel-3d 有高度 */
     }
   }

@@ -31,6 +31,9 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
       messages: [],
       ts: new Date()
     }
+    // 该版本新建聊天不带灵感回复
+    newChat.init.topic = [] ;  //清空灵感回复
+
     characterStore.addChat(newChat)
     characterStore.changeChat(newChat.init.conversation, false)
     router.push('/chat')

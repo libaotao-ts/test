@@ -1,4 +1,6 @@
 <template>
+  <!-- @touchstart="handleMouseEnter" 
+    @touchend="handleMouseLeave" -->
   <div
     class="banner-character pointer"
     @click="clickBannerImg(chatArr)"

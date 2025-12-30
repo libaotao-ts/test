@@ -7,11 +7,15 @@
   import { storeToRefs } from 'pinia'
   import { onMounted, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { useCharacterInfo } from "@/store/info/index.ts"
+  import type { CharacterInfoStore } from "@/store/info/index.ts"
 
   useSetFontSize()
 
   const mainStore = useMainStore()
   const setStore = settingStore()
+  const characterStore: CharacterInfoStore = useCharacterInfo()
+
   const { user, gemHistory } = storeToRefs(mainStore)
   const router = useRouter()
   const route = useRoute()
@@ -46,6 +50,7 @@
   // 退出登录
   const logOut = async () => {
     await mainStore.logOutUser()
+    await characterStore.clearData()
     setStore.showLogin = false
   }
 </script>
@@ -106,11 +111,14 @@
         </div>
       </div>
     </div>
+    <!-- 用户登陆 -->
     <div class="profile avatar avatar-online">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
         <img :src="user?.avatar || userAvatar" alt="" />
       </a>
+      <!-- 登陆下拉菜单 -->
       <div class="dropdown-menu dropdown-menu-end">
+        <!-- 订阅套餐 -->
         <div class="user-content">
           <div class="user-avart"><img :src="user?.avatar || userAvatar" alt="" /></div>
           <div class="user-right">
@@ -124,6 +132,7 @@
           <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
           <div class="user-item-title">Get Pro</div>
         </div>
+        <!-- 登出或登录 -->
         <div class="user-item pointer">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
           <div v-if="user?.email" class="user-item-title" @click="logOut">Log Out</div>

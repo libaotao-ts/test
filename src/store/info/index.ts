@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 // import { unlockAllPhoto } from '@/utils/api'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
+import { ca } from 'element-plus/es/locale'
 
 // @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
@@ -169,6 +170,19 @@ const characterInfoHook = defineStore('info', {
     setCloneData(data: any) {
       const copied = cloneDeep(data)
       this.cloneData = copied
+    },
+    //清除数据
+    async clearData(){
+      try{
+        this.chatArr = [];
+        this.curConversationId = '';
+        this.inspirationAutoReply = { data: [] };
+        this.model = '';
+        this.searchHistory = [];
+        this.cloneData = {};
+      }catch(err){
+        console.log('clearData error',err);
+      }
     }
   },
   persist: true

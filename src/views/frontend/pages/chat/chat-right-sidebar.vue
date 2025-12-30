@@ -332,6 +332,9 @@
   // 性别icon
   const genderImg = (data) => {
     const str = data.toLowerCase()
+    if(!str){
+      return require('@/assets/pic/default.png')
+    }
     return require(`@/assets/pic/${str}.png`)
   }
 
