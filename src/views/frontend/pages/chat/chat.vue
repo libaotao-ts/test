@@ -20,6 +20,7 @@
 
 <style lang="scss" scoped>
   .main-wrapper {
+    height: 100dvh;
     .content {
       display: flex;
     }

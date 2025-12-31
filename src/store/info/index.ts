@@ -3,7 +3,6 @@ import { defineStore } from 'pinia'
 // import { unlockAllPhoto } from '@/utils/api'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
-import { ca } from 'element-plus/es/locale'
 
 // @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {

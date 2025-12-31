@@ -197,6 +197,7 @@
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
           <div class="chat-footer-header">
+            <!-- ai灵感选项 -->
             <InspirationBtn
               :showIdea="showIdea"
               :inspirationLoading="inspirationLoading"
@@ -211,7 +212,8 @@
               @blur="modelShow = false"
             >
               <div class="footer-header-icon">
-                <img src="@/assets/pic/model-icon.png" />
+                <!-- <img src="@/assets/pic/model-icon.png" /> -->
+                 <img :src="checkedImg" alt="">
               </div>
               <div class="footer-header-name">Model</div>
             </div>
@@ -413,7 +415,7 @@
   const mainScroll = ref(null) // 主滚动区域引用
   const messageLoading = ref(false) // 消息加载状态
   const inspirationLoading = ref(false) // 灵感回复加载状态
-  const modelArr = ref([]) // 模型列表
+  
   const modelShow = ref(false) // 模型选择弹窗显示状态
   const inputRef = ref(null) // 输入框引用
 
@@ -423,6 +425,14 @@
   // 注入对话框服务
   const action = inject('actionDialog')
 
+  // 模型列表
+  const modelArr = ref([]) 
+  //当前选中模型索引监听
+  import defaultImg from '@/assets/pic/loading.svg'
+  const checkedImg=computed(()=>{
+    const index = modelArr.value.findIndex((item) => item.client_id === model.value)
+    return index !== -1 ? modelArr.value[index].checked : defaultImg
+  })
 
   //灵感提示显示控制状态
   // const Selected =ref(false);
@@ -442,6 +452,11 @@
     scrollToBottom()
   })
 
+  // 键盘收起时，触发页面滚动
+  document.body.addEventListener('focusout', () => {
+    window.scrollTo(0, window.scrollY);
+  });
+  
   // 屏幕尺寸变化处理
   const handleWidthChange = () => {
     if (isBelow.value) {
@@ -859,6 +874,7 @@
           messages: [],
           ts: new Date()
         }
+        newChatData.init.topic=[]; //该版本重置聊天不显示灵感提示
         restartNewChat(newChatData)
       })
       .catch((error) => {
@@ -959,7 +975,8 @@
   .chat-content-container {
     position: relative;
     height: 100vh;
-
+    width: 100%;
+    overflow-y: hidden;
     .chat-content-box {
       width: 100%;
       height: 100%;

@@ -34,7 +34,7 @@
     <div class="banner-right">
       <!--  jsPx2Rem(280) -->
       <Carousel-3d
-        v-if="bannerArr.length"
+        v-show="bannerArr.length"
         class="carousel-fixed"
         :key="bannerArr.length"
         @before-slide-change="handleSlideChange"
@@ -202,7 +202,8 @@
     gap: 20px;
 
     .banner-left {
-      flex: 1;
+      // flex: 1;
+      width: 45%;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -283,12 +284,13 @@
     }
 
     .banner-right {
-      flex: 1;
-      min-width:0;
-      width: 100%;
+      // flex: 1;
+      // min-width:0;
+      // width: 100%;
       --banner-img-width: 250px;
       flex-grow: 1;
       height: 100%;
+      width: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
