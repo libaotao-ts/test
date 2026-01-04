@@ -152,7 +152,7 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
       align-items: center;
       justify-content: flex-end;
       flex-direction: column;
-      gap: 3px;
+      gap: 0px;
 
       .gem_icon {
         width: 50px;
@@ -172,6 +172,9 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
         text-align: center;
         color: #FFFFFF !important;
         text-rendering: optimizeLegibility;
+        @media (max-width: 767px) {
+          font-size: 16px !important;
+        }
       }
     }
   }
@@ -196,6 +199,9 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
     letter-spacing: 0%;
     color: #000 !important;
     text-rendering: optimizeLegibility;
+    @media (max-width: 767px) {
+      font-size: 16px !important;
+    }
   }
 
   .gem_gif {
@@ -216,6 +222,9 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    @media (max-width: 767px) {
+      font-size: 15px !important;
+    }
   }
 }
 </style>

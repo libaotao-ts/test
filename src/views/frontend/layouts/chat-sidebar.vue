@@ -1,5 +1,6 @@
 <template>
   <div class="chat-group-container" :class="[isMobel ? 'chat-group-mobile' : '']">
+    <!-- 顶部栏 -->
     <div class="chat-group-title">
       <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
       <div class="chat-clear pointer" @click="clickClear">
@@ -10,12 +11,14 @@
         <img src="@/assets/pic/left_hide.png" alt="" />
       </div>
     </div>
+    <!-- 搜索框 -->
     <div class="chat-search-box">
       <div class="chat-group-input">
         <img src="@/assets/pic/search.png" alt="" />
         <input type="text" class="form-control" placeholder="Search" v-model="keyword" />
       </div>
     </div>
+    <!-- 聊天列表 -->
     <div class="chat-gruop-box">
       <div
         class="chat-group-item pointer"
@@ -175,7 +178,7 @@
       color: #fff;
       font-size: 22px;
       font-weight: 500;
-      padding: 14px 20px;
+      padding: 20px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;

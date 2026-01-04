@@ -11,7 +11,8 @@
     <div class="setmeal-day-price">{{ setmeal.data.priceDetail }}</div>
     <div class="line"></div>
     <div class="setmeal-power" v-for="(powerItem, index) in setmeal.data.powerList" :key="index">
-      <div class="setmeal-power-icon" v-if="!isBelow">
+      <!-- v-if="!isBelow" -->
+      <div class="setmeal-power-icon" >
         <el-icon color="#fff">
           <Check />
         </el-icon>
@@ -280,6 +281,126 @@
     .setmeal-bottom-btn {
       background: linear-gradient(90deg, #fffbf2 2.88%, #fef5e0 51.44%, #f5bcf1 100%);
       color: #000;
+    }
+  }
+
+  @media (max-width:767px) {
+    .setmeal-item{
+      display: flex;
+      flex-direction: column;
+      justify-content: start;
+      align-items: center;
+
+      border-radius: 25px 25px 15px 25px;
+      &::before{
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        // border-left: 1px solid white;
+        // border-top: 1px solid white;
+
+        border:1px solid white;
+        border-radius: 25px 25px 15px 25px;
+      }
+
+      .setmeal-time-text{
+        width: 50%;
+        height: 40px;
+        margin-top: 0;
+
+        background:linear-gradient(to top,
+        rgba(99, 96, 106, 1),
+        rgba(32, 21, 50, 1)
+        );
+        border: 1px solid rgba(124, 123, 124, 1);
+        border-radius: 0 0 30px 30px;
+        
+        font-size: 22px;
+        font-weight: 400;
+        color: white;
+      }
+      .setmeal-price{
+        font-family: 'SF Pro Rounded', sans-serif;
+        font-size: 46px;
+        font-weight: 600;
+        margin-top: 10px;
+        margin-left: -50%;
+      }
+      .setmeal-day-price{
+        font-family: 'SF Pro Rounded', sans-serif;
+        font-size: 20px;
+        font-weight: 400;
+        margin-top: -5px;
+        margin-left: -50%;
+        margin-bottom: 15px;
+      }
+      .line{
+        display: none;
+      }
+      .setmeal-power{
+        .setmeal-power-text{
+          font-family: 'SF Pro Rounded', sans-serif;
+          font-size: 18px;
+          font-weight: 500;
+          span{
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 20px;
+            font-weight: 550;
+          }
+        }
+      }
+      .setmeal-bottom-btn-placeholder{
+        height: 40px;
+      }
+      .setmeal-bottom-btn{
+        width: 45%;
+        padding: 25px 0;
+        border-radius: 20px;
+
+        font-family: 'SF Pro Rounded', sans-serif;
+        font-size: 25px;
+        font-weight:600;
+
+        top:75px;
+        right: 5%;
+      }
+    }
+    .setmeal-item.selected{
+      background: linear-gradient(to right, 
+      rgb(81, 22, 174) 0%, 
+      rgba(40, 26, 63, 1) 100%);
+      .setmeal-time-text{
+        width: 50%;
+        height: 40px;
+        margin-top: 0;
+
+        background:linear-gradient(to right,
+        rgba(157, 116, 254, 1),
+        rgba(129, 79, 255, 1)
+        );
+        border: 1px solid rgba(124, 123, 124, 1);
+        border-radius: 0 0 30px 30px;
+        
+        font-size: 22px;
+        font-weight: 400;
+        color: white;
+      }
+      .setmeal-price{
+        background: linear-gradient(to right, 
+        rgba(255, 157, 115, 1), 
+        rgba(248, 63, 69, 1)
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent; 
+      } 
+      .setmeal-day-price{
+        color: rgba(251, 101, 88, 1);
+      }
     }
   }
 </style>

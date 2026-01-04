@@ -163,9 +163,9 @@
       left: 5%;
       top: 50%;
       transform: translateY(-50%);
-      width: 24px;
-      height: 24px;
-
+      width: 32px;
+      height: 32px;
+      
       img {
         width: 100%;
         height: 100%;
@@ -432,6 +432,12 @@
           margin-left: 25px;
         }
       }
+    }
+  }
+
+  @media(max-width: 767px) {
+    .top-message {
+      height: 100px;
     }
   }
 </style>

@@ -36,7 +36,7 @@ const routes = [
                 type: 'success',
                 confirmText: 'OK',
                 visible: true
-              })
+              })    
             }
             // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
             await mainStore.updateUser()
@@ -49,7 +49,7 @@ const routes = [
     },
     component: () => import('@/views/frontend/pages/home/home.vue'),
     meta: {
-      keepAlive: false
+      keepAlive: true
     }
   },
   {
@@ -90,7 +90,7 @@ const routes = [
     name: 'chat-sidebar',
     component: () => import('@/views/frontend/layouts/chat-sidebar.vue'),
     meta: {
-      keepAlive: true
+      keepAlive: false
     },
     beforeEnter: async (to, from, next) => {
       if (to.query.character) {

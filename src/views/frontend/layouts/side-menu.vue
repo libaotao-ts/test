@@ -24,7 +24,7 @@
       <!-- chat -->
       <div
         class="side-menu-item pointer"
-        :class="route.name === 'chat' ? 'active' : ''"
+        :class="route.name === 'chat' || route.name === 'chat-sidebar' ? 'active' : ''"
         @click="pushRouter('/chat')"
       >
         <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />

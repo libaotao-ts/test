@@ -1,3 +1,141 @@
+<template>
+  <div class="home-cate">
+    <div class="tit" v-if="!isBelow">Category</div>
+    <!-- 选择分类导航 -->
+    <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
+      <div class="nav-scroll" ref="navScroll">
+        <template v-if="categoryArray.length">
+          <div
+            class="pointer"
+            @click="clickNav(item.name)"
+            :class="[activeCategory === item.name ? 'act' : '', 'item']"
+            v-for="(item, index) in categoryArray"
+            :key="index"
+          >
+            {{ item.name }}
+          </div>
+        </template>
+        <template v-else>
+          <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
+        </template>
+      </div>
+      <div
+        class="nav-left-btn pointer"
+        v-if="canScrollLeft && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(1)"
+        :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
+      >
+        <el-icon color="#fff">
+          <ArrowLeft />
+        </el-icon>
+      </div>
+      <div
+        class="nav-left-btn pointer right-btn"
+        v-if="canScrollRight && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(0)"
+        :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
+      >
+        <el-icon color="#fff">
+          <ArrowRight />
+        </el-icon>
+      </div>
+    </div>
+    
+    <!-- 内容区域 -->
+    <div class="tab"
+      @touchstart="TouchStart($event)"
+      @touchend="TouchEnd($event)"
+    >
+
+      <!-- 真实列表 -->
+      <div
+        class="list"
+        :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']"
+        v-if="currentCharaterArrary.length"
+      >
+        <div
+          @click="enterCharacterChatPage(item, chatArr as any)"
+          class="item pointer"
+          v-for="item in currentCharaterArrary"
+          :key="item.uuid"
+        >
+          <img class="pic" v-lazyload="item.webp_cover" alt="" v-if="item.webp_cover" />
+          <img class="pic" v-lazyload="item.cover" alt="" v-else />
+          <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
+          <div class="mask"></div>
+          <div class="lock-box" v-if="isPaid(item)">
+            <img src="@/assets/pic/lock-icon.png" alt="" />
+          </div>
+          <div class="item-info">
+            <div class="title" :title="item.name">{{ item.name }}</div>
+            <div class="tags">
+              <template v-for="(i, index) in item.personality" :key="index">
+                <div v-if="index < 2">
+                  <span>{{ i }}</span>
+                </div>
+              </template>
+            </div>
+            <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 骨架屏列表 -->
+      <div class="list" v-else :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']">
+        <el-skeleton
+          style="
+            width: 100%;
+            height: 290px;
+            background-color: #3b3b3b;
+            border-radius: 16px;
+            border: 1px solid var(--, #3b3148);
+          "
+          v-for="item in 14"
+          :key="item"
+          animated
+        >
+          <template #template>
+            <el-skeleton-item
+              variant="image"
+              style="
+                width: calc(100% - 14px);
+                margin-left: 7px;
+                height: 210px;
+                margin-top: 10px;
+                border-radius: 16px;
+              "
+            />
+            <div style="padding: 14px">
+              <el-skeleton-item variant="p" style="width: 50%" />
+              <div style="display: flex; align-items: center; justify-items: space-between">
+                <el-skeleton-item variant="text" style="margin-right: 16px" />
+                <el-skeleton-item variant="text" style="width: 30%" />
+              </div>
+            </div>
+          </template>
+        </el-skeleton>
+      </div>
+
+      <Sentinel
+        :hasMore="isCategoryHasMore"
+        :isLoading="isCategoryLoading"
+        :setIsLoading="setIsLoading"
+        :loadMore="loadMoreData"
+      >
+        <template #default="{ hasMore }">
+          <div class="sentinel-content">
+            <div v-if="hasMore === undefined">{{ hasMore }}</div>
+            <!-- 空白占位符 -->
+            <img src="@/assets/pic/loading.svg" alt="" v-else-if="hasMore" />
+            <div class="loaded-msg" v-else>No more data</div>
+          </div>
+        </template>
+      </Sentinel>
+    </div>
+  </div>
+  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
+</template>
+
 <script setup lang="ts">
   import Sentinel from '@/components/Sentinel.vue'
   import { useSetFontSize } from '@/hook/useSetFontSize'
@@ -10,6 +148,7 @@
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { ElLoading } from 'element-plus'
+import { ta } from 'element-plus/es/locale'
   import { storeToRefs } from 'pinia'
   import {
     computed,
@@ -90,12 +229,17 @@
     window.addEventListener('resize', handleScroll)
   })
 
-  onActivated(() => {
-    // handleScroll()
-  })
-
   onBeforeUnmount(() => {
     window.removeEventListener('resize', handleScroll)
+  })
+
+  onUnmounted(() => {
+    // const container = navScroll.value;
+    // container.removeEventListener('scroll', handleScroll);
+  })
+
+  onActivated(() => {
+    // handleScroll()
   })
 
   // 获取sku列表数据
@@ -287,6 +431,7 @@
     }
   }
 
+  //切换分类
   const clickNav = async (targetCategory: string) => {
     activeCategory.value = targetCategory
     const targetCategoryArray = characterCache.value[targetCategory]
@@ -301,6 +446,7 @@
     }
   }
 
+  //滚动条处理
   const handleScroll = () => {
     if (navScroll.value) {
       const container = navScroll.value
@@ -312,6 +458,7 @@
     }
   }
 
+  //分类栏滚动控制
   const clickNavScrool = (type) => {
     const container = navScroll.value
     const startScrollLeft = container.scrollLeft
@@ -349,141 +496,54 @@
     }
   }
 
-  onUnmounted(() => {
-    // const container = navScroll.value;
-    // container.removeEventListener('scroll', handleScroll);
-  })
-</script>
+  //滑动切换分类
+  const startX=ref(0)
+  const startY=ref(0)
+  const TouchStart=(e:TouchEvent)=>{
+    startX.value=e.touches[0].clientX;
+    startY.value=e.touches[0].clientY;
+  }
+  const TouchEnd=(e:TouchEvent)=>{
+    const endX=e.changedTouches[0].clientX;
+    const endY=e.changedTouches[0].clientY;
+    //滑动距离
+    const deltaX=endX -startX.value;
+    const deltaY=endY -startY.value;
 
-<template>
-  <div class="home-cate">
-    <div class="tit" v-if="!isBelow">Category</div>
-    <!-- 选择分类导航 -->
-    <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
-      <div class="nav-scroll" ref="navScroll">
-        <template v-if="categoryArray.length">
-          <div
-            class="pointer"
-            @click="clickNav(item.name)"
-            :class="[activeCategory === item.name ? 'act' : '', 'item']"
-            v-for="(item, index) in categoryArray"
-            :key="index"
-          >
-            {{ item.name }}
-          </div>
-        </template>
-        <template v-else>
-          <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
-        </template>
-      </div>
-      <div
-        class="nav-left-btn pointer"
-        v-if="canScrollLeft && settingStore.appDev === 'app1'"
-        @click="clickNavScrool(1)"
-        :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
-      >
-        <el-icon color="#fff">
-          <ArrowLeft />
-        </el-icon>
-      </div>
-      <div
-        class="nav-left-btn pointer right-btn"
-        v-if="canScrollRight && settingStore.appDev === 'app1'"
-        @click="clickNavScrool(0)"
-        :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
-      >
-        <el-icon color="#fff">
-          <ArrowRight />
-        </el-icon>
-      </div>
-    </div>
-    
-    <!-- 内容区域 -->
-    <div class="tab">
-      <div
-        class="list"
-        :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']"
-        v-if="currentCharaterArrary.length"
-      >
-        <div
-          @click="enterCharacterChatPage(item, chatArr as any)"
-          class="item pointer"
-          v-for="item in currentCharaterArrary"
-          :key="item.uuid"
-        >
-          <img class="pic" v-lazyload="item.webp_cover" alt="" v-if="item.webp_cover" />
-          <img class="pic" v-lazyload="item.cover" alt="" v-else />
-          <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
-          <div class="mask"></div>
-          <div class="lock-box" v-if="isPaid(item)">
-            <img src="@/assets/pic/lock-icon.png" alt="" />
-          </div>
-          <div class="item-info">
-            <div class="title" :title="item.name">{{ item.name }}</div>
-            <div class="tags">
-              <template v-for="(i, index) in item.personality" :key="index">
-                <div v-if="index < 2">
-                  <span>{{ i }}</span>
-                </div>
-              </template>
-            </div>
-            <div class="desc text-ellipsis" v-if="item.bio">{{ item.bio }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="list" v-else :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']">
-        <el-skeleton
-          style="
-            width: 100%;
-            height: 290px;
-            background-color: #3b3b3b;
-            border-radius: 16px;
-            border: 1px solid var(--, #3b3148);
-          "
-          v-for="item in 14"
-          :key="item"
-          animated
-        >
-          <template #template>
-            <el-skeleton-item
-              variant="image"
-              style="
-                width: calc(100% - 14px);
-                margin-left: 7px;
-                height: 210px;
-                margin-top: 10px;
-                border-radius: 16px;
-              "
-            />
-            <div style="padding: 14px">
-              <el-skeleton-item variant="p" style="width: 50%" />
-              <div style="display: flex; align-items: center; justify-items: space-between">
-                <el-skeleton-item variant="text" style="margin-right: 16px" />
-                <el-skeleton-item variant="text" style="width: 30%" />
-              </div>
-            </div>
-          </template>
-        </el-skeleton>
-      </div>
-      <Sentinel
-        :hasMore="isCategoryHasMore"
-        :isLoading="isCategoryLoading"
-        :setIsLoading="setIsLoading"
-        :loadMore="loadMoreData"
-      >
-        <template #default="{ hasMore }">
-          <div class="sentinel-content">
-            <div v-if="hasMore === undefined">{{ hasMore }}</div>
-            <!-- 空白占位符 -->
-            <img src="@/assets/pic/loading.svg" alt="" v-else-if="hasMore" />
-            <div class="loaded-msg" v-else>No more data</div>
-          </div>
-        </template>
-      </Sentinel>
-    </div>
-  </div>
-  <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
-</template>
+    //滑动距离大于70且水平距离大于垂直距离
+    if(Math.abs(deltaX)>Math.abs(deltaY) && Math.abs(deltaX)>70){
+      const currentIndex=currentCharaterArraryIx.value; //当前分类索引
+      if(deltaX < 0)
+      { //右滑
+        if(currentIndex<categoryArray.value.length -1){
+          clickNav( categoryArray.value[currentIndex +1].name);
+          TouchnavScroll(currentIndex +1);
+        }
+      }
+      else{ //左滑
+        if(currentIndex>0){
+          clickNav( categoryArray.value[currentIndex -1].name);
+          TouchnavScroll(currentIndex -1);
+        }
+      }
+    }
+  }
+  //分类栏滚动
+  const TouchnavScroll=(index:number)=>{
+    const container=navScroll.value;
+    if(!container) return;
+
+    const items=container.getElementsByClassName('item');
+    const target=items[index] as HTMLElement;
+    if(target){
+      container.scrollTo({
+        left:target.offsetLeft - container.clientWidth / 2 + target.clientWidth / 2,
+        behavior:'smooth'
+      })
+    }
+  }
+
+</script>
 
 <style lang="scss" scoped>
   .home-cate {

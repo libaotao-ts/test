@@ -115,6 +115,10 @@
         .top-message {
           left: 0;
         }
+
+        .banxin{
+          padding-top: calc(100 / 16 * 1rem);
+        }
       }
     }
   }

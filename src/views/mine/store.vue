@@ -1,4 +1,5 @@
 <template>
+  <!-- 订阅页 -->
   <div class="store-page">
     <header>
       <div class="header-below">
@@ -20,12 +21,15 @@
           </div>
         </div>
         <div class="desc">
-          Upgrade your experience and unleash your imagination with advanced features
+          Upgrade your experience and unleash 
+          <br>your imagination with advanced features
         </div>
-        <div class="group" :class="isBelow ? 'isBlow-group' : ''">
+        <!-- 订阅套餐 -->
+        <div class="group" :class="isBelow ? 'isBelow-group' : ''">
           <SubscribeSetmealNoticeBoard :setmealList="config.PREMIUM_SETMEAL.list" />
         </div>
       </div>
+      <!-- 购买钻石 -->
       <div class="moreGems">
         <div class="gems-usage-tips-wrapper">
           <GemsUsageTips :gemUsageTips="config.GEM_TRADE_RULE.list" title="Get More Gems" />
@@ -203,6 +207,7 @@
     width: 100%;
     height: 100%;
 
+    
     header {
       width: 100%;
       height: 70px;
@@ -252,8 +257,8 @@
           padding: 5px;
 
           img {
-            width: 20px;
-            height: 20px;
+            width: 30px;
+            height: 30px;
           }
         }
       }
@@ -282,7 +287,7 @@
 
       .aiChat {
         // min-width: 900px;
-        margin-top: 20px;
+        margin-top: 35px;
 
         .tit {
           height: 56px;
@@ -355,6 +360,10 @@
               font-size: calc(16px + 0.7vw);
               display: block;
               margin: 0 20px;
+              @media(max-width: 767px) {
+                font-size: 50px;
+                font-weight: 600;
+              }
             }
 
             .pro {
@@ -367,6 +376,9 @@
               color: white;
               font-size: calc(16px + 0.5vw);
               background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
+              @media(max-width: 767px) {
+                font-size: 26px;
+              }
             }
           }
         }
@@ -374,6 +386,10 @@
         .desc {
           text-align: center;
           font-size: 18px;
+          @media (max-width: 767px) {
+            font-size: 26px;
+            margin-top: 20px;
+          }
         }
 
         .group {
@@ -385,6 +401,11 @@
           grid-template-columns: repeat(auto-fill, minmax(max(240px, 30%), 1fr));
           justify-items: center;
           gap: calc(10px + 4vw);
+        }
+        .isBelow-group{
+          display: flex;
+          flex-direction: column;
+          align-items: center;
         }
       }
 

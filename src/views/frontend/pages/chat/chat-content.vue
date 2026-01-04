@@ -246,7 +246,7 @@
               </div>
               <!-- 发送按钮 -->
               <div class="chat-enter-btn pointer" @click="sendMessage">
-                <img :src="message && !messageLoading ? sendImg : send2Img" alt="" />
+                <img :src="hasMessage && !messageLoading ? sendImg : send2Img" alt="" />
               </div>
             </div>
           </div>
@@ -418,6 +418,12 @@
   
   const modelShow = ref(false) // 模型选择弹窗显示状态
   const inputRef = ref(null) // 输入框引用
+  
+  //监听输入框中是否有有效内容
+  const hasMessage =computed(()=>{
+    //去除所有*号和前后空格
+    return  message.value.replaceAll('*','').trim().length>0;
+  })
 
   const lockFn = (state) => {
     isLocked.value = state
@@ -499,9 +505,8 @@
   const handlePrev = (oldIndex, newIndex) => {}
   const handleNext = (oldIndex, newIndex) => {}
 
-  /**
-   * 发送消息
-   */
+
+  //发送消息
   const sendMessage = () => {
     if (messageLoading.value) return
     if (!user.value?.user_id) {
@@ -517,9 +522,16 @@
     }
 
     const trimmedMessage = message.value.trim()
+    
+    //全是*号不发送
+    if(!message.value.replaceAll('*','')){
+      return
+    }
+    //消息为空不发送
     if (!trimmedMessage) {
       return
     }
+
     inspirationAutoReply.value.data = []
     characterStore.addMessage({
       content: trimmedMessage,
@@ -974,7 +986,7 @@
 <style lang="scss" scoped>
   .chat-content-container {
     position: relative;
-    height: 100vh;
+    height: 100dvh;
     width: 100%;
     overflow-y: hidden;
     .chat-content-box {

@@ -5,7 +5,6 @@ const pxtorem = require('postcss-pxtorem')
 const excludeFile = [
   'SubscribePopup.vue',
   'RetainGridImg.vue',
-  'GemSetmealItem.vue',
   'GemCountHeader.vue',
   'PremiumAdsBar.vue',
   'PremiumAdsBar.vue',

@@ -68,6 +68,9 @@
       padding: 0 15px;
       padding-top: 70px;
 
+      @media (max-width: 767px) {
+        padding-top: 100px;
+      }
       .header {
         margin-top: 5px;
         height: 320px;

@@ -61,4 +61,33 @@ const props = defineProps<{
     }
   }
 }
+
+@media (max-width: 767px) {
+  .gems-usage-tips {
+    padding-top: 20px;
+    border:none;
+    .title{
+      .transColor{
+        font-family: 'SF Pro Rounded', sans-serif;
+        font-size: 36px;
+        font-weight: 510;
+        
+      }
+    }
+
+    .desc {
+      p {
+        height: auto;
+        font-family: 'SF Pro Rounded', sans-serif;
+        font-size: 18px;
+        font-weight: 400;
+        line-height: 100%;
+        color: white;
+        img {
+          margin-right: 5px;
+        }
+      }
+    }
+  }
+}
 </style>
