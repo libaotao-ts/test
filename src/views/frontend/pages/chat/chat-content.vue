@@ -245,7 +245,7 @@
                 />
               </div>
               <!-- 发送按钮 -->
-              <div class="chat-enter-btn pointer" @click="sendMessage">
+              <div class="chat-enter-btn pointer" @pointerdown="handleSendMessage">
                 <img :src="hasMessage && !messageLoading ? sendImg : send2Img" alt="" />
               </div>
             </div>
@@ -919,9 +919,7 @@
     }
   }
 
-  /**
-   * 获取模型列表
-   */
+  //获取模型列表
   const modelList = async () => {
     try {
       const res = await getModel()
@@ -981,6 +979,14 @@
   const formatText = (str) => {
     return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
   }
+
+  //发送消息new
+  const handleSendMessage=(e)=>{
+    if(isMobel) e.preventDefault();
+    sendMessage();
+    // inputRef.value.focus();
+  }
+
 </script>
 
 <style lang="scss" scoped>

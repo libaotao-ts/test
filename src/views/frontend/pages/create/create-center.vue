@@ -160,14 +160,14 @@
           <div class="create-text">Intro</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
-        <div class="create-aiwrite info-textarea" @click="focusTextarea($event)">
+        <div class="create-aiwrite info-textarea" @click.stop="focusTextarea($event)">
           <el-input
             v-model="intro"
             type="textarea"
             :autosize="{ minRows: 5 }"
             placeholder="A brief description of your character. This description will appear on your character details page."
           />
-          <div class="ai-write-btn pointer ai-writer" @click="clickAiWrite(0)">
+          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite(0)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
@@ -185,7 +185,7 @@
           for personality is 200-2000.
         </div>
 
-        <div class="create-aiwrite" @click="focusTextarea($event)">
+        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
           <el-input 
             v-model="personality" 
             type="textarea" 
@@ -205,14 +205,14 @@
         <div class="create-info" style="margin-bottom: 15px">
           The first message your character sends
         </div>
-        <div class="create-aiwrite" @click="focusTextarea($event)">
+        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
           <el-input
             v-model="greeting"
             type="textarea"
             :autosize="{ minRows: 3 }"
             placeholder="e.g. Hello {{user}}. How are you today?"
           />
-          <div class="ai-write-btn pointer" @click="clickAiWrite(2)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(2)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
           </div>
         </div>
@@ -772,7 +772,7 @@
           justify-content: space-between;
 
           input {
-            width: 60%;
+            width: 85%;
             height: 100%;
             border: none;
             background: transparent;
@@ -1121,6 +1121,7 @@
             align-items: center;
             justify-content: center;
             margin-left: auto;
+            z-index: 10;
             img {
               max-width: 100%;
               max-height: 100%;

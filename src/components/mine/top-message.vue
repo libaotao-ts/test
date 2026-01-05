@@ -83,10 +83,10 @@
       <img src="@/assets/pic/coinsIcn.png" alt="" />
       {{ user?.gems || 0 }}
     </div>
-    <!-- 分割线 -->
-    <div v-if="!isBelow" class="line"></div>
-    <!-- notification -->
-    <div v-if="!isBelow" class="info">
+    <!-- 分割线 v-if="!isBelow" -->
+    <div  class="line"></div>
+    <!-- 钻石消耗数据信息  v-if="!isBelow"-->
+    <div class="info">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
         <img src="@/assets/pic/infoIcn.png" alt="" />
       </a>

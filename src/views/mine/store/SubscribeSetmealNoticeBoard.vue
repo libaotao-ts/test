@@ -37,6 +37,7 @@
   import { Check } from '@element-plus/icons-vue'
   import { useMediaQuery } from '@vueuse/core'
   import { ElLoading } from 'element-plus'
+import { fa } from 'element-plus/es/locale'
   import { inject, ref } from 'vue'
 
   const props = defineProps<{
@@ -98,50 +99,90 @@
     })
   }
 
-  // 正式订阅
-  const handleSubscriptionClick = (item: any) => {
-    if (!item || !item.interact_data || !item.interact_data.setmealId) {
-      return
-    }
+  //老订阅
+  // const handleSubscriptionClick = (item: any) => {
+  //   if (!item || !item.interact_data || !item.interact_data.setmealId) {
+  //     return
+  //   }
 
-    if (user?.user_id) {
-      ElLoading.service({
-        lock: true,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-      })
-      buySubscription(user, item.interact_data.setmealId)
-        .then((res) => {
-          if (res) {
-            console.log('subscribe res: ', res)
-            onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
-              const data = res2.data
-              console.log('sign onlypay params: ', data)
-              if (data.payParams && data.payParams.payUrl) {
-                openUrl(data.payParams.payUrl)
-              } else {
-                handleSubscriptionFailed('Happend an unexpected error, please try again later')
-              }
-            })
-          } else {
-            handleSubscriptionFailed('Happend an unexpected error, please try again later')
-          }
-        })
-        .catch((err) => {
-          console.log('err', err)
-          handleSubscriptionFailed('Happend an unexpected error, please try again later')
-        })
-        .catch((err) => {
-          console.log('err', err)
-          handleSubscriptionFailed('Happend an unexpected error, please try again later')
-        })
-        .finally(() => {
-          ElLoading.service().close()
-        })
-    } else {
-      handleSubscriptionFailed('Please login first')
+  //   if (user?.user_id) {
+  //     ElLoading.service({
+  //       lock: true,
+  //       text: 'Loading',
+  //       background: 'rgba(0, 0, 0, 0.7)',
+  //       customClass: 'el-custom-loading'
+  //     })
+  //     buySubscription(user, item.interact_data.setmealId)
+  //       .then((res) => {
+  //         if (res) {
+  //           console.log('subscribe res: ', res)
+  //           onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
+  //             const data = res2.data
+  //             console.log('sign onlypay params: ', data)
+  //             if (data.payParams && data.payParams.payUrl) {
+  //               openUrl(data.payParams.payUrl)
+  //             } else {
+  //               handleSubscriptionFailed('Happend an unexpected error, please try again later')
+  //             }
+  //           })
+  //         } else {
+  //           handleSubscriptionFailed('Happend an unexpected error, please try again later')
+  //         }
+  //       })
+  //       .catch((err) => {
+  //         console.log('err', err)
+  //         handleSubscriptionFailed('Happend an unexpected error, please try again later')
+  //       })
+  //       .finally(() => {
+  //         ElLoading.service().close()
+  //       })
+  //   } else {
+  //     handleSubscriptionFailed('Please login first')
+  //   }
+  // }
+
+  //重写订阅
+  const handleSubscriptionClick=async (item:any)=>{
+    //校验套餐ID和用户登录状态
+    if(!item?.interact_data?.setmealId) return;
+    if(!user?.user_id){
+      handleSubscriptionFailed('Please login first');
+      return;
     }
+    //开启加载
+    const Loading=ElLoading.service({
+      lock: true,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    });
+    //请求套餐
+    try{
+      //创建订单并获取参数
+      const orderRes=await buySubscription(user,item.interact_data.setmealId);
+      if(!orderRes) throw new Error('Order creation failed');
+
+      const payRes=await onlypay(orderRes,process.env.NODE_ENV !== 'production');
+      const payUrl=payRes?.data?.payParams?.payUrl;
+      //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
+      if(payUrl){
+        //当前页面直接打开
+        window.location.href = payUrl;
+        //新标签页打开
+        // const newWindow = window.open('about:blank', '_blank');
+        // newWindow.location.href = payUrl;
+      }
+      else{
+        throw new Error('URL error');
+      }
+    }
+    catch(err){
+      console.error('Subscription error:',err);
+      handleSubscriptionFailed(err.message);
+    }
+    finally{
+     Loading.close();
+    } 
   }
 
   const handleMouseEnter = (index: number) => {
