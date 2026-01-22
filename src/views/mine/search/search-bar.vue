@@ -23,8 +23,8 @@
     <div class="search-info" v-if="showSearchInfo">
       <div
         class="info-item pointer"
-        v-for="i in searchInfoArr"
-        :key="i.uuid"
+        v-for="(i, index) in searchInfoArr"
+        :key="index"
         @click="clickSearchInfo(i)"
       >
         <img src="@/assets/pic/search-icon.png" alt="" />
@@ -89,7 +89,7 @@
         searchInfoArr.value = []
         emit('clearInput')
       }
-      showSearchInfo.value = false
+      // showSearchInfo.value = false
     }, 100)
   }
 
@@ -159,6 +159,7 @@
   const clickSearchInfo = async (item) => {
     if (item) {
       keywords.value = item
+      showSearchInfo.value = false
       await searchCharacterFn()
       store.addSearchHistory(keywords.value)
     }
