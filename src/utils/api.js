@@ -217,3 +217,11 @@ export const onlypay = async (params, debug = true) => {
 
   return axios(config)
 }
+
+// ai相关
+// 快速生成图片模板
+export const quickGenerateImageTemplates = (userId) => {
+  return http.get('/v3/ai/quickGenerateImageTemplates', {
+    userId
+  })
+}

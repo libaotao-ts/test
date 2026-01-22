@@ -193,6 +193,32 @@
           </div>
         </div>
 
+        <!-- ai功能弹窗 -->
+        <div class="ai_pop" v-show="aiGenerate">
+          <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
+          <h3>What Should She Do?</h3>
+          <p>Tap a moment you like — she’ll act it out instantly.</p>
+          <ul class="ai_photo" ref="scrollContainer"
+            @wheel="handleWheel" @mousedown="startDrag"
+            @mousemove="onDrag"
+            @mouseup="stopDrag"
+            @mouseleave="stopDrag"
+            v-loading="aiLoadings"
+            element-loading-background="#1B1C21"
+          >
+            <li class="ai_item" v-for="(data, index) in dataList" :key="index">
+              <div style="position: relative;">
+                <img class="custom_img" :src="data.cover" alt="">
+                <div class="coins_price">
+                  <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
+                  <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
+                </div>
+              </div>
+              <span class="item_span">{{ data.title }}</span>
+            </li>
+          </ul>
+        </div>
+
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
@@ -216,6 +242,18 @@
                  <img :src="checkedImg" alt="">
               </div>
               <div class="footer-header-name">Model</div>
+            </div>
+            <!-- ai生图片 -->
+            <div
+              class="footer-header-item pointer"
+              @click="aiClick(t.type)"
+              v-for="(t, i) in aiData"
+              :key="i"
+            >
+              <div class="footer-header-icon">
+                 <img :src="t.icon" alt="">
+              </div>
+              <div class="footer-header-name">{{ t.title }}</div>
             </div>
           </div>
 
@@ -360,7 +398,8 @@
     getModel,
     quarySku,
     queryCharacter,
-    userChat
+    userChat,
+    quickGenerateImageTemplates
   } from '@/utils/api'
   import { importImage } from '@/utils/assets.ts'
   import { parseActionParams } from '@/utils/global'
@@ -374,6 +413,7 @@
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
   // import { enterCharacterChatPage } from '@/shared/char.ts'
   import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+  import { ElMessage } from 'element-plus'
   let sendImg = ''
   let send2Img = ''
 
@@ -987,6 +1027,72 @@
     // inputRef.value.focus();
   }
 
+  // ai生视频部分
+  import AIPhotoIcon from '@/assets/pic/ai-photo.png'
+
+  const aiGenerate = ref(false)
+  const aiData = [
+    {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'}
+  ]
+
+  const aiLoadings = ref(false)
+  const dataList = ref([])
+  const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 };
+
+  // 图片模版
+  const getImageTemp = async () => {
+    try {
+      aiLoadings.value = true
+      const genderNum = genderMap[character.value.gender.toLowerCase()]
+      const res = await quickGenerateImageTemplates(user.value.user_id)
+      dataList.value = res.filter((t) => t.gender == genderNum)
+    }catch(err){
+      ElMessage.error(err.message || 'Failed to get image templates')
+      aiGenerate.value = false
+    }finally {
+      aiLoadings.value = false
+    }
+  }
+  const aiClick = (type) => {
+    switch (type) {
+      case 'photo':
+        aiGenerate.value = true
+        getImageTemp()
+        break
+    }
+  }
+
+const scrollContainer = ref(null)
+const isDragging = ref(false)
+const startX = ref(0)
+const scrollLeft = ref(0)
+function handleWheel(e) {
+  // 阻止默认的纵向滚动行为
+  e.preventDefault()
+  scrollContainer.value.scrollLeft += e.deltaY
+}
+
+function startDrag(e) {
+  if (e.button !== 0) return          // 只响应左键
+  isDragging.value = true
+  startX.value = e.pageX - scrollContainer.value.offsetLeft
+  scrollLeft.value = scrollContainer.value.scrollLeft
+  scrollContainer.value.style.cursor = 'grabbing'
+}
+
+function onDrag(e) {
+  if (!isDragging.value) return
+  e.preventDefault()
+  const x = e.pageX - scrollContainer.value.offsetLeft
+  const walk = (x - startX.value) * 1.5
+  scrollContainer.value.scrollLeft = scrollLeft.value - walk
+}
+
+function stopDrag() {
+  isDragging.value = false
+  scrollContainer.value.style.cursor = 'grab'
+}
+
 </script>
 
 <style lang="scss" scoped>
@@ -1501,6 +1607,92 @@
             bottom: 5px;
             color: #666666;
             font-size: 12px;
+          }
+        }
+
+        .ai_pop {
+          width: 100%;
+          background: #1B1C21;
+          border-radius: 16px 16px 0 0;
+          padding: 20px 0 32px 16px;
+          h3 {
+            font-size: 16px;
+            color: #EBEBEB;
+            font-weight: 600;
+          }
+          p {
+            font-size: 14px;
+            color: #AEAEAE;
+          }
+          .ai_close {
+            width: 16px;
+            height: 16px;
+            display: flex;
+            justify-self: self-end;
+            margin-right: 16px;
+          }
+          .ai_photo {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+            overflow-x: auto;
+            user-select: none;
+            padding-right: 10px;
+            min-height: 160px;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            &::-webkit-scrollbar {
+              display: none;
+            }
+            &::-webkit-scrollbar:horizontal {
+              display: none;
+            }
+            .ai_item {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              .custom_img {
+                object-fit: cover;
+                aspect-ratio: 109 / 162;
+                max-height: 162px;
+                pointer-events: auto;
+                -webkit-user-drag: none;
+                user-drag: none;
+                border-radius: 10px;
+              }
+              .coins_price {
+                position: absolute;
+                top: 0;
+                right: 0;
+                display: flex;
+                align-items: center;
+                background: linear-gradient(110.22deg, rgba(167, 98, 215, 0.64) 19.66%, rgba(62, 49, 126, 0.64) 76.69%);
+                border-top-right-radius: 10px;
+                border-bottom-left-radius: 10px;
+                padding: 1px;
+                img {
+                  width: 14px;
+                  height: 14px;
+                }
+                span {
+                  font-size: 12px;
+                  color: #FFFFFF;
+                  font-weight: 600;
+                  margin-left: 4px;
+                }
+              }
+              .item_span {
+                margin-top: 14px;
+                font-size: 14px;
+                padding: 2px 10px;
+                background: #FFFFFF1A;
+                border-radius: 100px;
+                white-space: nowrap;
+              }
+              
+            }
           }
         }
       }
