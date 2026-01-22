@@ -1,204 +1,135 @@
 <template>
   <div class="home-banner-container">
-    <!-- 左侧信息部分 -->
+    <!-- 左侧信息 -->
     <div class="banner-left">
       <div class="banner-title">Meeting Future Friends Starts Here</div>
       <div class="banner-info">
-        We Are By Your Side 24/7, No Matter When And Where You Need Us, We Can Always Give You A
-        Timely Response
+        We Are By Your Side 24/7, No Matter When And Where You Need Us, We Can Always Give You A Timely Response
       </div>
       <div class="banner-bottom">
         <div class="banner-bottom-item">
-          <div class="bottom-item-count">
-            102.4
-            <span>K</span>
-          </div>
+          <div class="bottom-item-count">102.4<span>K</span></div>
           <div class="botton-item-icon">
             <div class="icon-img"><img src="@/assets/pic/people-icon.png" alt="" /></div>
             <div class="icon-text">Chats</div>
           </div>
         </div>
         <div class="banner-bottom-item">
-          <div class="bottom-item-count">
-            232.7
-            <span>K</span>
-          </div>
+          <div class="bottom-item-count">232.7<span>K</span></div>
           <div class="botton-item-icon">
-            <div class="icon-img"><img src="@/assets/pic/conversations-icon.png" alt="" /></div>
+            <div class="icon-img talk"><img src="@/assets/pic/conversations-icon.png" alt="" /></div>
             <div class="icon-text">Number of conversations</div>
           </div>
         </div>
       </div>
     </div>
-    <!-- 右侧轮播图  jsPx2Rem(300)-->
+    <!-- 右侧轮播图 -->
     <div class="banner-right">
-      <!--  jsPx2Rem(280) -->
-      <Carousel-3d
-        v-show="bannerArr.length"
-        class="carousel-fixed"
-        :key="bannerArr.length"
-        @before-slide-change="handleSlideChange"
-        :autoplay="true"
-        :perspective="20"
-        :display="5"
-        :animationSpeed="800"
-        :autoplayTimeout="4000"
-        :width="250"
-        :height="300"
-        space="200"
-        inverseScaling="80"
+      <swiper
+        v-if="bannerArr.length"
+        :key="swiperKey"
+        :modules="modules"
+        :effect="'coverflow'"
+        :grabCursor="true"
+        :centeredSlides="true"
+        :slidesPerView="'auto'"
+        :loop="true"
+        :roundLengths="true"
+        :autoplay="{
+          delay: 2000,
+          disableOnInteraction: false,
+        }"
+        :coverflowEffect="{
+          rotate: 15,
+          stretch: 0,
+          depth: 200,
+          modifier: 1,
+          slideShadows: false,
+        }"
+        class="my-swiper"
+        @slideChange="handleSlideChange"
       >
-        <Slide v-for="(character, index) in bannerArr" :key="character._id" :index="index">
-          <template #default="obj">
+        <swiper-slide v-for="(character, index) in bannerArr" :key="character._id">
+          <template v-slot="{ isActive }">
             <SwiperImg
               :character="character"
-              :obj="obj"
+              :obj="{ index: index, isCurrent: isActive }"
               :hoverSlideIx="hoverSlideIx"
               @slide-hover-enter="handleSlideHoverEnter"
               @slide-hover-leave="handleSlideHoverLeave"
             />
           </template>
-        </Slide>
-      </Carousel-3d>
+        </swiper-slide>
+      </swiper>
     </div>
   </div>
 </template>
 
 <script setup>
-  import { useSetFontSize } from '@/hook/useSetFontSize'
+  import { ref, onMounted, onActivated, watch } from 'vue'
+  import { storeToRefs } from 'pinia'
   import { useMainStore } from '@/store/main'
   import { getExploreCharacter } from '@/utils/api'
-  import { useWindowSize } from '@vueuse/core' // 引入窗口监听
-  import { storeToRefs } from 'pinia'
-  import { onActivated, onMounted, ref, watch } from 'vue'
-  import { Carousel3d, Slide } from 'vue3-carousel-3d'
+  import { useSetFontSize } from '@/hook/useSetFontSize'
+  import { useWindowSize } from '@vueuse/core'
+  
+  // Swiper导入
+  import { Swiper, SwiperSlide } from 'swiper/vue'
+  import { Autoplay, EffectCoverflow } from 'swiper/modules'
+  import 'swiper/css'
+  import 'swiper/css/effect-coverflow'
+
   import SwiperImg from './SwiperImg.vue'
 
   useSetFontSize()
 
   const mainStore = useMainStore()
   const { user } = storeToRefs(mainStore)
-
-  // 根据html元素的font-size计算出1rem对应的px值
-  const rootFontSize = ref(16)
-
-  const updateRootFontSize = () => {
-    const fontSize = window.getComputedStyle(document.documentElement).fontSize
-    rootFontSize.value = parseFloat(fontSize)
-  }
-
-  onMounted(() => {
-    updateRootFontSize()
-    setTimeout(()=>{
-      window.dispatchEvent(new Event('resize'));
-      console.log('resize action')
-    },100)
-
-  })
-
-  const { width: windowWidth } = useWindowSize()
-  watch(windowWidth, () => {
-    updateRootFontSize()
-  })
-
-  const jsPx2Rem = (px) => {
-    return (px / 16) * rootFontSize.value
-  }
-
-  // const carouselItems = [
-  //   { img: 'home-banner1.png', name: 'Jake' },
-  //   { img: 'home-banner2.png', name: 'Candy' },
-  //   { img: 'home-banner3.png', name: 'Lily' },
-  //   { img: 'home-banner4.png', name: 'Emma' },
-  //   { img: 'home-banner5.png', name: 'Emma' }
-  // ]
-
-  const hoverSlideIx = ref(-1)
   const bannerArr = ref([])
+  const hoverSlideIx = ref(-1)
+  const modules = [Autoplay, EffectCoverflow]
 
-  onMounted(() => {
-    tempFetchBannerImgData()
-  })
-
-  onActivated(() => {
-    tempFetchBannerImgData()
-  })
-
-  const handleSlideHoverEnter = (index) => {
-    hoverSlideIx.value = index
-  }
-
-  const handleSlideHoverLeave = () => {
-    hoverSlideIx.value = -1
-  }
-
-  const handleSlideChange = () => {
-    handleSlideHoverLeave()
-  }
-
-  const tempCheckResFormat = (res) => {
-    if (
-      !res ||
-      !Array.isArray(res.data) ||
-      !res.data.length ||
-      !Array.isArray(res.data[0].character) ||
-      !res.data[0].character.length
-    ) {
-      return []
-    }
-    return res.data
-  }
-
-  const tempHandleBannerImgData = (res) => {
-    const data = tempCheckResFormat(res)
-    const selectedCharacter = new Map()
-    // 合并每个分类中的所有角色, 并选择前5个不相同的角色
-    data.forEach((category) => {
-      category.character.forEach((character) => {
-        selectedCharacter.set(character._id, character)
-      })
-    })
-    return Array.from(selectedCharacter.values()).slice(0, 5)
-  }
-
-  // 因为没有获取热门图片的接口，所以暂时用这个接口代替
+  // 轮播图数据获取
   const tempFetchBannerImgData = async () => {
     try {
-      const bannerRes = await getExploreCharacter({
-        userId: user.value?.user_id,
-        page: 1
-      })
-      console.log('banner images get 响应:', bannerRes)
-      const handledData = tempHandleBannerImgData(bannerRes)
-      console.log('banner images handledData', handledData)
-      if (handledData.length) bannerArr.value = handledData
+      const bannerRes = await getExploreCharacter({ userId: user.value?.user_id, page: 1 })
+      const data = bannerRes?.data || []
+      const selectedCharacter = new Map()
+      data.forEach(cat => cat.character.forEach(c => selectedCharacter.set(c._id, c)))
+      bannerArr.value = Array.from(selectedCharacter.values()).slice(0, 5)
     } catch (error) {
-      console.error('home post 请求失败:', error)
+      console.error('获取轮播数据失败:', error)
     }
+  }
+
+  const swiperKey = ref(0)
+  onMounted(tempFetchBannerImgData)
+  onActivated(()=>{
+      swiperKey.value += 1
+      tempFetchBannerImgData()
+    }
+  )
+
+  const handleSlideHoverEnter = (index) =>{ 
+    hoverSlideIx.value = index 
+  }
+  const handleSlideHoverLeave = () => { 
+    hoverSlideIx.value = -1 
+  }
+  const handleSlideChange = () => { 
+    handleSlideHoverLeave() 
   }
 </script>
 
 <style lang="scss" scoped>
-  .hidden-slide {
-    opacity: 0;
-    transition: opacity 0.5s ease;
-  }
-
-  .visible-slide {
-    opacity: 1;
-    transition: opacity 0.5s ease;
-  }
-
   .home-banner-container {
     border: 1px solid var(--tab_select_color, #5f576b);
     border-radius: 24px;
     background: linear-gradient(to right, #180a2a 30%, #865cbe, #180a2a);
     min-height: 300px;
-    overflow: hidden;
-    padding: 0 20px;
-    margin-top: 5px;
     display: flex;
     align-items: center;
+    padding: 0 20px;
     gap: 20px;
 
     .banner-left {
@@ -272,7 +203,7 @@
                 height: 100%;
               }
             }
-
+            
             .icon-text {
               text-align: center;
               font-size: 14px;
@@ -283,47 +214,38 @@
       }
     }
 
+
     .banner-right {
-      // flex: 1;
-      // min-width:0;
-      // width: 100%;
-      --banner-img-width: 250px;
       flex-grow: 1;
-      height: 100%;
       width: 50%;
+      height: 350px;
       display: flex;
       align-items: center;
-      justify-content: center;
 
-      :deep(.carousel-3d-container .carousel-3d-slide) {
-        background: transparent;
-        border: none;
+      .my-swiper {
+        width: 100%;
+        padding: 20px 0;
+      }
 
-        .description-wrapper {
-          bottom: calc(var(--title-bottom) + var(--title-height) + 10px);
-
-          .description-name {
-            font-size: 16px;
-            line-height: 30px;
-          }
-
-          .description {
-            font-size: 14px;
-            line-height: 25px;
-          }
-        }
-
-        .title {
-          font-size: 16px;
-          line-height: 17px;
-          height: 34px;
+      .swiper-slide {
+        width: 250px; 
+        transition: opacity 0.3s;
+        opacity: 0.4; // 非active状态透明度
+        
+        &.swiper-slide-active {
+          opacity: 1;
         }
       }
     }
-
-    .carousel-fixed {
-      height: 300px !important;
-      min-height: 300px !important; /* 强制保证 Carousel-3d 有高度 */
+    :deep(.swiper-slide){
+      will-change: transform;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transform: translateZ(0); 
+      backface-visibility: hidden;
+    }
+    :deep(.swiper-img-container) { 
+      image-rendering: -webkit-optimize-contrast; //提高图片显示对比度和清晰度 
     }
   }
 </style>

@@ -148,19 +148,9 @@
 
         position: relative;
 
-        // 多行文本的省略号实现方式之一
         -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
         display: -webkit-box;
-
-        // 多行文本的省略号实现方式之二
-        // &::after {
-        //   content: '...';
-        //   position: absolute;
-        //   right: 0;
-        //   bottom: 0;
-        //   padding-left: 0 10px;
-        // }
       }
     }
 
