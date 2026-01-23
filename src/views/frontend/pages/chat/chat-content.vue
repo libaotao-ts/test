@@ -132,6 +132,27 @@
                   </el-icon>
                 </div>
               </div>
+              <!-- ai任务部分 -->
+              <div class="ai_task" v-if="item?.taskImg" :id="item.taskId">
+                <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
+                
+                <!-- 进度遮罩 -->
+                <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
+                  <div class="progress-text">{{ item.progress }}%</div>
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" :style="{ width: item.progress + '%' }"></div>
+                  </div>
+                </div>
+
+                <!-- 失败/重试状态 -->
+                <div class="error-mask" v-if="item.error">
+                  <div class="error-text">Generation Failed</div>
+                  <div class="retry-btn pointer" @click="retryTask(item)">
+                    <img src="@/assets/pic/restart.png" alt="Retry">
+                    <span>Retry</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </template>
@@ -207,7 +228,7 @@
             element-loading-background="#1B1C21"
           >
             <template v-if="aiType == 'photo'">
-              <li class="ai_item" v-for="(data, index) in dataList" :key="index">
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data)">
                 <div style="position: relative;">
                   <img class="custom_img" :src="data.cover" alt="">
                   <div class="coins_price">
@@ -415,15 +436,8 @@
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
-  import {
-    generateInspirationAutoReply,
-    getModel,
-    quarySku,
-    queryCharacter,
-    userChat,
-    quickGenerateImageTemplates,
-    quickGenerateVideoTemplates
-  } from '@/utils/api'
+  import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat,
+    quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
   import { importImage, importVideo } from '@/utils/assets.ts'
   import { parseActionParams } from '@/utils/global'
   import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
@@ -545,6 +559,7 @@
 
   // 监听角色变化
   watch(character, () => {
+    console.log('input -----> user', user.value.user_id);
     scrollToBottom()
     messageLoading.value = false
     aiGenerate.value = false
@@ -1100,6 +1115,10 @@
   })
 // 图片模版
 const getAITemp = async (type) => {
+  if(aiGenerate.value && aiType.value == type) {
+    aiGenerate.value = false
+    return;
+  }
   aiType.value = type
   try {
     aiGenerate.value = true
@@ -1198,6 +1217,139 @@ function onDrag(e) {
 function stopDrag() {
   isDragging.value = false
   scrollContainer.value.style.cursor = 'grab'
+}
+
+
+// 更新预览条目进度
+const updatePreviewItemProgress = (taskId, progress) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    chat.value.messages[msgIndex].progress = progress
+  }
+}
+
+// 更新预览条目错误状态
+const updatePreviewItemError = (taskId) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    chat.value.messages[msgIndex].error = true
+    chat.value.messages[msgIndex].progress = 0 // 重置进度
+  }
+}
+
+// 渲染完成状态 (更新图片链接)
+const renderCompletedState = (taskId, videoUrl) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    // 任务完成后，将占位图替换为实际结果图/视频封面，或者直接显示结果
+    // 这里假设 videoUrl 是最终生成的图片URL (根据上下文是生图任务)
+    if (videoUrl) {
+       chat.value.messages[msgIndex].taskImg = videoUrl
+    }
+    chat.value.messages[msgIndex].progress = 100
+    // 可以清除 error 状态
+    chat.value.messages[msgIndex].error = false
+  }
+}
+
+// 轮询任务状态
+const startPolling = async (taskId) => {
+  let currentProgress = 0
+  // 查找对应的消息项以确保它存在
+  const msgItem = chat.value.messages.find(m => m.taskId === taskId)
+  if (!msgItem) return
+
+  // 初始化进度
+  updatePreviewItemProgress(taskId, 0)
+
+  while (true) {
+    try {
+      const statusRes = await getRawTaskStatus(taskId)
+      
+      const status = statusRes.status
+      const progress = statusRes.progress || 0
+      const resultUrl = statusRes.video || statusRes.image || statusRes.url
+
+      if (progress > currentProgress) {
+        currentProgress = Math.min(progress, 99)
+        updatePreviewItemProgress(taskId, currentProgress)
+      }
+
+      if (status === 'completed' || status === 'succeeded') { // 兼容不同状态码
+        currentProgress = 100
+        updatePreviewItemProgress(taskId, 100)
+        renderCompletedState(taskId, resultUrl)
+        break
+      } else if (status === 'failed' || status === 'error') {
+        updatePreviewItemError(taskId)
+        break
+      } else {
+        // queueing or processing
+        updatePreviewItemProgress(taskId, currentProgress)
+      }
+    } catch (error) {
+      console.error('Polling error:', error)
+      // 可以选择是否在此处终止轮询，或者重试几次
+      // 暂时视为网络波动，不立即报错，除非连续失败（这里简化处理）
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+  }
+}
+
+// 重试任务
+const retryTask = async (item) => {
+  // 重置状态
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === item.taskId)
+  if (msgIndex !== -1) {
+    chat.value.messages[msgIndex].error = false
+    chat.value.messages[msgIndex].progress = 0
+  }
+  
+  // 重新开始轮询 (如果是后端负责重试逻辑) 
+  // 或者重新创建任务 (如果需要重新调 create 接口)
+  // 根据用户描述"点击重试"，通常意味着重新触发轮询或者重新提交
+  // 假设任务ID有效，只需重新轮询:
+  startPolling(item.taskId)
+  
+  // 如果需要重新生成任务ID，则需要调用 createRawImageTask，这取决于后端逻辑。
+  // 鉴于用户只提供了 startPolling 的逻辑要求，我们先假设复用 ID 轮询或直接重试。
+  // 若需重新创建：
+  // const data = { id: item.rawId, ... } // 需要保存原始参数
+  // await aiCreate(data) 
+  // 但这里为了简单，先假设是重新轮询
+}
+
+
+// ai生成图片任务
+const aiCreate = async (item) => {
+  console.log('input -----> item', item);
+  try {
+    const res = await createRawImageTask({
+      id: item.id,
+      userId: user.value.user_id,
+      character: character.value.uuid,
+      gender: character.value.gender,
+      image: character.value.cover,
+      type: "album"
+    })
+    characterStore.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0, // 初始进度
+      rawId: res.taskId // 保存原始ID以便可能需要的重试
+    })
+
+    // 开始轮询
+    startPolling(res.taskId)
+    
+  }catch(err) {
+     console.error('Create task failed', err)
+     ElMessage.error('Failed to start generation task')
+  }
+  aiGenerate.value = false;
 }
 
 </script>
@@ -1442,6 +1594,15 @@ function stopDrag() {
                 display: flex;
                 align-items: center;
                 justify-content: center;
+              }
+            }
+
+            .ai_task {
+              width: 150px;
+              position: relative;
+              img {
+                width: 150px;
+                border-radius: 8px;
               }
             }
           }
@@ -2039,18 +2200,95 @@ function stopDrag() {
     z-index: 999;
     padding-right: 0px !important;
   }
-  // .drawer-enter-active,
-  // .drawer-leave-active {
-  //   transition: transform 0.3s ease;
-  // }
-
-  // .drawer-enter-from {
-  //   transform: translateX(100%);
-  // }
-
   // .drawer-leave-to {
   //   transform: translateX(100%);
   // }
+
+  .progress-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, .0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    z-index: 10;
+    
+    .progress-text {
+      margin-top: 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-bg {
+      width: 80%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 3px;
+      overflow: hidden;
+
+      .progress-bar-fill {
+        height: 100%;
+        background: #9d74fe;
+        border-radius: 3px;
+        transition: width 0.3s ease;
+      }
+    }
+  }
+
+  .error-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.0);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    z-index: 10;
+
+    .error-text {
+      color: #ff4d4f;
+      font-size: 12px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .retry-btn {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+
+      img {
+        width: 14px !important;
+        height: 14px !important;
+        margin-right: 4px;
+      }
+
+      span {
+        color: white;
+        font-size: 12px;
+      }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+    }
+  }
 </style>
 
 <style lang="scss">

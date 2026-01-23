@@ -231,3 +231,15 @@ export const quickGenerateVideoTemplates = (params) => {
     ...params
   })
 }
+// 创建生图任务
+export const createRawImageTask = (params) => {
+  return http.post('/v3/ai/createGenerateImageTask', {
+    ...params
+  })
+}
+// 获取任务状态
+export const getRawTaskStatus = (taskId) => {
+  return http.get('/v3/ai/getGenerateImageTaskStatus', {
+    taskId
+  })
+}
