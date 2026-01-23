@@ -196,8 +196,8 @@
         <!-- ai功能弹窗 -->
         <div class="ai_pop" v-show="aiGenerate">
           <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
-          <h3>What Should She Do?</h3>
-          <p>Tap a moment you like — she’ll act it out instantly.</p>
+          <h3>{{ character.gender.toLowerCase() == 'female' ? 'What Should She Do?' : 'What Should He Do?' }}</h3>
+          <p>Tap a moment you like — {{character.gender.toLowerCase() == 'female' ? 'she' : 'he'}}’ll act it out instantly.</p>
           <ul class="ai_photo" ref="scrollContainer"
             @wheel="handleWheel" @mousedown="startDrag"
             @mousemove="onDrag"
@@ -206,23 +206,45 @@
             v-loading="aiLoadings"
             element-loading-background="#1B1C21"
           >
-            <li class="ai_item" v-for="(data, index) in dataList" :key="index">
-              <div style="position: relative;">
-                <img class="custom_img" :src="data.cover" alt="">
-                <div class="coins_price">
-                  <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
-                  <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
+            <template v-if="aiType == 'photo'">
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index">
+                <div style="position: relative;">
+                  <img class="custom_img" :src="data.cover" alt="">
+                  <div class="coins_price">
+                    <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
+                    <span class="coins_span" v-if="index != 0">{{ data.gems ? data.gems : 'Free' }}</span>
+                  </div>
                 </div>
-              </div>
-              <span class="item_span">{{ data.title }}</span>
-            </li>
+                <span class="item_span">{{ data.title }}</span>
+              </li>
+            </template>
+            <template v-else> 
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index">
+                <div style="position: relative;">
+                  <div v-if="index == 0" style="position: relative;">
+                    <video class="custom_img" :src="data.cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
+                    <div class="try_video">
+                      <img src="@/assets/pic/ai-video.png" alt="">
+                      <span>Try Free</span>
+                    </div>
+                  </div>
+                  <video v-else class="custom_img action-video" :src="data.cover" preload="metadata" :poster="data.static_cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
+                  <div class="coins_price">
+                    <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
+                    <span class="coins_span" v-if="index != 0">{{ data.gems ? data.gems : 'Free' }}</span>
+                  </div>
+                </div>
+                <span class="item_span">{{ data.title }}</span>
+              </li>
+            </template>
+            <img class="ai_loading" :src="defaultImg" v-show="loadingMore">
           </ul>
         </div>
 
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
-          <div class="chat-footer-header">
+          <div class="chat-footer-header" ref="chatFooterHeader" @wheel="handleWheelFooter">
             <!-- ai灵感选项 -->
             <InspirationBtn
               :showIdea="showIdea"
@@ -246,7 +268,7 @@
             <!-- ai生图片 -->
             <div
               class="footer-header-item pointer"
-              @click="aiClick(t.type)"
+              @click="getAITemp(t.type)"
               v-for="(t, i) in aiData"
               :key="i"
             >
@@ -399,13 +421,15 @@
     quarySku,
     queryCharacter,
     userChat,
-    quickGenerateImageTemplates
+    quickGenerateImageTemplates,
+    quickGenerateVideoTemplates
   } from '@/utils/api'
-  import { importImage } from '@/utils/assets.ts'
+  import { importImage, importVideo } from '@/utils/assets.ts'
   import { parseActionParams } from '@/utils/global'
   import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import { useMediaQuery } from '@vueuse/core'
+  import { useInfiniteScroll } from 'vue-hooks-plus';
   import { ElLoading } from 'element-plus'
   import { storeToRefs } from 'pinia'
   import { computed, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
@@ -523,7 +547,7 @@
   watch(character, () => {
     scrollToBottom()
     messageLoading.value = false
-
+    aiGenerate.value = false
     // // 根据消息数量决定是否显示灵感建议
     // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
     //   showIdea.value = false
@@ -1027,49 +1051,131 @@
     // inputRef.value.focus();
   }
 
-  // ai生视频部分
+  // ai功能部分
   import AIPhotoIcon from '@/assets/pic/ai-photo.png'
 
   const aiGenerate = ref(false)
+  const firstItem = ref({ id: 0, title: 'Custom', cover: '', gems: 0, gender: 2, categorize: 'Custom' });
   const aiData = [
-    {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'}
+    {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'},
+    {title: 'Send me a video', icon: AIPhotoIcon, type: 'video'},
   ]
 
-  const aiLoadings = ref(false)
-  const dataList = ref([])
   const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 };
+  const aiType = ref('photo');
+  const dataList = computed(() => {
+    return data.value ? [firstItem.value, ...data.value.list] : [firstItem.value];
+  });
 
-  // 图片模版
-  const getImageTemp = async () => {
-    try {
-      aiLoadings.value = true
-      const genderNum = genderMap[character.value.gender.toLowerCase()]
-      const res = await quickGenerateImageTemplates(user.value.user_id)
-      dataList.value = res.filter((t) => t.gender == genderNum)
-    }catch(err){
-      ElMessage.error(err.message || 'Failed to get image templates')
-      aiGenerate.value = false
-    }finally {
-      aiLoadings.value = false
+  // 分页请求
+  const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async (currentData) => {
+    if(aiType.value == 'photo') {
+        const genderNum = genderMap[character.value.gender.toLowerCase()]
+        const res = await quickGenerateImageTemplates(user.value.user_id)
+        const filtered = res.filter((t) => t.gender == genderNum)
+        
+        return {list: filtered, page: 1, has_more: false}
+      }else {
+        const page = currentData && currentData.page ? currentData.page + 1 : 1;
+        const res = await quickGenerateVideoTemplates({
+          userId: user.value.user_id,
+          page,
+          type: 'video'
+        })
+        res.list = res.data || []
+        return res
+      }
+  }, {
+    manual: true,
+    isNoMore: (res) => !res.has_more,
+    onSuccess: async (res) => {
+      if(aiType.value == 'photo') {
+        const name = character.value.gender.toLowerCase() == 'male' ? 'ai-image-male.png' : 'ai-image.png';
+        firstItem.value.cover = await importImage(name)
+      }else {
+        nextTick(() => initIntersectionObserver());
+        firstItem.value.cover = await importVideo('ai-generate-entry-img.mp4')
+      }
     }
+  })
+// 图片模版
+const getAITemp = async (type) => {
+  aiType.value = type
+  try {
+    aiGenerate.value = true
+    aiLoadings.value = true
+    await reloadAsync()
+  }catch(err){
+    ElMessage.error(err.message || 'Failed to get image templates')
+    aiGenerate.value = false
+  }finally {
+    aiLoadings.value = false
   }
-  const aiClick = (type) => {
-    switch (type) {
-      case 'photo':
-        aiGenerate.value = true
-        getImageTemp()
-        break
-    }
-  }
+}
+
+let videoObserver = null
+const initIntersectionObserver = () => {
+  if (videoObserver) videoObserver.disconnect();
+
+  // 设置中心触发区域：左右各收缩 25%，只剩中间 50% 区域触发播放
+  videoObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const video = entry.target;
+      if (entry.isIntersecting) {
+        if (video.paused) {
+          // ios中，只有自动播放的视频会进行预加载？为了避免直接播放导致poster和play间的闪烁，我们先使用load加载video数据，等数据好了再play
+          video.addEventListener('canplay', (e) => {
+            (e.target).play().catch(err => {
+              if (err.name !== 'AbortError') console.warn('Video play aborted', err);
+            });
+          })
+          video.load();
+        }
+      } else {
+        video.pause();
+      }
+    });
+  }, {
+    root: scrollContainer.value,
+    rootMargin: '0px -25% 0px -25%',
+    threshold: 0
+  });
+
+  document.querySelectorAll('.action-video').forEach(el => videoObserver?.observe(el));
+};
 
 const scrollContainer = ref(null)
+const chatFooterHeader = ref(null)
 const isDragging = ref(false)
 const startX = ref(0)
 const scrollLeft = ref(0)
+
+const checkScrollEnd = async (element) => {
+    const scrollLeft = element.scrollLeft;
+    const scrollWidth = element.scrollWidth;
+    const clientWidth = element.clientWidth;
+    
+    // 距离右边界小于 50px 时触发加载
+    const threshold = 50;
+    
+    if (scrollLeft + clientWidth >= scrollWidth - threshold) {
+      try {
+        await loadMoreAsync();
+      }catch(err) {
+        ElMessage.error(err.message || 'Failed to load more')
+      }
+    }
+}
 function handleWheel(e) {
   // 阻止默认的纵向滚动行为
   e.preventDefault()
   scrollContainer.value.scrollLeft += e.deltaY
+  checkScrollEnd(e.currentTarget);
+}
+function handleWheelFooter(e) {
+  // 阻止默认的纵向滚动行为
+  e.preventDefault()
+  chatFooterHeader.value.scrollLeft += e.deltaY
 }
 
 function startDrag(e) {
@@ -1086,6 +1192,7 @@ function onDrag(e) {
   const x = e.pageX - scrollContainer.value.offsetLeft
   const walk = (x - startX.value) * 1.5
   scrollContainer.value.scrollLeft = scrollLeft.value - walk
+  checkScrollEnd(e.currentTarget);
 }
 
 function stopDrag() {
@@ -1481,11 +1588,19 @@ function stopDrag() {
           align-items: center;
 
           .chat-footer-header {
+            white-space: nowrap;
             width: 95%;
-            height: 30px;
+            // height: 30px;
             display: flex;
             align-items: center;
             padding-left: 4px;
+            overflow-x: auto;
+            &::-webkit-scrollbar {
+              display: none;
+            }
+            &::-webkit-scrollbar:horizontal {
+              display: none;
+            }
 
             .footer-header-item {
               display: flex;
@@ -1630,6 +1745,7 @@ function stopDrag() {
             display: flex;
             justify-self: self-end;
             margin-right: 16px;
+            cursor: pointer;
           }
           .ai_photo {
             display: flex;
@@ -1691,7 +1807,34 @@ function stopDrag() {
                 border-radius: 100px;
                 white-space: nowrap;
               }
+
+              .try_video {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,.3);
+                padding:4px 15px;
+                border-radius: 100px;
+                display: flex;
+                align-items: center;
+                white-space: nowrap;
+                gap: 5px;
+                img {
+                  width: 20px;
+                  height: 20px;
+                }
+                span {
+                  font-size: 12px;
+                  color: #FFFFFF;
+                  font-weight: 600;
+                }
+              }
               
+            }
+            .ai_loading {
+              width: 30px;
+              height: 30px;
             }
           }
         }

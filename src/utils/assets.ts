@@ -9,6 +9,17 @@ const importImage = async(imagePath: string): Promise<string> => {
     throw error
   }
 }
+// 动态导入视频的辅助函数
+const importVideo = async(videoPath: string): Promise<string> => {
+  try {
+    // 使用动态 import 而不是 require
+    const videoModule = await import(`@/assets/video/${videoPath}`)
+    return videoModule.default || videoModule
+  } catch (error) {
+    console.warn(`Failed to import video: ${videoPath}`, error)
+    throw error
+  }
+}
 
 // 批量导入图片
 const importImages = async(imageNames: string[]): Promise<Record<string, string>> => {
@@ -28,4 +39,4 @@ const importImages = async(imageNames: string[]): Promise<Record<string, string>
   return imageMap
 }
 
-export { importImage, importImages }
+export { importImage, importImages, importVideo }

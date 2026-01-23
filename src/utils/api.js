@@ -225,3 +225,9 @@ export const quickGenerateImageTemplates = (userId) => {
     userId
   })
 }
+// 快速生成视频模板
+export const quickGenerateVideoTemplates = (params) => {
+  return http.get('/v3/ai/createdTemplates', {
+    ...params
+  })
+}

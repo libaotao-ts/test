@@ -38,6 +38,7 @@
     "vue": "^3.4.21",
     "vue-cropper": "^1.1.4",
     "vue-easy-lightbox": "^1.19.0",
+    "vue-hooks-plus": "^2.4.1",
     "vue-light-gallery": "^1.0.1",
     "vue-router": "^4.3.0",
     "vue3-autocounter": "^1.0.7",
