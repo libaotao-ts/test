@@ -16,6 +16,7 @@ const excludeFile = [
   'aboutus.vue',
   'create.vue',
   'home-cate.vue',
+  'scrollCard.vue',
   'role-info.vue',
   'store.vue',
   'SwiperImg.vue',

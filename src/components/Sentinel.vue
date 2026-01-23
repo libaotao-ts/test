@@ -147,6 +147,8 @@ const isElementInViewport = (element: HTMLElement | null, root?: HTMLElement | n
 .sentinel {
   width: 100%;
   height: 10px;
+  margin-top: 10px;
+  margin-bottom: 5px;
 
   &-loading {
     background-color: red;
