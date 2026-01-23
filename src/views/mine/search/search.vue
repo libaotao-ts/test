@@ -18,7 +18,7 @@
       </div>
 
       <!-- 其他内容 -->
-      <div v-if="!isSearch" style="width: 90%;margin-left: auto;margin-right: auto;">
+      <div v-if="!isSearch" style="width: 90%;margin-left: auto;margin-right: auto;margin-top: 100px;">
         <!-- 搜索历史 -->
         <div class="search-title" v-if="searchHistory.length">
           Search History
@@ -70,6 +70,7 @@
         :dataArr="dataArr"
         :hasMore="hasMore"
         :page="page"
+        :isSearch="isSearch"
         :keyword="keyword"
         @getMore="getMore"
         ></SearchRank>
@@ -77,6 +78,11 @@
   </div>
 </template>
 
+<script>
+  export default {
+    name: 'search' 
+  }
+</script>
 <script setup>
   import { useCharacterInfo } from '@/store/info/index.ts'
   import { useMainStore } from '@/store/main'
@@ -191,7 +197,7 @@
     width: 100%;
     height: auto;
     background-color: #20182e;
-    overflow: auto;
+    overflow-x: hidden;
 
 
     main {
@@ -213,9 +219,10 @@
       .search-header{
         width: 60%;
         min-width: 300px;
-        margin-left: auto;
-        margin-right: auto;
-        margin-bottom: 20px;
+        position: absolute;
+        left: 15vw;
+        top: 50px;
+        z-index: 10;
       }
       
       .search-title {
@@ -225,7 +232,6 @@
         display: flex;
         align-items: center;
         justify-content: left;
-
         .delete-btn {
           width: 24px;
           height: 24px;
@@ -259,7 +265,6 @@
         flex-wrap: wrap;
         padding-left: 2%;
         width: 100%;
-
         .search-text-item {
           display: inline-block;
           padding: 5px 15px;

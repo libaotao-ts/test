@@ -54,7 +54,7 @@
   .create-page {
     position: relative;
     display: flex;
-    height: 100vh;
+    height: 100%;
     background-color: #20182e;
 
     .top-message {

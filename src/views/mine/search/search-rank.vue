@@ -1,7 +1,7 @@
 <template>
   <div
     class="search-rank"
-    :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+    :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '',isSearch ? 'search-active' : '']"
     v-if="dataArr.length"
   >
     <div
@@ -75,6 +75,10 @@
     keyword: {
       type: String,
       default: ''
+    },
+    isSearch: {
+      type: Boolean,
+      default: false
     }
   })
 
@@ -167,13 +171,15 @@
   .search-rank {
     width: 100%;
     display: grid;
+    margin-left: 50px;
     grid-template-columns: repeat(auto-fill, minmax(13rem, 16rem));
-    justify-content: center;
+    justify-content: start;
     gap: 15px;
     overflow: auto;
     position: relative;
     padding-bottom: 65px;
 
+    
     .item {
       width: 100%;
       height: 280px;
@@ -302,6 +308,13 @@
       justify-content: center;
     }
   }
+  @media (max-width: 767px) {
+    .search-rank {
+      margin-left: 0;
+      grid-template-columns: repeat(auto-fill, minmax(40vw, 1fr));
+      justify-content: center;
+    }
+  }
 
   .default-container {
     width: 100%;
@@ -338,5 +351,8 @@
 
   .loading-active {
     padding-bottom: 40px;
+  }
+  .search-active{
+    margin-top: 100px;
   }
 </style>
