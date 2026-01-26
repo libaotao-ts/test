@@ -141,7 +141,6 @@
         })
         chatStore.unlockOnePhoto(res)
         emit('changeUnlockFlag', false)
-        unlockFn()
       }
     } catch (error) {
       console.error('unlock 请求失败:', error)
