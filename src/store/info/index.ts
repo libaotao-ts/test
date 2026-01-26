@@ -89,6 +89,14 @@ const characterInfoHook = defineStore('info', {
         target.messages.push(message)
       }
     },
+    // 根据conversationId修改当前对话某些字段信息
+    updateCharacterMessage(data: any, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target) {
+        target.messages = data
+      }
+    },
     removeMessage(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init.conversation === id)

@@ -72,6 +72,9 @@ service.interceptors.response.use(
       return service(originalRequest) // 重新发起原始请求[6](@ref)
     }
 
+    if(error.response.data.action) {
+      return Promise.reject(error)
+    }
     // 4. 最终失败处理
     await dialogService({
       title: 'Something Went Wrong',

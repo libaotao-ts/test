@@ -133,8 +133,15 @@
                 </div>
               </div>
               <!-- ai任务部分 -->
-              <div class="ai_task" v-if="item?.taskImg" :id="item.taskId">
-                <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
+              <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
+                <div v-if="item?.taskImg" style="position: relative;">
+                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
+                  <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
+                    <img src="@/assets/pic/move_img.png" alt="">
+                    <span>Make It Move</span>
+                  </div>
+                </div>
+                <video v-if="item?.taskVideo" :src="item.taskVideo" controls></video>
                 
                 <!-- 进度遮罩 -->
                 <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
@@ -228,31 +235,31 @@
             element-loading-background="#1B1C21"
           >
             <template v-if="aiType == 'photo'">
-              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data)">
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, true)">
                 <div style="position: relative;">
                   <img class="custom_img" :src="data.cover" alt="">
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
-                    <span class="coins_span" v-if="index != 0">{{ data.gems ? data.gems : 'Free' }}</span>
+                    <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
                   </div>
                 </div>
                 <span class="item_span">{{ data.title }}</span>
               </li>
             </template>
             <template v-else> 
-              <li class="ai_item" v-for="(data, index) in dataList" :key="index">
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, false)">
                 <div style="position: relative;">
-                  <div v-if="index == 0" style="position: relative;">
+                  <!-- <div v-if="index == 0" style="position: relative;">
                     <video class="custom_img" :src="data.cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
                     <div class="try_video">
                       <img src="@/assets/pic/ai-video.png" alt="">
                       <span>Try Free</span>
                     </div>
-                  </div>
-                  <video v-else class="custom_img action-video" :src="data.cover" preload="metadata" :poster="data.static_cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
+                  </div> -->
+                  <video class="custom_img action-video" :src="data.cover" preload="metadata" :poster="data.static_cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
-                    <span class="coins_span" v-if="index != 0">{{ data.gems ? data.gems : 'Free' }}</span>
+                    <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
                   </div>
                 </div>
                 <span class="item_span">{{ data.title }}</span>
@@ -444,14 +451,13 @@
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { useInfiniteScroll } from 'vue-hooks-plus';
-  import { ElLoading } from 'element-plus'
+  import { ElLoading, ElMessage } from 'element-plus'
   import { storeToRefs } from 'pinia'
   import { computed, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
   import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
   // import { enterCharacterChatPage } from '@/shared/char.ts'
   import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
-  import { ElMessage } from 'element-plus'
   let sendImg = ''
   let send2Img = ''
 
@@ -666,6 +672,7 @@
    * 切换灵感建议显示状态
    */
   const clickIdea = async () => {
+    aiGenerate.value = false
     clearOtherPopup()
 
     // Selected.value = !Selected.value;
@@ -699,6 +706,7 @@
    * 切换模型选择弹窗
    */
   const clickModel = () => {
+    aiGenerate.value = false
     modelShow.value = !modelShow.value
     inspirationAutoReply.value.data = []
   }
@@ -1068,18 +1076,19 @@
 
   // ai功能部分
   import AIPhotoIcon from '@/assets/pic/ai-photo.png'
+  import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
 
   const aiGenerate = ref(false)
   const firstItem = ref({ id: 0, title: 'Custom', cover: '', gems: 0, gender: 2, categorize: 'Custom' });
   const aiData = [
     {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'},
-    {title: 'Send me a video', icon: AIPhotoIcon, type: 'video'},
+    {title: 'Send me a video', icon: AIVideoIcon, type: 'video'},
   ]
 
   const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 };
   const aiType = ref('photo');
   const dataList = computed(() => {
-    return data.value ? [firstItem.value, ...data.value.list] : [firstItem.value];
+    return data.value ? [...data.value.list] : [];
   });
 
   // 分页请求
@@ -1119,6 +1128,7 @@ const getAITemp = async (type) => {
     aiGenerate.value = false
     return;
   }
+  dataList.value = []
   aiType.value = type
   try {
     aiGenerate.value = true
@@ -1127,8 +1137,6 @@ const getAITemp = async (type) => {
   }catch(err){
     ElMessage.error(err.message || 'Failed to get image templates')
     aiGenerate.value = false
-  }finally {
-    aiLoadings.value = false
   }
 }
 
@@ -1156,7 +1164,7 @@ const initIntersectionObserver = () => {
     });
   }, {
     root: scrollContainer.value,
-    rootMargin: '0px -25% 0px -25%',
+    rootMargin: '0px -25% 0px 0px',
     threshold: 0
   });
 
@@ -1219,7 +1227,6 @@ function stopDrag() {
   scrollContainer.value.style.cursor = 'grab'
 }
 
-
 // 更新预览条目进度
 const updatePreviewItemProgress = (taskId, progress) => {
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
@@ -1234,26 +1241,28 @@ const updatePreviewItemError = (taskId) => {
   if (msgIndex !== -1) {
     chat.value.messages[msgIndex].error = true
     chat.value.messages[msgIndex].progress = 0 // 重置进度
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
   }
 }
 
 // 渲染完成状态 (更新图片链接)
-const renderCompletedState = (taskId, videoUrl) => {
+const renderCompletedState = (taskId, videoUrl, isImage) => {
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
   if (msgIndex !== -1) {
-    // 任务完成后，将占位图替换为实际结果图/视频封面，或者直接显示结果
-    // 这里假设 videoUrl 是最终生成的图片URL (根据上下文是生图任务)
     if (videoUrl) {
-       chat.value.messages[msgIndex].taskImg = videoUrl
+      const key = isImage ? 'taskImg' : 'taskVideo'
+      chat.value.messages[msgIndex].taskImg = ''
+      chat.value.messages[msgIndex][key] = videoUrl
     }
     chat.value.messages[msgIndex].progress = 100
     // 可以清除 error 状态
     chat.value.messages[msgIndex].error = false
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
   }
 }
 
 // 轮询任务状态
-const startPolling = async (taskId) => {
+const startPolling = async (taskId, isImage) => {
   let currentProgress = 0
   // 查找对应的消息项以确保它存在
   const msgItem = chat.value.messages.find(m => m.taskId === taskId)
@@ -1278,7 +1287,7 @@ const startPolling = async (taskId) => {
       if (status === 'completed' || status === 'succeeded') { // 兼容不同状态码
         currentProgress = 100
         updatePreviewItemProgress(taskId, 100)
-        renderCompletedState(taskId, resultUrl)
+        renderCompletedState(taskId, resultUrl, isImage)
         break
       } else if (status === 'failed' || status === 'error') {
         updatePreviewItemError(taskId)
@@ -1289,8 +1298,7 @@ const startPolling = async (taskId) => {
       }
     } catch (error) {
       console.error('Polling error:', error)
-      // 可以选择是否在此处终止轮询，或者重试几次
-      // 暂时视为网络波动，不立即报错，除非连续失败（这里简化处理）
+      updatePreviewItemError(taskId)
     }
 
     await new Promise((resolve) => setTimeout(resolve, 3000))
@@ -1298,58 +1306,111 @@ const startPolling = async (taskId) => {
 }
 
 // 重试任务
-const retryTask = async (item) => {
+const retryTask = async (item, toVideo = false, cover = '') => {
   // 重置状态
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === item.taskId)
-  if (msgIndex !== -1) {
+  if (msgIndex !== -1 && !toVideo) {
     chat.value.messages[msgIndex].error = false
     chat.value.messages[msgIndex].progress = 0
   }
+  try {
+    const params = {
+      id: toVideo ? -1 : item.templateId,
+      userId: user.value.user_id,
+      character: character.value.uuid,
+      gender: character.value.gender,
+      image: cover || character.value.cover,
+      type: (item?.taskImg && !toVideo) ? "album" : 'video',
+      lastTaskId: item.taskId // 传入上次任务ID以便重试
+    }
+    toVideo && (delete params.lastTaskId)
+    // 重试失败的情况
+    const res = await createRawImageTask(params)
+    if(toVideo) {
+      chat.value.messages[msgIndex].error = false
+      chat.value.messages[msgIndex].progress = 0
+    }
+    chat.value.messages[msgIndex].ts = new Date().getTime()
+    chat.value.messages[msgIndex].taskId = res.taskId
+    chat.value.messages[msgIndex].taskImg = res.default_image
+    startPolling(res.taskId)
+  }catch(err) {
+    console.error('Create task failed', err)
+    ElMessage.error('Retry failed')
+  }
   
-  // 重新开始轮询 (如果是后端负责重试逻辑) 
-  // 或者重新创建任务 (如果需要重新调 create 接口)
-  // 根据用户描述"点击重试"，通常意味着重新触发轮询或者重新提交
-  // 假设任务ID有效，只需重新轮询:
-  startPolling(item.taskId)
-  
-  // 如果需要重新生成任务ID，则需要调用 createRawImageTask，这取决于后端逻辑。
-  // 鉴于用户只提供了 startPolling 的逻辑要求，我们先假设复用 ID 轮询或直接重试。
-  // 若需重新创建：
-  // const data = { id: item.rawId, ... } // 需要保存原始参数
-  // await aiCreate(data) 
-  // 但这里为了简单，先假设是重新轮询
 }
 
 
 // ai生成图片任务
-const aiCreate = async (item) => {
+const aiCreate = async (item, isImage = true) => {
   console.log('input -----> item', item);
+  const params = {
+    id: item.id,
+    userId: user.value.user_id,
+    image: character.value.cover,
+  }
+  if(isImage) {
+    params.character = character.value.uuid,
+    params.gender = character.value.gender,
+    params.type = "album"
+  }else {
+    params.type = "video"
+  }
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
   try {
-    const res = await createRawImageTask({
-      id: item.id,
-      userId: user.value.user_id,
-      character: character.value.uuid,
-      gender: character.value.gender,
-      image: character.value.cover,
-      type: "album"
-    })
+    const res = await createRawImageTask(params)
+
     characterStore.addMessage({
+      templateId: item.id,
       ts: new Date().getTime(),
       type: CONVERSATION_MESSAGE_TYPE.AI,
       taskId: res.taskId,
       taskImg: res.default_image,
       progress: 0, // 初始进度
-      rawId: res.taskId // 保存原始ID以便可能需要的重试
+      rawId: res.taskId, // 保存原始ID
     })
 
     // 开始轮询
-    startPolling(res.taskId)
+    startPolling(res.taskId, isImage)
     
   }catch(err) {
-     console.error('Create task failed', err)
+     let action = err.response.data.action
+     if(action) {
+       const obj = parseActionParams(action)
+       if(obj.action == 'gems' || obj.type == 'gems') {
+        return setStore.showGemsDialog = true
+       }
+      return router.push('/store')
+     }
      ElMessage.error('Failed to start generation task')
+  }finally {
+    loadingInstance.close()
+    aiGenerate.value = false;
+    scrollToBottom()
   }
-  aiGenerate.value = false;
+}
+
+// 点击make it move
+const movePhoto = async (data) => {
+  console.log('input -----> data', data);
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+  try {
+    await retryTask(data, true, data.taskImg)
+    data.showMove = true
+  } catch(err) {
+    ElMessage.error('Failed to start generation task')
+  } finally {
+    loadingInstance.close()
+  }
 }
 
 </script>
@@ -1603,6 +1664,33 @@ const aiCreate = async (item) => {
               img {
                 width: 150px;
                 border-radius: 8px;
+              }
+              video {
+                width: 150px;
+                border-radius: 8px;
+              }
+
+              .make_it_move {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                align-items: center;
+                background: #00000078;
+                padding: 5px 10px;
+                border-radius: 100px;
+                backdrop-filter: blur(11px);
+                img {
+                  width: 22px;
+                  height: 22px;
+                }
+                span {
+                  font-size: 12px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                  margin-left: 4px;
+                }
               }
             }
           }
@@ -1938,6 +2026,9 @@ const aiCreate = async (item) => {
                 -webkit-user-drag: none;
                 user-drag: none;
                 border-radius: 10px;
+                &:hover {
+                  border: 2px solid #9d74fe;
+                }
               }
               .coins_price {
                 position: absolute;
@@ -2216,10 +2307,9 @@ const aiCreate = async (item) => {
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    z-index: 10;
     
     .progress-text {
-      margin-top: 10px;
+      margin-top: 40px;
       color: white;
       font-size: 14px;
       font-weight: bold;
@@ -2254,9 +2344,9 @@ const aiCreate = async (item) => {
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    z-index: 10;
 
     .error-text {
+      margin-top: 60px;
       color: #ff4d4f;
       font-size: 12px;
       margin-bottom: 10px;

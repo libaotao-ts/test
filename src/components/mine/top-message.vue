@@ -5,7 +5,7 @@
   import { settingStore } from '@/store/notPresist'
   import { useDateFormat, useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
-  import { onMounted, watch } from 'vue'
+  import { computed, onMounted, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useCharacterInfo } from "@/store/info/index.ts"
   import type { CharacterInfoStore } from "@/store/info/index.ts"
@@ -53,6 +53,11 @@
     await characterStore.clearData()
     setStore.showLogin = false
   }
+
+  const productUser = computed(() => {
+    const str = user.value?.product.split('.').pop();
+    return str[0].toUpperCase() + str.slice(1)
+  })
 </script>
 
 <template>
@@ -123,8 +128,11 @@
           <div class="user-avart"><img :src="user?.avatar || userAvatar" alt="" /></div>
           <div class="user-right">
             <div class="user-name">{{ user?.name || '' }}</div>
-            <div class="pro-img pointer" @click="router.push('/store')">
+            <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store')">
               <img src="@/assets/pic/go-pro.png" alt="" />
+            </div>
+            <div v-else class="pro pointer" @click="router.push('/store')">
+              {{ productUser }} Plan
             </div>
           </div>
         </div>
@@ -407,6 +415,14 @@
               max-width: 100%;
               max-height: 100%;
             }
+          }
+          .pro {
+            color: #fff;
+            font-size: 14px;
+            border-radius: 100px;
+            width: fit-content;
+            padding: 4px 8px;
+            background: linear-gradient(104.91deg, #5644E3 27.9%, #EAC0FD 73.94%);
           }
         }
       }
