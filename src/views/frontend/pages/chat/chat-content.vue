@@ -433,7 +433,7 @@
   </vue-easy-lightbox>
 
   <!-- 图片解锁弹窗 -->
-  <UnlockPhoto />
+  <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" />
 </template>
 
 <script setup>

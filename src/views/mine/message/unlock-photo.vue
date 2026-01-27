@@ -140,6 +140,7 @@
           sku: unlockPhotoDialogModel.value.targetSku
         })
         chatStore.unlockOnePhoto(res)
+        chatStore.unlockChatPhoto(res)
         emit('changeUnlockFlag', false)
       }
     } catch (error) {
