@@ -36,7 +36,7 @@
   import { buySubscription } from '@/utils/interact_custom/buy'
   import { Check } from '@element-plus/icons-vue'
   import { useMediaQuery } from '@vueuse/core'
-  import { ElLoading } from 'element-plus'
+  import { ElLoading, ElMessage } from 'element-plus'
 import { fa } from 'element-plus/es/locale'
   import { inject, ref } from 'vue'
 
@@ -149,6 +149,24 @@ import { fa } from 'element-plus/es/locale'
       handleSubscriptionFailed('Please login first');
       return;
     }
+    // 不允许降级购买
+    const userpro = user.product?.split('.').pop();
+    const productPro = item.interact_data.setmealId.split('.').pop();
+
+    // 定义优先级
+    const priority = {
+        yearly: 3, // 年度套餐，优先级最高
+        semiannually: 2, // 半年套餐
+        monthly: 1 // 月度套餐
+    };
+    if(priority[userpro]>priority[productPro]){
+      ElMessage({
+        showClose: true,
+        message: 'Subscription downgrades are not allowed.',
+        type: 'warning',
+      })
+      return;
+    }
     //开启加载
     const Loading=ElLoading.service({
       lock: true,
@@ -163,6 +181,7 @@ import { fa } from 'element-plus/es/locale'
       if(!orderRes) throw new Error('Order creation failed');
 
       const payRes=await onlypay(orderRes,process.env.NODE_ENV !== 'production');
+      console.log('payRes', payRes);
       const payUrl=payRes?.data?.payParams?.payUrl;
       //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
       if(payUrl){

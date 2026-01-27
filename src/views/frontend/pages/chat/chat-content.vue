@@ -565,10 +565,10 @@
 
   // 监听角色变化
   watch(character, () => {
-    console.log('input -----> user', user.value.user_id);
     scrollToBottom()
     messageLoading.value = false
     aiGenerate.value = false
+    setStore.showChatRight = false
     // // 根据消息数量决定是否显示灵感建议
     // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
     //   showIdea.value = false
@@ -1124,15 +1124,15 @@
   })
 // 图片模版
 const getAITemp = async (type) => {
+  data.value = []
+  dataList.value = []
   if(aiGenerate.value && aiType.value == type) {
     aiGenerate.value = false
     return;
   }
-  dataList.value = []
   aiType.value = type
   try {
     aiGenerate.value = true
-    aiLoadings.value = true
     await reloadAsync()
   }catch(err){
     ElMessage.error(err.message || 'Failed to get image templates')
@@ -1307,12 +1307,14 @@ const startPolling = async (taskId, isImage) => {
 
 // 重试任务
 const retryTask = async (item, toVideo = false, cover = '') => {
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
   // 重置状态
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === item.taskId)
-  if (msgIndex !== -1 && !toVideo) {
-    chat.value.messages[msgIndex].error = false
-    chat.value.messages[msgIndex].progress = 0
-  }
+  
   try {
     const params = {
       id: toVideo ? -1 : item.templateId,
@@ -1326,19 +1328,35 @@ const retryTask = async (item, toVideo = false, cover = '') => {
     toVideo && (delete params.lastTaskId)
     // 重试失败的情况
     const res = await createRawImageTask(params)
-    if(toVideo) {
-      chat.value.messages[msgIndex].error = false
-      chat.value.messages[msgIndex].progress = 0
-    }
+    chat.value.messages[msgIndex].error = false
+    chat.value.messages[msgIndex].progress = 0
     chat.value.messages[msgIndex].ts = new Date().getTime()
     chat.value.messages[msgIndex].taskId = res.taskId
     chat.value.messages[msgIndex].taskImg = res.default_image
-    startPolling(res.taskId)
+    let isImg
+    if(toVideo) isImg = false
+    else isImg = item.isImage
+    startPolling(res.taskId, isImg)
   }catch(err) {
-    console.error('Create task failed', err)
-    ElMessage.error('Retry failed')
+    chat.value.messages[msgIndex].showMove = false
+    let action = err.response.data.action
+     if(action) {
+       const obj = parseActionParams(action)
+       if(obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+       }else {
+         router.push('/store')
+       }
+     }
+    ElMessage.error(`${toVideo ? 'Make it move' : 'Retry'} failed`)
+    if (toVideo) {
+      throw err
+    }
+    return
+  }finally {
+    loadingInstance.close()
+    mainStore.updateUser()
   }
-  
 }
 
 
@@ -1373,6 +1391,7 @@ const aiCreate = async (item, isImage = true) => {
       taskImg: res.default_image,
       progress: 0, // 初始进度
       rawId: res.taskId, // 保存原始ID
+      isImage: isImage
     })
 
     // 开始轮询
@@ -1392,24 +1411,18 @@ const aiCreate = async (item, isImage = true) => {
     loadingInstance.close()
     aiGenerate.value = false;
     scrollToBottom()
+    mainStore.updateUser()
   }
 }
 
 // 点击make it move
 const movePhoto = async (data) => {
   console.log('input -----> data', data);
-  const loadingInstance = ElLoading.service({
-    lock: true,
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
   try {
     await retryTask(data, true, data.taskImg)
     data.showMove = true
   } catch(err) {
-    ElMessage.error('Failed to start generation task')
-  } finally {
-    loadingInstance.close()
+    data.showMove = false
   }
 }
 
@@ -1660,6 +1673,7 @@ const movePhoto = async (data) => {
 
             .ai_task {
               width: 150px;
+              aspect-ratio: 176 / 256;
               position: relative;
               img {
                 width: 150px;

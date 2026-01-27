@@ -16,14 +16,14 @@
   const setStore = settingStore()
   const characterStore: CharacterInfoStore = useCharacterInfo()
 
-  const { user, gemHistory } = storeToRefs(mainStore)
+  const { gemHistory } = storeToRefs(mainStore)
   const router = useRouter()
   const route = useRoute()
   // const emit = defineEmits(['callParentLogin']);
   const isBelow = useMediaQuery('(max-width: 767px)')
 
   const emit = defineEmits(['showSideMenu'])
-
+  const user = computed(() => mainStore.$state.user)
   onMounted(async () => {
     await mainStore.$hydrate()
   })
