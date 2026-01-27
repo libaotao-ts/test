@@ -135,16 +135,16 @@
               <!-- ai任务部分 -->
               <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
                 <div v-if="item?.taskImg" style="position: relative;">
-                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
-                  <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
+                  <img class="task-img" :src="item.taskImg" @load="handleMediaLoaded(item)" @click="clickImage(item.taskImg, true, item)" alt="">
+                  <div v-if="!item?.showMove && item.progress == 100 && item.hasLoaded" class="make_it_move pointer" @click="movePhoto(item)">
                     <img src="@/assets/pic/move_img.png" alt="">
                     <span>Make It Move</span>
-                  </div>
+                  </div> 
                 </div>
-                <video v-if="item?.taskVideo" :src="item.taskVideo" controls></video>
+                <video v-if="item?.taskVideo" :src="item.taskVideo" @loadeddata="handleMediaLoaded(item)" controls></video>
                 
                 <!-- 进度遮罩 -->
-                <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
+                <div class="progress-mask" v-if="item.hasLoaded && item.progress !== undefined && item.progress < 100 && !item.error">
                   <div class="progress-text">{{ item.progress }}%</div>
                   <div class="progress-bar-bg">
                     <div class="progress-bar-fill" :style="{ width: item.progress + '%' }"></div>
@@ -428,6 +428,7 @@
     @hide="visible = false"
     @on-prev="handlePrev"
     @on-next="handleNext"
+    @mousedown.capture="handleMouseDown"
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   >
   </vue-easy-lightbox>
@@ -454,6 +455,7 @@
   import { ElLoading, ElMessage } from 'element-plus'
   import { storeToRefs } from 'pinia'
   import { computed, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+  import { getPageLoadMethod } from '@/utils/common.ts'
   import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
   // import { enterCharacterChatPage } from '@/shared/char.ts'
@@ -474,6 +476,107 @@
   const setStore = settingStore()
   const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
   const { user } = storeToRefs(mainStore)
+
+  const handleMouseDown = (e) => {
+    // button == 2 代表鼠标右键
+    if (e.button === 2) {
+      // 阻止事件冒泡，不让插件捕获到这个点击
+      e.stopPropagation();
+    }
+  };
+
+  // 更新预览条目进度
+  const updatePreviewItemProgress = (taskId, progress) => {
+    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+    if (msgIndex !== -1) {
+      chat.value.messages[msgIndex].progress = progress
+    }
+  }
+
+  // 更新预览条目错误状态
+  const updatePreviewItemError = (taskId) => {
+    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+    if (msgIndex !== -1) {
+      chat.value.messages[msgIndex].error = true
+      chat.value.messages[msgIndex].progress = 0 // 重置进度
+      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+    }
+  }
+
+  // 渲染完成状态 (更新图片链接)
+  const renderCompletedState = (taskId, videoUrl, isImage) => {
+    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+    if (msgIndex !== -1) {
+      if (videoUrl) {
+        const key = isImage ? 'taskImg' : 'taskVideo'
+        chat.value.messages[msgIndex].taskImg = ''
+        chat.value.messages[msgIndex][key] = videoUrl
+        chat.value.messages[msgIndex].hasLoaded = false;
+      }
+      chat.value.messages[msgIndex].progress = 100
+      // 可以清除 error 状态
+      chat.value.messages[msgIndex].error = false
+      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+    }
+  }
+
+  // 轮询任务状态
+  const startPolling = async (taskId, isImage) => {
+    console.log("[Polling] Start polling for taskId:", taskId)
+    let currentProgress = 0
+    // 查找对应的消息项以确保它存在
+    const msgItem = chat.value.messages.find(m => m.taskId === taskId)
+    if (!msgItem) return
+
+    // 初始化进度
+    updatePreviewItemProgress(taskId, 0)
+
+    while (true) {
+      try {
+        const statusRes = await getRawTaskStatus(taskId)
+        
+        const status = statusRes.status
+        const progress = statusRes.progress || 0
+        const resultUrl = statusRes.video || statusRes.image || statusRes.url
+
+        if (progress > currentProgress) {
+          currentProgress = Math.min(progress, 99)
+          updatePreviewItemProgress(taskId, currentProgress)
+        }
+
+        if (status === 'completed' || status === 'succeeded') { // 兼容不同状态码
+          currentProgress = 100
+          updatePreviewItemProgress(taskId, 100)
+          renderCompletedState(taskId, resultUrl, isImage)
+          break
+        } else if (status === 'failed' || status === 'error') {
+          updatePreviewItemError(taskId)
+          break
+        } else {
+          // queueing or processing
+          updatePreviewItemProgress(taskId, currentProgress)
+        }
+      } catch (error) {
+        console.error('Polling error:', error)
+        updatePreviewItemError(taskId)
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+    }
+  }
+
+  const initChatMessageState = () => {
+    if (chat.value.messages) {
+      chat.value.messages.forEach((item => {
+        // UI资源加载状态重置, 为了显示的UI一致性
+        item.hasLoaded = false;
+        // 恢复AI任务轮询进度
+        if (item.taskId && item.progress !== 100) {
+          startPolling(item.taskId, item.isImage)
+        }
+      }))
+    }
+  }
 
   // 热门角色数据（硬编码）
   const hotArr = [Hana, Mai, DemonMitsuri, MelissaBrandson]
@@ -539,8 +642,26 @@
 
   // 组件激活时滚动到底部
   onActivated(() => {
+    initChatMessageState()
     scrollToBottom()
   })
+
+  watch(
+    () => characterStore.chat.messages, 
+    (newValue, oldValue) => {
+      console.log('chat messages changed:', oldValue, newValue);
+      
+      if (oldValue === undefined && newValue && Array.isArray(newValue) && newValue.length > 0) {
+        const pageOpenMode = getPageLoadMethod();
+        // 增加防御性判断，确保数据存在
+        if (pageOpenMode === 'reload') {
+          console.log('检测到消息内容，开始状态恢复...');
+          initChatMessageState()
+        }
+      }
+    }, 
+    { immediate: true }
+  );
 
   // 键盘收起时，触发页面滚动
   document.body.addEventListener('focusout', () => {
@@ -589,7 +710,6 @@
   // 图片预览导航回调
   const handlePrev = (oldIndex, newIndex) => {}
   const handleNext = (oldIndex, newIndex) => {}
-
 
   //发送消息
   const sendMessage = () => {
@@ -643,6 +763,11 @@
       setStore.unlockPhotoDialogModel.needPayGems = item?.price
       setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
+  }
+
+  // 在媒体加载完成后再显示Make it move等交互按钮
+  const handleMediaLoaded = (item) => {
+    item.hasLoaded = true;
   }
 
   const clearOtherPopup = () => {
@@ -1227,84 +1352,6 @@ function stopDrag() {
   scrollContainer.value.style.cursor = 'grab'
 }
 
-// 更新预览条目进度
-const updatePreviewItemProgress = (taskId, progress) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    chat.value.messages[msgIndex].progress = progress
-  }
-}
-
-// 更新预览条目错误状态
-const updatePreviewItemError = (taskId) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    chat.value.messages[msgIndex].error = true
-    chat.value.messages[msgIndex].progress = 0 // 重置进度
-    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-  }
-}
-
-// 渲染完成状态 (更新图片链接)
-const renderCompletedState = (taskId, videoUrl, isImage) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    if (videoUrl) {
-      const key = isImage ? 'taskImg' : 'taskVideo'
-      chat.value.messages[msgIndex].taskImg = ''
-      chat.value.messages[msgIndex][key] = videoUrl
-    }
-    chat.value.messages[msgIndex].progress = 100
-    // 可以清除 error 状态
-    chat.value.messages[msgIndex].error = false
-    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-  }
-}
-
-// 轮询任务状态
-const startPolling = async (taskId, isImage) => {
-  let currentProgress = 0
-  // 查找对应的消息项以确保它存在
-  const msgItem = chat.value.messages.find(m => m.taskId === taskId)
-  if (!msgItem) return
-
-  // 初始化进度
-  updatePreviewItemProgress(taskId, 0)
-
-  while (true) {
-    try {
-      const statusRes = await getRawTaskStatus(taskId)
-      
-      const status = statusRes.status
-      const progress = statusRes.progress || 0
-      const resultUrl = statusRes.video || statusRes.image || statusRes.url
-
-      if (progress > currentProgress) {
-        currentProgress = Math.min(progress, 99)
-        updatePreviewItemProgress(taskId, currentProgress)
-      }
-
-      if (status === 'completed' || status === 'succeeded') { // 兼容不同状态码
-        currentProgress = 100
-        updatePreviewItemProgress(taskId, 100)
-        renderCompletedState(taskId, resultUrl, isImage)
-        break
-      } else if (status === 'failed' || status === 'error') {
-        updatePreviewItemError(taskId)
-        break
-      } else {
-        // queueing or processing
-        updatePreviewItemProgress(taskId, currentProgress)
-      }
-    } catch (error) {
-      console.error('Polling error:', error)
-      updatePreviewItemError(taskId)
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-  }
-}
-
 // 重试任务
 const retryTask = async (item, toVideo = false, cover = '') => {
   const loadingInstance = ElLoading.service({
@@ -1333,6 +1380,7 @@ const retryTask = async (item, toVideo = false, cover = '') => {
     chat.value.messages[msgIndex].ts = new Date().getTime()
     chat.value.messages[msgIndex].taskId = res.taskId
     chat.value.messages[msgIndex].taskImg = res.default_image
+    chat.value.messages[msgIndex].hasLoaded = false;
     let isImg
     if(toVideo) isImg = false
     else isImg = item.isImage
@@ -1421,7 +1469,9 @@ const movePhoto = async (data) => {
   try {
     await retryTask(data, true, data.taskImg)
     data.showMove = true
+    data.isImage = false
   } catch(err) {
+    data.isImage = true
     data.showMove = false
   }
 }
@@ -1675,6 +1725,12 @@ const movePhoto = async (data) => {
               width: 150px;
               aspect-ratio: 176 / 256;
               position: relative;
+
+              .task-img {
+                min-height: 222px;
+                background-color: black;
+              }
+
               img {
                 width: 150px;
                 border-radius: 8px;
@@ -1845,7 +1901,8 @@ const movePhoto = async (data) => {
 
         .chat-footer {
           width: 100%;
-          height: 120px;
+          // height: 120px;
+          margin-bottom: env(safe-area-inset-bottom);
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -2315,8 +2372,8 @@ const movePhoto = async (data) => {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, .0);
     display: flex;
+    background: rgba(0, 0, 0, .0);
     flex-direction: column;
     align-items: center;
     justify-content: center;

@@ -436,11 +436,11 @@
         info: {
           name: name.value,
           gender: gender.value,
-          persona: persona.value
+          persona: persona.value,
         }
       })
       store.updateCharacterInfo(res)
-      console.log(res)
+      console.log("[Response]: ", res)
       loading.close()
     } catch (error) {
       loading.close()
