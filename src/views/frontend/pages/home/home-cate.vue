@@ -513,13 +513,26 @@
     }
   }
 
+  // 优化滚动事件，减杀触发频率为60帧
+  let isScrolling = false;
+  window.addEventListener('scroll', () => {
+    if (!isScrolling) {
+      window.requestAnimationFrame(() => {
+        isScrolling = false; 
+      });
+      isScrolling = true;
+    }
+  });
+  
+
 </script>
 
 <style lang="scss" scoped>
   .home-cate {
     position: relative;
     padding-top: 15px;
-
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: auto;
     .tit {
       line-height: 36px;
       font-weight: 500;
@@ -649,9 +662,8 @@
 
     .tab {
       margin-top: 80px;
-      overflow: hidden;
-      height: 100%;
-
+      // overflow: hidden;
+      height: calc(100vh - 5px);
       > .list {
         width: 100%;
         display: grid;
@@ -670,7 +682,8 @@
           border: 1px solid var(--, #3b3148);
           position: relative;
           overflow: hidden;
-
+          content-visibility: auto; //预加载
+          contain-intrinsic-size: 200px;
         }
       }
 

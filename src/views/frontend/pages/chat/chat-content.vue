@@ -1831,7 +1831,8 @@ const movePhoto = async (data) => {
 
         .chat-footer {
           width: 100%;
-          height: 120px;
+          // height: 120px;
+          margin-bottom: env(safe-area-inset-bottom);
           display: flex;
           flex-direction: column;
           align-items: center;

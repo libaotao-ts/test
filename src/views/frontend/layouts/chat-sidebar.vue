@@ -341,9 +341,9 @@
         background-color: #5f576b;
       }
 
-      .chat-group-item:hover {
-        background-color: #5f576b;
-      }
+      // .chat-group-item:hover {
+      //   background-color: #5f576b;
+      // }
 
       .group-default {
         width: 100%;
