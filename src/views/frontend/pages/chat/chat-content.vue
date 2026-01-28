@@ -147,7 +147,7 @@
                     <span>Make It Move</span>
                   </div> 
                 </div>
-                <video v-if="item?.taskVideo" :src="item.taskVideo" controls></video>
+                <video v-show="item?.taskVideo" :src="item.taskVideo" controls></video>
                 
                 <!-- 进度遮罩 -->
                 <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
@@ -2096,8 +2096,9 @@ const movePhoto = async (data) => {
           .chat-tips {
             width: 100%;
             text-align: center;
-            position: absolute;
-            bottom: 5px;
+            margin: 2px 0;
+            // position: absolute;
+            // bottom: 5px;
             color: #666666;
             font-size: 12px;
           }
