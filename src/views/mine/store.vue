@@ -252,7 +252,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-
+        position: fixed;
         .back-btn {
           padding: 5px;
 
