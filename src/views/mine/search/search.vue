@@ -5,7 +5,7 @@
       <!-- header -->
       <div class="header">
         <!-- 返回按钮 -->
-        <img class="back-btn" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
+        <img class="back-btn" src="@/assets/pic/back-arrow.png" alt="" @click="Searchback()" />
       </div>
 
       <!-- 搜索框 -->
@@ -74,6 +74,12 @@
         :keyword="keyword"
         @getMore="getMore"
         ></SearchRank>
+
+        <div class="back-top-btn pointer" v-if="Srolling" @click="scrollToTop">
+          <el-icon size="24">
+            <Top />
+          </el-icon>
+        </div>
     </main>
   </div>
 </template>
@@ -88,7 +94,7 @@
   import { useMainStore } from '@/store/main'
   import { getSearchData } from '@/utils/api'
   import { storeToRefs } from 'pinia'
-  import { inject, onMounted, ref } from 'vue'
+  import { inject, onMounted, onUnmounted, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import SearchBar from './search-bar.vue'
   import SearchRank from './search-rank.vue'
@@ -184,6 +190,30 @@
       store.clearSearchHistory()
     }
   }
+  // 返回上一页
+  const Searchback = () => {
+    router.back()
+  }
+
+  const Srolling = ref(false)
+  const handleScroll = () => {
+    const { scrollTop } = document.documentElement
+    Srolling.value = scrollTop > 700
+  }
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    })
+  }
+
+  onMounted(() => {
+    window.addEventListener('scroll', handleScroll)
+  })
+
+  onUnmounted(() => {
+    window.removeEventListener('scroll', handleScroll)
+  })
 </script>
 
 <style lang="scss" scoped>
@@ -289,6 +319,19 @@
     }
   }
 
+  .back-top-btn{
+    position: fixed;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(52, 52, 52, 1);
+    bottom: 180px;
+    right: 5%;
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   @media (max-width: 767px) {
     .search-container main {
       margin-left: 0;
