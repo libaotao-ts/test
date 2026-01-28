@@ -284,15 +284,18 @@
 
       // console.log('getHomeData 响应:', res)
 
+      const firstCategoryName = res.category[0].name
       // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
       if (!activeCategory.value) {
+        let tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
         homeCategory.value = res.name
-        activeCategory.value = res.name
+        activeCategory.value = tmpName
       }
 
       // 加载所有分类
       if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
-        categoryArray.value = res.category
+        categoryArray.value = firstCategoryName == res.name ? [{name: res.name}, ...res.category] : res.category
+        // categoryArray.value = [{name: res.name}, ...res.category]
         res.category.forEach((item) => {
           isLoadingArray.value.push({
             name: item.name,
@@ -328,6 +331,9 @@
           )
         }
       }
+      if(activeCategory.value != res.name) {
+        await clickNav(activeCategory.value)
+      }
     } catch (error) {
       console.error('get 请求失败:', error)
     } finally {
@@ -346,6 +352,7 @@
         return
       }
       targetCategoryFlag.isLoading = true
+      setIsLoading(true)
       hasSendRequest = true
 
       currentCharaterArraryIx.value = categoryArray.value.findIndex(

@@ -77,21 +77,21 @@ const loadMoreWrapper = async () => {
   }
 
   try {
-    // props.setIsLoading(true)
     await props.loadMore()
+    props.setIsLoading(true)
 
     // 延迟重新检查，避免立即重复触发, 给DOM更新完成时间
-    nextLoadMoreCheckTimeout = setTimeout(() => {
-      // 再次检查条件，防止竞态条件
-      if (!props.hasMore || props.isLoading || !sentinelRef.value) {
-        return;
-      }
+    // nextLoadMoreCheckTimeout = setTimeout(() => {
+    //   // 再次检查条件，防止竞态条件
+    //   if (!props.hasMore || props.isLoading || !sentinelRef.value) {
+    //     return;
+    //   }
 
-      const isStillIntersecting = isElementInViewport(sentinelRef.value, props.root);
-      if (isStillIntersecting) {
-        loadMoreWrapper()
-      }
-    }, 1000)
+    //   const isStillIntersecting = isElementInViewport(sentinelRef.value, props.root);
+    //   if (isStillIntersecting) {
+    //     loadMoreWrapper()
+    //   }
+    // }, 1000)
   } catch (error) {
     emit('loadMoreError', error instanceof Error ? error : new Error(String(error)))
   } finally {

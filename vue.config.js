@@ -48,6 +48,17 @@ module.exports = defineConfig({
   chainWebpack: (config) => {
     config.devtool(process.env.NODE_ENV === 'production' ? false : 'source-map')
 
+    // 禁用console
+    if (process.env.NODE_ENV === 'production') {
+      config.optimization.minimizer('terser').tap(args => {
+        const compress = args[0].terserOptions.compress || {}
+        compress.drop_console = true
+        compress.drop_debugger = true
+        args[0].terserOptions.compress = compress
+        return args
+      })
+    }
+
     // TypeScript 支持
     config.module
       .rule('ts')

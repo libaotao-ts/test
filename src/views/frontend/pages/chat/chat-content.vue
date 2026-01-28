@@ -117,6 +117,12 @@
                 >
                   <img src="@/assets/pic/re-icon.png" alt="" />
                 </div>
+                <!-- 消息模糊mask遮罩层 -->
+                <!-- <div class="masked">
+                  <div class="get_pro">
+                    Get Pro
+                  </div>
+                </div> -->
               </div>
               <!-- 消息图片（可能需要付费解锁） -->
               <div
@@ -242,7 +248,9 @@
                     <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
                   </div>
                 </div>
-                <span class="item_span">{{ data.title }}</span>
+                <span class="item_span">
+                   <span class="text">{{ data.title }}</span>
+                </span>
               </li>
             </template>
             <template v-else> 
@@ -261,7 +269,9 @@
                     <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
                   </div>
                 </div>
-                <span class="item_span">{{ data.title }}</span>
+                <span class="item_span">
+                  <span class="text">{{ data.title }}</span>
+                </span>
               </li>
             </template>
             <img class="ai_loading" :src="defaultImg" v-show="loadingMore">
@@ -1266,6 +1276,33 @@ const getAITemp = async (type) => {
   }
 }
 
+const setScroll = () => {
+  const items = document.querySelectorAll('.item_span');
+
+  items.forEach(item => {
+    const text = item.querySelector('.text');
+
+    const style = getComputedStyle(item);
+    const padding =
+      parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+
+    const containerWidth = item.clientWidth - padding;
+    const textWidth = text.scrollWidth;
+
+    if (textWidth > containerWidth) {
+      item.classList.add('scroll');
+    }
+  });
+}
+
+watch([aiListReady,loadingMore], async ([newAiListReady, newLoadingMore]) => {
+  console.log('input -----> newVal', newAiListReady, newLoadingMore);
+  if(newAiListReady || newLoadingMore) {
+    await nextTick()
+    setScroll()
+  }
+})
+
 let videoObserver = null
 const initIntersectionObserver = () => {
   if (videoObserver) videoObserver.disconnect();
@@ -1697,6 +1734,27 @@ const movePhoto = async (data) => {
                   max-height: 100%;
                 }
               }
+
+              .masked {
+                position: absolute;
+                height: 100%;
+                top: 0;
+                left: 0;
+                right: 0;
+                background: rgba(0, 0, 0, 0.2);
+                border-radius: 8px;
+                backdrop-filter: blur(5px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                .get_pro {
+                  font-size: 16px;
+                  color: #FFBD58;
+                  background: #000000;
+                  border-radius: 100px;
+                  padding: 8px 14px;
+                }
+              }
             }
 
             .chat-message-image {
@@ -2077,15 +2135,33 @@ const movePhoto = async (data) => {
             min-height: 160px;
             user-select: none;
             padding-right: 10px;
+            padding-bottom: 10px;
             -webkit-user-select: none;
             -moz-user-select: none;
             -ms-user-select: none;
+            /* 横向滚动条整体 */
             &::-webkit-scrollbar {
-              display: none;
+              height: 6px;
             }
-            &::-webkit-scrollbar:horizontal {
-              display: none;
+
+            /* 滑块轨道 */
+            &::-webkit-scrollbar-track {
+              background: rgba(255, 255, 255, 0.05);
+              border-radius: 3px;
             }
+
+            /* 滑块本体 */
+            &::-webkit-scrollbar-thumb {
+              background-color: rgba(255, 255, 255, 0.2);
+              border-radius: 3px;
+              transition: background-color 0.3s;
+            }
+
+            /* 悬停效果 */
+            &::-webkit-scrollbar-thumb:hover {
+              background-color: rgba(255, 255, 255, 0.4);
+            }
+
             .ai_item {
               display: flex;
               flex-direction: column;
@@ -2130,6 +2206,30 @@ const movePhoto = async (data) => {
                 background: #FFFFFF1A;
                 border-radius: 100px;
                 white-space: nowrap;
+                max-width: 100px;
+                overflow: hidden;
+                position: relative;
+                .text {
+                  display: inline-block;
+                  white-space: nowrap;
+                }
+                &.scroll {
+                  .text {
+                    display: inline-block;
+                    padding-left: 100%; /* 从右侧进入 */
+                    animation: scroll-left linear infinite;
+                    animation-duration: 5s;
+                  }
+                }
+              }
+
+              @keyframes scroll-left {
+                0% {
+                  transform: translateX(0%);
+                }
+                100% {
+                  transform: translateX(-120%);
+                }
               }
 
               .try_video {
