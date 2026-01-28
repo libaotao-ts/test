@@ -162,7 +162,7 @@
       return false
     } else {
       const res = skuList.value.find((skuItem) => skuItem.sku === item.uuid)
-      return !res.paid
+      return !res?.paid 
     }
   }
 </script>

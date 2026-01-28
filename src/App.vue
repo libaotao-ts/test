@@ -113,7 +113,7 @@
 <template>
   <div id="app">
     <router-view v-slot="{ Component }">
-      <keep-alive :include="cachedViews">
+      <keep-alive :include="cachedViews" :max="5">
         <Component :is="Component" :key="$route.name" />
       </keep-alive>
     </router-view>
