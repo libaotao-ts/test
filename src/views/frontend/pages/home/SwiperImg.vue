@@ -9,7 +9,7 @@
   >
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
-      <img :src="character.photos[0].large" alt="" />
+      <img :src="character.webp_cover || character.cover" alt="" />
     </div>
     <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>

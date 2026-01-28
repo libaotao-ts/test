@@ -1,6 +1,7 @@
 import axios from 'axios'
 import dialogService from '@/hook/dialogService'
 import { uuidv7 } from "uuidv7";
+import { useMainStore } from '@/store/main'
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
 // 生成uuid 并存到本地
@@ -24,6 +25,7 @@ const timezoneOffset = new Date().getTimezoneOffset()
 // 请求拦截器
 service.interceptors.request.use(
   (config) => {
+    const mainStore = useMainStore()
     // 添加自定义请求头
     config.headers['x-uuid'] = getUuid();
     config.headers['x-client-time'] = new Date().toISOString()
@@ -31,6 +33,7 @@ service.interceptors.request.use(
     config.headers['x-app-version'] = '1.10.5'
     config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
+    config.headers['x-user-id'] = mainStore.user?.user_id || ''
 
     return config
   },

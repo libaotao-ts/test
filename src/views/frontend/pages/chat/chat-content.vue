@@ -134,17 +134,17 @@
               </div>
               <!-- ai任务部分 -->
               <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
-                <div v-if="item?.taskImg" style="position: relative;">
-                  <img class="task-img" :src="item.taskImg" @load="handleMediaLoaded(item)" @click="clickImage(item.taskImg, true, item)" alt="">
-                  <div v-if="!item?.showMove && item.progress == 100 && item.hasLoaded" class="make_it_move pointer" @click="movePhoto(item)">
+                <div v-if="item?.taskImg" style="position: relative;height: 100%;">
+                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
+                  <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
                     <img src="@/assets/pic/move_img.png" alt="">
                     <span>Make It Move</span>
                   </div> 
                 </div>
-                <video v-if="item?.taskVideo" :src="item.taskVideo" @loadeddata="handleMediaLoaded(item)" controls></video>
+                <video v-if="item?.taskVideo" :src="item.taskVideo" controls></video>
                 
                 <!-- 进度遮罩 -->
-                <div class="progress-mask" v-if="item.hasLoaded && item.progress !== undefined && item.progress < 100 && !item.error">
+                <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
                   <div class="progress-text">{{ item.progress }}%</div>
                   <div class="progress-bar-bg">
                     <div class="progress-bar-fill" :style="{ width: item.progress + '%' }"></div>
@@ -231,8 +231,7 @@
             @mousemove="onDrag"
             @mouseup="stopDrag"
             @mouseleave="stopDrag"
-            v-loading="aiLoadings"
-            element-loading-background="#1B1C21"
+            v-if="aiListReady"
           >
             <template v-if="aiType == 'photo'">
               <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, true)">
@@ -267,6 +266,8 @@
             </template>
             <img class="ai_loading" :src="defaultImg" v-show="loadingMore">
           </ul>
+          <ul v-else class="ai_photo" v-loading="aiLoadings" 
+            element-loading-background="#1B1C21"></ul>
         </div>
 
         <!-- 聊天底部工具栏 -->
@@ -511,7 +512,7 @@
         const key = isImage ? 'taskImg' : 'taskVideo'
         chat.value.messages[msgIndex].taskImg = ''
         chat.value.messages[msgIndex][key] = videoUrl
-        chat.value.messages[msgIndex].hasLoaded = false;
+        // chat.value.messages[msgIndex].hasLoaded = false;
       }
       chat.value.messages[msgIndex].progress = 100
       // 可以清除 error 状态
@@ -569,7 +570,7 @@
     if (chat.value.messages) {
       chat.value.messages.forEach((item => {
         // UI资源加载状态重置, 为了显示的UI一致性
-        item.hasLoaded = false;
+        // item.hasLoaded = false;
         // 恢复AI任务轮询进度
         if (item.taskId && item.progress !== 100) {
           startPolling(item.taskId, item.isImage)
@@ -763,11 +764,6 @@
       setStore.unlockPhotoDialogModel.needPayGems = item?.price
       setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
-  }
-
-  // 在媒体加载完成后再显示Make it move等交互按钮
-  const handleMediaLoaded = (item) => {
-    item.hasLoaded = true;
   }
 
   const clearOtherPopup = () => {
@@ -1137,6 +1133,7 @@
       const res = await getModel()
       if (Array.isArray(res) && res.length > 0) {
         console.log('input--> model.value', model.value)
+        res.sort((a, b) => a.id - b.id);
         if (!model.value) {
           characterStore.model = res[0].client_id
         }
@@ -1204,6 +1201,7 @@
   import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
 
   const aiGenerate = ref(false)
+  const aiListReady = ref(false)
   const firstItem = ref({ id: 0, title: 'Custom', cover: '', gems: 0, gender: 2, categorize: 'Custom' });
   const aiData = [
     {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'},
@@ -1255,10 +1253,13 @@ const getAITemp = async (type) => {
     aiGenerate.value = false
     return;
   }
+  aiListReady.value = false
   aiType.value = type
+  aiGenerate.value = true
+  await nextTick()
   try {
-    aiGenerate.value = true
     await reloadAsync()
+    aiListReady.value = true
   }catch(err){
     ElMessage.error(err.message || 'Failed to get image templates')
     aiGenerate.value = false
@@ -1380,13 +1381,14 @@ const retryTask = async (item, toVideo = false, cover = '') => {
     chat.value.messages[msgIndex].ts = new Date().getTime()
     chat.value.messages[msgIndex].taskId = res.taskId
     chat.value.messages[msgIndex].taskImg = res.default_image
-    chat.value.messages[msgIndex].hasLoaded = false;
+    // chat.value.messages[msgIndex].hasLoaded = false;
     let isImg
     if(toVideo) isImg = false
     else isImg = item.isImage
     startPolling(res.taskId, isImg)
   }catch(err) {
     chat.value.messages[msgIndex].showMove = false
+    // chat.value.messages[msgIndex].hasLoaded = true;
     let action = err.response.data.action
      if(action) {
        const obj = parseActionParams(action)
@@ -1473,6 +1475,7 @@ const movePhoto = async (data) => {
   } catch(err) {
     data.isImage = true
     data.showMove = false
+    // data.hasLoaded = true;
   }
 }
 
@@ -1726,13 +1729,10 @@ const movePhoto = async (data) => {
               aspect-ratio: 176 / 256;
               position: relative;
 
-              .task-img {
-                min-height: 222px;
-                background-color: black;
-              }
-
               img {
-                width: 150px;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
                 border-radius: 8px;
               }
               video {
@@ -2068,14 +2068,15 @@ const movePhoto = async (data) => {
             cursor: pointer;
           }
           .ai_photo {
+            width: 100%;
             display: flex;
             flex-direction: row;
             align-items: center;
             gap: 10px;
             overflow-x: auto;
+            min-height: 160px;
             user-select: none;
             padding-right: 10px;
-            min-height: 160px;
             -webkit-user-select: none;
             -moz-user-select: none;
             -ms-user-select: none;
