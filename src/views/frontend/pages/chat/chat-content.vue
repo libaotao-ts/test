@@ -93,9 +93,13 @@
             {{ dateFormate(item.ts) }}
           </div>
           <!-- 发送的消息 -->
-          <div class="user_msg" v-if="item.type">
+          <div class="user_msg" v-if="item.type&&!item.giftImg">
             <el-icon class="msg_err" v-if="item.err"><WarningFilled /></el-icon>
-            <div class="chat-send-message" v-html="formatText(item.content)" />
+            <div class="chat-send-message" v-html="formatText(item.content)"></div>
+          </div>
+          <div class="user_gift" v-if="item.giftImg">
+              <p>Send {{ item.giftName }} x {{ item.giftCount }}</p>
+              <img :src="item.giftImg" />
           </div>
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
@@ -242,7 +246,7 @@
         </div>
 
         <!-- ai功能弹窗 -->
-        <div class="ai_pop" v-show="aiGenerate">
+        <div class="ai_pop" v-show="aiGenerate" ref="aiPopRef">
           <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
           <h3>{{ character.gender.toLowerCase() == 'female' ? 'What Should She Do?' : 'What Should He Do?' }}</h3>
           <p>Tap a moment you like — {{character.gender.toLowerCase() == 'female' ? 'she' : 'he'}}’ll act it out instantly.</p>
@@ -295,12 +299,12 @@
         </div>
 
         <!-- 礼物弹窗 -->
-        <div class="giftPop" v-show="GiftShow" ref="giftRef">
+        <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift 
             :avatar="character.avatar"
             :gender="character.gender.toLowerCase()"
             @close="GiftClose()"
-            @has-sent-gift=""
+            @has-sent-gift="hasSentGift"
           />
         </div>
 
@@ -791,7 +795,6 @@
       console.warn('user not login')
       return
     }
-
     // 宝石数量不足
     // if (user.value.remains_message <= 0 && user.value.gems <= 0) {
     //   console.warn('user gems is not enough')
@@ -800,7 +803,6 @@
     // }
 
     const trimmedMessage = message.value.trim()
-    
     //全是*号不发送
     if(!message.value.replaceAll('*','')){
       return
@@ -1601,6 +1603,8 @@ const movePhoto = async (data) => {
   }
 }
 
+
+//礼物功能函数
 const GiftShow =ref(false);
 const openGift=()=>{
   GiftShow.value=!GiftShow.value;
@@ -1609,15 +1613,65 @@ const GiftClose=()=>{
   console.log("close gift");
   GiftShow.value=false;
 }
-const hasSentGift=()=>{
-  console.log("has sent gift");
+const hasSentGift=(gift)=>{
+  console.log(gift.id,gift.name,gift.image,gift.count);
   GiftShow.value=false;
+  sendGiftMessage(gift);
+}
+const sendGiftMessage= async (gift)=>{
+  //构造礼物消息对象
+  const GiftMessage={
+    giftImg:gift.image,
+    giftCount:gift.count,
+    giftName:gift.name,
+    giftId:gift.id,
+  }
+  console.log("giftMessage:",gift.image,gift.name,gift.count,gift.id);
+  //加入聊天历史
+  characterStore.addMessage({
+    content: '',
+    ts: new Date().getTime(),
+    type: CONVERSATION_MESSAGE_TYPE.USER,
+    giftImg:gift.image,
+    giftCount:gift.count,
+    giftName:gift.name,
+  })
+
+  //发送礼物消息
+  // chatMessage(GiftMessage)
+  if (messageLoading.value) return
+  messageLoading.value = true
+  scrollToBottom()
+  const params = {
+    userId: user.value.user_id,
+    conversation: chat.value.init.conversation,
+    model: model.value,
+    giftId:gift.id,
+  }
+  const res = await userChat(params)
+
+  console.log('user chat res:', res)
+  characterStore.addMessage({
+    type: CONVERSATION_MESSAGE_TYPE.AI,
+    ts: new Date().getTime(),
+    ...res
+  })
+  characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
+  characterStore.moveConversationToFirst(chat.value.init.conversation)
+  scrollToBottom()
+  mainStore.updateUser()
+  messageLoading.value = false;
 }
 
+
 const target=useTemplateRef('giftRef')
+const target2=useTemplateRef('aiPopRef')
 
 onClickOutside(target,()=>{
   GiftShow.value=false;
+})
+onClickOutside(target2,()=>{
+  aiGenerate.value=false;
 })
 
 // 切换聊天语言
@@ -1987,7 +2041,23 @@ const isChatOnly = ref(true)
             font-size: 18px;
           }
         }
-        
+        .user_gift{
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          
+          margin-left: auto;
+          margin-right: 3%;
+          margin-bottom: 50px;
+          padding: 10px;
+          background-color: rgba(255, 255, 255, 0.2);
+          border-radius: 8px;
+          img{
+            width: 100px;
+            height: 100px;
+          }
+        }
 
         .chat-message-loading-box {
           width: 95%;
