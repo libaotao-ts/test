@@ -60,7 +60,7 @@
             <!-- 右侧发送区 -->
             <div class="send-box">
                 <div class="count" >
-                    <el-input-number  class="count-input" v-model="sendCount" :min="1" :max="99" @change="validateInput" />
+                    <el-input-number  class="count-input" v-model="sendCount" :min="1" :max="99" disabled-scientific :value-on-clear="1" @change="validateInput" />
                 </div>
                 <button class="send-btn" @click.stop="sendGift" >
                     Send
@@ -325,6 +325,7 @@ const handlePopupClose = () => {
                 font-size: 16px;
                 line-height: 21px;
                 color: #FFFFFFF2;
+                margin-bottom: 0;
             }
         }
     }
@@ -340,8 +341,10 @@ const handlePopupClose = () => {
     }
 
     .gift-list{
-        display: flex;
-        flex-wrap: wrap;
+        // display: flex;
+        // flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
         padding: 10px 10px;
         gap: 5px;
         margin-left: 50px;
@@ -354,8 +357,8 @@ const handlePopupClose = () => {
             align-items: center;
             justify-content: center;
 
-            width: 110px;
-            height: 120px;
+            // width: 110px;
+            // height: 120px;
 
             position: relative;
             margin-bottom: 10px;
@@ -367,15 +370,15 @@ const handlePopupClose = () => {
                 width: 40px;
                 height: 40px;
                 position: absolute;
-                top: -6px;
-                left: 0;
+                top: -7px;
+                left: -7px;
                 z-index: 99;
             }
             .gift-img-box {
                 width: 105px;
                 height: 110px;
-                position: absolute;
-                top: 0;
+                // position: absolute;
+                // top: 0;
                 font-size: 40px; 
                 margin-bottom: 2px;
                 background-image: url('@/assets/images/Gift/gift-back.png');
@@ -388,18 +391,21 @@ const handlePopupClose = () => {
             }
             .gift-name {
                 position: absolute;
-                font-size: 14px;
+                font-size: 12px;
                 font-weight: 500;
-                margin-top: 50px;
+                // margin-top: 50px;
+                bottom: 32px;
                 color: #FFFFFF;
+                text-align: center;
             }
             .gift-subtitle{
                 display: none;
             }
             .gift-price {
-                position: absolute;
+                // position: absolute;
                 
-                top: 110px;
+                // top: 110px;
+                margin-top: 4px;
                 font-size: 12px;
                 font-weight: 400;
                 color: #FFFFFF;
@@ -414,9 +420,10 @@ const handlePopupClose = () => {
                 box-shadow: 0 0 10px #A391FF;
             }
             .gift-subtitle{
-                position: absolute;
+                // position: absolute;
+                text-align: center;
+                margin-top: 4px;
                 display: block;
-                overflow: hidden;
                 font-size: 10px;
                 font-weight: 500;
                 color: #FFFFFF;
@@ -424,8 +431,6 @@ const handlePopupClose = () => {
                 overflow: hidden;              
                 text-overflow: ellipsis;    
                 width: 100%;
-
-                bottom: -8px;
             }
             .gift-name{
                 display: none;
@@ -434,13 +439,10 @@ const handlePopupClose = () => {
             .gift-price{
                 position: absolute;
                 right: 15px;
-                top: 80px;
+                top: 75px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                .price-icon{
-                    margin-bottom: 1px;
-                }
                 .price-value{
                     font-size: 8px;
                     font-weight: 700;

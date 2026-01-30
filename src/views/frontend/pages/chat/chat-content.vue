@@ -97,7 +97,7 @@
             <el-icon class="msg_err" v-if="item.err"><WarningFilled /></el-icon>
             <div class="chat-send-message" v-html="formatText(item.content)"></div>
           </div>
-          <div class="user_gift" v-if="item.giftImg">
+          <div class="user_gift" v-if="item.type&&item.giftImg">
               <p>Send {{ item.giftName }} x {{ item.giftCount }}</p>
               <img :src="item.giftImg" />
           </div>
@@ -1629,7 +1629,7 @@ const sendGiftMessage= async (gift)=>{
     giftCount:gift.count,
     giftName:gift.name,
   })
-  
+
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
