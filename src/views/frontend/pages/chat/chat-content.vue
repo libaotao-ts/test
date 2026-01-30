@@ -1619,13 +1619,6 @@ const hasSentGift=(gift)=>{
   sendGiftMessage(gift);
 }
 const sendGiftMessage= async (gift)=>{
-  //构造礼物消息对象
-  const GiftMessage={
-    giftImg:gift.image,
-    giftCount:gift.count,
-    giftName:gift.name,
-    giftId:gift.id,
-  }
   console.log("giftMessage:",gift.image,gift.name,gift.count,gift.id);
   //加入聊天历史
   characterStore.addMessage({
@@ -1636,9 +1629,7 @@ const sendGiftMessage= async (gift)=>{
     giftCount:gift.count,
     giftName:gift.name,
   })
-
-  //发送礼物消息
-  // chatMessage(GiftMessage)
+  
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
