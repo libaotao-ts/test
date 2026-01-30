@@ -69,7 +69,7 @@
         </div>
    </div>
 
-    <SimpleCover :isShow="isCoverShow" style="background: rgba(0, 0, 0, 0.1);">
+    <SimpleCover :isShow="isCoverShow" style="background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(5px); ">
       <SimpleLoading v-if="isSendGiftLoading" />
       <GiftSendEffect
         v-else-if="isSendGiftSuccess"
@@ -88,6 +88,7 @@ import SimpleLoading from "@/components/SimpleLoading.vue";
 import SimpleCover from "@/components/SimpleCover.vue";
 import GiftSendEffect from "./GiftSendEffect.vue";
 import {useMainStore} from '@/store/main/index.js';
+import { router } from '@/router/index'
 
 // 初始化
 const props=defineProps({
@@ -206,7 +207,11 @@ const sendGift= async ()=>{
     }catch(error){
         console.log("发送失败");
         // 处理失败弹窗
-
+        if ((error as any)?.status === 403) {
+          isCoverShow.value = false;
+          router.push('/store')
+        }
+        isCoverShow.value=false;
     }
     //日志记录
    if(true) {console.log('点击事件')}
@@ -276,7 +281,7 @@ const handlePopupClose = () => {
         width: 70px;
         height: 70px;
         top: -20px;
-        left: 10px;
+        left: 50px;
         z-index: 99;
     }
     .header-img{
@@ -284,7 +289,7 @@ const handlePopupClose = () => {
         height: 32px;
         width: 132px;
         top: -10px;
-        left: 105px;
+        left: 155px;
         z-index: 99;
     }
     .role-info{ 
@@ -293,6 +298,7 @@ const handlePopupClose = () => {
         align-items: center;
         gap: 10px;
         // border: 1px solid white;
+        margin-left: 60px;
         border-radius: 10px;
 
         .role-avatar{
@@ -338,6 +344,7 @@ const handlePopupClose = () => {
         flex-wrap: wrap;
         padding: 10px 10px;
         gap: 5px;
+        margin-left: 50px;
         max-height: 300px;
         overflow-y: auto;
 
@@ -453,7 +460,8 @@ const handlePopupClose = () => {
         align-items: center;
         gap: 10px;
         padding: 0 16px;
-        
+        margin-left: 40px;
+        margin-right: 60px;
         .wallet-info {
             display: flex;
             align-items: center;
@@ -473,7 +481,6 @@ const handlePopupClose = () => {
         .send-box{
             display: flex;
             height: 27px;
-
             justify-content: center;
             align-items: center;
             border-radius: 100px;
@@ -534,13 +541,30 @@ const handlePopupClose = () => {
 @media (max-width: 768px) {
     .gift-head{
         display: block;
+        .animation-box{
+            left: 10px;
+        }
+        .header-img{
+            left: 105px;
+        }
         .role-info{
+            margin-left: 10px;
             margin-bottom: 10px;
         }
     }
-    .gift-list{
-        justify-content: center;
-        align-items: center;
+    .content{
+        .gift-list{
+            margin-left: 0;
+            justify-content: center;
+            align-items: center;
+            margin-left: 0px;
+        }
+    }
+    .footer{
+        .wallet-bar {
+            margin-left: 0;
+            margin-right: 0;
+        }
     }
 }
 </style>
