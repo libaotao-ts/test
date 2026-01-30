@@ -280,6 +280,16 @@
             element-loading-background="#1B1C21"></ul>
         </div>
 
+        <!-- 礼物弹窗 -->
+        <div class="giftPop" v-show="GiftShow" ref="giftRef">
+          <Gift 
+            :avatar="character.avatar"
+            :gender="character.gender.toLowerCase()"
+            @close="GiftClose()"
+            @has-sent-gift=""
+          />
+        </div>
+
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
@@ -315,6 +325,17 @@
                  <img :src="t.icon" alt="">
               </div>
               <div class="footer-header-name">{{ t.title }}</div>
+            </div>
+            <!-- 礼物按钮 -->
+            <div
+              class="footer-header-item pointer"
+              tabindex="0"
+              @click="openGift()"
+            >
+              <div class="footer-header-icon" >
+                <img src="@/assets/images/Gift/gift-icon.png" alt="" style="width: 26px;height: 26px;">
+              </div>
+              <div class="footer-header-name">Gift</div>
             </div>
           </div>
 
@@ -480,6 +501,10 @@
   importImage('send2.png').then((res) => {
     send2Img = res
   })
+
+  import Gift from './Gift/index.vue'
+  import { useTemplateRef } from 'vue'
+  import { onClickOutside } from '@vueuse/core'
 
   // 状态管理初始化
   const characterStore = useCharacterInfo()
@@ -1516,6 +1541,25 @@ const movePhoto = async (data) => {
   }
 }
 
+const GiftShow =ref(false);
+const openGift=()=>{
+  GiftShow.value=!GiftShow.value;
+}
+const GiftClose=()=>{
+  console.log("close gift");
+  GiftShow.value=false;
+}
+const hasSentGift=()=>{
+  console.log("has sent gift");
+  GiftShow.value=false;
+}
+
+const target=useTemplateRef('giftRef')
+
+onClickOutside(target,()=>{
+  GiftShow.value=false;
+})
+
 </script>
 
 <style lang="scss" scoped>
@@ -2262,6 +2306,19 @@ const movePhoto = async (data) => {
               height: 30px;
             }
           }
+        }
+
+        .giftPop{
+          width: 100%;
+          display: flex;
+
+          flex-direction: column;
+          background: url("@/assets/images/Gift/header-back.png");
+          background-size: 100% 100%;
+          background-repeat: no-repeat;
+          background-position: center;
+          border-radius: 16px 16px 0 0;
+          padding: 20px 0 5px 0;
         }
       }
 

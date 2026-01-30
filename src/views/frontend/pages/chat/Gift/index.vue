@@ -1,0 +1,542 @@
+<template>
+    <div class="top"  v-show="hidden" >
+      <img src="@/assets/images/Gift/top.png" alt="">
+      <el-icon class="close-btn" @click="handlePopupClose"><Close /></el-icon>
+    </div>
+
+    <!-- 头部 -->
+   <div class="gift-head">
+        <!-- 图片/动效 -->
+        <div class="animation-box">
+            <animation />
+        </div>
+        <img class="header-img" src="@/assets/images/Gift/header-1.png" alt="">
+        <!-- 角色信息 -->
+        <div class="role-info">
+            <img class="role-avatar" alt="Character" :src="avatar" />
+            <div class="role-text">
+                <p>
+                    Gifts boost intimacy and unlock 
+                    <br>private photos.
+                </p>
+            </div>
+        </div>
+   </div>
+
+   <!-- 内容 -->
+   <div class="content">
+        <div v-if="false" class="loading-state">
+        </div>
+        <div class="gift-list" >
+            <div 
+              class="gift-item" 
+              :class="{ 'selected': selectedGiftId === gift.id }"
+              v-for="gift in gifts" 
+              :key="gift.id"
+              @click="selectGift(gift)"
+            >
+              <img class="rarity" v-if="gift.tag==='Rare'" src="@/assets/images/Gift/rarity.png" alt="">
+              <div class="gift-img-box">
+                <img :src="gift.image" alt="">
+              </div>
+              <span class="gift-name">{{ gift.name }}</span>
+              <span class="gift-price">
+                <span class="price-icon">💎</span>
+                <span class="price-value">{{ gift.price }}</span>
+              </span>
+              <span class="gift-subtitle">{{ gift.subtitle }}</span>
+            </div>
+        </div>
+   </div>
+   <!-- 底部 -->
+   <div class="footer">
+      <!-- 钱包 -->
+        <div class="wallet-bar">
+            <!-- 左侧钻石区 -->
+            <div class="wallet-info">
+                <span class="diamond-count">💎{{ userDiamond }}</span>
+            </div>
+            <!-- 右侧发送区 -->
+            <div class="send-box">
+                <div class="count" >
+                    <el-input-number  class="count-input" v-model="sendCount" :min="1" :max="99" @change="validateInput" />
+                </div>
+                <button class="send-btn" @click.stop="sendGift" >
+                    Send
+                </button>
+            </div>
+        </div>
+   </div>
+
+    <SimpleCover :isShow="isCoverShow" style="background: rgba(0, 0, 0, 0.1);">
+      <SimpleLoading v-if="isSendGiftLoading" />
+      <GiftSendEffect
+        v-else-if="isSendGiftSuccess"
+        :giftImg= "giftselected?.image|| ''"
+        @animationend.stop="handleGiftAnimationEnd"
+      />
+    </SimpleCover>
+
+</template>
+
+<script lang="ts" setup>
+import { ref, onMounted } from 'vue'
+import animation from './animation.vue'
+import { getCharacterGiftsList,getUserInfo,hasEnoughGemsToSendGift } from "@/utils/api.js";
+import SimpleLoading from "@/components/SimpleLoading.vue";
+import SimpleCover from "@/components/SimpleCover.vue";
+import GiftSendEffect from "./GiftSendEffect.vue";
+
+
+// 初始化
+const props=defineProps({
+    avatar:{
+        type:String,
+        required:true
+    },
+    gender:{
+        type:String,
+        required:true,
+    }
+})
+const emit=defineEmits(['close','hasSentGift']);
+onMounted(() => {
+  fetchData();
+});
+
+//输入框
+const sendCount=ref<number>(1);
+const validateInput=(value: number | undefined)=>{
+    //console.log('Input changed:', value);
+}
+
+// 礼物接口
+interface Gift {
+  id: number;
+  name: string;
+  image:string;
+  price: number;
+  tag: string;
+  subtitle:string;
+}
+
+//获取数据
+const userinfo=localStorage.getItem('uuid');
+
+const Loading=ref<boolean>(false);
+const userDiamond=ref<number>(0);
+const gifts = ref<Gift[]>([]);
+const fetchData=async()=>{
+    Loading.value=true;
+    const gender=props.gender;
+    try{
+        //获取钻石
+        const userDiamondResponse=await getUserInfo(userinfo);
+        userDiamond.value=userDiamondResponse.gems;
+        //获取礼物列表
+        const Giftresponse=await getCharacterGiftsList(gender);
+        gifts.value=Giftresponse;
+    }catch(error){
+        console.log("fail")
+    }finally{
+        Loading.value=false;
+    }
+}
+
+//礼物选中
+const selectedGiftId = ref<number | null>(null);
+let giftselected=gifts.value.find(g=>g.id===selectedGiftId.value);
+const selectGift = (gift: Gift) => {
+  if(selectedGiftId.value===gift.id){
+    sendGift();
+  }
+  else{
+    selectedGiftId.value = gift.id;
+    giftselected=gifts.value.find(g=>g.id===selectedGiftId.value);
+  }
+};
+
+
+// 界面状态
+const hidden=ref<boolean>(true);
+// 发送礼物
+const isCoverShow=ref<boolean>(false);
+const isSendGiftLoading=ref<boolean>(false);
+const isSendGiftSuccess=ref<boolean>(false);
+const sendGift= async ()=>{
+    //更新状态
+    const gift=gifts.value.find(g=>g.id===selectedGiftId.value);
+    isCoverShow.value=true;
+    isSendGiftLoading.value=true;
+    if(!gift||sendCount.value<1){
+        console.log("no selected");
+        isCoverShow.value=false;
+        isSendGiftLoading.value=false;
+        return
+    }
+    //请求头
+    const payload={
+        userId:userinfo,
+        giftId:selectedGiftId.value,
+        count:sendCount.value
+    }
+    //发送请求
+    try{
+        const response=await hasEnoughGemsToSendGift(
+            payload.userId,
+            payload.giftId,
+            payload.count
+        );
+        const UserRes=await getUserInfo(userinfo);
+        //更新状态
+        userDiamond.value=UserRes.gems;
+        isSendGiftLoading.value=false;
+        isSendGiftSuccess.value=true;
+        hidden.value=false;
+        console.log(response);
+        emit('hasSentGift',{id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value})
+        //礼物发送日志
+        if(true){
+            console.log("日志发送")
+        }
+    }catch(error){
+        console.log("发送失败");
+        // 处理失败弹窗
+    }finally{
+        isCoverShow.value=false;
+        isSendGiftLoading.value=false;
+    }
+    //日志记录
+   if(true) {console.log('点击事件')}
+}
+
+//发送成功动画
+let giftAnimCloseTimeout: number | null = null;
+const handleGiftAnimationEnd = (e: Event) => {
+  if (giftAnimCloseTimeout) {
+    clearTimeout(giftAnimCloseTimeout);
+    giftAnimCloseTimeout = null;
+  }
+  // 确保动画结束后0.5秒再关闭遮罩
+  giftAnimCloseTimeout = window.setTimeout(() => {
+    isCoverShow.value = false;
+    handlePopupClose();
+    emit("close");
+  }, 500);
+};
+
+//组件close
+const handlePopupClose = () => {
+  selectedGiftId.value =  null; 
+  emit("close");
+};
+</script>
+
+<style lang="scss" scoped>
+.top{
+    height: 10px;
+    position: relative;
+    background-color: transparent;
+    img{
+        position: absolute;
+        width: 165px;
+        height: 85px;
+        right: 15px;
+        top: -50px;
+        z-index: 10;
+    }
+    .close-btn{
+        position: absolute;
+        z-index: 99;
+        right: 15px;
+        top: -30px;
+        font-size: 25px;
+        font-weight: 900;
+        color: white;
+        cursor: pointer;
+    }
+}
+
+.gift-head{
+    position: relative;
+    width: 100%;
+    padding: 10px 10px;
+    display: flex;
+    justify-content: left;
+    align-items: center;
+    // border: 1px solid white;
+
+    .animation-box{
+        position: absolute;
+        background: transparent;
+        width: 70px;
+        height: 70px;
+        top: -20px;
+        left: 10px;
+        z-index: 99;
+    }
+    .header-img{
+        position: absolute;
+        height: 32px;
+        width: 132px;
+        top: -10px;
+        left: 105px;
+        z-index: 99;
+    }
+    .role-info{ 
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        // border: 1px solid white;
+        border-radius: 10px;
+
+        .role-avatar{
+            width: 57px;
+            height: 57px;
+            border: white solid 2px;
+            border-radius: 50%;
+        }
+        .role-text{
+            width: 281px;
+            height: 62px;
+            border: #17161C solid 3px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #2B2A2E;
+            border: 1px solid #FFFFFF30;
+            border-radius: 0px 9px 9px 9px;
+            p{
+                display: block;
+                font-family: Futura;
+                font-weight: 500;
+                font-style: italic;
+                font-size: 16px;
+                line-height: 21px;
+                color: #FFFFFFF2;
+            }
+        }
+    }
+
+    
+}
+
+.content{
+    .loading-state {
+        display: flex;
+        justify-content: center;
+        padding-top: 50px;
+    }
+
+    .gift-list{
+        display: flex;
+        flex-wrap: wrap;
+        padding: 10px 10px;
+        gap: 5px;
+        max-height: 300px;
+        overflow-y: auto;
+
+        .gift-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+
+            width: 110px;
+            height: 120px;
+
+            position: relative;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            // border: 1px solid white;
+            .rarity{
+                width: 40px;
+                height: 40px;
+                position: absolute;
+                top: -6px;
+                left: 0;
+                z-index: 99;
+            }
+            .gift-img-box {
+                width: 105px;
+                height: 110px;
+                position: absolute;
+                top: 0;
+                font-size: 40px; 
+                margin-bottom: 2px;
+                background-image: url('@/assets/images/Gift/gift-back.png');
+                background-position: center;
+                background-size: 100% 100%;
+                img{
+                    width: 100%;
+                    height: 100%;    
+                }
+            }
+            .gift-name {
+                position: absolute;
+                font-size: 14px;
+                font-weight: 500;
+                margin-top: 50px;
+                color: #FFFFFF;
+            }
+            .gift-subtitle{
+                display: none;
+            }
+            .gift-price {
+                position: absolute;
+                
+                top: 110px;
+                font-size: 12px;
+                font-weight: 400;
+                color: #FFFFFF;
+            }
+        }
+        // 礼物选中
+        .gift-item.selected {
+            .gift-img-box{
+                border: #7E6EB7 solid 1px;
+                border-radius: 15px;
+                background: linear-gradient(to bottom,#030303,#4C4381);
+                box-shadow: 0 0 10px #A391FF;
+            }
+            .gift-subtitle{
+                position: absolute;
+                display: block;
+                overflow: hidden;
+                font-size: 10px;
+                font-weight: 500;
+                color: #FFFFFF;
+                white-space: nowrap;
+                overflow: hidden;              
+                text-overflow: ellipsis;    
+                width: 100%;
+
+                bottom: -8px;
+            }
+            .gift-name{
+                display: none;
+                bottom: 10px;
+            }
+            .gift-price{
+                position: absolute;
+                right: 15px;
+                top: 80px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                .price-icon{
+                    margin-bottom: 1px;
+                }
+                .price-value{
+                    font-size: 8px;
+                    font-weight: 700;
+                }
+            }
+        }
+    }
+}
+
+.footer{
+    width: 100%;
+    padding: 5px 0;
+    .wallet-bar {
+        display: flex;
+        position: relative;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        
+        .wallet-info {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            
+            .diamond-count {
+            font-weight: bold;
+            margin-left: 5px;
+            color: white; 
+            // border:1px solid white;
+            padding-right: 4px;
+            background: linear-gradient(to left,#8978b1,transparent);
+            border-radius: 10px;
+            font-size: 16px;
+            }
+        }
+        .send-box{
+            display: flex;
+            height: 27px;
+
+            justify-content: center;
+            align-items: center;
+            border-radius: 100px;
+            overflow: hidden;
+            border: 1px solid #A391FF;
+            .count{
+                flex: 1;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 15px;
+                height: 100%;
+                background: transparent;
+                color: white;
+                cursor: pointer;
+
+                .count-input{
+                    width: 110px;
+                }              
+                .count-input :deep(.el-input__wrapper){
+                    background-color: transparent !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                }
+                .count-input :deep(.el-input__inner) {
+                    background-color: transparent !important;
+                    border: none !important;
+                    color: white;
+                }
+                .count-input :deep(.el-input-number__decrease),
+                .count-input :deep(.el-input-number__increase) {
+                    background-color: transparent !important;
+                    border: none;
+                    color: white;
+                }
+            }
+            .send-btn{
+                width: 45%;
+                height: 100%;
+                margin: 0;
+                font-size: 14px;
+                font-family: Arial, Helvetica, sans-serif;
+                font-weight: 400;
+                
+                align-items: center;
+                color: white;
+                background: #5d3e9e;
+                border-radius: 0;
+                text-transform: none;
+            }
+            .send-btn:disabled{
+                background: #594a7d;
+                color: #919199;
+            }
+        }
+    }
+}
+@media (max-width: 768px) {
+    .gift-head{
+        display: block;
+        .role-info{
+            margin-bottom: 10px;
+        }
+    }
+    .gift-list{
+        justify-content: center;
+        align-items: center;
+    }
+}
+</style>

@@ -243,3 +243,19 @@ export const getRawTaskStatus = (taskId) => {
     taskId
   })
 }
+
+// 获取角色礼物列表
+export const getCharacterGiftsList = async (gender) => {
+  return http.get(`/v3/ai/gifts`, {
+    gender
+  })
+}
+
+// 判断用户是否有足够的砖石送出礼物
+export const hasEnoughGemsToSendGift = async (userId, giftId, count) => {
+  return http.post('/v3/ai/sendGift', {
+    userId,
+    giftId,
+    count
+  })
+}
