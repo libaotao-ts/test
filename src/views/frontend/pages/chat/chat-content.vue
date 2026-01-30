@@ -481,6 +481,14 @@
 
   <!-- 图片解锁弹窗 -->
   <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" />
+
+  <LanguageSelector
+    v-model="showLanguageModal"
+    :default-lang="currentLanguageCode"
+    :default-chat-scope="isChatOnly"
+    :characterAvatar="character.avatar"
+    @confirm="handleLanguageChange"
+  />
 </template>
 
 <script setup>
@@ -506,6 +514,7 @@
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
   // import { enterCharacterChatPage } from '@/shared/char.ts'
   import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+  import LanguageSelector from './ChangeLanguage/index.vue'
   import _ from 'lodash'
   let sendImg = ''
   let send2Img = ''
@@ -1611,6 +1620,10 @@ onClickOutside(target,()=>{
   GiftShow.value=false;
 })
 
+// 切换聊天语言
+const showLanguageModal = ref(false)
+const currentLanguageCode = ref('en')
+const isChatOnly = ref(true)
 </script>
 
 <style lang="scss" scoped>
@@ -2707,5 +2720,9 @@ onClickOutside(target,()=>{
   .right-sidebar .ps__thumb-x,
   .right-sidebar .ps__thumb-y {
     display: none !important;
+  }
+
+  .el-overlay-dialog {
+    top: auto !important;
   }
 </style>
