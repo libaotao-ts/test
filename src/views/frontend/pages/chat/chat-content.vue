@@ -93,7 +93,10 @@
             {{ dateFormate(item.ts) }}
           </div>
           <!-- 发送的消息 -->
-          <div class="chat-send-message" v-if="item.type" v-html="formatText(item.content)" />
+          <div class="user_msg" v-if="item.type">
+            <el-icon class="msg_err" v-if="item.err"><WarningFilled /></el-icon>
+            <div class="chat-send-message" v-html="formatText(item.content)" />
+          </div>
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
@@ -112,17 +115,17 @@
                 <!-- 重新生成消息按钮 -->
                 <div
                   class="re-btn pointer"
-                  v-if="index + 1 === chat.messages.length"
+                  v-if="index + 1 === chat.messages.length && !item.masked"
                   @click="clickGenerateMessage"
                 >
                   <img src="@/assets/pic/re-icon.png" alt="" />
                 </div>
                 <!-- 消息模糊mask遮罩层 -->
-                <!-- <div class="masked">
+                <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
                   <div class="get_pro">
                     Get Pro
                   </div>
-                </div> -->
+                </div>
               </div>
               <!-- 消息图片（可能需要付费解锁） -->
               <div
@@ -164,6 +167,17 @@
                     <img src="@/assets/pic/restart.png" alt="Retry">
                     <span>Retry</span>
                   </div>
+                </div>
+              </div>
+              <div class="spicy_pro pointer" v-if="item.masked" @click="router.push('/store')">
+                <div class="lft">
+                  <img class="lft_f_img" src="@/assets/pic/star_left.png" alt="">
+                  <img class="lft_r_img" src="@/assets/pic/star_right.png" alt="">
+                  <span>This message is from Spicy chat</span>
+                </div>
+                <div class="rgt">
+                  <span>Get Pro</span>
+                  <el-icon><ArrowRightBold /></el-icon>
                 </div>
               </div>
             </div>
@@ -471,6 +485,7 @@
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
   // import { enterCharacterChatPage } from '@/shared/char.ts'
   import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+  import _ from 'lodash'
   let sendImg = ''
   let send2Img = ''
 
@@ -701,6 +716,19 @@
     messageLoading.value = false
     aiGenerate.value = false
     setStore.showChatRight = false
+
+    if(chat.value?.messages?.length > 0) {
+      chat.value.messages = chat.value.messages?.map(item => {
+            if (item.masked) {
+                return {
+                    ...item,
+                    masked: false
+                }
+            }
+            return item
+      })
+      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+    }
     // // 根据消息数量决定是否显示灵感建议
     // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
     //   showIdea.value = false
@@ -731,11 +759,11 @@
     }
 
     // 宝石数量不足
-    if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-      console.warn('user gems is not enough')
-      setStore.showGemsDialog = true
-      return
-    }
+    // if (user.value.remains_message <= 0 && user.value.gems <= 0) {
+    //   console.warn('user gems is not enough')
+    //   setStore.showGemsDialog = true
+    //   return
+    // }
 
     const trimmedMessage = message.value.trim()
     
@@ -952,6 +980,29 @@
         }
 
         const res = await userChat(params)
+        // 聊天路由跳转
+        if (res.action) {
+            const url = new URL(res.action)
+            const params = new URLSearchParams(url.search)
+            const type = params.get('type')
+            if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
+              // 跳订阅
+              router.push('/store')
+            } else {
+                if (type == 'store') {
+                  router.push('/store')
+                } else {
+                  setStore.showGemsDialog = true
+                }
+            }
+
+            // action弹窗显示
+            if (_.isEmpty(res?.message)) {
+                characterStore.updateLastMessage({err:true}, chat.value.init.conversation)
+                return
+            }
+        }
+
         console.log('user chat res:', res)
         characterStore.addMessage({
           type: CONVERSATION_MESSAGE_TYPE.AI,
@@ -1748,7 +1799,7 @@ const movePhoto = async (data) => {
                 align-items: center;
                 justify-content: center;
                 .get_pro {
-                  font-size: 16px;
+                  font-size: 14px;
                   color: #FFBD58;
                   background: #000000;
                   border-radius: 100px;
@@ -1821,6 +1872,34 @@ const movePhoto = async (data) => {
                 }
               }
             }
+
+            .spicy_pro {
+              margin-top: 8px;
+              font-size: 12px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 9px 20px;
+              border-radius: 100px;
+              background: #00000080;
+              backdrop-filter: blur(20px);
+              .lft {
+                .lft_f_img {
+                  width: 5px;
+                  height: 5px;
+                }
+                .lft_r_img {
+                  width: 10px;
+                  height: 10px;
+                  margin: 0 4px;
+                }
+              }
+              .rgt {
+                display: flex;
+                align-items: center;
+                color: #FFBD58;
+              }
+            }
           }
         }
 
@@ -1831,17 +1910,27 @@ const movePhoto = async (data) => {
           margin-bottom: 20px;
         }
 
-        .chat-send-message {
+        .user_msg {
+          display: flex;
+          align-items: center;
           margin-left: auto;
           margin-right: 3%;
           width: auto;
           height: auto;
-          padding: 10px;
-          background-color: rgba(255, 255, 255, 0.2);
-          border-radius: 8px;
           margin-bottom: 50px;
           max-width: 80%;
+          .chat-send-message {
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+          }
+          .msg_err {
+            color: red;
+            margin-right: 10px;
+            font-size: 18px;
+          }
         }
+        
 
         .chat-message-loading-box {
           width: 95%;

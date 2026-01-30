@@ -89,6 +89,20 @@ const characterInfoHook = defineStore('info', {
         target.messages.push(message)
       }
     },
+    // 更改最后一条消息的属性
+    updateLastMessage(data: any, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target) {
+        const index = target.messages.length - 1
+        if (index !== -1) {
+          target.messages[index] = {
+           ...target.messages[index],
+           ...data
+          }
+        }
+      }
+    },
     // 根据conversationId修改当前对话某些字段信息
     updateCharacterMessage(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId

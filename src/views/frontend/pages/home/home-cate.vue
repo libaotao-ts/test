@@ -294,7 +294,7 @@
 
       // 加载所有分类
       if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
-        categoryArray.value = firstCategoryName == res.name ? [{name: res.name}, ...res.category] : res.category
+        categoryArray.value = firstCategoryName == res.name ? res.category : [{name: res.name}, ...res.category]
         // categoryArray.value = [{name: res.name}, ...res.category]
         res.category.forEach((item) => {
           isLoadingArray.value.push({
