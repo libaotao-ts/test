@@ -281,12 +281,12 @@
         </div>
 
         <!-- 礼物弹窗 -->
-        <div class="giftPop" v-show="GiftShow" ref="giftRef">
+        <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift 
             :avatar="character.avatar"
             :gender="character.gender.toLowerCase()"
             @close="GiftClose()"
-            @has-sent-gift=""
+            @has-sent-gift="hasSentGift"
           />
         </div>
 
@@ -754,16 +754,13 @@
       console.warn('user not login')
       return
     }
-
     // 宝石数量不足
     if (user.value.remains_message <= 0 && user.value.gems <= 0) {
       console.warn('user gems is not enough')
       setStore.showGemsDialog = true
       return
     }
-
     const trimmedMessage = message.value.trim()
-    
     //全是*号不发送
     if(!message.value.replaceAll('*','')){
       return
@@ -1549,9 +1546,23 @@ const GiftClose=()=>{
   console.log("close gift");
   GiftShow.value=false;
 }
-const hasSentGift=()=>{
-  console.log("has sent gift");
+const hasSentGift=(gift)=>{
+  console.log(gift.id,gift.name,gift.image,gift.count);
   GiftShow.value=false;
+  sendGiftMessage(gift);
+}
+
+const sendGiftMessage=(gift)=>{
+  const giftMessage=`${gift.image},${gift.name}*${gift.count}`;
+  characterStore.addMessage({
+    content: giftMessage,
+    ts: new Date().getTime(),
+    type: CONVERSATION_MESSAGE_TYPE.USER
+  })
+  if (messageLoading.value) return
+  messageLoading.value = true
+  scrollToBottom()
+  chatMessage(giftMessage)
 }
 
 const target=useTemplateRef('giftRef')

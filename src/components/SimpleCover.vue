@@ -1,6 +1,8 @@
 <template>
   <div class="simple-cover" :style="{ pointerEvents: isShow ? 'auto' : 'none', visibility: isShow ? 'visible' : 'hidden' }"
-    @click="handleCoverClick"></div>
+    @click="handleCoverClick">
+    <slot></slot>  
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -23,6 +25,6 @@ const handleCoverClick = () => {
   bottom: 0;
   right: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 100;
+  z-index: 99;
 }
 </style>
