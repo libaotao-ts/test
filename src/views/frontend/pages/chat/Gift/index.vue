@@ -521,8 +521,8 @@ const handlePopupClose = () => {
             }
             .send-btn{
                 width: 45%;
-                height: 100%;
-                margin: 0;
+                height: 120%;
+                margin-right: -3px;
                 font-size: 14px;
                 font-family: Arial, Helvetica, sans-serif;
                 font-weight: 400;

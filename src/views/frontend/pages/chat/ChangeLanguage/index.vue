@@ -31,6 +31,8 @@
           <span class="native-name">{{ lang.native }}</span>
           <span class="english-name">{{ lang.name }}</span>
         </div>
+
+        <div class="lang_default"><span>Default</span></div>
         
         <div class="radio-indicator">
           <div v-if="localSelectedLang === lang.code" class="inner-dot"></div>
@@ -74,6 +76,7 @@ const languages = [
   { name: 'Japanese', native: '日本語', code: 'ja' },
   { name: 'Korean', native: '한국어', code: 'ko' },
   { name: 'Arabic', native: 'العربية', code: 'ar' },
+  { code: 'hi', native: 'हिन्दी', name: 'Hindi' },
 ]
 
 const syncState = () => {
@@ -187,6 +190,7 @@ $border-color: #33333e;
     &::-webkit-scrollbar-thumb { background: #3f3f4b; border-radius: 3px; }
 
     .lang-item {
+      position: relative;
       border: 1px solid $border-color;
       border-radius: 8px;
       padding: 12px 16px;
@@ -209,6 +213,23 @@ $border-color: #33333e;
         flex-direction: column;
         .native-name { font-size: 14px; color: $text-main; font-weight: 500; }
         .english-name { font-size: 12px; color: $text-sub; }
+      }
+
+      .lang_default {
+        background: #A888FF33;
+        padding: 2px 6px;
+        position: absolute;
+        border-radius: 15px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border: 1px solid #A888FF;
+        font-size: 12px;
+        span {
+          background: linear-gradient(104.5deg, #FFFFFF -2.37%, #A888FF 92.01%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
       }
 
       .radio-indicator {

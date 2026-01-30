@@ -47,6 +47,18 @@
           />
           <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
+
+          <div class="header-actions">
+            <el-button 
+              class="lang-pill" 
+              round 
+              size="small"
+              @click="showLanguageModal = true"
+            >
+              <svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="feather-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <span>English</span>
+            </el-button>
+          </div>
         </div>
 
         <!-- 角色信息描述 -->
@@ -1672,6 +1684,24 @@ const isChatOnly = ref(true)
 </script>
 
 <style lang="scss" scoped>
+
+  /* 胶囊样式 */
+  .lang-pill {
+    font-size: 10px;
+    background-color: #2a2a35;
+    border: 1px solid #3f3f4b;
+    color: #fff;
+    transition: all 0.2s;
+    span {
+      margin-left: 4px;
+    }
+  }
+  .lang-pill:hover {
+    border-color: #a855f7;
+    color: #a855f7;
+    background-color: #2a2a35;
+  }
+
   .chat-content-container {
     position: relative;
     height: 100dvh;
