@@ -349,7 +349,7 @@ const handlePopupClose = () => {
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
         padding: 10px 10px;
         gap: 5px;
-        margin-left: 50px;
+        // margin-left: 50px;
         max-height: 300px;
         overflow-y: auto;
 
