@@ -2504,10 +2504,10 @@ const showLanguageModal = ref(false)
 
           flex-direction: column;
           background: url("@/assets/images/Gift/header-back.png");
-          background-size: 100% 100%;
+          background-size: cover;
           background-repeat: no-repeat;
-          background-position: center;
-          border-radius: 16px 16px 0 0;
+          background-position: top;        
+          border-radius: 30px 30px 0 0;
           padding: 20px 0 5px 0;
         }
       }
