@@ -1233,7 +1233,6 @@
   
   //重新生成AI回复消息
   const clickGenerateMessage = async () => {
-    
     //有钻石且有消息才能重新生成
     if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
       if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
@@ -1242,10 +1241,15 @@
       } else {
         // 最后一条是AI消息，删除后重新生成
         characterStore.removeMessage()
-        chatMessage(chat.value.messages.at(-1).content)
+        const lastMessage=chat.value.messages.at(-1);
+        //判断是否为礼物消息
+        if(lastMessage.giftImg){
+          sendGift(lastMessage.giftId)
+        }else{
+          chatMessage(lastMessage.content)
+        }
       }
     }else{
-      // alert("no gems");
       console.warn('user gems is not enough')
       setStore.showGemsDialog = true
       return;
@@ -1646,6 +1650,7 @@ const hasSentGift=(gift)=>{
   GiftShow.value=false;
   sendGiftMessage(gift);
 }
+//发送礼物消息
 const sendGiftMessage= async (gift)=>{
   console.log("giftMessage:",gift.image,gift.name,gift.count,gift.id);
   //加入聊天历史
@@ -1656,8 +1661,12 @@ const sendGiftMessage= async (gift)=>{
     giftImg:gift.image,
     giftCount:gift.count,
     giftName:gift.name,
+    giftId:gift.id,
   })
-
+  sendGift(gift.id);
+}
+//发送礼物消息请求
+const sendGift= async (giftid)=>{
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -1665,10 +1674,9 @@ const sendGiftMessage= async (gift)=>{
     userId: user.value.user_id,
     conversation: chat.value.init.conversation,
     model: model.value,
-    giftId:gift.id,
+    giftId:giftid,
   }
   const res = await userChat(params)
-
   console.log('user chat res:', res)
   characterStore.addMessage({
     type: CONVERSATION_MESSAGE_TYPE.AI,
@@ -1682,16 +1690,12 @@ const sendGiftMessage= async (gift)=>{
   messageLoading.value = false;
 }
 
-
+//点击弹窗外部关闭功能
 const target=useTemplateRef('giftRef')
 const target2=useTemplateRef('aiPopRef')
 
-onClickOutside(target,()=>{
-  GiftShow.value=false;
-})
-onClickOutside(target2,()=>{
-  aiGenerate.value=false;
-})
+onClickOutside(target,()=>{GiftShow.value=false;})
+onClickOutside(target2,()=>{aiGenerate.value=false;})
 
 // 切换聊天语言
 const showLanguageModal = ref(false)
