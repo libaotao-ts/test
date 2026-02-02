@@ -22,7 +22,8 @@
             </div>
         </div>
    </div>
-
+ 
+   <div class="foot-back">
    <!-- 内容 -->
    <div class="content">
         <div v-if="Loading" class="loading-state">
@@ -69,6 +70,7 @@
         </div>
    </div>
 
+   </div>
     <SimpleCover :isShow="isCoverShow" style="background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(5px); ">
       <SimpleLoading v-if="isSendGiftLoading" />
       <GiftSendEffect
@@ -539,6 +541,10 @@ const handlePopupClose = () => {
             }
         }
     }
+}
+
+.foot-back{
+    background: linear-gradient(to top, #18171d 40%, transparent);
 }
 @media (max-width: 768px) {
     .gift-head{
