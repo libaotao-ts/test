@@ -688,9 +688,13 @@
           border-radius: 16px;
           border: 1px solid var(--, #3b3148);
           position: relative;
-          overflow: hidden;
+          overflow: hidden;       
           content-visibility: auto; //预加载
-          contain-intrinsic-size: 200px;
+          contain-intrinsic-size: 320px;
+        }
+        .item:nth-child(n+8){
+          content-visibility: none; 
+          contain-intrinsic-size: none;
         }
       }
 
