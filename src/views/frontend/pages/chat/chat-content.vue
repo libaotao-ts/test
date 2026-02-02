@@ -766,7 +766,7 @@
     aiGenerate.value = false
     setStore.showChatRight = false
 
-    if(chat.value?.messages?.length > 0) {
+    if(chat.value?.messages?.length > 0 && user.value?.product) {
       chat.value.messages = chat.value.messages?.map(item => {
             if (item.masked) {
                 return {
@@ -784,6 +784,23 @@
     // } else {
     //   showIdea.value = true
     // }
+  })
+
+  watch(() => user.value?.product, (newVal) => {
+    if(chat.value?.messages?.length > 0 && user.value?.product) {
+      chat.value.messages = chat.value.messages?.map(item => {
+            if (item.masked) {
+                return {
+                    ...item,
+                    masked: false
+                }
+            }
+            return item
+      })
+      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+    }
+  }, {
+    immediate: true
   })
 
   /**
