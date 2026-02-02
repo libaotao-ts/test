@@ -56,7 +56,7 @@
               @click="showLanguageModal = true"
             >
               <svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="feather-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-              <span>English</span>
+              <span>Change Language</span>
             </el-button>
           </div>
         </div>
@@ -500,10 +500,9 @@
 
   <LanguageSelector
     v-model="showLanguageModal"
-    :default-lang="currentLanguageCode"
-    :default-chat-scope="isChatOnly"
     :characterAvatar="character.avatar"
-    @confirm="handleLanguageChange"
+    :userId="user.user_id"
+    :conversationId="chat.init?.conversation"
   />
 </template>
 
@@ -1679,8 +1678,6 @@ onClickOutside(target2,()=>{
 
 // 切换聊天语言
 const showLanguageModal = ref(false)
-const currentLanguageCode = ref('en')
-const isChatOnly = ref(true)
 </script>
 
 <style lang="scss" scoped>
@@ -1935,7 +1932,7 @@ const isChatOnly = ref(true)
                   color: #FFBD58;
                   background: #000000;
                   border-radius: 100px;
-                  padding: 8px 14px;
+                  padding: 2px 14px;
                 }
               }
             }

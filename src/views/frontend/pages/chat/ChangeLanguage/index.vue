@@ -8,6 +8,8 @@
     append-to-body
     @open="syncState"
   >
+  <div v-loading="langLoading"
+    element-loading-background="rgba(24, 24, 32, 0.3)">
     <div class="scope-selection">
       <div class="scope-info">
         <el-avatar :size="32" :src="characterAvatar" />
@@ -25,14 +27,14 @@
         :key="lang.code"
         class="lang-item"
         :class="{ active: localSelectedLang === lang.code }"
-        @click="localSelectedLang = lang.code"
+        @click="languageChange(lang)"
       >
         <div class="lang-text">
           <span class="native-name">{{ lang.native }}</span>
           <span class="english-name">{{ lang.name }}</span>
         </div>
 
-        <div class="lang_default"><span>Default</span></div>
+        <div class="lang_default" v-if="lang.code == defaultLang"><span>Default</span></div>
         
         <div class="radio-indicator">
           <div v-if="localSelectedLang === lang.code" class="inner-dot"></div>
@@ -40,6 +42,7 @@
       </div>
     </div>
 
+    </div>
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">Cancel</el-button>
@@ -53,17 +56,21 @@
 
 <script setup>
 import { ref } from 'vue'
+import { controlChatLanguage } from '@/utils/api'
+import { ElMessage } from 'element-plus'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  defaultLang: { type: String, default: 'en' },
-  defaultChatScope: { type: Boolean, default: true },
-  characterAvatar: { type: String, default: '' }
+  characterAvatar: { type: String, default: '' },
+  userId: { type: String, default: '' },
+  conversationId: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'confirm'])
 const localSelectedLang = ref('')
 const localIsCurrentChatOnly = ref(true)
+let defaultLang = 'en'
+const langLoading = ref(false)
 
 const languages = [
   { name: 'English', native: 'English', code: 'en' },
@@ -79,21 +86,47 @@ const languages = [
   { code: 'hi', native: 'हिन्दी', name: 'Hindi' },
 ]
 
-const syncState = () => {
-  localSelectedLang.value = props.defaultLang
-  localIsCurrentChatOnly.value = props.defaultChatScope
+const languageChange = (lang) => {
+  localSelectedLang.value = lang.code
+}
+
+const syncState = async () => {
+  try {
+    langLoading.value = true
+    const res = await controlChatLanguage('get', props.userId, props.conversationId)
+    console.log('input -----> 语言结果：res', res);
+    localSelectedLang.value = res.currentLanguage
+    localIsCurrentChatOnly.value = res.isCustom
+    defaultLang = res.defaultLanguage
+  }catch(err) {
+    ElMessage.error(err.message || 'Failed to get language settings')
+    handleClose()
+  }finally {
+    langLoading.value = false
+  }
+
 }
 
 const handleClose = () => {
   emit('update:modelValue', false)
 }
 
-const handleConfirm = () => {
-  emit('confirm', {
-    lang: localSelectedLang.value,
-    scopeCurrentChat: localIsCurrentChatOnly.value
-  })
-  handleClose()
+const handleConfirm = async () => {
+  try {
+    langLoading.value = true
+    const res = await controlChatLanguage('set', props.userId, props.conversationId,
+      localSelectedLang.value, !localIsCurrentChatOnly.value)
+    ElMessage.success({
+      message: res.switch_tip,
+      dangerouslyUseHTMLString: true
+    })
+  }catch(err) {
+    ElMessage.error(err.message || 'Failed to set language settings')
+  }finally {
+    langLoading.value = false
+    handleClose()
+  }
+
 }
 </script>
 

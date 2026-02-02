@@ -259,3 +259,27 @@ export const hasEnoughGemsToSendGift = async (userId, giftId, count) => {
     count
   })
 }
+
+// 获取角色语言信息
+export const controlChatLanguage = async (action, userId, conversation, language, isGlobal) => {
+  const baseUrl = "/v3/ai/chatLanguage";
+  let res;
+
+  if (action == "set" && language && language.trim().length > 0) {
+    res = http.post(baseUrl, {
+      action,
+      userId,
+      conversation,
+      language,
+      isGlobal: isGlobal || false,
+    });
+  } else {
+    res = http.post(baseUrl, {
+      action,
+      userId,
+      conversation,
+    });
+  }
+
+  return res;
+};
