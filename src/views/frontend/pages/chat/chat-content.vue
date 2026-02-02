@@ -2834,4 +2834,9 @@ const showLanguageModal = ref(false)
   .el-overlay-dialog {
     top: auto !important;
   }
+  @media (max-width: 480px) {
+    .el-overlay-dialog {
+      top: 0 !important;
+    }
+  }
 </style>

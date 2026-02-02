@@ -5,7 +5,6 @@ import errorImg from '@/assets/pic/img_error.png' // Vite/webpack 方式引入�
 export default (app) => {
   app.directive('lazyload', {
     mounted(el, binding) {
-      // 把真实地址存在 data-src，默认先展示占位图
       el.dataset.src = binding.value || ''
       el.src = defaultImg
 
@@ -16,7 +15,6 @@ export default (app) => {
         el.onerror = () => { el.src = errorImg }
         if (el.dataset.src) { el.src = el.dataset.src }
         el.removeAttribute('data-src')
-        // cleanup observer if any
         if (el.__io) { el.__io.unobserve(el); el.__io.disconnect(); delete el.__io }
         if (el.__lazy_transition_target && el.__lazy_on_transition_end) {
           el.__lazy_transition_target.removeEventListener('transitionend', el.__lazy_on_transition_end)
@@ -25,18 +23,36 @@ export default (app) => {
           delete el.__lazy_on_transition_end
         }
       }
-      // 允许外部/updated 调用立即加载
       el.__lazy_load = loadImage
 
-      const io = new IntersectionObserver((entries) => {
-        const entry = entries[0]
-        if (entry && entry.isIntersecting) {
+      // mounted 后立即检查是否在视口内
+      const checkVisibility = () => {
+        const rect = el.getBoundingClientRect()
+        if (rect.top < window.innerHeight + 120 && 
+            rect.bottom > -120 && 
+            rect.left < window.innerWidth && 
+            rect.right > 0) {
           loadImage()
+          return true
         }
-      }, { threshold: 0.01, rootMargin: '120px' })
+        return false
+      }
 
-      el.__io = io
-      io.observe(el)
+      // 使用 requestAnimationFrame 确保在渲染后检查
+      requestAnimationFrame(() => {
+        if (checkVisibility()) return // 如果已经可见就直接加载，不需要 observer
+        
+        // 否则才启用 IntersectionObserver
+        const io = new IntersectionObserver((entries) => {
+          const entry = entries[0]
+          if (entry && entry.isIntersecting) {
+            loadImage()
+          }
+        }, { threshold: 0.01, rootMargin: '120px' })
+
+        el.__io = io
+        io.observe(el)
+      })
 
       // 找最近的有 transition 的祖先（通常是被 transition 控制显示/隐藏的节点），如果找到就监听 transitionend
       let ancestor = el.parentElement
@@ -52,13 +68,8 @@ export default (app) => {
           if (!e.propertyName || e.propertyName === 'all' || e.propertyName.includes('transform')) {
             // 等一小会儿布局稳定
             setTimeout(() => {
-              const rect = el.getBoundingClientRect()
-              if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
-                loadImage()
-              } else {
-                // 再重新 observe，留给 intersection observer 去触发
-                try { el.__io && el.__io.observe(el) } catch (e) { }
-              }
+              if (checkVisibility()) return
+              try { el.__io && el.__io.observe(el) } catch (e) { }
             }, 30)
           }
         }

@@ -9,7 +9,7 @@
     @open="syncState"
   >
   <div v-loading="langLoading"
-    element-loading-background="rgba(24, 24, 32, 0.3)">
+    element-loading-background="rgb(24, 24, 32)">
     <div class="scope-selection">
       <div class="scope-info">
         <el-avatar :size="32" :src="characterAvatar" />
@@ -164,6 +164,7 @@ $border-color: #33333e;
     position: absolute;
     bottom: 0;
     left: 0;
+    right: 0;
   }
 
   .el-dialog__header {
