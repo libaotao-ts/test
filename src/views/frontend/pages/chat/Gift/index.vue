@@ -103,8 +103,11 @@ import SimpleCover from "@/components/SimpleCover.vue";
 import GiftSendEffect from "./GiftSendEffect.vue";
 import {useMainStore} from '@/store/main/index.js';
 import { router } from '@/router/index'
+import { parseActionParams } from '@/utils/global'
+import { settingStore } from '@/store/notPresist'
 
 // 初始化
+const setStore = settingStore()
 const props=defineProps({
     avatar:{
         type:String,
@@ -220,14 +223,22 @@ const sendGift= async ()=>{
         if(true){
             console.log("日志发送")
         }
-    }catch(error){
+    }catch(err){
         console.log("发送失败");
         // 处理失败弹窗
-        if ((error as any)?.status === 403) {
-          isCoverShow.value = false;
-          router.push('/store')
+        // if ((error as any)?.status === 403) {
+        //   isCoverShow.value = false;
+        //   router.push('/store')
+        // }
+        // isCoverShow.value=false;
+        let action = err.response.data.action
+        if(action) {
+        const obj = parseActionParams(action)
+        if(obj.action == 'gems' || obj.type == 'gems') {
+            return setStore.showGemsDialog = true
         }
-        isCoverShow.value=false;
+        return router.push('/store')
+        }
     }
     //日志记录
    if(true) {console.log('点击事件')}
