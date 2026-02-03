@@ -224,7 +224,7 @@
       <div class="chat-footer-wrapper">
 
         <!-- 话题灵感建议 -->
-        <div class="chat-message-idea" v-show="showIdea">
+        <div class="chat-message-idea" v-show="showIdea" ref="inspireRef">
           <div
             class="idea-item pointer"
             v-for="item in inspirationAutoReply.data"
@@ -1698,9 +1698,11 @@ const sendGift= async (giftid)=>{
 //点击弹窗外部关闭功能
 const target=useTemplateRef('giftRef')
 const target2=useTemplateRef('aiPopRef')
+const target3=useTemplateRef('inspireRef')
 
 onClickOutside(target,()=>{GiftShow.value=false;})
 onClickOutside(target2,()=>{aiGenerate.value=false;})
+onClickOutside(target3,()=>{inspirationAutoReply.value.data = [];})
 
 // 切换聊天语言
 const showLanguageModal = ref(false)
@@ -1716,6 +1718,7 @@ const PhotoClick =(img,Index)=>{
   index.value = Index
   visible.value = true
 }
+
 </script>
 
 <style lang="scss" scoped>

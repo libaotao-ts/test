@@ -3,9 +3,9 @@
     <!-- 顶部栏 -->
     <div class="chat-group-title">
       <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
-      <div class="chat-clear pointer" @click="clickClear">
+      <div class="chat-clear pointer">
         <span>Chats</span>
-        <img src="@/assets/pic/chat-clear.png" alt="" />
+        <img src="@/assets/pic/chat-clear.png" alt="" @click="clickClear" />
       </div>
       <div v-if="!isMobel" class="left-btn pointer" @click="setStore.showChatGroup = false">
         <img src="@/assets/pic/left_hide.png" alt="" />
