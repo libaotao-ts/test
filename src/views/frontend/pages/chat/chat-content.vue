@@ -599,20 +599,89 @@
     }
   }
 
+  // 引入网络状态监听
+  import { useNetwork } from '@vueuse/core'
+  const { isOnline } = useNetwork()
+
+  // 轮询配置常量
+  const POLLING_CONFIG = {
+    INITIAL_INTERVAL: 4000,   // 初始间隔 4s
+    MULTIPLIER: 1.5,          // 系数 1.5
+    MAX_INTERVAL: 20000,      // 最大间隔 20s
+    MAX_DURATION: 5 * 60 * 1000, // 最大总时间 5分钟
+    RETRY_COUNT: 2,           // 单次请求重试次数
+    TIMEOUT: 5000,            // 单次超时时间 5s
+  }
+
   // 轮询任务状态
   const startPolling = async (taskId, isImage) => {
     console.log("[Polling] Start polling for taskId:", taskId)
     let currentProgress = 0
-    // 查找对应的消息项以确保它存在
+    // 查找对应的消息项
     const msgItem = chat.value.messages.find(m => m.taskId === taskId)
     if (!msgItem) return
 
     // 初始化进度
     updatePreviewItemProgress(taskId, 0)
+    
+    // 记录开始时间
+    const startTime = Date.now()
+    
+    let currentInterval = POLLING_CONFIG.INITIAL_INTERVAL
+    // N-1次轮询后的时间记录，用于计算下一次等待
+    
+    // 等待指定时间
+    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+    // 带重试的API请求
+    const fetchStatusWithRetry = async () => {
+      let retries = POLLING_CONFIG.RETRY_COUNT
+      while (retries > 0) {
+        try {
+          const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Request timeout')), POLLING_CONFIG.TIMEOUT)
+          )
+          return await Promise.race([getRawTaskStatus(taskId), timeoutPromise])
+        } catch (error) {
+          console.warn(`[Polling] Request failed or timed out (attempt ${POLLING_CONFIG.RETRY_COUNT - retries + 1}):`, error)
+          retries--
+          if (retries === 0) throw error
+          await wait(1000) // 重试间隔1s
+        }
+      }
+    }
+
+    // 第一次轮询延迟
+    await wait(POLLING_CONFIG.INITIAL_INTERVAL)
 
     while (true) {
+      // 1. 检查是否达到最大总时间
+      if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
+        console.log("[Polling] Max duration reached for taskId:", taskId)
+        // 如果还没拿到结果，就停止轮询
+        updatePreviewItemError(taskId) 
+        break
+      }
+
+      // 2. 检查网络状态
+      if (!isOnline.value) {
+        console.log("[Polling] Network offline, waiting...")
+        ElMessage.warning('Network connection lost, polling paused.')
+        
+        // 等待网络恢复
+        while (!isOnline.value) {
+           // 检查是否在等待期间超时
+           if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
+             updatePreviewItemError(taskId)
+             return
+           }
+           await wait(1000)
+        }
+        console.log("[Polling] Network recovered, resuming...")
+      }
+
       try {
-        const statusRes = await getRawTaskStatus(taskId)
+        const statusRes = await fetchStatusWithRetry()
         
         // const status = statusRes.status
         const code = statusRes.code
@@ -637,11 +706,17 @@
           updatePreviewItemProgress(taskId, currentProgress)
         }
       } catch (error) {
-        console.error('Polling error:', error)
+        console.error('Polling error after retries:', error)
         updatePreviewItemError(taskId)
+        break // 重试多次后依然失败，停止轮询
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 5000))
+      // 计算下一次轮询间隔
+      
+      const nextInterval = currentInterval * POLLING_CONFIG.MULTIPLIER
+      currentInterval = Math.min(nextInterval, POLLING_CONFIG.MAX_INTERVAL)
+      
+      await wait(currentInterval)
     }
   }
 
@@ -1531,7 +1606,7 @@ const retryTask = async (item, toVideo = false, cover = '') => {
       character: character.value.uuid,
       gender: character.value.gender,
       image: cover || character.value.cover,
-      type: (item?.taskImg && !toVideo) ? "album" : 'video',
+      type: (item?.isImage && !toVideo) ? "album" : 'video',
       lastTaskId: item.taskId // 传入上次任务ID以便重试
     }
     toVideo && (delete params.lastTaskId)
