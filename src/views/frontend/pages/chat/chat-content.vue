@@ -474,7 +474,11 @@
             :settings="settings"
             :class="{ 'no-scroll': isLocked }"
           >
-            <chat-right-sidebar @lockFn="(state) => lockFn(state)"></chat-right-sidebar>
+            <chat-right-sidebar 
+              @lockFn="(state) => lockFn(state)"
+              @PhotoClick="PhotoClick"
+            >
+            </chat-right-sidebar>
           </perfect-scrollbar>
         </div>
       </div>
@@ -1705,6 +1709,12 @@ const retrySend = (item, index) => {
   message.value = item.content;
   characterStore.removeMessageByIndex(index, chat.value.init.conversation);
   sendMessage()
+}
+//右侧边栏图片点击
+const PhotoClick =(img,Index)=>{
+  imgs.value = img
+  index.value = Index
+  visible.value = true
 }
 </script>
 

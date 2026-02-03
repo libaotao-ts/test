@@ -202,14 +202,13 @@
     <!-- </perfect-scrollbar> -->
   </div>
 
-  <!-- Image -->
+  <!-- Image   @on-prev="handlePrev"
+    @on-next="handleNext" -->
   <vue-easy-lightbox
     :visible="visible"
     :index="photoIndex"
     :imgs="lightImg"
     @hide="visible = false"
-    @on-prev="handlePrev"
-    @on-next="handleNext"
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 

@@ -181,7 +181,7 @@
   <!-- Right sidebar -->
 
   <!-- Image -->
-  <vue-easy-lightbox
+  <!-- <vue-easy-lightbox
     :visible="visible"
     :index="photoIndex"
     :imgs="lightImg"
@@ -189,7 +189,7 @@
     @on-prev="handlePrev"
     @on-next="handleNext"
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
-  ></vue-easy-lightbox>
+  ></vue-easy-lightbox> -->
 
   <!-- message-box -->
   <UnlockPhoto />
@@ -210,7 +210,6 @@
   import { onActivated, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
 
-  const emit = defineEmits(['lockFn'])
   const router = useRouter()
   const route = useRoute()
   const store = useCharacterInfo()
@@ -231,6 +230,7 @@
   const gender = ref('')
   const persona = ref('')
 
+  const emit = defineEmits(['lockFn','PhotoClick'])
   watch(
     () => character.value,
     (newVal, oldVal) => {
@@ -301,30 +301,51 @@
     { deep: true }
   )
 
-  const clickPhoto = (data, isAll = false, index = 0) => {
-    console.log('input--> data', data)
-    if (data.large) {
-      if (isAll) {
-        lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
-        photoIndex.value = index
-      } else {
+  //图片点击
+  const clickPhoto = (data, isAll = false, Index = 0) => {
+    if(data.large){
+      if(isAll){
+       lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+       photoIndex.value = Index 
+      }
+      else{
         lightImg.value = [data.large]
         photoIndex.value = 0
       }
-      visible.value = true
-      emit('lockFn', true)
-    } else {
+      emit('PhotoClick',lightImg.value,photoIndex.value)
+    }else {
       setStore.unlockPhotoDialogModel.showFlag = true
       setStore.unlockPhotoDialogModel.coverImg = data.blur
       setStore.unlockPhotoDialogModel.targetSku = data.sku
       setStore.unlockPhotoDialogModel.needPayGems = data?.price
       setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
+ 
+    // console.log('input--> data', data)
+    // if (data.large) {
+    //   if (isAll) {
+    //     lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+    //     photoIndex.value = index
+    //   } else {
+    //     lightImg.value = [data.large]
+    //     photoIndex.value = 0
+    //   }
+    //   visible.value = true
+    //   emit('lockFn', true)
+    // } else {
+    //   setStore.unlockPhotoDialogModel.showFlag = true
+    //   setStore.unlockPhotoDialogModel.coverImg = data.blur
+    //   setStore.unlockPhotoDialogModel.targetSku = data.sku
+    //   setStore.unlockPhotoDialogModel.needPayGems = data?.price
+    //   setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+    // }
   }
-  const hideFn = () => {
-    visible.value = false
-    emit('lockFn', false)
-  }
+
+  // const hideFn = () => {
+  //   visible.value = false
+  //   emit('lockFn', false)
+  // }
+
   const gotoRole = () => {
     router.push('/role/' + character.value.uuid)
   }
@@ -448,8 +469,8 @@
   }
 
   const handleClick = myClickHandler
-  const handlePrev = (oldIndex, newIndex) => {}
-  const handleNext = (oldIndex, newIndex) => {}
+  // const handlePrev = (oldIndex, newIndex) => {}
+  // const handleNext = (oldIndex, newIndex) => {}
 </script>
 
 <style lang="scss" scoped>
