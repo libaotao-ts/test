@@ -404,6 +404,10 @@
           loading.close()
           setStore.showGemsDialog = true
         }
+        else{
+          router.push('/store')
+          scrollTo(0, 20000)
+        } 
       }
 
       console.log(res)
