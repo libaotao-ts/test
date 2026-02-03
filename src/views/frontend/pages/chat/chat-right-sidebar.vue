@@ -317,7 +317,7 @@
       setStore.unlockPhotoDialogModel.showFlag = true
       setStore.unlockPhotoDialogModel.coverImg = data.blur
       setStore.unlockPhotoDialogModel.targetSku = data.sku
-      setStore.unlockPhotoDialogModel.needPayGems = data?.price
+      setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
       setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
  

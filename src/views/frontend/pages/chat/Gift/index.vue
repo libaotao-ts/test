@@ -29,6 +29,9 @@
         <div v-if="Loading" class="loading-state">
             <SimpleLoading style="position: relative;width:100%"/>
         </div>
+        <div v-else-if="Failed" class="failed-state"> 
+            <p>Failed to load gifts. Please try again later.</p>
+        </div>
         <div v-else class="gift-list" >
             <div 
               class="gift-item" 
@@ -61,7 +64,16 @@
             <!-- 右侧发送区 -->
             <div class="send-box">
                 <div class="count" >
-                    <el-input-number  class="count-input" v-model="sendCount" :min="1" :max="99" disabled-scientific :value-on-clear="1" @change="validateInput" />
+                    <el-input-number  
+                        class="count-input" 
+                        v-model="sendCount" 
+                        :min="1" 
+                        :max="99" 
+                        placeholder="1-99"
+                        disabled-scientific 
+                        :value-on-clear="1" 
+                        @change="validateInput" 
+                    />
                 </div>
                 <button class="send-btn" @click.stop="sendGift" >
                     Send
@@ -131,6 +143,7 @@ interface Gift {
 const userId=mainStore.user.user_id;
 
 const Loading=ref<boolean>(false);
+const Failed=ref<boolean>(false);
 const userDiamond=ref<number>(0);
 const gifts = ref<Gift[]>([]);
 const fetchData=async()=>{
@@ -145,6 +158,7 @@ const fetchData=async()=>{
         gifts.value=Giftresponse;
     }catch(error){
         console.log("fail")
+        Failed.value=true;
     }finally{
         Loading.value=false;
     }
@@ -339,9 +353,19 @@ const handlePopupClose = () => {
     .loading-state {
         display: flex;
         justify-content: center;
-        height: 150px;
+        height: 300px;
     }
 
+    .failed-state{
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 300px;
+        p{
+            font-size: 16px;
+            color: white;
+        }
+    }
     .gift-list{
         // display: flex;
         // flex-wrap: wrap;
@@ -502,7 +526,7 @@ const handlePopupClose = () => {
                 cursor: pointer;
 
                 .count-input{
-                    width: 110px;
+                    width: 120px;
                 }              
                 .count-input :deep(.el-input__wrapper){
                     background-color: transparent !important;
