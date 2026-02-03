@@ -374,7 +374,7 @@
   const imgConfirm = async (data) => {
     if (data) {
       const loading = ElLoading.service({
-        lock: false,
+        lock: true,
         text: 'Loading',
         background: 'rgba(0, 0, 0, 0.7)',
         customClass: 'el-custom-loading'
@@ -499,7 +499,7 @@
   // ai生成文字
   const aiWrite = async (data) => {
     const loading = ElLoading.service({
-      lock: false,
+      lock: true,
       text: 'Loading',
       background: 'rgba(0, 0, 0, 0.7)',
       customClass: 'el-custom-loading'
@@ -633,7 +633,7 @@
     }
 
     const loading = ElLoading.service({
-      lock: false,
+      lock: true,
       text: 'Loading',
       background: 'rgba(0, 0, 0, 0.7)',
       customClass: 'el-custom-loading'
