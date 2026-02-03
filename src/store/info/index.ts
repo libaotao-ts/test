@@ -89,6 +89,14 @@ const characterInfoHook = defineStore('info', {
         target.messages.push(message)
       }
     },
+    // 根据索引删除message的某一项
+    removeMessageByIndex(index: number, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target) {
+        target.messages.splice(index, 1)
+      }
+    },
     // 更改最后一条消息的属性
     updateLastMessage(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId

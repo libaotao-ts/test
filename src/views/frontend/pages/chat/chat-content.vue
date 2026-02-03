@@ -106,7 +106,7 @@
           </div>
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
-            <el-icon class="msg_err" v-if="item.err"><WarningFilled /></el-icon>
+            <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
             <div class="chat-send-message" v-html="formatText(item.content)"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
@@ -610,7 +610,8 @@
       try {
         const statusRes = await getRawTaskStatus(taskId)
         
-        const status = statusRes.status
+        // const status = statusRes.status
+        const code = statusRes.code
         const progress = statusRes.progress || 0
         const resultUrl = statusRes.video || statusRes.image || statusRes.url
 
@@ -619,12 +620,12 @@
           updatePreviewItemProgress(taskId, currentProgress)
         }
 
-        if (status === 'completed' || status === 'succeeded') { // 兼容不同状态码
+        if (code == 200) {
           currentProgress = 100
           updatePreviewItemProgress(taskId, 100)
           renderCompletedState(taskId, resultUrl, isImage)
           break
-        } else if (status === 'failed' || status === 'error') {
+        } else if (code == 500 || code == 404) {
           updatePreviewItemError(taskId)
           break
         } else {
@@ -636,7 +637,7 @@
         updatePreviewItemError(taskId)
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 3000))
+      await new Promise((resolve) => setTimeout(resolve, 5000))
     }
   }
 
@@ -646,7 +647,7 @@
         // UI资源加载状态重置, 为了显示的UI一致性
         // item.hasLoaded = false;
         // 恢复AI任务轮询进度
-        if (item.taskId && item.progress !== 100) {
+        if (item.taskId && item.progress !== 100 && !item.error) {
           startPolling(item.taskId, item.isImage)
         }
       }))
@@ -1023,15 +1024,16 @@
     if (messageLoading.value) return
     messageLoading.value = true
     scrollToBottom()
+    let curConversationId = chat.value.init.conversation
 
     try {
       // 检查角色是否已付费
-      const res = await quarySku({
-        userId: user.value?.user_id,
-        sku: character.value.uuid
-      })
+      // const res = await quarySku({
+      //   userId: user.value?.user_id,
+      //   sku: character.value.uuid
+      // })
 
-      if (res.paid) {
+      // if (res.paid) {
         // 已付费，直接发送消息
         const params = {
           userId: user.value.user_id,
@@ -1072,37 +1074,36 @@
           type: CONVERSATION_MESSAGE_TYPE.AI,
           ts: new Date().getTime(),
           ...res
-        })
-        characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
-        characterStore.moveConversationToFirst(chat.value.init.conversation)
+        }, curConversationId)
+        characterStore.updateChat({ ...res.message }, curConversationId)
+        characterStore.moveConversationToFirst(curConversationId)
         scrollToBottom()
         mainStore.updateUser()
-      } else {
-        // 未付费，处理付费提示
-        const obj = parseActionParams(res.action)
-        if (obj.action === 'action' && obj.type === 'store') {
-          const result = await action({
-            title: obj.title,
-            message: obj.message
-              ? obj.message
-              : "Your current subscription's message quota has been used up. Would you like to upgrade your subscription to continue chatting?",
-            type: 'warn',
-            confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
-          })
+      // } else {
+      //   // 未付费，处理付费提示
+      //   const obj = parseActionParams(res.action)
+      //   if (obj.action === 'action' && obj.type === 'store') {
+      //     const result = await action({
+      //       title: obj.title,
+      //       message: obj.message
+      //         ? obj.message
+      //         : "Your current subscription's message quota has been used up. Would you like to upgrade your subscription to continue chatting?",
+      //       type: 'warn',
+      //       confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
+      //     })
 
-          if (result) {
-            router.push('/store')
-          }
-        }
+      //     if (result) {
+      //       router.push('/store')
+      //     }
+      //   }
 
-        if (obj.action === 'action' && obj.type === 'exchange') {
-          setStore.showGemsDialog = true
-        }
-
-        if (obj.action === 'action' && obj.type === 'gems') {
-          setStore.showGemsDialog = true
-        }
-      }
+      //   if (obj.action === 'action' && obj.type === 'exchange') {
+      //     setStore.showGemsDialog = true
+      //   }
+      //   if (obj.action === 'action' && obj.type === 'gems') {
+      //     setStore.showGemsDialog = true
+      //   }
+      // }
     } catch (error) {
       console.error('chat 请求失败:', error)
     } finally {
@@ -1699,6 +1700,12 @@ onClickOutside(target2,()=>{aiGenerate.value=false;})
 
 // 切换聊天语言
 const showLanguageModal = ref(false)
+
+const retrySend = (item, index) => {
+  message.value = item.content;
+  characterStore.removeMessageByIndex(index, chat.value.init.conversation);
+  sendMessage()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -2376,8 +2383,8 @@ const showLanguageModal = ref(false)
           .ai_close {
             width: 16px;
             height: 16px;
-            display: flex;
-            justify-self: self-end;
+            display: block;
+            margin-left: auto;
             margin-right: 16px;
             cursor: pointer;
           }
