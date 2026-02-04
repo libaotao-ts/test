@@ -14,7 +14,7 @@
       
       <!-- 小屏返回 -->
       <div v-if="isMobel" class="back-btn">
-        <img src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
+        <img src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       </div>
 
       <!-- 金币显示框 -->
@@ -527,7 +527,7 @@
   import { useInfiniteScroll } from 'vue-hooks-plus';
   import { ElLoading, ElMessage } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { computed, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+  import { computed, inject, nextTick, onActivated, onMounted, ref, watch, onDeactivated, onUnmounted } from 'vue'
   import { getPageLoadMethod } from '@/utils/common.ts'
   import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
@@ -555,6 +555,9 @@
   const setStore = settingStore()
   const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
   const { user } = storeToRefs(mainStore)
+  
+  // 页面活跃状态
+  const isPageActive = ref(true)
 
   const handleMouseDown = (e) => {
     // button == 2 代表鼠标右键
@@ -602,6 +605,11 @@
   // 引入网络状态监听
   import { useNetwork } from '@vueuse/core'
   const { isOnline } = useNetwork()
+
+  const goBack = () => {
+    isPageActive.value = false
+    router.back()
+  }
 
   // 轮询配置常量
   const POLLING_CONFIG = {
@@ -655,6 +663,12 @@
     await wait(POLLING_CONFIG.INITIAL_INTERVAL)
 
     while (true) {
+      // 0. 检查页面是否活跃
+      if (!isPageActive.value) {
+        console.log("[Polling] Page inactive, stopping polling for:", taskId)
+        break
+      }
+
       // 1. 检查是否达到最大总时间
       if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
         console.log("[Polling] Max duration reached for taskId:", taskId)
@@ -675,6 +689,9 @@
              updatePreviewItemError(taskId)
              return
            }
+           // 也要检查页面是否退出
+           if (!isPageActive.value) return 
+           
            await wait(1000)
         }
         console.log("[Polling] Network recovered, resuming...")
@@ -797,8 +814,17 @@
 
   // 组件激活时滚动到底部
   onActivated(() => {
+    isPageActive.value = true
     initChatMessageState()
     scrollToBottom()
+  })
+  
+  onDeactivated(() => {
+    isPageActive.value = false
+  })
+  
+  onUnmounted(() => {
+    isPageActive.value = false
   })
 
   watch(
