@@ -1,4 +1,5 @@
 <template>
+  <!--  @click="dialogVisible=true" -->
   <div
     class="setmeal-item"
     v-for="(setmeal, index) in props.setmealList"
@@ -31,13 +32,12 @@
 
 <script setup lang="ts">
   import { useMainStore } from '@/store/main'
-  import { onlypay } from '@/utils/api'
+  import { onlypay,cryptoPay } from '@/utils/api'
   import { openUrl } from '@/utils/common.ts'
   import { buySubscription } from '@/utils/interact_custom/buy'
   import { Check } from '@element-plus/icons-vue'
   import { useMediaQuery } from '@vueuse/core'
   import { ElLoading, ElMessage } from 'element-plus'
-import { fa } from 'element-plus/es/locale'
   import { inject, ref } from 'vue'
 
   const props = defineProps<{
@@ -52,6 +52,8 @@ import { fa } from 'element-plus/es/locale'
   const user = mainStore.user
 
   const isBelow = useMediaQuery('(max-width: 767px)')
+
+  // const dialogVisible = ref(false)
 
   // 分离单词
   const spearateWord = (str: string) => {
@@ -85,7 +87,7 @@ import { fa } from 'element-plus/es/locale'
     }
   }
 
-  // 订阅套餐
+  // 订阅套餐失败
   const handleSubscriptionFailed = (
     message = 'Failed to purchase subscription',
     confirmText = 'OK'
@@ -177,12 +179,22 @@ import { fa } from 'element-plus/es/locale'
     //请求套餐
     try{
       //创建订单并获取参数
-      const orderRes=await buySubscription(user,item.interact_data.setmealId);
-      if(!orderRes) throw new Error('Order creation failed');
+      // const orderRes=await buySubscription(
+      //     user,
+      //     item.interact_data.setmealId
+      // );
 
-      const payRes=await onlypay(orderRes,process.env.NODE_ENV !== 'production');
-      console.log('payRes', payRes);
-      const payUrl=payRes?.data?.payParams?.payUrl;
+      //const orderRes2=await cryptoPay
+      // if(!orderRes) throw new Error('Order creation failed');
+
+      // const payRes=await onlypay(orderRes,process.env.NODE_ENV !== 'production');
+      const payRes=await cryptoPay(
+        user.user_id,
+        item.interact_data.setmealId
+      );
+
+      // const payUrl=payRes?.data?.payParams?.payUrl;
+      const payUrl=payRes?.invoice_url;
       //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
       if(payUrl){
         //当前页面直接打开
@@ -203,7 +215,6 @@ import { fa } from 'element-plus/es/locale'
      Loading.close();
     } 
   }
-
   const handleMouseEnter = (index: number) => {
     isSelectedIx.value = index
   }

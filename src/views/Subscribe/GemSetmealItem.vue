@@ -26,7 +26,7 @@ import Hot from '@/components/Hot.vue'
 import SimpleGradientStrokeText from '@/components/SimpleGradientStrokeText.vue'
 import { ElLoading } from 'element-plus'
 import { openUrl } from '@/utils/common.ts'
-import { onlypay } from '@/utils/api'
+import { onlypay, cryptoPay } from '@/utils/api'
 import { fa } from 'element-plus/es/locale'
 
 const mainStore = useMainStore()
@@ -154,20 +154,37 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
   
   //调用购买接口
   try{
-    const res=await buyGemsSetmeal(user.value,interactData.setmealId);
-    if(!res) throw new Error('Order failed');
+    // const res=await buyGemsSetmeal(user.value,interactData.setmealId);
+    // if(!res) throw new Error('Order failed');
     
-    const PayRes=await onlypay(res,process.env.NODE_ENV !== 'production');
-    const data=PayRes.data;
-    if(data?.payParams?.payUrl){
+    // const PayRes=await onlypay(res,process.env.NODE_ENV !== 'production');
+    // const data=PayRes.data;
+    // if(data?.payParams?.payUrl){
+    //   //当前页面直接打开
+    //   window.location.href = data.payParams.payUrl;
+    //   //新标签页打开
+    //   // const newWindow = window.open('about:blank', '_blank');
+    //   // newWindow.location.href = data.payParams.payUrl;
+    // }else{
+    //   throw new Error('URL error');
+    // }
+
+    const payRes=await cryptoPay(
+      user.value.user_id,
+      interactData.setmealId
+    );
+    const payUrl=payRes?.invoice_url;
+    if(payUrl){
       //当前页面直接打开
-      window.location.href = data.payParams.payUrl;
+      window.location.href = payUrl;
       //新标签页打开
       // const newWindow = window.open('about:blank', '_blank');
-      // newWindow.location.href = data.payParams.payUrl;
-    }else{
+      // newWindow.location.href = payUrl;
+    }
+    else{
       throw new Error('URL error');
     }
+
   }catch(err){
     console.error('failed to purchase',err);
     action({

@@ -283,3 +283,12 @@ export const controlChatLanguage = async (action, userId, conversation, language
 
   return res;
 };
+
+//加密货币付款
+export const cryptoPay = async(userId,product)=>{
+  return http.post('/v3/ai/pay',{
+    userId,
+    product,
+    web3: true
+  })
+}
