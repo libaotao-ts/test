@@ -12,8 +12,7 @@
         <div class="aboutus-inner">
           <h2 id="about">About Us</h2>
           <p>
-            We are a team of passionate individuals dedicated to creating a unique and engaging AI
-            companionship experience. Our goal is to connect people with AI in a way that feels
+            By creating a unique and engaging AI companionship experience, our goal is to connect people with AI in a way that feels
             natural and fulfilling.
           </p>
           <p>
@@ -65,6 +64,18 @@
             .
           </p>
 
+          <h2 id="safety">Safety</h2>
+          <p>
+            We are dedicated to providing a safe and secure environment for all our users. 
+            Our AI companionship services are designed with safety in mind, 
+            and we have implemented various measures to protect our users. However, we also rely on our users to help us maintain a safe community.
+          </p>
+          <p>
+            For any safety concerns, please contact us immediately at
+            <a href="mailto:report@soultalk.cc">report@soultalk.cc</a>
+            .
+          </p>
+
           <h2 id="refund">Refund Policy</h2>
           <p>
             We strive to provide a satisfactory experience for all our users. If you are not
@@ -104,7 +115,7 @@
           <p>Address: 19 Hing Yip St, Kwun Tong, Hong Kong</p>
           <p>Email: support@soultalk.cc</p>
 
-          <p>© 2025 SoulTalk. All Rights Reserved</p>
+          <p id="copyright">© 2025 SoulTalk. All Rights Reserved</p>
         </div>
       </div>
     </main>
@@ -120,7 +131,7 @@
   useSetFontSize()
 
   const isBelow = useMediaQuery('(max-width: 767px)')
-  // import { onMounted } from 'vue'
+  import { onMounted } from 'vue'
   // import { useRoute } from 'vue-router'
 
   // onMounted(() => {
@@ -137,6 +148,11 @@
   //     console.warn(`Section with ID '${lastPart}' not found.`)
   //   }
   // })
+
+  onMounted(() => {
+    document.getElementById('copyright').innerText = `© ${new Date().getFullYear()} SoulTalk. All Rights Reserved`
+  })
+
 </script>
 
 <style lang="scss" scoped>
