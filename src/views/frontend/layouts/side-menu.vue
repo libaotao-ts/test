@@ -64,6 +64,12 @@
       </div>
       
       <!-- 底部订阅内容 -->
+      <div class="side-menu-app-download pointer no-select" @click="openAppDownload">
+        <img class="side-menu-app-download-image" src="@/assets/pic/side-menu-app.svg" alt="App" />
+        <div class="side-menu-app-download-text">
+          <span>Download App</span>
+        </div>
+      </div>
       <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">Supercharge</div>
@@ -121,6 +127,10 @@
     } else {
       router.push(path)
     }
+  }
+
+  const openAppDownload = () => {
+    window.open('https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=fromweb&mt=8', '_blank')
   }
 
   const userGemsCount = computed(() => {
@@ -244,6 +254,55 @@
       }
     }
 
+    .side-menu-app-download {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      bottom: calc(2dvh + 180px);
+      height: 180px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      box-sizing: border-box;
+      // border: 5px solid #826efe;
+      // background-color: #826efe;
+      background-image: url('@/assets/pic/side-message.png');
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      background-position: center;
+      border-radius: 4px;
+      overflow: hidden;
+
+      .side-menu-app-download-image {
+        width: 100%;
+        max-width: 100%;
+        height: calc(100% - 30px);
+        max-height: calc(100% - 30px);
+        min-height: 0;
+        flex: 1 1 auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .side-menu-app-download-text {
+        width: 90%;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #000000;
+        border-radius: 5px;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: bold;
+        text-align: center;
+        padding: 3px 10px;
+      }
+    }
+
     .side-menu-message {
       position: absolute;
       left: 15px;
@@ -301,7 +360,7 @@
         align-items: center;
         justify-content: center;
         background-color: #141427;
-        border-radius: 8px;
+        border-radius: 5px;
         color: #fff;
         font-size: 20px;
         font-weight: bold;
