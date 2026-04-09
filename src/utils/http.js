@@ -28,7 +28,7 @@ service.interceptors.request.use(
     const mainStore = useMainStore()
     // 添加自定义请求头
     config.headers['x-uuid'] = getUuid();
-    config.headers['x-client-time'] = new Date().toISOString()
+    config.headers['x-client-time'] = new Date().getTime()
     config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
     config.headers['x-bundle-id'] = 'com.aismart.webchat'

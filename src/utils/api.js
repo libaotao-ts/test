@@ -292,3 +292,15 @@ export const cryptoPay = async(userId,product)=>{
     web3: true
   })
 }
+
+export const trackEvent = async (event) => {
+  // add user-agent and timezone info to event
+  Object.keys(event).forEach(key => {
+    if(event[key] === null) {
+      event[key] = {};
+    }
+    event[key].user_agent = navigator.userAgent;
+    event[key].timezone = 'UTC' + new Date().getTimezoneOffset() / -60;
+  });
+  return http.post('/v3/ai/events', [event])
+}

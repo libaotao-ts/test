@@ -36,7 +36,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'create' || route.name === 'create-center' ? 'active' : ''"
-        @click="pushRouter('/create'); isShowSide = false"
+        @click="goCreateCenter(); isShowSide = false"
       >
         <img
           v-if="route.name === 'create' || route.name === 'create-center'"
@@ -70,7 +70,7 @@
           <span>Download App</span>
         </div>
       </div>
-      <div class="side-menu-message pointer no-select" @click="pushRouter('/store')">
+      <div class="side-menu-message pointer no-select" @click="goProCenter">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">Supercharge</div>
         <div class="side-menu-message-title">Your Experience</div>
@@ -93,6 +93,7 @@
   import { storeToRefs } from 'pinia'
   import { computed, ref } from 'vue'
   import { useRoute } from 'vue-router'
+  import { trackEvent } from '@/utils/api'
 
   useSetFontSize()
 
@@ -117,8 +118,35 @@
     }
   })
 
+  const goCreateCenter = () => {
+    pushRouter('/create')
+
+    if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
+      sessionStorage.setItem('hasVisitedCreateCenter', 'true')
+      trackEvent({
+        click_create_center: {
+          place: 'side_menu',
+        }
+      })
+    }
+  }
+
   const showGiftCenter = () => {
     setStore.showBenefits = !setStore.showBenefits
+    trackEvent({
+      click_gift_center: {
+        place: 'side_menu'
+      }
+    })
+  }
+
+  const goProCenter = () => {
+    pushRouter('/store')
+    trackEvent({
+      click_get_pro: {
+        place: 'side_menu',
+      }
+    })
   }
 
   const pushRouter = (path) => {
@@ -131,6 +159,11 @@
 
   const openAppDownload = () => {
     window.open('https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=fromweb&mt=8', '_blank')
+    trackEvent({
+      click_download_app: {
+        place: 'side_menu',
+      }
+    })
   }
 
   const userGemsCount = computed(() => {
@@ -142,27 +175,6 @@
     }
     return 'unknown'
   })
-
-  function isIOS() {
-    const t = navigator.userAgent.toLowerCase(),
-      e = /iphone|ipod/.test(t) || /ipad/.test(t),
-      n = /macintosh/.test(t) && navigator.maxTouchPoints > 0
-    return e || n
-  }
-
-  function isAndroid() {
-    const t = navigator.userAgent.toLowerCase()
-    return /android/.test(t)
-  }
-
-  const handleDownload = () => {
-    if (isIOS()) {
-      window.location.href = 'https://apps.apple.com/app/id6683297635'
-    } else if (isAndroid()) {
-      window.location.href =
-        'https://play.google.com/store/apps/details?id=com.aismart.chat.android'
-    }
-  }
 </script>
 
 <style lang="scss" scoped>
