@@ -26,7 +26,9 @@ const userMainStoreHook = defineStore('main', {
     async initUser() {
       if (!this.user) {
         try {
-          const res = await getUserInfo({})
+          let userId = localStorage.getItem('currentUserId')
+          const data = userId ? { userId: userId } : {}
+          const res = await getUserInfo(data)
           this.user = res
           console.log('initUser getUser res:', res)
         } catch (error) {
@@ -72,6 +74,7 @@ const userMainStoreHook = defineStore('main', {
         })
         this.user = res
         console.log('loginUser getUser res:', res)
+        localStorage.setItem('currentUserId', userId) // 将 userId 存储到 localStorage
       } catch (error) {
         console.error('loginUser getUser error :', error)
       }
@@ -80,6 +83,7 @@ const userMainStoreHook = defineStore('main', {
     async logOutUser() {
       try {
         this.user = null
+        localStorage.removeItem('currentUserId') // 移除存储的 userId
         await this.initUser()
         this.gemHistory = []
         window.location.hash = ''  // 清空当前 Hash
