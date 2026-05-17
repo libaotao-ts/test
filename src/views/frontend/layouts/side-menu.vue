@@ -158,7 +158,7 @@
   }
 
   const openAppDownload = () => {
-    window.open('https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=fromweb&mt=8', '_blank')
+    window.open('/app.html', '_blank')
     trackEvent({
       click_download_app: {
         place: 'side_menu',

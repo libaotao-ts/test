@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>SoulTalk | Roleplay Your Stories</title>
+    <meta name="description" content="Download SoulTalk AI and step into endless AI-powered roleplay stories with characters that remember, feel, and evolve with you." />
+    <meta name="theme-color" content="#080812" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="SoulTalk AI" />
+    <meta property="og:description" content="Roleplay your stories with AI characters that remember, feel, and evolve with you." />
+    <meta property="og:type" content="website" />
+
+    <style>
+        :root {
+            --bg-start: #25254a;
+            --bg-end: #050507;
+            --card-bg: rgba(255, 255, 255, 0.075);
+            --card-border: rgba(255, 255, 255, 0.14);
+            --text-main: #ffffff;
+            --text-muted: #b9b9c8;
+            --accent: #9b7cff;
+            --accent-soft: rgba(155, 124, 255, 0.25);
+            --focus: #c8b6ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-main);
+            background:
+                radial-gradient(circle at 50% -10%, rgba(155, 124, 255, 0.45), transparent 35%),
+                radial-gradient(circle at 15% 20%, rgba(255, 91, 141, 0.18), transparent 30%),
+                linear-gradient(180deg, var(--bg-start), var(--bg-end));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(circle at center, black, transparent 75%);
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            padding: 36px 28px 30px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            box-shadow:
+                0 24px 80px rgba(0, 0, 0, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            animation: fadeUp 650ms ease both;
+        }
+
+        .app-icon {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 18px;
+            border-radius: 24px;
+            display: grid;
+            place-items: center;
+            background:
+                radial-gradient(circle at 30% 20%, #ffffff 0%, #dcd4ff 14%, transparent 32%),
+                linear-gradient(135deg, #8f6bff, #ff5b8d);
+            box-shadow:
+                0 16px 36px rgba(155, 124, 255, 0.34),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            font-size: 2.1rem;
+            font-weight: 800;
+            letter-spacing: -0.06em;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 8vw, 2.65rem);
+            line-height: 1.05;
+            letter-spacing: -0.055em;
+        }
+
+        .tagline {
+            margin: 14px auto 0;
+            max-width: 34ch;
+            color: var(--text-muted);
+            font-size: 1.02rem;
+            line-height: 1.6;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 24px 0 20px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            color: #ece9ff;
+            background: var(--accent-soft);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.92rem;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 800ms linear infinite;
+        }
+
+        .store-badges {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .store-badge {
+            width: min(230px, 100%);
+            min-height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            transition:
+                transform 180ms ease,
+                filter 180ms ease,
+                box-shadow 180ms ease;
+            outline: none;
+        }
+
+        .store-badge:hover {
+            transform: translateY(-2px) scale(1.015);
+            filter: brightness(1.08);
+        }
+
+        .store-badge:focus-visible {
+            box-shadow: 0 0 0 4px var(--focus);
+        }
+
+        .store-badge img {
+            display: block;
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .small-note {
+            margin: 18px 0 0;
+            color: rgba(255, 255, 255, 0.56);
+            font-size: 0.85rem;
+            line-height: 1.45;
+        }
+
+        noscript p {
+            color: var(--text-muted);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 1ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 1ms !important;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .container {
+                padding: 30px 20px 24px;
+                border-radius: 24px;
+            }
+
+            .app-icon {
+                width: 76px;
+                height: 76px;
+                border-radius: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container" aria-labelledby="page-title">
+        <div class="app-icon" aria-hidden="true">E</div>
+
+        <h1 id="page-title">EmaraChat AI</h1>
+
+        <p class="tagline">
+            Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.
+        </p>
+
+        <div class="status" id="redirect-status" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Finding the best store for your device...</span>
+        </div>
+
+        <div class="store-badges" aria-label="Download options">
+            <a
+                href="https://apps.apple.com/us/app/emarachat-ai-character-chat/id6757414605"
+                class="store-badge"
+                id="app-store-link"
+                aria-label="Download App on the App Store"
+            >
+                <img
+                    src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
+                    alt="Download on the App Store"
+                />
+            </a>
+
+            <a
+                href="https://play.google.com/store/apps/details?id=com.aismart.talk.android"
+                class="store-badge"
+                id="google-play-link"
+                aria-label="Get App on Google Play"
+            >
+                <img
+                    src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
+                    alt="Get it on Google Play"
+                />
+            </a>
+        </div>
+
+        <p class="small-note">
+            If you are not redirected automatically, choose your store above.
+        </p>
+
+        <noscript>
+            <p>
+                JavaScript is disabled. Please select your app store manually.
+            </p>
+        </noscript>
+    </main>
+
+    <script>
+        (function () {
+            var APP_STORE_URL = "https://apps.apple.com/us/app/emarachat-ai-character-chat/id6757414605";
+            var GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.aismart.talk.android";
+
+            var statusElement = document.getElementById("redirect-status");
+
+            var userAgent = navigator.userAgent || navigator.vendor || "";
+            var platform = navigator.platform || "";
+
+            var isAndroid = /android/i.test(userAgent);
+
+            var isIOS =
+                /iPad|iPhone|iPod/.test(userAgent) ||
+                (
+                    platform === "MacIntel" &&
+                    navigator.maxTouchPoints &&
+                    navigator.maxTouchPoints > 1
+                );
+
+            var targetUrl = null;
+            var storeName = null;
+
+            if (isAndroid) {
+                targetUrl = GOOGLE_PLAY_URL;
+                storeName = "Google Play";
+            } else if (isIOS) {
+                targetUrl = APP_STORE_URL;
+                storeName = "the App Store";
+            }
+
+            if (targetUrl) {
+                statusElement.innerHTML =
+                    '<span class="spinner" aria-hidden="true"></span>' +
+                    '<span>Redirecting you to ' + storeName + '...</span>';
+
+                /*
+                    Small delay improves UX and accessibility.
+                    It lets users see what is happening before navigation.
+                */
+                window.setTimeout(function () {
+                    window.location.replace(targetUrl);
+                }, 900);
+            } else {
+                statusElement.innerHTML =
+                    '<span aria-hidden="true">✨</span>' +
+                    '<span>Choose your store to download the app.</span>';
+            }
+        })();
+    </script>
+</body>
+</html>
