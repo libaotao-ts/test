@@ -1,5 +1,7 @@
 <template>
   <div class="sidebar-menu">
+    <desktop-app-download-popup />
+
     <!--遮罩层 -->
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
@@ -65,7 +67,7 @@
       
       <!-- 底部订阅内容 -->
       <div class="side-menu-app-download pointer no-select" @click="openAppDownload">
-        <img class="side-menu-app-download-image" src="@/assets/pic/side-menu-app.svg" alt="App" />
+        <img class="side-menu-app-download-image" src="@/assets/pic/app-qr-code.png" alt="App" />
         <div class="side-menu-app-download-text">
           <span>Download App</span>
         </div>
@@ -89,9 +91,10 @@
   import { router } from '@/router'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
+  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
-  import { computed, ref } from 'vue'
+  import { computed } from 'vue'
   import { useRoute } from 'vue-router'
   import { logEvent } from '@/utils/logger'
 
@@ -100,7 +103,6 @@
   const route = useRoute()
   const setStore = settingStore()
   const mainStore = useMainStore()
-  const showDownloadBanner = ref(true)
   const { user } = storeToRefs(mainStore)
 
   const isMobel = useMediaQuery('(max-width: 767px)')
@@ -370,5 +372,6 @@
         font-weight: bold;
       }
     }
+
   }
 </style>
