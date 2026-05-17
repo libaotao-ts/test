@@ -93,7 +93,7 @@
   import { storeToRefs } from 'pinia'
   import { computed, ref } from 'vue'
   import { useRoute } from 'vue-router'
-  import { trackEvent } from '@/utils/api'
+  import { logEvent } from '@/utils/logger'
 
   useSetFontSize()
 
@@ -123,29 +123,23 @@
 
     if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
       sessionStorage.setItem('hasVisitedCreateCenter', 'true')
-      trackEvent({
-        click_create_center: {
-          place: 'side_menu',
-        }
+      logEvent('click_create_center', {
+        place: 'side_menu',
       })
     }
   }
 
   const showGiftCenter = () => {
     setStore.showBenefits = !setStore.showBenefits
-    trackEvent({
-      click_gift_center: {
-        place: 'side_menu'
-      }
+    logEvent('click_gift_center', {
+      place: 'side_menu'
     })
   }
 
   const goProCenter = () => {
     pushRouter('/store')
-    trackEvent({
-      click_get_pro: {
-        place: 'side_menu',
-      }
+    logEvent('click_get_pro', {
+      place: 'side_menu',
     })
   }
 
@@ -159,10 +153,8 @@
 
   const openAppDownload = () => {
     window.open('/app.html', '_blank')
-    trackEvent({
-      click_download_app: {
-        place: 'side_menu',
-      }
+    logEvent('click_download_app', {
+      place: 'side_menu',
     })
   }
 

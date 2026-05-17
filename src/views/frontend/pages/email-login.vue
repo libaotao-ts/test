@@ -38,7 +38,7 @@ import { useMainStore } from "@/store/main";
 import axios from "axios";
 import { storeToRefs } from "pinia";
 import { inject } from "vue";
-import { trackEvent } from "@/utils/api";
+import { logEvent } from "@/utils/logger";
 const action = inject("actionDialog"); // action弹窗
 
 const mainStore = useMainStore();
@@ -51,16 +51,12 @@ const callParent = () => {
 
 const GoogleSignIn = () => {
   window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`;
-  trackEvent({
-    click_google_sign_in: {}
-  })
+  logEvent("click_google_sign_in", {});
 };
 
 const AppleSignIn = () => {
   window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`;
-  trackEvent({
-    click_apple_sign_in: {}
-  })
+  logEvent('click_apple_sign_in', {})
 };
 </script>
 

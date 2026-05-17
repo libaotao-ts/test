@@ -39,7 +39,7 @@
   import { useMediaQuery } from '@vueuse/core'
   import { ElLoading, ElMessage } from 'element-plus'
   import { inject, ref } from 'vue'
-  import { trackEvent } from '@/utils/api'
+  import { logEvent } from '@/utils/logger'
 
   const props = defineProps<{
     setmealList: any[]
@@ -208,20 +208,16 @@
         throw new Error('URL error');
       }
 
-      trackEvent({
-        click_buy_subscription: {
-          product: item.interact_data.setmealId
-        }
+      logEvent('click_buy_subscription', {
+        product: item.interact_data.setmealId
       })
     }
     catch(err){
       console.error('Subscription error:',err);
       handleSubscriptionFailed(err.message);
-      trackEvent({
-        subscription_error: {
-          product: item.interact_data.setmealId,
-          error_message: err.message
-        }
+      logEvent('subscription_error', {
+        product: item.interact_data.setmealId,
+        error_message: err.message
       })
     }
     finally{

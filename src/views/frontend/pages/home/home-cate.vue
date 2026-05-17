@@ -149,6 +149,8 @@
   
   import scrollCard from './scrollCard.vue'
 
+  import { logEvent  } from '@/utils/logger'
+
   useSetFontSize()
 
   const characterStore = useCharacterInfo()
@@ -421,6 +423,8 @@
       currentCharaterArraryIx.value = -1
       await fetchCategoryData(targetCategory, 1)
     }
+
+    logEvent(`click_category_${targetCategory}`, {})
   }
 
   //滚动条处理

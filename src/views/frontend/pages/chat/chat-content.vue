@@ -388,7 +388,7 @@
                 <input
                   type="text"
                   class="form-control"
-                  placeholder="Enter you message"
+                  placeholder="Input your message"
                   v-model="message"
                   @keydown="handleKeyup"
                   ref="inputRef"
@@ -548,6 +548,7 @@
   import Gift from './Gift/index.vue'
   import { useTemplateRef } from 'vue'
   import { onClickOutside } from '@vueuse/core'
+  import { logEvent } from '@/utils/logger'
 
   // 状态管理初始化
   const characterStore = useCharacterInfo()
@@ -954,6 +955,10 @@
     })
     chatMessage(trimmedMessage)
     message.value = ''
+
+    logEvent('send_message', {
+      characterId: character.value.uuid
+    })
   }
 
   /**
@@ -1029,6 +1034,8 @@
     }
 
     scrollToBottom()
+
+    logEvent('click_inspiration_btn', {})
   }
 
   /**
@@ -1499,6 +1506,8 @@ const getAITemp = async (type) => {
     ElMessage.error(err.message || 'Failed to get image templates')
     aiGenerate.value = false
   }
+
+  logEvent(`click_ai_generate_${type}`, {})
 }
 
 const setScroll = () => {
@@ -1746,6 +1755,9 @@ const movePhoto = async (data) => {
 const GiftShow =ref(false);
 const openGift=()=>{
   GiftShow.value=!GiftShow.value;
+  logEvent('click_gift_btn', {
+    characterId: character.value.uuid
+  })
 }
 const GiftClose=()=>{
   console.log("close gift");

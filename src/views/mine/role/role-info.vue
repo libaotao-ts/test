@@ -48,7 +48,7 @@
                         data-bs-toggle="tab"
                         href="#gallary-image"
                       >
-                        Gallary
+                        Gallery
                       </a>
                       <a
                         class="nav-item nav-link"

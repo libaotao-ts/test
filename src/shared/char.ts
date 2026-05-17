@@ -9,6 +9,7 @@ import type { Ref } from "vue"
 import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
+import { logEvent } from "@/utils/logger"
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
@@ -133,4 +134,6 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
       hasCharacterPayed(character)
     }
   }
+
+  logEvent(`click_character_${character.uuid}`, {})
 }

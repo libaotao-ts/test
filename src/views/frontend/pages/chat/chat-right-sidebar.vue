@@ -48,7 +48,7 @@
             href="#gallary-image"
             ref="rightNav1"
           >
-            Gallary
+            Gallery
           </a>
           <a
             class="nav-item nav-link"
@@ -206,6 +206,7 @@
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import * as bootstrap from 'bootstrap'
   import { ElLoading } from 'element-plus'
+  import { logEvent } from '@/utils/logger'
   import { storeToRefs } from 'pinia'
   import { onActivated, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
@@ -320,6 +321,10 @@
       setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
       setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
+
+    logEvent('click_photo', {
+      characterId: character.value.uuid
+    })
  
     // console.log('input--> data', data)
     // if (data.large) {
@@ -429,6 +434,9 @@
       //     mainStore.queryUserHistory()
       // }
       loading.close()
+      logEvent('click_unlock_all_photo', {
+        characterId: character.value.uuid
+      })
     } catch (error) {
       loading.close()
       console.error('unlock 请求失败:', error)
