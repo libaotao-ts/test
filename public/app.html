@@ -244,7 +244,7 @@
 
         <div class="store-badges" aria-label="Download options">
             <a
-                href="https://apps.apple.com/us/app/emarachat-ai-character-chat/id6757414605"
+                href="https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=web&mt=8"
                 class="store-badge"
                 id="app-store-link"
                 aria-label="Download App on the App Store"
@@ -256,7 +256,7 @@
             </a>
 
             <a
-                href="https://play.google.com/store/apps/details?id=com.aismart.talk.android"
+                href="https://play.google.com/store/apps/details?id=com.aismart.talk.android&referrer=utm_source%3Dweb%26utm_medium%3Dredirect%26utm_campaign%3Dapp_download"
                 class="store-badge"
                 id="google-play-link"
                 aria-label="Get App on Google Play"
@@ -281,7 +281,7 @@
 
     <script>
         (function () {
-            var APP_STORE_URL = "https://apps.apple.com/us/app/emarachat-ai-character-chat/id6757414605";
+            var APP_STORE_URL = "https://apps.apple.com/app/apple-store/id6757414605";
             var GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.aismart.talk.android";
 
             var statusElement = document.getElementById("redirect-status");
@@ -302,12 +302,32 @@
             var targetUrl = null;
             var storeName = null;
 
+            // set the src of app links
+            var sourceParams = {utm_source: "web", utm_medium: "redirect", utm_campaign: "app_download"};
+            var urlParams = new URLSearchParams(window.location.search);
+            // get all the utm_ parameters and add them to links
+            urlParams.forEach(function(value, key) {
+                if (key.startsWith('utm_')) {
+                    sourceParams[key] = value;
+                }
+            });
+
+            var referrer = new URLSearchParams(sourceParams).toString();
+
+            var appleStoreLink = APP_STORE_URL + "?pt=127905354&ct=" + sourceParams['utm_source'] + "&mt=8";
+            var googlePlayLink = GOOGLE_PLAY_URL + "&referrer=" + encodeURIComponent(referrer);
+
             if (isAndroid) {
-                targetUrl = GOOGLE_PLAY_URL;
+                targetUrl = googlePlayLink;
                 storeName = "Google Play";
             } else if (isIOS) {
-                targetUrl = APP_STORE_URL;
+                targetUrl = appleStoreLink;
                 storeName = "the App Store";
+            } else {
+                // For other platforms, we won't redirect but will show the store options
+                targetUrl = null;
+                document.getElementById("app-store-link").href = appleStoreLink;
+                document.getElementById("google-play-link").href = googlePlayLink;
             }
 
             if (targetUrl) {
