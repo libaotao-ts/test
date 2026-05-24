@@ -623,7 +623,14 @@
     }
 
     isPageActive.value = false
-    router.back()
+    const hasBackRoute = Boolean(window.history.state?.back)
+    if (hasBackRoute) {
+      router.back()
+      return
+    }
+
+    // 直接进入 #/chat 时没有站内历史，回退到首页而不是离开当前站点。
+    router.replace('/home')
   }
 
   // 轮询配置常量
