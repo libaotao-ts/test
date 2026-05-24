@@ -1,6 +1,6 @@
 <template>
   <!-- 聊天内容主容器 -->
-  <div class="chat-content-container">
+  <div class="chat-content-container" v-bind="attrs">
     <!-- 聊天内容框 - 当选中角色时显示 -->
     <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
       <!-- 右侧显示/隐藏聊天群组的按钮 -->
@@ -391,6 +391,7 @@
                   placeholder="Input your message"
                   v-model="message"
                   @keydown="handleKeyup"
+                  @focus="notifyAppDownloadIntent"
                   ref="inputRef"
                 />
               </div>
@@ -469,17 +470,15 @@
     >
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
-          <perfect-scrollbar
-            class="scroll-area"
-            :settings="settings"
-            :class="{ 'no-scroll': isLocked }"
-          >
-            <chat-right-sidebar 
-              @lockFn="(state) => lockFn(state)"
-              @PhotoClick="PhotoClick"
-            >
-            </chat-right-sidebar>
-          </perfect-scrollbar>
+          <div class="scroll-area" :class="{ 'no-scroll': isLocked }">
+            <perfect-scrollbar :settings="settings">
+              <chat-right-sidebar 
+                @lockFn="(state) => lockFn(state)"
+                @PhotoClick="PhotoClick"
+              >
+              </chat-right-sidebar>
+            </perfect-scrollbar>
+          </div>
         </div>
       </div>
       
@@ -527,7 +526,7 @@
   import { useInfiniteScroll } from 'vue-hooks-plus';
   import { ElLoading, ElMessage } from 'element-plus'
   import { storeToRefs } from 'pinia'
-  import { computed, inject, nextTick, onActivated, onMounted, ref, watch, onDeactivated, onUnmounted } from 'vue'
+  import { computed, inject, nextTick, onActivated, onMounted, ref, watch, onDeactivated, onUnmounted, useAttrs } from 'vue'
   import { getPageLoadMethod } from '@/utils/common.ts'
   import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
   import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
@@ -556,6 +555,7 @@
   const setStore = settingStore()
   const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
   const { user } = storeToRefs(mainStore)
+  const attrs = useAttrs()
   
   // 页面活跃状态
   const isPageActive = ref(true)
@@ -778,6 +778,11 @@
   
   const modelShow = ref(false) // 模型选择弹窗显示状态
   const inputRef = ref(null) // 输入框引用
+  const APP_INPUT_INTENT_EVENT = 'chat-input-focus-intent'
+
+  const notifyAppDownloadIntent = () => {
+    window.dispatchEvent(new Event(APP_INPUT_INTENT_EVENT))
+  }
   
   //监听输入框中是否有有效内容
   const hasMessage =computed(()=>{

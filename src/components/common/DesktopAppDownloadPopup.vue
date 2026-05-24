@@ -1,30 +1,56 @@
 <template>
-  <div
-    v-if="visible"
-    class="desktop-app-popup-mask"
-    @click.self="closePopup"
-  >
-    <div class="desktop-app-popup-card">
-      <button class="desktop-app-popup-close" type="button" @click="closePopup">
-        x
-      </button>
-      <div class="desktop-app-popup-icon" aria-hidden="true">E</div>
-      <h3 class="desktop-app-popup-title">{{ title }}</h3>
-      <p class="desktop-app-popup-tagline">
-        {{ tagline }}
-      </p>
-      <div class="desktop-app-popup-status">
-        <span class="desktop-app-popup-dot"></span>
-        <span>{{ statusText }}</span>
+  <div class="desktop-app-popup-root">
+    <div
+      v-if="visible"
+      class="desktop-app-popup-mask"
+      @click.self="closePopup"
+    >
+      <div class="desktop-app-popup-card">
+        <div class="desktop-app-popup-glow"></div>
+        <button class="desktop-app-popup-close" type="button" @click="closePopup">
+          x
+        </button>
+        <div class="desktop-app-popup-icon" aria-hidden="true">E</div>
+        <h3 class="desktop-app-popup-title">{{ title }}</h3>
+        <p class="desktop-app-popup-tagline">
+          {{ tagline }}
+        </p>
+        <div class="desktop-app-popup-status">
+          <span class="desktop-app-popup-dot"></span>
+          <span>{{ statusText }}</span>
+        </div>
+
+        <div class="desktop-app-popup-content">
+          <img
+            class="desktop-app-popup-qrcode"
+            :src="qrCodeSrc"
+            alt="App download QR code"
+          />
+
+          <div class="desktop-app-popup-benefits">
+            <div class="desktop-app-popup-benefit-title">Why people choose the app</div>
+            <ul>
+              <li>
+                <span class="desktop-app-popup-benefit-icon">24/7</span>
+                <span>Chat anytime, anywhere</span>
+              </li>
+              <li>
+                <span class="desktop-app-popup-benefit-icon">Fast</span>
+                <span>Quicker launch and smoother replies</span>
+              </li>
+              <li>
+                <span class="desktop-app-popup-benefit-icon">Sync</span>
+                <span>Continue your chats in one tap</span>
+              </li>
+            </ul>
+            <div class="desktop-app-popup-platform">Available on iOS and Android</div>
+          </div>
+        </div>
+
+        <button class="desktop-app-popup-open" type="button" @click="openDownloadPage">
+          {{ openButtonText }}
+        </button>
       </div>
-      <img
-        class="desktop-app-popup-qrcode"
-        :src="qrCodeSrc"
-        alt="App download QR code"
-      />
-      <button class="desktop-app-popup-open" type="button" @click="openDownloadPage">
-        {{ openButtonText }}
-      </button>
     </div>
   </div>
 </template>
@@ -47,7 +73,7 @@
       default: 'Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.'
     },
     statusText: { type: String, default: 'Scan QR to download on your phone' },
-    openButtonText: { type: String, default: 'Open Download Page' },
+    openButtonText: { type: String, default: 'Get the App Now' },
     downloadPageUrl: { type: String, default: '/app.html' },
     qrCodeSrc: { type: String, default: sideMenuAppQrCode },
     showEventName: { type: String, default: 'show_download_app_popup' },
@@ -189,6 +215,18 @@
       linear-gradient(180deg, #25254a, #050507);
     box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
     animation: popupFadeIn 0.35s ease;
+    overflow: hidden;
+  }
+
+  .desktop-app-popup-glow {
+    position: absolute;
+    top: -64px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 130px;
+    background: radial-gradient(circle, rgba(255, 91, 141, 0.36), transparent 68%);
+    pointer-events: none;
   }
 
   .desktop-app-popup-close {
@@ -260,6 +298,13 @@
     animation: popupPulse 1s ease-in-out infinite;
   }
 
+  .desktop-app-popup-content {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+
   .desktop-app-popup-qrcode {
     width: min(220px, 72vw);
     max-width: 100%;
@@ -268,12 +313,72 @@
     border-radius: 8px;
     background: #fff;
     padding: 8px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .desktop-app-popup-benefits {
+    text-align: left;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px 12px 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    .desktop-app-popup-benefit-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffd995;
+      margin-bottom: 9px;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 7px;
+
+      li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #f0edff;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+    }
+
+    .desktop-app-popup-benefit-icon {
+      min-width: 38px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(135deg, rgba(143, 107, 255, 0.85), rgba(255, 91, 141, 0.75));
+    }
+
+    .desktop-app-popup-platform {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #ffdcad;
+      letter-spacing: 0.02em;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+    }
   }
 
   .desktop-app-popup-open {
-    margin-top: 14px;
+    margin-top: 16px;
     width: 100%;
-    height: 42px;
+    height: 46px;
     border: 0;
     border-radius: 10px;
     cursor: pointer;
@@ -281,6 +386,29 @@
     font-size: 15px;
     font-weight: 700;
     background: linear-gradient(135deg, #8f6bff, #ff5b8d);
+    box-shadow: 0 12px 28px rgba(143, 107, 255, 0.4);
+    transition: transform 0.2s ease, filter 0.2s ease;
+
+    &:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+  }
+
+  @media (min-width: 560px) {
+    .desktop-app-popup-card {
+      width: min(500px, 100%);
+    }
+
+    .desktop-app-popup-content {
+      grid-template-columns: 220px 1fr;
+      gap: 14px;
+    }
+
+    .desktop-app-popup-qrcode {
+      width: 220px;
+      margin: 0;
+    }
   }
 
   @keyframes popupFadeIn {

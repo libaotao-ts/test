@@ -1,6 +1,15 @@
 <template>
   <div class="sidebar-menu">
-    <desktop-app-download-popup />
+    <desktop-app-download-popup
+      ref="desktopAppPopupRef"
+      :auto-show-on-load="false"
+      :desktop-only="false"
+      session-key="downloadPopupOnInputFocus"
+      title="Keep Chatting Anywhere"
+      tagline="Download the app to chat anytime, anywhere. Faster access, smoother messaging, and your conversations always with you."
+      status-text="Continue this chat on the app"
+      event-place="chat_input_focus"
+    />
 
     <!--遮罩层 -->
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
@@ -94,7 +103,7 @@
   import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
-  import { computed } from 'vue'
+  import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useRoute } from 'vue-router'
   import { logEvent } from '@/utils/logger'
 
@@ -107,6 +116,14 @@
 
   const isMobel = useMediaQuery('(max-width: 767px)')
   const isShowSide = defineModel({ type: Boolean, default: false })
+  const desktopAppPopupRef = ref(null)
+  const APP_INPUT_INTENT_EVENT = 'chat-input-focus-intent'
+  const EXIT_INTENT_COOLDOWN_MS = 15 * 1000
+  const EXIT_INTENT_TOP_THRESHOLD_PX = 12
+  const EXIT_INTENT_UPWARD_DELTA_PX = 6
+  const lastExitIntentAt = ref(0)
+  const lastPointerY = ref(null)
+  const hasFinePointer = ref(true)
 
   const sideStyle = computed(() => {
     if (!isMobel.value) {
@@ -168,6 +185,73 @@
       return user.value?.remains_message
     }
     return 'unknown'
+  })
+
+  const onChatInputFocusIntent = () => {
+    desktopAppPopupRef.value?.tryAutoShow?.()
+  }
+
+  const trackPointer = (event) => {
+    if (typeof event.clientY !== 'number') {
+      return
+    }
+
+    lastPointerY.value = event.clientY
+  }
+
+  const onExitIntent = (event) => {
+    if (!hasFinePointer.value || isMobel.value) {
+      return
+    }
+
+    // Ignore transitions into another element inside the page.
+    if (event.relatedTarget || event.toElement) {
+      return
+    }
+
+    if (typeof event.clientY !== 'number') {
+      return
+    }
+
+    // Only consider exits near the browser top edge (works across macOS/Windows).
+    if (event.clientY > EXIT_INTENT_TOP_THRESHOLD_PX) {
+      return
+    }
+
+    // Require an upward movement trend to reduce accidental triggers.
+    if (
+      typeof lastPointerY.value !== 'number' ||
+      lastPointerY.value - event.clientY < EXIT_INTENT_UPWARD_DELTA_PX
+    ) {
+      return
+    }
+
+    const now = Date.now()
+    if (now - lastExitIntentAt.value < EXIT_INTENT_COOLDOWN_MS) {
+      return
+    }
+
+    lastExitIntentAt.value = now
+    desktopAppPopupRef.value?.tryAutoShow?.()
+    logEvent('detect_exit_intent', {
+      place: 'chat_page_top_edge',
+    })
+  }
+
+  onMounted(() => {
+    hasFinePointer.value = window.matchMedia('(pointer: fine)').matches
+
+    window.addEventListener(APP_INPUT_INTENT_EVENT, onChatInputFocusIntent)
+    window.addEventListener('mousemove', trackPointer, { passive: true })
+    document.addEventListener('mouseleave', onExitIntent)
+    window.addEventListener('mouseout', onExitIntent)
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener(APP_INPUT_INTENT_EVENT, onChatInputFocusIntent)
+    window.removeEventListener('mousemove', trackPointer)
+    document.removeEventListener('mouseleave', onExitIntent)
+    window.removeEventListener('mouseout', onExitIntent)
   })
 </script>
 
