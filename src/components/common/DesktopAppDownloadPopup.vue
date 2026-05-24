@@ -205,6 +205,7 @@
   .desktop-app-popup-card {
     position: relative;
     width: min(420px, 100%);
+    max-height: min(92dvh, 760px);
     padding: 28px 24px 22px;
     border-radius: 24px;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -216,6 +217,7 @@
     box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
     animation: popupFadeIn 0.35s ease;
     overflow: hidden;
+    overflow-y: auto;
   }
 
   .desktop-app-popup-glow {
@@ -233,6 +235,7 @@
     position: absolute;
     top: 10px;
     right: 10px;
+    z-index: 2;
     width: 30px;
     height: 30px;
     border: 0;
@@ -408,6 +411,63 @@
     .desktop-app-popup-qrcode {
       width: 220px;
       margin: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .desktop-app-popup-mask {
+      align-items: flex-start;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    }
+
+    .desktop-app-popup-card {
+      width: 100%;
+      max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 22px);
+      padding: 18px 14px 14px;
+      border-radius: 16px;
+    }
+
+    .desktop-app-popup-icon {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      font-size: 24px;
+    }
+
+    .desktop-app-popup-title {
+      font-size: 24px;
+    }
+
+    .desktop-app-popup-tagline {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .desktop-app-popup-status {
+      margin: 10px auto;
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+
+    .desktop-app-popup-content {
+      gap: 8px;
+    }
+
+    .desktop-app-popup-qrcode {
+      width: min(180px, 58vw);
+      padding: 6px;
+    }
+
+    .desktop-app-popup-benefits {
+      padding: 10px;
+    }
+
+    .desktop-app-popup-open {
+      height: 42px;
+      margin-top: 12px;
+      font-size: 14px;
     }
   }
 

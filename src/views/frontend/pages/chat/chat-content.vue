@@ -320,6 +320,13 @@
           />
         </div>
 
+        <download-banner
+          v-if="showDownloadBanner"
+          class="chat-download-banner"
+          @download="handleDownloadBanner"
+          @close="closeDownloadBanner"
+        />
+
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
@@ -391,7 +398,6 @@
                   placeholder="Input your message"
                   v-model="message"
                   @keydown="handleKeyup"
-                  @focus="notifyAppDownloadIntent"
                   ref="inputRef"
                 />
               </div>
@@ -520,7 +526,9 @@
     quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
   import { importImage, importVideo } from '@/utils/assets.ts'
   import { parseActionParams } from '@/utils/global'
+  import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
   import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
+  import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
   import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
   import { useMediaQuery } from '@vueuse/core'
   import { useInfiniteScroll } from 'vue-hooks-plus';
@@ -606,8 +614,14 @@
   // 引入网络状态监听
   import { useNetwork } from '@vueuse/core'
   const { isOnline } = useNetwork()
+  const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
 
   const goBack = () => {
+    if (isMobel.value && shouldShowStrongPrompt()) {
+      window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
+      return
+    }
+
     isPageActive.value = false
     router.back()
   }
@@ -775,13 +789,37 @@
   const mainScroll = ref(null) // 主滚动区域引用
   const messageLoading = ref(false) // 消息加载状态
   const inspirationLoading = ref(false) // 灵感回复加载状态
+  const showDownloadBanner = ref(false)
   
   const modelShow = ref(false) // 模型选择弹窗显示状态
   const inputRef = ref(null) // 输入框引用
-  const APP_INPUT_INTENT_EVENT = 'chat-input-focus-intent'
 
-  const notifyAppDownloadIntent = () => {
-    window.dispatchEvent(new Event(APP_INPUT_INTENT_EVENT))
+  const closeDownloadBanner = () => {
+    showDownloadBanner.value = false
+    dismissBannerForSession()
+    logEvent('close_download_app_banner', {
+      place: 'chat_after_first_message',
+    })
+  }
+
+  const handleDownloadBanner = () => {
+    window.open('/app.html', '_blank')
+    closeDownloadBanner()
+    logEvent('click_download_app', {
+      place: 'chat_inline_banner',
+    })
+  }
+
+  const tryShowDownloadBanner = () => {
+    if (showDownloadBanner.value || !shouldShowBannerAfterFirstMessage()) {
+      return
+    }
+
+    showDownloadBanner.value = true
+    markBannerShown()
+    logEvent('show_download_app_banner', {
+      place: 'chat_after_first_message',
+    })
   }
   
   //监听输入框中是否有有效内容
@@ -958,6 +996,9 @@
       ts: new Date().getTime(),
       type: CONVERSATION_MESSAGE_TYPE.USER
     })
+    if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
+      tryShowDownloadBanner()
+    }
     chatMessage(trimmedMessage)
     message.value = ''
 
@@ -1255,6 +1296,9 @@
       ts: new Date().getTime(),
       type: 1
     })
+    if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
+      tryShowDownloadBanner()
+    }
     chatMessage(data)
     // 用户点击灵感选项后立刻关闭灵感回复
     inspirationAutoReply.value.data = []
@@ -2288,6 +2332,13 @@ const PhotoClick =(img,Index)=>{
       .chat-footer-wrapper {
         width: 100%;
         margin-top: 2px;
+
+        .chat-download-banner {
+          width: 97%;
+          margin: 8px auto 0;
+          border-radius: 12px;
+          overflow: hidden;
+        }
 
         .chat-message-idea {
           width: 100%;

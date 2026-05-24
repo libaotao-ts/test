@@ -1,18 +1,23 @@
 <template>
-  <div class="banner">
-    <!-- 头像图标，可为空 -->
-    <div class="icon-wrapper">
+  <div class="banner" role="region" aria-label="Download app">
+    <div class="brand-glow" aria-hidden="true"></div>
+
+    <div class="icon-wrapper" aria-hidden="true">
       <img src="@/assets/images/app-icon.webp" class="icon" alt="app icon" />
+      <div class="icon-ring"></div>
     </div>
 
-    <!-- 分割线（没有图片时不显示） -->
-    <div class="divider"></div>
+    <div class="content">
+      <div class="eyebrow">APP EXCLUSIVE</div>
+      <div class="title">Unlock The Full SoulTalk Experience</div>
+      <div class="subtitle">Higher reply speed, smoother media tools, and seamless chat sync.</div>
+    </div>
 
-    <!-- Download 按钮 -->
-    <button class="download-btn" @click="onDownload">Download App</button>
+    <button class="download-btn" @click="onDownload">
+      <span>Download App</span>
+    </button>
 
-    <!-- 关闭按钮 -->
-    <div class="close-btn" @click="onClose">×</div>
+    <button class="close-btn" type="button" aria-label="Close banner" @click="onClose">×</button>
   </div>
 </template>
 
@@ -32,57 +37,179 @@
   .banner {
     display: flex;
     align-items: center;
+    gap: 12px;
 
     width: 100%;
-    max-width: 680px;
-    padding: 20px 32px 20px 20px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid rgba(193, 143, 255, 0.32);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
 
-    background: rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(20px);
+    background:
+      radial-gradient(circle at 4% 10%, rgba(120, 214, 255, 0.28), transparent 26%),
+      radial-gradient(circle at 104% -30%, rgba(255, 115, 218, 0.28), transparent 44%),
+      linear-gradient(135deg, rgba(35, 28, 52, 0.97), rgba(16, 16, 30, 0.98));
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
   }
 
-  /* 左侧图标 */
+  .brand-glow {
+    position: absolute;
+    right: -44px;
+    top: -44px;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(153, 123, 255, 0.34), transparent 65%);
+    pointer-events: none;
+  }
+
   .icon-wrapper {
-    width: 56px;
-    height: 56px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    position: relative;
+    box-shadow: 0 8px 18px rgba(130, 117, 255, 0.35);
+  }
+
+  .icon-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    pointer-events: none;
   }
 
   .icon {
     width: 100%;
     height: 100%;
-    border-radius: 16px;
     object-fit: cover;
   }
 
-  /* 分割线 */
-  .divider {
-    width: 1px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.25);
-    margin: 0 14px;
+  .content {
+    min-width: 0;
+    flex: 1;
+
+    .title {
+      color: #f8f5ff;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(126, 214, 255, 0.22), rgba(245, 111, 217, 0.22));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #d8f6ff;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .subtitle {
+      margin-top: 3px;
+      color: rgba(240, 232, 255, 0.8);
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 
-  /* 下载按钮 */
   .download-btn {
-    flex: 1;
-    padding: 12px 0;
+    height: 34px;
+    padding: 0 14px;
     border: none;
     border-radius: 999px;
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     color: white;
     cursor: pointer;
-    background: linear-gradient(90deg, #c18bff, #8b5cf6);
+    background: linear-gradient(105deg, #6de2ff 0%, #9181ff 38%, #f56fd9 78%, #ff9f7b 100%);
+    box-shadow: 0 6px 16px rgba(125, 108, 255, 0.38);
+    transition: transform 0.18s ease, filter 0.18s ease;
+
+    &:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
   }
 
-  /* 关闭按钮 */
   .close-btn {
-    margin-left: 14px;
-    font-size: 28px;
-    color: rgba(255, 255, 255, 0.8);
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.86);
     cursor: pointer;
     user-select: none;
-    line-height: 1;
+    line-height: 28px;
+    text-align: center;
+    flex-shrink: 0;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .banner {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .brand-glow {
+      width: 100px;
+      height: 100px;
+      right: -34px;
+      top: -34px;
+    }
+
+    .icon-wrapper {
+      width: 38px;
+      height: 38px;
+    }
+
+    .content {
+      .eyebrow {
+        margin-bottom: 3px;
+        font-size: 8px;
+      }
+
+      .title {
+        font-size: 12px;
+      }
+
+      .subtitle {
+        font-size: 10px;
+      }
+    }
+
+    .download-btn {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 11px;
+    }
+
+    .close-btn {
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      font-size: 16px;
+    }
   }
 </style>

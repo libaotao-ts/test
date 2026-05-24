@@ -4,11 +4,12 @@
       ref="desktopAppPopupRef"
       :auto-show-on-load="false"
       :desktop-only="false"
-      session-key="downloadPopupOnInputFocus"
+      :once-per-session="false"
+      session-key="downloadPopupOnLeaveIntent"
       title="Keep Chatting Anywhere"
       tagline="Download the app to chat anytime, anywhere. Faster access, smoother messaging, and your conversations always with you."
       status-text="Continue this chat on the app"
-      event-place="chat_input_focus"
+      event-place="chat_leave_intent"
     />
 
     <!--遮罩层 -->
@@ -98,14 +99,15 @@
 <script setup>
   import { useSetFontSize } from '@/hook/useSetFontSize'
   import { router } from '@/router'
+  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
+  import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
   import { useMainStore } from '@/store/main'
   import { settingStore } from '@/store/notPresist'
-  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
+  import { logEvent } from '@/utils/logger'
   import { useMediaQuery } from '@vueuse/core'
   import { storeToRefs } from 'pinia'
-  import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+  import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
   import { useRoute } from 'vue-router'
-  import { logEvent } from '@/utils/logger'
 
   useSetFontSize()
 
@@ -117,13 +119,14 @@
   const isMobel = useMediaQuery('(max-width: 767px)')
   const isShowSide = defineModel({ type: Boolean, default: false })
   const desktopAppPopupRef = ref(null)
-  const APP_INPUT_INTENT_EVENT = 'chat-input-focus-intent'
+  const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
   const EXIT_INTENT_COOLDOWN_MS = 15 * 1000
   const EXIT_INTENT_TOP_THRESHOLD_PX = 12
   const EXIT_INTENT_UPWARD_DELTA_PX = 6
   const lastExitIntentAt = ref(0)
   const lastPointerY = ref(null)
   const hasFinePointer = ref(true)
+  let popupListenersBound = false
 
   const sideStyle = computed(() => {
     if (!isMobel.value) {
@@ -163,6 +166,14 @@
   }
 
   const pushRouter = (path) => {
+    const isChatRoute = route.name === 'chat' || route.name === 'chat-sidebar'
+    const isLeavingChat = path !== '/chat' && path !== '/chat-sidebar'
+
+    if (isMobel.value && isChatRoute && isLeavingChat && shouldShowStrongPrompt()) {
+      window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
+      return
+    }
+
     if (isMobel.value && path === '/chat') {
       router.push('/chat-sidebar')
     } else {
@@ -187,8 +198,46 @@
     return 'unknown'
   })
 
-  const onChatInputFocusIntent = () => {
-    desktopAppPopupRef.value?.tryAutoShow?.()
+  const bindPopupListeners = () => {
+    if (popupListenersBound) {
+      return
+    }
+    popupListenersBound = true
+    window.addEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
+    window.addEventListener('mousemove', trackPointer, { passive: true })
+    document.addEventListener('mouseleave', onExitIntent)
+    window.addEventListener('mouseout', onExitIntent)
+  }
+
+  const unbindPopupListeners = () => {
+    if (!popupListenersBound) {
+      return
+    }
+    popupListenersBound = false
+    window.removeEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
+    window.removeEventListener('mousemove', trackPointer)
+    document.removeEventListener('mouseleave', onExitIntent)
+    window.removeEventListener('mouseout', onExitIntent)
+  }
+
+  const onMobileExitIntent = () => {
+    if (!isMobel.value) {
+      return
+    }
+
+    if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
+      return
+    }
+
+    if (!shouldShowStrongPrompt()) {
+      return
+    }
+
+    markStrongPromptShown()
+    desktopAppPopupRef.value?.openPopup?.()
+    logEvent('show_download_app_popup', {
+      place: 'chat_mobile_leave_intent',
+    })
   }
 
   const trackPointer = (event) => {
@@ -204,7 +253,6 @@
       return
     }
 
-    // Ignore transitions into another element inside the page.
     if (event.relatedTarget || event.toElement) {
       return
     }
@@ -213,12 +261,10 @@
       return
     }
 
-    // Only consider exits near the browser top edge (works across macOS/Windows).
     if (event.clientY > EXIT_INTENT_TOP_THRESHOLD_PX) {
       return
     }
 
-    // Require an upward movement trend to reduce accidental triggers.
     if (
       typeof lastPointerY.value !== 'number' ||
       lastPointerY.value - event.clientY < EXIT_INTENT_UPWARD_DELTA_PX
@@ -231,27 +277,40 @@
       return
     }
 
+    if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
+      return
+    }
+
+    if (!shouldShowStrongPrompt()) {
+      return
+    }
+
     lastExitIntentAt.value = now
-    desktopAppPopupRef.value?.tryAutoShow?.()
+    markStrongPromptShown()
+    desktopAppPopupRef.value?.openPopup?.()
     logEvent('detect_exit_intent', {
+      place: 'chat_page_top_edge',
+    })
+    logEvent('show_download_app_popup', {
       place: 'chat_page_top_edge',
     })
   }
 
   onMounted(() => {
     hasFinePointer.value = window.matchMedia('(pointer: fine)').matches
+    bindPopupListeners()
+  })
 
-    window.addEventListener(APP_INPUT_INTENT_EVENT, onChatInputFocusIntent)
-    window.addEventListener('mousemove', trackPointer, { passive: true })
-    document.addEventListener('mouseleave', onExitIntent)
-    window.addEventListener('mouseout', onExitIntent)
+  onActivated(() => {
+    bindPopupListeners()
+  })
+
+  onDeactivated(() => {
+    unbindPopupListeners()
   })
 
   onBeforeUnmount(() => {
-    window.removeEventListener(APP_INPUT_INTENT_EVENT, onChatInputFocusIntent)
-    window.removeEventListener('mousemove', trackPointer)
-    document.removeEventListener('mouseleave', onExitIntent)
-    window.removeEventListener('mouseout', onExitIntent)
+    unbindPopupListeners()
   })
 </script>
 
