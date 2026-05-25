@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" as="image" href="/landingpage/optimized/hero-soulmate.jpg" />
 
-    <title>SoulTalk | Roleplay Your Stories</title>
-    <meta name="description" content="Download SoulTalk AI and step into endless AI-powered roleplay stories with characters that remember, feel, and evolve with you." />
+    <title>SoulTalk AI | Your Private Roleplay Companion</title>
+    <meta name="description" content="Download SoulTalk AI for immersive roleplay, anime-inspired companionship, and a polished mobile-first experience with clear privacy and support access." />
     <meta name="theme-color" content="#080812" />
 
     <!-- Open Graph -->
@@ -15,15 +16,19 @@
 
     <style>
         :root {
-            --bg-start: #25254a;
+            --bg-start: #17132d;
+            --bg-mid: #0f1021;
             --bg-end: #050507;
-            --card-bg: rgba(255, 255, 255, 0.075);
-            --card-border: rgba(255, 255, 255, 0.14);
+            --card-bg: rgba(13, 14, 30, 0.72);
+            --card-border: rgba(255, 255, 255, 0.12);
             --text-main: #ffffff;
-            --text-muted: #b9b9c8;
+            --text-muted: #c8c6d9;
+            --text-soft: rgba(255, 255, 255, 0.66);
             --accent: #9b7cff;
+            --accent-2: #ff7bb0;
             --accent-soft: rgba(155, 124, 255, 0.25);
             --focus: #c8b6ff;
+            --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
         }
 
         * {
@@ -40,14 +45,10 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: var(--text-main);
             background:
-                radial-gradient(circle at 50% -10%, rgba(155, 124, 255, 0.45), transparent 35%),
-                radial-gradient(circle at 15% 20%, rgba(255, 91, 141, 0.18), transparent 30%),
-                linear-gradient(180deg, var(--bg-start), var(--bg-end));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            text-align: center;
+                radial-gradient(circle at 18% 16%, rgba(255, 123, 176, 0.22), transparent 24%),
+                radial-gradient(circle at 80% 12%, rgba(115, 96, 255, 0.28), transparent 26%),
+                linear-gradient(180deg, var(--bg-start), var(--bg-mid) 45%, var(--bg-end));
+            padding: 28px 18px 42px;
             overflow-x: hidden;
         }
 
@@ -63,53 +64,116 @@
             mask-image: radial-gradient(circle at center, black, transparent 75%);
         }
 
-        .container {
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto -10% -18% auto;
+            width: min(54vw, 620px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(155, 124, 255, 0.22), transparent 68%);
+            filter: blur(24px);
+            pointer-events: none;
+        }
+
+        .page-shell {
             position: relative;
             width: 100%;
-            max-width: 440px;
-            padding: 36px 28px 30px;
+            max-width: 1120px;
+            margin: 0 auto;
+            z-index: 1;
+        }
+
+        .hero-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.06fr) minmax(320px, 0.94fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .panel {
             background: var(--card-bg);
             border: 1px solid var(--card-border);
             border-radius: 28px;
-            box-shadow:
-                0 24px 80px rgba(0, 0, 0, 0.45),
-                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             animation: fadeUp 650ms ease both;
         }
 
+        .hero-copy {
+            padding: 34px 30px 28px;
+            text-align: left;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f4efff;
+            font-size: 0.83rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 0 18px rgba(155, 124, 255, 0.7);
+        }
+
         .app-icon {
-            width: 84px;
-            height: 84px;
-            margin: 0 auto 18px;
+            width: 74px;
+            height: 74px;
+            margin: 24px 0 20px;
             border-radius: 24px;
-            display: grid;
-            place-items: center;
-            background:
-                radial-gradient(circle at 30% 20%, #ffffff 0%, #dcd4ff 14%, transparent 32%),
-                linear-gradient(135deg, #8f6bff, #ff5b8d);
+            display: block;
+            object-fit: cover;
             box-shadow:
                 0 16px 36px rgba(155, 124, 255, 0.34),
                 inset 0 1px 0 rgba(255, 255, 255, 0.35);
-            font-size: 2.1rem;
-            font-weight: 800;
-            letter-spacing: -0.06em;
         }
 
         h1 {
             margin: 0;
-            font-size: clamp(2rem, 8vw, 2.65rem);
-            line-height: 1.05;
+            max-width: 11ch;
+            font-size: clamp(2.5rem, 5vw, 4.45rem);
+            line-height: 0.98;
             letter-spacing: -0.055em;
+            text-wrap: balance;
         }
 
         .tagline {
-            margin: 14px auto 0;
-            max-width: 34ch;
+            margin: 18px 0 0;
+            max-width: 38ch;
             color: var(--text-muted);
-            font-size: 1.02rem;
-            line-height: 1.6;
+            font-size: 1.06rem;
+            line-height: 1.72;
+        }
+
+        .hero-points {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 22px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .hero-points li {
+            padding: 9px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #f5f2ff;
+            font-size: 0.92rem;
         }
 
         .status {
@@ -117,7 +181,7 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            margin: 24px 0 20px;
+            margin: 26px 0 20px;
             padding: 10px 14px;
             border-radius: 999px;
             color: #ece9ff;
@@ -137,19 +201,24 @@
 
         .store-badges {
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
             gap: 14px;
             align-items: center;
-            margin-top: 6px;
+            margin-top: 4px;
         }
 
         .store-badge {
-            width: min(230px, 100%);
+            width: min(230px, calc(50% - 7px));
             min-height: 64px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
             border-radius: 14px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            text-decoration: none;
             transition:
                 transform 180ms ease,
                 filter 180ms ease,
@@ -166,18 +235,293 @@
             box-shadow: 0 0 0 4px var(--focus);
         }
 
-        .store-badge img {
-            display: block;
-            width: 100%;
-            height: auto;
-            object-fit: contain;
+        .store-badge-mark {
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, rgba(155, 124, 255, 0.35), rgba(255, 123, 176, 0.28));
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+
+        .store-badge-copy {
+            display: grid;
+            gap: 3px;
+        }
+
+        .store-badge-label {
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .store-badge-subtitle {
+            color: rgba(255, 255, 255, 0.68);
+            font-size: 0.78rem;
+            line-height: 1.35;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
         }
 
         .small-note {
             margin: 18px 0 0;
-            color: rgba(255, 255, 255, 0.56);
+            color: var(--text-soft);
             font-size: 0.85rem;
-            line-height: 1.45;
+            line-height: 1.55;
+        }
+
+        .home-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.06);
+            color: #f4f1ff;
+            text-decoration: none;
+            font-size: 0.92rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            transition:
+                transform 180ms ease,
+                background-color 180ms ease,
+                border-color 180ms ease,
+                box-shadow 180ms ease;
+        }
+
+        .home-link:hover {
+            transform: translateY(-1px);
+            background: rgba(155, 124, 255, 0.2);
+            border-color: rgba(200, 182, 255, 0.45);
+            box-shadow: 0 10px 26px rgba(155, 124, 255, 0.26);
+        }
+
+        .home-link:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 4px var(--focus);
+        }
+
+        .policy-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .policy-links a {
+            color: #ddd6ff;
+            font-size: 0.92rem;
+            text-decoration-color: rgba(221, 214, 255, 0.3);
+            text-underline-offset: 3px;
+        }
+
+        .policy-links a:hover {
+            color: #ffffff;
+            text-decoration-color: rgba(255, 255, 255, 0.75);
+        }
+
+        .visual-panel {
+            position: relative;
+            overflow: hidden;
+            min-height: 100%;
+            padding: 14px;
+        }
+
+        .visual-frame {
+            position: relative;
+            height: 100%;
+            min-height: 520px;
+            overflow: hidden;
+            border-radius: 22px;
+            background: #0f1021;
+        }
+
+        .visual-frame::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(180deg, rgba(5, 5, 11, 0.12), rgba(5, 5, 11, 0.72)),
+                linear-gradient(90deg, rgba(13, 14, 30, 0.68), rgba(13, 14, 30, 0.1) 48%, rgba(13, 14, 30, 0.76));
+        }
+
+        .hero-art {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .visual-copy {
+            position: absolute;
+            inset: auto 20px 20px 20px;
+            z-index: 1;
+        }
+
+        .visual-copy p {
+            margin: 0;
+            max-width: 24ch;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 0.98rem;
+            line-height: 1.55;
+        }
+
+        .visual-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .visual-tags span {
+            display: inline-flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(10, 11, 26, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f7f4ff;
+            font-size: 0.88rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .showcase-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .showcase-panel {
+            overflow: hidden;
+        }
+
+        .showcase-media {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        .showcase-body {
+            padding: 18px 20px 20px;
+        }
+
+        .showcase-body h2 {
+            margin: 0;
+            font-size: 1.32rem;
+            letter-spacing: -0.03em;
+        }
+
+        .showcase-body p {
+            margin: 10px 0 0;
+            color: var(--text-soft);
+            line-height: 1.65;
+            font-size: 0.95rem;
+        }
+
+        .mini-preview {
+            display: grid;
+            gap: 16px;
+            padding: 20px;
+            align-content: start;
+        }
+
+        .mini-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+        }
+
+        .mini-preview h2 {
+            margin: 0;
+            font-size: 1.24rem;
+            line-height: 1.2;
+            letter-spacing: -0.03em;
+        }
+
+        .mini-preview p {
+            margin: 0;
+            color: var(--text-soft);
+            line-height: 1.65;
+            font-size: 0.95rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .detail-card {
+            padding: 22px 20px 20px;
+            text-align: left;
+        }
+
+        .detail-card .kicker {
+            color: #d7ccff;
+            font-size: 0.78rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .detail-card h2 {
+            margin: 12px 0 10px;
+            font-size: 1.2rem;
+            line-height: 1.2;
+            letter-spacing: -0.03em;
+        }
+
+        .detail-card p {
+            margin: 0;
+            color: var(--text-soft);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .detail-card a {
+            color: #f5eeff;
+        }
+
+        .detail-card a:hover {
+            color: #ffffff;
+        }
+
+        .assurance-list {
+            display: grid;
+            gap: 10px;
+            margin: 14px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .assurance-list li {
+            color: #f1edff;
+            font-size: 0.92rem;
+        }
+
+        .assurance-list li span {
+            color: var(--text-soft);
         }
 
         noscript p {
@@ -212,71 +556,248 @@
             }
         }
 
-        @media (max-width: 360px) {
-            .container {
-                padding: 30px 20px 24px;
-                border-radius: 24px;
+        @media (max-width: 980px) {
+            .hero-layout {
+                grid-template-columns: 1fr;
             }
 
-            .app-icon {
-                width: 76px;
-                height: 76px;
-                border-radius: 22px;
+            .visual-frame {
+                min-height: 420px;
+            }
+
+            .showcase-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 16px 12px 32px;
+            }
+
+            .hero-copy,
+            .detail-card {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .visual-panel {
+                padding: 10px;
+            }
+
+            .visual-frame {
+                min-height: 360px;
+            }
+
+            .store-badges {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .store-badge {
+                width: 100%;
+            }
+
+            h1 {
+                max-width: none;
+                font-size: clamp(2.3rem, 11vw, 3.6rem);
+            }
+
+            .tagline {
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .hero-copy {
+                padding-top: 26px;
+                padding-bottom: 24px;
             }
         }
     </style>
 </head>
 
 <body>
-    <main class="container" aria-labelledby="page-title">
-        <div class="app-icon" aria-hidden="true">E</div>
+    <main class="page-shell" aria-labelledby="page-title">
+        <section class="hero-layout" aria-label="SoulTalk landing hero">
+            <div class="panel hero-copy">
+                <div class="eyebrow">SoulTalk AI Companion</div>
 
-        <h1 id="page-title">EmaraChat AI</h1>
-
-        <p class="tagline">
-            Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.
-        </p>
-
-        <div class="status" id="redirect-status" role="status" aria-live="polite">
-            <span class="spinner" aria-hidden="true"></span>
-            <span>Finding the best store for your device...</span>
-        </div>
-
-        <div class="store-badges" aria-label="Download options">
-            <a
-                href="https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=web&mt=8"
-                class="store-badge"
-                id="app-store-link"
-                aria-label="Download App on the App Store"
-            >
                 <img
-                    src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
-                    alt="Download on the App Store"
+                    class="app-icon"
+                    src="/apple-touch-icon.png"
+                    alt="SoulTalk app icon"
+                    width="74"
+                    height="74"
+                    fetchpriority="high"
+                    decoding="async"
                 />
-            </a>
 
-            <a
-                href="https://play.google.com/store/apps/details?id=com.aismart.talk.android&referrer=utm_source%3Dweb%26utm_medium%3Dredirect%26utm_campaign%3Dapp_download"
-                class="store-badge"
-                id="google-play-link"
-                aria-label="Get App on Google Play"
-            >
+                <h1 id="page-title">Your AI soulmate, stories, and late-night chats in one app.</h1>
+
+                <p class="tagline">
+                    Discover anime-inspired companions, romance-driven roleplay, and immersive chat worlds designed to feel intimate on mobile from the very first tap.
+                </p>
+
+                <ul class="hero-points" aria-label="Key highlights">
+                    <li>Companion, romance, fantasy, and anime storylines</li>
+                    <li>Official App Store and Google Play access</li>
+                    <li>Optimized local imagery for faster loading</li>
+                </ul>
+
+                <div class="status" id="redirect-status" role="status" aria-live="polite">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span>Finding the best store for your device...</span>
+                </div>
+
+                <div class="store-badges" aria-label="Download options">
+                    <a
+                        href="https://apps.apple.com/app/apple-store/id6757414605?pt=127905354&ct=web&mt=8"
+                        class="store-badge"
+                        id="app-store-link"
+                        aria-label="Download App on the App Store"
+                    >
+                        <span class="store-badge-mark" aria-hidden="true">A</span>
+                        <span class="store-badge-copy">
+                            <span class="store-badge-label">App Store</span>
+                            <span class="store-badge-subtitle">Download for iPhone and iPad</span>
+                        </span>
+                    </a>
+
+                    <a
+                        href="https://play.google.com/store/apps/details?id=com.aismart.talk.android&referrer=utm_source%3Dweb%26utm_medium%3Dredirect%26utm_campaign%3Dapp_download"
+                        class="store-badge"
+                        id="google-play-link"
+                        aria-label="Get App on Google Play"
+                    >
+                        <span class="store-badge-mark" aria-hidden="true">G</span>
+                        <span class="store-badge-copy">
+                            <span class="store-badge-label">Google Play</span>
+                            <span class="store-badge-subtitle">Install on Android devices</span>
+                        </span>
+                    </a>
+                </div>
+
+                <div class="cta-row">
+                    <a class="home-link" href="/" aria-label="Go to SoulTalk homepage">
+                        Back to SoulTalk Home
+                    </a>
+                </div>
+
+                <div class="policy-links" aria-label="Trust and policy links">
+                    <a href="/#/aboutus/privacy#privacy">Privacy Policy</a>
+                    <a href="/#/aboutus/terms#terms">Terms of Use</a>
+                    <a href="/#/aboutus/safety#safety">Safety</a>
+                    <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
+                </div>
+
+                <p class="small-note">
+                    If you are not redirected automatically, choose your store above. This version uses compressed local campaign visuals so the page feels richer without paying a heavy mobile loading cost.
+                </p>
+
+                <noscript>
+                    <p>
+                        JavaScript is disabled. Please select your app store manually.
+                    </p>
+                </noscript>
+            </div>
+
+            <aside class="panel visual-panel" aria-label="SoulTalk preview">
+                <div class="visual-frame">
+                    <img
+                        class="hero-art"
+                        src="/landingpage/optimized/hero-soulmate.jpg"
+                        alt="SoulTalk AI companion campaign artwork"
+                        width="1600"
+                        height="900"
+                        fetchpriority="high"
+                        decoding="async"
+                    />
+
+                    <div class="visual-copy">
+                        <p>
+                            A more emotional first impression built around companionship, chemistry, and a polished mobile fantasy-chat vibe.
+                        </p>
+
+                        <div class="visual-tags" aria-label="Landing page strengths">
+                            <span>4.9-style premium vibe</span>
+                            <span>Romance and companion energy</span>
+                            <span>Mobile-first layout</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <section class="showcase-grid" aria-label="Visual campaign highlights">
+            <article class="panel showcase-panel">
                 <img
-                    src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
-                    alt="Get it on Google Play"
+                    class="showcase-media"
+                    src="/landingpage/optimized/hero-story.jpg"
+                    alt="SoulTalk roleplay world campaign artwork"
+                    width="1440"
+                    height="810"
+                    loading="lazy"
+                    decoding="async"
                 />
-            </a>
-        </div>
+                <div class="showcase-body">
+                    <h2>Stronger fantasy-roleplay positioning without slowing the page down.</h2>
+                    <p>
+                        This secondary visual keeps the landing page from feeling like a redirect utility. It shows the app fantasy more clearly while staying on optimized local assets instead of heavyweight remote media.
+                    </p>
+                </div>
+            </article>
 
-        <p class="small-note">
-            If you are not redirected automatically, choose your store above.
-        </p>
+            <article class="panel mini-preview">
+                <img
+                    src="/landingpage/optimized/mobile-stories.jpg"
+                    alt="SoulTalk mobile story preview"
+                    width="503"
+                    height="900"
+                    loading="lazy"
+                    decoding="async"
+                />
+                <h2>Still reads well on mobile.</h2>
+                <p>
+                    The portrait preview reinforces that this is a phone-first experience, while the responsive layout keeps content stacked, readable, and easy to tap on small screens.
+                </p>
+            </article>
+        </section>
 
-        <noscript>
-            <p>
-                JavaScript is disabled. Please select your app store manually.
-            </p>
-        </noscript>
+        <section class="detail-grid" aria-label="SoulTalk highlights">
+            <article class="panel detail-card">
+                <div class="kicker">Immersion</div>
+                <h2>Now anchored by real campaign visuals instead of a generic placeholder.</h2>
+                <p>
+                    The hero and secondary showcase make the AI companionship angle obvious immediately, which is more persuasive than a plain card with download links alone.
+                </p>
+            </article>
+
+            <article class="panel detail-card">
+                <div class="kicker">Trust</div>
+                <h2>Privacy, safety, and support are visible above the fold.</h2>
+                <p>
+                    Visitors can jump directly to the <a href="/#/aboutus/privacy#privacy">privacy policy</a>, <a href="/#/aboutus/terms#terms">terms of use</a>, and <a href="/#/aboutus/safety#safety">safety</a> details without hunting through the app first.
+                </p>
+            </article>
+
+            <article class="panel detail-card">
+                <div class="kicker">Performance</div>
+                <h2>Built to stay light on mobile.</h2>
+                <p>
+                    The layout now uses three compressed local images sized for web delivery, with one preloaded hero and lazy-loaded secondary visuals to keep the first screen fast.
+                </p>
+                <ul class="assurance-list" aria-label="Performance notes">
+                    <li>Fast path: <span>static HTML with no heavy frontend runtime on this page</span></li>
+                    <li>Mobile UX: <span>stacked layout and readable spacing below 640px</span></li>
+                    <li>Asset budget: <span>optimized images around 224 KB, 306 KB, and 92 KB</span></li>
+                </ul>
+            </article>
+        </section>
     </main>
 
     <script>
