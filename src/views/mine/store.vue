@@ -1,6 +1,26 @@
 <template>
   <!-- 订阅页 -->
   <div class="store-page">
+    <DesktopAppDownloadPopup
+      :model-value="forcePopupVisible"
+      @update:modelValue="handlePopupVisibleChange"
+      @close="exitStorePage"
+      :auto-show-on-load="true"
+      :desktop-only="false"
+      :once-per-session="false"
+      :close-on-mask="false"
+      :show-close-button="true"
+      :close-after-open="false"
+      session-key="storeDownloadPrompt"
+      title="Save more in the app"
+      tagline="App subscriptions are easier to manage and usually cost less than paying on the web."
+      status-text="Better pricing and a smoother purchase flow"
+      promo-text="Using the app can be cheaper, and subscriptions are often more cost-effective than web checkout."
+      open-button-text="Get the app and continue"
+      event-place="store_page"
+      :benefit-items="benefitItems"
+    />
+    <template v-if="!shouldForceDownload">
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
@@ -42,10 +62,12 @@
         </div>
       </div>
     </main>
+    </template>
   </div>
 </template>
 
 <script setup>
+  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
   import Good from '@/components/Good.vue'
   import TopMessage from '@/components/mine/top-message.vue'
   import { config } from '@/config/data.ts' //引入订阅数据
@@ -56,7 +78,7 @@
   import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
   import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
   import { useMediaQuery } from '@vueuse/core'
-  import { onMounted, provide, ref } from 'vue'
+  import { onActivated, onMounted, provide, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   provide('HotIcon', Good)
 
@@ -66,11 +88,68 @@
   const route = useRoute()
   const isBelow = useMediaQuery('(max-width: 767px)')
   const settingStore = useSettingStore()
+  const forcePopupVisible = ref(true)
+  const isExitingStore = ref(false)
+  const shouldForceDownload = true
+
+  const benefitItems = [
+    {
+      badge: 'Cheaper',
+      text: 'App pricing is usually more favorable than web checkout.'
+    },
+    {
+      badge: 'Better value',
+      text: 'Subscriptions are easier to manage and often feel more cost-effective in-app.'
+    },
+    {
+      badge: 'Faster',
+      text: 'Get back to chatting with fewer steps and a cleaner flow.'
+    }
+  ]
 
   onMounted(async () => {
+    if (shouldForceDownload) {
+      return
+    }
+
     makeSetmealHasPowerItems()
     await storeSetting()
   })
+
+  onActivated(() => {
+    // /store uses keepAlive; reset exit guard when user comes back.
+    isExitingStore.value = false
+    if (shouldForceDownload) {
+      forcePopupVisible.value = true
+    }
+  })
+
+  const handlePopupVisibleChange = (visible) => {
+    if (!visible) {
+      exitStorePage()
+      return
+    }
+
+    forcePopupVisible.value = true
+  }
+
+  const exitStorePage = () => {
+    if (isExitingStore.value) {
+      return
+    }
+
+    isExitingStore.value = true
+    const currentPath = route.fullPath
+
+    router.back()
+
+    // Fallback: if back navigation keeps user on the same store route, go home.
+    setTimeout(() => {
+      if (router.currentRoute.value.fullPath === currentPath) {
+        router.replace('/home')
+      }
+    }, 120)
+  }
 
   const goBack = () => {
     // if (route.query?.isTask == 'true') {

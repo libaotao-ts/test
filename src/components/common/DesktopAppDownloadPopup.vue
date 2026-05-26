@@ -3,14 +3,18 @@
     <div
       v-if="visible"
       class="desktop-app-popup-mask"
-      @click.self="closePopup"
+      @click.self="handleMaskClick"
     >
       <div class="desktop-app-popup-card">
         <div class="desktop-app-popup-glow"></div>
-        <button class="desktop-app-popup-close" type="button" @click="closePopup">
+        <button
+          v-if="showCloseButton"
+          class="desktop-app-popup-close"
+          type="button"
+          @click="closePopup"
+        >
           x
         </button>
-        <div class="desktop-app-popup-icon" aria-hidden="true">E</div>
         <h3 class="desktop-app-popup-title">{{ title }}</h3>
         <p class="desktop-app-popup-tagline">
           {{ tagline }}
@@ -18,6 +22,10 @@
         <div class="desktop-app-popup-status">
           <span class="desktop-app-popup-dot"></span>
           <span>{{ statusText }}</span>
+        </div>
+
+        <div v-if="promoText" class="desktop-app-popup-promo">
+          {{ promoText }}
         </div>
 
         <div class="desktop-app-popup-content">
@@ -30,17 +38,9 @@
           <div class="desktop-app-popup-benefits">
             <div class="desktop-app-popup-benefit-title">Why people choose the app</div>
             <ul>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">24/7</span>
-                <span>Chat anytime, anywhere</span>
-              </li>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">Fast</span>
-                <span>Quicker launch and smoother replies</span>
-              </li>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">Sync</span>
-                <span>Continue your chats in one tap</span>
+              <li v-for="benefit in benefitItems" :key="benefit.badge">
+                <span class="desktop-app-popup-benefit-icon">{{ benefit.badge }}</span>
+                <span>{{ benefit.text }}</span>
               </li>
             </ul>
             <div class="desktop-app-popup-platform">Available on iOS and Android</div>
@@ -66,6 +66,9 @@
     autoShowOnLoad: { type: Boolean, default: true },
     desktopOnly: { type: Boolean, default: true },
     oncePerSession: { type: Boolean, default: true },
+    closeOnMask: { type: Boolean, default: true },
+    showCloseButton: { type: Boolean, default: true },
+    closeAfterOpen: { type: Boolean, default: true },
     sessionKey: { type: String, default: 'desktopAppPopupShown' },
     title: { type: String, default: 'EmaraChat AI' },
     tagline: {
@@ -73,6 +76,24 @@
       default: 'Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.'
     },
     statusText: { type: String, default: 'Scan QR to download on your phone' },
+    promoText: { type: String, default: '' },
+    benefitItems: {
+      type: Array,
+      default: () => [
+        {
+          badge: '24/7',
+          text: 'Chat anytime, anywhere'
+        },
+        {
+          badge: 'Fast',
+          text: 'Quicker launch and smoother replies'
+        },
+        {
+          badge: 'Sync',
+          text: 'Continue your chats in one tap'
+        }
+      ]
+    },
     openButtonText: { type: String, default: 'Get the App Now' },
     downloadPageUrl: { type: String, default: '/app.html' },
     qrCodeSrc: { type: String, default: sideMenuAppQrCode },
@@ -134,6 +155,16 @@
       place: props.eventPlace,
     })
     emit('open')
+    if (props.closeAfterOpen) {
+      closePopup()
+    }
+  }
+
+  const handleMaskClick = () => {
+    if (!props.closeOnMask) {
+      return
+    }
+
     closePopup()
   }
 
@@ -247,23 +278,6 @@
     line-height: 1;
   }
 
-  .desktop-app-popup-icon {
-    width: 78px;
-    height: 78px;
-    margin: 0 auto 14px;
-    border-radius: 22px;
-    display: grid;
-    place-items: center;
-    font-size: 32px;
-    font-weight: 800;
-    background:
-      radial-gradient(circle at 30% 20%, #ffffff 0%, #dcd4ff 14%, transparent 32%),
-      linear-gradient(135deg, #8f6bff, #ff5b8d);
-    box-shadow:
-      0 14px 34px rgba(155, 124, 255, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  }
-
   .desktop-app-popup-title {
     margin: 0;
     font-size: 34px;
@@ -293,6 +307,18 @@
     background: rgba(155, 124, 255, 0.25);
   }
 
+  .desktop-app-popup-promo {
+    margin: 0 auto 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #fff7e6;
+    border: 1px solid rgba(255, 216, 170, 0.22);
+    background: linear-gradient(135deg, rgba(255, 180, 87, 0.18), rgba(255, 91, 141, 0.12));
+  }
+
   .desktop-app-popup-dot {
     width: 9px;
     height: 9px;
@@ -306,20 +332,26 @@
     grid-template-columns: 1fr;
     gap: 12px;
     align-items: stretch;
+    min-width: 0;
   }
 
   .desktop-app-popup-qrcode {
     width: min(220px, 72vw);
+    aspect-ratio: 1 / 1;
     max-width: 100%;
+    height: auto;
     display: block;
     margin: 0 auto;
     border-radius: 8px;
     background: #fff;
     padding: 8px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    box-sizing: border-box;
+    object-fit: contain;
   }
 
   .desktop-app-popup-benefits {
+    min-width: 0;
     text-align: left;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -345,11 +377,18 @@
 
       li {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
         color: #f0edff;
         font-size: 12px;
         line-height: 1.35;
+      }
+
+      li span:last-child {
+        min-width: 0;
+        flex: 1;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
     }
 
@@ -425,14 +464,9 @@
       max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 22px);
       padding: 18px 14px 14px;
       border-radius: 16px;
-    }
-
-    .desktop-app-popup-icon {
-      width: 56px;
-      height: 56px;
-      margin-bottom: 10px;
-      border-radius: 14px;
-      font-size: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .desktop-app-popup-title {
@@ -451,12 +485,23 @@
       padding: 6px 10px;
     }
 
+    .desktop-app-popup-promo {
+      margin-bottom: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+
     .desktop-app-popup-content {
       gap: 8px;
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      padding-bottom: 2px;
     }
 
     .desktop-app-popup-qrcode {
       width: min(180px, 58vw);
+      aspect-ratio: 1 / 1;
       padding: 6px;
     }
 
@@ -466,8 +511,12 @@
 
     .desktop-app-popup-open {
       height: 42px;
-      margin-top: 12px;
+      margin-top: 4px;
       font-size: 14px;
+      flex-shrink: 0;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
     }
   }
 
