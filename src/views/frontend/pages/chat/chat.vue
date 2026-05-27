@@ -11,11 +11,13 @@
 </template>
 
 <script setup>
-  import { settingStore } from '@/store/notPresist'
-  import { useMediaQuery } from '@vueuse/core'
+import { settingStore } from '@/store/notPresist'
+import { useMediaQuery } from '@vueuse/core'
 
-  const setStore = settingStore()
-  const isMobel = useMediaQuery('(max-width: 767px)')
+const setStore = settingStore()
+const isMobel = useMediaQuery('(max-width: 767px)')
+
+// 全局注册的组件直接使用，无需导入
 </script>
 
 <style lang="scss" scoped>
@@ -31,7 +33,7 @@
   //     margin-left: 200px;
   //   }
   // }
-  
+
   @media (min-width:768px) {
     .main-wrapper{
       padding-left: 210px;

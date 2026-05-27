@@ -1,7 +1,7 @@
 <template>
   <div class="simple-cover" :style="{ pointerEvents: isShow ? 'auto' : 'none', visibility: isShow ? 'visible' : 'hidden' }"
     @click="handleCoverClick">
-    <slot></slot>  
+    <slot></slot>
   </div>
 </template>
 

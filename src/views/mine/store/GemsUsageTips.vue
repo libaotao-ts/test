@@ -71,7 +71,7 @@ const props = defineProps<{
         font-family: 'SF Pro Rounded', sans-serif;
         font-size: 36px;
         font-weight: 510;
-        
+
       }
     }
 

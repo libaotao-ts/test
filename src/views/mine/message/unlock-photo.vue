@@ -24,203 +24,203 @@
 </template>
 
 <script setup>
-  import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
-  import { useCharacterInfo as useChatStore } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { settingStore as useSettingStore } from '@/store/notPresist'
-  import { getImageInfo, quarySku, unlock } from '@/utils/api'
-  import { parseActionParams } from '@/utils/global'
-  import { ElLoading } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import { defineEmits, inject } from 'vue'
-  import { useRouter } from 'vue-router'
+import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
+import { useCharacterInfo as useChatStore } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { settingStore as useSettingStore } from '@/store/notPresist'
+import { getImageInfo, quarySku, unlock } from '@/utils/api'
+import { parseActionParams } from '@/utils/global'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { defineEmits, inject } from 'vue'
+import { useRouter } from 'vue-router'
 
-  const router = useRouter()
-  const emit = defineEmits(['changeUnlockFlag'])
-  const mainStore = useMainStore()
-  const chatStore = useChatStore()
-  const settingStore = useSettingStore()
-  const { user } = storeToRefs(mainStore)
-  // const { character } = storeToRefs(chatStore)
-  const { unlockPhotoDialogModel } = storeToRefs(settingStore)
-  const action = inject('actionDialog') // action弹窗
+const router = useRouter()
+const emit = defineEmits(['changeUnlockFlag'])
+const mainStore = useMainStore()
+const chatStore = useChatStore()
+const settingStore = useSettingStore()
+const { user } = storeToRefs(mainStore)
+// const { character } = storeToRefs(chatStore)
+const { unlockPhotoDialogModel } = storeToRefs(settingStore)
+const action = inject('actionDialog') // action弹窗
 
-  // show claim
-  function unlockFn() {
-    emit('changeUnlockFlag', false)
-    settingStore.unlockPhotoDialogModel.showFlag = false
-  }
+// show claim
+function unlockFn() {
+  emit('changeUnlockFlag', false)
+  settingStore.unlockPhotoDialogModel.showFlag = false
+}
 
-  const unlockPhoto = () => {
-    unlockPoC()
-  }
+const unlockPhoto = () => {
+  unlockPoC()
+}
 
-  // 解锁图片或角色
-  const unlockPoC = async () => {
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
+// 解锁图片或角色
+const unlockPoC = async() => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await quarySku({
+      userId: user.value?.user_id,
+      sku: unlockPhotoDialogModel.value.targetSku
     })
+    if (!res.paid) {
+      const obj = parseActionParams(res.action)
+      console.log(res.action)
 
-    try {
-      const res = await quarySku({
-        userId: user.value?.user_id,
-        sku: unlockPhotoDialogModel.value.targetSku
-      })
-      if (!res.paid) {
-        const obj = parseActionParams(res.action)
-        console.log(res.action)
+      if (obj.action === 'unlock') {
+        const res = await unlock({
+          userId: user.value?.user_id,
+          sku: unlockPhotoDialogModel.value.targetSku
+        })
 
-        if (obj.action === 'unlock') {
+        if (res.paid) {
+          const res = await getImageInfo({
+            sku: unlockPhotoDialogModel.value.targetSku
+          })
+
+          // action({
+          //   title: 'Unlocked Successfully',
+          //   message: 'Congratulations, you have successfully unlocked this feature',
+          //   type: 'success'
+          // })
+
+          chatStore.unlockOnePhoto(res)
+          chatStore.unlockChatPhoto(res)
+          emit('changeUnlockFlag', false)
+          mainStore.queryUserHistory()
+          settingStore.unlockPhotoDialogModel.showFlag = false
+        }
+      }
+
+      if (obj.action === 'action' && obj.type === 'character') {
+        const obj2 = parseActionParams(obj.next)
+
+        if (obj2.action === 'unlock') {
           const res = await unlock({
             userId: user.value?.user_id,
             sku: unlockPhotoDialogModel.value.targetSku
           })
 
           if (res.paid) {
-            const res = await getImageInfo({
-              sku: unlockPhotoDialogModel.value.targetSku
-            })
-
-            // action({
-            //   title: 'Unlocked Successfully',
-            //   message: 'Congratulations, you have successfully unlocked this feature',
-            //   type: 'success'
-            // })
-
-            chatStore.unlockOnePhoto(res)
-            chatStore.unlockChatPhoto(res)
-            emit('changeUnlockFlag', false)
-            mainStore.queryUserHistory()
-            settingStore.unlockPhotoDialogModel.showFlag = false
+            emit('changeUnlockFlag', false, res)
           }
         }
 
-        if (obj.action === 'action' && obj.type === 'character') {
-          const obj2 = parseActionParams(obj.next)
-
-          if (obj2.action === 'unlock') {
-            const res = await unlock({
-              userId: user.value?.user_id,
-              sku: unlockPhotoDialogModel.value.targetSku
-            })
-
-            if (res.paid) {
-              emit('changeUnlockFlag', false, res)
-            }
-          }
-
-          if (obj2.action === 'gems') {
-            settingStore.showGemsDialog = true
-          }
-
-          if (obj2.action === 'store') {
-            router.push('/store')
-          }
-        }
-
-        if (obj.action === 'action' && obj.type === 'gems') {
+        if (obj2.action === 'gems') {
           settingStore.showGemsDialog = true
         }
 
-        if (obj.action === 'alert') {
-          action({
-            title: obj.title,
-            message: obj.message
-              ? obj.message
-              : "You don't have enough gems.Come to the store to buy it.",
-            type: 'warn',
-            confirmText: 'Yes'
-          })
+        if (obj2.action === 'store') {
+          router.push('/store')
         }
-      } else {
-        const res = await getImageInfo({
-          sku: unlockPhotoDialogModel.value.targetSku
-        })
-        chatStore.unlockOnePhoto(res)
-        chatStore.unlockChatPhoto(res)
-        emit('changeUnlockFlag', false)
       }
-    } catch (error) {
-      console.error('unlock 请求失败:', error)
-    } finally {
-      mainStore.updateUser()
-      loading.close()
+
+      if (obj.action === 'action' && obj.type === 'gems') {
+        settingStore.showGemsDialog = true
+      }
+
+      if (obj.action === 'alert') {
+        action({
+          title: obj.title,
+          message: obj.message
+            ? obj.message
+            : "You don't have enough gems.Come to the store to buy it.",
+          type: 'warn',
+          confirmText: 'Yes'
+        })
+      }
+    } else {
+      const res = await getImageInfo({
+        sku: unlockPhotoDialogModel.value.targetSku
+      })
+      chatStore.unlockOnePhoto(res)
+      chatStore.unlockChatPhoto(res)
+      emit('changeUnlockFlag', false)
     }
+  } catch (error) {
+    console.error('unlock 请求失败:', error)
+  } finally {
+    mainStore.updateUser()
+    loading.close()
   }
+}
 
-  // 解锁全部图片
-  // const unlockAll = async () => {
-  //   const loading = ElLoading.service({
-  //     lock: false,
-  //     text: 'Loading',
-  //     background: 'rgba(0, 0, 0, 0.7)',
-  //     customClass: 'el-custom-loading'
-  //   })
+// 解锁全部图片
+// const unlockAll = async () => {
+//   const loading = ElLoading.service({
+//     lock: false,
+//     text: 'Loading',
+//     background: 'rgba(0, 0, 0, 0.7)',
+//     customClass: 'el-custom-loading'
+//   })
 
-  //   try {
-  //     const res = await unlockAllPhoto({
-  //       userId: user.value?.user_id,
-  //       product: unlockPhotoDialogModel.value.allSku
-  //     })
+//   try {
+//     const res = await unlockAllPhoto({
+//       userId: user.value?.user_id,
+//       product: unlockPhotoDialogModel.value.allSku
+//     })
 
-  //     if (!res.action) {
-  //       const res = await queryCharacter({
-  //         userId: user.value?.user_id,
-  //         characterId: [character.value.uuid]
-  //       })
+//     if (!res.action) {
+//       const res = await queryCharacter({
+//         userId: user.value?.user_id,
+//         characterId: [character.value.uuid]
+//       })
 
-  //       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-  //         chatStore.unlockAllPhoto(res[0].photos)
-  //         mainStore.updateUser()
-  //         emit('changeUnlockFlag', false)
-  //         mainStore.queryUserHistory()
-  //       } else {
-  //         emit('changeUnlockFlag', false)
-  //       }
-  //     } else {
-  //       const obj = parseActionParams(res.action)
-  //       if (obj.action === 'action' && obj.type === 'gems') {
-  //         emit('changeUnlockFlag', false)
-  //         const result = await action({
-  //           title: obj.title,
-  //           message: obj.message ? obj.message : 'You don\'t have enough gems.Come to the store to buy it.',
-  //           type: 'warn',
-  //           confirmText: 'Yes'
-  //         })
+//       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+//         chatStore.unlockAllPhoto(res[0].photos)
+//         mainStore.updateUser()
+//         emit('changeUnlockFlag', false)
+//         mainStore.queryUserHistory()
+//       } else {
+//         emit('changeUnlockFlag', false)
+//       }
+//     } else {
+//       const obj = parseActionParams(res.action)
+//       if (obj.action === 'action' && obj.type === 'gems') {
+//         emit('changeUnlockFlag', false)
+//         const result = await action({
+//           title: obj.title,
+//           message: obj.message ? obj.message : 'You don\'t have enough gems.Come to the store to buy it.',
+//           type: 'warn',
+//           confirmText: 'Yes'
+//         })
 
-  //         if (result) {
-  //           router.push('/store')
-  //         }
-  //       }
-  //     }
+//         if (result) {
+//           router.push('/store')
+//         }
+//       }
+//     }
 
-  //     console.log(res)
+//     console.log(res)
 
-  //     // console.log(res);
+//     // console.log(res);
 
-  //     // if (res.paid) {
-  //     //     const res = await getImageInfo({
-  //     //         sku: props.sku,
-  //     //     })
-  //     //     console.log(res);
+//     // if (res.paid) {
+//     //     const res = await getImageInfo({
+//     //         sku: props.sku,
+//     //     })
+//     //     console.log(res);
 
-  //     //     ElMessage({
-  //     //         message: 'Unlocked Successfully',
-  //     //         type: 'success',
-  //     //     })
-  //     //     store.unlockAllPhoto(res)
-  //     //     emit('changeUnlockFlag', false);
-  //     //     mainStore.queryUserHistory()
-  //     // }
-  //   } catch (error) {
-  //     console.error('unlock 请求失败:', error)
-  //   } finally {
-  //     loading.close()
-  //   }
-  // }
+//     //     ElMessage({
+//     //         message: 'Unlocked Successfully',
+//     //         type: 'success',
+//     //     })
+//     //     store.unlockAllPhoto(res)
+//     //     emit('changeUnlockFlag', false);
+//     //     mainStore.queryUserHistory()
+//     // }
+//   } catch (error) {
+//     console.error('unlock 请求失败:', error)
+//   } finally {
+//     loading.close()
+//   }
+// }
 </script>
 
 <style lang="scss" scoped>

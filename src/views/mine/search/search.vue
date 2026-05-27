@@ -21,7 +21,7 @@
       <div v-if="!isSearch" style="width: 90%;margin-left: auto;margin-right: auto;margin-top: 100px;">
         <!-- 搜索历史 -->
         <div class="search-title" v-if="searchHistory.length">
-          Search History
+          {{ $t('search.historyTitle') }}
           <div class="delete-btn pointer" v-if="!isDelete" @click="isDelete = true">
             <img src="@/assets/pic/delete.png" alt="" />
           </div>
@@ -31,9 +31,9 @@
               @click="clearHistory"
               style="color: #b3a6bf; margin-right: 20px"
             >
-              Clear
+              {{ $t('common.clear') }}
             </div>
-            <div class="options-text pointer" @click="isDelete = false">Finish</div>
+            <div class="options-text pointer" @click="isDelete = false">{{ $t('common.finish') }}</div>
           </div>
 
         </div>
@@ -55,7 +55,7 @@
         </div>
 
         <!-- 热门搜索 -->
-        <div class="search-title">Hot Search</div>
+        <div class="search-title">{{ $t('search.hotTitle') }}</div>
         <div class="search-text-container">
           <div class="search-text-item pointer" v-for="i in hotArr" @click="clickSearchText(i)">
             {{ i }}
@@ -63,7 +63,7 @@
         </div>
 
         <!-- 推荐角色 -->
-        <div class="search-title">Recommended Ranking</div>
+        <div class="search-title">{{ $t('search.recommendedTitle') }}</div>
       </div>
 
       <SearchRank
@@ -85,135 +85,137 @@
 </template>
 
 <script>
-  export default {
-    name: 'search' 
-  }
+export default {
+  name: 'search'
+}
 </script>
 <script setup>
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { getSearchData } from '@/utils/api'
-  import { storeToRefs } from 'pinia'
-  import { inject, onMounted, onUnmounted, ref } from 'vue'
-  import { useRouter } from 'vue-router'
-  import SearchBar from './search-bar.vue'
-  import SearchRank from './search-rank.vue'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { getSearchData } from '@/utils/api'
+import { storeToRefs } from 'pinia'
+import { inject, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import SearchBar from './search-bar.vue'
+import SearchRank from './search-rank.vue'
 
-  const router = useRouter()
-  const mainStore = useMainStore()
-  const store = useCharacterInfo()
-  const { searchHistory } = storeToRefs(store)
-  const { user } = storeToRefs(mainStore)
-  const action = inject('actionDialog')
-  const hotArr = ref([]) // 热门搜索
-  const dataArr = ref([]) // 搜索数据
-  const searchText = ref('') // 搜索文本
-  const hasMore = ref(false) // 是否有更多数据
-  const page = ref(1) // 页码
-  const isSearch = ref(false) // 是否已经搜索
-  const initDataArr = ref([]) // 初始化数据
-  const keyword = ref('') // 搜索关键词
-  const isDelete = ref(false) // 是否删除搜索记录
-  const loading = ref(false) // 进入搜索加载
+const router = useRouter()
+const mainStore = useMainStore()
+const store = useCharacterInfo()
+const { searchHistory } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
+const action = inject('actionDialog')
+const { t } = useI18n()
+const hotArr = ref([]) // 热门搜索
+const dataArr = ref([]) // 搜索数据
+const searchText = ref('') // 搜索文本
+const hasMore = ref(false) // 是否有更多数据
+const page = ref(1) // 页码
+const isSearch = ref(false) // 是否已经搜索
+const initDataArr = ref([]) // 初始化数据
+const keyword = ref('') // 搜索关键词
+const isDelete = ref(false) // 是否删除搜索记录
+const loading = ref(false) // 进入搜索加载
 
-  onMounted(async () => {
-    await mainStore.$hydrate()
-    await initSearchData()
-  })
+onMounted(async() => {
+  await mainStore.$hydrate()
+  await initSearchData()
+})
 
-  // 搜索页数据
-  const initSearchData = async () => {
-    try {
-      loading.value = true
-      const res = await getSearchData({
-        userId: user.value?.user_id
+// 搜索页数据
+const initSearchData = async() => {
+  try {
+    loading.value = true
+    const res = await getSearchData({
+      userId: user.value?.user_id
+    })
+
+    if (Array.isArray(res) && res.length > 0) {
+      res.forEach((item) => {
+        if (item.type === 'words') {
+          hotArr.value = item.data[0].words
+        }
+
+        if (item.type === 'character') {
+          dataArr.value = item.character
+          initDataArr.value = item.character
+        }
       })
-
-      if (Array.isArray(res) && res.length > 0) {
-        res.forEach((item) => {
-          if (item.type === 'words') {
-            hotArr.value = item.data[0].words
-          }
-
-          if (item.type === 'character') {
-            dataArr.value = item.character
-            initDataArr.value = item.character
-          }
-        })
-      }
-    } catch (error) {
-      console.error('getSearchData 请求失败:', error)
-    } finally {
-      loading.value = false
     }
+  } catch (error) {
+    console.error('getSearchData 请求失败:', error)
+  } finally {
+    loading.value = false
   }
+}
 
-  // 点击搜索Tags
-  const clickSearchText = (data) => {
-    searchText.value = data
-  }
+// 点击搜索Tags
+const clickSearchText = (data) => {
+  searchText.value = data
+}
 
-  // 搜索角色数据
-  const querySearchData = (data) => {
-    console.log('搜索数据:', data)
-    hasMore.value = data.has_more
-    page.value = data.page
-    dataArr.value = data.characters
-    keyword.value = data.keyword
-    isSearch.value = true
-  }
+// 搜索角色数据
+const querySearchData = (data) => {
+  console.log('搜索数据:', data)
+  hasMore.value = data.has_more
+  page.value = data.page
+  dataArr.value = data.characters
+  keyword.value = data.keyword
+  isSearch.value = true
+}
 
-  // 清空搜索
-  const clickClear = () => {
-    searchText.value = ''
-    dataArr.value = initDataArr.value
-    isSearch.value = false
-    hasMore.value = false
-    page.value = 1
-  }
+// 清空搜索
+const clickClear = () => {
+  searchText.value = ''
+  dataArr.value = initDataArr.value
+  isSearch.value = false
+  hasMore.value = false
+  page.value = 1
+}
 
-  // 加载更多数据
-  const getMore = async (data) => {
-    dataArr.value = dataArr.value.concat(data)
-  }
+// 加载更多数据
+const getMore = async(data) => {
+  dataArr.value = dataArr.value.concat(data)
+}
 
-  // 清空搜索记录
-  const clearHistory = async () => {
-    const result = await action({
-      title: 'Confirm to search history',
-      message: 'After clearing,it cannot be restored',
-      type: 'confuse',
-      confirmText: 'Yes'
-    })
-
-    if (result) {
-      store.clearSearchHistory()
-    }
-  }
-  // 返回上一页
-  const Searchback = () => {
-    router.back()
-  }
-
-  const Srolling = ref(false)
-  const handleScroll = () => {
-    const { scrollTop } = document.documentElement
-    Srolling.value = scrollTop > 700
-  }
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    })
-  }
-
-  onMounted(() => {
-    window.addEventListener('scroll', handleScroll)
+// 清空搜索记录
+const clearHistory = async() => {
+  const result = await action({
+    title: t('search.clearHistoryConfirmTitle'),
+    message: t('search.clearHistoryConfirmMessage'),
+    type: 'confuse',
+    confirmText: t('common.yes')
   })
 
-  onUnmounted(() => {
-    window.removeEventListener('scroll', handleScroll)
+  if (result) {
+    store.clearSearchHistory()
+  }
+}
+// 返回上一页
+const Searchback = () => {
+  router.back()
+}
+
+const Srolling = ref(false)
+const handleScroll = () => {
+  const { scrollTop } = document.documentElement
+  Srolling.value = scrollTop > 700
+}
+const scrollToTop = () => {
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
   })
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -245,7 +247,7 @@
           height: 20px;
         }
       }
-      
+
       .search-header{
         width: 60%;
         min-width: 300px;
@@ -254,7 +256,7 @@
         top: 50px;
         z-index: 10;
       }
-      
+
       .search-title {
         color: #fff;
         font-size: 18px;

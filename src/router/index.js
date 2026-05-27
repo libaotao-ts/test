@@ -1,6 +1,7 @@
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
+import i18n from '@/i18n'
 import { inject } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 
@@ -14,7 +15,7 @@ const routes = [
   {
     path: '/home',
     name: 'home',
-    beforeEnter: async (to, from, next) => {
+    beforeEnter: async(to, from, next) => {
       const url = new URL(window.location.href)
       const status = url.searchParams.get('status')
       const action = inject('actionDialog')
@@ -27,16 +28,16 @@ const routes = [
         window.history.replaceState({}, '', newUrl.toString())
 
         // 使用setTimeout确保在组件挂载后显示对话框
-        setTimeout(async () => {
+        setTimeout(async() => {
           try {
             if (action) {
               action({
-                title: 'Success',
-                message: 'Payment Success!',
+                title: i18n.global.t('common.success'),
+                message: i18n.global.t('payment.success'),
                 type: 'success',
-                confirmText: 'OK',
+                confirmText: i18n.global.t('common.ok'),
                 visible: true
-              })    
+              })
             }
             // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
             await mainStore.updateUser()
@@ -76,7 +77,7 @@ const routes = [
       keepAlive: true
     },
     // ?characterSku=7749ddec-01f3-4b29-8447-e5d2b9730163&characterId=7749ddec-01f3-4b29-8447-e5d2b9730163
-    beforeEnter: async (to, from, next) => {
+    beforeEnter: async(to, from, next) => {
       if (to.query.character) {
         const characterStore = useCharacterInfo()
         const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
@@ -92,7 +93,7 @@ const routes = [
     meta: {
       keepAlive: false
     },
-    beforeEnter: async (to, from, next) => {
+    beforeEnter: async(to, from, next) => {
       if (to.query.character) {
         const characterStore = useCharacterInfo()
         const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
@@ -163,7 +164,7 @@ export const router = createRouter({
 const scrollPositions = {}
 
 // router.js
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async(to, from, next) => {
   const mainStore = useMainStore()
 
   // 判断是否匹配有效路由

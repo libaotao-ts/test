@@ -11,6 +11,7 @@ import dialogService from '@/hook/dialogService.js'
 import 'vue3-carousel-3d/dist/index.css'
 import 'element-plus/dist/index.css'
 import svgIcon from '@/components/svg/svg-icon.js'
+import i18n, { initAppLanguage } from '@/i18n'
 
 // *************** Frontend Layout Components ***************
 import SideMenu from '@/views/frontend/layouts/side-menu.vue'
@@ -24,7 +25,6 @@ import ChatRightSidebar from '@/views/frontend/pages/chat/chat-right-sidebar.vue
 
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-vue/dist/bootstrap-vue.css'
-import 'boxicons/css/boxicons.css'
 import 'boxicons/css/boxicons.min.css'
 import '@/assets/css/app.css'
 
@@ -49,6 +49,9 @@ app.use(BootstrapVue3)
 app.use(BToastPlugin)
 app.use(VueEasyLightbox)
 app.use(ElementUI)
+app.use(i18n)
+
+initAppLanguage()
 
 // 全局action弹窗方法
 app.provide('actionDialog', dialogService)

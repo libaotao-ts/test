@@ -203,17 +203,17 @@ export const subscribeOrBuy = (params) => {
 }
 
 // 第三方支付
-export const onlypay = async (params, debug = true) => {
-  const data = JSON.stringify(params);
-  const url = debug ? 'https://test.storepay.cn/api/pay/create_order' : 'https://international.storepay.cn/api/pay/create_order';
+export const onlypay = async(params, debug = true) => {
+  const data = JSON.stringify(params)
+  const url = debug ? 'https://test.storepay.cn/api/pay/create_order' : 'https://international.storepay.cn/api/pay/create_order'
   const config = {
     method: 'post',
     url,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/json'
     },
     data: data
-  };
+  }
 
   return axios(config)
 }
@@ -245,14 +245,14 @@ export const getRawTaskStatus = (taskId) => {
 }
 
 // 获取角色礼物列表
-export const getCharacterGiftsList = async (gender) => {
+export const getCharacterGiftsList = async(gender) => {
   return http.get(`/v3/ai/gifts`, {
     gender
   })
 }
 
 // 判断用户是否有足够的砖石送出礼物
-export const hasEnoughGemsToSendGift = async (userId, giftId, count) => {
+export const hasEnoughGemsToSendGift = async(userId, giftId, count) => {
   return http.post('/v3/ai/sendGift', {
     userId,
     giftId,
@@ -261,9 +261,9 @@ export const hasEnoughGemsToSendGift = async (userId, giftId, count) => {
 }
 
 // 获取角色语言信息
-export const controlChatLanguage = async (action, userId, conversation, language, isGlobal) => {
-  const baseUrl = "/v3/ai/chatLanguage";
-  let res;
+export const controlChatLanguage = async(action, userId, conversation, language, isGlobal) => {
+  const baseUrl = "/v3/ai/chatLanguage"
+  let res
 
   if (action == "set" && language && language.trim().length > 0) {
     res = http.post(baseUrl, {
@@ -271,36 +271,36 @@ export const controlChatLanguage = async (action, userId, conversation, language
       userId,
       conversation,
       language,
-      isGlobal: isGlobal || false,
-    });
+      isGlobal: isGlobal || false
+    })
   } else {
     res = http.post(baseUrl, {
       action,
       userId,
-      conversation,
-    });
+      conversation
+    })
   }
 
-  return res;
-};
+  return res
+}
 
 //加密货币付款
-export const cryptoPay = async(userId,product)=>{
-  return http.post('/v3/ai/pay',{
+export const cryptoPay = async(userId, product) => {
+  return http.post('/v3/ai/pay', {
     userId,
     product,
     web3: true
   })
 }
 
-export const trackEvent = async (event) => {
+export const trackEvent = async(event) => {
   // add user-agent and timezone info to event
   Object.keys(event).forEach(key => {
-    if(event[key] === null) {
-      event[key] = {};
+    if (event[key] === null) {
+      event[key] = {}
     }
-    event[key].user_agent = navigator.userAgent;
-    event[key].timezone = 'UTC' + new Date().getTimezoneOffset() / -60;
-  });
+    event[key].user_agent = navigator.userAgent
+    event[key].timezone = 'UTC' + new Date().getTimezoneOffset() / -60
+  })
   return http.post('/v3/ai/events', [event])
 }

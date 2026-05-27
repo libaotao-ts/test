@@ -8,7 +8,7 @@
           <circle class="path" cx="20" cy="20" r="10" fill="none"></circle>
         </svg>
       </div>
-      <div class="inspiration-btn-text" :class="showIdea ? 'active' : ''">Inspiration</div>
+      <div class="inspiration-btn-text" :class="showIdea ? 'active' : ''">{{ $t('home.inspiration') }}</div>
     </div>
   </div>
 </template>

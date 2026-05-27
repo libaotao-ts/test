@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     @update:model-value="handleClose"
-    title="Language Settings"
+    :title="$t('chat.languageSettings')"
     class="custom-lang-dialog"
     :close-on-click-modal="false"
     append-to-body
@@ -13,7 +13,7 @@
     <div class="scope-selection">
       <div class="scope-info">
         <el-avatar :size="32" :src="characterAvatar" />
-        <span class="label">Only for the current chat</span>
+        <span class="label">{{ $t('chat.onlyCurrentChat') }}</span>
       </div>
       <el-switch
         v-model="localIsCurrentChatOnly"
@@ -34,8 +34,8 @@
           <span class="english-name">{{ lang.name }}</span>
         </div>
 
-        <div class="lang_default" v-if="lang.code == defaultLang"><span>Default</span></div>
-        
+        <div class="lang_default" v-if="lang.code == defaultLang"><span>{{ $t('chat.default') }}</span></div>
+
         <div class="radio-indicator">
           <div v-if="localSelectedLang === lang.code" class="inner-dot"></div>
         </div>
@@ -45,9 +45,9 @@
     </div>
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">Cancel</el-button>
+        <el-button @click="handleClose">{{ $t('common.cancel') }}</el-button>
         <el-button type="primary" color="#a855f7" @click="handleConfirm">
-          Save Changes
+          {{ $t('chat.saveChanges') }}
         </el-button>
       </div>
     </template>
@@ -58,15 +58,17 @@
 import { ref } from 'vue'
 import { controlChatLanguage } from '@/utils/api'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   characterAvatar: { type: String, default: '' },
   userId: { type: String, default: '' },
-  conversationId: { type: String, default: '' },
+  conversationId: { type: String, default: '' }
 })
 
 const emit = defineEmits(['update:modelValue', 'confirm'])
+const { t } = useI18n()
 const localSelectedLang = ref('')
 const localIsCurrentChatOnly = ref(true)
 let defaultLang = 'en'
@@ -83,25 +85,25 @@ const languages = [
   { name: 'Japanese', native: '日本語', code: 'ja' },
   { name: 'Korean', native: '한국어', code: 'ko' },
   { name: 'Arabic', native: 'العربية', code: 'ar' },
-  { code: 'hi', native: 'हिन्दी', name: 'Hindi' },
+  { code: 'hi', native: 'हिन्दी', name: 'Hindi' }
 ]
 
 const languageChange = (lang) => {
   localSelectedLang.value = lang.code
 }
 
-const syncState = async () => {
+const syncState = async() => {
   try {
     langLoading.value = true
     const res = await controlChatLanguage('get', props.userId, props.conversationId)
-    console.log('input -----> 语言结果：res', res);
+    console.log('input -----> 语言结果：res', res)
     localSelectedLang.value = res.currentLanguage
     localIsCurrentChatOnly.value = res.isCustom
     defaultLang = res.defaultLanguage
-  }catch(err) {
-    ElMessage.error(err.message || 'Failed to get language settings')
+  } catch (err) {
+    ElMessage.error(err.message || t('chat.failedGetLanguageSettings'))
     handleClose()
-  }finally {
+  } finally {
     langLoading.value = false
   }
 
@@ -111,7 +113,7 @@ const handleClose = () => {
   emit('update:modelValue', false)
 }
 
-const handleConfirm = async () => {
+const handleConfirm = async() => {
   try {
     langLoading.value = true
     const res = await controlChatLanguage('set', props.userId, props.conversationId,
@@ -120,9 +122,9 @@ const handleConfirm = async () => {
       message: res.switch_tip,
       dangerouslyUseHTMLString: true
     })
-  }catch(err) {
-    ElMessage.error(err.message || 'Failed to set language settings')
-  }finally {
+  } catch (err) {
+    ElMessage.error(err.message || t('chat.failedSetLanguageSettings'))
+  } finally {
     langLoading.value = false
     handleClose()
   }
@@ -144,9 +146,9 @@ $border-color: #33333e;
   background-color: $bg-dark !important;
   border-radius: 12px !important;
   border: 1px solid $border-color;
-  
+
   // 默认宽度（PC宽屏）
-  width: 600px !important; 
+  width: 600px !important;
   max-width: 95vw !important;
 
   // 当屏幕小于 768px (平板/小屏) 时
@@ -188,13 +190,13 @@ $border-color: #33333e;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
-    
+
     // 小屏适配：如果文字太长，允许换行
     @media (max-width: 480px) {
       flex-direction: column;
       align-items: flex-start;
       gap: 10px;
-      
+
       .el-switch {
         align-self: flex-end;
       }
@@ -212,11 +214,11 @@ $border-color: #33333e;
     display: grid;
 
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    
+
     gap: 12px;
-    
+
     // 限制高度，使用 vh 单位适应不同高度的屏幕
-    max-height: 52vh; 
+    max-height: 52vh;
     overflow-y: auto;
     padding-right: 5px;
 

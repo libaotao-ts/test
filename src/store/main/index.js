@@ -26,7 +26,7 @@ const userMainStoreHook = defineStore('main', {
     async initUser() {
       if (!this.user) {
         try {
-          let userId = localStorage.getItem('currentUserId')
+          const userId = localStorage.getItem('currentUserId')
           const data = userId ? { userId: userId } : {}
           const res = await getUserInfo(data)
           this.user = res

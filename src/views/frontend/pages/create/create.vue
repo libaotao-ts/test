@@ -26,28 +26,28 @@
 </template>
 
 <script setup>
-  import TopMessage from '@/components/mine/top-message.vue'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useMediaQuery } from '@vueuse/core'
-  import { ref } from 'vue'
-  import { useRouter } from 'vue-router'
-  import Creation from './creation.vue'
+import TopMessage from '@/components/mine/top-message.vue'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useMediaQuery } from '@vueuse/core'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import Creation from './creation.vue'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const router = useRouter()
-  const isShowSide = ref(false)
+const isBelow = useMediaQuery('(max-width: 767px)')
+const router = useRouter()
+const isShowSide = ref(false)
 
-  const clickClone = (data, arr) => {
-    router.push({
-      path: '/create-clone',
-      query: {
-        curClone: JSON.stringify(data),
-        ocArr: JSON.stringify(arr)
-      }
-    })
-  }
+const clickClone = (data, arr) => {
+  router.push({
+    path: '/create-clone',
+    query: {
+      curClone: JSON.stringify(data),
+      ocArr: JSON.stringify(arr)
+    }
+  })
+}
 </script>
 
 <style lang="scss" scoped>

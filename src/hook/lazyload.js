@@ -28,9 +28,9 @@ export default (app) => {
       // mounted 后立即检查是否在视口内
       const checkVisibility = () => {
         const rect = el.getBoundingClientRect()
-        if (rect.top < window.innerHeight + 120 && 
-            rect.bottom > -120 && 
-            rect.left < window.innerWidth && 
+        if (rect.top < window.innerHeight + 120 &&
+            rect.bottom > -120 &&
+            rect.left < window.innerWidth &&
             rect.right > 0) {
           loadImage()
           return true
@@ -41,7 +41,7 @@ export default (app) => {
       // 使用 requestAnimationFrame 确保在渲染后检查
       requestAnimationFrame(() => {
         if (checkVisibility()) return // 如果已经可见就直接加载，不需要 observer
-        
+
         // 否则才启用 IntersectionObserver
         const io = new IntersectionObserver((entries) => {
           const entry = entries[0]
@@ -130,6 +130,5 @@ export default (app) => {
 //     }
 //   })
 // }
-
 
 

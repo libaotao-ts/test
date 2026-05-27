@@ -23,36 +23,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props=defineProps({
-    item:{
-        type:Object as () => { 
-            webp_cover?: string; 
-            cover?: string; 
-            name: string; 
-            personality: string[]; 
-            bio?: string 
+const props = defineProps({
+  item: {
+    type: Object as () => {
+            webp_cover?: string;
+            cover?: string;
+            name: string;
+            personality: string[];
+            bio?: string
         },
-        required:true
-    },
-    skuList:{
-        type:Array as () =>any,
-        required:true
-    }
+    required: true
+  },
+  skuList: {
+    type: Array as () =>any,
+    required: true
+  }
 })
 
-const displayCover=computed(()=>{
-    return props.item.webp_cover || props.item.cover
+const displayCover = computed(() => {
+  return props.item.webp_cover || props.item.cover
 })
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
 
 // 角色付费
 const isPaid = (item: any) => {
-if (props.skuList.length === 0) {
+  if (props.skuList.length === 0) {
     return false
-} else {
+  } else {
     const res = props.skuList.find((skuItem) => skuItem.sku === item.uuid)
     return !res?.paid
-}
+  }
 }
 
 

@@ -2,23 +2,23 @@
   <div class="home-banner-container">
     <!-- 左侧信息 -->
     <div class="banner-left">
-      <div class="banner-title">Meeting Future Friends Starts Here</div>
+      <div class="banner-title">{{ $t('home.bannerTitle') }}</div>
       <div class="banner-info">
-        We Are By Your Side 24/7, No Matter When And Where You Need Us, We Can Always Give You A Timely Response
+        {{ $t('home.bannerInfo') }}
       </div>
       <div class="banner-bottom">
         <div class="banner-bottom-item">
           <div class="bottom-item-count">102.4<span>K</span></div>
           <div class="botton-item-icon">
             <div class="icon-img"><img src="@/assets/pic/people-icon.png" alt="" /></div>
-            <div class="icon-text">Chats</div>
+            <div class="icon-text">{{ $t('chat.chats') }}</div>
           </div>
         </div>
         <div class="banner-bottom-item">
           <div class="bottom-item-count">232.7<span>K</span></div>
           <div class="botton-item-icon">
             <div class="icon-img talk"><img src="@/assets/pic/conversations-icon.png" alt="" /></div>
-            <div class="icon-text">Number of conversations</div>
+            <div class="icon-text">{{ $t('home.conversationCount') }}</div>
           </div>
         </div>
       </div>
@@ -66,59 +66,59 @@
 </template>
 
 <script setup>
-  import { ref, onMounted, onActivated, watch } from 'vue'
-  import { storeToRefs } from 'pinia'
-  import { useMainStore } from '@/store/main'
-  import { getExploreCharacter } from '@/utils/api'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useWindowSize } from '@vueuse/core'
-  
-  // Swiper导入
-  import { Swiper, SwiperSlide } from 'swiper/vue'
-  import { Autoplay, EffectCoverflow } from 'swiper/modules'
-  import 'swiper/css'
-  import 'swiper/css/effect-coverflow'
+import { ref, onMounted, onActivated, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useMainStore } from '@/store/main'
+import { getExploreCharacter } from '@/utils/api'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useWindowSize } from '@vueuse/core'
 
-  import SwiperImg from './SwiperImg.vue'
+// Swiper导入
+import { Swiper, SwiperSlide } from 'swiper/vue'
+import { Autoplay, EffectCoverflow } from 'swiper/modules'
+import 'swiper/css'
+import 'swiper/css/effect-coverflow'
 
-  useSetFontSize()
+import SwiperImg from './SwiperImg.vue'
 
-  const mainStore = useMainStore()
-  const { user } = storeToRefs(mainStore)
-  const bannerArr = ref([])
-  const hoverSlideIx = ref(-1)
-  const modules = [Autoplay, EffectCoverflow]
+useSetFontSize()
 
-  // 轮播图数据获取
-  const tempFetchBannerImgData = async () => {
-    try {
-      const bannerRes = await getExploreCharacter({ userId: user.value?.user_id, page: 1 })
-      const data = bannerRes?.data || []
-      const selectedCharacter = new Map()
-      data.forEach(cat => cat.character.forEach(c => selectedCharacter.set(c._id, c)))
-      bannerArr.value = Array.from(selectedCharacter.values()).slice(0, 5)
-    } catch (error) {
-      console.error('获取轮播数据失败:', error)
-    }
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const bannerArr = ref([])
+const hoverSlideIx = ref(-1)
+const modules = [Autoplay, EffectCoverflow]
+
+// 轮播图数据获取
+const tempFetchBannerImgData = async() => {
+  try {
+    const bannerRes = await getExploreCharacter({ userId: user.value?.user_id, page: 1 })
+    const data = bannerRes?.data || []
+    const selectedCharacter = new Map()
+    data.forEach(cat => cat.character.forEach(c => selectedCharacter.set(c._id, c)))
+    bannerArr.value = Array.from(selectedCharacter.values()).slice(0, 5)
+  } catch (error) {
+    console.error('获取轮播数据失败:', error)
   }
+}
 
-  const swiperKey = ref(0)
-  onMounted(tempFetchBannerImgData)
-  onActivated(()=>{
-      swiperKey.value += 1
-      tempFetchBannerImgData()
-    }
-  )
+const swiperKey = ref(0)
+onMounted(tempFetchBannerImgData)
+onActivated(() => {
+  swiperKey.value += 1
+  tempFetchBannerImgData()
+}
+)
 
-  const handleSlideHoverEnter = (index) =>{ 
-    hoverSlideIx.value = index 
-  }
-  const handleSlideHoverLeave = () => { 
-    hoverSlideIx.value = -1 
-  }
-  const handleSlideChange = () => { 
-    handleSlideHoverLeave() 
-  }
+const handleSlideHoverEnter = (index) => {
+  hoverSlideIx.value = index
+}
+const handleSlideHoverLeave = () => {
+  hoverSlideIx.value = -1
+}
+const handleSlideChange = () => {
+  handleSlideHoverLeave()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -203,7 +203,7 @@
                 height: 100%;
               }
             }
-            
+
             .icon-text {
               text-align: center;
               font-size: 14px;
@@ -228,10 +228,10 @@
       }
 
       .swiper-slide {
-        width: 250px; 
+        width: 250px;
         transition: opacity 0.3s;
         opacity: 0.4; // 非active状态透明度
-        
+
         &.swiper-slide-active {
           opacity: 1;
         }
@@ -241,11 +241,11 @@
       will-change: transform;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      transform: translateZ(0); 
+      transform: translateZ(0);
       backface-visibility: hidden;
     }
-    :deep(.swiper-img-container) { 
-      image-rendering: -webkit-optimize-contrast; //提高图片显示对比度和清晰度 
+    :deep(.swiper-img-container) {
+      image-rendering: -webkit-optimize-contrast; //提高图片显示对比度和清晰度
     }
   }
 </style>

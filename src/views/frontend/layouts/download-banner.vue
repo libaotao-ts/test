@@ -22,15 +22,15 @@
 </template>
 
 <script setup lang="ts">
-  const emit = defineEmits(['download', 'close'])
+const emit = defineEmits(['download', 'close'])
 
-  function onDownload() {
-    emit('download')
-  }
+function onDownload() {
+  emit('download')
+}
 
-  function onClose() {
-    emit('close')
-  }
+function onClose() {
+  emit('close')
+}
 </script>
 
 <style lang="scss" scoped>

@@ -21,7 +21,7 @@
           </div>
         </div>
         <div class="desc">
-          Upgrade your experience and unleash 
+          Upgrade your experience and unleash
           <br>your imagination with advanced features
         </div>
         <!-- 订阅套餐 -->
@@ -46,160 +46,160 @@
 </template>
 
 <script setup>
-  import Good from '@/components/Good.vue'
-  import TopMessage from '@/components/mine/top-message.vue'
-  import { config } from '@/config/data.ts' //引入订阅数据
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { settingStore as useSettingStore } from '@/store/notPresist'
-  import { getStoreSetting } from '@/utils/api'
-  import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
-  import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
-  import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
-  import { useMediaQuery } from '@vueuse/core'
-  import { onMounted, provide, ref } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  provide('HotIcon', Good)
+import Good from '@/components/Good.vue'
+import TopMessage from '@/components/mine/top-message.vue'
+import { config } from '@/config/data.ts' //引入订阅数据
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { settingStore as useSettingStore } from '@/store/notPresist'
+import { getStoreSetting } from '@/utils/api'
+import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
+import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
+import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
+import { useMediaQuery } from '@vueuse/core'
+import { onMounted, provide, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+provide('HotIcon', Good)
 
-  useSetFontSize()
+useSetFontSize()
 
-  const router = useRouter()
-  const route = useRoute()
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const settingStore = useSettingStore()
+const router = useRouter()
+const route = useRoute()
+const isBelow = useMediaQuery('(max-width: 767px)')
+const settingStore = useSettingStore()
 
-  onMounted(async () => {
-    makeSetmealHasPowerItems()
-    await storeSetting()
-  })
+onMounted(async() => {
+  makeSetmealHasPowerItems()
+  await storeSetting()
+})
 
-  const goBack = () => {
-    // if (route.query?.isTask == 'true') {
-    //   settingStore.showBenefits = false
-    //   // router.push({ path: '/' })
-    //   router.back()
-    // }else{
-    router.back()
-    // }
+const goBack = () => {
+  // if (route.query?.isTask == 'true') {
+  //   settingStore.showBenefits = false
+  //   // router.push({ path: '/' })
+  //   router.back()
+  // }else{
+  router.back()
+  // }
+}
+
+// 宝石套餐
+const coinsArr = ref([
+  {
+    bonus: 260,
+    icon: 'Pro_icon_small',
+    islike: false,
+    messages: 0,
+    price: '$ 9.99',
+    productid: 'item1',
+    quantity: 1,
+    subtitle: '',
+    title: '260'
+  },
+  {
+    bonus: 520,
+    icon: 'Pro_icon_largest',
+    islike: false,
+    messages: 0,
+    price: '$ 19.99',
+    productid: 'item2',
+    quantity: 1,
+    subtitle: '',
+    title: '520'
+  },
+  {
+    bonus: 1500,
+    icon: 'Pro_icon_ultra',
+    islike: false,
+    messages: 0,
+    price: '$ 49.99',
+    productid: 'item3',
+    quantity: 1,
+    subtitle: '',
+    title: '1500'
+  },
+  {
+    bonus: 0,
+    icon: 'Pro_icon_smallest',
+    islike: true,
+    messages: 100,
+    price: '$ 4.99',
+    productid: 'item4',
+    quantity: 1,
+    subtitle: '',
+    title: '100'
+  },
+  {
+    bonus: 0,
+    icon: 'Pro_icon_medium',
+    islike: true,
+    messages: 220,
+    price: '$ 9.99',
+    productid: 'item5',
+    quantity: 1,
+    subtitle: '',
+    title: '220'
+  },
+  {
+    bonus: 0,
+    icon: 'Pro_icon_large',
+    islike: false,
+    messages: 500,
+    price: '$ 19.99',
+    productid: 'item6',
+    quantity: 1,
+    subtitle: '',
+    title: '660'
   }
+])
+const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// 获取购买配置项
+const storeSetting = async() => {
+  try {
+    const res = await getStoreSetting()
 
-  // 宝石套餐
-  const coinsArr = ref([
-    {
-      bonus: 260,
-      icon: 'Pro_icon_small',
-      islike: false,
-      messages: 0,
-      price: '$ 9.99',
-      productid: 'item1',
-      quantity: 1,
-      subtitle: '',
-      title: '260'
-    },
-    {
-      bonus: 520,
-      icon: 'Pro_icon_largest',
-      islike: false,
-      messages: 0,
-      price: '$ 19.99',
-      productid: 'item2',
-      quantity: 1,
-      subtitle: '',
-      title: '520'
-    },
-    {
-      bonus: 1500,
-      icon: 'Pro_icon_ultra',
-      islike: false,
-      messages: 0,
-      price: '$ 49.99',
-      productid: 'item3',
-      quantity: 1,
-      subtitle: '',
-      title: '1500'
-    },
-    {
-      bonus: 0,
-      icon: 'Pro_icon_smallest',
-      islike: true,
-      messages: 100,
-      price: '$ 4.99',
-      productid: 'item4',
-      quantity: 1,
-      subtitle: '',
-      title: '100'
-    },
-    {
-      bonus: 0,
-      icon: 'Pro_icon_medium',
-      islike: true,
-      messages: 220,
-      price: '$ 9.99',
-      productid: 'item5',
-      quantity: 1,
-      subtitle: '',
-      title: '220'
-    },
-    {
-      bonus: 0,
-      icon: 'Pro_icon_large',
-      islike: false,
-      messages: 500,
-      price: '$ 19.99',
-      productid: 'item6',
-      quantity: 1,
-      subtitle: '',
-      title: '660'
-    }
-  ])
-  const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  // 获取购买配置项
-  const storeSetting = async () => {
-    try {
-      const res = await getStoreSetting()
-
-      Object.keys(config).forEach((key) => {
-        if (res[key]) {
-          const newVal = res[key].list ?? res[key]
-          const oldVal = config[key].list
-          if (!deepEqual(newVal, oldVal)) {
-            config[key].list = newVal
-          }
+    Object.keys(config).forEach((key) => {
+      if (res[key]) {
+        const newVal = res[key].list ?? res[key]
+        const oldVal = config[key].list
+        if (!deepEqual(newVal, oldVal)) {
+          config[key].list = newVal
         }
-      })
-      makeSetmealHasPowerItems()
-      // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
-      //   console.log("订阅套餐数据：", res.store.subscription)
-      // }
-
-      // if (
-      //   res.store.purchase
-      //   && Array.isArray(res.store.purchase)
-      //   && res.store.purchase.length) {
-      //   const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
-      //   coinsArr.value = sortedPurchase
-      //   console.log("宝石套餐数据：", sortedPurchase)
-      // }
-    } catch (error) {
-      console.error('get store 请求失败:', error)
-    }
-  }
-  // 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
-  // 所以需要将权益数据添加到套餐数据中
-  const makeSetmealHasPowerItems = () => {
-    config.PREMIUM_SETMEAL.list.forEach((setmeal) => {
-      if (setmeal.name === 'YearSetmeal' && !setmeal.data.powerList) {
-        setmeal.data.powerList = config.PREMIUM_POWER_YEAR.list
-      } else if (setmeal.name === 'MonthSetmeal' && !setmeal.data.powerList) {
-        setmeal.data.powerList = config.PREMIUM_POWER_MONTH.list
-      } else if (setmeal.name === 'SemiannualSetmeal' && !setmeal.data.powerList) {
-        setmeal.data.powerList = config.PREMIUM_POWER_SEMIANNUAL.list
       }
     })
-  }
+    makeSetmealHasPowerItems()
+    // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
+    //   console.log("订阅套餐数据：", res.store.subscription)
+    // }
 
-  const handleTaskCenterClick = () => {
-    settingStore.showBenefits = true
+    // if (
+    //   res.store.purchase
+    //   && Array.isArray(res.store.purchase)
+    //   && res.store.purchase.length) {
+    //   const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
+    //   coinsArr.value = sortedPurchase
+    //   console.log("宝石套餐数据：", sortedPurchase)
+    // }
+  } catch (error) {
+    console.error('get store 请求失败:', error)
   }
+}
+// 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
+// 所以需要将权益数据添加到套餐数据中
+const makeSetmealHasPowerItems = () => {
+  config.PREMIUM_SETMEAL.list.forEach((setmeal) => {
+    if (setmeal.name === 'YearSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = config.PREMIUM_POWER_YEAR.list
+    } else if (setmeal.name === 'MonthSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = config.PREMIUM_POWER_MONTH.list
+    } else if (setmeal.name === 'SemiannualSetmeal' && !setmeal.data.powerList) {
+      setmeal.data.powerList = config.PREMIUM_POWER_SEMIANNUAL.list
+    }
+  })
+}
+
+const handleTaskCenterClick = () => {
+  settingStore.showBenefits = true
+}
 </script>
 
 <style lang="scss" scoped>
@@ -207,7 +207,7 @@
     width: 100%;
     height: 100%;
 
-    
+
     header {
       width: 100%;
       height: 70px;

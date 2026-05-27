@@ -4,15 +4,15 @@
             <div class="benefits-close-btn pointer" @click="setStore.showGemsDialog = false">
                 <img src="@/assets/pic/close.png" alt="">
             </div>
-            <div class="gems-message-title">"Oops, you're running low on gems~"</div>
+            <div class="gems-message-title">{{ $t('gems.lowGemsTitle') }}</div>
             <div class="gems-get-pro">
                 <div class="get-pro-icon"><img src="@/assets/pic/sublogo.png" alt=""></div>
                 <div class="get-pro-img"><img src="@/assets/pic/get-pro2.png" alt=""></div>
-                <div class="get-pro-text">Get Free Daily Gems!</div>
+                <div class="get-pro-text">{{ $t('gems.getFreeDailyGems') }}</div>
             </div>
             <div class="gems-count-box">
                 <div class="gems-count">
-                    <div class="gems-count-text">Get Free Daily Gems!</div>
+                    <div class="gems-count-text">{{ $t('gems.getFreeDailyGems') }}</div>
                     <div class="gems-count-line">
                         <div class="coins-icon"><img src="@/assets/pic/coins.png" alt=""></div>
                         <div class="coins-count">{{ user.gems || 0 }}</div>
@@ -30,7 +30,7 @@
                             </div>
                         </div>
                         <div class="coins-pre">
-                            <div class="pre-bonus" v-if="i.bonus">+{{ i.bonus }} Bonus</div>
+                            <div class="pre-bonus" v-if="i.bonus">+{{ i.bonus }} {{ $t('gems.bonus') }}</div>
                             <div class="pre-message" v-if="i.messages">
                                 <div class="message-count">+{{ i.messages }}</div>
                                 <div class="message-img">
@@ -55,8 +55,10 @@ import { ref, inject } from 'vue'
 import { useMainStore } from '@/store/main'
 import { ElLoading } from 'element-plus'
 import { buyGemsSetmeal } from '@/utils/interact_custom/buy'
+import { useI18n } from 'vue-i18n'
 
 const action = inject('actionDialog') // action弹窗
+const { t } = useI18n()
 
 const mainStore = useMainStore()
 const user = mainStore.user || { gems: 0 }
@@ -125,9 +127,9 @@ const coinsArr = ref([{
 }])
 
 // 购买失败, 弹出action弹窗
-const handleBuyFailed = (message = 'Failed to purchase gems', confirmText = 'OK') => {
+const handleBuyFailed = (message = t('gems.failedPurchaseGems'), confirmText = t('common.ok')) => {
   action({
-    title: 'Failed',
+        title: t('common.error'),
     message,
     type: 'fail',
     visible: true,
@@ -145,7 +147,7 @@ const handleBuyGemsClick = (item) => {
   if (canBuyGems(user)) {
     ElLoading.service({
       lock: true,
-      text: 'Loading',
+            text: t('common.loading'),
       background: 'rgba(0, 0, 0, 0.7)',
       customClass: 'el-custom-loading'
     })
@@ -158,20 +160,20 @@ const handleBuyGemsClick = (item) => {
             openUrl(data.payParams.payUrl)
           }
           else {
-            handleSubscriptionFailed('Happend an unexpected error, please try again later')
+                        handleBuyFailed(t('common.unexpectedErrorTryLater'))
           }
         })
       } else {
-        handleBuyFailed('Happend an unexpected error, please try again later')
+                handleBuyFailed(t('common.unexpectedErrorTryLater'))
       }
     }).catch(err => {
       console.log('err', err)
-      handleBuyFailed('Happend an unexpected error, please try again later')
+            handleBuyFailed(t('common.unexpectedErrorTryLater'))
     }).finally(() => {
       ElLoading.service().close()
     })
   } else {
-    handleBuyFailed('Please login first')
+        handleBuyFailed(t('store.userNotLoggedIn'))
   }
 }
 </script>

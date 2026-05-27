@@ -1,18 +1,19 @@
 import axios from 'axios'
 import dialogService from '@/hook/dialogService'
-import { uuidv7 } from "uuidv7";
+import { uuidv7 } from "uuidv7"
 import { useMainStore } from '@/store/main'
+import i18n from '@/i18n'
 // import { useSettingStore } from '@/store/notPresist/index.js'
 
 // 生成uuid 并存到本地
 const getUuid = () => {
-  let uuid = localStorage.getItem("uuid");
+  let uuid = localStorage.getItem("uuid")
   if (!uuid) {
-    uuid = uuidv7();
-    localStorage.setItem("uuid", uuid);
+    uuid = uuidv7()
+    localStorage.setItem("uuid", uuid)
   }
-  return uuid;
-};
+  return uuid
+}
 
 const service = axios.create({
   baseURL: process.env.NODE_ENV === 'production' ? process.env.VUE_APP_PRODUCTION_BASE_URL : process.env.VUE_APP_DEV_BASE_URL,
@@ -27,12 +28,13 @@ service.interceptors.request.use(
   (config) => {
     const mainStore = useMainStore()
     // 添加自定义请求头
-    config.headers['x-uuid'] = getUuid();
+    config.headers['x-uuid'] = getUuid()
     config.headers['x-client-time'] = new Date().getTime()
     config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug'
     config.headers['x-app-version'] = '1.10.5'
     config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
+    config.headers['x-language'] = i18n.global.locale.value || 'en'
     config.headers['x-user-id'] = mainStore.user?.user_id || ''
 
     return config
@@ -43,20 +45,20 @@ service.interceptors.request.use(
 )
 
 service.interceptors.response.use(
-  async (response) => {
+  async(response) => {
     try {
       return response
     } catch (e) {
       dialogService({
-        title: 'Something Went Wrong',
-        message: 'There is a problem with the network, please refresh the page or click again',
+        title: i18n.global.t('network.somethingWrong'),
+        message: i18n.global.t('network.problemRefreshClick'),
         type: 'fail',
-        confirmText: 'OK'
+        confirmText: i18n.global.t('common.ok')
       })
       return Promise.reject(e)
     }
   },
-  async (error) => {
+  async(error) => {
     const originalRequest = error.config
 
     // 1. 判断是否为超时错误（关键特征）
@@ -75,13 +77,13 @@ service.interceptors.response.use(
       return service(originalRequest) // 重新发起原始请求[6](@ref)
     }
 
-    if(error.response.data.action) {
+    if (error.response.data.action) {
       return Promise.reject(error)
     }
     // 4. 最终失败处理
     await dialogService({
-      title: 'Something Went Wrong',
-      message: 'Network error, please refresh or try again',
+      title: i18n.global.t('network.somethingWrong'),
+      message: i18n.global.t('network.errorRefreshTry'),
       type: 'fail'
     })
 

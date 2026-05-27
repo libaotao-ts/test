@@ -22,44 +22,44 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import { inlineLottieAnimData } from "@/assets/images/Gift/InlineGiftBloomData.ts";
-import lottie from "lottie-web";
+import { ref, onMounted, onUnmounted } from "vue"
+import { inlineLottieAnimData } from "@/assets/images/Gift/InlineGiftBloomData.ts"
+import lottie from "lottie-web"
 
 defineProps<{
   giftImg: string;
-}>();
+}>()
 
-const animContainer = ref<HTMLDivElement | null>(null);
-let lottieAnimTimeout: ReturnType<typeof setTimeout> | null = null;
+const animContainer = ref<HTMLDivElement | null>(null)
+let lottieAnimTimeout: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   if (lottieAnimTimeout) {
-    clearTimeout(lottieAnimTimeout);
+    clearTimeout(lottieAnimTimeout)
   }
 
   lottieAnimTimeout = setTimeout(() => {
-    if (!animContainer.value) return;
+    if (!animContainer.value) return
 
     lottie.loadAnimation({
       container: animContainer.value,
       renderer: "svg",
       loop: false,
       autoplay: true,
-      animationData: JSON.parse(inlineLottieAnimData),
-    });
-  }, 200);
-});
+      animationData: JSON.parse(inlineLottieAnimData)
+    })
+  }, 200)
+})
 
 onUnmounted(() => {
   if (animContainer.value) {
-    lottie.destroy();
+    lottie.destroy()
   }
   if (lottieAnimTimeout) {
-    clearTimeout(lottieAnimTimeout);
-    lottieAnimTimeout = null;
+    clearTimeout(lottieAnimTimeout)
+    lottieAnimTimeout = null
   }
-});
+})
 </script>
 
 <style lang="scss" scoped>

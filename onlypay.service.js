@@ -4,114 +4,114 @@ require('dotenv').config()
 const { WebTransaction, AiTransaction } = require('../models')
 const Constant = require('./constants')
 const taskAPI = require('./baseservice/aitask')
-const releaseKey = process.env.ONLYPAY_RELEASE;
-const debugKey = process.env.ONLYPAY_DEBUG;
-const releaseMchId = process.env.ONLYPAY_RELEASE_MCHID;
-const debugMchId = process.env.ONLYPAY_DEBUG_MCHID;
-const releaseAppId = process.env.ONLYPAY_RELEASE_APPID;
-const debugAppId = process.env.ONLYPAY_DEBUG_APPID;
-const notifyURL = process.env.ONLYPAY_NOTIFY_URL;
+const releaseKey = process.env.ONLYPAY_RELEASE
+const debugKey = process.env.ONLYPAY_DEBUG
+const releaseMchId = process.env.ONLYPAY_RELEASE_MCHID
+const debugMchId = process.env.ONLYPAY_DEBUG_MCHID
+const releaseAppId = process.env.ONLYPAY_RELEASE_APPID
+const debugAppId = process.env.ONLYPAY_DEBUG_APPID
+const notifyURL = process.env.ONLYPAY_NOTIFY_URL
 
-let sortJsonObject = function (jsonObj) {
-  const sorted = {};
-  const keys = Object.keys(jsonObj);
-  const sortedKeys = keys.sort();
+const sortJsonObject = function(jsonObj) {
+  const sorted = {}
+  const keys = Object.keys(jsonObj)
+  const sortedKeys = keys.sort()
 
   for (let i = 0; i < sortedKeys.length; i++) {
-    const key = sortedKeys[i];
-    sorted[key] = jsonObj[key];
+    const key = sortedKeys[i]
+    sorted[key] = jsonObj[key]
   }
 
-  return sorted;
-};
+  return sorted
+}
 
-let stringifySortedJson = function (jsonObj) {
-  const sortedObj = sortJsonObject(jsonObj);
-  const jsonString = JSON.stringify(sortedObj);
-  return jsonString;
-};
+const stringifySortedJson = function(jsonObj) {
+  const sortedObj = sortJsonObject(jsonObj)
+  const jsonString = JSON.stringify(sortedObj)
+  return jsonString
+}
 
-let md5 = function (input) {
-  const md5Hasher = crypto.createHash('md5');
-  const buffer = md5Hasher.update(input, 'utf-8');
-  const hash = buffer.digest('hex');
-  const upperHash = hash.toUpperCase();
-  return upperHash;
-};
+const md5 = function(input) {
+  const md5Hasher = crypto.createHash('md5')
+  const buffer = md5Hasher.update(input, 'utf-8')
+  const hash = buffer.digest('hex')
+  const upperHash = hash.toUpperCase()
+  return upperHash
+}
 
-let shouldIncludeParam = function (key, value) {
-  const isSignField = key === 'sign';
-  const isEmpty = value === null || value === '';
+const shouldIncludeParam = function(key, value) {
+  const isSignField = key === 'sign'
+  const isEmpty = value === null || value === ''
 
   if (isSignField) {
-    return false;
+    return false
   }
 
   if (isEmpty) {
-    return false;
+    return false
   }
 
-  return true;
-};
+  return true
+}
 
-let formatParamValue = function (value) {
-  const isObject = typeof value === 'object';
-  let result;
+const formatParamValue = function(value) {
+  const isObject = typeof value === 'object'
+  let result
 
   if (isObject) {
-    const jsonString = stringifySortedJson(value);
-    result = jsonString;
+    const jsonString = stringifySortedJson(value)
+    result = jsonString
   } else {
-    result = value;
+    result = value
   }
 
-  return result;
-};
+  return result
+}
 
-let filterAndFormatParams = function (params) {
-  const keyValuePairs = [];
+const filterAndFormatParams = function(params) {
+  const keyValuePairs = []
 
-  for (let key in params) {
-    const value = params[key];
+  for (const key in params) {
+    const value = params[key]
 
-    const include = shouldIncludeParam(key, value);
+    const include = shouldIncludeParam(key, value)
     if (!include) {
-      continue;
+      continue
     }
 
-    const formattedValue = formatParamValue(value);
-    const pair = key + '=' + formattedValue;
+    const formattedValue = formatParamValue(value)
+    const pair = key + '=' + formattedValue
 
-    keyValuePairs.push(pair);
+    keyValuePairs.push(pair)
   }
 
-  return keyValuePairs;
-};
+  return keyValuePairs
+}
 
-let sortAndJoinParams = function (keyValuePairs) {
-  const sortedPairs = keyValuePairs.sort(function (a, b) {
-    const keyA = a.split('=')[0];
-    const keyB = b.split('=')[0];
-    const result = keyA.localeCompare(keyB);
+const sortAndJoinParams = function(keyValuePairs) {
+  const sortedPairs = keyValuePairs.sort(function(a, b) {
+    const keyA = a.split('=')[0]
+    const keyB = b.split('=')[0]
+    const result = keyA.localeCompare(keyB)
 
-    return result;
-  });
+    return result
+  })
 
-  const joined = sortedPairs.join('&');
-  return joined;
-};
+  const joined = sortedPairs.join('&')
+  return joined
+}
 
-let generateSign = function (params, key) {
-  const filtered = filterAndFormatParams(params);
-  const sortedString = sortAndJoinParams(filtered);
+const generateSign = function(params, key) {
+  const filtered = filterAndFormatParams(params)
+  const sortedString = sortAndJoinParams(filtered)
 
-  const stringToSign = sortedString + '&key=' + key;
-  const signature = md5(stringToSign);
+  const stringToSign = sortedString + '&key=' + key
+  const signature = md5(stringToSign)
 
-  return signature;
-};
+  return signature
+}
 
-let normalizeExtra = function (extra = {}) {
+const normalizeExtra = function(extra = {}) {
   return {
     email: extra.email?.trim() || '',
     billingFirstName: extra.billingFirstName?.trim() || '',
@@ -134,10 +134,10 @@ let normalizeExtra = function (extra = {}) {
     cvv: extra.cvv?.trim() || '',
     expYear: extra.expYear?.toString().padStart(4, '0') || '',
     expMonth: extra.expMonth?.toString().padStart(2, '0') || ''
-  };
+  }
 }
 
-let buildPaymentParams = function (payParams, info, debug = false) {
+const buildPaymentParams = function(payParams, info, debug = false) {
   const normalizedItems = [{
     name: info?.product_id || '',
     category: info?.type || '',
@@ -145,19 +145,19 @@ let buildPaymentParams = function (payParams, info, debug = false) {
     url: '',
     unitPrice: info.amount / 100,
     quantity: 1
-  }];
+  }]
 
-  const normalizedExtra = normalizeExtra(payParams.extra);
+  const normalizedExtra = normalizeExtra(payParams.extra)
 
-  const randomStr = Math.random().toString(36).substring(2, 15);
-  const timestamp = Date.now();
-  const mchOrderNo = `${randomStr}_${timestamp}`; // 生成唯一订单号
+  const randomStr = Math.random().toString(36).substring(2, 15)
+  const timestamp = Date.now()
+  const mchOrderNo = `${randomStr}_${timestamp}` // 生成唯一订单号
 
-  const signKey = debug ? debugKey : releaseKey;
-  const mchId = debug ? debugMchId : releaseMchId;
-  const appId = debug ? debugAppId : releaseAppId;
-  const notifyUrl = `${notifyURL}?debug=${debug}`; //处理release or debug
-  console.log(`Notify URL: ${notifyUrl}`);
+  const signKey = debug ? debugKey : releaseKey
+  const mchId = debug ? debugMchId : releaseMchId
+  const appId = debug ? debugAppId : releaseAppId
+  const notifyUrl = `${notifyURL}?debug=${debug}` //处理release or debug
+  console.log(`Notify URL: ${notifyUrl}`)
 
   const params = {
     amount: info?.amount || 0,
@@ -169,66 +169,66 @@ let buildPaymentParams = function (payParams, info, debug = false) {
     mchOrderNo,
     notifyUrl,
     productId: payParams.productId || '8000',
-    returnUrl: payParams.returnUrl,
-  };
-
-  const sign = generateSign(params, signKey);
-  params.sign = sign;
-
-  return params;
-};
-
-let createPaymentOrder = async function (payParams, debug) {
-  const { product } = payParams;
-  const info = Constant.AiProducts.find(item => item.product_id === product);
-  if (!info) {
-    throw new Error('Invalid product ID');
+    returnUrl: payParams.returnUrl
   }
-  const params = buildPaymentParams(payParams, info, debug);
-  const data = JSON.stringify(params);
-  const url = debug ? 'https://test.storepay.cn/api/pay/create_order' : 'https://international.storepay.cn/api/pay/create_order';
+
+  const sign = generateSign(params, signKey)
+  params.sign = sign
+
+  return params
+}
+
+const createPaymentOrder = async function(payParams, debug) {
+  const { product } = payParams
+  const info = Constant.AiProducts.find(item => item.product_id === product)
+  if (!info) {
+    throw new Error('Invalid product ID')
+  }
+  const params = buildPaymentParams(payParams, info, debug)
+  const data = JSON.stringify(params)
+  const url = debug ? 'https://test.storepay.cn/api/pay/create_order' : 'https://international.storepay.cn/api/pay/create_order'
   const config = {
     method: 'post',
     url,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': 'application/json'
     },
     data: data
-  };
+  }
 
   const response = await axios(config)
   const result = {
     mchOrderNo: params.mchOrderNo,
     ...response.data
   }
-  return result;
-};
+  return result
+}
 
 async function handleNotify(body, debug) {
   let gems = 0
 
-  const { sign, ...dataToVerify } = body;
-  const key = debug ? debugKey : releaseKey;
-  const expectedSign = generateSign(dataToVerify, key);
+  const { sign, ...dataToVerify } = body
+  const key = debug ? debugKey : releaseKey
+  const expectedSign = generateSign(dataToVerify, key)
 
   if (sign !== expectedSign) {
-    console.log('签名验证失败:', sign, expectedSign);
+    console.log('签名验证失败:', sign, expectedSign)
 
-    return { success: false, message: '签名错误' };
+    return { success: false, message: '签名错误' }
   }
 
-  const { mchOrderNo } = body;
-  const order = await WebTransaction.findOne({ transaction_id: mchOrderNo });
+  const { mchOrderNo } = body
+  const order = await WebTransaction.findOne({ transaction_id: mchOrderNo })
 
-  console.log(order);
+  console.log(order)
 
-  const { user_id, status, quantity, product_id } = order || {};
+  const { user_id, status, quantity, product_id } = order || {}
   if (status != 0) {
-    console.log('订单已处理:', mchOrderNo);
-    return { success: true, message: '订单已处理' };
+    console.log('订单已处理:', mchOrderNo)
+    return { success: true, message: '订单已处理' }
   } else {
     // 处理订单给用户对应权益
-    const product = Constant.AiProducts.find(item => item.product_id === product_id);
+    const product = Constant.AiProducts.find(item => item.product_id === product_id)
     const benefits = product ? Constant.subscriptionBenefits.find(item => item.type == product.subscription_type) : null
     const product_gems = product?.gems || 0
     const product_msg = product?.message || 0
@@ -260,19 +260,19 @@ async function handleNotify(body, debug) {
 
     if (product?.subscription_type) {
       // 根据weekly monthly yearly类型来设置过期时间
-      const subscriptionType = product.subscription_type;
-      let expireTime;
+      const subscriptionType = product.subscription_type
+      let expireTime
       if (subscriptionType === 'weekly') {
-        expireTime = ts + 7 * 24 * 60 * 60 * 1000; // 一周
+        expireTime = ts + 7 * 24 * 60 * 60 * 1000 // 一周
       } else if (subscriptionType === 'monthly') {
-        expireTime = ts + 30 * 24 * 60 * 60 * 1000; // 一月
+        expireTime = ts + 30 * 24 * 60 * 60 * 1000 // 一月
       } else if (subscriptionType === 'yearly') {
-        expireTime = ts + 365 * 24 * 60 * 60 * 1000; // 一年
+        expireTime = ts + 365 * 24 * 60 * 60 * 1000 // 一年
       }
 
       if (expireTime) {
-        transaction_obj.expires_date_ms = expireTime;
-        transaction_obj.subscription_type = subscriptionType;
+        transaction_obj.expires_date_ms = expireTime
+        transaction_obj.subscription_type = subscriptionType
 
         // 订阅赠送权益
         gems += benefits_gems
@@ -290,7 +290,7 @@ async function handleNotify(body, debug) {
     }
 
     // 存储
-    await AiTransaction.insertMany([transaction_obj]);
+    await AiTransaction.insertMany([transaction_obj])
 
     if (benefits_character) {
       const rewardCase = await taskAPI.findOneUserReward({ user_id })
@@ -312,9 +312,9 @@ async function handleNotify(body, debug) {
   return { success: true, gems, user_id }
 }
 
-const saveWebTransaction = async (transactionData) => {
+const saveWebTransaction = async(transactionData) => {
   try {
-    const { userId, product, mchOrderNo } = transactionData;
+    const { userId, product, mchOrderNo } = transactionData
     const data = {
       user_id: userId,
       product_id: product,
@@ -322,12 +322,12 @@ const saveWebTransaction = async (transactionData) => {
       status: '0', // 初始状态为待处理
       ts: Date.now()
     }
-    await WebTransaction.insertMany([data]);
+    await WebTransaction.insertMany([data])
 
   } catch (error) {
-    console.error('Error saving transaction:', error);
+    console.error('Error saving transaction:', error)
   }
-};
+}
 
 module.exports = {
   createPaymentOrder,

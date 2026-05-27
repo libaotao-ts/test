@@ -11,7 +11,7 @@
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
-      
+
       <!-- 小屏返回 -->
       <div v-if="isMobel" class="back-btn">
         <img src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
@@ -49,21 +49,21 @@
           <p>{{ character.name || character.theme }}</p>
 
           <div class="header-actions">
-            <el-button 
-              class="lang-pill" 
-              round 
+            <el-button
+              class="lang-pill"
+              round
               size="small"
               @click="showLanguageModal = true"
             >
               <svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="feather-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-              <span>Change Language</span>
+              <span>{{ $t('chat.changeLanguage') }}</span>
             </el-button>
           </div>
         </div>
 
         <!-- 角色信息描述 -->
         <div class="chat-main-info">
-          <span class="title">Info.</span>
+          <span class="title">{{ $t('chat.info') }}</span>
           {{ character.bio }}
         </div>
 
@@ -110,7 +110,7 @@
             <div class="chat-send-message" v-html="formatText(item.content)"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
-              <p>Send {{ item.giftName }} x {{ item.giftCount }}</p>
+              <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
               <img :src="item.giftImg" />
           </div>
           <!-- 接收的消息 -->
@@ -139,7 +139,7 @@
                 <!-- 消息模糊mask遮罩层 -->
                 <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
                   <div class="get_pro">
-                    Get Pro
+                    {{ $t('chat.getPro') }}
                   </div>
                 </div>
               </div>
@@ -163,11 +163,11 @@
                   <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
                   <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
                     <img src="@/assets/pic/move_img.png" alt="">
-                    <span>Make It Move</span>
-                  </div> 
+                    <span>{{ $t('chat.makeItMove') }}</span>
+                  </div>
                 </div>
                 <video v-show="item?.taskVideo" :src="item.taskVideo" controls></video>
-                
+
                 <!-- 进度遮罩 -->
                 <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
                   <div class="progress-text">{{ item.progress }}%</div>
@@ -178,10 +178,10 @@
 
                 <!-- 失败/重试状态 -->
                 <div class="error-mask" v-if="item.error">
-                  <div class="error-text">Generation Failed</div>
+                  <div class="error-text">{{ $t('chat.generationFailed') }}</div>
                   <div class="retry-btn pointer" @click="retryTask(item)">
                     <img src="@/assets/pic/restart.png" alt="Retry">
-                    <span>Retry</span>
+                    <span>{{ $t('chat.retry') }}</span>
                   </div>
                 </div>
               </div>
@@ -189,10 +189,10 @@
                 <div class="lft">
                   <img class="lft_f_img" src="@/assets/pic/star_left.png" alt="">
                   <img class="lft_r_img" src="@/assets/pic/star_right.png" alt="">
-                  <span>This message is from Spicy chat</span>
+                  <span>{{ $t('chat.spicyMessageTip') }}</span>
                 </div>
                 <div class="rgt">
-                  <span>Get Pro</span>
+                  <span>{{ $t('chat.getPro') }}</span>
                   <el-icon><ArrowRightBold /></el-icon>
                 </div>
               </div>
@@ -213,7 +213,7 @@
           </div>
         </div>
 
-        <div class="show-right-btn pointer" 
+        <div class="show-right-btn pointer"
         v-if="setStore.showChatRight"
         @click="setStore.showChatRight = false">
           <img src="@/assets/pic/right_hide.png" alt="" />
@@ -260,8 +260,8 @@
         <!-- ai功能弹窗 -->
         <div class="ai_pop" v-show="aiGenerate" ref="aiPopRef">
           <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
-          <h3>{{ character.gender.toLowerCase() == 'female' ? 'What Should She Do?' : 'What Should He Do?' }}</h3>
-          <p>Tap a moment you like — {{character.gender.toLowerCase() == 'female' ? 'she' : 'he'}}’ll act it out instantly.</p>
+          <h3>{{ character.gender.toLowerCase() == 'female' ? $t('chat.whatShouldSheDo') : $t('chat.whatShouldHeDo') }}</h3>
+          <p>{{ character.gender.toLowerCase() == 'female' ? $t('chat.tapMomentShe') : $t('chat.tapMomentHe') }}</p>
           <ul class="ai_photo" ref="scrollContainer"
             @wheel="handleWheel" @mousedown="startDrag"
             @mousemove="onDrag"
@@ -275,7 +275,7 @@
                   <img class="custom_img" :src="data.cover" alt="">
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
-                    <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
+                    <span class="coins_span">{{ data.gems ? data.gems : $t('chat.free') }}</span>
                   </div>
                 </div>
                 <span class="item_span">
@@ -283,20 +283,20 @@
                 </span>
               </li>
             </template>
-            <template v-else> 
+            <template v-else>
               <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, false)">
                 <div style="position: relative;">
                   <!-- <div v-if="index == 0" style="position: relative;">
                     <video class="custom_img" :src="data.cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
                     <div class="try_video">
                       <img src="@/assets/pic/ai-video.png" alt="">
-                      <span>Try Free</span>
+                      <span>{{ $t('chat.tryFree') }}</span>
                     </div>
                   </div> -->
                   <video class="custom_img action-video" :src="data.cover" preload="metadata" :poster="data.static_cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
-                    <span class="coins_span">{{ data.gems ? data.gems : 'Free' }}</span>
+                    <span class="coins_span">{{ data.gems ? data.gems : $t('chat.free') }}</span>
                   </div>
                 </div>
                 <span class="item_span">
@@ -306,13 +306,13 @@
             </template>
             <img class="ai_loading" :src="defaultImg" v-show="loadingMore">
           </ul>
-          <ul v-else class="ai_photo" v-loading="aiLoadings" 
+          <ul v-else class="ai_photo" v-loading="aiLoadings"
             element-loading-background="#1B1C21"></ul>
         </div>
 
         <!-- 礼物弹窗 -->
         <div class="giftPop" v-if="GiftShow" ref="giftRef">
-          <Gift 
+          <Gift
             :avatar="character.avatar"
             :gender="character.gender.toLowerCase()"
             @close="GiftClose()"
@@ -349,7 +349,7 @@
                 <!-- <img src="@/assets/pic/model-icon.png" /> -->
                  <img :src="checkedImg" alt="">
               </div>
-              <div class="footer-header-name">Model</div>
+              <div class="footer-header-name">{{ $t('chat.model') }}</div>
             </div>
             <!-- ai生图片 -->
             <div
@@ -372,7 +372,7 @@
               <div class="footer-header-icon" >
                 <img src="@/assets/images/Gift/gift-icon.png" alt="" style="width: 26px;height: 26px;">
               </div>
-              <div class="footer-header-name">Gift</div>
+              <div class="footer-header-name">{{ $t('chat.gift') }}</div>
             </div>
           </div>
 
@@ -381,7 +381,7 @@
             <!-- 重新开始聊天按钮 -->
             <div class="chat-restart pointer" @click="clickRestart">
               <img src="@/assets/pic/restart.png" alt="" />
-              <div class="restart-text">Restart</div>
+              <div class="restart-text">{{ $t('chat.restart') }}</div>
             </div>
 
             <!-- 消息输入区域 -->
@@ -395,7 +395,7 @@
                 <input
                   type="text"
                   class="form-control"
-                  placeholder="Input your message"
+                  :placeholder="$t('chat.inputMessage')"
                   v-model="message"
                   @keydown="handleKeyup"
                   ref="inputRef"
@@ -409,7 +409,7 @@
           </div>
 
           <!-- 底部提示文本 -->
-          <div class="chat-tips" v-if="!isMobel">Remember: Everything AI says is made up!</div>
+          <div class="chat-tips" v-if="!isMobel">{{ $t('chat.aiDisclaimer') }}</div>
         </div>
       </div>
     </div>
@@ -424,7 +424,7 @@
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
       <div class="chat-default-title">
-        Hot
+        {{ $t('chat.hot') }}
         <img src="@/assets/pic/star.png" alt="" />
       </div>
 
@@ -454,7 +454,7 @@
       </div>
 
       <!-- 发现更多按钮 -->
-      <div class="chat-hot-btn pointer" @click="router.push('/')">Discover More</div>
+      <div class="chat-hot-btn pointer" @click="router.push('/')">{{ $t('chat.discoverMore') }}</div>
     </div>
 
   </div>
@@ -478,7 +478,7 @@
         <div class="slimscroll">
           <div class="scroll-area" :class="{ 'no-scroll': isLocked }">
             <perfect-scrollbar :settings="settings">
-              <chat-right-sidebar 
+              <chat-right-sidebar
                 @lockFn="(state) => lockFn(state)"
                 @PhotoClick="PhotoClick"
               >
@@ -487,7 +487,7 @@
           </div>
         </div>
       </div>
-      
+
     </div>
   </transition>
 
@@ -516,1040 +516,1042 @@
 </template>
 
 <script setup>
-  // 导入状态管理
-  import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
-  import { router } from '@/router/index'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat,
-    quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
-  import { importImage, importVideo } from '@/utils/assets.ts'
-  import { parseActionParams } from '@/utils/global'
-  import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
-  import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
-  import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
-  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-  import { useMediaQuery } from '@vueuse/core'
-  import { useInfiniteScroll } from 'vue-hooks-plus';
-  import { ElLoading, ElMessage } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import { computed, inject, nextTick, onActivated, onMounted, ref, watch, onDeactivated, onUnmounted, useAttrs } from 'vue'
-  import { getPageLoadMethod } from '@/utils/common.ts'
-  import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
-  import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-  // import { enterCharacterChatPage } from '@/shared/char.ts'
-  import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
-  import LanguageSelector from './ChangeLanguage/index.vue'
-  import _ from 'lodash'
-  let sendImg = ''
-  let send2Img = ''
+// 导入状态管理
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import { router } from '@/router/index'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat,
+  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
+import { importImage, importVideo } from '@/utils/assets.ts'
+import { parseActionParams } from '@/utils/global'
+import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
+import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
+import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { useMediaQuery } from '@vueuse/core'
+import { useInfiniteScroll } from 'vue-hooks-plus'
+import { ElLoading, ElMessage } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { computed, inject, nextTick, onActivated, onMounted, ref, watch, onDeactivated, onUnmounted, useAttrs } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { getPageLoadMethod } from '@/utils/common.ts'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+// import { enterCharacterChatPage } from '@/shared/char.ts'
+import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+import LanguageSelector from './ChangeLanguage/index.vue'
+import _ from 'lodash'
+let sendImg = ''
+let send2Img = ''
 
-  importImage('send.png').then((res) => {
-    sendImg = res
-  })
-  importImage('send2.png').then((res) => {
-    send2Img = res
-  })
+importImage('send.png').then((res) => {
+  sendImg = res
+})
+importImage('send2.png').then((res) => {
+  send2Img = res
+})
 
-  import Gift from './Gift/index.vue'
-  import { useTemplateRef } from 'vue'
-  import { onClickOutside } from '@vueuse/core'
-  import { logEvent } from '@/utils/logger'
+import Gift from './Gift/index.vue'
+import { useTemplateRef } from 'vue'
+import { onClickOutside } from '@vueuse/core'
+import { logEvent } from '@/utils/logger'
 
-  // 状态管理初始化
-  const characterStore = useCharacterInfo()
-  const mainStore = useMainStore()
-  const setStore = settingStore()
-  const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
-  const { user } = storeToRefs(mainStore)
-  const attrs = useAttrs()
-  
-  // 页面活跃状态
-  const isPageActive = ref(true)
+// 状态管理初始化
+const characterStore = useCharacterInfo()
+const mainStore = useMainStore()
+const setStore = settingStore()
+const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
+const { user } = storeToRefs(mainStore)
+const attrs = useAttrs()
+const { t } = useI18n()
 
-  const handleMouseDown = (e) => {
-    // button == 2 代表鼠标右键
-    if (e.button === 2) {
-      // 阻止事件冒泡，不让插件捕获到这个点击
-      e.stopPropagation();
+// 页面活跃状态
+const isPageActive = ref(true)
+
+const handleMouseDown = (e) => {
+  // button == 2 代表鼠标右键
+  if (e.button === 2) {
+    // 阻止事件冒泡，不让插件捕获到这个点击
+    e.stopPropagation()
+  }
+}
+
+// 更新预览条目进度
+const updatePreviewItemProgress = (taskId, progress) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    chat.value.messages[msgIndex].progress = progress
+  }
+}
+
+// 更新预览条目错误状态
+const updatePreviewItemError = (taskId) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    chat.value.messages[msgIndex].error = true
+    chat.value.messages[msgIndex].progress = 0 // 重置进度
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+  }
+}
+
+// 渲染完成状态 (更新图片链接)
+const renderCompletedState = (taskId, videoUrl, isImage) => {
+  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
+  if (msgIndex !== -1) {
+    if (videoUrl) {
+      const key = isImage ? 'taskImg' : 'taskVideo'
+      chat.value.messages[msgIndex].taskImg = ''
+      chat.value.messages[msgIndex][key] = videoUrl
+      // chat.value.messages[msgIndex].hasLoaded = false;
     }
-  };
+    chat.value.messages[msgIndex].progress = 100
+    // 可以清除 error 状态
+    chat.value.messages[msgIndex].error = false
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+  }
+}
 
-  // 更新预览条目进度
-  const updatePreviewItemProgress = (taskId, progress) => {
-    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-    if (msgIndex !== -1) {
-      chat.value.messages[msgIndex].progress = progress
-    }
+// 引入网络状态监听
+import { useNetwork } from '@vueuse/core'
+const { isOnline } = useNetwork()
+const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
+
+const goBack = () => {
+  if (isMobel.value && shouldShowStrongPrompt()) {
+    window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
+    return
   }
 
-  // 更新预览条目错误状态
-  const updatePreviewItemError = (taskId) => {
-    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-    if (msgIndex !== -1) {
-      chat.value.messages[msgIndex].error = true
-      chat.value.messages[msgIndex].progress = 0 // 重置进度
-      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-    }
+  isPageActive.value = false
+  const hasBackRoute = Boolean(window.history.state?.back)
+  if (hasBackRoute) {
+    router.back()
+    return
   }
 
-  // 渲染完成状态 (更新图片链接)
-  const renderCompletedState = (taskId, videoUrl, isImage) => {
-    const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-    if (msgIndex !== -1) {
-      if (videoUrl) {
-        const key = isImage ? 'taskImg' : 'taskVideo'
-        chat.value.messages[msgIndex].taskImg = ''
-        chat.value.messages[msgIndex][key] = videoUrl
-        // chat.value.messages[msgIndex].hasLoaded = false;
-      }
-      chat.value.messages[msgIndex].progress = 100
-      // 可以清除 error 状态
-      chat.value.messages[msgIndex].error = false
-      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-    }
-  }
+  // 直接进入 #/chat 时没有站内历史，回退到首页而不是离开当前站点。
+  router.replace('/home')
+}
 
-  // 引入网络状态监听
-  import { useNetwork } from '@vueuse/core'
-  const { isOnline } = useNetwork()
-  const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
+// 轮询配置常量
+const POLLING_CONFIG = {
+  INITIAL_INTERVAL: 4000,   // 初始间隔 4s
+  MULTIPLIER: 1.5,          // 系数 1.5
+  MAX_INTERVAL: 20000,      // 最大间隔 20s
+  MAX_DURATION: 5 * 60 * 1000, // 最大总时间 5分钟
+  RETRY_COUNT: 2,           // 单次请求重试次数
+  TIMEOUT: 5000            // 单次超时时间 5s
+}
 
-  const goBack = () => {
-    if (isMobel.value && shouldShowStrongPrompt()) {
-      window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
-      return
-    }
+// 轮询任务状态
+const startPolling = async(taskId, isImage) => {
+  console.log("[Polling] Start polling for taskId:", taskId)
+  let currentProgress = 0
+  // 查找对应的消息项
+  const msgItem = chat.value.messages.find(m => m.taskId === taskId)
+  if (!msgItem) return
 
-    isPageActive.value = false
-    const hasBackRoute = Boolean(window.history.state?.back)
-    if (hasBackRoute) {
-      router.back()
-      return
-    }
+  // 初始化进度
+  updatePreviewItemProgress(taskId, 0)
 
-    // 直接进入 #/chat 时没有站内历史，回退到首页而不是离开当前站点。
-    router.replace('/home')
-  }
+  // 记录开始时间
+  const startTime = Date.now()
 
-  // 轮询配置常量
-  const POLLING_CONFIG = {
-    INITIAL_INTERVAL: 4000,   // 初始间隔 4s
-    MULTIPLIER: 1.5,          // 系数 1.5
-    MAX_INTERVAL: 20000,      // 最大间隔 20s
-    MAX_DURATION: 5 * 60 * 1000, // 最大总时间 5分钟
-    RETRY_COUNT: 2,           // 单次请求重试次数
-    TIMEOUT: 5000,            // 单次超时时间 5s
-  }
+  let currentInterval = POLLING_CONFIG.INITIAL_INTERVAL
+  // N-1次轮询后的时间记录，用于计算下一次等待
 
-  // 轮询任务状态
-  const startPolling = async (taskId, isImage) => {
-    console.log("[Polling] Start polling for taskId:", taskId)
-    let currentProgress = 0
-    // 查找对应的消息项
-    const msgItem = chat.value.messages.find(m => m.taskId === taskId)
-    if (!msgItem) return
+  // 等待指定时间
+  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
-    // 初始化进度
-    updatePreviewItemProgress(taskId, 0)
-    
-    // 记录开始时间
-    const startTime = Date.now()
-    
-    let currentInterval = POLLING_CONFIG.INITIAL_INTERVAL
-    // N-1次轮询后的时间记录，用于计算下一次等待
-    
-    // 等待指定时间
-    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
-
-    // 带重试的API请求
-    const fetchStatusWithRetry = async () => {
-      let retries = POLLING_CONFIG.RETRY_COUNT
-      while (retries > 0) {
-        try {
-          const timeoutPromise = new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Request timeout')), POLLING_CONFIG.TIMEOUT)
-          )
-          return await Promise.race([getRawTaskStatus(taskId), timeoutPromise])
-        } catch (error) {
-          console.warn(`[Polling] Request failed or timed out (attempt ${POLLING_CONFIG.RETRY_COUNT - retries + 1}):`, error)
-          retries--
-          if (retries === 0) throw error
-          await wait(1000) // 重试间隔1s
-        }
-      }
-    }
-
-    // 第一次轮询延迟
-    await wait(POLLING_CONFIG.INITIAL_INTERVAL)
-
-    while (true) {
-      // 0. 检查页面是否活跃
-      if (!isPageActive.value) {
-        console.log("[Polling] Page inactive, stopping polling for:", taskId)
-        break
-      }
-
-      // 1. 检查是否达到最大总时间
-      if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
-        console.log("[Polling] Max duration reached for taskId:", taskId)
-        // 如果还没拿到结果，就停止轮询
-        updatePreviewItemError(taskId) 
-        break
-      }
-
-      // 2. 检查网络状态
-      if (!isOnline.value) {
-        console.log("[Polling] Network offline, waiting...")
-        ElMessage.warning('Network connection lost, polling paused.')
-        
-        // 等待网络恢复
-        while (!isOnline.value) {
-           // 检查是否在等待期间超时
-           if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
-             updatePreviewItemError(taskId)
-             return
-           }
-           // 也要检查页面是否退出
-           if (!isPageActive.value) return 
-           
-           await wait(1000)
-        }
-        console.log("[Polling] Network recovered, resuming...")
-      }
-
+  // 带重试的API请求
+  const fetchStatusWithRetry = async() => {
+    let retries = POLLING_CONFIG.RETRY_COUNT
+    while (retries > 0) {
       try {
-        const statusRes = await fetchStatusWithRetry()
-        
-        // const status = statusRes.status
-        const code = statusRes.code
-        const progress = statusRes.progress || 0
-        const resultUrl = statusRes.video || statusRes.image || statusRes.url
-
-        if (progress > currentProgress) {
-          currentProgress = Math.min(progress, 99)
-          updatePreviewItemProgress(taskId, currentProgress)
-        }
-
-        if (code == 200) {
-          currentProgress = 100
-          updatePreviewItemProgress(taskId, 100)
-          renderCompletedState(taskId, resultUrl, isImage)
-          break
-        } else if (code == 500 || code == 404) {
-          updatePreviewItemError(taskId)
-          break
-        } else {
-          // queueing or processing
-          updatePreviewItemProgress(taskId, currentProgress)
-        }
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Request timeout')), POLLING_CONFIG.TIMEOUT)
+        )
+        return await Promise.race([getRawTaskStatus(taskId), timeoutPromise])
       } catch (error) {
-        console.error('Polling error after retries:', error)
+        console.warn(`[Polling] Request failed or timed out (attempt ${POLLING_CONFIG.RETRY_COUNT - retries + 1}):`, error)
+        retries--
+        if (retries === 0) throw error
+        await wait(1000) // 重试间隔1s
+      }
+    }
+  }
+
+  // 第一次轮询延迟
+  await wait(POLLING_CONFIG.INITIAL_INTERVAL)
+
+  while (true) {
+    // 0. 检查页面是否活跃
+    if (!isPageActive.value) {
+      console.log("[Polling] Page inactive, stopping polling for:", taskId)
+      break
+    }
+
+    // 1. 检查是否达到最大总时间
+    if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
+      console.log("[Polling] Max duration reached for taskId:", taskId)
+      // 如果还没拿到结果，就停止轮询
+      updatePreviewItemError(taskId)
+      break
+    }
+
+    // 2. 检查网络状态
+    if (!isOnline.value) {
+      console.log("[Polling] Network offline, waiting...")
+      ElMessage.warning('Network connection lost, polling paused.')
+
+      // 等待网络恢复
+      while (!isOnline.value) {
+        // 检查是否在等待期间超时
+        if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
+          updatePreviewItemError(taskId)
+          return
+        }
+        // 也要检查页面是否退出
+        if (!isPageActive.value) return
+
+        await wait(1000)
+      }
+      console.log("[Polling] Network recovered, resuming...")
+    }
+
+    try {
+      const statusRes = await fetchStatusWithRetry()
+
+      // const status = statusRes.status
+      const code = statusRes.code
+      const progress = statusRes.progress || 0
+      const resultUrl = statusRes.video || statusRes.image || statusRes.url
+
+      if (progress > currentProgress) {
+        currentProgress = Math.min(progress, 99)
+        updatePreviewItemProgress(taskId, currentProgress)
+      }
+
+      if (code == 200) {
+        currentProgress = 100
+        updatePreviewItemProgress(taskId, 100)
+        renderCompletedState(taskId, resultUrl, isImage)
+        break
+      } else if (code == 500 || code == 404) {
         updatePreviewItemError(taskId)
-        break // 重试多次后依然失败，停止轮询
+        break
+      } else {
+        // queueing or processing
+        updatePreviewItemProgress(taskId, currentProgress)
       }
-
-      // 计算下一次轮询间隔
-      
-      const nextInterval = currentInterval * POLLING_CONFIG.MULTIPLIER
-      currentInterval = Math.min(nextInterval, POLLING_CONFIG.MAX_INTERVAL)
-      
-      await wait(currentInterval)
-    }
-  }
-
-  const initChatMessageState = () => {
-    if (chat.value.messages) {
-      chat.value.messages.forEach((item => {
-        // UI资源加载状态重置, 为了显示的UI一致性
-        // item.hasLoaded = false;
-        // 恢复AI任务轮询进度
-        if (item.taskId && item.progress !== 100 && !item.error) {
-          startPolling(item.taskId, item.isImage)
-        }
-      }))
-    }
-  }
-
-  // 热门角色数据（硬编码）
-  const hotArr = [Hana, Mai, DemonMitsuri, MelissaBrandson]
-
-  // 响应式状态定义
-  const showSidebar = ref(true) // 侧边栏显示状态
-  const visible = ref(false) // 图片预览显示状态
-  const index = ref(0) // 图片预览索引
-  const imgs = ref(null) // 图片预览数据
-  const settings = ref({
-    // 滚动条配置
-    suppressScrollX: true,
-    handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
-    wheelPropagation: false,
-    usePassiveScroll: true,
-    usePassive: true
-  })
-  const isLocked = ref(false) // 滚动条锁定状态
-  const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
-  const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
-  const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
-  const message = ref('') // 输入消息内容
-  const mainScroll = ref(null) // 主滚动区域引用
-  const messageLoading = ref(false) // 消息加载状态
-  const inspirationLoading = ref(false) // 灵感回复加载状态
-  const showDownloadBanner = ref(false)
-  
-  const modelShow = ref(false) // 模型选择弹窗显示状态
-  const inputRef = ref(null) // 输入框引用
-
-  const closeDownloadBanner = () => {
-    showDownloadBanner.value = false
-    dismissBannerForSession()
-    logEvent('close_download_app_banner', {
-      place: 'chat_after_first_message',
-    })
-  }
-
-  const handleDownloadBanner = () => {
-    window.open('/app.html', '_blank')
-    closeDownloadBanner()
-    logEvent('click_download_app', {
-      place: 'chat_inline_banner',
-    })
-  }
-
-  const tryShowDownloadBanner = () => {
-    if (showDownloadBanner.value || !shouldShowBannerAfterFirstMessage()) {
-      return
+    } catch (error) {
+      console.error('Polling error after retries:', error)
+      updatePreviewItemError(taskId)
+      break // 重试多次后依然失败，停止轮询
     }
 
-    showDownloadBanner.value = true
-    markBannerShown()
-    logEvent('show_download_app_banner', {
-      place: 'chat_after_first_message',
-    })
+    // 计算下一次轮询间隔
+
+    const nextInterval = currentInterval * POLLING_CONFIG.MULTIPLIER
+    currentInterval = Math.min(nextInterval, POLLING_CONFIG.MAX_INTERVAL)
+
+    await wait(currentInterval)
   }
-  
-  //监听输入框中是否有有效内容
-  const hasMessage =computed(()=>{
-    //去除所有*号和前后空格
-    return  message.value.replaceAll('*','').trim().length>0;
-  })
+}
 
-  const lockFn = (state) => {
-    isLocked.value = state
-  }
-  // 注入对话框服务
-  const action = inject('actionDialog')
-
-  // 模型列表
-  const modelArr = ref([]) 
-  //当前选中模型索引监听
-  import defaultImg from '@/assets/pic/loading.svg'
-  const checkedImg=computed(()=>{
-    const index = modelArr.value.findIndex((item) => item.client_id === model.value)
-    return index !== -1 ? modelArr.value[index].checked : defaultImg
-  })
-
-  //灵感提示显示控制状态
-  // const Selected =ref(false);
-  const showIdea = computed(() => {
-    return inspirationAutoReply.value.data.length > 0
-  })
-
-  // 组件挂载时初始化
-  onMounted(async () => {
-    await mainStore.$hydrate()
-    // await modelList()
-    scrollToBottom()
-  })
-
-  // 组件激活时滚动到底部
-  onActivated(() => {
-    isPageActive.value = true
-    initChatMessageState()
-    scrollToBottom()
-  })
-  
-  onDeactivated(() => {
-    isPageActive.value = false
-  })
-  
-  onUnmounted(() => {
-    isPageActive.value = false
-  })
-
-  watch(
-    () => characterStore.chat.messages, 
-    (newValue, oldValue) => {
-      console.log('chat messages changed:', oldValue, newValue);
-      
-      if (oldValue === undefined && newValue && Array.isArray(newValue) && newValue.length > 0) {
-        const pageOpenMode = getPageLoadMethod();
-        // 增加防御性判断，确保数据存在
-        if (pageOpenMode === 'reload') {
-          console.log('检测到消息内容，开始状态恢复...');
-          initChatMessageState()
-        }
+const initChatMessageState = () => {
+  if (chat.value.messages) {
+    chat.value.messages.forEach((item => {
+      // UI资源加载状态重置, 为了显示的UI一致性
+      // item.hasLoaded = false;
+      // 恢复AI任务轮询进度
+      if (item.taskId && item.progress !== 100 && !item.error) {
+        startPolling(item.taskId, item.isImage)
       }
-    }, 
-    { immediate: true }
-  );
+    }))
+  }
+}
 
-  // 键盘收起时，触发页面滚动
-  document.body.addEventListener('focusout', () => {
-    window.scrollTo(0, window.scrollY);
-  });
-  
-  // 屏幕尺寸变化处理
-  const handleWidthChange = () => {
-    if (isBelow.value) {
-      setStore.showChatRight = false
-    } else {
-      setStore.showChatRight = true
+// 热门角色数据（硬编码）
+const hotArr = [Hana, Mai, DemonMitsuri, MelissaBrandson]
+
+// 响应式状态定义
+const showSidebar = ref(true) // 侧边栏显示状态
+const visible = ref(false) // 图片预览显示状态
+const index = ref(0) // 图片预览索引
+const imgs = ref(null) // 图片预览数据
+const settings = ref({
+  // 滚动条配置
+  suppressScrollX: true,
+  handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'],
+  wheelPropagation: false,
+  usePassiveScroll: true,
+  usePassive: true
+})
+const isLocked = ref(false) // 滚动条锁定状态
+const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
+const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
+const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
+const message = ref('') // 输入消息内容
+const mainScroll = ref(null) // 主滚动区域引用
+const messageLoading = ref(false) // 消息加载状态
+const inspirationLoading = ref(false) // 灵感回复加载状态
+const showDownloadBanner = ref(false)
+
+const modelShow = ref(false) // 模型选择弹窗显示状态
+const inputRef = ref(null) // 输入框引用
+
+const closeDownloadBanner = () => {
+  showDownloadBanner.value = false
+  dismissBannerForSession()
+  logEvent('close_download_app_banner', {
+    place: 'chat_after_first_message'
+  })
+}
+
+const handleDownloadBanner = () => {
+  window.open('/app.html', '_blank')
+  closeDownloadBanner()
+  logEvent('click_download_app', {
+    place: 'chat_inline_banner'
+  })
+}
+
+const tryShowDownloadBanner = () => {
+  if (showDownloadBanner.value || !shouldShowBannerAfterFirstMessage()) {
+    return
+  }
+
+  showDownloadBanner.value = true
+  markBannerShown()
+  logEvent('show_download_app_banner', {
+    place: 'chat_after_first_message'
+  })
+}
+
+//监听输入框中是否有有效内容
+const hasMessage = computed(() => {
+  //去除所有*号和前后空格
+  return  message.value.replaceAll('*', '').trim().length > 0
+})
+
+const lockFn = (state) => {
+  isLocked.value = state
+}
+// 注入对话框服务
+const action = inject('actionDialog')
+
+// 模型列表
+const modelArr = ref([])
+//当前选中模型索引监听
+import defaultImg from '@/assets/pic/loading.svg'
+const checkedImg = computed(() => {
+  const index = modelArr.value.findIndex((item) => item.client_id === model.value)
+  return index !== -1 ? modelArr.value[index].checked : defaultImg
+})
+
+//灵感提示显示控制状态
+// const Selected =ref(false);
+const showIdea = computed(() => {
+  return inspirationAutoReply.value.data.length > 0
+})
+
+// 组件挂载时初始化
+onMounted(async() => {
+  await mainStore.$hydrate()
+  // await modelList()
+  scrollToBottom()
+})
+
+// 组件激活时滚动到底部
+onActivated(() => {
+  isPageActive.value = true
+  initChatMessageState()
+  scrollToBottom()
+})
+
+onDeactivated(() => {
+  isPageActive.value = false
+})
+
+onUnmounted(() => {
+  isPageActive.value = false
+})
+
+watch(
+  () => characterStore.chat.messages,
+  (newValue, oldValue) => {
+    console.log('chat messages changed:', oldValue, newValue)
+
+    if (oldValue === undefined && newValue && Array.isArray(newValue) && newValue.length > 0) {
+      const pageOpenMode = getPageLoadMethod()
+      // 增加防御性判断，确保数据存在
+      if (pageOpenMode === 'reload') {
+        console.log('检测到消息内容，开始状态恢复...')
+        initChatMessageState()
+      }
     }
-  }
-  const hotCharactersFn = async (item) => {
-    character.value.uuid = item.uuid
-    await clickRestart()
-  }
+  },
+  { immediate: true }
+)
 
-  handleWidthChange()
-  watch(isBelow, handleWidthChange)
+// 键盘收起时，触发页面滚动
+document.body.addEventListener('focusout', () => {
+  window.scrollTo(0, window.scrollY)
+})
 
-  // 监听角色变化
-  watch(character, () => {
-    scrollToBottom()
-    messageLoading.value = false
-    aiGenerate.value = false
+// 屏幕尺寸变化处理
+const handleWidthChange = () => {
+  if (isBelow.value) {
     setStore.showChatRight = false
+  } else {
+    setStore.showChatRight = true
+  }
+}
+const hotCharactersFn = async(item) => {
+  character.value.uuid = item.uuid
+  await clickRestart()
+}
 
-    if(chat.value?.messages?.length > 0 && user.value?.product) {
-      chat.value.messages = chat.value.messages?.map(item => {
-            if (item.masked) {
-                return {
-                    ...item,
-                    masked: false
-                }
-            }
-            return item
-      })
-      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-    }
-    // // 根据消息数量决定是否显示灵感建议
-    // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
-    //   showIdea.value = false
-    // } else {
-    //   showIdea.value = true
-    // }
-  })
+handleWidthChange()
+watch(isBelow, handleWidthChange)
 
-  watch(() => user.value?.product, (newVal) => {
-    if(chat.value?.messages?.length > 0 && user.value?.product) {
-      chat.value.messages = chat.value.messages?.map(item => {
-            if (item.masked) {
-                return {
-                    ...item,
-                    masked: false
-                }
-            }
-            return item
-      })
-      characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-    }
-  }, {
-    immediate: true
-  })
+// 监听角色变化
+watch(character, () => {
+  scrollToBottom()
+  messageLoading.value = false
+  aiGenerate.value = false
+  setStore.showChatRight = false
 
-  /**
+  if (chat.value?.messages?.length > 0 && user.value?.product) {
+    chat.value.messages = chat.value.messages?.map(item => {
+      if (item.masked) {
+        return {
+          ...item,
+          masked: false
+        }
+      }
+      return item
+    })
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+  }
+  // // 根据消息数量决定是否显示灵感建议
+  // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
+  //   showIdea.value = false
+  // } else {
+  //   showIdea.value = true
+  // }
+})
+
+watch(() => user.value?.product, (newVal) => {
+  if (chat.value?.messages?.length > 0 && user.value?.product) {
+    chat.value.messages = chat.value.messages?.map(item => {
+      if (item.masked) {
+        return {
+          ...item,
+          masked: false
+        }
+      }
+      return item
+    })
+    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+  }
+}, {
+  immediate: true
+})
+
+/**
    * 滚动到聊天底部
    */
-  const scrollToBottom = async () => {
-    if (!chat.value.init) return
-    await nextTick()
-    mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+const scrollToBottom = async() => {
+  if (!chat.value.init) return
+  await nextTick()
+  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+}
+
+// 图片预览导航回调
+const handlePrev = (oldIndex, newIndex) => {}
+const handleNext = (oldIndex, newIndex) => {}
+
+//发送消息
+const sendMessage = () => {
+  if (messageLoading.value) return
+  if (!user.value?.user_id) {
+    console.warn('user not login')
+    return
+  }
+  // 宝石数量不足
+  // if (user.value.remains_message <= 0 && user.value.gems <= 0) {
+  //   console.warn('user gems is not enough')
+  //   setStore.showGemsDialog = true
+  //   return
+  // }
+
+  const trimmedMessage = message.value.trim()
+  //全是*号不发送
+  if (!message.value.replaceAll('*', '')) {
+    return
+  }
+  //消息为空不发送
+  if (!trimmedMessage) {
+    return
   }
 
-  // 图片预览导航回调
-  const handlePrev = (oldIndex, newIndex) => {}
-  const handleNext = (oldIndex, newIndex) => {}
-
-  //发送消息
-  const sendMessage = () => {
-    if (messageLoading.value) return
-    if (!user.value?.user_id) {
-      console.warn('user not login')
-      return
-    }
-    // 宝石数量不足
-    // if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-    //   console.warn('user gems is not enough')
-    //   setStore.showGemsDialog = true
-    //   return
-    // }
-
-    const trimmedMessage = message.value.trim()
-    //全是*号不发送
-    if(!message.value.replaceAll('*','')){
-      return
-    }
-    //消息为空不发送
-    if (!trimmedMessage) {
-      return
-    }
-
-    inspirationAutoReply.value.data = []
-    characterStore.addMessage({
-      content: trimmedMessage,
-      ts: new Date().getTime(),
-      type: CONVERSATION_MESSAGE_TYPE.USER
-    })
-    if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
-      tryShowDownloadBanner()
-    }
-    chatMessage(trimmedMessage)
-    message.value = ''
-
-    logEvent('send_message', {
-      characterId: character.value.uuid
-    })
+  inspirationAutoReply.value.data = []
+  characterStore.addMessage({
+    content: trimmedMessage,
+    ts: new Date().getTime(),
+    type: CONVERSATION_MESSAGE_TYPE.USER
+  })
+  if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
+    tryShowDownloadBanner()
   }
+  chatMessage(trimmedMessage)
+  message.value = ''
 
-  /**
+  logEvent('send_message', {
+    characterId: character.value.uuid
+  })
+}
+
+/**
    * 点击图片处理
    * @param {string} data - 图片数据
    * @param {boolean} type - 是否已付费
    */
-  const clickImage = (data, type = true, item = null) => {
-    if (type) {
-      imgs.value = Array.isArray(data) ? data : [data]
-      visible.value = true
-    } else {
-      setStore.unlockPhotoDialogModel.showFlag = true
-      setStore.unlockPhotoDialogModel.targetSku = item?.sku
-      setStore.unlockPhotoDialogModel.coverImg = item?.image
-      setStore.unlockPhotoDialogModel.needPayGems = item?.price
-      setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
-    }
+const clickImage = (data, type = true, item = null) => {
+  if (type) {
+    imgs.value = Array.isArray(data) ? data : [data]
+    visible.value = true
+  } else {
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = item?.sku
+    setStore.unlockPhotoDialogModel.coverImg = item?.image
+    setStore.unlockPhotoDialogModel.needPayGems = item?.price
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+  }
+}
+
+const clearOtherPopup = () => {
+  modelShow.value = false
+  inspirationAutoReply.value.data = []
+}
+
+const regenerateInspirationAuReply = async() => {
+  const generateRes = await generateInspirationAutoReply({
+    userId: user.value?.user_id,
+    conversation: chat.value.init.conversation
+  })
+  // console.log('regenerateInspirationAuReply generateRes:', generateRes)
+  const actionObj = parseActionParams(generateRes.action)
+
+  // 权限不足，返回商店
+  if (actionObj.action === 'action' && actionObj.type === 'store') {
+    router.push('/store')
+    return null
   }
 
-  const clearOtherPopup = () => {
-    modelShow.value = false
-    inspirationAutoReply.value.data = []
-  }
+  // 权限足够，返回灵感回复
+  return generateRes
+}
 
-  const regenerateInspirationAuReply = async () => {
-    const generateRes = await generateInspirationAutoReply({
-      userId: user.value?.user_id,
-      conversation: chat.value.init.conversation
-    })
-    // console.log('regenerateInspirationAuReply generateRes:', generateRes)
-    const actionObj = parseActionParams(generateRes.action)
-
-    // 权限不足，返回商店
-    if (actionObj.action === 'action' && actionObj.type === 'store') {
-      router.push('/store')
-      return null
-    }
-
-    // 权限足够，返回灵感回复
-    return generateRes
-  }
-
-  /**
+/**
    * 切换灵感建议显示状态
    */
-  const clickIdea = async () => {
-    aiGenerate.value = false
-    clearOtherPopup()
+const clickIdea = async() => {
+  aiGenerate.value = false
+  clearOtherPopup()
 
-    // Selected.value = !Selected.value;
-    if (!user.value?.user_id || !chat.value.init.conversation) {
-      console.warn('user or conversation is not exist')
-      return
-    }
-
-    if (inspirationLoading.value) {
-      return
-    }
-
-    // 是否显示灵感回复
-    const wantShowIdea = !inspirationAutoReply.value.data.length
-
-    // 如果显示灵感回复，则刷新灵感回复
-    if (wantShowIdea) {
-      inspirationLoading.value = true
-      inspirationAutoReply.value.data = (await regenerateInspirationAuReply()) || []
-      inspirationLoading.value = false
-      // 否则，清空灵感回复
-    } else {
-      inspirationAutoReply.value.data = []
-      inspirationLoading.value = false
-    }
-
-    scrollToBottom()
-
-    logEvent('click_inspiration_btn', {})
+  // Selected.value = !Selected.value;
+  if (!user.value?.user_id || !chat.value.init.conversation) {
+    console.warn('user or conversation is not exist')
+    return
   }
 
-  /**
+  if (inspirationLoading.value) {
+    return
+  }
+
+  // 是否显示灵感回复
+  const wantShowIdea = !inspirationAutoReply.value.data.length
+
+  // 如果显示灵感回复，则刷新灵感回复
+  if (wantShowIdea) {
+    inspirationLoading.value = true
+    inspirationAutoReply.value.data = (await regenerateInspirationAuReply()) || []
+    inspirationLoading.value = false
+    // 否则，清空灵感回复
+  } else {
+    inspirationAutoReply.value.data = []
+    inspirationLoading.value = false
+  }
+
+  scrollToBottom()
+
+  logEvent('click_inspiration_btn', {})
+}
+
+/**
    * 切换模型选择弹窗
    */
-  const clickModel = () => {
-    aiGenerate.value = false
-    modelShow.value = !modelShow.value
-    inspirationAutoReply.value.data = []
-  }
+const clickModel = () => {
+  aiGenerate.value = false
+  modelShow.value = !modelShow.value
+  inspirationAutoReply.value.data = []
+}
 
-  /**
+/**
    * 跳转到角色详情页
    */
-  const gotoRole = () => {
-    router.push('/role/' + character.value.uuid)
-  }
+const gotoRole = () => {
+  router.push('/role/' + character.value.uuid)
+}
 
-  /**
+/**
    * 文本分割函数 - 解析消息中的格式化标记
    * @param {string} text - 原始文本
    * @returns {Array} 分割后的文本数组
    */
-  const splitText = (text) => {
-    if (!text) {
-      return []
-    }
-    // 正则表达式匹配粗体、引用、链接等格式
-    const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
-    const result = []
-    const matches = text.matchAll(regex)
-
-    for (const match of matches) {
-      if (match[1]) {
-        // 粗体文本
-        result.push({
-          type: 1,
-          text: match[1].slice(2, -2)
-        })
-      } else if (match[2]) {
-        // 引用文本
-        result.push({
-          type: 2,
-          text: `"${match[2].slice(1, -1)}"`
-        })
-      } else if (match[3]) {
-        // 链接标签
-        result.push({
-          type: 4,
-          text: match[3]
-        })
-      } else if (match[4]) {
-        // 斜体标签
-        result.push({
-          type: 5,
-          text: match[4]
-        })
-      } else if (match[5]) {
-        // 普通文本
-        result.push({
-          type: 3,
-          text: match[5]
-        })
-      }
-    }
-    return result
+const splitText = (text) => {
+  if (!text) {
+    return []
   }
+  // 正则表达式匹配粗体、引用、链接等格式
+  const regex = /(\*\*.*?\*\*)|(".*?")|(<a.*?<\/a>)|(<i.*?<\/i>)|([^**<>""]+)/g
+  const result = []
+  const matches = text.matchAll(regex)
 
-  /**
+  for (const match of matches) {
+    if (match[1]) {
+      // 粗体文本
+      result.push({
+        type: 1,
+        text: match[1].slice(2, -2)
+      })
+    } else if (match[2]) {
+      // 引用文本
+      result.push({
+        type: 2,
+        text: `"${match[2].slice(1, -1)}"`
+      })
+    } else if (match[3]) {
+      // 链接标签
+      result.push({
+        type: 4,
+        text: match[3]
+      })
+    } else if (match[4]) {
+      // 斜体标签
+      result.push({
+        type: 5,
+        text: match[4]
+      })
+    } else if (match[5]) {
+      // 普通文本
+      result.push({
+        type: 3,
+        text: match[5]
+      })
+    }
+  }
+  return result
+}
+
+/**
    * 日期格式化函数
    * @param {number} date - 时间戳
    * @returns {string} 格式化后的日期字符串
    */
-  const dateFormate = (date) => {
-    const d = new Date(date)
-    const m = d.getMonth() + 1
-    const day = d.getDate()
-    const h = d.getHours()
-    const min = d.getMinutes()
-    const currentTimestamp = new Date().getTime()
-    const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
+const dateFormate = (date) => {
+  const d = new Date(date)
+  const m = d.getMonth() + 1
+  const day = d.getDate()
+  const h = d.getHours()
+  const min = d.getMinutes()
+  const currentTimestamp = new Date().getTime()
+  const twoHoursAgo = currentTimestamp - 2 * 60 * 60 * 1000
 
-    // 2小时内的消息不显示时间
-    if (d.getTime() > twoHoursAgo) {
-      return ''
-    } else {
-      return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${
-        min < 10 ? '0' + min : min
-      }`
-    }
+  // 2小时内的消息不显示时间
+  if (d.getTime() > twoHoursAgo) {
+    return ''
+  } else {
+    return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${h < 10 ? '0' + h : h}:${
+      min < 10 ? '0' + min : min
+    }`
   }
+}
 
-  /**
+/**
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-  const chatMessage = async (message) => {
-    if (messageLoading.value) return
-    messageLoading.value = true
-    scrollToBottom()
-    let curConversationId = chat.value.init.conversation
+const chatMessage = async(message) => {
+  if (messageLoading.value) return
+  messageLoading.value = true
+  scrollToBottom()
+  const curConversationId = chat.value.init.conversation
 
-    try {
-      // 检查角色是否已付费
-      // const res = await quarySku({
-      //   userId: user.value?.user_id,
-      //   sku: character.value.uuid
-      // })
+  try {
+    // 检查角色是否已付费
+    // const res = await quarySku({
+    //   userId: user.value?.user_id,
+    //   sku: character.value.uuid
+    // })
 
-      // if (res.paid) {
-        // 已付费，直接发送消息
-        const params = {
-          userId: user.value.user_id,
-          conversation: chat.value.init.conversation,
-          message: {
-            content: message.trim(),
-            ts: new Date().getTime()
-          },
-          model: model.value
-        }
-
-        const res = await userChat(params)
-        // 聊天路由跳转
-        if (res.action) {
-            const url = new URL(res.action)
-            const params = new URLSearchParams(url.search)
-            const type = params.get('type')
-            if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-              // 跳订阅
-              router.push('/store')
-            } else {
-                if (type == 'store') {
-                  router.push('/store')
-                } else {
-                  setStore.showGemsDialog = true
-                }
-            }
-
-            // action弹窗显示
-            if (_.isEmpty(res?.message)) {
-                characterStore.updateLastMessage({err:true}, chat.value.init.conversation)
-                return
-            }
-        }
-
-        console.log('user chat res:', res)
-        characterStore.addMessage({
-          type: CONVERSATION_MESSAGE_TYPE.AI,
-          ts: new Date().getTime(),
-          ...res
-        }, curConversationId)
-        characterStore.updateChat({ ...res.message }, curConversationId)
-        characterStore.moveConversationToFirst(curConversationId)
-        scrollToBottom()
-        mainStore.updateUser()
-      // } else {
-      //   // 未付费，处理付费提示
-      //   const obj = parseActionParams(res.action)
-      //   if (obj.action === 'action' && obj.type === 'store') {
-      //     const result = await action({
-      //       title: obj.title,
-      //       message: obj.message
-      //         ? obj.message
-      //         : "Your current subscription's message quota has been used up. Would you like to upgrade your subscription to continue chatting?",
-      //       type: 'warn',
-      //       confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
-      //     })
-
-      //     if (result) {
-      //       router.push('/store')
-      //     }
-      //   }
-
-      //   if (obj.action === 'action' && obj.type === 'exchange') {
-      //     setStore.showGemsDialog = true
-      //   }
-      //   if (obj.action === 'action' && obj.type === 'gems') {
-      //     setStore.showGemsDialog = true
-      //   }
-      // }
-    } catch (error) {
-      console.error('chat 请求失败:', error)
-    } finally {
-      messageLoading.value = false
+    // if (res.paid) {
+    // 已付费，直接发送消息
+    const params = {
+      userId: user.value.user_id,
+      conversation: chat.value.init.conversation,
+      message: {
+        content: message.trim(),
+        ts: new Date().getTime()
+      },
+      model: model.value
     }
-  }
 
-  /**
+    const res = await userChat(params)
+    // 聊天路由跳转
+    if (res.action) {
+      const url = new URL(res.action)
+      const params = new URLSearchParams(url.search)
+      const type = params.get('type')
+      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
+        // 跳订阅
+        router.push('/store')
+      } else {
+        if (type == 'store') {
+          router.push('/store')
+        } else {
+          setStore.showGemsDialog = true
+        }
+      }
+
+      // action弹窗显示
+      if (_.isEmpty(res?.message)) {
+        characterStore.updateLastMessage({ err: true }, chat.value.init.conversation)
+        return
+      }
+    }
+
+    console.log('user chat res:', res)
+    characterStore.addMessage({
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      ts: new Date().getTime(),
+      ...res
+    }, curConversationId)
+    characterStore.updateChat({ ...res.message }, curConversationId)
+    characterStore.moveConversationToFirst(curConversationId)
+    scrollToBottom()
+    mainStore.updateUser()
+    // } else {
+    //   // 未付费，处理付费提示
+    //   const obj = parseActionParams(res.action)
+    //   if (obj.action === 'action' && obj.type === 'store') {
+    //     const result = await action({
+    //       title: obj.title,
+    //       message: obj.message
+    //         ? obj.message
+    //         : "Your current subscription's message quota has been used up. Would you like to upgrade your subscription to continue chatting?",
+    //       type: 'warn',
+    //       confirmText: obj.confirmTitle ? obj.confirmTitle : 'OK'
+    //     })
+
+    //     if (result) {
+    //       router.push('/store')
+    //     }
+    //   }
+
+    //   if (obj.action === 'action' && obj.type === 'exchange') {
+    //     setStore.showGemsDialog = true
+    //   }
+    //   if (obj.action === 'action' && obj.type === 'gems') {
+    //     setStore.showGemsDialog = true
+    //   }
+    // }
+  } catch (error) {
+    console.error('chat 请求失败:', error)
+  } finally {
+    messageLoading.value = false
+  }
+}
+
+/**
    * 输入框回车发送消息
    * @param {Event} e - 键盘事件
    */
-  const handleKeyup = (e) => {
-    if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
-      sendMessage()
-    }
+const handleKeyup = (e) => {
+  if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
+    sendMessage()
   }
+}
 
-  /**
+/**
    * 发送灵感建议
    * @param {string} data - 灵感内容
    */
-  const sendIdea = (data) => {
-    if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-      console.warn('user gems is not enough')
-      setStore.showGemsDialog = true
-      return
-    }
-
-    // console.log("sendIdea data:", data)
-    characterStore.addMessage({
-      content: data,
-      ts: new Date().getTime(),
-      type: 1
-    })
-    if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
-      tryShowDownloadBanner()
-    }
-    chatMessage(data)
-    // 用户点击灵感选项后立刻关闭灵感回复
-    inspirationAutoReply.value.data = []
-    message.value = ''
+const sendIdea = (data) => {
+  if (user.value.remains_message <= 0 && user.value.gems <= 0) {
+    console.warn('user gems is not enough')
+    setStore.showGemsDialog = true
+    return
   }
 
-  /**
+  // console.log("sendIdea data:", data)
+  characterStore.addMessage({
+    content: data,
+    ts: new Date().getTime(),
+    type: 1
+  })
+  if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
+    tryShowDownloadBanner()
+  }
+  chatMessage(data)
+  // 用户点击灵感选项后立刻关闭灵感回复
+  inspirationAutoReply.value.data = []
+  message.value = ''
+}
+
+/**
    * 开启新的聊天
    * @param {Object} newChatData - 新的聊天数据
    */
-  const restartNewChat = (newChatData) => {
-    if (!newChatData) return
-    characterStore.addChat(newChatData)
-    characterStore.changeChat(newChatData.init.conversation, false)
-  }
+const restartNewChat = (newChatData) => {
+  if (!newChatData) return
+  characterStore.addChat(newChatData)
+  characterStore.changeChat(newChatData.init.conversation, false)
+}
 
-  /**
+/**
    * 只保存发送了消息的聊天
    */
-  const needRestartNewChat = () => {
-    return characterStore.chat.messages.length > 0
-  }
+const needRestartNewChat = () => {
+  return characterStore.chat.messages.length > 0
+}
 
-  const clickRestart = async () => {
-    const loading = ElLoading.service({
-      lock: true,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
+const clickRestart = async() => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-    // 如果当前聊天没有发送过消息，则不需要开启新的聊天
-    // if (!needRestartNewChat()) {
-    //   loading.close()
-    //   return
-    // }
+  // 如果当前聊天没有发送过消息，则不需要开启新的聊天
+  // if (!needRestartNewChat()) {
+  //   loading.close()
+  //   return
+  // }
 
-    const initChatInfo = new Promise((resolve, reject) => {
-      // 如果当前聊天数据存在，则直接使用，使用本地数据
-      if (characterStore.chat.init && false) {
-        resolve(characterStore.chat.init)
-      } else {
-        userChat({
-          userId: user.value?.user_id,
-          character: character.value.uuid
+  const initChatInfo = new Promise((resolve, reject) => {
+    // 如果当前聊天数据存在，则直接使用，使用本地数据
+    if (characterStore.chat.init && false) {
+      resolve(characterStore.chat.init)
+    } else {
+      userChat({
+        userId: user.value?.user_id,
+        character: character.value.uuid
+      })
+        .then((initChatRes) => {
+          resolve(initChatRes)
         })
-          .then((initChatRes) => {
-            resolve(initChatRes)
-          })
-          .catch((error) => {
-            reject(error)
-          })
-      }
-    })
-
-    const characterInfo = new Promise((resolve, reject) => {
-      // 如果当前角色数据存在，则直接使用，使用本地数据
-      if (characterStore.character && false) {
-        resolve(characterStore.character)
-      } else {
-        queryCharacter({
-          userId: user.value?.user_id,
-          characterId: [character.value.uuid]
+        .catch((error) => {
+          reject(error)
         })
-          .then((characterRes) => {
-            resolve(characterRes[0])
-          })
-          .catch((error) => {
-            reject(error)
-          })
+    }
+  })
+
+  const characterInfo = new Promise((resolve, reject) => {
+    // 如果当前角色数据存在，则直接使用，使用本地数据
+    if (characterStore.character && false) {
+      resolve(characterStore.character)
+    } else {
+      queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [character.value.uuid]
+      })
+        .then((characterRes) => {
+          resolve(characterRes[0])
+        })
+        .catch((error) => {
+          reject(error)
+        })
+    }
+  })
+
+  await Promise.all([initChatInfo, characterInfo])
+    .then(([initChatRes, characterRes]) => {
+      // 构建新的聊天数据
+      const newChatData = {
+        info: characterRes,
+        init: initChatRes,
+        messages: [],
+        ts: new Date()
       }
+      newChatData.init.topic = [] //该版本重置聊天不显示灵感提示
+      restartNewChat(newChatData)
     })
+    .catch((error) => {
+      console.error('重新开始聊天失败:', error)
+    })
+    .finally(() => {
+      loading.close()
+    })
+}
 
-    await Promise.all([initChatInfo, characterInfo])
-      .then(([initChatRes, characterRes]) => {
-        // 构建新的聊天数据
-        const newChatData = {
-          info: characterRes,
-          init: initChatRes,
-          messages: [],
-          ts: new Date()
-        }
-        newChatData.init.topic=[]; //该版本重置聊天不显示灵感提示
-        restartNewChat(newChatData)
-      })
-      .catch((error) => {
-        console.error('重新开始聊天失败:', error)
-      })
-      .finally(() => {
-        loading.close()
-      })
-  }
 
-  
-  //重新生成AI回复消息
-  const clickGenerateMessage = async () => {
-    //有钻石且有消息才能重新生成
-    if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
-      if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
-        // 最后一条是用户消息，直接重新发送
-        chatMessage(chat.value.messages.at(-1).content)
+//重新生成AI回复消息
+const clickGenerateMessage = async() => {
+  //有钻石且有消息才能重新生成
+  if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
+    if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
+      // 最后一条是用户消息，直接重新发送
+      chatMessage(chat.value.messages.at(-1).content)
+    } else {
+      // 最后一条是AI消息，删除后重新生成
+      characterStore.removeMessage()
+      const lastMessage = chat.value.messages.at(-1)
+      //判断是否为礼物消息
+      if (lastMessage.giftImg) {
+        sendGift(lastMessage.giftId)
       } else {
-        // 最后一条是AI消息，删除后重新生成
-        characterStore.removeMessage()
-        const lastMessage=chat.value.messages.at(-1);
-        //判断是否为礼物消息
-        if(lastMessage.giftImg){
-          sendGift(lastMessage.giftId)
-        }else{
-          chatMessage(lastMessage.content)
-        }
+        chatMessage(lastMessage.content)
       }
-    }else{
-      console.warn('user gems is not enough')
-      setStore.showGemsDialog = true
-      return;
     }
+  } else {
+    console.warn('user gems is not enough')
+    setStore.showGemsDialog = true
+    return
   }
+}
 
-  //获取模型列表
-  const modelList = async () => {
-    try {
-      const res = await getModel()
-      if (Array.isArray(res) && res.length > 0) {
-        console.log('input--> model.value', model.value)
-        res.sort((a, b) => a.id - b.id);
-        if (!model.value) {
-          characterStore.model = res[0].client_id
-        }
-        modelArr.value = res
+//获取模型列表
+const modelList = async() => {
+  try {
+    const res = await getModel()
+    if (Array.isArray(res) && res.length > 0) {
+      console.log('input--> model.value', model.value)
+      res.sort((a, b) => a.id - b.id)
+      if (!model.value) {
+        characterStore.model = res[0].client_id
       }
-      console.log('get model 响应:', res)
-    } catch (error) {
-      console.error('get model 请求失败:', error)
+      modelArr.value = res
     }
+    console.log('get model 响应:', res)
+  } catch (error) {
+    console.error('get model 请求失败:', error)
   }
+}
 
-  modelList()
-  /**
+modelList()
+/**
    * 切换模型
    * @param {Object} data - 模型数据
    */
-  const changeModel = (data) => {
-    if (data.paid) {
-      // 模型已付费，直接切换
-      characterStore.model = data.client_id
-    } else if (user.value.product) {
-      // 用户有产品权限，可以切换
-      characterStore.model = data.client_id
-    } else {
-      // 跳转到商店购买
-      router.push('/store')
-    }
-    modelShow.value = false
+const changeModel = (data) => {
+  if (data.paid) {
+    // 模型已付费，直接切换
+    characterStore.model = data.client_id
+  } else if (user.value.product) {
+    // 用户有产品权限，可以切换
+    characterStore.model = data.client_id
+  } else {
+    // 跳转到商店购买
+    router.push('/store')
   }
+  modelShow.value = false
+}
 
-  /**
+/**
    * 在输入框中插入星号格式化标记
    */
-  const insertAsterisks = () => {
-    if (!inputRef.value) return
+const insertAsterisks = () => {
+  if (!inputRef.value) return
 
-    // 获取当前光标位置
-    const cursorPos = inputRef.value.selectionStart
-    // 在光标位置插入 **
-    const newValue = message.value.slice(0, cursorPos) + '**' + message.value.slice(cursorPos)
+  // 获取当前光标位置
+  const cursorPos = inputRef.value.selectionStart
+  // 在光标位置插入 **
+  const newValue = message.value.slice(0, cursorPos) + '**' + message.value.slice(cursorPos)
 
-    message.value = newValue
+  message.value = newValue
 
-    // 设置光标位置到两个 * 中间（第一个 * 后）
-    setTimeout(() => {
-      inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
-      inputRef.value.focus()
-    }, 0)
+  // 设置光标位置到两个 * 中间（第一个 * 后）
+  setTimeout(() => {
+    inputRef.value.setSelectionRange(cursorPos + 1, cursorPos + 1)
+    inputRef.value.focus()
+  }, 0)
+}
+
+// **样式改变
+const formatText = (str) => {
+  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+}
+
+//发送消息new
+const handleSendMessage = (e) => {
+  if (isMobel) e.preventDefault()
+  sendMessage()
+  // inputRef.value.focus();
+}
+
+// ai功能部分
+import AIPhotoIcon from '@/assets/pic/ai-photo.png'
+import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
+
+const aiGenerate = ref(false)
+const aiListReady = ref(false)
+const firstItem = ref({ id: 0, title: t('chat.custom'), cover: '', gems: 0, gender: 2, categorize: t('chat.custom') })
+const aiData = [
+  { title: t('chat.sendPhoto'), icon: AIPhotoIcon, type: 'photo' },
+  { title: t('chat.sendVideo'), icon: AIVideoIcon, type: 'video' }
+]
+
+const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 }
+const aiType = ref('photo')
+const dataList = computed(() => {
+  return data.value ? [...data.value.list] : []
+})
+
+// 分页请求
+const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async(currentData) => {
+  if (aiType.value == 'photo') {
+    const genderNum = genderMap[character.value.gender.toLowerCase()]
+    const res = await quickGenerateImageTemplates(user.value.user_id)
+    const filtered = res.filter((t) => t.gender == genderNum)
+
+    return { list: filtered, page: 1, has_more: false }
+  } else {
+    const page = currentData && currentData.page ? currentData.page + 1 : 1
+    const res = await quickGenerateVideoTemplates({
+      userId: user.value.user_id,
+      page,
+      type: 'video'
+    })
+    res.list = res.data || []
+    return res
   }
-
-  // **样式改变
-  const formatText = (str) => {
-    return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
-  }
-
-  //发送消息new
-  const handleSendMessage=(e)=>{
-    if(isMobel) e.preventDefault();
-    sendMessage();
-    // inputRef.value.focus();
-  }
-
-  // ai功能部分
-  import AIPhotoIcon from '@/assets/pic/ai-photo.png'
-  import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
-
-  const aiGenerate = ref(false)
-  const aiListReady = ref(false)
-  const firstItem = ref({ id: 0, title: 'Custom', cover: '', gems: 0, gender: 2, categorize: 'Custom' });
-  const aiData = [
-    {title: 'Send me a photo', icon: AIPhotoIcon, type: 'photo'},
-    {title: 'Send me a video', icon: AIVideoIcon, type: 'video'},
-  ]
-
-  const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 };
-  const aiType = ref('photo');
-  const dataList = computed(() => {
-    return data.value ? [...data.value.list] : [];
-  });
-
-  // 分页请求
-  const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async (currentData) => {
-    if(aiType.value == 'photo') {
-        const genderNum = genderMap[character.value.gender.toLowerCase()]
-        const res = await quickGenerateImageTemplates(user.value.user_id)
-        const filtered = res.filter((t) => t.gender == genderNum)
-        
-        return {list: filtered, page: 1, has_more: false}
-      }else {
-        const page = currentData && currentData.page ? currentData.page + 1 : 1;
-        const res = await quickGenerateVideoTemplates({
-          userId: user.value.user_id,
-          page,
-          type: 'video'
-        })
-        res.list = res.data || []
-        return res
-      }
-  }, {
-    manual: true,
-    isNoMore: (res) => !res.has_more,
-    onSuccess: async (res) => {
-      if(aiType.value == 'photo') {
-        const name = character.value.gender.toLowerCase() == 'male' ? 'ai-image-male.png' : 'ai-image.png';
-        firstItem.value.cover = await importImage(name)
-      }else {
-        nextTick(() => initIntersectionObserver());
-        firstItem.value.cover = await importVideo('ai-generate-entry-img.mp4')
-      }
+}, {
+  manual: true,
+  isNoMore: (res) => !res.has_more,
+  onSuccess: async(res) => {
+    if (aiType.value == 'photo') {
+      const name = character.value.gender.toLowerCase() == 'male' ? 'ai-image-male.png' : 'ai-image.png'
+      firstItem.value.cover = await importImage(name)
+    } else {
+      nextTick(() => initIntersectionObserver())
+      firstItem.value.cover = await importVideo('ai-generate-entry-img.mp4')
     }
-  })
+  }
+})
 // 图片模版
-const getAITemp = async (type) => {
+const getAITemp = async(type) => {
   data.value = []
   dataList.value = []
-  if(aiGenerate.value && aiType.value == type) {
+  if (aiGenerate.value && aiType.value == type) {
     aiGenerate.value = false
-    return;
+    return
   }
   aiListReady.value = false
   aiType.value = type
@@ -1558,8 +1560,8 @@ const getAITemp = async (type) => {
   try {
     await reloadAsync()
     aiListReady.value = true
-  }catch(err){
-    ElMessage.error(err.message || 'Failed to get image templates')
+  } catch (err) {
+    ElMessage.error(err.message || t('chat.failedGetImageTemplates'))
     aiGenerate.value = false
   }
 
@@ -1567,27 +1569,27 @@ const getAITemp = async (type) => {
 }
 
 const setScroll = () => {
-  const items = document.querySelectorAll('.item_span');
+  const items = document.querySelectorAll('.item_span')
 
   items.forEach(item => {
-    const text = item.querySelector('.text');
+    const text = item.querySelector('.text')
 
-    const style = getComputedStyle(item);
+    const style = getComputedStyle(item)
     const padding =
-      parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
 
-    const containerWidth = item.clientWidth - padding;
-    const textWidth = text.scrollWidth;
+    const containerWidth = item.clientWidth - padding
+    const textWidth = text.scrollWidth
 
     if (textWidth > containerWidth) {
-      item.classList.add('scroll');
+      item.classList.add('scroll')
     }
-  });
+  })
 }
 
-watch([aiListReady,loadingMore], async ([newAiListReady, newLoadingMore]) => {
-  console.log('input -----> newVal', newAiListReady, newLoadingMore);
-  if(newAiListReady || newLoadingMore) {
+watch([aiListReady, loadingMore], async([newAiListReady, newLoadingMore]) => {
+  console.log('input -----> newVal', newAiListReady, newLoadingMore)
+  if (newAiListReady || newLoadingMore) {
     await nextTick()
     setScroll()
   }
@@ -1595,34 +1597,34 @@ watch([aiListReady,loadingMore], async ([newAiListReady, newLoadingMore]) => {
 
 let videoObserver = null
 const initIntersectionObserver = () => {
-  if (videoObserver) videoObserver.disconnect();
+  if (videoObserver) videoObserver.disconnect()
 
   // 设置中心触发区域：左右各收缩 25%，只剩中间 50% 区域触发播放
   videoObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
-      const video = entry.target;
+      const video = entry.target
       if (entry.isIntersecting) {
         if (video.paused) {
           // ios中，只有自动播放的视频会进行预加载？为了避免直接播放导致poster和play间的闪烁，我们先使用load加载video数据，等数据好了再play
           video.addEventListener('canplay', (e) => {
             (e.target).play().catch(err => {
-              if (err.name !== 'AbortError') console.warn('Video play aborted', err);
-            });
+              if (err.name !== 'AbortError') console.warn('Video play aborted', err)
+            })
           })
-          video.load();
+          video.load()
         }
       } else {
-        video.pause();
+        video.pause()
       }
-    });
+    })
   }, {
     root: scrollContainer.value,
     rootMargin: '0px -25% 0px 0px',
     threshold: 0
-  });
+  })
 
-  document.querySelectorAll('.action-video').forEach(el => videoObserver?.observe(el));
-};
+  document.querySelectorAll('.action-video').forEach(el => videoObserver?.observe(el))
+}
 
 const scrollContainer = ref(null)
 const chatFooterHeader = ref(null)
@@ -1630,27 +1632,27 @@ const isDragging = ref(false)
 const startX = ref(0)
 const scrollLeft = ref(0)
 
-const checkScrollEnd = async (element) => {
-    const scrollLeft = element.scrollLeft;
-    const scrollWidth = element.scrollWidth;
-    const clientWidth = element.clientWidth;
-    
-    // 距离右边界小于 50px 时触发加载
-    const threshold = 50;
-    
-    if (scrollLeft + clientWidth >= scrollWidth - threshold) {
-      try {
-        await loadMoreAsync();
-      }catch(err) {
-        ElMessage.error(err.message || 'Failed to load more')
-      }
+const checkScrollEnd = async(element) => {
+  const scrollLeft = element.scrollLeft
+  const scrollWidth = element.scrollWidth
+  const clientWidth = element.clientWidth
+
+  // 距离右边界小于 50px 时触发加载
+  const threshold = 50
+
+  if (scrollLeft + clientWidth >= scrollWidth - threshold) {
+    try {
+      await loadMoreAsync()
+    } catch (err) {
+      ElMessage.error(err.message || 'Failed to load more')
     }
+  }
 }
 function handleWheel(e) {
   // 阻止默认的纵向滚动行为
   e.preventDefault()
   scrollContainer.value.scrollLeft += e.deltaY
-  checkScrollEnd(e.currentTarget);
+  checkScrollEnd(e.currentTarget)
 }
 function handleWheelFooter(e) {
   // 阻止默认的纵向滚动行为
@@ -1672,7 +1674,7 @@ function onDrag(e) {
   const x = e.pageX - scrollContainer.value.offsetLeft
   const walk = (x - startX.value) * 1.5
   scrollContainer.value.scrollLeft = scrollLeft.value - walk
-  checkScrollEnd(e.currentTarget);
+  checkScrollEnd(e.currentTarget)
 }
 
 function stopDrag() {
@@ -1681,7 +1683,7 @@ function stopDrag() {
 }
 
 // 重试任务
-const retryTask = async (item, toVideo = false, cover = '') => {
+const retryTask = async(item, toVideo = false, cover = '') => {
   const loadingInstance = ElLoading.service({
     lock: true,
     background: 'rgba(0, 0, 0, 0.7)',
@@ -1689,7 +1691,7 @@ const retryTask = async (item, toVideo = false, cover = '') => {
   })
   // 重置状态
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === item.taskId)
-  
+
   try {
     const params = {
       id: toVideo ? -1 : item.templateId,
@@ -1710,27 +1712,27 @@ const retryTask = async (item, toVideo = false, cover = '') => {
     chat.value.messages[msgIndex].taskImg = res.default_image
     // chat.value.messages[msgIndex].hasLoaded = false;
     let isImg
-    if(toVideo) isImg = false
+    if (toVideo) isImg = false
     else isImg = item.isImage
     startPolling(res.taskId, isImg)
-  }catch(err) {
+  } catch (err) {
     chat.value.messages[msgIndex].showMove = false
     // chat.value.messages[msgIndex].hasLoaded = true;
-    let action = err.response.data.action
-     if(action) {
-       const obj = parseActionParams(action)
-       if(obj.action == 'gems' || obj.type == 'gems') {
+    const action = err.response.data.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
         setStore.showGemsDialog = true
-       }else {
-         router.push('/store')
-       }
-     }
+      } else {
+        router.push('/store')
+      }
+    }
     ElMessage.error(`${toVideo ? 'Make it move' : 'Retry'} failed`)
     if (toVideo) {
       throw err
     }
     return
-  }finally {
+  } finally {
     loadingInstance.close()
     mainStore.updateUser()
   }
@@ -1738,18 +1740,18 @@ const retryTask = async (item, toVideo = false, cover = '') => {
 
 
 // ai生成图片任务
-const aiCreate = async (item, isImage = true) => {
-  console.log('input -----> item', item);
+const aiCreate = async(item, isImage = true) => {
+  console.log('input -----> item', item)
   const params = {
     id: item.id,
     userId: user.value.user_id,
-    image: character.value.cover,
+    image: character.value.cover
   }
-  if(isImage) {
+  if (isImage) {
     params.character = character.value.uuid,
     params.gender = character.value.gender,
     params.type = "album"
-  }else {
+  } else {
     params.type = "video"
   }
   const loadingInstance = ElLoading.service({
@@ -1773,33 +1775,33 @@ const aiCreate = async (item, isImage = true) => {
 
     // 开始轮询
     startPolling(res.taskId, isImage)
-    
-  }catch(err) {
-     let action = err.response.data.action
-     if(action) {
-       const obj = parseActionParams(action)
-       if(obj.action == 'gems' || obj.type == 'gems') {
+
+  } catch (err) {
+    const action = err.response.data.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
         return setStore.showGemsDialog = true
-       }
+      }
       return router.push('/store')
-     }
-     ElMessage.error('Failed to start generation task')
-  }finally {
+    }
+    ElMessage.error('Failed to start generation task')
+  } finally {
     loadingInstance.close()
-    aiGenerate.value = false;
+    aiGenerate.value = false
     scrollToBottom()
     mainStore.updateUser()
   }
 }
 
 // 点击make it move
-const movePhoto = async (data) => {
-  console.log('input -----> data', data);
+const movePhoto = async(data) => {
+  console.log('input -----> data', data)
   try {
     await retryTask(data, true, data.taskImg)
     data.showMove = true
     data.isImage = false
-  } catch(err) {
+  } catch (err) {
     data.isImage = true
     data.showMove = false
     // data.hasLoaded = true;
@@ -1808,39 +1810,39 @@ const movePhoto = async (data) => {
 
 
 //礼物功能函数
-const GiftShow =ref(false);
-const openGift=()=>{
-  GiftShow.value=!GiftShow.value;
+const GiftShow = ref(false)
+const openGift = () => {
+  GiftShow.value = !GiftShow.value
   logEvent('click_gift_btn', {
     characterId: character.value.uuid
   })
 }
-const GiftClose=()=>{
-  console.log("close gift");
-  GiftShow.value=false;
+const GiftClose = () => {
+  console.log("close gift")
+  GiftShow.value = false
 }
-const hasSentGift=(gift)=>{
-  console.log(gift.id,gift.name,gift.image,gift.count);
-  GiftShow.value=false;
-  sendGiftMessage(gift);
+const hasSentGift = (gift) => {
+  console.log(gift.id, gift.name, gift.image, gift.count)
+  GiftShow.value = false
+  sendGiftMessage(gift)
 }
 //发送礼物消息
-const sendGiftMessage= async (gift)=>{
-  console.log("giftMessage:",gift.image,gift.name,gift.count,gift.id);
+const sendGiftMessage = async(gift) => {
+  console.log("giftMessage:", gift.image, gift.name, gift.count, gift.id)
   //加入聊天历史
   characterStore.addMessage({
     content: '',
     ts: new Date().getTime(),
     type: CONVERSATION_MESSAGE_TYPE.USER,
-    giftImg:gift.image,
-    giftCount:gift.count,
-    giftName:gift.name,
-    giftId:gift.id,
+    giftImg: gift.image,
+    giftCount: gift.count,
+    giftName: gift.name,
+    giftId: gift.id
   })
-  sendGift(gift.id);
+  sendGift(gift.id)
 }
 //发送礼物消息请求
-const sendGift= async (giftid)=>{
+const sendGift = async(giftid) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
@@ -1848,7 +1850,7 @@ const sendGift= async (giftid)=>{
     userId: user.value.user_id,
     conversation: chat.value.init.conversation,
     model: model.value,
-    giftId:giftid,
+    giftId: giftid
   }
   const res = await userChat(params)
   console.log('user chat res:', res)
@@ -1861,28 +1863,28 @@ const sendGift= async (giftid)=>{
   characterStore.moveConversationToFirst(chat.value.init.conversation)
   scrollToBottom()
   mainStore.updateUser()
-  messageLoading.value = false;
+  messageLoading.value = false
 }
 
 //点击弹窗外部关闭功能
-const target=useTemplateRef('giftRef')
-const target2=useTemplateRef('aiPopRef')
-const target3=useTemplateRef('inspireRef')
+const target = useTemplateRef('giftRef')
+const target2 = useTemplateRef('aiPopRef')
+const target3 = useTemplateRef('inspireRef')
 
-onClickOutside(target,()=>{GiftShow.value=false;})
-onClickOutside(target2,()=>{aiGenerate.value=false;})
-onClickOutside(target3,()=>{inspirationAutoReply.value.data = [];})
+onClickOutside(target, () => {GiftShow.value = false})
+onClickOutside(target2, () => {aiGenerate.value = false})
+onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 
 // 切换聊天语言
 const showLanguageModal = ref(false)
 
 const retrySend = (item, index) => {
-  message.value = item.content;
-  characterStore.removeMessageByIndex(index, chat.value.init.conversation);
+  message.value = item.content
+  characterStore.removeMessageByIndex(index, chat.value.init.conversation)
   sendMessage()
 }
 //右侧边栏图片点击
-const PhotoClick =(img,Index)=>{
+const PhotoClick = (img, Index) => {
   imgs.value = img
   index.value = Index
   visible.value = true
@@ -2274,7 +2276,7 @@ const PhotoClick =(img,Index)=>{
           flex-direction: column;
           justify-content: center;
           align-items: center;
-          
+
           margin-left: auto;
           margin-right: 3%;
           margin-bottom: 50px;
@@ -2706,7 +2708,7 @@ const PhotoClick =(img,Index)=>{
                   font-weight: 600;
                 }
               }
-              
+
             }
             .ai_loading {
               width: 30px;
@@ -2723,7 +2725,7 @@ const PhotoClick =(img,Index)=>{
           background: url("@/assets/images/Gift/header-back.png");
           background-size: cover;
           background-repeat: no-repeat;
-          background-position: top;        
+          background-position: top;
           border-radius: 30px 30px 0 0;
           padding: 20px 0 5px 0;
         }
@@ -2906,11 +2908,11 @@ const PhotoClick =(img,Index)=>{
   .right-sidebar {
     width: 362px;
     position: relative;
-    
+
 
     .right-sidebar-wrap {
       width: 100%;
-    }  
+    }
   }
 
   .right-sidebar-mobel {
@@ -2944,7 +2946,7 @@ const PhotoClick =(img,Index)=>{
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    
+
     .progress-text {
       margin-top: 40px;
       color: white;

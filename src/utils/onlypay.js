@@ -50,6 +50,6 @@ export const commonOnlyPay = (params) => {
     'returnUrl': frontEndCallbackUrl,
     // 'quantity': '1',
     // 'items': [setmeal],
-    'extra': DEFAULT_EXTRA,  // 额外信息
+    'extra': DEFAULT_EXTRA  // 额外信息
   })
 }

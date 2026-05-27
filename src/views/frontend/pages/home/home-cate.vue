@@ -1,6 +1,6 @@
 <template>
   <div class="home-cate">
-    <div class="tit" v-if="!isBelow">Category</div>
+    <div class="tit" v-if="!isBelow">{{ $t('home.category') }}</div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
       <div class="nav-scroll" ref="navScroll">
@@ -40,7 +40,7 @@
         </el-icon>
       </div>
     </div>
-    
+
     <!-- 内容区域 -->
     <div class="tab"
       @touchstart="TouchStart($event)"
@@ -59,9 +59,9 @@
           v-for="item in currentCharaterArrary"
           :key="item.uuid"
         >
-          <scrollCard 
-            :item="item" 
-            :skuList="skuList" 
+          <scrollCard
+            :item="item"
+            :skuList="skuList"
           />
         </div>
       </div>
@@ -113,7 +113,7 @@
             <div v-if="hasMore === undefined">{{ hasMore }}</div>
             <!-- 空白占位符 -->
             <img src="@/assets/pic/loading.svg" alt="" v-else-if="hasMore" />
-            <div class="loaded-msg" v-else>No more data</div>
+            <div class="loaded-msg" v-else>{{ $t('home.noMoreData') }}</div>
           </div>
         </template>
       </Sentinel>
@@ -123,418 +123,418 @@
 </template>
 
 <script setup lang="ts">
-  import Sentinel from '@/components/Sentinel.vue'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { settingStore as useSettingStore } from '@/store/notPresist'
-  import { getCategoryCharacter, getHomeData, getSku, queryCharacter } from '@/utils/api'
-  import { prefetchImage } from '@/utils/prefetch.ts'
-  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-  import { useMediaQuery } from '@vueuse/core'
-  import { ElLoading } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import {
-    computed,
-    onActivated,
-    onBeforeMount,
-    onBeforeUnmount,
-    onMounted,
-    onUnmounted,
-    ref,
-    watch
-  } from 'vue'
-  import { useRouter } from 'vue-router'
-  
-  import scrollCard from './scrollCard.vue'
+import Sentinel from '@/components/Sentinel.vue'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { settingStore as useSettingStore } from '@/store/notPresist'
+import { getCategoryCharacter, getHomeData, getSku, queryCharacter } from '@/utils/api'
+import { prefetchImage } from '@/utils/prefetch.ts'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { useMediaQuery } from '@vueuse/core'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import {
+  computed,
+  onActivated,
+  onBeforeMount,
+  onBeforeUnmount,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch
+} from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
-  import { logEvent  } from '@/utils/logger'
+import scrollCard from './scrollCard.vue'
 
-  useSetFontSize()
+import { logEvent  } from '@/utils/logger'
 
-  const characterStore = useCharacterInfo()
-  const mainStore = useMainStore()
-  const { chatArr } = storeToRefs(characterStore)
-  const { user, skuList } = storeToRefs(mainStore)
-  const settingStore = useSettingStore()
+useSetFontSize()
 
-  const router = useRouter()
-  const homeCategory = ref('')
-  const activeCategory = ref('')
-  const categoryArray = ref([])
-  const currentCharaterArraryIx = ref(0)
-  const characterCache = ref({})
-  const isHomeLoading = ref(false)
-  const navScroll = ref(null)
-  const canScrollLeft = ref(false)
-  const canScrollRight = ref(false)
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const isMin = useMediaQuery('(max-width: 688px)')
+const characterStore = useCharacterInfo()
+const mainStore = useMainStore()
+const { chatArr } = storeToRefs(characterStore)
+const { user, skuList } = storeToRefs(mainStore)
+const settingStore = useSettingStore()
+const { t } = useI18n()
 
-  const isLoadingArray = ref<{ name: string; isLoading: boolean }[]>([])
-  const isCategoryHasMore = computed(() => {
-    return characterCache.value[activeCategory.value]?.hasMore
-  })
-  const isCategoryLoading = computed(() => {
-    return isLoadingArray.value.find((item) => item.name === activeCategory.value)?.isLoading
-  })
+const router = useRouter()
+const homeCategory = ref('')
+const activeCategory = ref('')
+const categoryArray = ref([])
+const currentCharaterArraryIx = ref(0)
+const characterCache = ref({})
+const isHomeLoading = ref(false)
+const navScroll = ref(null)
+const canScrollLeft = ref(false)
+const canScrollRight = ref(false)
+const isBelow = useMediaQuery('(max-width: 767px)')
+const isMin = useMediaQuery('(max-width: 688px)')
 
-  const currentCharaterArrary = computed(() => {
-    if (currentCharaterArraryIx.value > -1 && categoryArray.value[currentCharaterArraryIx.value]) {
-      const categoryName = categoryArray.value[currentCharaterArraryIx.value].name
-      return characterCache.value[categoryName]?.arr || []
-    } else {
-      return []
-    }
-  })
+const isLoadingArray = ref<{ name: string; isLoading: boolean }[]>([])
+const isCategoryHasMore = computed(() => {
+  return characterCache.value[activeCategory.value]?.hasMore
+})
+const isCategoryLoading = computed(() => {
+  return isLoadingArray.value.find((item) => item.name === activeCategory.value)?.isLoading
+})
 
-  onBeforeMount(async () => {
-    const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
-    // console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
-    prefetchImage(dynamicImage.default || dynamicImage)
-  })
+const currentCharaterArrary = computed(() => {
+  if (currentCharaterArraryIx.value > -1 && categoryArray.value[currentCharaterArraryIx.value]) {
+    const categoryName = categoryArray.value[currentCharaterArraryIx.value].name
+    return characterCache.value[categoryName]?.arr || []
+  } else {
+    return []
+  }
+})
 
-  onMounted(async () => {
-    if (user.value) {
-      await fetchHomeData(1)
-    } else {
-      watch(user, async (newValue) => {
-        if (newValue) {
-          await fetchHomeData(1)
-        }
-      })
-    }
-    await getSkus()
-    handleScroll()
-    window.addEventListener('resize', handleScroll)
-  })
+onBeforeMount(async() => {
+  const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
+  // console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
+  prefetchImage(dynamicImage.default || dynamicImage)
+})
 
-  onBeforeUnmount(() => {
-    window.removeEventListener('resize', handleScroll)
-  })
-
-  onUnmounted(() => {
-    // const container = navScroll.value;
-    // container.removeEventListener('scroll', handleScroll);
-  })
-
-  onActivated(() => {
-    // handleScroll()
-  })
-
-  // 获取sku列表数据
-  const getSkus = async () => {
-    try {
-      const res = await getSku({
-        userId: user.value.user_id,
-        ts: new Date().getTime()
-      })
-      if (Array.isArray(res) && res.length > 0) {
-        mainStore.skuList = res
+onMounted(async() => {
+  if (user.value) {
+    await fetchHomeData(1)
+  } else {
+    watch(user, async(newValue) => {
+      if (newValue) {
+        await fetchHomeData(1)
       }
-      // console.log('getSku 响应:', res)
-    } catch (error) {
-      console.error('getSku error :', error)
+    })
+  }
+  await getSkus()
+  handleScroll()
+  window.addEventListener('resize', handleScroll)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleScroll)
+})
+
+onUnmounted(() => {
+  // const container = navScroll.value;
+  // container.removeEventListener('scroll', handleScroll);
+})
+
+onActivated(() => {
+  // handleScroll()
+})
+
+// 获取sku列表数据
+const getSkus = async() => {
+  try {
+    const res = await getSku({
+      userId: user.value.user_id,
+      ts: new Date().getTime()
+    })
+    if (Array.isArray(res) && res.length > 0) {
+      mainStore.skuList = res
+    }
+    // console.log('getSku 响应:', res)
+  } catch (error) {
+    console.error('getSku error :', error)
+  }
+}
+
+// 关闭弹窗
+const changeUnlockFlag = async(flag: boolean, data: any) => {
+  settingStore.unlockPhotoDialogModel.showFlag = flag
+
+  if (data && data.paid) {
+    const loading = ElLoading.service({
+      lock: false,
+      text: t('common.loading'),
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [data.sku]
+    })
+
+    if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+      mainStore.updateUser()
+      mainStore.queryUserHistory()
+      getSkus()
+      createNewChatData(res[0], loading)
     }
   }
+}
 
-  // 关闭弹窗
-  const changeUnlockFlag = async (flag: boolean, data: any) => {
-    settingStore.unlockPhotoDialogModel.showFlag = flag
-
-    if (data && data.paid) {
-      const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-      })
-
-      const res = await queryCharacter({
-        userId: user.value?.user_id,
-        characterId: [data.sku]
-      })
-
-      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-        mainStore.updateUser()
-        mainStore.queryUserHistory()
-        getSkus()
-        createNewChatData(res[0], loading)
-      }
-    }
-  }
-
-  // 获取首页popular数据
-  const fetchHomeData = async (targetPage: number) => {
-    try {
-      if (isHomeLoading.value) {
-        return
-      }
-      isHomeLoading.value = true
-
-      if (homeCategory.value) {
-        currentCharaterArraryIx.value = categoryArray.value.findIndex(
-          (item) => item.name === homeCategory.value
-        )
-      }
-
-      const res = await getHomeData({
-        page: targetPage,
-        userId: user.value?.user_id
-      })
-
-      // console.log('getHomeData 响应:', res)
-
-      const firstCategoryName = res.category[0].name
-      // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
-      if (!activeCategory.value) {
-        let tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
-        homeCategory.value = res.name
-        activeCategory.value = tmpName
-      }
-
-      // 加载所有分类
-      if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
-        categoryArray.value = firstCategoryName == res.name ? res.category : [{name: res.name}, ...res.category]
-        // categoryArray.value = [{name: res.name}, ...res.category]
-        res.category.forEach((item) => {
-          isLoadingArray.value.push({
-            name: item.name,
-            isLoading: false
-          })
-        })
-
-        const container = navScroll.value
-        container.addEventListener('scroll', handleScroll)
-        handleScroll()
-      }
-
-      // 加载当前展示的分类
-      if (Array.isArray(res.characters) && res.characters.length) {
-        // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
-        if (res.name in characterCache.value) {
-          const currentCharaterCache = characterCache.value[res.name]
-          if (targetPage <= currentCharaterCache.page) {
-            return
-          }
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-          currentCharaterCache.hasMore = res.has_more
-          currentCharaterCache.page = res.page
-        } else {
-          // 如果当前分类没有缓存，则创建缓存（新建缓存）
-          characterCache.value[res.name] = {
-            arr: res.characters,
-            hasMore: res.has_more,
-            page: res.page
-          }
-          currentCharaterArraryIx.value = categoryArray.value.findIndex(
-            (item) => item.name === res.name
-          )
-        }
-      }
-      if(activeCategory.value != res.name) {
-        await clickNav(activeCategory.value)
-      }
-    } catch (error) {
-      console.error('get 请求失败:', error)
-    } finally {
-      isHomeLoading.value = false
-    }
-  }
-
-  // 获取分类数据
-  const fetchCategoryData = async (targetCategory: string, targetPage: number) => {
-    const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
-    let hasSendRequest = false
-
-    try {
-      if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
-        // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
-        return
-      }
-      targetCategoryFlag.isLoading = true
-      setIsLoading(true)
-      hasSendRequest = true
-
-      currentCharaterArraryIx.value = categoryArray.value.findIndex(
-        (item) => item.name === targetCategory
-      )
-
-      const res = await getCategoryCharacter({
-        page: targetPage,
-        userId: user.value?.user_id,
-        type: targetCategory
-      })
-      // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
-
-      if (Array.isArray(res.characters) && res.characters.length) {
-        if (targetCategory in characterCache.value) {
-          const currentCharaterCache = characterCache.value[targetCategory]
-          // 请求重复检测，如果请求重复，则不进行缓存
-          if (targetPage <= currentCharaterCache.page) {
-            return
-          }
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-          currentCharaterCache.hasMore = res.has_more
-          currentCharaterCache.page = res.page
-        } else {
-          characterCache.value[targetCategory] = {
-            arr: res.characters,
-            hasMore: res.has_more,
-            page: res.page
-          }
-        }
-      }
-    } catch (error) {
-      console.error('get 请求失败:', error)
-    } finally {
-      if (hasSendRequest) {
-        targetCategoryFlag.isLoading = false
-      }
-    }
-  }
-
-  // 加载更多数据的函数
-  const loadMoreData = async () => {
-    const targetCategoryArray = characterCache.value[activeCategory.value]
-    if (!targetCategoryArray || !targetCategoryArray.hasMore) {
+// 获取首页popular数据
+const fetchHomeData = async(targetPage: number) => {
+  try {
+    if (isHomeLoading.value) {
       return
     }
+    isHomeLoading.value = true
 
-    if (activeCategory.value === homeCategory.value) {
-      fetchHomeData(targetCategoryArray.page + 1)
-    } else {
-      fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
-    }
-  }
-
-
-  //切换分类
-  const clickNav = async (targetCategory: string) => {
-    activeCategory.value = targetCategory
-    const targetCategoryArray = characterCache.value[targetCategory]
-    // 有缓存使用缓存，否则加载分类数据
-    if (targetCategoryArray) {
+    if (homeCategory.value) {
       currentCharaterArraryIx.value = categoryArray.value.findIndex(
-        (item) => item.name === targetCategory
-      )
-    } else {
-      currentCharaterArraryIx.value = -1
-      await fetchCategoryData(targetCategory, 1)
-    }
-
-    logEvent(`click_category_${targetCategory}`, {})
-  }
-
-  //滚动条处理
-  const handleScroll = () => {
-    if (navScroll.value) {
-      const container = navScroll.value
-      const { scrollLeft, scrollWidth, clientWidth } = container
-      const hasHorizontalScroll = scrollWidth > clientWidth // 存在滚动条
-
-      canScrollLeft.value = scrollLeft > 0 // 左侧可滚动
-      canScrollRight.value = hasHorizontalScroll && scrollLeft < scrollWidth - clientWidth - 1
-    }
-  }
-
-  //分类栏滚动控制
-  const clickNavScrool = (type) => {
-    const container = navScroll.value
-    const startScrollLeft = container.scrollLeft
-    let targetScrollLeft = 0
-    if (type) {
-      targetScrollLeft = Math.max(0, startScrollLeft - 350)
-    } else {
-      targetScrollLeft = Math.min(
-        container.scrollWidth - container.clientWidth,
-        startScrollLeft + 350
+        (item) => item.name === homeCategory.value
       )
     }
 
-    const duration = 300
-    const startTime = performance.now()
+    const res = await getHomeData({
+      page: targetPage,
+      userId: user.value?.user_id
+    })
 
-    const animateScroll = (currentTime) => {
-      const elapsedTime = currentTime - startTime
-      if (elapsedTime < duration) {
-        const progress = elapsedTime / duration
-        container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress
-        window.requestAnimationFrame(animateScroll)
-      } else {
-        container.scrollLeft = targetScrollLeft
-      }
+    // console.log('getHomeData 响应:', res)
+
+    const firstCategoryName = res.category[0].name
+    // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
+    if (!activeCategory.value) {
+      const tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
+      homeCategory.value = res.name
+      activeCategory.value = tmpName
     }
 
-    window.requestAnimationFrame(animateScroll)
-  }
-
-  const setIsLoading = (isLoading: boolean) => {
-    const targetCategory = isLoadingArray.value.find((item) => item.name === activeCategory.value)
-    if (targetCategory) {
-      targetCategory.isLoading = isLoading
-    }
-  }
-
-  //滑动切换分类
-  const startX=ref(0)
-  const startY=ref(0)
-  const TouchStart=(e:TouchEvent)=>{
-    startX.value=e.touches[0].clientX;
-    startY.value=e.touches[0].clientY;
-  }
-  const TouchEnd=(e:TouchEvent)=>{
-    const endX=e.changedTouches[0].clientX;
-    const endY=e.changedTouches[0].clientY;
-    //滑动距离
-    const deltaX=endX -startX.value;
-    const deltaY=endY -startY.value;
-
-    //滑动距离大于70且水平距离大于垂直距离
-    if(Math.abs(deltaX)>Math.abs(deltaY) && Math.abs(deltaX)>70){
-      const currentIndex=currentCharaterArraryIx.value; //当前分类索引
-      if(deltaX < 0)
-      { //右滑
-        if(currentIndex<categoryArray.value.length -1){
-          clickNav( categoryArray.value[currentIndex +1].name);
-          TouchnavScroll(currentIndex +1);
-        }
-      }
-      else{ //左滑
-        if(currentIndex>0){
-          clickNav( categoryArray.value[currentIndex -1].name);
-          TouchnavScroll(currentIndex -1);
-        }
-      }
-    }
-  }
-  //分类栏滚动
-  const TouchnavScroll=(index:number)=>{
-    const container=navScroll.value;
-    if(!container) return;
-
-    const items=container.getElementsByClassName('item');
-    const target=items[index] as HTMLElement;
-    if(target){
-      container.scrollTo({
-        left:target.offsetLeft - container.clientWidth / 2 + target.clientWidth / 2,
-        behavior:'smooth'
+    // 加载所有分类
+    if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
+      categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
+      // categoryArray.value = [{name: res.name}, ...res.category]
+      res.category.forEach((item) => {
+        isLoadingArray.value.push({
+          name: item.name,
+          isLoading: false
+        })
       })
+
+      const container = navScroll.value
+      container.addEventListener('scroll', handleScroll)
+      handleScroll()
+    }
+
+    // 加载当前展示的分类
+    if (Array.isArray(res.characters) && res.characters.length) {
+      // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
+      if (res.name in characterCache.value) {
+        const currentCharaterCache = characterCache.value[res.name]
+        if (targetPage <= currentCharaterCache.page) {
+          return
+        }
+        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+        currentCharaterCache.hasMore = res.has_more
+        currentCharaterCache.page = res.page
+      } else {
+        // 如果当前分类没有缓存，则创建缓存（新建缓存）
+        characterCache.value[res.name] = {
+          arr: res.characters,
+          hasMore: res.has_more,
+          page: res.page
+        }
+        currentCharaterArraryIx.value = categoryArray.value.findIndex(
+          (item) => item.name === res.name
+        )
+      }
+    }
+    if (activeCategory.value != res.name) {
+      await clickNav(activeCategory.value)
+    }
+  } catch (error) {
+    console.error('get 请求失败:', error)
+  } finally {
+    isHomeLoading.value = false
+  }
+}
+
+// 获取分类数据
+const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
+  const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
+  let hasSendRequest = false
+
+  try {
+    if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
+      // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
+      return
+    }
+    targetCategoryFlag.isLoading = true
+    setIsLoading(true)
+    hasSendRequest = true
+
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(
+      (item) => item.name === targetCategory
+    )
+
+    const res = await getCategoryCharacter({
+      page: targetPage,
+      userId: user.value?.user_id,
+      type: targetCategory
+    })
+    // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
+
+    if (Array.isArray(res.characters) && res.characters.length) {
+      if (targetCategory in characterCache.value) {
+        const currentCharaterCache = characterCache.value[targetCategory]
+        // 请求重复检测，如果请求重复，则不进行缓存
+        if (targetPage <= currentCharaterCache.page) {
+          return
+        }
+        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+        currentCharaterCache.hasMore = res.has_more
+        currentCharaterCache.page = res.page
+      } else {
+        characterCache.value[targetCategory] = {
+          arr: res.characters,
+          hasMore: res.has_more,
+          page: res.page
+        }
+      }
+    }
+  } catch (error) {
+    console.error('get 请求失败:', error)
+  } finally {
+    if (hasSendRequest) {
+      targetCategoryFlag.isLoading = false
+    }
+  }
+}
+
+// 加载更多数据的函数
+const loadMoreData = async() => {
+  const targetCategoryArray = characterCache.value[activeCategory.value]
+  if (!targetCategoryArray || !targetCategoryArray.hasMore) {
+    return
+  }
+
+  if (activeCategory.value === homeCategory.value) {
+    fetchHomeData(targetCategoryArray.page + 1)
+  } else {
+    fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
+  }
+}
+
+
+//切换分类
+const clickNav = async(targetCategory: string) => {
+  activeCategory.value = targetCategory
+  const targetCategoryArray = characterCache.value[targetCategory]
+  // 有缓存使用缓存，否则加载分类数据
+  if (targetCategoryArray) {
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(
+      (item) => item.name === targetCategory
+    )
+  } else {
+    currentCharaterArraryIx.value = -1
+    await fetchCategoryData(targetCategory, 1)
+  }
+
+  logEvent(`click_category_${targetCategory}`, {})
+}
+
+//滚动条处理
+const handleScroll = () => {
+  if (navScroll.value) {
+    const container = navScroll.value
+    const { scrollLeft, scrollWidth, clientWidth } = container
+    const hasHorizontalScroll = scrollWidth > clientWidth // 存在滚动条
+
+    canScrollLeft.value = scrollLeft > 0 // 左侧可滚动
+    canScrollRight.value = hasHorizontalScroll && scrollLeft < scrollWidth - clientWidth - 1
+  }
+}
+
+//分类栏滚动控制
+const clickNavScrool = (type) => {
+  const container = navScroll.value
+  const startScrollLeft = container.scrollLeft
+  let targetScrollLeft = 0
+  if (type) {
+    targetScrollLeft = Math.max(0, startScrollLeft - 350)
+  } else {
+    targetScrollLeft = Math.min(
+      container.scrollWidth - container.clientWidth,
+      startScrollLeft + 350
+    )
+  }
+
+  const duration = 300
+  const startTime = performance.now()
+
+  const animateScroll = (currentTime) => {
+    const elapsedTime = currentTime - startTime
+    if (elapsedTime < duration) {
+      const progress = elapsedTime / duration
+      container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress
+      window.requestAnimationFrame(animateScroll)
+    } else {
+      container.scrollLeft = targetScrollLeft
     }
   }
 
-  // 优化滚动事件，减杀触发频率为60帧
-  let isScrolling = false;
-  window.addEventListener('scroll', () => {
-    if (!isScrolling) {
-      window.requestAnimationFrame(() => {
-        isScrolling = false; 
-      });
-      isScrolling = true;
+  window.requestAnimationFrame(animateScroll)
+}
+
+const setIsLoading = (isLoading: boolean) => {
+  const targetCategory = isLoadingArray.value.find((item) => item.name === activeCategory.value)
+  if (targetCategory) {
+    targetCategory.isLoading = isLoading
+  }
+}
+
+//滑动切换分类
+const startX = ref(0)
+const startY = ref(0)
+const TouchStart = (e:TouchEvent) => {
+  startX.value = e.touches[0].clientX
+  startY.value = e.touches[0].clientY
+}
+const TouchEnd = (e:TouchEvent) => {
+  const endX = e.changedTouches[0].clientX
+  const endY = e.changedTouches[0].clientY
+  //滑动距离
+  const deltaX = endX - startX.value
+  const deltaY = endY - startY.value
+
+  //滑动距离大于70且水平距离大于垂直距离
+  if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 70) {
+    const currentIndex = currentCharaterArraryIx.value //当前分类索引
+    if (deltaX < 0) { //右滑
+      if (currentIndex < categoryArray.value.length - 1) {
+        clickNav(categoryArray.value[currentIndex + 1].name)
+        TouchnavScroll(currentIndex + 1)
+      }
+    } else { //左滑
+      if (currentIndex > 0) {
+        clickNav(categoryArray.value[currentIndex - 1].name)
+        TouchnavScroll(currentIndex - 1)
+      }
     }
-  });
-  
+  }
+}
+//分类栏滚动
+const TouchnavScroll = (index:number) => {
+  const container = navScroll.value
+  if (!container) return
+
+  const items = container.getElementsByClassName('item')
+  const target = items[index] as HTMLElement
+  if (target) {
+    container.scrollTo({
+      left: target.offsetLeft - container.clientWidth / 2 + target.clientWidth / 2,
+      behavior: 'smooth'
+    })
+  }
+}
+
+// 优化滚动事件，减杀触发频率为60帧
+let isScrolling = false
+window.addEventListener('scroll', () => {
+  if (!isScrolling) {
+    window.requestAnimationFrame(() => {
+      isScrolling = false
+    })
+    isScrolling = true
+  }
+})
+
 
 </script>
 
@@ -692,12 +692,12 @@
           border-radius: 16px;
           border: 1px solid var(--, #3b3148);
           position: relative;
-          overflow: hidden;       
+          overflow: hidden;
           content-visibility: auto; //预加载
           contain-intrinsic-size: 320px;
         }
         .item:nth-child(n+8){
-          content-visibility: none; 
+          content-visibility: none;
           contain-intrinsic-size: none;
         }
       }

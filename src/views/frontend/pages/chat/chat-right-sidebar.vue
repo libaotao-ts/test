@@ -17,10 +17,10 @@
                 {{ character.name || character.theme }}
                 <img :src="genderImg(character.gender)" alt="" />
               </div>
-              <div class="pointer" @click="gotoRole">Profile ></div>
+              <div class="pointer" @click="gotoRole">{{ $t('chat.profile') }} ></div>
             </li>
             <li class="intro text-ellipsis">
-              <span>Intro.</span>
+              <span>{{ $t('chat.intro') }}</span>
               {{ character.bio }}
             </li>
             <li class="tags">
@@ -48,7 +48,7 @@
             href="#gallary-image"
             ref="rightNav1"
           >
-            Gallery
+            {{ $t('chat.gallery') }}
           </a>
           <a
             class="nav-item nav-link"
@@ -59,7 +59,7 @@
             href="#role-play"
             v-if="character.role_play"
           >
-            Role-Play
+            {{ $t('chat.rolePlay') }}
           </a>
           <a
             class="nav-item nav-link"
@@ -69,7 +69,7 @@
             data-bs-toggle="tab"
             href="#your-persona"
           >
-            Your Persona
+            {{ $t('chat.yourPersona') }}
           </a>
         </div>
       </nav>
@@ -127,52 +127,51 @@
                 </div>
                 <!-- 按钮 -->
                 <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
-                  Start Chat
+                  {{ $t('chat.startChat') }}
                 </div>
               </div>
             </div>
-            
+
           </div>
         </div>
 
         <!-- personal -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
           <div class="persona-tips">
-            The information below is only for chatting with this character and improve their
-            converstations with you
+            {{ $t('chat.personaTips') }}
           </div>
           <div class="setName">
-            <input type="text" class="set-input" v-model.trim="name" placeholder="Your Nickname" />
+            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" />
           </div>
           <div class="gender">
-            <div class="tit">Your Gender</div>
+            <div class="tit">{{ $t('chat.yourGender') }}</div>
             <div class="gender-group">
               <div class="gender-item pointer" @click="gender = 'male'">
                 <div class="gender-doat" :class="gender === 'male' ? 'active' : ''"></div>
-                <div class="gender-name">male</div>
+                <div class="gender-name">{{ $t('create.male') }}</div>
                 <img src="@/assets/pic/male.png" alt="" />
               </div>
               <div class="gender-item pointer" @click="gender = 'female'">
                 <div class="gender-doat" :class="gender === 'female' ? 'active' : ''"></div>
-                <div class="gender-name">female</div>
+                <div class="gender-name">{{ $t('create.female') }}</div>
                 <img src="@/assets/pic/female.png" alt="" />
               </div>
               <div class="gender-item pointer" @click="gender = 'non-binary'">
                 <div class="gender-doat" :class="gender === 'non-binary' ? 'active' : ''"></div>
-                <div class="gender-name">non-binary</div>
+                <div class="gender-name">{{ $t('create.nonBinary') }}</div>
                 <img src="@/assets/pic/non-binary.png" alt="" />
               </div>
             </div>
           </div>
           <div class="persona">
-            <div class="tit">Your Persona</div>
+            <div class="tit">{{ $t('chat.yourPersona') }}</div>
             <textarea
               class="set-input"
-              placeholder="Information about you..."
+              :placeholder="$t('chat.yourPersonaPlaceholder')"
               v-model="persona"
             ></textarea>
           </div>
-          <div class="save pointer" @click="clickSave">Save</div>
+          <div class="save pointer" @click="clickSave">{{ $t('common.save') }}</div>
         </div>
       </div>
     </div>
@@ -196,293 +195,291 @@
 </template>
 
 <script setup>
-  import { enterCharacterChatPage } from '@/shared/char.ts'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
-  import { parseActionParams } from '@/utils/global'
-  import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
-  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-  import * as bootstrap from 'bootstrap'
-  import { ElLoading } from 'element-plus'
-  import { logEvent } from '@/utils/logger'
-  import { storeToRefs } from 'pinia'
-  import { onActivated, onMounted, ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+import { enterCharacterChatPage } from '@/shared/char.ts'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { parseActionParams } from '@/utils/global'
+import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import * as bootstrap from 'bootstrap'
+import { ElLoading } from 'element-plus'
+import { logEvent } from '@/utils/logger'
+import { storeToRefs } from 'pinia'
+import { onActivated, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-  const router = useRouter()
-  const route = useRoute()
-  const store = useCharacterInfo()
-  const mainStore = useMainStore()
-  const setStore = settingStore()
-  const { character, chatArr } = storeToRefs(store)
-  const { user } = storeToRefs(mainStore)
-  const visible = ref(false)
-  const photoIndex = ref(0)
-  const lightImg = ref(null)
-  const isUnlockAllBtn = ref(false)
-  const rightNav1 = ref()
-  const activeTab = ref('gallary')
+const router = useRouter()
+const route = useRoute()
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const setStore = settingStore()
+const { character, chatArr } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
+const visible = ref(false)
+const photoIndex = ref(0)
+const lightImg = ref(null)
+const isUnlockAllBtn = ref(false)
+const rightNav1 = ref()
+const activeTab = ref('gallary')
 
-  const galleryKey = ref(0)
-  // 角色信息
-  const name = ref('')
-  const gender = ref('')
-  const persona = ref('')
+const galleryKey = ref(0)
+// 角色信息
+const name = ref('')
+const gender = ref('')
+const persona = ref('')
 
-  const emit = defineEmits(['lockFn','PhotoClick'])
-  watch(
-    () => character.value,
-    (newVal, oldVal) => {
-      if (newVal && newVal.photos) {
-        galleryKey.value++
+const emit = defineEmits(['lockFn', 'PhotoClick'])
+watch(
+  () => character.value,
+  (newVal, oldVal) => {
+    if (newVal && newVal.photos) {
+      galleryKey.value++
+    }
+  },
+  { deep: true }
+)
+watch(
+  () => route.fullPath,
+  (newPath, oldPath) => {
+    console.log('路由变化:', oldPath, '→', newPath)
+    visible.value = false
+    emit('lockFn', false)
+    activeTab.value = 'gallary' // 重置为默认选项卡
+    galleryKey.value++ // 触发图片更新
+    lightImg.value = null // 清空图片
+  }
+)
+onMounted(() => {
+  console.log('character.value', character.value)
+  if (character.value.user_role) {
+    name.value = character.value.user_role?.name || ''
+    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+    persona.value = character.value.user_role?.persona || ''
+  }
+  checkUnlock()
+  if (!character.value.uuid) {
+    handleClick()
+  }
+
+  // 获取第一个选项卡的 DOM 元素
+  const firstTabEl = document.querySelector('#nav-tab a:first-child')
+  if (firstTabEl) {
+    const firstTab = new bootstrap.Tab(firstTabEl)
+    firstTab.show()
+  }
+})
+
+onActivated(() => {
+  if (character.value.user_role) {
+    name.value = character.value.user_role?.name || ''
+    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+    persona.value = character.value.user_role?.persona || ''
+  }
+})
+
+watch(
+  () => character.value.photos,
+  (newVal) => {
+    if (newVal.length) {
+      checkUnlock()
+      if (character.value.user_role) {
+        name.value = character.value.user_role?.name || ''
+        gender.value = genderToLowerCase(character.value.user_role?.gender || '')
+        persona.value = character.value.user_role?.persona || ''
       }
-    },
-    { deep: true }
-  )
-  watch(
-    () => route.fullPath,
-    (newPath, oldPath) => {
-      console.log('路由变化:', oldPath, '→', newPath)
-      visible.value = false
-      emit('lockFn', false)
-      activeTab.value = 'gallary' // 重置为默认选项卡
-      galleryKey.value++ // 触发图片更新
-      lightImg.value = null // 清空图片
-    }
-  )
-  onMounted(() => {
-    console.log('character.value', character.value)
-    if (character.value.user_role) {
-      name.value = character.value.user_role?.name || ''
-      gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-      persona.value = character.value.user_role?.persona || ''
-    }
-    checkUnlock()
-    if (!character.value.uuid) {
-      handleClick()
-    }
 
-    // 获取第一个选项卡的 DOM 元素
-    const firstTabEl = document.querySelector('#nav-tab a:first-child')
-    if (firstTabEl) {
-      const firstTab = new bootstrap.Tab(firstTabEl)
-      firstTab.show()
+      // 获取第一个选项卡的 DOM 元素
+      const firstTabEl = document.querySelector('#nav-tab a:first-child')
+      if (firstTabEl) {
+        const firstTab = new bootstrap.Tab(firstTabEl)
+        firstTab.show()
+      }
     }
+  },
+  { deep: true }
+)
+
+//图片点击
+const clickPhoto = (data, isAll = false, Index = 0) => {
+  if (data.large) {
+    if (isAll) {
+      lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+      photoIndex.value = Index
+    } else {
+      lightImg.value = [data.large]
+      photoIndex.value = 0
+    }
+    emit('PhotoClick', lightImg.value, photoIndex.value)
+  } else {
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+  }
+
+  logEvent('click_photo', {
+    characterId: character.value.uuid
   })
 
-  onActivated(() => {
-    if (character.value.user_role) {
-      name.value = character.value.user_role?.name || ''
-      gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-      persona.value = character.value.user_role?.persona || ''
-    }
+  // console.log('input--> data', data)
+  // if (data.large) {
+  //   if (isAll) {
+  //     lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+  //     photoIndex.value = index
+  //   } else {
+  //     lightImg.value = [data.large]
+  //     photoIndex.value = 0
+  //   }
+  //   visible.value = true
+  //   emit('lockFn', true)
+  // } else {
+  //   setStore.unlockPhotoDialogModel.showFlag = true
+  //   setStore.unlockPhotoDialogModel.coverImg = data.blur
+  //   setStore.unlockPhotoDialogModel.targetSku = data.sku
+  //   setStore.unlockPhotoDialogModel.needPayGems = data?.price
+  //   setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+  // }
+}
+
+// const hideFn = () => {
+//   visible.value = false
+//   emit('lockFn', false)
+// }
+
+const gotoRole = () => {
+  router.push('/role/' + character.value.uuid)
+}
+
+// 性别icon
+const genderImg = (data) => {
+  const str = data.toLowerCase()
+  if (!str) {
+    return require('@/assets/pic/default.png')
+  }
+  return require(`@/assets/pic/${str}.png`)
+}
+
+// 小写gender
+const genderToLowerCase = (data) => {
+  if (data) {
+    return data.toLowerCase()
+  } else {
+    return ''
+  }
+}
+
+// 解锁全部图片
+const clickUnlockAll = async() => {
+  const skuList = character.value.photos
+    .filter((item) => item.large === null)
+    .map((item) => item.sku)
+
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
 
-  watch(
-    () => character.value.photos,
-    (newVal) => {
-      if (newVal.length) {
-        checkUnlock()
-        if (character.value.user_role) {
-          name.value = character.value.user_role?.name || ''
-          gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-          persona.value = character.value.user_role?.persona || ''
-        }
+  try {
+    const res = await unlockAllPhoto({
+      userId: user.value?.user_id,
+      product: skuList
+    })
 
-        // 获取第一个选项卡的 DOM 元素
-        const firstTabEl = document.querySelector('#nav-tab a:first-child')
-        if (firstTabEl) {
-          const firstTab = new bootstrap.Tab(firstTabEl)
-          firstTab.show()
-        }
-      }
-    },
-    { deep: true }
-  )
+    if (!res.action) {
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [character.value.uuid]
+      })
 
-  //图片点击
-  const clickPhoto = (data, isAll = false, Index = 0) => {
-    if(data.large){
-      if(isAll){
-       lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
-       photoIndex.value = Index 
+      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+        store.unlockAllPhoto(res[0].photos)
+        mainStore.updateUser()
+        mainStore.queryUserHistory()
       }
-      else{
-        lightImg.value = [data.large]
-        photoIndex.value = 0
+    } else {
+      const obj = parseActionParams(res.action)
+      if (obj.action === 'action' && obj.type === 'gems') {
+        loading.close()
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+        scrollTo(0, 20000)
       }
-      emit('PhotoClick',lightImg.value,photoIndex.value)
-    }else {
-      setStore.unlockPhotoDialogModel.showFlag = true
-      setStore.unlockPhotoDialogModel.coverImg = data.blur
-      setStore.unlockPhotoDialogModel.targetSku = data.sku
-      setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
-      setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
     }
 
-    logEvent('click_photo', {
+    console.log(res)
+
+    // console.log(res);
+
+    // if (res.paid) {
+    //     const res = await getImageInfo({
+    //         sku: props.sku,
+    //     })
+    //     console.log(res);
+
+    //     ElMessage({
+    //         message: 'Unlocked Successfully',
+    //         type: 'success',
+    //     })
+    //     store.unlockAllPhoto(res)
+    //     emit('changeUnlockFlag', false);
+    //     mainStore.queryUserHistory()
+    // }
+    loading.close()
+    logEvent('click_unlock_all_photo', {
       characterId: character.value.uuid
     })
- 
-    // console.log('input--> data', data)
-    // if (data.large) {
-    //   if (isAll) {
-    //     lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
-    //     photoIndex.value = index
-    //   } else {
-    //     lightImg.value = [data.large]
-    //     photoIndex.value = 0
-    //   }
-    //   visible.value = true
-    //   emit('lockFn', true)
-    // } else {
-    //   setStore.unlockPhotoDialogModel.showFlag = true
-    //   setStore.unlockPhotoDialogModel.coverImg = data.blur
-    //   setStore.unlockPhotoDialogModel.targetSku = data.sku
-    //   setStore.unlockPhotoDialogModel.needPayGems = data?.price
-    //   setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
-    // }
+  } catch (error) {
+    loading.close()
+    console.error('unlock 请求失败:', error)
   }
+}
 
-  // const hideFn = () => {
-  //   visible.value = false
-  //   emit('lockFn', false)
-  // }
-
-  const gotoRole = () => {
-    router.push('/role/' + character.value.uuid)
+// 判断是否还有需要解锁的图片
+const checkUnlock = () => {
+  const hasLargeNull = character.value.photos.some((photo) => photo?.large === null)
+  if (hasLargeNull) {
+    isUnlockAllBtn.value = true
+  } else {
+    isUnlockAllBtn.value = false
   }
+}
 
-  // 性别icon
-  const genderImg = (data) => {
-    const str = data.toLowerCase()
-    if(!str){
-      return require('@/assets/pic/default.png')
-    }
-    return require(`@/assets/pic/${str}.png`)
-  }
+// 保存角色信息
+const clickSave = async() => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
 
-  // 小写gender
-  const genderToLowerCase = (data) => {
-    if (data) {
-      return data.toLowerCase()
-    } else {
-      return ''
-    }
-  }
-
-  // 解锁全部图片
-  const clickUnlockAll = async () => {
-    const skuList = character.value.photos
-      .filter((item) => item.large === null)
-      .map((item) => item.sku)
-
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
-
-    try {
-      const res = await unlockAllPhoto({
-        userId: user.value?.user_id,
-        product: skuList
-      })
-
-      if (!res.action) {
-        const res = await queryCharacter({
-          userId: user.value?.user_id,
-          characterId: [character.value.uuid]
-        })
-
-        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-          store.unlockAllPhoto(res[0].photos)
-          mainStore.updateUser()
-          mainStore.queryUserHistory()
-        }
-      } else {
-        const obj = parseActionParams(res.action)
-        if (obj.action === 'action' && obj.type === 'gems') {
-          loading.close()
-          setStore.showGemsDialog = true
-        }
-        else{
-          router.push('/store')
-          scrollTo(0, 20000)
-        } 
+  try {
+    const res = await updateCharacter({
+      character: character.value.uuid,
+      userId: user.value?.user_id,
+      info: {
+        name: name.value,
+        gender: gender.value,
+        persona: persona.value
       }
-
-      console.log(res)
-
-      // console.log(res);
-
-      // if (res.paid) {
-      //     const res = await getImageInfo({
-      //         sku: props.sku,
-      //     })
-      //     console.log(res);
-
-      //     ElMessage({
-      //         message: 'Unlocked Successfully',
-      //         type: 'success',
-      //     })
-      //     store.unlockAllPhoto(res)
-      //     emit('changeUnlockFlag', false);
-      //     mainStore.queryUserHistory()
-      // }
-      loading.close()
-      logEvent('click_unlock_all_photo', {
-        characterId: character.value.uuid
-      })
-    } catch (error) {
-      loading.close()
-      console.error('unlock 请求失败:', error)
-    }
-  }
-
-  // 判断是否还有需要解锁的图片
-  const checkUnlock = () => {
-    const hasLargeNull = character.value.photos.some((photo) => photo?.large === null)
-    if (hasLargeNull) {
-      isUnlockAllBtn.value = true
-    } else {
-      isUnlockAllBtn.value = false
-    }
-  }
-
-  // 保存角色信息
-  const clickSave = async () => {
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
     })
-
-    try {
-      const res = await updateCharacter({
-        character: character.value.uuid,
-        userId: user.value?.user_id,
-        info: {
-          name: name.value,
-          gender: gender.value,
-          persona: persona.value,
-        }
-      })
-      store.updateCharacterInfo(res)
-      console.log("[Response]: ", res)
-      loading.close()
-    } catch (error) {
-      loading.close()
-    }
+    store.updateCharacterInfo(res)
+    console.log("[Response]: ", res)
+    loading.close()
+  } catch (error) {
+    loading.close()
   }
+}
 
-  const handleClick = myClickHandler
-  // const handlePrev = (oldIndex, newIndex) => {}
-  // const handleNext = (oldIndex, newIndex) => {}
+const handleClick = myClickHandler
+// const handlePrev = (oldIndex, newIndex) => {}
+// const handleNext = (oldIndex, newIndex) => {}
 </script>
 
 <style lang="scss" scoped>

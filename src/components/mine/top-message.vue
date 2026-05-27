@@ -1,63 +1,65 @@
 <script setup lang="ts">
-  import userAvatar from '@/assets/pic/user_avatar.png'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { useDateFormat, useMediaQuery } from '@vueuse/core'
-  import { storeToRefs } from 'pinia'
-  import { computed, onMounted, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { useCharacterInfo } from "@/store/info/index.ts"
-  import type { CharacterInfoStore } from "@/store/info/index.ts"
+import userAvatar from '@/assets/pic/user_avatar.png'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { useDateFormat, useMediaQuery } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { computed, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { useCharacterInfo } from "@/store/info/index.ts"
+import type { CharacterInfoStore } from "@/store/info/index.ts"
 
-  useSetFontSize()
+useSetFontSize()
 
-  const mainStore = useMainStore()
-  const setStore = settingStore()
-  const characterStore: CharacterInfoStore = useCharacterInfo()
+const mainStore = useMainStore()
+const setStore = settingStore()
+const characterStore: CharacterInfoStore = useCharacterInfo()
 
-  const { gemHistory } = storeToRefs(mainStore)
-  const router = useRouter()
-  const route = useRoute()
-  // const emit = defineEmits(['callParentLogin']);
-  const isBelow = useMediaQuery('(max-width: 767px)')
+const { gemHistory } = storeToRefs(mainStore)
+const router = useRouter()
+const route = useRoute()
+const { t } = useI18n()
+// const emit = defineEmits(['callParentLogin']);
+const isBelow = useMediaQuery('(max-width: 767px)')
 
-  const emit = defineEmits(['showSideMenu'])
-  const user = computed(() => mainStore.$state.user)
-  onMounted(async () => {
-    await mainStore.$hydrate()
-  })
+const emit = defineEmits(['showSideMenu'])
+const user = computed(() => mainStore.$state.user)
+onMounted(async() => {
+  await mainStore.$hydrate()
+})
 
-  watch(
-    () => user.value,
-    (newVal) => {
-      if (newVal) {
-        mainStore.queryUserHistory()
-      }
-    },
-    { immediate: true }
-  )
+watch(
+  () => user.value,
+  (newVal) => {
+    if (newVal) {
+      mainStore.queryUserHistory()
+    }
+  },
+  { immediate: true }
+)
 
-  // function callParent() {
-  //     settingStore().showLogin = true;
-  // }
+// function callParent() {
+//     settingStore().showLogin = true;
+// }
 
-  // 处理时间戳
-  const formatDate = (timestamp) => {
-    return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss')
-  }
+// 处理时间戳
+const formatDate = (timestamp) => {
+  return useDateFormat(new Date(timestamp), 'YYYY-MM-DD HH:mm:ss')
+}
 
-  // 退出登录
-  const logOut = async () => {
-    await mainStore.logOutUser()
-    await characterStore.clearData()
-    setStore.showLogin = false
-  }
+// 退出登录
+const logOut = async() => {
+  await mainStore.logOutUser()
+  await characterStore.clearData()
+  setStore.showLogin = false
+}
 
-  const productUser = computed(() => {
-    const str = user.value?.product.split('.').pop();
-    return str[0].toUpperCase() + str.slice(1)
-  })
+const productUser = computed(() => {
+  const str = user.value?.product.split('.').pop()
+  return str[0].toUpperCase() + str.slice(1)
+})
 </script>
 
 <template>
@@ -78,7 +80,7 @@
     <div class="search-icon pointer" @click="router.push('/search')">
       <img src="@/assets/pic/search-icon.png" alt="" />
     </div>
-    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">Get Pro</div>
+    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">{{ t('chat.getPro') }}</div>
     <!-- 钻石余额 -->
     <div
       class="coins pointer"
@@ -98,7 +100,7 @@
       <!-- <div class="dot"></div> -->
       <div class="infoList dropdown-menu dropdown-menu-end">
         <div class="tit">
-          Gem Details
+          {{ t('menu.gemDetails') }}
           <div class="line"></div>
         </div>
         <div class="content">
@@ -111,7 +113,7 @@
                 {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
               </div>
             </div>
-            <div class="default-text" v-if="!gemHistory.length">No Notifications</div>
+            <div class="default-text" v-if="!gemHistory.length">{{ t('menu.noNotifications') }}</div>
           </div>
         </div>
       </div>
@@ -132,19 +134,19 @@
               <img src="@/assets/pic/go-pro.png" alt="" />
             </div>
             <div v-else class="pro pointer" @click="router.push('/store')">
-              {{ productUser }} Plan
+              {{ productUser }} {{ t('menu.plan') }}
             </div>
           </div>
         </div>
         <div class="user-item pointer" @click="router.push('/store')">
           <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
-          <div class="user-item-title">Get Pro</div>
+          <div class="user-item-title">{{ t('chat.getPro') }}</div>
         </div>
         <!-- 登出或登录 -->
         <div class="user-item pointer">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
-          <div v-if="user?.email" class="user-item-title" @click="logOut">Log Out</div>
-          <div v-else class="user-item-title" @click="setStore.showLogin = true">LogIn</div>
+          <div v-if="user?.email" class="user-item-title" @click="logOut">{{ t('menu.logOut') }}</div>
+          <div v-else class="user-item-title" @click="setStore.showLogin = true">{{ t('menu.logIn') }}</div>
         </div>
       </div>
     </div>
@@ -173,7 +175,7 @@
       transform: translateY(-50%);
       width: 32px;
       height: 32px;
-      
+
       img {
         width: 100%;
         height: 100%;

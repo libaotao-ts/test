@@ -4,12 +4,12 @@
             <div class="benefits-close-btn pointer" @click="setStore.showGemsDialog = false">
                 <img src="@/assets/pic/close.png" alt="">
             </div>
-            <div class="gems-message-title">"Oops, you're running low on messages~"</div>
+            <div class="gems-message-title">{{ $t('gems.lowMessagesTitle') }}</div>
             <div class="gems-get-pro">
                 <div class="get-pro-icon"><img src="@/assets/pic/sublogo.png" alt=""></div>
                 <div class="get-pro-center">
                     <div class="get-pro-img"><img src="@/assets/pic/get-pro2.png" alt=""></div>
-                    <div class="get-pro-text">Get Unlimited Chat!</div>
+                    <div class="get-pro-text">{{ $t('gems.getUnlimitedChat') }}</div>
                 </div>
                 <div class="get-pro-upgrade pointer" @click="clickUpgrade"><img src="@/assets/pic/upgrade.png" alt="">
                 </div>
@@ -17,16 +17,16 @@
             <div class="gems-count-box">
                 <div class="gems-count-bg"><img src="@/assets/pic/coins-bg.png" alt=""></div>
                 <div class="gems-count">
-                    <div class="gems-count-text">Gems Balance:</div>
+                    <div class="gems-count-text">{{ $t('gems.balance') }}</div>
                     <div class="coins-count">{{ user?.gems || 0 }}</div>
                     <div class="coins-icon"><img src="@/assets/pic/coins.png" alt=""></div>
                 </div>
             </div>
-            <div class="gems-text">Gems Redeem Messages</div>
+            <div class="gems-text">{{ $t('gems.redeemMessages') }}</div>
             <div class="gems-redeem">
                 <div class="gems-redeem-item" v-for="i in exchange_list" :key="i.product_id">
                     <div class="redeem-item-header">
-                        <div class="item-message">{{ i.message }} Messages</div>
+                        <div class="item-message">{{ i.message }} {{ $t('gems.messagesUnit') }}</div>
                         <div class="message-img"><img src="@/assets/pic/message.png" alt=""></div>
                     </div>
                     <div class="redeem-item-bottom">
@@ -49,9 +49,11 @@ import { inject } from 'vue'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 
 const action = inject('actionDialog') // action弹窗
 const mainStore = useMainStore()
+const { t } = useI18n()
 const { user } = storeToRefs(mainStore)
 const setStore = settingStore()
 const exchange_list = [
@@ -81,7 +83,7 @@ const clickUpgrade = () => {
 const clickMessage = async(data) => {
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+        text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -97,8 +99,8 @@ const clickMessage = async(data) => {
     mainStore.updateUser()
   } catch (error) {
     action({
-      title: 'Error',
-      message: 'Redemption failed, please try again later',
+            title: t('common.error'),
+            message: t('gems.redeemFailed'),
       type: 'fail'
     })
     console.error('get 请求失败:', error)

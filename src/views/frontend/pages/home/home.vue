@@ -26,48 +26,48 @@
 </template>
 
 <script setup>
-  import TopMessage from '@/components/mine/top-message.vue'
-  import { useMediaQuery } from '@vueuse/core'
-  import { onMounted, onUnmounted, ref } from 'vue'
-  import HomeBanner from './HomeBanner.vue'
-  import HomeCate from './home-cate.vue'
-  // import { useRoute } from 'vue-router'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useMainStore } from '@/store/main'
+import TopMessage from '@/components/mine/top-message.vue'
+import { useMediaQuery } from '@vueuse/core'
+import { onMounted, onUnmounted, ref } from 'vue'
+import HomeBanner from './HomeBanner.vue'
+import HomeCate from './home-cate.vue'
+// import { useRoute } from 'vue-router'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useMainStore } from '@/store/main'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const loginBox = ref(false)
-  const backTopBtn = ref(false)
-  const isShowSide = ref(false)
+const loginBox = ref(false)
+const backTopBtn = ref(false)
+const isShowSide = ref(false)
 
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const mainStore = useMainStore()
-  mainStore.updateUser()
+const isBelow = useMediaQuery('(max-width: 767px)')
+const mainStore = useMainStore()
+mainStore.updateUser()
 
-  function changeLoginFn(flag) {
-    loginBox.value = flag
-  }
+function changeLoginFn(flag) {
+  loginBox.value = flag
+}
 
-  const handleScroll = () => {
-    const { scrollTop } = document.documentElement
-    backTopBtn.value = scrollTop > 800
-  }
+const handleScroll = () => {
+  const { scrollTop } = document.documentElement
+  backTopBtn.value = scrollTop > 800
+}
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'auto'
-    })
-  }
-
-  onMounted(() => {
-    window.addEventListener('scroll', handleScroll)
+const scrollToTop = () => {
+  window.scrollTo({
+    top: 0,
+    behavior: 'auto'
   })
+}
 
-  onUnmounted(() => {
-    window.removeEventListener('scroll', handleScroll)
-  })
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
 </script>
 
 <style lang="scss" scoped>

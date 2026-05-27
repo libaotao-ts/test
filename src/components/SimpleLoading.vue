@@ -3,11 +3,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import { inlineLottieAnimData } from '@/assets/anims/InlineLoadingData.ts';
-import lottie from 'lottie-web';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { inlineLottieAnimData } from '@/assets/anims/InlineLoadingData.ts'
+import lottie from 'lottie-web'
 
-const animContainer = ref<HTMLDivElement | null>(null);
+const animContainer = ref<HTMLDivElement | null>(null)
 
 onMounted(() => {
   if (animContainer.value) {
@@ -16,16 +16,16 @@ onMounted(() => {
       renderer: 'svg',
       loop: true,
       autoplay: true,
-      animationData: JSON.parse(inlineLottieAnimData),
-    });
+      animationData: JSON.parse(inlineLottieAnimData)
+    })
   }
-});
+})
 
 onUnmounted(() => {
   if (animContainer.value) {
-    lottie.destroy();
+    lottie.destroy()
   }
-});
+})
 </script>
 
 <style lang="scss" scoped>

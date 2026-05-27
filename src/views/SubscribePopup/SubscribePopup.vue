@@ -17,38 +17,38 @@
 </template>
 
 <script setup lang="ts">
-  import { GEM_SETMEAL } from '@/config/data.ts'
-  import { computed } from 'vue'
-  import GemSetmealGrid from '../Subscribe/GemSetmealGrid.vue'
-  import GemCountHeader from './GemCountHeader.vue'
-  import PremiumAdsBar from './PremiumAdsBar.vue'
-  // import LeanHot from '@/component/svg/LeanHot.vue';
-  import SimpleCover from '@/components/SimpleCover.vue'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { settingStore as useSettingStore } from '@/store/notPresist'
+import { GEM_SETMEAL } from '@/config/data.ts'
+import { computed } from 'vue'
+import GemSetmealGrid from '../Subscribe/GemSetmealGrid.vue'
+import GemCountHeader from './GemCountHeader.vue'
+import PremiumAdsBar from './PremiumAdsBar.vue'
+// import LeanHot from '@/component/svg/LeanHot.vue';
+import SimpleCover from '@/components/SimpleCover.vue'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { settingStore as useSettingStore } from '@/store/notPresist'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const gemSetmealList = computed(() => {
-    return GEM_SETMEAL.list
-  })
+const gemSetmealList = computed(() => {
+  return GEM_SETMEAL.list
+})
 
-  // 向GemSetmealGrid提供右上角icon的组件
-  // provide('HotIcon', LeanHot);
+// 向GemSetmealGrid提供右上角icon的组件
+// provide('HotIcon', LeanHot);
 
-  const settingStore = useSettingStore()
+const settingStore = useSettingStore()
 
-  const handlePopupToggle = () => {
-    // 关闭遮罩层
-    settingStore.showGemsDialog = false
-    // 关闭弹窗
-  }
+const handlePopupToggle = () => {
+  // 关闭遮罩层
+  settingStore.showGemsDialog = false
+  // 关闭弹窗
+}
 
-  const handleCoverClick = () => {
-    // 关闭遮罩层
-    settingStore.showGemsDialog = false
-    // 关闭弹窗
-  }
+const handleCoverClick = () => {
+  // 关闭遮罩层
+  settingStore.showGemsDialog = false
+  // 关闭弹窗
+}
 </script>
 
 <style lang="scss" scoped>

@@ -133,7 +133,7 @@
                               </div>
                             </div>
                           </div>
-                          
+
                         </div>
                       </div>
                     </div>
@@ -216,227 +216,227 @@
 </template>
 
 <script setup>
-  import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
-  import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-  // import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
-  import { parseActionParams } from '@/utils/global'
-  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-  import { ElLoading } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import { onMounted, onUnmounted, ref } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  // 使用静态导入避免动态路径问题
-  import femaleIcon from '@/assets/pic/female.png'
-  import maleIcon from '@/assets/pic/male.png'
-  import nonBinaryIcon from '@/assets/pic/non-binary.png'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { enterCharacterChatPage } from '@/shared/char.ts'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
+// import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { parseActionParams } from '@/utils/global'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+// 使用静态导入避免动态路径问题
+import femaleIcon from '@/assets/pic/female.png'
+import maleIcon from '@/assets/pic/male.png'
+import nonBinaryIcon from '@/assets/pic/non-binary.png'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { enterCharacterChatPage } from '@/shared/char.ts'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const router = useRouter()
-  const route = useRoute()
-  const store = useCharacterInfo()
-  const mainStore = useMainStore()
-  const setStore = settingStore()
-  const { character, chatArr } = storeToRefs(store)
-  const { user } = storeToRefs(mainStore)
+const router = useRouter()
+const route = useRoute()
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const setStore = settingStore()
+const { character, chatArr } = storeToRefs(store)
+const { user } = storeToRefs(mainStore)
 
-  const roleCharacter = ref(null)
-  const unlockFlag = ref(false)
-  const visible = ref(false)
-  const lightImg = ref(null)
-  const photoIndex = ref(0)
-  const isUnlockAllBtn = ref(false)
+const roleCharacter = ref(null)
+const unlockFlag = ref(false)
+const visible = ref(false)
+const lightImg = ref(null)
+const photoIndex = ref(0)
+const isUnlockAllBtn = ref(false)
 
-  // 角色信息
-  const name = ref('')
-  const gender = ref('')
-  const persona = ref('')
+// 角色信息
+const name = ref('')
+const gender = ref('')
+const persona = ref('')
 
-  // const handleClick = myClickHandler
-  // const handlePrev = (oldIndex, newIndex) => { }
-  // const handleNext = (oldIndex, newIndex) => { }
+// const handleClick = myClickHandler
+// const handlePrev = (oldIndex, newIndex) => { }
+// const handleNext = (oldIndex, newIndex) => { }
 
-  const fontSize = ref(16)
-  const setFontSize = () => {
-    fontSize.value = document.documentElement.style.fontSize
-    document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
+const fontSize = ref(16)
+const setFontSize = () => {
+  fontSize.value = document.documentElement.style.fontSize
+  document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
+}
+
+onUnmounted(() => {
+  document.documentElement.style.fontSize = fontSize.value + 'px'
+})
+
+onMounted(async() => {
+  setFontSize()
+
+  if (character.value.uuid !== route.params.roleId) {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [route.params.roleId]
+    })
+
+    if (Array.isArray(res) && res.length > 0) {
+      roleCharacter.value = res[0]
+      checkUnlock()
+      name.value = roleCharacter.value.user_role?.name || ''
+      gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
+      persona.value = roleCharacter.value.user_role?.persona || ''
+    } else {
+      router.push('/')
+    }
+  } else {
+    roleCharacter.value = character.value
+    setTimeout(() => {
+      checkUnlock()
+      name.value = character.value.user_role?.name || ''
+      gender.value = genderToLowerCase(character.value.user_role?.gender)
+      persona.value = character.value.user_role?.persona || ''
+    }, 100)
   }
+})
 
-  onUnmounted(() => {
-    document.documentElement.style.fontSize = fontSize.value + 'px'
+const clickPhoto = (data, isAll = false, index = 0) => {
+  if (data.large) {
+    if (isAll) {
+      lightImg.value = roleCharacter.value.photos.map((item) => item.large)
+      photoIndex.value = index
+    } else {
+      lightImg.value = data.large
+    }
+    visible.value = true
+  } else {
+    setStore.unlockPhotoDialogModel.showFlag = true
+    setStore.unlockPhotoDialogModel.targetSku = data.sku
+    setStore.unlockPhotoDialogModel.coverImg = data.blur
+    setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
+    setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
+  }
+}
+
+// 解锁全部图片
+const clickUnlockAll = async() => {
+  const skuList = roleCharacter.value.photos
+    .filter((item) => item.large === null)
+    .map((item) => item.sku)
+
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
 
-  onMounted(async () => {
-    setFontSize()
+  try {
+    const res = await unlockAllPhoto({
+      userId: user.value?.user_id,
+      product: skuList
+    })
 
-    if (character.value.uuid !== route.params.roleId) {
+    if (!res.action) {
       const res = await queryCharacter({
         userId: user.value?.user_id,
-        characterId: [route.params.roleId]
+        characterId: [roleCharacter.value.uuid]
       })
 
-      if (Array.isArray(res) && res.length > 0) {
-        roleCharacter.value = res[0]
-        checkUnlock()
-        name.value = roleCharacter.value.user_role?.name || ''
-        gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
-        persona.value = roleCharacter.value.user_role?.persona || ''
-      } else {
-        router.push('/')
+      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+        store.unlockAllPhoto(res[0].photos)
+        mainStore.updateUser()
+        mainStore.queryUserHistory()
       }
     } else {
-      roleCharacter.value = character.value
-      setTimeout(() => {
-        checkUnlock()
-        name.value = character.value.user_role?.name || ''
-        gender.value = genderToLowerCase(character.value.user_role?.gender)
-        persona.value = character.value.user_role?.persona || ''
-      }, 100)
+      const obj = parseActionParams(res.action)
+      if (obj.action === 'action' && obj.type === 'gems') {
+        loading.close()
+        setStore.showGemsDialog = true
+      }
     }
+
+    console.log(res)
+
+    loading.close()
+  } catch (error) {
+    loading.close()
+    console.error('unlock 请求失败:', error)
+  }
+}
+
+// 判断是否还有需要解锁的图片
+const checkUnlock = () => {
+  const hasLargeNull = roleCharacter.value.photos.some((photo) => photo?.large === null)
+  if (hasLargeNull) {
+    isUnlockAllBtn.value = true
+  } else {
+    isUnlockAllBtn.value = false
+  }
+}
+
+// 小写gender
+const genderToLowerCase = (data) => {
+  if (data) {
+    return data.toLowerCase()
+  } else {
+    return ''
+  }
+}
+
+// 保存角色信息
+const clickSave = async() => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
 
-  const clickPhoto = (data, isAll = false, index = 0) => {
-    if (data.large) {
-      if (isAll) {
-        lightImg.value = roleCharacter.value.photos.map((item) => item.large)
-        photoIndex.value = index
-      } else {
-        lightImg.value = data.large
-      }
-      visible.value = true
-    } else {
-      setStore.unlockPhotoDialogModel.showFlag = true
-      setStore.unlockPhotoDialogModel.targetSku = data.sku
-      setStore.unlockPhotoDialogModel.coverImg = data.blur
-      setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
-      setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
-    }
-  }
-
-  // 解锁全部图片
-  const clickUnlockAll = async () => {
-    const skuList = roleCharacter.value.photos
-      .filter((item) => item.large === null)
-      .map((item) => item.sku)
-
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
-
-    try {
-      const res = await unlockAllPhoto({
-        userId: user.value?.user_id,
-        product: skuList
-      })
-
-      if (!res.action) {
-        const res = await queryCharacter({
-          userId: user.value?.user_id,
-          characterId: [roleCharacter.value.uuid]
-        })
-
-        if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-          store.unlockAllPhoto(res[0].photos)
-          mainStore.updateUser()
-          mainStore.queryUserHistory()
-        }
-      } else {
-        const obj = parseActionParams(res.action)
-        if (obj.action === 'action' && obj.type === 'gems') {
-          loading.close()
-          setStore.showGemsDialog = true
-        }
-      }
-
-      console.log(res)
-
-      loading.close()
-    } catch (error) {
-      loading.close()
-      console.error('unlock 请求失败:', error)
-    }
-  }
-
-  // 判断是否还有需要解锁的图片
-  const checkUnlock = () => {
-    const hasLargeNull = roleCharacter.value.photos.some((photo) => photo?.large === null)
-    if (hasLargeNull) {
-      isUnlockAllBtn.value = true
-    } else {
-      isUnlockAllBtn.value = false
-    }
-  }
-
-  // 小写gender
-  const genderToLowerCase = (data) => {
-    if (data) {
-      return data.toLowerCase()
-    } else {
-      return ''
-    }
-  }
-
-  // 保存角色信息
-  const clickSave = async () => {
-    const loading = ElLoading.service({
-      lock: false,
-      text: 'Loading',
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
-
-    try {
-      const res = await updateCharacter({
-        character: roleCharacter.value.uuid,
-        userId: user.value?.user_id,
-        info: {
-          name: name.value,
-          gender: gender.value,
-          persona: persona.value
-        }
-      })
-      store.updateCharacterInfo(res)
-      console.log(res)
-      loading.close()
-    } catch (error) {
-      loading.close()
-      console.log(error)
-    }
-  }
-
-  // 性别icon
-  const genderImg = (data) => {
-    const str = data.toLowerCase()
-    const genderIconMap = {
-      male: maleIcon,
-      female: femaleIcon,
-      'non-binary': nonBinaryIcon
-    }
-    return genderIconMap[str] || maleIcon
-  }
-
-  // 点击克隆
-  const clickClone = () => {
-    store.setCloneData(roleCharacter.value)
-    router.push({
-      path: '/create-center',
-      query: {
-        action: 'clone'
+  try {
+    const res = await updateCharacter({
+      character: roleCharacter.value.uuid,
+      userId: user.value?.user_id,
+      info: {
+        name: name.value,
+        gender: gender.value,
+        persona: persona.value
       }
     })
+    store.updateCharacterInfo(res)
+    console.log(res)
+    loading.close()
+  } catch (error) {
+    loading.close()
+    console.log(error)
   }
-  const clickChat = () => {
-    enterCharacterChatPage(roleCharacter.value, chatArr.value)
+}
+
+// 性别icon
+const genderImg = (data) => {
+  const str = data.toLowerCase()
+  const genderIconMap = {
+    male: maleIcon,
+    female: femaleIcon,
+    'non-binary': nonBinaryIcon
   }
+  return genderIconMap[str] || maleIcon
+}
+
+// 点击克隆
+const clickClone = () => {
+  store.setCloneData(roleCharacter.value)
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'clone'
+    }
+  })
+}
+const clickChat = () => {
+  enterCharacterChatPage(roleCharacter.value, chatArr.value)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -702,7 +702,7 @@
                         display: flex ;
                         flex-direction: column;
                         justify-content: center ;
-                        align-items: center ;         
+                        align-items: center ;
                     }
 
                     .role-play-item {
@@ -717,7 +717,7 @@
                       .role-play-item-box {
                         width: 100%;
                         height: 200px;
-         
+
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
@@ -727,7 +727,7 @@
                         .item-box-left {
                           width: auto;
                           height: 100%;
-                          
+
                           background-color: #4c3f8c;
                           border-radius: 16px;
 
@@ -752,7 +752,7 @@
                           height: 100%;
                           border-radius: 0 10px 10px 0;
                           padding: 15px 15px 30px 20px;
-          
+
                           .role-play-item-name {
                             color: #fff;
                             font-size: 16px;

@@ -6,9 +6,9 @@
       :desktop-only="false"
       :once-per-session="false"
       session-key="downloadPopupOnLeaveIntent"
-      title="Keep Chatting Anywhere"
-      tagline="Download the app to chat anytime, anywhere. Faster access, smoother messaging, and your conversations always with you."
-      status-text="Continue this chat on the app"
+      :title="$t('menu.keepChattingAnywhere')"
+      :tagline="$t('menu.downloadAppTagline')"
+      :status-text="$t('menu.continueChatInApp')"
       event-place="chat_leave_intent"
     />
 
@@ -19,7 +19,7 @@
       <!-- 顶部标签 -->
       <div class="logo-col pointer" @click="pushRouter('/home')">
         <img src="@/assets/pic/logo.png" alt="Logo" />
-        <span class="logo-text">SoulTalk</span>
+        <span class="logo-text">{{ $t('menu.appName') }}</span>
       </div>
 
       <!-- explore -->
@@ -30,7 +30,7 @@
       >
         <img v-if="route.name === 'home'" src="@/assets/pic/explore.png" alt="" />
         <img v-else src="@/assets/pic/explore-0.png" alt="" />
-        <div class="side-menu-item-text">Explore</div>
+        <div class="side-menu-item-text">{{ $t('menu.explore') }}</div>
       </div>
 
       <!-- chat -->
@@ -41,7 +41,7 @@
       >
         <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
         <img v-else src="@/assets/pic/chaticon.png" alt="" />
-        <div class="side-menu-item-text">Chats</div>
+        <div class="side-menu-item-text">{{ $t('chat.chats') }}</div>
       </div>
 
       <!-- create -->
@@ -56,13 +56,13 @@
           alt=""
         />
         <img v-else src="@/assets/pic/create-0.png" alt="" />
-        <div class="side-menu-item-text">Create Center</div>
+        <div class="side-menu-item-text">{{ $t('menu.createCenter') }}</div>
       </div>
 
       <!-- gift center -->
       <div class="side-menu-item pointer gift" @click="showGiftCenter">
         <img src="@/assets/pic/gift.png" alt="" />
-        <div class="side-menu-item-text">Gift Center</div>
+        <div class="side-menu-item-text">{{ $t('menu.giftCenter') }}</div>
       </div>
 
       <!-- about us -->
@@ -72,246 +72,246 @@
         @click="pushRouter('/aboutus/about')"
       >
         <img src="@/assets/pic/aboutus.png" alt="" />
-        <div class="side-menu-item-text">About Us</div>
+        <div class="side-menu-item-text">{{ $t('menu.aboutUs') }}</div>
       </div>
-      
+
       <!-- 底部订阅内容 -->
       <div class="side-menu-app-download pointer no-select" @click="openAppDownload">
         <img class="side-menu-app-download-image" src="@/assets/pic/app-qr-code.png" alt="App" />
         <div class="side-menu-app-download-text">
-          <span>Download App</span>
+          <span>{{ $t('menu.downloadApp') }}</span>
         </div>
       </div>
       <div class="side-menu-message pointer no-select" @click="goProCenter">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
-        <div class="side-menu-message-title">Supercharge</div>
-        <div class="side-menu-message-title">Your Experience</div>
+        <div class="side-menu-message-title">{{ $t('menu.supercharge') }}</div>
+        <div class="side-menu-message-title">{{ $t('menu.yourExperience') }}</div>
         <div class="side-menu-message-free">
-          Free Messages:
+          {{ $t('menu.freeMessages') }}
           <span>{{ userGemsCount }}</span>
         </div>
-        <div class="side-menu-getpro">Get Pro</div>
+        <div class="side-menu-getpro">{{ $t('chat.getPro') }}</div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { router } from '@/router'
-  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
-  import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { logEvent } from '@/utils/logger'
-  import { useMediaQuery } from '@vueuse/core'
-  import { storeToRefs } from 'pinia'
-  import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
-  import { useRoute } from 'vue-router'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { router } from '@/router'
+import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
+import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { logEvent } from '@/utils/logger'
+import { useMediaQuery } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const route = useRoute()
-  const setStore = settingStore()
-  const mainStore = useMainStore()
-  const { user } = storeToRefs(mainStore)
+const route = useRoute()
+const setStore = settingStore()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
 
-  const isMobel = useMediaQuery('(max-width: 767px)')
-  const isShowSide = defineModel({ type: Boolean, default: false })
-  const desktopAppPopupRef = ref(null)
-  const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
-  const EXIT_INTENT_COOLDOWN_MS = 15 * 1000
-  const EXIT_INTENT_TOP_THRESHOLD_PX = 12
-  const EXIT_INTENT_UPWARD_DELTA_PX = 6
-  const lastExitIntentAt = ref(0)
-  const lastPointerY = ref(null)
-  const hasFinePointer = ref(true)
-  let popupListenersBound = false
+const isMobel = useMediaQuery('(max-width: 767px)')
+const isShowSide = defineModel({ type: Boolean, default: false })
+const desktopAppPopupRef = ref(null)
+const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
+const EXIT_INTENT_COOLDOWN_MS = 15 * 1000
+const EXIT_INTENT_TOP_THRESHOLD_PX = 12
+const EXIT_INTENT_UPWARD_DELTA_PX = 6
+const lastExitIntentAt = ref(0)
+const lastPointerY = ref(null)
+const hasFinePointer = ref(true)
+let popupListenersBound = false
 
-  const sideStyle = computed(() => {
-    if (!isMobel.value) {
-      return {
-        left: '0'
-      }
-    }
-
+const sideStyle = computed(() => {
+  if (!isMobel.value) {
     return {
-      left: isShowSide.value ? '0' : '-200px'
-    }
-  })
-
-  const goCreateCenter = () => {
-    pushRouter('/create')
-
-    if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
-      sessionStorage.setItem('hasVisitedCreateCenter', 'true')
-      logEvent('click_create_center', {
-        place: 'side_menu',
-      })
+      left: '0'
     }
   }
 
-  const showGiftCenter = () => {
-    setStore.showBenefits = !setStore.showBenefits
-    logEvent('click_gift_center', {
+  return {
+    left: isShowSide.value ? '0' : '-200px'
+  }
+})
+
+const goCreateCenter = () => {
+  pushRouter('/create')
+
+  if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
+    sessionStorage.setItem('hasVisitedCreateCenter', 'true')
+    logEvent('click_create_center', {
       place: 'side_menu'
     })
   }
+}
 
-  const goProCenter = () => {
-    pushRouter('/store')
-    logEvent('click_get_pro', {
-      place: 'side_menu',
-    })
+const showGiftCenter = () => {
+  setStore.showBenefits = !setStore.showBenefits
+  logEvent('click_gift_center', {
+    place: 'side_menu'
+  })
+}
+
+const goProCenter = () => {
+  pushRouter('/store')
+  logEvent('click_get_pro', {
+    place: 'side_menu'
+  })
+}
+
+const pushRouter = (path) => {
+  const isChatRoute = route.name === 'chat' || route.name === 'chat-sidebar'
+  const isLeavingChat = path !== '/chat' && path !== '/chat-sidebar'
+
+  if (isMobel.value && isChatRoute && isLeavingChat && shouldShowStrongPrompt()) {
+    window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
+    return
   }
 
-  const pushRouter = (path) => {
-    const isChatRoute = route.name === 'chat' || route.name === 'chat-sidebar'
-    const isLeavingChat = path !== '/chat' && path !== '/chat-sidebar'
-
-    if (isMobel.value && isChatRoute && isLeavingChat && shouldShowStrongPrompt()) {
-      window.dispatchEvent(new Event(APP_MOBILE_EXIT_INTENT_EVENT))
-      return
-    }
-
-    if (isMobel.value && path === '/chat') {
-      router.push('/chat-sidebar')
-    } else {
-      router.push(path)
-    }
+  if (isMobel.value && path === '/chat') {
+    router.push('/chat-sidebar')
+  } else {
+    router.push(path)
   }
+}
 
-  const openAppDownload = () => {
-    window.open('/app.html', '_blank')
-    logEvent('click_download_app', {
-      place: 'side_menu',
-    })
-  }
+const openAppDownload = () => {
+  window.open('/app.html', '_blank')
+  logEvent('click_download_app', {
+    place: 'side_menu'
+  })
+}
 
-  const userGemsCount = computed(() => {
-    if (
-      Number.isInteger(user.value?.remains_message) ||
+const userGemsCount = computed(() => {
+  if (
+    Number.isInteger(user.value?.remains_message) ||
       user.value?.remains_message === 'Unlimited'
-    ) {
-      return user.value?.remains_message
-    }
-    return 'unknown'
+  ) {
+    return user.value?.remains_message
+  }
+  return 'unknown'
+})
+
+const bindPopupListeners = () => {
+  if (popupListenersBound) {
+    return
+  }
+  popupListenersBound = true
+  window.addEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
+  window.addEventListener('mousemove', trackPointer, { passive: true })
+  document.addEventListener('mouseleave', onExitIntent)
+  window.addEventListener('mouseout', onExitIntent)
+}
+
+const unbindPopupListeners = () => {
+  if (!popupListenersBound) {
+    return
+  }
+  popupListenersBound = false
+  window.removeEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
+  window.removeEventListener('mousemove', trackPointer)
+  document.removeEventListener('mouseleave', onExitIntent)
+  window.removeEventListener('mouseout', onExitIntent)
+}
+
+const onMobileExitIntent = () => {
+  if (!isMobel.value) {
+    return
+  }
+
+  if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
+    return
+  }
+
+  if (!shouldShowStrongPrompt()) {
+    return
+  }
+
+  markStrongPromptShown()
+  desktopAppPopupRef.value?.openPopup?.()
+  logEvent('show_download_app_popup', {
+    place: 'chat_mobile_leave_intent'
   })
+}
 
-  const bindPopupListeners = () => {
-    if (popupListenersBound) {
-      return
-    }
-    popupListenersBound = true
-    window.addEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
-    window.addEventListener('mousemove', trackPointer, { passive: true })
-    document.addEventListener('mouseleave', onExitIntent)
-    window.addEventListener('mouseout', onExitIntent)
+const trackPointer = (event) => {
+  if (typeof event.clientY !== 'number') {
+    return
   }
 
-  const unbindPopupListeners = () => {
-    if (!popupListenersBound) {
-      return
-    }
-    popupListenersBound = false
-    window.removeEventListener(APP_MOBILE_EXIT_INTENT_EVENT, onMobileExitIntent)
-    window.removeEventListener('mousemove', trackPointer)
-    document.removeEventListener('mouseleave', onExitIntent)
-    window.removeEventListener('mouseout', onExitIntent)
+  lastPointerY.value = event.clientY
+}
+
+const onExitIntent = (event) => {
+  if (!hasFinePointer.value || isMobel.value) {
+    return
   }
 
-  const onMobileExitIntent = () => {
-    if (!isMobel.value) {
-      return
-    }
-
-    if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
-      return
-    }
-
-    if (!shouldShowStrongPrompt()) {
-      return
-    }
-
-    markStrongPromptShown()
-    desktopAppPopupRef.value?.openPopup?.()
-    logEvent('show_download_app_popup', {
-      place: 'chat_mobile_leave_intent',
-    })
+  if (event.relatedTarget || event.toElement) {
+    return
   }
 
-  const trackPointer = (event) => {
-    if (typeof event.clientY !== 'number') {
-      return
-    }
-
-    lastPointerY.value = event.clientY
+  if (typeof event.clientY !== 'number') {
+    return
   }
 
-  const onExitIntent = (event) => {
-    if (!hasFinePointer.value || isMobel.value) {
-      return
-    }
+  if (event.clientY > EXIT_INTENT_TOP_THRESHOLD_PX) {
+    return
+  }
 
-    if (event.relatedTarget || event.toElement) {
-      return
-    }
-
-    if (typeof event.clientY !== 'number') {
-      return
-    }
-
-    if (event.clientY > EXIT_INTENT_TOP_THRESHOLD_PX) {
-      return
-    }
-
-    if (
-      typeof lastPointerY.value !== 'number' ||
+  if (
+    typeof lastPointerY.value !== 'number' ||
       lastPointerY.value - event.clientY < EXIT_INTENT_UPWARD_DELTA_PX
-    ) {
-      return
-    }
-
-    const now = Date.now()
-    if (now - lastExitIntentAt.value < EXIT_INTENT_COOLDOWN_MS) {
-      return
-    }
-
-    if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
-      return
-    }
-
-    if (!shouldShowStrongPrompt()) {
-      return
-    }
-
-    lastExitIntentAt.value = now
-    markStrongPromptShown()
-    desktopAppPopupRef.value?.openPopup?.()
-    logEvent('detect_exit_intent', {
-      place: 'chat_page_top_edge',
-    })
-    logEvent('show_download_app_popup', {
-      place: 'chat_page_top_edge',
-    })
+  ) {
+    return
   }
 
-  onMounted(() => {
-    hasFinePointer.value = window.matchMedia('(pointer: fine)').matches
-    bindPopupListeners()
-  })
+  const now = Date.now()
+  if (now - lastExitIntentAt.value < EXIT_INTENT_COOLDOWN_MS) {
+    return
+  }
 
-  onActivated(() => {
-    bindPopupListeners()
-  })
+  if (route.name !== 'chat' && route.name !== 'chat-sidebar') {
+    return
+  }
 
-  onDeactivated(() => {
-    unbindPopupListeners()
-  })
+  if (!shouldShowStrongPrompt()) {
+    return
+  }
 
-  onBeforeUnmount(() => {
-    unbindPopupListeners()
+  lastExitIntentAt.value = now
+  markStrongPromptShown()
+  desktopAppPopupRef.value?.openPopup?.()
+  logEvent('detect_exit_intent', {
+    place: 'chat_page_top_edge'
   })
+  logEvent('show_download_app_popup', {
+    place: 'chat_page_top_edge'
+  })
+}
+
+onMounted(() => {
+  hasFinePointer.value = window.matchMedia('(pointer: fine)').matches
+  bindPopupListeners()
+})
+
+onActivated(() => {
+  bindPopupListeners()
+})
+
+onDeactivated(() => {
+  unbindPopupListeners()
+})
+
+onBeforeUnmount(() => {
+  unbindPopupListeners()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -458,7 +458,7 @@
       right: 15px;
       // bottom: calc(5% + env(safe-area-inset-bottom));
       bottom: 2dvh;
-    
+
       height: 160px;
       background-image: url('@/assets/pic/side-message.png');
       background-size: 100% 100%;

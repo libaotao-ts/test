@@ -1,15 +1,15 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { CloudFrontClient, CreateInvalidationCommand, waitUntilInvalidationCompleted } from '@aws-sdk/client-cloudfront';
-import { Upload } from '@aws-sdk/lib-storage';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { CloudFrontClient, CreateInvalidationCommand, waitUntilInvalidationCompleted } from '@aws-sdk/client-cloudfront'
+import { Upload } from '@aws-sdk/lib-storage'
 import fs from 'fs'
 import path from 'path'
 import { createGzip } from 'zlib'
 import readline from 'readline'
 import { fileURLToPath } from 'url'
-import chalk from 'chalk';
+import chalk from 'chalk'
 // import { ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { NodeHttpHandler } from "@aws-sdk/node-http-handler";
-import { ProxyAgent } from "proxy-agent";
+import { NodeHttpHandler } from "@aws-sdk/node-http-handler"
+import { ProxyAgent } from "proxy-agent"
 
 // const command = new ListObjectsV2Command({
 //   Bucket: "tsaichat",
@@ -19,7 +19,7 @@ import { ProxyAgent } from "proxy-agent";
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// Set the region 
+// Set the region
 const accessKeyId = 'AKIA3UR5G456GFVG3MZW'
 const secretAccessKey = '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'
 const region = 'us-east-1'
@@ -50,7 +50,7 @@ const cloudFrontClient = new CloudFrontClient({
 
 const rootPath = `./dist/`
 const bucketName = 'tsaichat'
-let bucketFolder = 'web'
+const bucketFolder = 'web'
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -61,8 +61,8 @@ rl.question(chalk.red("Are you sure to deploy 'dist' the code? Please input 'Yes
   rl.close()
   if (confirm.trim() === 'Yes') {
     if (!fs.existsSync(rootPath) || !fs.statSync(rootPath).isDirectory() || !fs.readdirSync(rootPath).length) {
-      console.error(`The path ${rootPath} does not exist or is empty.`);
-      return;
+      console.error(`The path ${rootPath} does not exist or is empty.`)
+      return
     }
     doUpload(rootPath)
   }
@@ -77,9 +77,9 @@ function doUpload(folder) {
   })
 }
 
-const forEachFile = async (dirPath) => {
+const forEachFile = async(dirPath) => {
   const dirList = fs.readdirSync(dirPath)
-  await Promise.all(dirList.map(async (item) => {
+  await Promise.all(dirList.map(async(item) => {
     const currPath = dirPath + item
     if (!fs.statSync(currPath).isDirectory() && item.indexOf('DS_Store') === -1) {
       await uploadFile(currPath)
@@ -89,12 +89,12 @@ const forEachFile = async (dirPath) => {
   }))
 }
 
-const uploadFile = async (localPath) => {
+const uploadFile = async(localPath) => {
   let relativePath = localPath.replace(rootPath, '')
   let uploadPath = `${bucketFolder}`
 
   if (relativePath.indexOf('/') !== -1) {
-    let arr = relativePath.split('/')
+    const arr = relativePath.split('/')
     relativePath = relativePath.replace('/' + arr[arr.length - 1], '')
     uploadPath += '/' + relativePath
   }
@@ -102,31 +102,31 @@ const uploadFile = async (localPath) => {
   // 获取文件内容类型
   let contentType
   switch (path.extname(localPath)) {
-    case '.html':
-      contentType = 'text/html'
-      break
-    case '.js':
-      contentType = 'application/javascript'
-      break
-    case '.css':
-      contentType = 'text/css'
-      break
-    case '.png':
-      contentType = 'image/png'
-      break
-    case '.jpg':
-    case '.jpeg':
-      contentType = 'image/jpg'
-      break
-    case '.svg':
-      contentType = 'image/svg+xml'
-      break
-    case '.ico':
-      contentType = 'image/x-icon'
-      break
-    default:
-      contentType = 'application/octet-stream'
-      break
+  case '.html':
+    contentType = 'text/html'
+    break
+  case '.js':
+    contentType = 'application/javascript'
+    break
+  case '.css':
+    contentType = 'text/css'
+    break
+  case '.png':
+    contentType = 'image/png'
+    break
+  case '.jpg':
+  case '.jpeg':
+    contentType = 'image/jpg'
+    break
+  case '.svg':
+    contentType = 'image/svg+xml'
+    break
+  case '.ico':
+    contentType = 'image/x-icon'
+    break
+  default:
+    contentType = 'application/octet-stream'
+    break
   }
 
   const fileStream = fs.createReadStream(localPath)
@@ -147,7 +147,7 @@ const uploadFile = async (localPath) => {
 
     upload.on('httpUploadProgress', (progress) => {
       // 可选：显示上传进度
-      console.log(`Progress: ${progress.loaded}/${progress.total}`);
+      console.log(`Progress: ${progress.loaded}/${progress.total}`)
     })
 
     await upload.done()

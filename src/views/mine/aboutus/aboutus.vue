@@ -66,8 +66,8 @@
 
           <h2 id="safety">Safety</h2>
           <p>
-            We are dedicated to providing a safe and secure environment for all our users. 
-            Our AI companionship services are designed with safety in mind, 
+            We are dedicated to providing a safe and secure environment for all our users.
+            Our AI companionship services are designed with safety in mind,
             and we have implemented various measures to protect our users. However, we also rely on our users to help us maintain a safe community.
           </p>
           <p>
@@ -123,35 +123,35 @@
 </template>
 
 <script setup>
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useMediaQuery } from '@vueuse/core'
-  import { ref } from 'vue'
-  const isShowSide = ref(false)
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useMediaQuery } from '@vueuse/core'
+import { ref } from 'vue'
+const isShowSide = ref(false)
 
-  useSetFontSize()
+useSetFontSize()
 
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  import { onMounted } from 'vue'
-  // import { useRoute } from 'vue-router'
+const isBelow = useMediaQuery('(max-width: 767px)')
+import { onMounted } from 'vue'
+// import { useRoute } from 'vue-router'
 
-  // onMounted(() => {
-  //   const route = useRoute()
-  //   console.log('Current route:', route.path)
+// onMounted(() => {
+//   const route = useRoute()
+//   console.log('Current route:', route.path)
 
-  //   const lastPart = route.path.split('/').pop()
-  //   // Scroll to the section with the ID matching the last part of the route path
-  //   const section = document.getElementById(lastPart)
-  //   if (section) {
-  //     console.log(`Scrolling to section with ID: ${lastPart}`)
-  //     section.scrollIntoView({ behavior: 'smooth' })
-  //   } else {
-  //     console.warn(`Section with ID '${lastPart}' not found.`)
-  //   }
-  // })
+//   const lastPart = route.path.split('/').pop()
+//   // Scroll to the section with the ID matching the last part of the route path
+//   const section = document.getElementById(lastPart)
+//   if (section) {
+//     console.log(`Scrolling to section with ID: ${lastPart}`)
+//     section.scrollIntoView({ behavior: 'smooth' })
+//   } else {
+//     console.warn(`Section with ID '${lastPart}' not found.`)
+//   }
+// })
 
-  onMounted(() => {
-    document.getElementById('copyright').innerText = `© ${new Date().getFullYear()} SoulTalk. All Rights Reserved`
-  })
+onMounted(() => {
+  document.getElementById('copyright').innerText = `© ${new Date().getFullYear()} SoulTalk. All Rights Reserved`
+})
 
 </script>
 

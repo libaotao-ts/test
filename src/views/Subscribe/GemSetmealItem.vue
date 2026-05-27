@@ -5,7 +5,7 @@
       <div class="item">
         <div class="content">
           <img class="gem_icon" :src="require(`@/assets/images/${gemImgSrc}`)" alt="">
-          <span class="gem_count">{{ gemCount }} Gems</span>
+          <span class="gem_count">{{ gemCount }} {{ $t('gems.gemsUnit') }}</span>
         </div>
       </div>
       <!-- 绝对定位的元素, 需要放在最外层 -->
@@ -28,8 +28,10 @@ import { ElLoading } from 'element-plus'
 import { openUrl } from '@/utils/common.ts'
 import { onlypay, cryptoPay } from '@/utils/api'
 import { fa } from 'element-plus/es/locale'
+import { useI18n } from 'vue-i18n'
 
 const mainStore = useMainStore()
+const { t } = useI18n()
 const { user } = storeToRefs(mainStore)
 const action = inject('actionDialog') as (options: any) => void
 
@@ -135,28 +137,28 @@ const computedBonus = computed(() => {
 // 购买钻石new
 async function handleWantBuyClick(interactData: { setmealId: string }) {
   //参数校验
-  if(!interactData?.setmealId) return;
-  if(!user?.value){
+  if (!interactData?.setmealId) return
+  if (!user?.value) {
     action({
-      title: 'Error',
-      message: 'User not logged in',
+      title: t('common.error'),
+      message: t('store.userNotLoggedIn'),
       type: 'error'
     })
-    return;
+    return
   }
   //开启加载
-  const Loading=ElLoading.service({
+  const Loading = ElLoading.service({
     lock: true,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
-  
+
   //调用购买接口
-  try{
+  try {
     // const res=await buyGemsSetmeal(user.value,interactData.setmealId);
     // if(!res) throw new Error('Order failed');
-    
+
     // const PayRes=await onlypay(res,process.env.NODE_ENV !== 'production');
     // const data=PayRes.data;
     // if(data?.payParams?.payUrl){
@@ -169,31 +171,30 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
     //   throw new Error('URL error');
     // }
 
-    const payRes=await cryptoPay(
+    const payRes = await cryptoPay(
       user.value.user_id,
       interactData.setmealId
-    );
-    const payUrl=payRes?.invoice_url;
-    if(payUrl){
+    )
+    const payUrl = payRes?.invoice_url
+    if (payUrl) {
       //当前页面直接打开
-      window.location.href = payUrl;
+      window.location.href = payUrl
       //新标签页打开
       // const newWindow = window.open('about:blank', '_blank');
       // newWindow.location.href = payUrl;
-    }
-    else{
-      throw new Error('URL error');
+    } else {
+      throw new Error('URL error')
     }
 
-  }catch(err){
-    console.error('failed to purchase',err);
+  } catch (err) {
+    console.error('failed to purchase', err)
     action({
-      title: 'Error',
-      message: 'Failed to purchase',
+      title: t('common.error'),
+      message: t('store.failedPurchase'),
       type: 'error'
     })
-  }finally{
-    Loading.close();
+  } finally {
+    Loading.close()
   }
 }
 

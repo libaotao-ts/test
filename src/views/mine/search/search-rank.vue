@@ -32,139 +32,139 @@
   </div>
   <div class="default-container" v-else>
     <div class="default-img"><img src="@/assets/pic/creat-default.png" alt="" /></div>
-    <div class="default-text">No search result</div>
+    <div class="default-text">{{ $t('search.noResult') }}</div>
   </div>
   <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
 </template>
 
 <script setup>
-  import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMainStore } from '@/store/main'
-  import { queryCharacter, searchCharacter } from '@/utils/api'
-  import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-  import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
-  import { ElLoading } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
+import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
+import { queryCharacter, searchCharacter } from '@/utils/api'
+import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
 
-  const store = useCharacterInfo()
-  const mainStore = useMainStore()
-  const { chatArr } = storeToRefs(store)
-  const { user, skuList } = storeToRefs(mainStore)
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const targetRef = ref(null)
-  const isLoading = ref(false)
-  const more = ref(false)
-  const morePage = ref(1)
+const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { chatArr } = storeToRefs(store)
+const { user, skuList } = storeToRefs(mainStore)
+const isBelow = useMediaQuery('(max-width: 767px)')
+const targetRef = ref(null)
+const isLoading = ref(false)
+const more = ref(false)
+const morePage = ref(1)
 
-  const emit = defineEmits(['getMore'])
-  const props = defineProps({
-    dataArr: {
-      type: Array,
-      default: () => []
-    },
-    hasMore: {
-      type: Boolean,
-      default: false
-    },
-    page: {
-      type: Number,
-      default: 1
-    },
-    keyword: {
-      type: String,
-      default: ''
-    },
-    isSearch: {
-      type: Boolean,
-      default: false
-    }
-  })
+const emit = defineEmits(['getMore'])
+const props = defineProps({
+  dataArr: {
+    type: Array,
+    default: () => []
+  },
+  hasMore: {
+    type: Boolean,
+    default: false
+  },
+  page: {
+    type: Number,
+    default: 1
+  },
+  keyword: {
+    type: String,
+    default: ''
+  },
+  isSearch: {
+    type: Boolean,
+    default: false
+  }
+})
 
-  onMounted(() => {
-    more.value = props.hasMore
-    morePage.value = props.page
-    useIntersectionObserver(
-      targetRef,
-      ([{ isIntersecting }]) => {
-        if (isIntersecting) {
-          loadMoreData()
-        }
-      },
-      { threshold: 0.2 }
-    )
-  })
-
-  watch(
-    () => props.dataArr,
-    (newVal) => {
-      if (newVal.length) {
-        more.value = props.hasMore
+onMounted(() => {
+  more.value = props.hasMore
+  morePage.value = props.page
+  useIntersectionObserver(
+    targetRef,
+    ([{ isIntersecting }]) => {
+      if (isIntersecting) {
+        loadMoreData()
       }
-    }
+    },
+    { threshold: 0.2 }
   )
+})
 
-  const changeUnlockFlag = async (data) => {
-    if (data && data.paid) {
-      const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-      })
-
-      const res = await queryCharacter({
-        userId: user.value?.user_id,
-        characterId: [data.sku]
-      })
-
-      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-        mainStore.updateUser()
-        mainStore.queryUserHistory()
-        createNewChatData(res[0], loading)
-      }
+watch(
+  () => props.dataArr,
+  (newVal) => {
+    if (newVal.length) {
+      more.value = props.hasMore
     }
   }
+)
 
-  // 加载更多数据的函数
-  const loadMoreData = async () => {
-    if (more.value) {
-      if (isLoading.value) return
-      isLoading.value = true
-      searchCharacterFn(morePage.value + 1)
+const changeUnlockFlag = async(data) => {
+  if (data && data.paid) {
+    const loading = ElLoading.service({
+      lock: false,
+      text: 'Loading',
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [data.sku]
+    })
+
+    if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
+      mainStore.updateUser()
+      mainStore.queryUserHistory()
+      createNewChatData(res[0], loading)
     }
   }
+}
 
-  // 搜索角色
-  const searchCharacterFn = async (page = 1) => {
-    try {
-      const res = await searchCharacter({
-        userId: user.value?.user_id,
-        keyword: props.keyword,
-        page: page
-      })
-      if (Array.isArray(res.characters) && res.characters.length > 0) {
-        emit('getMore', res.characters)
-        more.value = res.has_more
-        morePage.value = res.page
-      }
-      isLoading.value = false
-    } catch (error) {
-      console.error('searchCharacter 请求失败:', error)
-      isLoading.value = false
-    }
+// 加载更多数据的函数
+const loadMoreData = async() => {
+  if (more.value) {
+    if (isLoading.value) return
+    isLoading.value = true
+    searchCharacterFn(morePage.value + 1)
   }
+}
 
-  // 角色付费
-  const isPaid = (item) => {
-    if (skuList.value.length === 0) {
-      return false
-    } else {
-      const res = skuList.value.find((skuItem) => skuItem.sku === item.uuid)
-      return !res?.paid 
+// 搜索角色
+const searchCharacterFn = async(page = 1) => {
+  try {
+    const res = await searchCharacter({
+      userId: user.value?.user_id,
+      keyword: props.keyword,
+      page: page
+    })
+    if (Array.isArray(res.characters) && res.characters.length > 0) {
+      emit('getMore', res.characters)
+      more.value = res.has_more
+      morePage.value = res.page
     }
+    isLoading.value = false
+  } catch (error) {
+    console.error('searchCharacter 请求失败:', error)
+    isLoading.value = false
   }
+}
+
+// 角色付费
+const isPaid = (item) => {
+  if (skuList.value.length === 0) {
+    return false
+  } else {
+    const res = skuList.value.find((skuItem) => skuItem.sku === item.uuid)
+    return !res?.paid
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -179,7 +179,7 @@
     position: relative;
     padding-bottom: 65px;
 
-    
+
     .item {
       width: 100%;
       height: 280px;

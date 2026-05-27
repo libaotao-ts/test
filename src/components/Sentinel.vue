@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 
 const props = defineProps<{
   hasMore: boolean | undefined;
@@ -15,20 +15,20 @@ const props = defineProps<{
   root?: HTMLElement;
   rootMargin?: string;
   threshold?: number;
-}>();
+}>()
 
-let sentinel: IntersectionObserver | null = null;
-let nextLoadMoreCheckTimeout: ReturnType<typeof setTimeout> | null = null;
-const sentinelRef = shallowRef<HTMLElement | null>(null);
+let sentinel: IntersectionObserver | null = null
+let nextLoadMoreCheckTimeout: ReturnType<typeof setTimeout> | null = null
+const sentinelRef = shallowRef<HTMLElement | null>(null)
 
 const emit = defineEmits<{
   (e: 'loadMoreError', error: Error): void;
-}>();
+}>()
 
 const sentinelClassList = computed(() => {
   return {
     'sentinel-loading': props.isLoading,
-    'sentinel-no-more': !props.hasMore,
+    'sentinel-no-more': !props.hasMore
   }
 })
 
@@ -44,11 +44,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  sentinel?.disconnect();
+  sentinel?.disconnect()
   // 清理定时器
   if (nextLoadMoreCheckTimeout) {
-    clearTimeout(nextLoadMoreCheckTimeout);
-    nextLoadMoreCheckTimeout = null;
+    clearTimeout(nextLoadMoreCheckTimeout)
+    nextLoadMoreCheckTimeout = null
   }
 })
 
@@ -57,23 +57,23 @@ const addSentinel = () => {
     sentinel = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          onIntersecting();
+          onIntersecting()
         }
-      });
+      })
     }, {
       root: props.root || null,
       rootMargin: props.rootMargin || '0px',
-      threshold: props.threshold || 0.01,
-    });
-    sentinel.observe(sentinelRef.value);
+      threshold: props.threshold || 0.01
+    })
+    sentinel.observe(sentinelRef.value)
   }
   return sentinel
 }
 
-const loadMoreWrapper = async () => {
+const loadMoreWrapper = async() => {
   // 双重检查，防止并发调用
   if (!props.hasMore || props.isLoading) {
-    return;
+    return
   }
 
   try {
@@ -102,7 +102,7 @@ const loadMoreWrapper = async () => {
 const onIntersecting = () => {
   if (nextLoadMoreCheckTimeout) {
     clearTimeout(nextLoadMoreCheckTimeout)
-    nextLoadMoreCheckTimeout = null;
+    nextLoadMoreCheckTimeout = null
   }
   loadMoreWrapper()
 }
@@ -110,7 +110,7 @@ const onIntersecting = () => {
 const onUnexpectedHasMoreChange = () => {
   if (nextLoadMoreCheckTimeout) {
     clearTimeout(nextLoadMoreCheckTimeout)
-    nextLoadMoreCheckTimeout = null;
+    nextLoadMoreCheckTimeout = null
   }
   loadMoreWrapper()
 }
@@ -118,19 +118,19 @@ const onUnexpectedHasMoreChange = () => {
 // 辅助函数：检测元素是否在视口中
 const isElementInViewport = (element: HTMLElement | null, root?: HTMLElement | null): boolean => {
   if (!element) {
-    return false;
+    return false
   }
-  
-  const rect = element.getBoundingClientRect();
+
+  const rect = element.getBoundingClientRect()
 
   if (root) {
-    const rootRect = root.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect()
     return (
       rect.top < rootRect.bottom &&
       rect.bottom > rootRect.top &&
       rect.left < rootRect.right &&
       rect.right > rootRect.left
-    );
+    )
   } else {
     // 相对于视口检测
     return (
@@ -138,7 +138,7 @@ const isElementInViewport = (element: HTMLElement | null, root?: HTMLElement | n
       rect.bottom > 0 &&
       rect.left < window.innerWidth &&
       rect.right > 0
-    );
+    )
   }
 }
 </script>

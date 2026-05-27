@@ -4,7 +4,7 @@
     <div class="chat-group-title">
       <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
       <div class="chat-clear pointer">
-        <span>Chats</span>
+        <span>{{ $t('chat.chats') }}</span>
         <img src="@/assets/pic/chat-clear.png" alt="" @click="clickClear" />
       </div>
       <div v-if="!isMobel" class="left-btn pointer" @click="setStore.showChatGroup = false">
@@ -15,7 +15,7 @@
     <div class="chat-search-box">
       <div class="chat-group-input">
         <img src="@/assets/pic/search.png" alt="" />
-        <input type="text" class="form-control" placeholder="Search" v-model="keyword" />
+        <input type="text" class="form-control" :placeholder="$t('common.search')" v-model="keyword" />
       </div>
     </div>
     <!-- 聊天列表 -->
@@ -58,111 +58,113 @@
       </div>
       <div class="group-default" v-if="!chatGroupArr.length">
         <div class="default-img"><img src="@/assets/pic/groupdefault.png" alt="" /></div>
-        <div class="default-text">No chat yet, try talking to the character!</div>
+        <div class="default-text">{{ $t('chat.noChatYet') }}</div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { settingStore } from '@/store/notPresist'
-  import { useMediaQuery } from '@vueuse/core'
-  import { storeToRefs } from 'pinia'
-  import { computed, inject, ref } from 'vue'
-  import { useRouter } from 'vue-router'
-  const isMobel = useMediaQuery('(max-width: 767px)')
-  const setStore = settingStore()
-  const characterStore = useCharacterInfo()
-  const { chatArr } = storeToRefs(characterStore)
-  const keyword = ref('') // 搜索关键词
-  const router = useRouter()
-  const action = inject('actionDialog')
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { settingStore } from '@/store/notPresist'
+import { useMediaQuery } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { computed, inject, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+const isMobel = useMediaQuery('(max-width: 767px)')
+const setStore = settingStore()
+const characterStore = useCharacterInfo()
+const { chatArr } = storeToRefs(characterStore)
+const keyword = ref('') // 搜索关键词
+const router = useRouter()
+const action = inject('actionDialog')
+const { t } = useI18n()
 
-  const chatGroupArr = computed(() => {
-    if (!keyword.value.trim()) {
-      // 如果搜索关键词为空, 则返回所有聊天对话历史
-      return chatArr.value
-    } else {
-      return chatArr.value.filter((role) => {
-        if (role.info.name) {
-          return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-        } else {
-          return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-        }
-      })
+const chatGroupArr = computed(() => {
+  if (!keyword.value.trim()) {
+    // 如果搜索关键词为空, 则返回所有聊天对话历史
+    return chatArr.value
+  } else {
+    return chatArr.value.filter((role) => {
+      if (role.info.name) {
+        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+      } else {
+        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+      }
+    })
+  }
+})
+
+const isActiveChat = (id) => {
+  return id === characterStore.curConversationId
+}
+
+const dateFormate = (date) => {
+  const d = new Date(date)
+  const m = d.getMonth() + 1
+  const day = d.getDate()
+  const hours = d.getHours()
+  const minutes = d.getMinutes()
+
+  return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${
+    hours < 10 ? '0' + hours : hours
+  }:${minutes < 10 ? '0' + minutes : minutes}`
+}
+
+const clickChat = (item) => {
+  if (isMobel.value) {
+    router.push('/chat')
+    characterStore.searchChangeChat(item.init.conversation)
+    return
+  }
+
+  if (isActiveChat(item.init.conversation)) return
+  characterStore.searchChangeChat(item.init.conversation)
+}
+
+const confirmDelete = (ix) => {
+  // 获取要删除的聊天记录
+  const chatToDelete = chatGroupArr.value[ix]
+  if (!chatToDelete) return
+
+  // 在原始数组中找到正确的索引
+  const realIndex = chatArr.value.findIndex(
+    (chat) => chat.init?.conversation === chatToDelete.init?.conversation
+  )
+
+  if (realIndex !== -1) {
+    characterStore.removeChat(chatToDelete.init.conversation)
+    if (isMobel.value) {
+      setStore.showChatGroup = false
     }
+  }
+}
+
+const clickDelete = async(ix) => {
+  const confirmed = await action({
+    title: t('common.warning'),
+    message: t('chat.deleteOneConfirm'),
+    type: 'warn',
+    visible: true,
+    confirmText: t('common.delete')
   })
 
-  const isActiveChat = (id) => {
-    return id === characterStore.curConversationId
+  if (confirmed) {
+    confirmDelete(ix)
   }
+}
 
-  const dateFormate = (date) => {
-    const d = new Date(date)
-    const m = d.getMonth() + 1
-    const day = d.getDate()
-    const hours = d.getHours()
-    const minutes = d.getMinutes()
-
-    return `${m < 10 ? '0' + m : m}/${day < 10 ? '0' + day : day} ${
-      hours < 10 ? '0' + hours : hours
-    }:${minutes < 10 ? '0' + minutes : minutes}`
+const clickClear = async() => {
+  const confirm = await action({
+    title: t('common.delete'),
+    message: t('chat.deleteAllConfirm'),
+    type: 'confuse'
+  })
+  if (confirm) {
+    characterStore.clearChat()
   }
-
-  const clickChat = (item) => {
-    if (isMobel.value) {
-      router.push('/chat')
-      characterStore.searchChangeChat(item.init.conversation)
-      return
-    }
-
-    if (isActiveChat(item.init.conversation)) return
-    characterStore.searchChangeChat(item.init.conversation)
-  }
-
-  const confirmDelete = (ix) => {
-    // 获取要删除的聊天记录
-    const chatToDelete = chatGroupArr.value[ix]
-    if (!chatToDelete) return
-
-    // 在原始数组中找到正确的索引
-    const realIndex = chatArr.value.findIndex(
-      (chat) => chat.init?.conversation === chatToDelete.init?.conversation
-    )
-
-    if (realIndex !== -1) {
-      characterStore.removeChat(chatToDelete.init.conversation)
-      if (isMobel.value) {
-        setStore.showChatGroup = false
-      }
-    }
-  }
-
-  const clickDelete = async (ix) => {
-    const confirmed = await action({
-      title: 'Warning',
-      message: 'Are you sure you want to delete this chat?',
-      type: 'warn',
-      visible: true,
-      confirmText: 'Delete'
-    })
-
-    if (confirmed) {
-      confirmDelete(ix)
-    }
-  }
-
-  const clickClear = async () => {
-    const confirm = await action({
-      title: 'Delete',
-      message: 'Are you sure you want to delete all conversations?',
-      type: 'confuse'
-    })
-    if (confirm) {
-      characterStore.clearChat()
-    }
-  }
+}
 </script>
 
 <style lang="scss" scoped>

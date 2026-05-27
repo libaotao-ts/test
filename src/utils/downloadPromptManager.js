@@ -1,11 +1,11 @@
 const SESSION_KEYS = {
   strongShown: 'downloadPromptStrongShownInSession',
   bannerShown: 'downloadPromptBannerShownInSession',
-  bannerDismissed: 'downloadPromptBannerDismissedInSession',
+  bannerDismissed: 'downloadPromptBannerDismissedInSession'
 }
 
 const LOCAL_KEYS = {
-  strongShownDay: 'downloadPromptStrongShownDay',
+  strongShownDay: 'downloadPromptStrongShownDay'
 }
 
 const getToday = () => {

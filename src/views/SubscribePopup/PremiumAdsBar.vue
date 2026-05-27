@@ -9,21 +9,21 @@
 </template>
 
 <script setup>
-  import { settingStore } from '@/store/notPresist'
-  import { useRouter } from 'vue-router'
-  import SimpleGradientText from '../../components/SimpleGradientText.vue'
-  const setStore = settingStore()
+import { settingStore } from '@/store/notPresist'
+import { useRouter } from 'vue-router'
+import SimpleGradientText from '../../components/SimpleGradientText.vue'
+const setStore = settingStore()
 
-  const router = useRouter()
+const router = useRouter()
 
-  function gotoSubscribe() {
-    router.push('/store')
-    setStore.showGemsDialog = false
-  }
+function gotoSubscribe() {
+  router.push('/store')
+  setStore.showGemsDialog = false
+}
 
-  function handleClick() {
-    gotoSubscribe()
-  }
+function handleClick() {
+  gotoSubscribe()
+}
 </script>
 
 <style lang="scss" scoped>

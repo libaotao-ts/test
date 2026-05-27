@@ -56,137 +56,137 @@
 </template>
 
 <script setup>
-  import sideMenuAppQrCode from '@/assets/pic/app-qr-code.png'
-  import { useMediaQuery } from '@vueuse/core'
-  import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-  import { logEvent } from '@/utils/logger'
+import sideMenuAppQrCode from '@/assets/pic/app-qr-code.png'
+import { useMediaQuery } from '@vueuse/core'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { logEvent } from '@/utils/logger'
 
-  const props = defineProps({
-    modelValue: { type: Boolean, default: null },
-    autoShowOnLoad: { type: Boolean, default: true },
-    desktopOnly: { type: Boolean, default: true },
-    oncePerSession: { type: Boolean, default: true },
-    sessionKey: { type: String, default: 'desktopAppPopupShown' },
-    title: { type: String, default: 'EmaraChat AI' },
-    tagline: {
-      type: String,
-      default: 'Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.'
-    },
-    statusText: { type: String, default: 'Scan QR to download on your phone' },
-    openButtonText: { type: String, default: 'Get the App Now' },
-    downloadPageUrl: { type: String, default: '/app.html' },
-    qrCodeSrc: { type: String, default: sideMenuAppQrCode },
-    showEventName: { type: String, default: 'show_download_app_popup' },
-    openEventName: { type: String, default: 'click_download_app' },
-    eventPlace: { type: String, default: 'web_load' }
+const props = defineProps({
+  modelValue: { type: Boolean, default: null },
+  autoShowOnLoad: { type: Boolean, default: true },
+  desktopOnly: { type: Boolean, default: true },
+  oncePerSession: { type: Boolean, default: true },
+  sessionKey: { type: String, default: 'desktopAppPopupShown' },
+  title: { type: String, default: 'EmaraChat AI' },
+  tagline: {
+    type: String,
+    default: 'Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.'
+  },
+  statusText: { type: String, default: 'Scan QR to download on your phone' },
+  openButtonText: { type: String, default: 'Get the App Now' },
+  downloadPageUrl: { type: String, default: '/app.html' },
+  qrCodeSrc: { type: String, default: sideMenuAppQrCode },
+  showEventName: { type: String, default: 'show_download_app_popup' },
+  openEventName: { type: String, default: 'click_download_app' },
+  eventPlace: { type: String, default: 'web_load' }
+})
+
+const emit = defineEmits(['update:modelValue', 'show', 'close', 'open'])
+
+const isMobel = useMediaQuery('(max-width: 767px)')
+const innerVisible = ref(false)
+const isControlled = computed(() => props.modelValue !== null)
+
+const visible = computed({
+  get() {
+    if (isControlled.value) {
+      return props.modelValue
+    }
+    return innerVisible.value
+  },
+  set(value) {
+    if (!isControlled.value) {
+      innerVisible.value = value
+    }
+    emit('update:modelValue', value)
+  }
+})
+
+const canShow = () => {
+  if (!props.desktopOnly) {
+    return true
+  }
+
+  return !isMobel.value
+}
+
+const openPopup = () => {
+  if (!canShow()) {
+    return
+  }
+
+  visible.value = true
+  emit('show')
+}
+
+const closePopup = () => {
+  if (!visible.value) {
+    return
+  }
+
+  visible.value = false
+  emit('close')
+}
+
+const openDownloadPage = () => {
+  window.open(props.downloadPageUrl, '_blank')
+  logEvent(props.openEventName, {
+    place: props.eventPlace
   })
+  emit('open')
+  closePopup()
+}
 
-  const emit = defineEmits(['update:modelValue', 'show', 'close', 'open'])
+const tryAutoShow = () => {
+  if (!canShow()) {
+    return
+  }
 
-  const isMobel = useMediaQuery('(max-width: 767px)')
-  const innerVisible = ref(false)
-  const isControlled = computed(() => props.modelValue !== null)
+  if (props.oncePerSession && sessionStorage.getItem(props.sessionKey) === 'true') {
+    return
+  }
 
-  const visible = computed({
-    get() {
-      if (isControlled.value) {
-        return props.modelValue
-      }
-      return innerVisible.value
-    },
-    set(value) {
-      if (!isControlled.value) {
-        innerVisible.value = value
-      }
-      emit('update:modelValue', value)
-    }
+  openPopup()
+
+  if (props.oncePerSession) {
+    sessionStorage.setItem(props.sessionKey, 'true')
+  }
+
+  logEvent(props.showEventName, {
+    place: props.eventPlace
   })
+}
 
-  const canShow = () => {
-    if (!props.desktopOnly) {
-      return true
-    }
-
-    return !isMobel.value
+const onWindowLoad = () => {
+  if (!props.autoShowOnLoad) {
+    return
   }
 
-  const openPopup = () => {
-    if (!canShow()) {
-      return
-    }
+  tryAutoShow()
+}
 
-    visible.value = true
-    emit('show')
+onMounted(() => {
+  if (!props.autoShowOnLoad) {
+    return
   }
 
-  const closePopup = () => {
-    if (!visible.value) {
-      return
-    }
-
-    visible.value = false
-    emit('close')
-  }
-
-  const openDownloadPage = () => {
-    window.open(props.downloadPageUrl, '_blank')
-    logEvent(props.openEventName, {
-      place: props.eventPlace,
-    })
-    emit('open')
-    closePopup()
-  }
-
-  const tryAutoShow = () => {
-    if (!canShow()) {
-      return
-    }
-
-    if (props.oncePerSession && sessionStorage.getItem(props.sessionKey) === 'true') {
-      return
-    }
-
-    openPopup()
-
-    if (props.oncePerSession) {
-      sessionStorage.setItem(props.sessionKey, 'true')
-    }
-
-    logEvent(props.showEventName, {
-      place: props.eventPlace,
-    })
-  }
-
-  const onWindowLoad = () => {
-    if (!props.autoShowOnLoad) {
-      return
-    }
-
+  if (document.readyState === 'complete') {
     tryAutoShow()
+    return
   }
 
-  onMounted(() => {
-    if (!props.autoShowOnLoad) {
-      return
-    }
+  window.addEventListener('load', onWindowLoad, { once: true })
+})
 
-    if (document.readyState === 'complete') {
-      tryAutoShow()
-      return
-    }
+onBeforeUnmount(() => {
+  window.removeEventListener('load', onWindowLoad)
+})
 
-    window.addEventListener('load', onWindowLoad, { once: true })
-  })
-
-  onBeforeUnmount(() => {
-    window.removeEventListener('load', onWindowLoad)
-  })
-
-  defineExpose({
-    openPopup,
-    closePopup,
-    tryAutoShow,
-  })
+defineExpose({
+  openPopup,
+  closePopup,
+  tryAutoShow
+})
 </script>
 
 <style lang="scss" scoped>

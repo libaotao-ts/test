@@ -6,8 +6,8 @@
       <div class="login">
         <!-- 欢迎内容 -->
         <div class="login-text">
-          <p>Welcome to SoulTalk!</p>
-          <p>create an account or sign in to continue</p>
+          <p>{{ $t('login.welcome') }}</p>
+          <p>{{ $t('login.subtitle') }}</p>
         </div>
         <!-- 谷歌登录按钮 -->
         <div class="login-button pointer" @click="GoogleSignIn">
@@ -18,14 +18,14 @@
               alt="Google"
             />
           </div>
-          <div class="login-button-text">Continue With Google</div>
+          <div class="login-button-text">{{ $t('login.google') }}</div>
         </div>
         <!-- 苹果登陆按钮 -->
         <div class="login-button pointer" @click="AppleSignIn">
           <div class="login-button-img">
             <img src="@/assets/pic/apple.png" class="img-fluid" alt="Apple" />
           </div>
-          <div class="login-button-text">Continue With Apple</div>
+          <div class="login-button-text">{{ $t('login.apple') }}</div>
         </div>
       </div>
     </div>
@@ -33,31 +33,36 @@
 </template>
 
 <script setup>
-import { settingStore } from "@/store/notPresist";
-import { useMainStore } from "@/store/main";
-import axios from "axios";
-import { storeToRefs } from "pinia";
-import { inject } from "vue";
-import { logEvent } from "@/utils/logger";
-const action = inject("actionDialog"); // action弹窗
+import { settingStore } from "@/store/notPresist"
+import { useMainStore } from "@/store/main"
+import { storeToRefs } from "pinia"
+import { inject, onMounted } from "vue"
+import { logEvent } from "@/utils/logger"
+import { useI18n } from "vue-i18n"
+const action = inject("actionDialog") // action弹窗
 
-const mainStore = useMainStore();
-const setStore = settingStore();
-const { user } = storeToRefs(mainStore);
+const mainStore = useMainStore()
+const setStore = settingStore()
+const { user } = storeToRefs(mainStore)
+const { locale } = useI18n()
+
+onMounted(() => {
+  console.log("[i18n] login modal locale=", locale.value, "localStorage.lang=", localStorage.getItem("lang"), "systemLanguage=", localStorage.getItem("systemLanguage"), "navigator.language=", navigator.language)
+})
 
 const callParent = () => {
-  setStore.showLogin = false;
-};
+  setStore.showLogin = false
+}
 
 const GoogleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`;
-  logEvent("click_google_sign_in", {});
-};
+  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`
+  logEvent("click_google_sign_in", {})
+}
 
 const AppleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`;
+  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`
   logEvent('click_apple_sign_in', {})
-};
+}
 </script>
 
 <style lang="scss" scoped>

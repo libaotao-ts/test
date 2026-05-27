@@ -1,10 +1,10 @@
 <template>
     <div class="avatar-container" @click="editImage()">
         <!-- 800px -->
-        <el-dialog 
-        :model-value="dialogVisibleCorpper" 
-        width="80%" 
-        append-to-body 
+        <el-dialog
+        :model-value="dialogVisibleCorpper"
+        width="80%"
+        append-to-body
         @opened="openDialog"
         :before-close="beforeClose">
             <!-- 图片区域 -->
@@ -59,7 +59,7 @@ import { ElMessage } from 'element-plus'
 import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
 import { getCurrentInstance, ref, reactive, watch, defineProps } from 'vue'
-import { breakpointsTailwind,useBreakpoints} from'@vueuse/core'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
 
 const breakpoints = useBreakpoints(breakpointsTailwind)

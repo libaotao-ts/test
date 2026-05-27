@@ -1,5 +1,5 @@
 <template>
-  <!-- @touchstart="handleMouseEnter" 
+  <!-- @touchstart="handleMouseEnter"
     @touchend="handleMouseLeave" -->
   <div
     class="banner-character pointer"
@@ -24,68 +24,70 @@
 </template>
 
 <script setup lang="ts">
-  import SimpleCover from '@/components/SimpleCover.vue'
-  import type { Character } from '@/definition/character'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { enterCharacterChatPage } from '@/shared/char.ts'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { storeToRefs } from 'pinia'
-  import { computed } from 'vue'
+import SimpleCover from '@/components/SimpleCover.vue'
+import type { Character } from '@/definition/character'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { enterCharacterChatPage } from '@/shared/char.ts'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { storeToRefs } from 'pinia'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
+const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
-  const characterStore = useCharacterInfo()
-  const { chatArr } = storeToRefs(characterStore)
+const characterStore = useCharacterInfo()
+const { chatArr } = storeToRefs(characterStore)
+const { t } = useI18n()
 
-  const props = defineProps({
-    character: {
-      type: Object,
-      required: true
-    },
-    obj: {
-      type: Object,
-      required: true
-    },
-    hoverSlideIx: {
-      type: Number,
-      required: true
-    }
-  })
-
-  const bannerTitle = computed(() => {
-    return props.hoverSlideIx === props.obj.index ? 'CHAT NOW' : props.character.name
-  })
-
-  const isShowCover = computed(() => {
-    return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
-  })
-
-  const isCurrentShowImg = (obj) => obj.isCurrent
-
-  const doNothing = () => {
-    console.log('doNothing')
+const props = defineProps({
+  character: {
+    type: Object,
+    required: true
+  },
+  obj: {
+    type: Object,
+    required: true
+  },
+  hoverSlideIx: {
+    type: Number,
+    required: true
   }
+})
 
-  const handleMouseEnter = () => {
-    if (isCurrentShowImg(props.obj)) {
-      emit('slide-hover-enter', props.obj.index)
-    }
-  }
+const bannerTitle = computed(() => {
+  return props.hoverSlideIx === props.obj.index ? t('home.chatNow') : props.character.name
+})
 
-  const handleMouseLeave = () => {
-    if (isCurrentShowImg(props.obj)) {
-      emit('slide-hover-leave', props.obj.index)
-    }
-  }
+const isShowCover = computed(() => {
+  return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
+})
 
-  const clickBannerImg = (chatArr) => {
-    // console.log("swiper3d obj", props.character)
-    if (isCurrentShowImg(props.obj)) {
-      enterCharacterChatPage(props.character as unknown as Character, chatArr)
-    }
+const isCurrentShowImg = (obj) => obj.isCurrent
+
+const doNothing = () => {
+  console.log('doNothing')
+}
+
+const handleMouseEnter = () => {
+  if (isCurrentShowImg(props.obj)) {
+    emit('slide-hover-enter', props.obj.index)
   }
+}
+
+const handleMouseLeave = () => {
+  if (isCurrentShowImg(props.obj)) {
+    emit('slide-hover-leave', props.obj.index)
+  }
+}
+
+const clickBannerImg = (chatArr) => {
+  // console.log("swiper3d obj", props.character)
+  if (isCurrentShowImg(props.obj)) {
+    enterCharacterChatPage(props.character as unknown as Character, chatArr)
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -161,7 +163,7 @@
       height: var(--title-height);
       line-height: var(--title-height);
       background-color: rgba(255, 255, 255, 0.4);
-      // background: rgba(255, 255, 255, 0.1); 
+      // background: rgba(255, 255, 255, 0.1);
       // backdrop-filter: blur(5px);
 
       position: absolute;
@@ -181,7 +183,7 @@
         font-style: italic;
         font-size: 18px;
         line-height:100%;
-    
+
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

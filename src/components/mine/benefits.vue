@@ -68,47 +68,130 @@
 </template>
 
 <script setup>
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { router } from '@/router'
-  import { useMainStore } from '@/store/main'
-  import { settingStore } from '@/store/notPresist'
-  import { getTask, getTaskReward } from '@/utils/api'
-  import { parseActionParams } from '@/utils/global'
-  import { ElLoading } from 'element-plus'
-  import { storeToRefs } from 'pinia'
-  import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
-  import { useRoute } from 'vue-router'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { router } from '@/router'
+import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
+import { getTask, getTaskReward } from '@/utils/api'
+import { parseActionParams } from '@/utils/global'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const action = inject('actionDialog') // action弹窗
+const action = inject('actionDialog') // action弹窗
 
-  const mainStore = useMainStore()
-  const { user } = storeToRefs(mainStore)
-  const route = useRoute()
-  const setStore = settingStore()
-  const gems = ref(0)
-  const dialyTask = ref([
-    {
-      task_id: 'a0537a2e-0c5d-4f9d-9a46-c086fc1cb234',
-      icon: 'sublogo',
-      title: 'Get Free Daily Gems',
-      subtitle: 'Subscribe and get 10 gems instantly.',
-      reward: 10,
-      action: 'aichat://store',
-      state: 0
-    }
-  ])
-  const taskArr = ref()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const route = useRoute()
+const setStore = settingStore()
+const gems = ref(0)
+const dialyTask = ref([
+  {
+    task_id: 'a0537a2e-0c5d-4f9d-9a46-c086fc1cb234',
+    icon: 'sublogo',
+    title: 'Get Free Daily Gems',
+    subtitle: 'Subscribe and get 10 gems instantly.',
+    reward: 10,
+    action: 'aichat://store',
+    state: 0
+  }
+])
+const taskArr = ref()
 
-  const clickCoins = () => {
-    setStore.showBenefits = false
-    router.push('/store')
+const clickCoins = () => {
+  setStore.showBenefits = false
+  router.push('/store')
+}
+
+onMounted(async() => {
+  document.body.style.overflow = 'hidden'
+
+  const loading = ElLoading.service({
+    lock: false,
+    text: 'Loading',
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  await mainStore.$hydrate()
+  if (user.value) {
+    await fetchTaskData()
+  } else {
+    watch(user, async(newValue) => {
+      if (newValue) {
+        await fetchTaskData()
+      }
+    })
   }
 
-  onMounted(async () => {
-    document.body.style.overflow = 'hidden'
+  loading.close()
+})
 
+onUnmounted(() => {
+  document.body.style.overflow = 'auto'
+})
+
+// 获取任务数据
+const fetchTaskData = async() => {
+  try {
+    const res = await getTask({
+      userId: user.value.user_id
+    })
+
+    // console.log('task data', res)
+
+    gems.value = res.gems
+    if (Array.isArray(res.task) && res.task.length > 0) {
+      if (res.task.length > 1) {
+        dialyTask.value = res.task[0].tasks
+        taskArr.value = res.task[1].tasks.filter((item) => item.icon !== 'ads')
+      } else {
+        dialyTask.value = {}
+        taskArr.value = res.task[0].tasks.filter((item) => item.icon !== 'ads')
+      }
+      // console.log('taskArr', taskArr.value)
+    }
+  } catch (error) {
+    // console.error('task 请求失败:', error)
+  }
+}
+
+const claimTask = async(data) => {
+  const obj = parseActionParams(data.action)
+
+  if (obj.action === 'store') {
+    setStore.showBenefits = false
+    if (route.fullPath !== '/store') {
+      router.push({ path: '/store' })
+    }
+    // router.push({
+    //   path: '/store',
+    //   query: {
+    //     isTask: 'true'
+    //   }
+    // })
+  }
+
+  if (obj.action === 'chat') {
+    setStore.showBenefits = false
+    router.push('/home')
+  }
+
+  if (obj.action == 'action') {
+    action({
+      title: obj?.title || 'Tips',
+      message: obj?.message || 'Not meeting the conditions for receiving!',
+      type: 'warn',
+      confirmText: obj?.confirmTitle || 'OK'
+    })
+    return
+  }
+
+  // state 1 未领取 2 已领取
+  if (obj.action === 'reward') {
     const loading = ElLoading.service({
       lock: false,
       text: 'Loading',
@@ -116,113 +199,30 @@
       customClass: 'el-custom-loading'
     })
 
-    await mainStore.$hydrate()
-    if (user.value) {
-      await fetchTaskData()
-    } else {
-      watch(user, async (newValue) => {
-        if (newValue) {
-          await fetchTaskData()
-        }
-      })
-    }
-
-    loading.close()
-  })
-
-  onUnmounted(() => {
-    document.body.style.overflow = 'auto'
-  })
-
-  // 获取任务数据
-  const fetchTaskData = async () => {
     try {
-      const res = await getTask({
-        userId: user.value.user_id
+      const res = await getTaskReward({
+        userId: user.value?.user_id,
+        taskId: data.task_id
       })
+      console.log('getTaskReward 响应:', res)
+      mainStore.updateUser()
+      mainStore.queryUserHistory()
+      await fetchTaskData()
 
-      // console.log('task data', res)
-
-      gems.value = res.gems
-      if (Array.isArray(res.task) && res.task.length > 0) {
-        if (res.task.length > 1) {
-          dialyTask.value = res.task[0].tasks
-          taskArr.value = res.task[1].tasks.filter((item) => item.icon !== 'ads')
-        } else {
-          dialyTask.value = {}
-          taskArr.value = res.task[0].tasks.filter((item) => item.icon !== 'ads')
-        }
-        // console.log('taskArr', taskArr.value)
-      }
+      setStore.showGetGems = true
+      setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
     } catch (error) {
-      // console.error('task 请求失败:', error)
+      console.error('getTaskReward 请求失败:', error)
+    } finally {
+      loading.close()
     }
   }
 
-  const claimTask = async (data) => {
-    const obj = parseActionParams(data.action)
-
-    if (obj.action === 'store') {
-      setStore.showBenefits = false
-      if (route.fullPath !== '/store') {
-        router.push({ path: '/store' })
-      }
-      // router.push({
-      //   path: '/store',
-      //   query: {
-      //     isTask: 'true'
-      //   }
-      // })
-    }
-
-    if (obj.action === 'chat') {
-      setStore.showBenefits = false
-      router.push('/home')
-    }
-
-    if (obj.action == 'action') {
-      action({
-        title: obj?.title || 'Tips',
-        message: obj?.message || 'Not meeting the conditions for receiving!',
-        type: 'warn',
-        confirmText: obj?.confirmTitle || 'OK'
-      })
-      return
-    }
-
-    // state 1 未领取 2 已领取
-    if (obj.action === 'reward') {
-      const loading = ElLoading.service({
-        lock: false,
-        text: 'Loading',
-        background: 'rgba(0, 0, 0, 0.7)',
-        customClass: 'el-custom-loading'
-      })
-
-      try {
-        const res = await getTaskReward({
-          userId: user.value?.user_id,
-          taskId: data.task_id
-        })
-        console.log('getTaskReward 响应:', res)
-        mainStore.updateUser()
-        mainStore.queryUserHistory()
-        await fetchTaskData()
-
-        setStore.showGetGems = true
-        setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
-      } catch (error) {
-        console.error('getTaskReward 请求失败:', error)
-      } finally {
-        loading.close()
-      }
-    }
-
-    if (obj.action === 'login') {
-      // setStore.showBenefits = false
-      setStore.showLogin = true
-    }
+  if (obj.action === 'login') {
+    // setStore.showBenefits = false
+    setStore.showLogin = true
   }
+}
 </script>
 
 <style lang="scss" scoped>

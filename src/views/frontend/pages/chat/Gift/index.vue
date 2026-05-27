@@ -16,27 +16,27 @@
             <img class="role-avatar" alt="Character" :src="avatar" />
             <div class="role-text">
                 <p>
-                    Gifts boost intimacy and unlock 
+                    Gifts boost intimacy and unlock
                     <br>private photos.
                 </p>
             </div>
         </div>
    </div>
- 
+
    <div class="foot-back">
    <!-- 内容 -->
    <div class="content">
         <div v-if="Loading" class="loading-state">
             <SimpleLoading style="position: relative;width:100%"/>
         </div>
-        <div v-else-if="Failed" class="failed-state"> 
+        <div v-else-if="Failed" class="failed-state">
             <p>Failed to load gifts. Please try again later.</p>
         </div>
         <div v-else class="gift-list" >
-            <div 
-              class="gift-item" 
+            <div
+              class="gift-item"
               :class="{ 'selected': selectedGiftId === gift.id }"
-              v-for="gift in gifts" 
+              v-for="gift in gifts"
               :key="gift.id"
               @click="selectGift(gift)"
             >
@@ -64,15 +64,15 @@
             <!-- 右侧发送区 -->
             <div class="send-box">
                 <div class="count" >
-                    <el-input-number  
-                        class="count-input" 
-                        v-model="sendCount" 
-                        :min="1" 
-                        :max="99" 
+                    <el-input-number
+                        class="count-input"
+                        v-model="sendCount"
+                        :min="1"
+                        :max="99"
                         placeholder="1-99"
-                        disabled-scientific 
-                        :value-on-clear="1" 
-                        @change="validateInput" 
+                        disabled-scientific
+                        :value-on-clear="1"
+                        @change="validateInput"
                     />
                 </div>
                 <button class="send-btn" @click.stop="sendGift" >
@@ -97,39 +97,39 @@
 <script lang="ts" setup>
 import { ref, onMounted, onActivated, onUnmounted } from 'vue'
 import animation from './animation.vue'
-import { getCharacterGiftsList,getUserInfo,hasEnoughGemsToSendGift } from "@/utils/api.js";
-import SimpleLoading from "@/components/SimpleLoading.vue";
-import SimpleCover from "@/components/SimpleCover.vue";
-import GiftSendEffect from "./GiftSendEffect.vue";
-import {useMainStore} from '@/store/main/index.js';
+import { getCharacterGiftsList, getUserInfo, hasEnoughGemsToSendGift } from "@/utils/api.js"
+import SimpleLoading from "@/components/SimpleLoading.vue"
+import SimpleCover from "@/components/SimpleCover.vue"
+import GiftSendEffect from "./GiftSendEffect.vue"
+import { useMainStore } from '@/store/main/index.js'
 import { router } from '@/router/index'
 import { parseActionParams } from '@/utils/global'
 import { settingStore } from '@/store/notPresist'
 
 // 初始化
 const setStore = settingStore()
-const props=defineProps({
-    avatar:{
-        type:String,
-        required:true
-    },
-    gender:{
-        type:String,
-        required:true,
-    }
+const props = defineProps({
+  avatar: {
+    type: String,
+    required: true
+  },
+  gender: {
+    type: String,
+    required: true
+  }
 })
-const emit=defineEmits(['close','hasSentGift']);
+const emit = defineEmits(['close', 'hasSentGift'])
 onMounted(() => {
-  fetchData();
-});
+  fetchData()
+})
 
-const mainStore=useMainStore();
+const mainStore = useMainStore()
 
 
 //输入框
-const sendCount=ref<number>(1);
-const validateInput=(value: number | undefined)=>{
-    //console.log('Input changed:', value);
+const sendCount = ref<number>(1)
+const validateInput = (value: number | undefined) => {
+  //console.log('Input changed:', value);
 }
 
 // 礼物接口
@@ -143,129 +143,128 @@ interface Gift {
 }
 
 //获取数据
-const userId=mainStore.user.user_id;
+const userId = mainStore.user.user_id
 
-const Loading=ref<boolean>(false);
-const Failed=ref<boolean>(false);
-const userDiamond=ref<number>(0);
-const gifts = ref<Gift[]>([]);
-const fetchData=async()=>{
-    Loading.value=true;
-    const gender=props.gender;
-    try{
-        //获取钻石
-        const userDiamondResponse=await getUserInfo(userId);
-        userDiamond.value=userDiamondResponse.gems;
-        //获取礼物列表
-        const Giftresponse=await getCharacterGiftsList(gender);
-        gifts.value=Giftresponse;
-    }catch(error){
-        console.log("fail")
-        Failed.value=true;
-    }finally{
-        Loading.value=false;
-    }
+const Loading = ref<boolean>(false)
+const Failed = ref<boolean>(false)
+const userDiamond = ref<number>(0)
+const gifts = ref<Gift[]>([])
+const fetchData = async() => {
+  Loading.value = true
+  const gender = props.gender
+  try {
+    //获取钻石
+    const userDiamondResponse = await getUserInfo(userId)
+    userDiamond.value = userDiamondResponse.gems
+    //获取礼物列表
+    const Giftresponse = await getCharacterGiftsList(gender)
+    gifts.value = Giftresponse
+  } catch (error) {
+    console.log("fail")
+    Failed.value = true
+  } finally {
+    Loading.value = false
+  }
 }
 
 //礼物选中
-const selectedGiftId = ref<number | null>(null);
-let giftselected=gifts.value.find(g=>g.id===selectedGiftId.value);
+const selectedGiftId = ref<number | null>(null)
+let giftselected = gifts.value.find(g => g.id === selectedGiftId.value)
 const selectGift = (gift: Gift) => {
-  if(selectedGiftId.value===gift.id){
-    sendGift();
+  if (selectedGiftId.value === gift.id) {
+    sendGift()
+  } else {
+    selectedGiftId.value = gift.id
+    giftselected = gifts.value.find(g => g.id === selectedGiftId.value)
   }
-  else{
-    selectedGiftId.value = gift.id;
-    giftselected=gifts.value.find(g=>g.id===selectedGiftId.value);
-  }
-};
+}
 
 // 界面状态
-const hidden=ref<boolean>(true);
+const hidden = ref<boolean>(true)
 // 发送礼物
-const isCoverShow=ref<boolean>(false);
-const isSendGiftLoading=ref<boolean>(false);
-const isSendGiftSuccess=ref<boolean>(false);
+const isCoverShow = ref<boolean>(false)
+const isSendGiftLoading = ref<boolean>(false)
+const isSendGiftSuccess = ref<boolean>(false)
 
-const sendGift= async ()=>{
+const sendGift = async() => {
+  //更新状态
+  const gift = gifts.value.find(g => g.id === selectedGiftId.value)
+  isCoverShow.value = true
+  isSendGiftLoading.value = true
+  //校验
+  if (!gift || sendCount.value < 1) {
+    console.log("no selected")
+    isCoverShow.value = false
+    isSendGiftLoading.value = false
+    return
+  }
+  //请求头
+  const payload = {
+    userId: userId,
+    giftId: selectedGiftId.value,
+    count: sendCount.value
+  }
+  //发送请求
+  try {
+    const response = await hasEnoughGemsToSendGift(
+      payload.userId,
+      payload.giftId,
+      payload.count
+    )
+    const UserRes = await getUserInfo(userId)
     //更新状态
-    const gift=gifts.value.find(g=>g.id===selectedGiftId.value);
-    isCoverShow.value=true;
-    isSendGiftLoading.value=true;
-    //校验
-    if(!gift||sendCount.value<1){
-        console.log("no selected");
-        isCoverShow.value=false;
-        isSendGiftLoading.value=false;
-        return
+    userDiamond.value = UserRes.gems
+    isSendGiftLoading.value = false
+    isSendGiftSuccess.value = true
+    console.log(response)
+    // emit('hasSentGift',{id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value})
+    //礼物发送日志
+    if (true) {
+      console.log("日志发送")
     }
-    //请求头
-    const payload={
-        userId:userId,
-        giftId:selectedGiftId.value,
-        count:sendCount.value
+  } catch (err) {
+    console.log("发送失败")
+    // 处理失败弹窗
+    // if ((error as any)?.status === 403) {
+    //   isCoverShow.value = false;
+    //   router.push('/store')
+    // }
+    // isCoverShow.value=false;
+    const action = err.response.data.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        return setStore.showGemsDialog = true
+      }
+      return router.push('/store')
     }
-    //发送请求
-    try{
-        const response=await hasEnoughGemsToSendGift(
-            payload.userId,
-            payload.giftId,
-            payload.count
-        );
-        const UserRes=await getUserInfo(userId);
-        //更新状态
-        userDiamond.value=UserRes.gems;
-        isSendGiftLoading.value=false;
-        isSendGiftSuccess.value=true;
-        console.log(response);
-        // emit('hasSentGift',{id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value})
-        //礼物发送日志
-        if(true){
-            console.log("日志发送")
-        }
-    }catch(err){
-        console.log("发送失败");
-        // 处理失败弹窗
-        // if ((error as any)?.status === 403) {
-        //   isCoverShow.value = false;
-        //   router.push('/store')
-        // }
-        // isCoverShow.value=false;
-        let action = err.response.data.action
-        if(action) {
-        const obj = parseActionParams(action)
-        if(obj.action == 'gems' || obj.type == 'gems') {
-            return setStore.showGemsDialog = true
-        }
-        return router.push('/store')
-        }
-    }
-    //日志记录
-   if(true) {console.log('点击事件')}
+  }
+  //日志记录
+  if (true) {console.log('点击事件')}
 }
 
 //发送成功动画
-let giftAnimCloseTimeout: number | null = null;
+let giftAnimCloseTimeout: number | null = null
 const handleGiftAnimationEnd = (e: Event) => {
-  const gift=gifts.value.find(g=>g.id===selectedGiftId.value);
+  const gift = gifts.value.find(g => g.id === selectedGiftId.value)
   if (giftAnimCloseTimeout) {
-    clearTimeout(giftAnimCloseTimeout);
-    giftAnimCloseTimeout = null;
+    clearTimeout(giftAnimCloseTimeout)
+    giftAnimCloseTimeout = null
   }
   // 确保动画结束后0.5秒再关闭遮罩
   giftAnimCloseTimeout = window.setTimeout(() => {
-    emit('hasSentGift',{id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value})
-    isCoverShow.value = false;
-    isSendGiftSuccess.value = false;
-    handlePopupClose();
-  }, 500);
-};
+    emit('hasSentGift', { id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value })
+    isCoverShow.value = false
+    isSendGiftSuccess.value = false
+    handlePopupClose()
+  }, 500)
+}
 
 //组件close
 const handlePopupClose = () => {
-  selectedGiftId.value =  null; 
-  emit("close");
-};
+  selectedGiftId.value =  null
+  emit("close")
+}
 </script>
 
 <style lang="scss" scoped>
@@ -319,7 +318,7 @@ const handlePopupClose = () => {
         left: 155px;
         z-index: 99;
     }
-    .role-info{ 
+    .role-info{
         display: flex;
         justify-content: center;
         align-items: center;
@@ -357,7 +356,7 @@ const handlePopupClose = () => {
         }
     }
 
-    
+
 }
 
 .content{
@@ -416,14 +415,14 @@ const handlePopupClose = () => {
                 height: 110px;
                 // position: absolute;
                 // top: 0;
-                font-size: 40px; 
+                font-size: 40px;
                 margin-bottom: 2px;
                 background-image: url('@/assets/images/Gift/gift-back.png');
                 background-position: center;
                 background-size: 100% 100%;
                 img{
                     width: 100%;
-                    height: 100%;    
+                    height: 100%;
                 }
             }
             .gift-name {
@@ -440,7 +439,7 @@ const handlePopupClose = () => {
             }
             .gift-price {
                 // position: absolute;
-                
+
                 // top: 110px;
                 margin-top: 4px;
                 font-size: 12px;
@@ -465,8 +464,8 @@ const handlePopupClose = () => {
                 font-weight: 500;
                 color: #FFFFFF;
                 white-space: nowrap;
-                overflow: hidden;              
-                text-overflow: ellipsis;    
+                overflow: hidden;
+                text-overflow: ellipsis;
                 width: 100%;
             }
             .gift-name{
@@ -505,11 +504,11 @@ const handlePopupClose = () => {
             display: flex;
             align-items: center;
             font-size: 14px;
-            
+
             .diamond-count {
             font-weight: bold;
             margin-left: 5px;
-            color: white; 
+            color: white;
             // border:1px solid white;
             padding-right: 4px;
             background: linear-gradient(to left,#8978b1,transparent);
@@ -538,7 +537,7 @@ const handlePopupClose = () => {
 
                 .count-input{
                     width: 120px;
-                }              
+                }
                 .count-input :deep(.el-input__wrapper){
                     background-color: transparent !important;
                     border: none !important;
@@ -563,7 +562,7 @@ const handlePopupClose = () => {
                 font-size: 14px;
                 font-family: Arial, Helvetica, sans-serif;
                 font-weight: 400;
-                
+
                 align-items: center;
                 color: white;
                 background: #5d3e9e;

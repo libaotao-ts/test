@@ -14,7 +14,7 @@
     </div>
 
     <div class="create-clone-content">
-   
+
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
         <div class="chat-main-avatar">
@@ -114,102 +114,102 @@
 </template>
 
 <script setup>
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { useCharacterInfo } from '@/store/info/index.ts'
-  import { useMediaQuery } from '@vueuse/core'
-  import { defineEmits, onMounted, ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMediaQuery } from '@vueuse/core'
+import { defineEmits, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const isBelow = useMediaQuery('(max-width: 767px)')
-  const isShowSide = ref(false)
-  const router = useRouter()
-  const store = useCharacterInfo()
-  const emit = defineEmits(['back', 'clone'])
-  const clickBack = () => {
-    router.back()
+const isBelow = useMediaQuery('(max-width: 767px)')
+const isShowSide = ref(false)
+const router = useRouter()
+const store = useCharacterInfo()
+const emit = defineEmits(['back', 'clone'])
+const clickBack = () => {
+  router.back()
+}
+
+//获取数据
+// onMounted(() => {
+//   if (route.query.curClone) {
+//     curClone.value = JSON.parse(route.query.curClone)
+//   }
+//   if (route.query.ocArr) {
+//     ocArr.value = JSON.parse(route.query.ocArr)
+//   }
+// })
+const route = useRoute()
+const curClone = ref(null)
+const ocArr = ref([])
+const initData = () => {
+  if (route.query.curClone) {
+    curClone.value = JSON.parse(route.query.curClone)
   }
+  if (route.query.ocArr) {
+    ocArr.value = JSON.parse(route.query.ocArr)
+  }
+}
+watch(
+  () => route.query,
+  () => {
+    initData()
+  },
+  { deep: true, immediate: true }
+)
 
-  //获取数据 
-  // onMounted(() => {
-  //   if (route.query.curClone) {
-  //     curClone.value = JSON.parse(route.query.curClone)
-  //   }
-  //   if (route.query.ocArr) {
-  //     ocArr.value = JSON.parse(route.query.ocArr)
-  //   }
-  // })
-  const route=useRoute();
-  const curClone=ref(null);
-  const ocArr = ref([])
-  const initData=()=>{
-    if(route.query.curClone){
-      curClone.value=JSON.parse(route.query.curClone)
+// 处理人物文本
+const personText = (str) => {
+  if (str) {
+    const arr = str.split('\n')
+    const result = arr.slice(0, 6)
+    result[6] = result[6] + '...'
+    return result
+  } else {
+    return ''
+  }
+}
+
+// 性别icon
+const genderImg = (data) => {
+  const str = data.toLowerCase()
+  return require(`@/assets/pic/${str}.png`)
+}
+
+// 点击克隆
+// const clickClone = (data) => {
+//   emit('clone', data, ocArr.value)
+// }
+const clickClone = (data, arr) => {
+  router.push({
+    path: '/create-clone',
+    query: {
+      curClone: JSON.stringify(data),
+      ocArr: JSON.stringify(arr)
     }
-    if(route.query.ocArr){
-      ocArr.value=JSON.parse(route.query.ocArr)
+  })
+}
+
+
+// 创建oc数据
+const clickCreate = () => {
+  store.setCloneData(curClone.value)
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'clone'
     }
-  }
-  watch(
-    ()=>route.query,
-    ()=>{
-      initData();
-    },
-    {deep:true,immediate:true}
-  );
-
-  // 处理人物文本
-  const personText = (str) => {
-    if (str) {
-      const arr = str.split('\n')
-      const result = arr.slice(0, 6)
-      result[6] = result[6] + '...'
-      return result
-    } else {
-      return ''
-    }
-  }
-
-  // 性别icon
-  const genderImg = (data) => {
-    const str = data.toLowerCase()
-    return require(`@/assets/pic/${str}.png`)
-  }
-
-  // 点击克隆
-  // const clickClone = (data) => {
-  //   emit('clone', data, ocArr.value)
-  // }
-  const clickClone = (data, arr) => {
-    router.push({
-      path: '/create-clone',
-      query: {
-        curClone: JSON.stringify(data),
-        ocArr: JSON.stringify(arr)
-      }
-    })
-  }
+  })
+  emit('back')
+}
 
 
-  // 创建oc数据
-  const clickCreate = () => {
-    store.setCloneData(curClone.value)
-    router.push({
-      path: '/create-center',
-      query: {
-        action: 'clone'
-      }
-    })
-    emit('back')
-  }
-
-  
-  // 去除本身
-  // const filterOc = () => {
-  //   const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
-  //   return newArr
-  // }
+// 去除本身
+// const filterOc = () => {
+//   const newArr = props.ocArr.filter(item => item.uuid !== props.curClone.uuid)
+//   return newArr
+// }
 </script>
 
 <style lang="scss" scoped>

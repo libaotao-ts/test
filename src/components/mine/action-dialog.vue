@@ -17,61 +17,61 @@
 </template>
 
 <script setup>
-  // 使用静态导入避免动态路径问题
-  import actionConfuse from '@/assets/pic/action-confuse.png'
-  import actionFail from '@/assets/pic/action-fail.png'
-  import actionSuccess from '@/assets/pic/action-success.png'
-  import actionWarn from '@/assets/pic/action-warn.png'
+// 使用静态导入避免动态路径问题
+import actionConfuse from '@/assets/pic/action-confuse.png'
+import actionFail from '@/assets/pic/action-fail.png'
+import actionSuccess from '@/assets/pic/action-success.png'
+import actionWarn from '@/assets/pic/action-warn.png'
 
-  const props = defineProps({
-    title: {
-      type: String,
-      default: ''
-    },
-    message: {
-      type: String,
-      default: ''
-    },
-    visible: Boolean,
-    type: {
-      type: String,
-      default: 'fail' // confuse success fail warn
-    },
-    confirmText: {
-      type: String,
-      default: 'OK'
-    },
-    onConfirm: {
-      type: Function,
-      default: () => {}
-    },
-    onCancel: {
-      type: Function,
-      default: () => {}
-    }
-  })
-
-  const emit = defineEmits(['confirm', 'update:visible'])
-
-  const handleClose = () => {
-    props.onCancel?.()
-    emit('update:visible', false)
+const props = defineProps({
+  title: {
+    type: String,
+    default: ''
+  },
+  message: {
+    type: String,
+    default: ''
+  },
+  visible: Boolean,
+  type: {
+    type: String,
+    default: 'fail' // confuse success fail warn
+  },
+  confirmText: {
+    type: String,
+    default: 'OK'
+  },
+  onConfirm: {
+    type: Function,
+    default: () => {}
+  },
+  onCancel: {
+    type: Function,
+    default: () => {}
   }
+})
 
-  // 确认按钮点击事件
-  const handleConfirm = () => {
-    props.onConfirm?.() // 触发 resolve
-  }
+const emit = defineEmits(['confirm', 'update:visible'])
 
-  const dialogImg = (data) => {
-    const imageMap = {
-      confuse: actionConfuse,
-      success: actionSuccess,
-      fail: actionFail,
-      warn: actionWarn
-    }
-    return imageMap[data] || actionFail
+const handleClose = () => {
+  props.onCancel?.()
+  emit('update:visible', false)
+}
+
+// 确认按钮点击事件
+const handleConfirm = () => {
+  props.onConfirm?.() // 触发 resolve
+}
+
+const dialogImg = (data) => {
+  const imageMap = {
+    confuse: actionConfuse,
+    success: actionSuccess,
+    fail: actionFail,
+    warn: actionWarn
   }
+  return imageMap[data] || actionFail
+}
 </script>
 
 <style scoped lang="scss">
