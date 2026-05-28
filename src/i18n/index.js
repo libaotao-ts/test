@@ -1,10 +1,19 @@
 import { createI18n } from 'vue-i18n'
 import en from './locales/en.json'
 import ja from './locales/ja.json'
+import ar from './locales/ar.json'
+import de from './locales/de.json'
+import fr from './locales/fr.json'
+import hi from './locales/hi.json'
+import zhHant from './locales/zh-Hant.json'
+import es from './locales/es.json'
+import ptBR from './locales/pt-BR.json'
+import it from './locales/it.json'
+import ru from './locales/ru.json'
 
 const LANGUAGE_STORAGE_KEY = 'lang'
 const SYSTEM_LANGUAGE_STORAGE_KEY = 'systemLanguage'
-const SUPPORTED_LANGUAGES = ['en', 'ja']
+const SUPPORTED_LANGUAGES = ['en', 'ar', 'de', 'fr', 'hi', 'ja', 'zh-Hant', 'es', 'pt-BR', 'it', 'ru']
 const LOG_PREFIX = '[i18n]'
 
 const i18n = createI18n({
@@ -14,7 +23,16 @@ const i18n = createI18n({
   fallbackLocale: 'en',
   messages: {
     en,
-    ja
+    ar,
+    de,
+    fr,
+    hi,
+    ja,
+    'zh-Hant': zhHant,
+    es,
+    'pt-BR': ptBR,
+    it,
+    ru
   }
 })
 
@@ -25,8 +43,48 @@ const normalizeLanguage = (rawLanguage) => {
 
   const lower = rawLanguage.toLowerCase()
 
+  if (lower === 'en' || lower.startsWith('en-')) {
+    return 'en'
+  }
+
+  if (lower === 'ar' || lower.startsWith('ar-')) {
+    return 'ar'
+  }
+
+  if (lower === 'de' || lower.startsWith('de-')) {
+    return 'de'
+  }
+
+  if (lower === 'fr' || lower.startsWith('fr-')) {
+    return 'fr'
+  }
+
+  if (lower === 'hi' || lower.startsWith('hi-')) {
+    return 'hi'
+  }
+
   if (lower === 'ja' || lower.startsWith('ja-')) {
     return 'ja'
+  }
+
+  if (lower === 'zh-hant' || lower === 'zh-tw' || lower === 'zh-hk' || lower.startsWith('zh-hant-')) {
+    return 'zh-Hant'
+  }
+
+  if (lower === 'es' || lower.startsWith('es-')) {
+    return 'es'
+  }
+
+  if (lower === 'pt-br' || lower === 'pt_br' || lower.startsWith('pt-br-')) {
+    return 'pt-BR'
+  }
+
+  if (lower === 'it' || lower.startsWith('it-')) {
+    return 'it'
+  }
+
+  if (lower === 'ru' || lower.startsWith('ru-')) {
+    return 'ru'
   }
 
   return 'en'

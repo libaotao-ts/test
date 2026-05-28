@@ -3,7 +3,7 @@
     v-model="visible"
     :title="t('appLanguage.title')"
     class="custom-app-lang-dialog"
-    :close-on-click-modal="false"
+    :close-on-click-modal="true"
     append-to-body
     destroy-on-close
   >
@@ -59,10 +59,25 @@ const visible = computed({
 const currentLanguage = computed(() => locale.value || 'en')
 const tempLanguage = ref('en')
 
-const languages = [
-  { name: 'English', native: 'English', code: 'en' },
-  { name: 'Japanese', native: '日本語', code: 'ja' }
+const LocalLang = [
+  { name: 'English', code: 'en', englishName: 'English' },
+  { name: 'العربية', code: 'ar', englishName: 'Arabic' },
+  { name: 'Deutsch', code: 'de', englishName: 'German' },
+  { name: 'Français', code: 'fr', englishName: 'French' },
+  { name: 'हिन्दी', code: 'hi', englishName: 'Hindi' },
+  { name: '日本語', code: 'ja', englishName: 'Japanese' },
+  { name: '繁體中文', code: 'zh-Hant', englishName: 'Traditional Chinese' },
+  { name: 'Español', code: 'es', englishName: 'Spanish' },
+  { name: 'Português', code: 'pt-BR', englishName: 'Portuguese' },
+  { name: 'Italiano', code: 'it', englishName: 'Italian' },
+  { name: 'Русский', code: 'ru', englishName: 'Russian' }
 ]
+
+const languages = LocalLang.map((item) => ({
+  native: item.name,
+  name: item.englishName,
+  code: item.code
+}))
 
 watch(
   () => props.modelValue,
@@ -100,8 +115,16 @@ $border-color: #33333e;
   background-color: $bg-dark !important;
   border-radius: 12px !important;
   border: 1px solid $border-color;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
   width: 600px !important;
   max-width: 95vw !important;
+
+  @media (min-width: 768px) {
+    width: 520px !important;
+    margin: 70px 14px 0 auto !important;
+  }
 
   @media (max-width: 768px) {
     width: 90% !important;
@@ -133,13 +156,15 @@ $border-color: #33333e;
   .el-dialog__body {
     padding: 20px;
     color: $text-main;
+    flex: 1;
+    overflow: hidden;
   }
 
   .language-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 12px;
-    max-height: 52vh;
+    max-height: 64dvh;
     overflow-y: auto;
     padding-right: 5px;
 

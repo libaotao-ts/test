@@ -146,11 +146,27 @@ const openLanguageDialog = () => {
           </div>
         </div>
         <div class="user-item pointer" @click="router.push('/store')">
-          <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
+          <div class="user-item-icon app-pro"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
           <div class="user-item-title">{{ t('chat.getPro') }}</div>
         </div>
         <div class="user-item pointer" @click="openLanguageDialog">
-          <div class="user-item-icon"><img src="@/assets/pic/model-icon.png" alt="" /></div>
+          <div class="user-item-icon app-language-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="feather-icon"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </div>
           <div class="user-item-title">{{ t('appLanguage.title') }}</div>
         </div>
         <!-- 登出或登录 -->
@@ -198,14 +214,18 @@ const openLanguageDialog = () => {
 
     > .getPro {
       margin-right: 24px;
-      width: 113px;
+      min-width: 113px;
+      width: auto;
       height: 40px;
-      padding: 0 10px;
+      padding: 0 14px;
       border-radius: 8px;
       border: 1px solid #5f576b;
       color: white;
       background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
-      font-size: 20px;
+      font-size: 16px;
+      line-height: 1;
+      white-space: nowrap;
+      word-break: keep-all;
       font-weight: 600;
       display: flex;
       justify-content: center;
@@ -456,6 +476,19 @@ const openLanguageDialog = () => {
           img {
             max-width: 100%;
             max-height: 100%;
+          }
+
+          &.app-language-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c5c5c5;
+
+            .feather-icon {
+              width: 22px;
+              height: 22px;
+              display: block;
+            }
           }
         }
 

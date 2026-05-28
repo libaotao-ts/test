@@ -95,7 +95,7 @@
           <p>{{ t('aboutus.addressLabel') }} 19 Hing Yip St, Kwun Tong, Hong Kong</p>
           <p>{{ t('aboutus.emailLabel') }} support@soultalk.cc</p>
 
-          <p id="copyright">{{ t('aboutus.copyright', { year: currentYear }) }}</p>
+          <p id="copyright">© {{ currentYear }} SoulTalk. {{ copyrightSuffix }}</p>
         </div>
       </div>
     </main>
@@ -105,11 +105,16 @@
 <script setup>
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMediaQuery } from '@vueuse/core'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 const isShowSide = ref(false)
 const { t } = useI18n()
 const currentYear = new Date().getFullYear()
+
+const copyrightSuffix = computed(() => {
+  const raw = t('aboutus.copyright', { year: currentYear }) || ''
+  return raw.replace(/^©\s*(?:\d{4}|\{year\})\s*SoulTalk\.\s*/i, '').trim()
+})
 
 useSetFontSize()
 

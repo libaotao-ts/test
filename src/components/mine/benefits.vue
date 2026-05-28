@@ -403,9 +403,10 @@ const claimTask = async(data) => {
 
         .benefits-item-btn {
           flex-shrink: 0;
-          font-size: 16px;
-          width: 50px;
-          height: 70%;
+          font-size: 14px;
+          min-width: 74px;
+          width: 74px;
+          height: 46px;
           background-color: #fff;
           display: flex;
           align-items: center;
@@ -414,6 +415,10 @@ const claimTask = async(data) => {
           border-radius: 8px;
           color: #e34edb;
           cursor: pointer;
+          line-height: 1;
+          white-space: nowrap;
+          word-break: keep-all;
+          padding: 0 8px;
         }
 
         .item-btn1 {
