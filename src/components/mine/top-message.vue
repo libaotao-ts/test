@@ -5,11 +5,12 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { useDateFormat, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
+import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 
 useSetFontSize()
 
@@ -26,6 +27,8 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 
 const emit = defineEmits(['showSideMenu'])
 const user = computed(() => mainStore.$state.user)
+const showLanguageDialog = ref(false)
+
 onMounted(async() => {
   await mainStore.$hydrate()
 })
@@ -60,6 +63,10 @@ const productUser = computed(() => {
   const str = user.value?.product.split('.').pop()
   return str[0].toUpperCase() + str.slice(1)
 })
+
+const openLanguageDialog = () => {
+  showLanguageDialog.value = true
+}
 </script>
 
 <template>
@@ -142,6 +149,10 @@ const productUser = computed(() => {
           <div class="user-item-icon"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
           <div class="user-item-title">{{ t('chat.getPro') }}</div>
         </div>
+        <div class="user-item pointer" @click="openLanguageDialog">
+          <div class="user-item-icon"><img src="@/assets/pic/model-icon.png" alt="" /></div>
+          <div class="user-item-title">{{ t('appLanguage.title') }}</div>
+        </div>
         <!-- 登出或登录 -->
         <div class="user-item pointer">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
@@ -151,6 +162,9 @@ const productUser = computed(() => {
       </div>
     </div>
   </div>
+
+  <!-- 语言选择弹框 -->
+  <AppLanguageDialog v-model="showLanguageDialog" />
 </template>
 
 <style lang="scss" scoped>

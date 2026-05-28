@@ -428,8 +428,8 @@ onBeforeUnmount(() => {
       .side-menu-app-download-image {
         width: 100%;
         max-width: 100%;
-        height: calc(100% - 30px);
-        max-height: calc(100% - 30px);
+        height: calc(100% - 36px);
+        max-height: calc(100% - 36px);
         min-height: 0;
         flex: 1 1 auto;
         object-fit: contain;
@@ -438,17 +438,26 @@ onBeforeUnmount(() => {
 
       .side-menu-app-download-text {
         width: 90%;
-        height: 30px;
+        min-height: 30px;
         display: flex;
         align-items: center;
         justify-content: center;
         background-color: #000000;
         border-radius: 5px;
         color: #ffffff;
-        font-size: 15px;
+        font-size: 14px;
+        line-height: 1.2;
         font-weight: bold;
         text-align: center;
-        padding: 3px 10px;
+        padding: 4px 10px;
+
+        span {
+          display: block;
+          max-width: 100%;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
       }
     }
 
@@ -504,7 +513,7 @@ onBeforeUnmount(() => {
 
       .side-menu-getpro {
         width: 80%;
-        height: 40px;
+        min-height: 40px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -512,7 +521,13 @@ onBeforeUnmount(() => {
         border-radius: 5px;
         color: #fff;
         font-size: 20px;
+        line-height: 1.2;
         font-weight: bold;
+        text-align: center;
+        padding: 6px 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
     }
 

@@ -10,6 +10,13 @@
   "settings": {
     "language": "Language"
   },
+  "appLanguage": {
+    "title": "App Language",
+    "subtitle": "Choose the language used across the app.",
+    "english": "English",
+    "japanese": "Japanese",
+    "current": "Current"
+  },
   "common": {
     "ok": "OK",
     "close": "Close",
