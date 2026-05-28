@@ -13,11 +13,11 @@
         <img class="header-img" src="@/assets/images/Gift/header-1.png" alt="">
         <!-- 角色信息 -->
         <div class="role-info">
-            <img class="role-avatar" alt="Character" :src="avatar" />
+          <img class="role-avatar" :alt="t('chat.avatarAlt')" :src="avatar" />
             <div class="role-text">
                 <p>
-                    Gifts boost intimacy and unlock
-                    <br>private photos.
+                {{ t('gift.boostIntimacy') }}
+                <br>{{ t('gift.unlockPrivatePhotos') }}
                 </p>
             </div>
         </div>
@@ -30,7 +30,7 @@
             <SimpleLoading style="position: relative;width:100%"/>
         </div>
         <div v-else-if="Failed" class="failed-state">
-            <p>Failed to load gifts. Please try again later.</p>
+          <p>{{ t('gift.failedLoadGifts') }}</p>
         </div>
         <div v-else class="gift-list" >
             <div
@@ -42,7 +42,7 @@
             >
               <img class="rarity" v-if="gift.tag==='Rare'" src="@/assets/images/Gift/rarity.png" alt="">
               <div class="gift-img-box">
-                <img :src="gift.image" alt="">
+                <img :src="gift.image" :alt="t('chat.imageAlt')">
               </div>
               <span class="gift-name">{{ gift.name }}</span>
               <span class="gift-price">
@@ -69,14 +69,14 @@
                         v-model="sendCount"
                         :min="1"
                         :max="99"
-                        placeholder="1-99"
+                      :placeholder="t('gift.countPlaceholder')"
                         disabled-scientific
                         :value-on-clear="1"
                         @change="validateInput"
                     />
                 </div>
                 <button class="send-btn" @click.stop="sendGift" >
-                    Send
+                    {{ t('chat.sendGift') }}
                 </button>
             </div>
         </div>
@@ -105,6 +105,7 @@ import { useMainStore } from '@/store/main/index.js'
 import { router } from '@/router/index'
 import { parseActionParams } from '@/utils/global'
 import { settingStore } from '@/store/notPresist'
+import { useI18n } from 'vue-i18n'
 
 // 初始化
 const setStore = settingStore()
@@ -118,6 +119,7 @@ const props = defineProps({
     required: true
   }
 })
+const { t } = useI18n()
 const emit = defineEmits(['close', 'hasSentGift'])
 onMounted(() => {
   fetchData()

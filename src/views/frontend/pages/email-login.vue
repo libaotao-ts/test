@@ -2,7 +2,7 @@
   <div class="login-page" @click="callParent">
     <div class="login-box" @click.stop>
       <!-- 关闭按钮 -->
-      <img class="closeImg" src="@/assets/pic/action-close.png" alt="close" @click="callParent" />
+      <img class="closeImg" src="@/assets/pic/action-close.png" :alt="$t('common.close')" @click="callParent" />
       <div class="login">
         <!-- 欢迎内容 -->
         <div class="login-text">
@@ -15,7 +15,7 @@
             <img
               src="@/assets/img/icons/google.svg"
               class="img-fluid"
-              alt="Google"
+              :alt="$t('login.googleAlt')"
             />
           </div>
           <div class="login-button-text">{{ $t('login.google') }}</div>
@@ -23,7 +23,7 @@
         <!-- 苹果登陆按钮 -->
         <div class="login-button pointer" @click="AppleSignIn">
           <div class="login-button-img">
-            <img src="@/assets/pic/apple.png" class="img-fluid" alt="Apple" />
+            <img src="@/assets/pic/apple.png" class="img-fluid" :alt="$t('login.appleAlt')" />
           </div>
           <div class="login-button-text">{{ $t('login.apple') }}</div>
         </div>

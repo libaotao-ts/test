@@ -13,8 +13,8 @@
         <div class="unlock-text">
           {{
             unlockPhotoDialogModel.unlockTargetType === 'character'
-              ? 'Meet Characters'
-              : 'Unlock photos'
+              ? t('unlock.meetCharacters')
+              : t('unlock.unlockPhotos')
           }}
         </div>
       </div>
@@ -33,6 +33,7 @@ import { parseActionParams } from '@/utils/global'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { defineEmits, inject } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -44,6 +45,7 @@ const { user } = storeToRefs(mainStore)
 // const { character } = storeToRefs(chatStore)
 const { unlockPhotoDialogModel } = storeToRefs(settingStore)
 const action = inject('actionDialog') // action弹窗
+const { t } = useI18n()
 
 // show claim
 function unlockFn() {
@@ -59,7 +61,7 @@ const unlockPhoto = () => {
 const unlockPoC = async() => {
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -83,12 +85,6 @@ const unlockPoC = async() => {
           const res = await getImageInfo({
             sku: unlockPhotoDialogModel.value.targetSku
           })
-
-          // action({
-          //   title: 'Unlocked Successfully',
-          //   message: 'Congratulations, you have successfully unlocked this feature',
-          //   type: 'success'
-          // })
 
           chatStore.unlockOnePhoto(res)
           chatStore.unlockChatPhoto(res)
@@ -130,9 +126,9 @@ const unlockPoC = async() => {
           title: obj.title,
           message: obj.message
             ? obj.message
-            : "You don't have enough gems.Come to the store to buy it.",
+            : t('unlock.notEnoughGemsToStore'),
           type: 'warn',
-          confirmText: 'Yes'
+          confirmText: t('common.yes')
         })
       }
     } else {
@@ -150,77 +146,6 @@ const unlockPoC = async() => {
     loading.close()
   }
 }
-
-// 解锁全部图片
-// const unlockAll = async () => {
-//   const loading = ElLoading.service({
-//     lock: false,
-//     text: 'Loading',
-//     background: 'rgba(0, 0, 0, 0.7)',
-//     customClass: 'el-custom-loading'
-//   })
-
-//   try {
-//     const res = await unlockAllPhoto({
-//       userId: user.value?.user_id,
-//       product: unlockPhotoDialogModel.value.allSku
-//     })
-
-//     if (!res.action) {
-//       const res = await queryCharacter({
-//         userId: user.value?.user_id,
-//         characterId: [character.value.uuid]
-//       })
-
-//       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-//         chatStore.unlockAllPhoto(res[0].photos)
-//         mainStore.updateUser()
-//         emit('changeUnlockFlag', false)
-//         mainStore.queryUserHistory()
-//       } else {
-//         emit('changeUnlockFlag', false)
-//       }
-//     } else {
-//       const obj = parseActionParams(res.action)
-//       if (obj.action === 'action' && obj.type === 'gems') {
-//         emit('changeUnlockFlag', false)
-//         const result = await action({
-//           title: obj.title,
-//           message: obj.message ? obj.message : 'You don\'t have enough gems.Come to the store to buy it.',
-//           type: 'warn',
-//           confirmText: 'Yes'
-//         })
-
-//         if (result) {
-//           router.push('/store')
-//         }
-//       }
-//     }
-
-//     console.log(res)
-
-//     // console.log(res);
-
-//     // if (res.paid) {
-//     //     const res = await getImageInfo({
-//     //         sku: props.sku,
-//     //     })
-//     //     console.log(res);
-
-//     //     ElMessage({
-//     //         message: 'Unlocked Successfully',
-//     //         type: 'success',
-//     //     })
-//     //     store.unlockAllPhoto(res)
-//     //     emit('changeUnlockFlag', false);
-//     //     mainStore.queryUserHistory()
-//     // }
-//   } catch (error) {
-//     console.error('unlock 请求失败:', error)
-//   } finally {
-//     loading.close()
-//   }
-// }
 </script>
 
 <style lang="scss" scoped>

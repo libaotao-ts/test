@@ -5,8 +5,8 @@
       <div class="content">
         <PremiumAdsBar />
         <div class="gem-trade-rule">
-          <p>1 gem = 1 message</p>
-          <p>50 gems for one character image</p>
+          <p>{{ t('subscribe.gemToMessageRule') }}</p>
+          <p>{{ t('subscribe.imagePriceRule') }}</p>
         </div>
         <GemSetmealGrid :gemSetmealList="gemSetmealList" />
       </div>
@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import { GEM_SETMEAL } from '@/config/data.ts'
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GemSetmealGrid from '../Subscribe/GemSetmealGrid.vue'
 import GemCountHeader from './GemCountHeader.vue'
 import PremiumAdsBar from './PremiumAdsBar.vue'
@@ -28,6 +29,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 
 useSetFontSize()
+const { t } = useI18n()
 
 const gemSetmealList = computed(() => {
   return GEM_SETMEAL.list

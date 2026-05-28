@@ -2,8 +2,8 @@
   <div class="premium-ads-bar" @click="handleClick">
     <div class="premium-ads-bar-inner">
       <img class="crown-img" :src="require('@/assets/images/subscribePopup/crown.webp')" alt="" />
-      <SimpleGradientText text="Go Pro" class="title" />
-      <span class="msg">Unlimited Ultra-Speed Messages!</span>
+      <SimpleGradientText :text="t('subscribe.goPro')" class="title" />
+      <span class="msg">{{ t('subscribe.unlimitedUltraSpeedMessages') }}</span>
     </div>
   </div>
 </template>
@@ -11,8 +11,10 @@
 <script setup>
 import { settingStore } from '@/store/notPresist'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import SimpleGradientText from '../../components/SimpleGradientText.vue'
 const setStore = settingStore()
+const { t } = useI18n()
 
 const router = useRouter()
 

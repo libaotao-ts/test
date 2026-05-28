@@ -3,13 +3,16 @@
     "welcome": "Welcome to SoulTalk!",
     "subtitle": "create an account or sign in to continue",
     "google": "Continue With Google",
-    "apple": "Continue With Apple"
+    "apple": "Continue With Apple",
+    "googleAlt": "Google",
+    "appleAlt": "Apple"
   },
   "settings": {
     "language": "Language"
   },
   "common": {
     "ok": "OK",
+    "close": "Close",
     "yes": "Yes",
     "error": "Error",
     "warning": "Warning",
@@ -19,7 +22,9 @@
     "delete": "Delete",
     "loading": "Loading",
     "search": "Search",
+    "go": "Go",
     "clear": "Clear",
+    "confirm": "Confirm",
     "finish": "Finish",
     "unexpectedErrorTryLater": "An unexpected error happened, please try again later"
   },
@@ -42,6 +47,103 @@
     "logOut": "Log Out",
     "logIn": "Log In"
   },
+  "downloadBanner": {
+    "regionLabel": "Download app",
+    "appIconAlt": "App icon",
+    "eyebrow": "APP EXCLUSIVE",
+    "title": "Unlock The Full SoulTalk Experience",
+    "subtitle": "Higher reply speed, smoother media tools, and seamless chat sync.",
+    "closeBanner": "Close banner"
+  },
+  "downloadPopup": {
+    "title": "EmaraChat AI",
+    "tagline": "Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.",
+    "status": "Scan QR to download on your phone",
+    "openButton": "Get the App Now",
+    "qrCodeAlt": "App download QR code",
+    "benefitTitle": "Why people choose the app",
+    "benefitAnytime": "Chat anytime, anywhere",
+    "benefitFast": "Quicker launch and smoother replies",
+    "benefitSync": "Continue your chats in one tap",
+    "badgeFast": "Fast",
+    "badgeSync": "Sync",
+    "platform": "Available on iOS and Android"
+  },
+  "subscribe": {
+    "goPro": "Go Pro",
+    "unlimitedUltraSpeedMessages": "Unlimited Ultra-Speed Messages!",
+    "watchAdsToGetGems": "Watch ads to get gems",
+    "gemToMessageRule": "1 gem = 1 message",
+    "imagePriceRule": "50 gems for one character image",
+    "balanceLabel": "Balance:",
+    "buyNow": "Buy Now",
+    "failedPurchaseSubscription": "Failed to purchase subscription",
+    "pleaseLoginFirst": "Please login first",
+    "downgradeNotAllowed": "Subscription downgrades are not allowed."
+  },
+  "benefits": {
+    "dailyTasks": "Daily Tasks",
+    "completeTasksToGetGems": "Complete Tasks To Get Gems",
+    "getFreeDailyGems": "Get Free Daily Gems",
+    "subscribeGet10GemsInstantly": "Subscribe and get 10 gems instantly.",
+    "notMeetingConditionsForReceiving": "Not meeting the conditions for receiving!"
+  },
+  "cropper": {
+    "uploadImageTypeOnly": "Please upload an image file.",
+    "fileSizeLimit2mb": "File size must not exceed 2MB."
+  },
+  "role": {
+    "home": "Home",
+    "clone": "Clone",
+    "prologue": "Prologue",
+    "aiCharactersForYou": "AI Characters For You~"
+  },
+  "aboutus": {
+    "aboutTitle": "About Us",
+    "aboutP1": "By creating a unique and engaging AI companionship experience, our goal is to connect people with AI in a way that feels natural and fulfilling.",
+    "aboutP2": "Whether you are looking for a friendly chat, emotional support, or just someone to share your thoughts with, SoulTalk is here for you.",
+    "aboutP3": "We believe in the power of AI to enhance human connections and provide a platform where everyone can find companionship and understanding.",
+    "aboutP4": "Thank you for choosing SoulTalk. We look forward to being a part of your journey!",
+    "termsTitle": "Terms of Use",
+    "termsP1": "By using our AI companionship services, you agree to comply with our terms of use. These terms are designed to ensure a safe and respectful environment for all users.",
+    "termsP2": "Users are expected to engage in conversations that are respectful and appropriate. Any form of harassment, hate speech, or illegal activity is strictly prohibited.",
+    "termsP3": "We reserve the right to monitor conversations and take necessary actions, including account suspension or termination, to maintain a positive user experience.",
+    "termsP4Prefix": "For more details on our terms of use, please visit our website or contact us at",
+    "privacyTitle": "Privacy Policy",
+    "privacyP1": "We are committed to ensuring that our AI companionship services comply with all applicable laws and regulations. We prioritize user safety, privacy, and ethical standards in all our operations.",
+    "privacyP2": "Our AI systems are designed to respect user privacy and confidentiality. We do not store personal conversations or data without explicit user consent.",
+    "privacyP3": "We continuously monitor and update our systems to ensure compliance with evolving legal standards and best practices in AI ethics.",
+    "privacyP4Prefix": "For any questions or concerns regarding our compliance practices, please contact us at",
+    "safetyTitle": "Safety",
+    "safetyP1": "We are dedicated to providing a safe and secure environment for all our users. Our AI companionship services are designed with safety in mind, and we have implemented various measures to protect our users. However, we also rely on our users to help us maintain a safe community.",
+    "safetyP2Prefix": "For any safety concerns, please contact us immediately at",
+    "refundTitle": "Refund Policy",
+    "refundP1": "We strive to provide a satisfactory experience for all our users. If you are not satisfied with our AI companionship services, you may request a refund within 7 days of purchase.",
+    "refundP2": "Please kindly be reminded that we only refund the services and virtual currencies that you have not consumed in our website. All virtual currencies that have been consumed are non-refundable.",
+    "refundP3": "Refunds are available for purchases made through our official website or authorized platforms. Refund requests must be made within 7 days of the purchase date.",
+    "refundP4": "To be eligible for a refund, you must provide proof of purchase and a valid reason for the request. Refunds will only be issued if the request meets our refund criteria.",
+    "refundP5": "Refunds will not be granted for purchases made through third-party platforms or for services that have been fully consumed.",
+    "refundP6": "Refunds will be processed to the original payment method used at the time of purchase. Please allow 3-5 business days for the refund to reflect in your account.",
+    "refundP7Prefix": "To initiate a refund, please contact our support team at",
+    "refundP8": "We appreciate your understanding and support as we continue to improve our services.",
+    "contactsTitle": "Contacts",
+    "addressLabel": "Address:",
+    "emailLabel": "Email:",
+    "copyright": "© {year} SoulTalk. All Rights Reserved"
+  },
+  "unlock": {
+    "meetCharacters": "Meet Characters",
+    "unlockPhotos": "Unlock photos",
+    "notEnoughGemsToStore": "You don't have enough gems. Come to the store to buy more.",
+    "unlockCharacterTitle": "Unlock Character",
+    "unlockCharacterDesc": "After spending gems to unlock it, you can chat with this character and access many more features.",
+    "unlockCharacterButton": "Unlock Character"
+  },
+  "claim": {
+    "dailyGemsTitle": "Claim Your Daily Gems!",
+    "dailyGemsDesc": "Complete daily check-ins to earn free gems, visit the Earn tab for more opportunities.",
+    "claim": "Claim"
+  },
   "network": {
     "somethingWrong": "Something Went Wrong",
     "problemRefreshClick": "There is a problem with the network, please refresh the page or click again",
@@ -49,6 +151,12 @@
   },
   "payment": {
     "success": "Payment Success!"
+  },
+  "gift": {
+    "boostIntimacy": "Gifts boost intimacy and unlock",
+    "unlockPrivatePhotos": "private photos.",
+    "failedLoadGifts": "Failed to load gifts. Please try again later.",
+    "countPlaceholder": "1-99"
   },
   "chat": {
     "chats": "Chats",
@@ -94,12 +202,22 @@
     "custom": "Custom",
     "sendPhoto": "Send me a photo",
     "sendVideo": "Send me a video",
+    "avatarAlt": "Avatar",
+    "imageAlt": "Image",
+    "retryAlt": "Retry",
+    "loadingIconAlt": "Loading icon",
     "failedGetImageTemplates": "Failed to get image templates",
-    "tryFree": "Try Free"
+    "tryFree": "Try Free",
+    "failedLoadMore": "Failed to load more",
+    "makeItMoveFailed": "Make it move failed",
+    "retryFailed": "Retry failed",
+    "networkConnectionLostPollingPaused": "Network connection lost, polling paused.",
+    "failedStartGenerationTask": "Failed to start generation task"
   },
   "home": {
     "bannerTitle": "Meeting Future Friends Starts Here",
     "bannerInfo": "We Are By Your Side 24/7, No Matter When And Where You Need Us, We Can Always Give You A Timely Response",
+    "thousandsUnit": "K",
     "conversationCount": "Number of conversations",
     "category": "Category",
     "noMoreData": "No more data",
@@ -129,6 +247,11 @@
     "failedPurchaseGems": "Failed to purchase gems"
   },
   "store": {
+    "aiChat": "AI Chat",
+    "pro": "Pro",
+    "upgradeDescLine1": "Upgrade your experience and unleash",
+    "upgradeDescLine2": "your imagination with advanced features",
+    "getMoreGems": "Get More Gems",
     "userNotLoggedIn": "User not logged in",
     "failedPurchase": "Failed to purchase"
   },
@@ -140,16 +263,26 @@
     "female": "Female",
     "nonBinary": "Non-Binary",
     "characterPhoto": "Character Photo",
+    "photoFormatTips": "Avatar format can be png or jpeg. It is recommended to upload an avatar with a ratio of 1:1. Image size should be less than 5MB. It is recommended to upload a vertical image with a ratio of 2:3 for the chatting background. Image size should be less than 5MB.",
+    "uploadPolicyTips": "Please do not upload images containing underage or exposed genitalia, as this may result in your OC being banned.",
     "setCoverImage": "Click to Set Cover Image",
     "setAvatarImage": "Click to Set Avatar Image",
     "characterTags": "Character Tags",
+    "tagsPrompt": "What tags does your character have? Select up to 10 tags.",
+    "selectTagsTitle": "Select your tags ( {count} / {max} )",
     "addTags": "Add Tags",
     "intro": "Intro",
+    "introPlaceholder": "A brief description of your character. This description will appear on your character details page.",
     "personality": "Personality",
+    "personalityGuide": "A detailed description and characteristics of the character, such as appearance, likes, dislikes, experience, behavior, etc. These contents will affect the character chat experience. It is recommended to describe as detailed as possible. Recommend char count for personality is 200-2000.",
+    "personalityPlaceholder": "Describe your character's personality.",
     "opening": "Opening",
+    "openingGuide": "The first message your character sends",
+    "openingPlaceholder": "e.g. Hello {{user}}. How are you today?",
     "visibility": "Visibility",
     "visibilityPublic": "Public: Everyone can chat",
     "visibilityPrivate": "Private: Only you can chat",
+    "visibilityGuide": "Who can talk to them? Please do not use other creators' public characters directly. If the original creator requests, we will make your character private or banned. If you set your character to public, please follow the guidelines above.",
     "create": "Create",
     "cancel": "Cancel",
     "imageFormatInvalid": "Image format should be png or jpeg",

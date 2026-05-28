@@ -10,112 +10,92 @@
 
       <div class="aboutus">
         <div class="aboutus-inner">
-          <h2 id="about">About Us</h2>
+          <h2 id="about">{{ t('aboutus.aboutTitle') }}</h2>
           <p>
-            By creating a unique and engaging AI companionship experience, our goal is to connect people with AI in a way that feels
-            natural and fulfilling.
+            {{ t('aboutus.aboutP1') }}
           </p>
           <p>
-            Whether you are looking for a friendly chat, emotional support, or just someone to share
-            your thoughts with, SoulTalk is here for you.
+            {{ t('aboutus.aboutP2') }}
           </p>
           <p>
-            We believe in the power of AI to enhance human connections and provide a platform where
-            everyone can find companionship and understanding.
+            {{ t('aboutus.aboutP3') }}
           </p>
-          <p>Thank you for choosing SoulTalk. We look forward to being a part of your journey!</p>
+          <p>{{ t('aboutus.aboutP4') }}</p>
 
-          <h2 id="terms">Terms of Use</h2>
+          <h2 id="terms">{{ t('aboutus.termsTitle') }}</h2>
           <p>
-            By using our AI companionship services, you agree to comply with our terms of use. These
-            terms are designed to ensure a safe and respectful environment for all users.
+            {{ t('aboutus.termsP1') }}
           </p>
           <p>
-            Users are expected to engage in conversations that are respectful and appropriate. Any
-            form of harassment, hate speech, or illegal activity is strictly prohibited.
+            {{ t('aboutus.termsP2') }}
           </p>
           <p>
-            We reserve the right to monitor conversations and take necessary actions, including
-            account suspension or termination, to maintain a positive user experience.
+            {{ t('aboutus.termsP3') }}
           </p>
           <p>
-            For more details on our terms of use, please visit our website or contact us at
+            {{ t('aboutus.termsP4Prefix') }}
             <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
             .
           </p>
 
-          <h2 id="privacy">Privacy Policy</h2>
+          <h2 id="privacy">{{ t('aboutus.privacyTitle') }}</h2>
           <p>
-            We are committed to ensuring that our AI companionship services comply with all
-            applicable laws and regulations. We prioritize user safety, privacy, and ethical
-            standards in all our operations.
+            {{ t('aboutus.privacyP1') }}
           </p>
           <p>
-            Our AI systems are designed to respect user privacy and confidentiality. We do not store
-            personal conversations or data without explicit user consent.
+            {{ t('aboutus.privacyP2') }}
           </p>
           <p>
-            We continuously monitor and update our systems to ensure compliance with evolving legal
-            standards and best practices in AI ethics.
+            {{ t('aboutus.privacyP3') }}
           </p>
           <p>
-            For any questions or concerns regarding our compliance practices, please contact us at
+            {{ t('aboutus.privacyP4Prefix') }}
             <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
             .
           </p>
 
-          <h2 id="safety">Safety</h2>
+          <h2 id="safety">{{ t('aboutus.safetyTitle') }}</h2>
           <p>
-            We are dedicated to providing a safe and secure environment for all our users.
-            Our AI companionship services are designed with safety in mind,
-            and we have implemented various measures to protect our users. However, we also rely on our users to help us maintain a safe community.
+            {{ t('aboutus.safetyP1') }}
           </p>
           <p>
-            For any safety concerns, please contact us immediately at
+            {{ t('aboutus.safetyP2Prefix') }}
             <a href="mailto:report@soultalk.cc">report@soultalk.cc</a>
             .
           </p>
 
-          <h2 id="refund">Refund Policy</h2>
+          <h2 id="refund">{{ t('aboutus.refundTitle') }}</h2>
           <p>
-            We strive to provide a satisfactory experience for all our users. If you are not
-            satisfied with our AI companionship services, you may request a refund within 7 days of
-            purchase.
+            {{ t('aboutus.refundP1') }}
           </p>
           <p>
-            Please kindly be reminded that we only refund the services and virtual currencies that
-            you have not consumed in our website. All virtual currencies that have been consumed are
-            non-refundable.
+            {{ t('aboutus.refundP2') }}
           </p>
           <p>
-            Refunds are available for purchases made through our official website or authorized
-            platforms. Refund requests must be made within 7 days of the purchase date.
+            {{ t('aboutus.refundP3') }}
           </p>
           <p>
-            To be eligible for a refund, you must provide proof of purchase and a valid reason for
-            the request. Refunds will only be issued if the request meets our refund criteria.
+            {{ t('aboutus.refundP4') }}
           </p>
           <p>
-            Refunds will not be granted for purchases made through third-party platforms or for
-            services that have been fully consumed.
+            {{ t('aboutus.refundP5') }}
           </p>
           <p>
-            Refunds will be processed to the original payment method used at the time of purchase.
-            Please allow 3-5 business days for the refund to reflect in your account.
+            {{ t('aboutus.refundP6') }}
           </p>
           <p>
-            To initiate a refund, please contact our support team at
+            {{ t('aboutus.refundP7Prefix') }}
             <a href="mailto:support@soultalk.cc">support@soultalk.cc</a>
           </p>
           <p>
-            We appreciate your understanding and support as we continue to improve our services.
+            {{ t('aboutus.refundP8') }}
           </p>
 
-          <h2>Contacts</h2>
-          <p>Address: 19 Hing Yip St, Kwun Tong, Hong Kong</p>
-          <p>Email: support@soultalk.cc</p>
+          <h2>{{ t('aboutus.contactsTitle') }}</h2>
+          <p>{{ t('aboutus.addressLabel') }} 19 Hing Yip St, Kwun Tong, Hong Kong</p>
+          <p>{{ t('aboutus.emailLabel') }} support@soultalk.cc</p>
 
-          <p id="copyright">© 2025 SoulTalk. All Rights Reserved</p>
+          <p id="copyright">{{ t('aboutus.copyright', { year: currentYear }) }}</p>
         </div>
       </div>
     </main>
@@ -126,12 +106,14 @@
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMediaQuery } from '@vueuse/core'
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 const isShowSide = ref(false)
+const { t } = useI18n()
+const currentYear = new Date().getFullYear()
 
 useSetFontSize()
 
 const isBelow = useMediaQuery('(max-width: 767px)')
-import { onMounted } from 'vue'
 // import { useRoute } from 'vue-router'
 
 // onMounted(() => {
@@ -148,10 +130,6 @@ import { onMounted } from 'vue'
 //     console.warn(`Section with ID '${lastPart}' not found.`)
 //   }
 // })
-
-onMounted(() => {
-  document.getElementById('copyright').innerText = `© ${new Date().getFullYear()} SoulTalk. All Rights Reserved`
-})
 
 </script>
 

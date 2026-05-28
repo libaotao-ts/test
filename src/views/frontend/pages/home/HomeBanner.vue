@@ -8,14 +8,14 @@
       </div>
       <div class="banner-bottom">
         <div class="banner-bottom-item">
-          <div class="bottom-item-count">102.4<span>K</span></div>
+          <div class="bottom-item-count">102.4<span>{{ $t('home.thousandsUnit') }}</span></div>
           <div class="botton-item-icon">
             <div class="icon-img"><img src="@/assets/pic/people-icon.png" alt="" /></div>
             <div class="icon-text">{{ $t('chat.chats') }}</div>
           </div>
         </div>
         <div class="banner-bottom-item">
-          <div class="bottom-item-count">232.7<span>K</span></div>
+          <div class="bottom-item-count">232.7<span>{{ $t('home.thousandsUnit') }}</span></div>
           <div class="botton-item-icon">
             <div class="icon-img talk"><img src="@/assets/pic/conversations-icon.png" alt="" /></div>
             <div class="icon-text">{{ $t('home.conversationCount') }}</div>

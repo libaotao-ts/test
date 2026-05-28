@@ -3,13 +3,16 @@
     "welcome": "SoulTalkへようこそ!",
     "subtitle": "続行するには、アカウントを作成するかサインインしてください",
     "google": "Googleで続ける",
-    "apple": "Appleで続ける"
+    "apple": "Appleで続ける",
+    "googleAlt": "Google",
+    "appleAlt": "Apple"
   },
   "settings": {
     "language": "言語"
   },
   "common": {
     "ok": "OK",
+    "close": "閉じる",
     "yes": "はい",
     "error": "エラー",
     "warning": "警告",
@@ -19,7 +22,9 @@
     "delete": "削除",
     "loading": "読み込み中",
     "search": "検索",
+    "go": "進む",
     "clear": "クリア",
+    "confirm": "確認",
     "finish": "完了",
     "unexpectedErrorTryLater": "予期しないエラーが発生しました。しばらくしてから再度お試しください"
   },
@@ -42,6 +47,103 @@
     "logOut": "ログアウト",
     "logIn": "ログイン"
   },
+  "downloadBanner": {
+    "regionLabel": "アプリをダウンロード",
+    "appIconAlt": "アプリアイコン",
+    "eyebrow": "アプリ限定",
+    "title": "SoulTalkをフル体験しよう",
+    "subtitle": "返信速度アップ、メディア機能がよりスムーズに、チャット同期もシームレス。",
+    "closeBanner": "バナーを閉じる"
+  },
+  "downloadPopup": {
+    "title": "EmaraChat AI",
+    "tagline": "終わらない物語へ。記憶し、感じ、あなたと共に進化するAIキャラクターとチャットしよう。",
+    "status": "QRを読み取ってスマホにダウンロード",
+    "openButton": "今すぐアプリを入手",
+    "qrCodeAlt": "アプリダウンロード用QRコード",
+    "benefitTitle": "アプリが選ばれる理由",
+    "benefitAnytime": "いつでもどこでもチャット",
+    "benefitFast": "起動が速く、返信もよりスムーズ",
+    "benefitSync": "ワンタップで会話を続けられる",
+    "badgeFast": "速い",
+    "badgeSync": "同期",
+    "platform": "iOS と Android に対応"
+  },
+  "subscribe": {
+    "goPro": "Proへ",
+    "unlimitedUltraSpeedMessages": "超高速メッセージが無制限！",
+    "watchAdsToGetGems": "広告を見てジェムを獲得",
+    "gemToMessageRule": "1ジェム = 1メッセージ",
+    "imagePriceRule": "キャラクター画像1枚は50ジェム",
+    "balanceLabel": "残高:",
+    "buyNow": "今すぐ購入",
+    "failedPurchaseSubscription": "サブスクリプションの購入に失敗しました",
+    "pleaseLoginFirst": "先にログインしてください",
+    "downgradeNotAllowed": "サブスクリプションのダウングレード購入はできません。"
+  },
+  "benefits": {
+    "dailyTasks": "デイリータスク",
+    "completeTasksToGetGems": "タスクを完了してジェムを獲得",
+    "getFreeDailyGems": "毎日無料ジェムを獲得",
+    "subscribeGet10GemsInstantly": "サブスク登録で今すぐ10ジェム獲得。",
+    "notMeetingConditionsForReceiving": "受け取り条件を満たしていません！"
+  },
+  "cropper": {
+    "uploadImageTypeOnly": "画像ファイルをアップロードしてください。",
+    "fileSizeLimit2mb": "ファイルサイズは2MB以下にしてください。"
+  },
+  "role": {
+    "home": "ホーム",
+    "clone": "複製",
+    "prologue": "プロローグ",
+    "aiCharactersForYou": "あなたへのAIキャラクター~"
+  },
+  "aboutus": {
+    "aboutTitle": "私たちについて",
+    "aboutP1": "私たちは、ユニークで魅力的なAIコンパニオン体験を通じて、人とAIを自然で満たされる形でつなぐことを目指しています。",
+    "aboutP2": "気軽なおしゃべり、感情的なサポート、あるいは考えを共有する相手を探しているとき、SoulTalkはあなたのそばにいます。",
+    "aboutP3": "私たちは、AIが人とのつながりをより豊かにし、誰もが寄り添いと理解を見つけられる場を提供できると信じています。",
+    "aboutP4": "SoulTalkをお選びいただきありがとうございます。あなたの旅路の一部になれることを楽しみにしています。",
+    "termsTitle": "利用規約",
+    "termsP1": "当社のAIコンパニオンサービスを利用することで、利用規約に同意したものとみなされます。これらの規約は、すべてのユーザーにとって安全で尊重ある環境を確保するために設けられています。",
+    "termsP2": "ユーザーは、敬意を持ち適切な会話を行うことが求められます。嫌がらせ、ヘイトスピーチ、違法行為は固く禁じられています。",
+    "termsP3": "良好なユーザー体験を維持するため、会話の監視および必要な対応（アカウント停止・終了を含む）を行う権利を当社は有します。",
+    "termsP4Prefix": "利用規約の詳細は、当社ウェブサイトをご確認いただくか、以下までご連絡ください",
+    "privacyTitle": "プライバシーポリシー",
+    "privacyP1": "当社は、AIコンパニオンサービスが適用される法令を遵守することに取り組んでいます。ユーザーの安全、プライバシー、倫理基準を最優先しています。",
+    "privacyP2": "当社のAIシステムは、ユーザーのプライバシーと機密性を尊重するよう設計されています。明示的な同意なく個人会話やデータを保存することはありません。",
+    "privacyP3": "法的基準やAI倫理のベストプラクティスの変化に対応するため、継続的にシステムの監視と更新を行っています。",
+    "privacyP4Prefix": "コンプライアンスに関するご質問やご懸念は、以下までご連絡ください",
+    "safetyTitle": "安全性",
+    "safetyP1": "当社はすべてのユーザーに安全で安心な環境を提供することに努めています。AIコンパニオンサービスは安全性を重視して設計され、ユーザー保護のためのさまざまな対策を実施しています。あわせて、安全なコミュニティ維持のためにユーザーの皆さまの協力もお願いしています。",
+    "safetyP2Prefix": "安全に関する懸念がある場合は、直ちに以下までご連絡ください",
+    "refundTitle": "返金ポリシー",
+    "refundP1": "すべてのユーザーに満足いただける体験を提供できるよう努めています。サービスにご満足いただけない場合、購入から7日以内であれば返金を申請できます。",
+    "refundP2": "当サイトで未消費のサービスおよび仮想通貨のみ返金対象です。消費済みの仮想通貨は返金できません。",
+    "refundP3": "返金は、公式サイトまたは認定プラットフォームでの購入が対象です。申請は購入日から7日以内に行ってください。",
+    "refundP4": "返金には購入証明と正当な理由が必要です。返金基準を満たす場合にのみ返金されます。",
+    "refundP5": "第三者プラットフォームでの購入、または完全に消費済みのサービスは返金対象外です。",
+    "refundP6": "返金は購入時の支払い方法へ処理されます。反映まで3〜5営業日かかる場合があります。",
+    "refundP7Prefix": "返金申請は、サポートチームまでご連絡ください",
+    "refundP8": "サービス改善へのご理解とご支援に感謝いたします。",
+    "contactsTitle": "連絡先",
+    "addressLabel": "住所:",
+    "emailLabel": "メール:",
+    "copyright": "© {year} SoulTalk. All Rights Reserved"
+  },
+  "unlock": {
+    "meetCharacters": "キャラクターに会う",
+    "unlockPhotos": "写真をアンロック",
+    "notEnoughGemsToStore": "ジェムが不足しています。ストアで購入してください。",
+    "unlockCharacterTitle": "キャラクターをアンロック",
+    "unlockCharacterDesc": "ジェムを使ってアンロックすると、このキャラクターとチャットでき、さらに多くの機能が利用できます。",
+    "unlockCharacterButton": "キャラクターをアンロック"
+  },
+  "claim": {
+    "dailyGemsTitle": "毎日のジェムを受け取ろう！",
+    "dailyGemsDesc": "毎日のチェックインを完了して無料ジェムを獲得。さらにEarnタブでチャンスを見つけよう。",
+    "claim": "受け取る"
+  },
   "network": {
     "somethingWrong": "問題が発生しました",
     "problemRefreshClick": "ネットワークに問題があります。ページを再読み込みするか、もう一度お試しください",
@@ -49,6 +151,12 @@
   },
   "payment": {
     "success": "支払いに成功しました！"
+  },
+  "gift": {
+    "boostIntimacy": "ギフトで親密度が上がり、",
+    "unlockPrivatePhotos": "限定写真が解放されます。",
+    "failedLoadGifts": "ギフトの読み込みに失敗しました。しばらくしてから再度お試しください。",
+    "countPlaceholder": "1-99"
   },
   "chat": {
     "chats": "チャット",
@@ -94,12 +202,22 @@
     "custom": "カスタム",
     "sendPhoto": "写真を送って",
     "sendVideo": "動画を送って",
+    "avatarAlt": "アバター",
+    "imageAlt": "画像",
+    "retryAlt": "再試行",
+    "loadingIconAlt": "読み込みアイコン",
     "failedGetImageTemplates": "画像テンプレートの取得に失敗しました",
-    "tryFree": "無料で試す"
+    "tryFree": "無料で試す",
+    "failedLoadMore": "さらに読み込めませんでした",
+    "makeItMoveFailed": "動かす処理に失敗しました",
+    "retryFailed": "再試行に失敗しました",
+    "networkConnectionLostPollingPaused": "ネットワーク接続が失われました。ポーリングを一時停止しました。",
+    "failedStartGenerationTask": "生成タスクの開始に失敗しました"
   },
   "home": {
     "bannerTitle": "未来の友だちとの出会いはここから",
     "bannerInfo": "必要なとき、いつでもどこでも 24 時間 365 日そばにいます。いつでも素早く応答します。",
+    "thousandsUnit": "K",
     "conversationCount": "会話数",
     "category": "カテゴリ",
     "noMoreData": "これ以上データはありません",
@@ -129,6 +247,11 @@
     "failedPurchaseGems": "ジェムの購入に失敗しました"
   },
   "store": {
+    "aiChat": "AIチャット",
+    "pro": "Pro",
+    "upgradeDescLine1": "体験をアップグレードして",
+    "upgradeDescLine2": "高度な機能で想像力を解き放とう",
+    "getMoreGems": "さらにジェムを獲得",
     "userNotLoggedIn": "ユーザーがログインしていません",
     "failedPurchase": "購入に失敗しました"
   },
@@ -140,16 +263,26 @@
     "female": "女性",
     "nonBinary": "ノンバイナリー",
     "characterPhoto": "キャラクター画像",
+    "photoFormatTips": "アバター形式は png または jpeg を利用できます。アバターは 1:1 比率を推奨します。画像サイズは 5MB 未満にしてください。チャット背景は 2:3 の縦画像を推奨します。画像サイズは 5MB 未満にしてください。",
+    "uploadPolicyTips": "未成年者や露出した性器を含む画像はアップロードしないでください。OC がBANされる可能性があります。",
     "setCoverImage": "カバー画像を設定",
     "setAvatarImage": "アバター画像を設定",
     "characterTags": "キャラクタータグ",
+    "tagsPrompt": "あなたのキャラクターにはどんなタグがありますか？ 最大10個まで選択できます。",
+    "selectTagsTitle": "タグを選択 ( {count} / {max} )",
     "addTags": "タグを追加",
     "intro": "紹介",
+    "introPlaceholder": "キャラクターの簡単な説明。この説明はキャラクター詳細ページに表示されます。",
     "personality": "性格",
+    "personalityGuide": "外見、好み、嫌い、経験、行動など、キャラクターの詳細な説明と特徴。これらはチャット体験に影響します。できるだけ詳しく記述することを推奨します。性格の推奨文字数は 200〜2000 です。",
+    "personalityPlaceholder": "キャラクターの性格を説明してください。",
     "opening": "最初のメッセージ",
+    "openingGuide": "キャラクターが最初に送るメッセージ",
+    "openingPlaceholder": "例: こんにちは {{user}}。今日はどう？",
     "visibility": "公開設定",
     "visibilityPublic": "公開: みんながチャット可能",
     "visibilityPrivate": "非公開: あなただけがチャット可能",
+    "visibilityGuide": "誰がこのキャラクターと話せますか？ 他のクリエイターの公開キャラクターをそのまま利用しないでください。元のクリエイターから要請があった場合、あなたのキャラクターは非公開化またはBANされることがあります。公開設定にする場合は上記ガイドラインを守ってください。",
     "create": "作成",
     "cancel": "キャンセル",
     "imageFormatInvalid": "画像形式は png または jpeg にしてください",

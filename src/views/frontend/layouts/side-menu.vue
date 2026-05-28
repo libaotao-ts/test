@@ -18,7 +18,7 @@
     <div class="sidebar-content" :style="sideStyle">
       <!-- 顶部标签 -->
       <div class="logo-col pointer" @click="pushRouter('/home')">
-        <img src="@/assets/pic/logo.png" alt="Logo" />
+        <img src="@/assets/pic/logo.png" :alt="$t('menu.appName')" />
         <span class="logo-text">{{ $t('menu.appName') }}</span>
       </div>
 
@@ -77,7 +77,7 @@
 
       <!-- 底部订阅内容 -->
       <div class="side-menu-app-download pointer no-select" @click="openAppDownload">
-        <img class="side-menu-app-download-image" src="@/assets/pic/app-qr-code.png" alt="App" />
+        <img class="side-menu-app-download-image" src="@/assets/pic/app-qr-code.png" :alt="$t('downloadPopup.qrCodeAlt')" />
         <div class="side-menu-app-download-text">
           <span>{{ $t('menu.downloadApp') }}</span>
         </div>

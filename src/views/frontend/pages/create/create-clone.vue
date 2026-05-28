@@ -18,19 +18,19 @@
       <!-- 左侧人物信息 -->
       <div class="clone-content" v-if="curClone" :class="[isBelow ? 'clone-content-below' : '']">
         <div class="chat-main-avatar">
-          <img :src="curClone.avatar" alt="avatar" v-if="curClone.avatar" />
-          <img :src="curClone.cover" alt="avatar" v-else />
+          <img :src="curClone.avatar" :alt="t('chat.avatarAlt')" v-if="curClone.avatar" />
+          <img :src="curClone.cover" :alt="t('chat.avatarAlt')" v-else />
           <p>{{ curClone.name || curClone.theme }}</p>
         </div>
-        <div class="clone-title">Opening</div>
+        <div class="clone-title">{{ t('create.opening') }}</div>
         <div class="clone-box">
           <div class="clone-text">{{ curClone.greeting || '' }}</div>
         </div>
-        <div class="clone-title" v-if="curClone.bio">Intro</div>
+        <div class="clone-title" v-if="curClone.bio">{{ t('chat.intro') }}</div>
         <div class="clone-box" v-if="curClone.bio">
           <div class="clone-text">{{ curClone.bio || '' }}</div>
         </div>
-        <div class="clone-title" v-if="curClone.description">Personality</div>
+        <div class="clone-title" v-if="curClone.description">{{ t('create.personality') }}</div>
         <div class="clone-box" v-if="curClone.description">
           <div class="personality-scroll">
             <div class="clone-text personality-text" v-for="i in personText(curClone.description)">
@@ -38,7 +38,7 @@
             </div>
           </div>
         </div>
-        <div class="create-submit-btn pointer" @click="clickCreate">Create</div>
+        <div class="create-submit-btn pointer" @click="clickCreate">{{ t('create.create') }}</div>
       </div>
 
       <!-- 右侧人物信息 -->
@@ -47,7 +47,7 @@
           <div class="mt-0 right_sidebar_logo">
             <!-- 角色头像 -->
             <figure class="avatar avatar-xl">
-              <img :src="curClone.cover" alt="image" />
+              <img :src="curClone.cover" :alt="t('chat.imageAlt')" />
             </figure>
             <!-- 角色信息 -->
             <div class="chat-member-details">
@@ -60,7 +60,7 @@
                     </div>
                   </li>
                   <li class="intro text-ellipsis">
-                    <span>Intro.</span>
+                    <span>{{ t('chat.intro') }}</span>
                     {{ curClone.bio }}
                   </li>
                   <li class="tags">
@@ -102,7 +102,7 @@
                 </div>
                   <!-- 使用按钮 -->
                 <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr.value)">
-                  {{ i.chat_count }} Used
+                  {{ i.chat_count }} {{ t('create.used') }}
                 </div>
               </div>
             </div>
@@ -118,6 +118,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMediaQuery } from '@vueuse/core'
 import { defineEmits, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
@@ -126,6 +127,7 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 const isShowSide = ref(false)
 const router = useRouter()
 const store = useCharacterInfo()
+const { t } = useI18n()
 const emit = defineEmits(['back', 'clone'])
 const clickBack = () => {
   router.back()

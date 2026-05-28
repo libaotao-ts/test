@@ -4,7 +4,7 @@
     <div class="mt-0 right_sidebar_logo">
       <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
-        <img :src="character.cover" alt="image" />
+        <img :src="character.cover" :alt="t('chat.imageAlt')" />
       </figure>
 
       <!-- 具体信息 -->
@@ -134,8 +134,6 @@
 
           </div>
         </div>
-
-        <!-- personal -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
           <div class="persona-tips">
             {{ $t('chat.personaTips') }}
@@ -203,11 +201,16 @@ import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import defaultGenderIcon from '@/assets/pic/default.png'
+import maleIcon from '@/assets/pic/male.png'
+import femaleIcon from '@/assets/pic/female.png'
+import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
 import { ElLoading } from 'element-plus'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
 import { onActivated, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -215,6 +218,7 @@ const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
+const { t } = useI18n()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const visible = ref(false)
@@ -233,7 +237,7 @@ const persona = ref('')
 const emit = defineEmits(['lockFn', 'PhotoClick'])
 watch(
   () => character.value,
-  (newVal, oldVal) => {
+  (newVal) => {
     if (newVal && newVal.photos) {
       galleryKey.value++
     }
@@ -355,11 +359,13 @@ const gotoRole = () => {
 
 // 性别icon
 const genderImg = (data) => {
-  const str = data.toLowerCase()
-  if (!str) {
-    return require('@/assets/pic/default.png')
+  const str = data?.toLowerCase?.() || ''
+  const genderIconMap = {
+    male: maleIcon,
+    female: femaleIcon,
+    'non-binary': nonBinaryIcon
   }
-  return require(`@/assets/pic/${str}.png`)
+  return genderIconMap[str] || defaultGenderIcon
 }
 
 // 小写gender
@@ -379,7 +385,7 @@ const clickUnlockAll = async() => {
 
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -413,23 +419,6 @@ const clickUnlockAll = async() => {
     }
 
     console.log(res)
-
-    // console.log(res);
-
-    // if (res.paid) {
-    //     const res = await getImageInfo({
-    //         sku: props.sku,
-    //     })
-    //     console.log(res);
-
-    //     ElMessage({
-    //         message: 'Unlocked Successfully',
-    //         type: 'success',
-    //     })
-    //     store.unlockAllPhoto(res)
-    //     emit('changeUnlockFlag', false);
-    //     mainStore.queryUserHistory()
-    // }
     loading.close()
     logEvent('click_unlock_all_photo', {
       characterId: character.value.uuid
@@ -454,7 +443,7 @@ const checkUnlock = () => {
 const clickSave = async() => {
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -472,7 +461,7 @@ const clickSave = async() => {
     store.updateCharacterInfo(res)
     console.log("[Response]: ", res)
     loading.close()
-  } catch (error) {
+  } catch {
     loading.close()
   }
 }
@@ -542,6 +531,7 @@ const handleClick = myClickHandler
             }
 
             .intro {
+              line-clamp: 4;
               -webkit-line-clamp: 4;
               line-height: 24px;
               color: #88898f;
@@ -751,6 +741,7 @@ const handleClick = myClickHandler
             .role-play-item-intro {
               display: -webkit-box;
               -webkit-box-orient: vertical;
+              line-clamp: 2;
               -webkit-line-clamp: 2;
               overflow: hidden;
               text-overflow: ellipsis;

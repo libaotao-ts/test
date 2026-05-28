@@ -30,10 +30,10 @@
         <div class="item-avatar">
           <el-image :src="item.info.avatar || item.info.cover">
             <template #placeholder>
-              <img src="../../../assets/pic/img_default.png" alt="img_default" />
+              <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
             <template #error>
-              <img src="../../../assets/pic/img_error.png" alt="img_error" />
+              <img src="../../../assets/pic/img_error.png" :alt="$t('common.error')" />
             </template>
           </el-image>
         </div>

@@ -3,8 +3,8 @@
     <div class="gem-count-wrapper">
       <RetainGridImg class="retain-grid-img" />
       <div class="title">
-        <p>Gems</p>
-        <p>Balance:</p>
+        <p>{{ t('gems.gemsUnit') }}</p>
+        <p>{{ t('subscribe.balanceLabel') }}</p>
       </div>
       <span id="gem-count" class="gem-count">{{ gemCountAcronym }}</span>
       <img class="gem-icon" :src="require('@/assets/images/subscribe/gem.webp')" alt="">
@@ -18,8 +18,10 @@ import { storeToRefs } from 'pinia'
 import RetainGridImg from './RetainGridImg.vue'
 import { Radix } from '@/utils/radix.ts'
 import { useMainStore } from '@/store/main'
+import { useI18n } from 'vue-i18n'
 
 const mainStore = useMainStore()
+const { t } = useI18n()
 const {
   user
 } = storeToRefs(mainStore)

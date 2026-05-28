@@ -1,11 +1,14 @@
 <template>
   <div class="get-gems-by-ads-bar">
     <img class="icon" src="/src/assets/images/subscribePopup/ads.webp" alt="">
-    <span class="msg">Watch ads to get gems</span>
+    <span class="msg">{{ t('subscribe.watchAdsToGetGems') }}</span>
   </div>
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 </script>
 
 <style lang="scss" scoped>

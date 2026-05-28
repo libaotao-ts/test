@@ -1,6 +1,8 @@
 <script setup>
 import { useMainStore } from '@/store/main'
+import { useI18n } from 'vue-i18n'
 const mainStore = useMainStore()
+const { t } = useI18n()
 
 // show claim
 function colseClaim() {
@@ -17,14 +19,14 @@ function colseClaim() {
         <div class="claim-box-inner">
             <span @click="colseClaim" class="material-icons pointer">close</span>
             <div class="claim-box-content">
-                <h2>Claim Your Daily Gems!</h2>
-                <p>Complete daily check-ins to earn free gems, visit the Earn tab for more opportunities.</p>
+                <h2>{{ t('claim.dailyGemsTitle') }}</h2>
+                <p>{{ t('claim.dailyGemsDesc') }}</p>
                 <div class="coins">
                     <span>10</span>
                     <img src="@/assets/pic/coins.png" alt="">
                 </div>
             </div>
-            <div @click="colseClaim" class="claim-btn pointer">Claim</div>
+            <div @click="colseClaim" class="claim-btn pointer">{{ t('claim.claim') }}</div>
         </div>
     </div>
 </template>

@@ -16,13 +16,13 @@
         <div class="tit">
           <div class="tit-message">
             <img src="@/assets/pic/crown.png" alt="" />
-            <span class="transColor">AI Chat</span>
-            <div class="pro">Pro</div>
+            <span class="transColor">{{ t('store.aiChat') }}</span>
+            <div class="pro">{{ t('store.pro') }}</div>
           </div>
         </div>
         <div class="desc">
-          Upgrade your experience and unleash
-          <br>your imagination with advanced features
+          {{ t('store.upgradeDescLine1') }}
+          <br>{{ t('store.upgradeDescLine2') }}
         </div>
         <!-- 订阅套餐 -->
         <div class="group" :class="isBelow ? 'isBelow-group' : ''">
@@ -32,7 +32,7 @@
       <!-- 购买钻石 -->
       <div class="moreGems">
         <div class="gems-usage-tips-wrapper">
-          <GemsUsageTips :gemUsageTips="config.GEM_TRADE_RULE.list" title="Get More Gems" />
+          <GemsUsageTips :gemUsageTips="config.GEM_TRADE_RULE.list" :title="t('store.getMoreGems')" />
         </div>
         <div class="group">
           <GemSetmealGrid
@@ -57,6 +57,7 @@ import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { onMounted, provide, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 provide('HotIcon', Good)
 
@@ -64,6 +65,7 @@ useSetFontSize()
 
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 

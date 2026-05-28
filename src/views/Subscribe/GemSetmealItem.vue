@@ -80,59 +80,8 @@ const props = defineProps({
 const HotIcon = inject('HotIcon', Hot)
 
 const computedBonus = computed(() => {
-  return props.bonus + 'Bonus'
+  return `${props.bonus}${t('gems.bonus')}`
 })
-
-
-//购买钻石old
-// async function handleWantBuyClick(interactData: { setmealId: string }) {
-//   ElLoading.service({
-//     lock: true,
-//     text: 'Loading',
-//     background: 'rgba(0, 0, 0, 0.7)',
-//     customClass: 'el-custom-loading'
-//   })
-//   await buyGemsSetmeal(user.value, interactData.setmealId).then(res => {
-//     if (res) {
-//       onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
-//         const data = res2.data
-//         console.log('sign onlypay params: ', data)
-//         if (data.payParams && data.payParams.payUrl) {
-//           // openUrl(data.payParams.payUrl)
-//           //当前页面直接打开
-//           window.location.href = data.payParams.payUrl;
-//           //新标签页打开
-//           // const newWindow = window.open('about:blank', '_blank');
-//           // newWindow.location.href = data.payParams.payUrl;
-//         }
-//         else {
-//           console.error('购买失败', res)
-//           action({
-//             title: 'Error',
-//             message: 'Failed to purchase',
-//             type: 'error'
-//           })
-//         }
-//       })
-//     } else {
-//       console.error('购买失败', res)
-//       action({
-//         title: 'Error',
-//         message: 'Failed to purchase',
-//         type: 'error'
-//       })
-//     }
-//   }).catch(err => {
-//     console.error('购买失败', err)
-//     action({
-//       title: 'Error',
-//       message: 'Failed to purchase',
-//       type: 'error'
-//     })
-//   }).finally(() => {
-//     ElLoading.service().close()
-//   })
-// }
 
 // 购买钻石new
 async function handleWantBuyClick(interactData: { setmealId: string }) {

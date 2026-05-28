@@ -1,6 +1,8 @@
 <script setup>
 import { defineEmits } from 'vue'
+import { useI18n } from 'vue-i18n'
 const emit = defineEmits(['unlockFn'])
+const { t } = useI18n()
 
 // show claim
 function unlockFn() {
@@ -16,11 +18,11 @@ function unlockFn() {
                 <img src="@/assets/pic/char-unlock.png" alt="">
             </div>
             <div class="unlock-box-content">
-                <h2>Unlock Character</h2>
-                <p>After spending gems to unlock it, you can chat with this character and many more features.</p>
+                <h2>{{ t('unlock.unlockCharacterTitle') }}</h2>
+                <p>{{ t('unlock.unlockCharacterDesc') }}</p>
             </div>
-            <div @click="unlockFn" class="button unlock-btn pointer">Unlock Character</div>
-            <div @click="unlockFn" class="button cancel-btn pointer">Cancel</div>
+            <div @click="unlockFn" class="button unlock-btn pointer">{{ t('unlock.unlockCharacterButton') }}</div>
+            <div @click="unlockFn" class="button cancel-btn pointer">{{ t('common.cancel') }}</div>
         </div>
     </div>
 </template>

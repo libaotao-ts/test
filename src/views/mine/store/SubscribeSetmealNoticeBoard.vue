@@ -26,7 +26,7 @@
       </div>
     </div>
     <div class="setmeal-bottom-btn-placeholder"></div>
-    <div class="setmeal-bottom-btn pointer" @click="handleSubscriptionClick(setmeal)">Buy Now</div>
+    <div class="setmeal-bottom-btn pointer" @click="handleSubscriptionClick(setmeal)">{{ t('subscribe.buyNow') }}</div>
   </div>
 </template>
 
@@ -40,6 +40,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { ElLoading, ElMessage } from 'element-plus'
 import { inject, ref } from 'vue'
 import { logEvent } from '@/utils/logger'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
     setmealList: any[]
@@ -51,6 +52,7 @@ const action = inject('actionDialog') as (power: any) => void
 
 const mainStore = useMainStore()
 const user = mainStore.user
+const { t } = useI18n()
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 
@@ -90,11 +92,11 @@ const filterKeyword = (wordArray: string[]) => {
 
 // 订阅套餐失败
 const handleSubscriptionFailed = (
-  message = 'Failed to purchase subscription',
-  confirmText = 'OK'
+  message = t('subscribe.failedPurchaseSubscription'),
+  confirmText = t('common.ok')
 ) => {
   action({
-    title: 'Failed',
+    title: t('common.error'),
     message,
     type: 'fail',
     visible: true,
@@ -149,7 +151,7 @@ const handleSubscriptionClick = async(item:any) => {
   //校验套餐ID和用户登录状态
   if (!item?.interact_data?.setmealId) return
   if (!user?.user_id) {
-    handleSubscriptionFailed('Please login first')
+    handleSubscriptionFailed(t('subscribe.pleaseLoginFirst'))
     return
   }
   // 不允许降级购买
@@ -165,7 +167,7 @@ const handleSubscriptionClick = async(item:any) => {
   if (priority[userpro] > priority[productPro]) {
     ElMessage({
       showClose: true,
-      message: 'Subscription downgrades are not allowed.',
+      message: t('subscribe.downgradeNotAllowed'),
       type: 'warning'
     })
     return
@@ -173,7 +175,7 @@ const handleSubscriptionClick = async(item:any) => {
   //开启加载
   const Loading = ElLoading.service({
     lock: true,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })

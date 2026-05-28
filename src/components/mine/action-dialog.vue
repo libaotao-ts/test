@@ -5,7 +5,7 @@
         <div class="dialog-box">
           <div class="dialog-title">{{ title }}</div>
           <div class="dialog-content">{{ message }}</div>
-          <div class="dialog-btn pointer" @click="handleConfirm">{{ confirmText }}</div>
+          <div class="dialog-btn pointer" @click="handleConfirm">{{ confirmTextValue }}</div>
         </div>
         <div class="dialog-img"><img :src="dialogImg(type)" alt="" /></div>
         <div class="dialog-close pointer" @click="handleClose">
@@ -22,6 +22,8 @@ import actionConfuse from '@/assets/pic/action-confuse.png'
 import actionFail from '@/assets/pic/action-fail.png'
 import actionSuccess from '@/assets/pic/action-success.png'
 import actionWarn from '@/assets/pic/action-warn.png'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   title: {
@@ -39,7 +41,7 @@ const props = defineProps({
   },
   confirmText: {
     type: String,
-    default: 'OK'
+    default: ''
   },
   onConfirm: {
     type: Function,
@@ -52,6 +54,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['confirm', 'update:visible'])
+const { t } = useI18n()
+const confirmTextValue = computed(() => props.confirmText || t('common.ok'))
 
 const handleClose = () => {
   props.onCancel?.()

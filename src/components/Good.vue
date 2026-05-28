@@ -1,5 +1,5 @@
 <template>
-  <img src="@/assets/images/subscribe/good.png" alt="good" class="good_flag"/>
+  <img src="@/assets/images/subscribe/good.png" alt="" class="good_flag"/>
 </template>
 
 <script setup lang="ts">

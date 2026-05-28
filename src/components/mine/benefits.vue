@@ -8,7 +8,7 @@
       <!-- header -->
       <div class="benefits-header">
         <div class="benefits-gift-img"><img src="@/assets/pic/gift.png" alt="" /></div>
-        <div class="benefits-title">Gift Center</div>
+        <div class="benefits-title">{{ t('menu.giftCenter') }}</div>
         <div class="benefits-star"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="benefits-coins-box pointer" @click="clickCoins">
           <img class="benefit-gem" src="@/assets/pic/coins.png" alt="" />
@@ -31,14 +31,14 @@
           :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
           @click="claimTask(item)"
         >
-          {{ item.state ? 'Claim' : 'Go' }}
+          {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
       <!-- 任务标题 -->
       <div class="benefit-center">
         <div class="benefit-center-left">
-          <div class="benefit-center-left-title">Daily Tasks</div>
-          <div class="benefit-center-left-span">Complete Tasks To Get Gems</div>
+          <div class="benefit-center-left-title">{{ t('benefits.dailyTasks') }}</div>
+          <div class="benefit-center-left-span">{{ t('benefits.completeTasksToGetGems') }}</div>
         </div>
         <div class="benefit-center-right"><img src="@/assets/pic/coinsIcn.png" alt="" /></div>
       </div>
@@ -60,7 +60,7 @@
           :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
           @click="claimTask(item)"
         >
-          {{ item.state ? 'Claim' : 'Go' }}
+          {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
     </div>
@@ -77,6 +77,7 @@ import { parseActionParams } from '@/utils/global'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 useSetFontSize()
@@ -87,13 +88,14 @@ const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const route = useRoute()
 const setStore = settingStore()
+const { t } = useI18n()
 const gems = ref(0)
 const dialyTask = ref([
   {
     task_id: 'a0537a2e-0c5d-4f9d-9a46-c086fc1cb234',
     icon: 'sublogo',
-    title: 'Get Free Daily Gems',
-    subtitle: 'Subscribe and get 10 gems instantly.',
+    title: t('benefits.getFreeDailyGems'),
+    subtitle: t('benefits.subscribeGet10GemsInstantly'),
     reward: 10,
     action: 'aichat://store',
     state: 0
@@ -111,7 +113,7 @@ onMounted(async() => {
 
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -182,10 +184,10 @@ const claimTask = async(data) => {
 
   if (obj.action == 'action') {
     action({
-      title: obj?.title || 'Tips',
-      message: obj?.message || 'Not meeting the conditions for receiving!',
+      title: obj?.title || t('create.tips'),
+      message: obj?.message || t('benefits.notMeetingConditionsForReceiving'),
       type: 'warn',
-      confirmText: obj?.confirmTitle || 'OK'
+      confirmText: obj?.confirmTitle || t('common.ok')
     })
     return
   }
@@ -194,7 +196,7 @@ const claimTask = async(data) => {
   if (obj.action === 'reward') {
     const loading = ElLoading.service({
       lock: false,
-      text: 'Loading',
+      text: t('common.loading'),
       background: 'rgba(0, 0, 0, 0.7)',
       customClass: 'el-custom-loading'
     })

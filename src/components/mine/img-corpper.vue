@@ -45,7 +45,7 @@
                 </el-col>
                 <!-- 提交按钮 -->
                 <el-col :span="4" :offset="8" :style="{ marginLeft: isMobile ? '10%' : '20%' }">
-                    <el-button type="primary" @click="determine()">Confirm</el-button>
+                  <el-button type="primary" @click="determine()">{{ t('common.confirm') }}</el-button>
                 </el-col>
             </el-row>
 
@@ -60,11 +60,13 @@ import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
 import { getCurrentInstance, ref, reactive, watch, defineProps } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 // 判断是否为小屏 (768px)
 const isMobile = breakpoints.smaller('md')
+const { t } = useI18n()
 
 
 const { proxy } = getCurrentInstance()
@@ -112,11 +114,11 @@ const rotateRight = () => {
 // 上传图片处理
 const beforeUpload = (rawFile) => {
   if (rawFile.type.indexOf('image/') == -1) {
-    ElMessage.error('请上传图片类型文件!')
+    ElMessage.error(t('cropper.uploadImageTypeOnly'))
     return false
   }
   if (rawFile.size / 1024 / 1024 > 2) {
-    ElMessage.error('文件大小不能超过2MB!')
+    ElMessage.error(t('cropper.fileSizeLimit2mb'))
     return false
   }
   const reader = new FileReader()

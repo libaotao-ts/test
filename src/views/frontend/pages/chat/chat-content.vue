@@ -41,11 +41,11 @@
           <img
             :src="character.avatar"
             class="pointer"
-            alt="avatar"
+            :alt="$t('chat.avatarAlt')"
             v-if="character.avatar"
             @click="gotoRole"
           />
-          <img :src="character.cover" class="pointer" alt="avatar" v-else @click="gotoRole" />
+          <img :src="character.cover" class="pointer" :alt="$t('chat.avatarAlt')" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
 
           <div class="header-actions">
@@ -73,8 +73,8 @@
         <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
-            <img :src="character.avatar" alt="avatar" v-if="character.avatar" />
-            <img :src="character.cover" alt="avatar" v-else />
+            <img :src="character.avatar" :alt="$t('chat.avatarAlt')" v-if="character.avatar" />
+            <img :src="character.cover" :alt="$t('chat.avatarAlt')" v-else />
           </div>
           <div class="chat-message-box">
             <!-- 消息文本内容 -->
@@ -93,7 +93,7 @@
               @click="clickImage(chat.init.image)"
               v-if="chat.init.image"
             >
-              <img :src="chat.init.image" alt="image" />
+              <img :src="chat.init.image" :alt="$t('chat.imageAlt')" />
             </div>
           </div>
         </div>
@@ -116,8 +116,8 @@
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img :src="character.avatar" alt="avatar" v-if="character.avatar" />
-              <img :src="character.cover" alt="avatar" v-else />
+              <img :src="character.avatar" :alt="$t('chat.avatarAlt')" v-if="character.avatar" />
+              <img :src="character.cover" :alt="$t('chat.avatarAlt')" v-else />
             </div>
             <div class="chat-message-box">
               <div v-if="item.message" class="chat-message-text">
@@ -149,7 +149,7 @@
                 @click="clickImage(item.image, item.paid, item)"
                 v-if="item.image"
               >
-                <img :src="item.image" alt="image" />
+                <img :src="item.image" :alt="$t('chat.imageAlt')" />
                 <!-- 未付费时显示锁定图标 -->
                 <div class="img-lock" v-if="!item.paid">
                   <el-icon size="26">
@@ -180,7 +180,7 @@
                 <div class="error-mask" v-if="item.error">
                   <div class="error-text">{{ $t('chat.generationFailed') }}</div>
                   <div class="retry-btn pointer" @click="retryTask(item)">
-                    <img src="@/assets/pic/restart.png" alt="Retry">
+                    <img src="@/assets/pic/restart.png" :alt="$t('chat.retryAlt')">
                     <span>{{ $t('chat.retry') }}</span>
                   </div>
                 </div>
@@ -204,12 +204,12 @@
           <img
             class="character-avatar"
             :src="character.avatar"
-            alt="avatar"
+            :alt="$t('chat.avatarAlt')"
             v-if="character.avatar"
           />
           <!-- 消息加载中动画 -->
           <div class="chat-message-loading">
-            <img src="@/assets/pic/loading2.svg" alt="SVG Icon" />
+            <img src="@/assets/pic/loading2.svg" :alt="$t('chat.loadingIconAlt')" />
           </div>
         </div>
 
@@ -704,7 +704,7 @@ const startPolling = async(taskId, isImage) => {
     // 2. 检查网络状态
     if (!isOnline.value) {
       console.log("[Polling] Network offline, waiting...")
-      ElMessage.warning('Network connection lost, polling paused.')
+      ElMessage.warning(t('chat.networkConnectionLostPollingPaused'))
 
       // 等待网络恢复
       while (!isOnline.value) {
@@ -1644,7 +1644,7 @@ const checkScrollEnd = async(element) => {
     try {
       await loadMoreAsync()
     } catch (err) {
-      ElMessage.error(err.message || 'Failed to load more')
+      ElMessage.error(err.message || t('chat.failedLoadMore'))
     }
   }
 }
@@ -1727,7 +1727,7 @@ const retryTask = async(item, toVideo = false, cover = '') => {
         router.push('/store')
       }
     }
-    ElMessage.error(`${toVideo ? 'Make it move' : 'Retry'} failed`)
+    ElMessage.error(toVideo ? t('chat.makeItMoveFailed') : t('chat.retryFailed'))
     if (toVideo) {
       throw err
     }
@@ -1785,7 +1785,7 @@ const aiCreate = async(item, isImage = true) => {
       }
       return router.push('/store')
     }
-    ElMessage.error('Failed to start generation task')
+    ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {
     loadingInstance.close()
     aiGenerate.value = false

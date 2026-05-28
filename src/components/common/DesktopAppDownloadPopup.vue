@@ -11,44 +11,44 @@
           x
         </button>
         <div class="desktop-app-popup-icon" aria-hidden="true">E</div>
-        <h3 class="desktop-app-popup-title">{{ title }}</h3>
+        <h3 class="desktop-app-popup-title">{{ titleText }}</h3>
         <p class="desktop-app-popup-tagline">
-          {{ tagline }}
+          {{ taglineText }}
         </p>
         <div class="desktop-app-popup-status">
           <span class="desktop-app-popup-dot"></span>
-          <span>{{ statusText }}</span>
+          <span>{{ statusTextValue }}</span>
         </div>
 
         <div class="desktop-app-popup-content">
           <img
             class="desktop-app-popup-qrcode"
             :src="qrCodeSrc"
-            alt="App download QR code"
+            :alt="t('downloadPopup.qrCodeAlt')"
           />
 
           <div class="desktop-app-popup-benefits">
-            <div class="desktop-app-popup-benefit-title">Why people choose the app</div>
+            <div class="desktop-app-popup-benefit-title">{{ t('downloadPopup.benefitTitle') }}</div>
             <ul>
               <li>
                 <span class="desktop-app-popup-benefit-icon">24/7</span>
-                <span>Chat anytime, anywhere</span>
+                <span>{{ t('downloadPopup.benefitAnytime') }}</span>
               </li>
               <li>
-                <span class="desktop-app-popup-benefit-icon">Fast</span>
-                <span>Quicker launch and smoother replies</span>
+                <span class="desktop-app-popup-benefit-icon">{{ t('downloadPopup.badgeFast') }}</span>
+                <span>{{ t('downloadPopup.benefitFast') }}</span>
               </li>
               <li>
-                <span class="desktop-app-popup-benefit-icon">Sync</span>
-                <span>Continue your chats in one tap</span>
+                <span class="desktop-app-popup-benefit-icon">{{ t('downloadPopup.badgeSync') }}</span>
+                <span>{{ t('downloadPopup.benefitSync') }}</span>
               </li>
             </ul>
-            <div class="desktop-app-popup-platform">Available on iOS and Android</div>
+            <div class="desktop-app-popup-platform">{{ t('downloadPopup.platform') }}</div>
           </div>
         </div>
 
         <button class="desktop-app-popup-open" type="button" @click="openDownloadPage">
-          {{ openButtonText }}
+          {{ openButtonTextValue }}
         </button>
       </div>
     </div>
@@ -59,6 +59,7 @@
 import sideMenuAppQrCode from '@/assets/pic/app-qr-code.png'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { logEvent } from '@/utils/logger'
 
 const props = defineProps({
@@ -67,13 +68,13 @@ const props = defineProps({
   desktopOnly: { type: Boolean, default: true },
   oncePerSession: { type: Boolean, default: true },
   sessionKey: { type: String, default: 'desktopAppPopupShown' },
-  title: { type: String, default: 'EmaraChat AI' },
+  title: { type: String, default: '' },
   tagline: {
     type: String,
-    default: 'Step into endless stories. Chat with AI characters that remember, feel, and evolve with you.'
+    default: ''
   },
-  statusText: { type: String, default: 'Scan QR to download on your phone' },
-  openButtonText: { type: String, default: 'Get the App Now' },
+  statusText: { type: String, default: '' },
+  openButtonText: { type: String, default: '' },
   downloadPageUrl: { type: String, default: '/app.html' },
   qrCodeSrc: { type: String, default: sideMenuAppQrCode },
   showEventName: { type: String, default: 'show_download_app_popup' },
@@ -86,6 +87,12 @@ const emit = defineEmits(['update:modelValue', 'show', 'close', 'open'])
 const isMobel = useMediaQuery('(max-width: 767px)')
 const innerVisible = ref(false)
 const isControlled = computed(() => props.modelValue !== null)
+const { t } = useI18n()
+
+const titleText = computed(() => props.title || t('downloadPopup.title'))
+const taglineText = computed(() => props.tagline || t('downloadPopup.tagline'))
+const statusTextValue = computed(() => props.statusText || t('downloadPopup.status'))
+const openButtonTextValue = computed(() => props.openButtonText || t('downloadPopup.openButton'))
 
 const visible = computed({
   get() {

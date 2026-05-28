@@ -83,7 +83,7 @@ const clickUpgrade = () => {
 const clickMessage = async(data) => {
   const loading = ElLoading.service({
     lock: false,
-        text: t('common.loading'),
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -99,8 +99,8 @@ const clickMessage = async(data) => {
     mainStore.updateUser()
   } catch (error) {
     action({
-            title: t('common.error'),
-            message: t('gems.redeemFailed'),
+      title: t('common.error'),
+      message: t('gems.redeemFailed'),
       type: 'fail'
     })
     console.error('get 请求失败:', error)

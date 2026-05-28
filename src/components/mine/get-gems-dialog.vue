@@ -5,17 +5,19 @@
                 <img src="@/assets/pic/close2.png" alt="">
             </div>
             <div class="gems-box">
-                <div class="gems-count">+ {{ setStore.rewardGemsCount }} Gems</div>
+                <div class="gems-count">+ {{ setStore.rewardGemsCount }} {{ t('gems.gemsUnit') }}</div>
             </div>
-            <div class="gems-btn pointer" @click="setStore.showGetGems = false">Confirm</div>
+            <div class="gems-btn pointer" @click="setStore.showGetGems = false">{{ t('common.confirm') }}</div>
         </div>
     </div>
 </template>
 
 <script setup>
 import { settingStore } from '@/store/notPresist'
+import { useI18n } from 'vue-i18n'
 
 const setStore = settingStore()
+const { t } = useI18n()
 </script>
 
 <style lang="scss" scoped>

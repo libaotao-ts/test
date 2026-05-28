@@ -16,7 +16,7 @@
     <img
       class="send-img animate__animated animate__bounceIn"
       :src="giftImg"
-      alt="Image of gift"
+      :alt="t('chat.imageAlt')"
     />
   </div>
 </template>
@@ -25,10 +25,13 @@
 import { ref, onMounted, onUnmounted } from "vue"
 import { inlineLottieAnimData } from "@/assets/images/Gift/InlineGiftBloomData.ts"
 import lottie from "lottie-web"
+import { useI18n } from 'vue-i18n'
 
 defineProps<{
   giftImg: string;
 }>()
+
+const { t } = useI18n()
 
 const animContainer = ref<HTMLDivElement | null>(null)
 let lottieAnimTimeout: ReturnType<typeof setTimeout> | null = null

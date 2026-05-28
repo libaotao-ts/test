@@ -15,7 +15,7 @@
               >
                 <img src="@/assets/pic/back-arrow.png" alt="" />
               </div>
-              <div @click="$router.push('/')" class="back pointer" v-else>Home</div>
+              <div @click="$router.push('/')" class="back pointer" v-else>{{ t('role.home') }}</div>
               <div class="role-profile">
                 <img :src="roleCharacter.avatar" alt="" v-if="roleCharacter.avatar" />
                 <img :src="roleCharacter.cover" alt="" v-else />
@@ -26,19 +26,19 @@
                 @click="clickChat"
                 v-if="route.params.roleId !== character.uuid"
               >
-                Chat
+                {{ t('create.goChat') }}
               </div>
-              <div class="clone-btn pointer" @click="clickClone" v-else>Clone</div>
+              <div class="clone-btn pointer" @click="clickClone" v-else>{{ t('role.clone') }}</div>
 
               <div class="info-desc">
-                <div class="title">Info.</div>
+                <div class="title">{{ t('chat.info') }}</div>
                 <p>{{ roleCharacter.bio }}</p>
-                <div class="title">Prologue</div>
+                <div class="title">{{ t('role.prologue') }}</div>
                 <p>{{ roleCharacter.greeting }}</p>
               </div>
 
               <div class="ai-charactors">
-                <div class="title">AI Charactors For You~</div>
+                <div class="title">{{ t('role.aiCharactersForYou') }}</div>
                 <div class="nav">
                   <nav>
                     <div class="nav nav-tabs" id="nav-tab">
@@ -129,7 +129,7 @@
                                 class="role-play-item-btn pointer"
                                 @click="enterCharacterChatPage(i, chatArr)"
                               >
-                                Start Chat
+                                {{ t('chat.startChat') }}
                               </div>
                             </div>
                           </div>
@@ -141,26 +141,25 @@
                     <!-- your persona页面 -->
                     <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">
-                        The information below is only for chatting with this roleCharacter and
-                        improve their conversations with you
+                        {{ t('chat.personaTips') }}
                       </div>
                       <div class="setName">
                         <input
                           type="text"
                           class="set-input"
                           v-model.trim="name"
-                          placeholder="Your Nickname"
+                          :placeholder="t('chat.yourNickname')"
                         />
                       </div>
                       <div class="gender">
-                        <div class="tit">Your Gender</div>
+                        <div class="tit">{{ t('chat.yourGender') }}</div>
                         <div class="gender-group">
                           <div class="gender-item pointer" @click="gender = 'male'">
                             <div
                               class="gender-doat"
                               :class="gender === 'male' ? 'active' : ''"
                             ></div>
-                            <div class="gender-name">male</div>
+                            <div class="gender-name">{{ t('create.male') }}</div>
                             <img src="@/assets/pic/male.png" alt="" />
                           </div>
                           <div class="gender-item pointer" @click="gender = 'female'">
@@ -168,7 +167,7 @@
                               class="gender-doat"
                               :class="gender === 'female' ? 'active' : ''"
                             ></div>
-                            <div class="gender-name">female</div>
+                            <div class="gender-name">{{ t('create.female') }}</div>
                             <img src="@/assets/pic/female.png" alt="" />
                           </div>
                           <div class="gender-item pointer" @click="gender = 'non-binary'">
@@ -176,20 +175,20 @@
                               class="gender-doat"
                               :class="gender === 'non-binary' ? 'active' : ''"
                             ></div>
-                            <div class="gender-name">non-binary</div>
+                            <div class="gender-name">{{ t('create.nonBinary') }}</div>
                             <img src="@/assets/pic/non-binary.png" alt="" />
                           </div>
                         </div>
                       </div>
                       <div class="persona">
-                        <div class="tit">Your Persona</div>
+                        <div class="tit">{{ t('chat.yourPersona') }}</div>
                         <textarea
                           class="set-input"
-                          placeholder="Information about you..."
+                          :placeholder="t('chat.yourPersonaPlaceholder')"
                           v-model="persona"
                         ></textarea>
                       </div>
-                      <div class="save pointer" @click="clickSave">Save</div>
+                      <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
                     </div>
                   </div>
                 </div>
@@ -228,6 +227,7 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
 import femaleIcon from '@/assets/pic/female.png'
@@ -243,6 +243,7 @@ const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
+const { t } = useI18n()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 
@@ -327,7 +328,7 @@ const clickUnlockAll = async() => {
 
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
@@ -389,7 +390,7 @@ const genderToLowerCase = (data) => {
 const clickSave = async() => {
   const loading = ElLoading.service({
     lock: false,
-    text: 'Loading',
+    text: t('common.loading'),
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })

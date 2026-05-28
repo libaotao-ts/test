@@ -1,5 +1,5 @@
 <template>
-  <img src="@/assets/images/subscribePopup/hot.png" alt="hot" class="hot_flag"/>
+  <img src="@/assets/images/subscribePopup/hot.png" alt="" class="hot_flag"/>
 </template>
 
 <script setup lang="ts">

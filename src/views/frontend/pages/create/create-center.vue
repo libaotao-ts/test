@@ -63,23 +63,10 @@
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
-          Avatar format can be
-          <span>png</span>
-          ,
-          <span>jpeg</span>
-          , It is recommended to upload an avatar with a ratio of
-          <span>1:1</span>
-          . Image size should be less than
-          <span>5MB</span>
-          .It is recommended to upload a vertical image with a ratio of
-          <span>2:3</span>
-          for the chatting background,mage size should be less than
-          <span>5MB</span>
-          .
+          {{ $t('create.photoFormatTips') }}
         </div>
         <div class="create-tips">
-          Please do not upload images containing underage or exposed genitalia, as this may result
-          in your OC being banned.
+          {{ $t('create.uploadPolicyTips') }}
         </div>
         <div class="create-photo" :class="[isBleow ? 'create-photo-mobel' : '']">
           <div
@@ -113,7 +100,7 @@
         </div>
         <div class="create-tags">
           <div class="create-tags-title">
-            What tags does your character have? Select up to 10 tags.
+            {{ $t('create.tagsPrompt') }}
           </div>
           <div class="create-tags-group">
             <div class="tags-group-item pointer" v-for="i in tags">
@@ -126,7 +113,7 @@
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
           <div class="create-tags-container" v-if="showTags">
             <div class="select-tags-title">
-              Select your tags ( {{ tags.length }} / 10 )
+              {{ $t('create.selectTagsTitle', { count: tags.length, max: 10 }) }}
               <el-icon
                 size="16"
                 class="right-icon pointer"
@@ -165,7 +152,7 @@
             v-model="intro"
             type="textarea"
             :autosize="{ minRows: 5 }"
-            placeholder="A brief description of your character. This description will appear on your character details page."
+            :placeholder="$t('create.introPlaceholder')"
           />
           <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite(0)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
@@ -179,10 +166,7 @@
         </div>
 
         <div class="create-info" style="margin-bottom: 15px">
-          A detailed description and characteristics of the character, such as appearance, likes,
-          dislikes, experience, behavior, etc. These contents will affect the character chat
-          experience. It is recommended to describe as detailed as possible. Recommend char count
-          for personality is 200-2000.
+          {{ $t('create.personalityGuide') }}
         </div>
 
         <div class="create-aiwrite" @click.stop="focusTextarea($event)">
@@ -190,7 +174,7 @@
             v-model="personality"
             type="textarea"
             :autosize="{ minRows: 3, maxRows: 8 }"
-            placeholder="Describe your character's personality."
+            :placeholder="$t('create.personalityPlaceholder')"
           />
           <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
@@ -203,14 +187,14 @@
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info" style="margin-bottom: 15px">
-          The first message your character sends
+          {{ $t('create.openingGuide') }}
         </div>
         <div class="create-aiwrite" @click.stop="focusTextarea($event)">
           <el-input
             v-model="greeting"
             type="textarea"
             :autosize="{ minRows: 3 }"
-            placeholder="e.g. Hello {{user}}. How are you today?"
+            :placeholder="$t('create.openingPlaceholder')"
           />
           <div class="ai-write-btn pointer" @click.stop="clickAiWrite(2)">
             <img src="@/assets/pic/ai-write-btn.png" alt="" />
@@ -248,9 +232,7 @@
             <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
           </div>
           <div class="create-visibility-info">
-            Who can talk to them? Please do not use other creators' public characters directly. If
-            the original creator requests, we will make your character private or banned. If you set
-            your character to public, please follow the guidelines above.
+            {{ $t('create.visibilityGuide') }}
           </div>
         </div>
 

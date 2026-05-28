@@ -1,28 +1,31 @@
 <template>
-  <div class="banner" role="region" aria-label="Download app">
+  <div class="banner" role="region" :aria-label="t('downloadBanner.regionLabel')">
     <div class="brand-glow" aria-hidden="true"></div>
 
     <div class="icon-wrapper" aria-hidden="true">
-      <img src="@/assets/images/app-icon.webp" class="icon" alt="app icon" />
+      <img src="@/assets/images/app-icon.webp" class="icon" :alt="t('downloadBanner.appIconAlt')" />
       <div class="icon-ring"></div>
     </div>
 
     <div class="content">
-      <div class="eyebrow">APP EXCLUSIVE</div>
-      <div class="title">Unlock The Full SoulTalk Experience</div>
-      <div class="subtitle">Higher reply speed, smoother media tools, and seamless chat sync.</div>
+      <div class="eyebrow">{{ t('downloadBanner.eyebrow') }}</div>
+      <div class="title">{{ t('downloadBanner.title') }}</div>
+      <div class="subtitle">{{ t('downloadBanner.subtitle') }}</div>
     </div>
 
     <button class="download-btn" @click="onDownload">
-      <span>Download App</span>
+      <span>{{ t('menu.downloadApp') }}</span>
     </button>
 
-    <button class="close-btn" type="button" aria-label="Close banner" @click="onClose">×</button>
+    <button class="close-btn" type="button" :aria-label="t('downloadBanner.closeBanner')" @click="onClose">×</button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 const emit = defineEmits(['download', 'close'])
+const { t } = useI18n()
 
 function onDownload() {
   emit('download')
