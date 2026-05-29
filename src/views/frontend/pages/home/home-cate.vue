@@ -207,7 +207,7 @@ onMounted(async() => {
       }
     })
   }
-  await getSkus()
+  // await getSkus()
   handleScroll()
   window.addEventListener('resize', handleScroll)
 })
@@ -261,7 +261,7 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
     if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
       mainStore.updateUser()
       mainStore.queryUserHistory()
-      getSkus()
+      // getSkus()
       createNewChatData(res[0], loading)
     }
   }
