@@ -5,6 +5,7 @@
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
+    "postbuild": "node scripts/prerender-localized.js",
     "lint": "vue-cli-service lint",
     "copy-config": "node utils/config_copy.js"
   },

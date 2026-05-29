@@ -2,7 +2,7 @@
   <div class="chat-group-container" :class="[isMobel ? 'chat-group-mobile' : '']">
     <!-- 顶部栏 -->
     <div class="chat-group-title">
-      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="router.back()" />
+      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="goHome()" />
       <div class="chat-clear pointer">
         <span>{{ $t('chat.chats') }}</span>
         <img src="@/assets/pic/chat-clear.png" alt="" @click="clickClear" />
@@ -65,21 +65,29 @@
 </template>
 
 <script setup>
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { settingStore } from '@/store/notPresist'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
 const { chatArr } = storeToRefs(characterStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
+const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
+
+const goHome = () => {
+  const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
+  const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
+  router.replace(`/${normalizedLang}/home`)
+}
 
 const chatGroupArr = computed(() => {
   if (!keyword.value.trim()) {

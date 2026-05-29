@@ -7,7 +7,10 @@ const webpack = require('webpack');
 module.exports = defineConfig({
   transpileDependencies: ['vuetify', 'swiper'],
   lintOnSave: false,
-  publicPath: "./",
+  publicPath: '/',
+  devServer: {
+    historyApiFallback: true,
+  },
   css: {
     extract: false,
   },

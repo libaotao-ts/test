@@ -263,6 +263,8 @@
     "failedPurchase": "Compra fallida"
   },
   "create": {
+    "bannerTitle": "Create Center: crea tu personaje perfecto ✦",
+    "bannerSubtitle": "Crea un nuevo personaje, personaliza tu avatar único y deja que escriba una leyenda en la aventura.",
     "characterName": "Nombre del personaje",
     "characterNamePlaceholder": "Dale un buen nombre a tu personaje",
     "genderImmutable": "Género (no modificable después de crear)",

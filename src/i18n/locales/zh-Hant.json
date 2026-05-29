@@ -223,7 +223,7 @@
   },
   "home": {
     "bannerTitle": "與未來朋友的相遇從這裡開始",
-    "bannerInfo": "我們 24/7 陪伴你，無論何時何地都會及時回應你。",
+    "bannerInfo": "我們提供24小時/7天全天候陪伴，無論何時何地都能即時回應你。",
     "thousandsUnit": "千",
     "conversationCount": "對話數",
     "category": "分類",
@@ -263,6 +263,8 @@
     "failedPurchase": "購買失敗"
   },
   "create": {
+    "bannerTitle": "Create Center 打造專屬於你的完美角色 ✦",
+    "bannerSubtitle": "建立全新角色，自訂你的專屬頭像，讓它在冒險中寫下屬於自己的傳奇。",
     "characterName": "角色名稱",
     "characterNamePlaceholder": "給你的角色取個好名字",
     "genderImmutable": "性別（建立後不可修改）",

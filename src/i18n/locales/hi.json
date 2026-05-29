@@ -263,6 +263,8 @@
     "failedPurchase": "खरीद विफल"
   },
   "create": {
+    "bannerTitle": "Create Center - अपना परफेक्ट कैरेक्टर बनाएं ✦",
+    "bannerSubtitle": "एक नया कैरेक्टर बनाइए, अपने यूनिक अवतार को कस्टमाइज़ कीजिए, और उसे इस एडवेंचर में अपनी दास्तान लिखने दीजिए।",
     "characterName": "पात्र का नाम",
     "characterNamePlaceholder": "अपने पात्र को एक अच्छा नाम दें",
     "genderImmutable": "लिंग (निर्माण के बाद बदला नहीं जा सकता)",

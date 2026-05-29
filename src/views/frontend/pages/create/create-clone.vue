@@ -6,7 +6,7 @@
     <!-- 顶部栏 -->
     <div class="top-message">
       <img
-        @click="router.back()"
+        @click="safeBack()"
         class="back-arrow pointer"
         src="@/assets/pic/back-arrow.png"
         alt=""
@@ -116,6 +116,7 @@
 <script setup>
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import { useMediaQuery } from '@vueuse/core'
 import { defineEmits, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -129,6 +130,16 @@ const router = useRouter()
 const store = useCharacterInfo()
 const { t } = useI18n()
 const emit = defineEmits(['back', 'clone'])
+const route = useRoute()
+
+const safeBack = () => {
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'create'
+  })
+}
+
 const clickBack = () => {
   router.back()
 }
@@ -142,7 +153,6 @@ const clickBack = () => {
 //     ocArr.value = JSON.parse(route.query.ocArr)
 //   }
 // })
-const route = useRoute()
 const curClone = ref(null)
 const ocArr = ref([])
 const initData = () => {

@@ -7,7 +7,7 @@
       <!-- 顶部栏 -->
       <div class="top-message">
         <img
-          @click="router.back()"
+          @click="safeBack()"
           class="back-arrow pointer"
           src="@/assets/pic/back-arrow.png"
           alt=""
@@ -258,6 +258,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -276,6 +277,14 @@ const { cloneData } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t } = useI18n()
+
+const safeBack = () => {
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'create'
+  })
+}
 
 const name = ref('')
 const gender = ref('')

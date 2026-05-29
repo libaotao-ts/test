@@ -1,9 +1,10 @@
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import i18n from '@/i18n'
+import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { inject } from 'vue'
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 
@@ -13,7 +14,7 @@ const routes = [
     redirect: '/home'
   },
   {
-    path: '/home',
+    path: '/:lang?/home',
     name: 'home',
     beforeEnter: async(to, from, next) => {
       const url = new URL(window.location.href)
@@ -54,7 +55,15 @@ const routes = [
     }
   },
   {
-    path: '/store',
+    path: '/:lang?/market',
+    name: 'market',
+    component: () => import('@/views/frontend/pages/home/home.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
+    path: '/:lang?/store',
     name: 'store',
     component: () => import('@/views/mine/store.vue'),
     meta: {
@@ -62,15 +71,17 @@ const routes = [
     }
   },
   {
-    path: '/role/:roleId',
+    path: '/:lang?/role/:roleId',
     name: 'role',
     component: () => import('@/views/mine/role/role-info.vue'),
     meta: {
-      keepAlive: false
+      keepAlive: false,
+      preserveBackOrigin: true,
+      backOriginKey: 'role'
     }
   },
   {
-    path: '/chat',
+    path: '/:lang?/chat',
     name: 'chat',
     component: () => import('@/views/frontend/pages/chat/chat.vue'),
     meta: {
@@ -87,7 +98,7 @@ const routes = [
     }
   },
   {
-    path: '/chat-sidebar',
+    path: '/:lang?/chat-sidebar',
     name: 'chat-sidebar',
     component: () => import('@/views/frontend/layouts/chat-sidebar.vue'),
     meta: {
@@ -103,7 +114,7 @@ const routes = [
     }
   },
   {
-    path: '/create',
+    path: '/:lang?/create',
     name: 'create',
     component: () => import('@/views/frontend/pages/create/create.vue'),
     meta: {
@@ -111,23 +122,25 @@ const routes = [
     }
   },
   {
-    path: '/create-center',
+    path: '/:lang?/create-center',
     name: 'create-center',
     component: () => import('@/views/frontend/pages/create/create-center.vue'),
     meta: {
-      keepAlive: false
+      keepAlive: false,
+      transientBackOrigin: true
     }
   },
   {
-    path: '/create-clone',
+    path: '/:lang?/create-clone',
     name: 'create-clone',
     component: () => import('@/views/frontend/pages/create/create-clone.vue'),
     meta: {
-      keepAlive: false
+      keepAlive: false,
+      transientBackOrigin: true
     }
   },
   {
-    path: '/search',
+    path: '/:lang?/search',
     name: 'search',
     component: () => import('@/views/mine/search/search.vue'),
     meta: {
@@ -135,18 +148,25 @@ const routes = [
     }
   },
   {
-    path: '/aboutus/:type',
+    path: '/:lang?/aboutus/:type',
     name: 'aboutus-type',
     component: () => import('@/views/mine/aboutus/aboutus.vue'),
     meta: {
       keepAlive: true
+    }
+  },
+  {
+    path: '/:lang(en|ar|de|fr|hi|ja|zh-Hant|es|pt-BR|it|ru)',
+    redirect: to => {
+      const normalized = resolveSupportedLanguage(to.params.lang) || getPreferredLanguage()
+      return `/${normalized}/home`
     }
   }
 ]
 
 export const router = createRouter({
   // history: createWebHistory('/aichat'),
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   linkActiveClass: 'active',
   routes,
   scrollBehavior(to, from, savedPosition) {
@@ -166,10 +186,51 @@ const scrollPositions = {}
 // router.js
 router.beforeEach(async(to, from, next) => {
   const mainStore = useMainStore()
+  const rawRouteLang = typeof to.params.lang === 'string' ? to.params.lang : ''
+  const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''
+  const preferredLanguage = getPreferredLanguage()
+
+  if (!rawRouteLang && to.path !== '/') {
+    next({
+      path: `/${preferredLanguage}${to.path}`,
+      query: to.query,
+      hash: to.hash,
+      replace: true
+    })
+    return
+  }
+
+  if (rawRouteLang && !normalizedRouteLang) {
+    const pathWithoutLang = to.path.replace(`/${rawRouteLang}`, '') || '/home'
+    next({
+      path: `/${preferredLanguage}${pathWithoutLang}`,
+      query: to.query,
+      hash: to.hash,
+      replace: true
+    })
+    return
+  }
+
+  if (rawRouteLang && rawRouteLang !== normalizedRouteLang) {
+    const canonicalPath = to.path.replace(`/${rawRouteLang}`, `/${normalizedRouteLang}`)
+    next({
+      path: canonicalPath,
+      query: to.query,
+      hash: to.hash,
+      replace: true
+    })
+    return
+  }
+
+  if (rawRouteLang && SUPPORTED_LANGUAGES.includes(normalizedRouteLang)) {
+    setAppLanguage(normalizedRouteLang)
+    localStorage.setItem('lang', normalizedRouteLang)
+  }
 
   // 判断是否匹配有效路由
   if (!to.matched.length) {
-    next('/home') // 未匹配则跳转至Home
+    next(`/${preferredLanguage}/home`) // 未匹配则跳转至Home
+    return
   }
 
   if (to.query.userId) {
@@ -185,6 +246,26 @@ router.beforeEach(async(to, from, next) => {
 
 // 监听路由变化记录位置
 router.afterEach((to, from) => {
+  if (
+    typeof window !== 'undefined'
+    && from?.matched?.length
+    && from.fullPath
+    && from.fullPath !== to.fullPath
+  ) {
+    sessionStorage.setItem(LAST_INTERNAL_ROUTE_KEY, from.fullPath)
+
+    if (!from.meta?.transientBackOrigin) {
+      sessionStorage.setItem(LAST_STABLE_INTERNAL_ROUTE_KEY, from.fullPath)
+    }
+
+    if (to.meta?.preserveBackOrigin && !from.meta?.transientBackOrigin) {
+      const backOriginKey = String(to.meta.backOriginKey || to.name || '')
+      if (backOriginKey) {
+        sessionStorage.setItem(getBackOriginKey(backOriginKey), from.fullPath)
+      }
+    }
+  }
+
   if (from.meta.keepAlive) {
     scrollPositions[from.fullPath] = {
       top: document.documentElement.scrollTop,

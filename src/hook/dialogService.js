@@ -1,4 +1,5 @@
 import GlobalDialog from '@/components/mine/action-dialog.vue'
+import i18n from '@/i18n'
 import { createApp } from 'vue'
 
 // action弹窗
@@ -25,6 +26,8 @@ const createDialog = (options) => {
         if (!val) handleDestroy()
       }
     })
+
+    dialogApp.use(i18n)
 
     const handleDestroy = () => {
       dialogApp.unmount()

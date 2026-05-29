@@ -13,7 +13,7 @@ import ru from './locales/ru.json'
 
 const LANGUAGE_STORAGE_KEY = 'lang'
 const SYSTEM_LANGUAGE_STORAGE_KEY = 'systemLanguage'
-const SUPPORTED_LANGUAGES = ['en', 'ar', 'de', 'fr', 'hi', 'ja', 'zh-Hant', 'es', 'pt-BR', 'it', 'ru']
+export const SUPPORTED_LANGUAGES = ['en', 'ar', 'de', 'fr', 'hi', 'ja', 'zh-Hant', 'es', 'pt-BR', 'it', 'ru']
 const LOG_PREFIX = '[i18n]'
 
 const i18n = createI18n({
@@ -36,9 +36,9 @@ const i18n = createI18n({
   }
 })
 
-const normalizeLanguage = (rawLanguage) => {
+export const resolveSupportedLanguage = (rawLanguage) => {
   if (!rawLanguage || typeof rawLanguage !== 'string') {
-    return 'en'
+    return ''
   }
 
   const lower = rawLanguage.toLowerCase()
@@ -87,29 +87,56 @@ const normalizeLanguage = (rawLanguage) => {
     return 'ru'
   }
 
-  return 'en'
+  return ''
 }
 
-const extractLanguageFromUrl = () => {
+export const normalizeLanguage = (rawLanguage) => {
+  return resolveSupportedLanguage(rawLanguage) || 'en'
+}
+
+const extractLanguageFromPath = () => {
   if (typeof window === 'undefined') {
     return ''
   }
 
-  const searchParams = new URLSearchParams(window.location.search)
-  const directLang = searchParams.get('lang')
-  if (directLang) {
-    return directLang
-  }
-
-  const hash = window.location.hash || ''
-  const queryIndex = hash.indexOf('?')
-  if (queryIndex === -1) {
+  const segments = window.location.pathname.split('/').filter(Boolean)
+  if (!segments.length) {
     return ''
   }
 
-  const hashQuery = hash.slice(queryIndex + 1)
-  const hashParams = new URLSearchParams(hashQuery)
-  return hashParams.get('lang') || ''
+  return resolveSupportedLanguage(segments[0])
+}
+
+export const getPreferredLanguage = () => {
+  if (typeof window === 'undefined') {
+    return 'en'
+  }
+
+  const fromUserChoice = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+  const fromBrowser = detectBrowserLanguage()
+  return normalizeLanguage(fromUserChoice || fromBrowser || 'en')
+}
+
+const createLocalizedPath = (targetLanguage) => {
+  if (typeof window === 'undefined') {
+    return '/'
+  }
+
+  const normalized = normalizeLanguage(targetLanguage)
+  const pathname = window.location.pathname || '/'
+  const segments = pathname.split('/').filter(Boolean)
+
+  if (segments.length) {
+    const firstSupportedLanguage = resolveSupportedLanguage(segments[0])
+    if (firstSupportedLanguage) {
+      segments.shift()
+    }
+  }
+
+  const nextPath = `/${normalized}/${segments.join('/')}`.replace(/\/$/, '') || `/${normalized}`
+  const search = window.location.search || ''
+  const hash = window.location.hash || ''
+  return `${nextPath}${search}${hash}`
 }
 
 export const detectBrowserLanguage = () => {
@@ -153,24 +180,24 @@ export const setUserLanguage = (language) => {
   const applied = setAppLanguage(normalized)
 
   if (typeof window !== 'undefined') {
-    window.location.reload()
+    window.location.assign(createLocalizedPath(normalized))
   }
 
   return applied
 }
 
 export const initAppLanguage = () => {
-  const fromUrl = extractLanguageFromUrl()
+  const fromPath = extractLanguageFromPath()
   const fromUserChoice = localStorage.getItem(LANGUAGE_STORAGE_KEY)
   const fromBrowser = detectBrowserLanguage()
 
-  // 优先级：URL > 用户选择 > 浏览器语言 > 默认英文
-  const picked = fromUrl || fromUserChoice || fromBrowser || 'en'
+  // 优先级：路径语言 > 用户选择 > 浏览器语言 > 默认英文
+  const picked = fromPath || fromUserChoice || fromBrowser || 'en'
 
   console.log(
     `${LOG_PREFIX} language sources =>`,
     {
-      fromUrl,
+      fromPath,
       fromUserChoice,
       fromBrowser,
       picked

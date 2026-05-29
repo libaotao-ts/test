@@ -1,0 +1,61 @@
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+
+export const LAST_INTERNAL_ROUTE_KEY = 'lastInternalRoute'
+export const LAST_STABLE_INTERNAL_ROUTE_KEY = 'lastStableInternalRoute'
+const BACK_ORIGIN_PREFIX = 'backOrigin:'
+
+const getLocalizedFallbackPath = (route, defaultBasePath) => {
+  const routeLang = typeof route?.params?.lang === 'string' ? route.params.lang : ''
+  const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
+  return `/${normalizedLang}/${defaultBasePath}`
+}
+
+const isValidInternalPath = (path, currentPath) => {
+  return typeof path === 'string' && path.startsWith('/') && path !== currentPath
+}
+
+export const getBackOriginKey = (key) => `${BACK_ORIGIN_PREFIX}${key}`
+
+export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '' }) => {
+  const currentPath = route?.fullPath || ''
+  const previousPath = window.history.state?.back
+  const hasInAppHistory = isValidInternalPath(previousPath, currentPath)
+
+  const queryReturnPath = typeof route?.query?.returnTo === 'string' ? route.query.returnTo : ''
+  const stickyPath = stickyKey ? sessionStorage.getItem(getBackOriginKey(stickyKey)) || '' : ''
+  const lastInternalRoute = sessionStorage.getItem(LAST_INTERNAL_ROUTE_KEY) || ''
+  const lastStableInternalRoute = sessionStorage.getItem(LAST_STABLE_INTERNAL_ROUTE_KEY) || ''
+
+  const currentRouteName = route?.name ? String(route.name) : ''
+  const previousRouteName = typeof previousPath === 'string' ? previousPath.split('?')[0].split('/').filter(Boolean).pop() || '' : ''
+  const isTransientCreateLoop =
+    (currentRouteName === 'create-clone' && previousRouteName === 'create-center')
+    || (currentRouteName === 'create-center' && previousRouteName === 'create-clone')
+
+  if (isValidInternalPath(queryReturnPath, currentPath)) {
+    router.replace(queryReturnPath)
+    return
+  }
+
+  if (isValidInternalPath(stickyPath, currentPath)) {
+    router.replace(stickyPath)
+    return
+  }
+
+  if (hasInAppHistory && !isTransientCreateLoop) {
+    router.back()
+    return
+  }
+
+  if (isValidInternalPath(lastStableInternalRoute, currentPath)) {
+    router.replace(lastStableInternalRoute)
+    return
+  }
+
+  if (!isTransientCreateLoop && isValidInternalPath(lastInternalRoute, currentPath)) {
+    router.replace(lastInternalRoute)
+    return
+  }
+
+  router.replace(getLocalizedFallbackPath(route, defaultBasePath))
+}

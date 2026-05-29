@@ -13,6 +13,14 @@
       <!-- 头部 -->
       <div class="header" @click="router.push('/create-center')">
         <div class="create-bg">
+          <div class="banner-copy">
+            <h2 class="banner-title">
+              <span>{{ $t('create.bannerTitle') }}</span>
+            </h2>
+            <p class="banner-subtitle">
+              {{ $t('create.bannerSubtitle') }}
+            </p>
+          </div>
           <div class="create-btn pointer">
             <img src="@/assets/pic/add.png" alt="" />
           </div>
@@ -28,14 +36,12 @@
 <script setup>
 import TopMessage from '@/components/mine/top-message.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { useMediaQuery } from '@vueuse/core'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Creation from './creation.vue'
 
 useSetFontSize()
 
-const isBelow = useMediaQuery('(max-width: 767px)')
 const router = useRouter()
 const isShowSide = ref(false)
 
@@ -82,10 +88,39 @@ const clickClone = (data, arr) => {
         .create-bg {
           width: 100%;
           height: 100%;
-          background-image: url('@/assets/pic/create-topimg.png');
+          background-image: url('@/assets/pic/create-topimg3.png');
           background-size: cover;
           background-repeat: no-repeat;
           background-position: 0% center;
+          position: relative;
+
+          .banner-copy {
+            position: absolute;
+            top: 44px;
+            left: 56px;
+            max-width: 58%;
+            pointer-events: none;
+          }
+
+          .banner-title {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-weight: 800;
+            font-size: 30px;
+            line-height: 1.1;
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(121, 228, 255, 0.55), 0 0 20px rgba(163, 109, 255, 0.45);
+          }
+
+          .banner-subtitle {
+            margin: 18px 0 0;
+            font-size: 15px;
+            line-height: 1.25;
+            color: #9C93A9;
+            max-width: 95%;
+          }
         }
 
         .create-btn {
@@ -108,6 +143,36 @@ const clickClone = (data, arr) => {
     .create-page {
       .content {
         margin-left: 0;
+
+        .header {
+          height: 220px;
+
+          .create-bg {
+            .banner-copy {
+              top: 24px;
+              left: 20px;
+              max-width: 62%;
+            }
+
+            .banner-title {
+              font-size: 14px;
+              gap: 2px;
+            }
+
+            .banner-subtitle {
+              margin-top: 10px;
+              font-size: 10px;
+              line-height: 1.2;
+            }
+          }
+
+          .create-btn {
+            left: 20px;
+            bottom: 16px;
+            width: 2.75rem;
+            z-index: 3;
+          }
+        }
       }
 
       .top-message {

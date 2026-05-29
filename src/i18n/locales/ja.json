@@ -263,6 +263,8 @@
     "failedPurchase": "購入に失敗しました"
   },
   "create": {
+    "bannerTitle": "クリエイトセンターであなただけの完璧なキャラクターを作ろう ✦",
+    "bannerSubtitle": "新しいキャラクターを作成し、あなただけのアバターをカスタマイズして、その冒険に伝説を書き込もう。",
     "characterName": "キャラクター名",
     "characterNamePlaceholder": "キャラクターに素敵な名前を付けましょう",
     "genderImmutable": "性別（作成後は変更不可）",

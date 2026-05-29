@@ -263,6 +263,8 @@
     "failedPurchase": "Failed to purchase"
   },
   "create": {
+    "bannerTitle": "Create Center-Create Your Own Perfect Character ✦",
+    "bannerSubtitle": "Let's Create A New Character, Customize Your Unique Avatar And Let It Write A Legend In The Adventure",
     "characterName": "Character Name",
     "characterNamePlaceholder": "Give your character a nice name",
     "genderImmutable": "Gender (Unmodified after Creation)",

@@ -52,6 +52,7 @@ import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting } from '@/utils/api'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
 import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
@@ -75,13 +76,11 @@ onMounted(async() => {
 })
 
 const goBack = () => {
-  // if (route.query?.isTask == 'true') {
-  //   settingStore.showBenefits = false
-  //   // router.push({ path: '/' })
-  //   router.back()
-  // }else{
-  router.back()
-  // }
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'home'
+  })
 }
 
 // 宝石套餐

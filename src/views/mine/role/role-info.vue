@@ -41,7 +41,7 @@
           <main>
             <div class="banxin">
               <div
-                @click="$router.go(-1)"
+                @click="safeBack()"
                 class="back pointer"
                 v-if="route.params.roleId === character.uuid"
               >
@@ -255,6 +255,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -299,6 +300,15 @@ const fontSize = ref(16)
 const setFontSize = () => {
   fontSize.value = document.documentElement.style.fontSize
   document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
+}
+
+const safeBack = () => {
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'home',
+    stickyKey: 'role'
+  })
 }
 
 onUnmounted(() => {

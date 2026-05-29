@@ -98,6 +98,7 @@
 
 <script setup>
 import { useSetFontSize } from '@/hook/useSetFontSize'
+import { normalizeLanguage } from '@/i18n'
 import { router } from '@/router'
 import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
@@ -182,7 +183,9 @@ const pushRouter = (path) => {
 }
 
 const openAppDownload = () => {
-  window.open('/app.html', '_blank')
+  const routeLang = typeof route.params.lang === 'string' ? route.params.lang : 'en'
+  const normalizedLang = normalizeLanguage(routeLang)
+  window.open(`/${normalizedLang}/app/`, '_blank')
   logEvent('click_download_app', {
     place: 'side_menu'
   })

@@ -479,7 +479,8 @@ const createNewChatData = async(character, loading) => {
           }
 
           .used-box {
-            width: 120px;
+            width: fit-content;
+            max-width: calc(100% - 24px);
             height: 30px;
             border-radius: 15px;
             padding: 5px 10px;
@@ -492,6 +493,9 @@ const createNewChatData = async(character, loading) => {
             align-items: center;
             justify-content: center;
             margin-top: 20px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
         }
 
