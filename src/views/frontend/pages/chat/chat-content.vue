@@ -28,7 +28,7 @@
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
       <div
         class="left-btn pointer"
-        @click="setStore.showChatRight = true"
+        @click="openChatRightSidebar"
         v-if="!setStore.showChatRight"
       >
         <img src="@/assets/pic/left_hide.png" alt="" />
@@ -479,6 +479,7 @@
           <div class="scroll-area" :class="{ 'no-scroll': isLocked }">
             <perfect-scrollbar :settings="settings">
               <chat-right-sidebar
+                :runtimeCharacter="runtimeCharacterInfo || {}"
                 @lockFn="(state) => lockFn(state)"
                 @PhotoClick="PhotoClick"
               >
@@ -565,10 +566,42 @@ const setStore = settingStore()
 const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 const attrs = useAttrs()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // 页面活跃状态
 const isPageActive = ref(true)
+const runtimeCharacterInfo = ref(null)
+
+// 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
+const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
+  if (!characterId || !user.value?.user_id) return null
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+
+    if (info?.uuid) {
+      runtimeCharacterInfo.value = info
+      return info
+    }
+  } catch (error) {
+    console.error('fetch runtime character info failed:', error)
+  }
+
+  if (retryCount > 0) {
+    return fetchRuntimeCharacterInfo(characterId, retryCount - 1)
+  }
+
+  return null
+}
+
+const openChatRightSidebar = () => {
+  // 直接打开，使用已预请求的 runtime 角色信息
+  setStore.showChatRight = true
+}
 
 const handleMouseDown = (e) => {
   // button == 2 代表鼠标右键
@@ -865,11 +898,13 @@ onMounted(async() => {
   scrollToBottom()
 })
 
-// 组件激活时滚动到底部
+// 组件激活时滚动到底部和预请求角色信息
 onActivated(() => {
   isPageActive.value = true
   initChatMessageState()
   scrollToBottom()
+  // 后台预请求当前语言的角色信息
+  fetchRuntimeCharacterInfo(character.value.uuid, 1)
 })
 
 onDeactivated(() => {
@@ -944,6 +979,21 @@ watch(character, () => {
   //   showIdea.value = true
   // }
 })
+
+watch(
+  () => [setStore.showChatRight, character.value.uuid, locale.value],
+  ([showRight, uuid]) => {
+    if (!uuid) {
+      runtimeCharacterInfo.value = null
+      return
+    }
+
+    if (!showRight) return
+
+    fetchRuntimeCharacterInfo(uuid, 1)
+  },
+  { immediate: true }
+)
 
 watch(() => user.value?.product, (newVal) => {
   if (chat.value?.messages?.length > 0 && user.value?.product) {
@@ -1106,6 +1156,11 @@ const clickModel = () => {
    * 跳转到角色详情页
    */
 const gotoRole = () => {
+  // 将预请求的角色信息传递到详情页
+  if (runtimeCharacterInfo.value?.uuid) {
+    characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
+  }
+  fetchRuntimeCharacterInfo(character.value.uuid, 1)
   router.push('/role/' + character.value.uuid)
 }
 

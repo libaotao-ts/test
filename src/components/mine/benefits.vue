@@ -45,7 +45,7 @@
       <!-- 任务栏 -->
       <div class="benefits-item" v-for="item in taskArr" :key="item.task_id">
         <div class="benefits-item-icon">
-          <img :src="require(`@/assets/pic/${item.icon}.png`)" alt="" />
+          <img :src="resolveTaskIcon(item.icon)" alt="" />
         </div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import defaultTaskIcon from '@/assets/pic/sublogo.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { router } from '@/router'
 import { useMainStore } from '@/store/main'
@@ -102,6 +103,14 @@ const dialyTask = ref([
   }
 ])
 const taskArr = ref()
+
+const resolveTaskIcon = (icon) => {
+  try {
+    return require(`@/assets/pic/${icon}.png`)
+  } catch (error) {
+    return defaultTaskIcon
+  }
+}
 
 const clickCoins = () => {
   setStore.showBenefits = false

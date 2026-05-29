@@ -139,10 +139,24 @@ export const setAppLanguage = (language) => {
 
 // 用户手动选择语言（会保存选择）
 export const setUserLanguage = (language) => {
+  const current = normalizeLanguage(i18n.global.locale.value)
   const normalized = normalizeLanguage(language)
+
+  if (current === normalized) {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized)
+    console.log(`${LOG_PREFIX} user selected same language:`, normalized)
+    return normalized
+  }
+
   localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized)
   console.log(`${LOG_PREFIX} user selected language:`, normalized)
-  return setAppLanguage(normalized)
+  const applied = setAppLanguage(normalized)
+
+  if (typeof window !== 'undefined') {
+    window.location.reload()
+  }
+
+  return applied
 }
 
 export const initAppLanguage = () => {

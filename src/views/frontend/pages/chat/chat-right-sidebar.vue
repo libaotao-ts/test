@@ -4,7 +4,7 @@
     <div class="mt-0 right_sidebar_logo">
       <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
-        <img :src="character.cover" :alt="t('chat.imageAlt')" />
+        <img :src="displayCharacter.cover" :alt="t('chat.imageAlt')" />
       </figure>
 
       <!-- 具体信息 -->
@@ -14,17 +14,17 @@
           <ul>
             <li class="info-name">
               <div class="left">
-                {{ character.name || character.theme }}
-                <img :src="genderImg(character.gender)" alt="" />
+                {{ displayCharacter.name || displayCharacter.theme }}
+                <img :src="genderImg(displayCharacter.gender)" alt="" />
               </div>
               <div class="pointer" @click="gotoRole">{{ $t('chat.profile') }} ></div>
             </li>
             <li class="intro text-ellipsis">
               <span>{{ $t('chat.intro') }}</span>
-              {{ character.bio }}
+              {{ displayCharacter.bio }}
             </li>
             <li class="tags">
-              <div class="item" v-for="(item, index) in character.personality" :key="index">
+              <div class="item" v-for="(item, index) in (displayCharacter.personality || [])" :key="index">
                 {{ item }}
               </div>
             </li>
@@ -57,7 +57,7 @@
             id="nav-profile-tab2"
             data-bs-toggle="tab"
             href="#role-play"
-            v-if="character.role_play"
+            v-if="displayCharacter.role_play"
           >
             {{ $t('chat.rolePlay') }}
           </a>
@@ -87,7 +87,7 @@
               <div
                 @click="clickPhoto(i, true, index)"
                 class="item pointer"
-                v-for="(i, index) in character.photos"
+                v-for="(i, index) in (displayCharacter.photos || [])"
                 :key="index"
               >
                 <div class="mask" v-if="!i.large">
@@ -102,7 +102,7 @@
 
         <!-- roleplay  -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'role' }" id="role-play">
-          <div class="role-play-item" v-for="i in character.role_play" :key="i.uuid || i.name">
+          <div class="role-play-item" v-for="i in (displayCharacter.role_play || [])" :key="i.uuid || i.name">
             <div class="role-play-item-box">
               <!-- 左侧图片 -->
               <div class="item-box-left">
@@ -209,7 +209,7 @@ import * as bootstrap from 'bootstrap'
 import { ElLoading } from 'element-plus'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { onActivated, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -221,6 +221,13 @@ const setStore = settingStore()
 const { t } = useI18n()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
+const props = defineProps({
+  runtimeCharacter: {
+    type: Object,
+    default: () => ({})
+  }
+})
+const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
 const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
@@ -236,7 +243,7 @@ const persona = ref('')
 
 const emit = defineEmits(['lockFn', 'PhotoClick'])
 watch(
-  () => character.value,
+  () => displayCharacter.value,
   (newVal) => {
     if (newVal && newVal.photos) {
       galleryKey.value++
@@ -256,14 +263,14 @@ watch(
   }
 )
 onMounted(() => {
-  console.log('character.value', character.value)
-  if (character.value.user_role) {
-    name.value = character.value.user_role?.name || ''
-    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-    persona.value = character.value.user_role?.persona || ''
+  console.log('displayCharacter.value', displayCharacter.value)
+  if (displayCharacter.value.user_role) {
+    name.value = displayCharacter.value.user_role?.name || ''
+    gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
+    persona.value = displayCharacter.value.user_role?.persona || ''
   }
   checkUnlock()
-  if (!character.value.uuid) {
+  if (!displayCharacter.value.uuid) {
     handleClick()
   }
 
@@ -276,22 +283,22 @@ onMounted(() => {
 })
 
 onActivated(() => {
-  if (character.value.user_role) {
-    name.value = character.value.user_role?.name || ''
-    gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-    persona.value = character.value.user_role?.persona || ''
+  if (displayCharacter.value.user_role) {
+    name.value = displayCharacter.value.user_role?.name || ''
+    gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
+    persona.value = displayCharacter.value.user_role?.persona || ''
   }
 })
 
 watch(
-  () => character.value.photos,
+  () => displayCharacter.value.photos,
   (newVal) => {
-    if (newVal.length) {
+    if (newVal?.length) {
       checkUnlock()
-      if (character.value.user_role) {
-        name.value = character.value.user_role?.name || ''
-        gender.value = genderToLowerCase(character.value.user_role?.gender || '')
-        persona.value = character.value.user_role?.persona || ''
+      if (displayCharacter.value.user_role) {
+        name.value = displayCharacter.value.user_role?.name || ''
+        gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
+        persona.value = displayCharacter.value.user_role?.persona || ''
       }
 
       // 获取第一个选项卡的 DOM 元素
@@ -309,7 +316,7 @@ watch(
 const clickPhoto = (data, isAll = false, Index = 0) => {
   if (data.large) {
     if (isAll) {
-      lightImg.value = character.value.photos.map((item) => item.large).filter((img) => img)
+      lightImg.value = (displayCharacter.value.photos || []).map((item) => item.large).filter((img) => img)
       photoIndex.value = Index
     } else {
       lightImg.value = [data.large]
@@ -325,7 +332,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
   }
 
   logEvent('click_photo', {
-    characterId: character.value.uuid
+    characterId: displayCharacter.value.uuid
   })
 
   // console.log('input--> data', data)
@@ -354,7 +361,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
 // }
 
 const gotoRole = () => {
-  router.push('/role/' + character.value.uuid)
+  router.push('/role/' + displayCharacter.value.uuid)
 }
 
 // 性别icon
@@ -379,7 +386,7 @@ const genderToLowerCase = (data) => {
 
 // 解锁全部图片
 const clickUnlockAll = async() => {
-  const skuList = character.value.photos
+  const skuList = (displayCharacter.value.photos || [])
     .filter((item) => item.large === null)
     .map((item) => item.sku)
 
@@ -399,7 +406,7 @@ const clickUnlockAll = async() => {
     if (!res.action) {
       const res = await queryCharacter({
         userId: user.value?.user_id,
-        characterId: [character.value.uuid]
+        characterId: [displayCharacter.value.uuid]
       })
 
       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
@@ -421,7 +428,7 @@ const clickUnlockAll = async() => {
     console.log(res)
     loading.close()
     logEvent('click_unlock_all_photo', {
-      characterId: character.value.uuid
+      characterId: displayCharacter.value.uuid
     })
   } catch (error) {
     loading.close()
@@ -431,7 +438,7 @@ const clickUnlockAll = async() => {
 
 // 判断是否还有需要解锁的图片
 const checkUnlock = () => {
-  const hasLargeNull = character.value.photos.some((photo) => photo?.large === null)
+  const hasLargeNull = (displayCharacter.value.photos || []).some((photo) => photo?.large === null)
   if (hasLargeNull) {
     isUnlockAllBtn.value = true
   } else {
@@ -450,7 +457,7 @@ const clickSave = async() => {
 
   try {
     const res = await updateCharacter({
-      character: character.value.uuid,
+      character: displayCharacter.value.uuid,
       userId: user.value?.user_id,
       info: {
         name: name.value,

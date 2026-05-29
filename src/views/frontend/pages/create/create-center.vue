@@ -1162,6 +1162,21 @@ const cancle = async() => {
     .create-center {
       .create-center-container {
         margin-left: 0;
+
+        .create-center-box {
+          .create-gender {
+            flex-wrap: wrap;
+            gap: 10px;
+
+            .create-gender-item {
+              flex: 1;
+              min-width: calc(50% - 5px);
+              margin-right: 0;
+              padding: 5px 12px;
+              font-size: 14px;
+            }
+          }
+        }
       }
 
       .top-message {

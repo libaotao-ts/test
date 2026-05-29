@@ -1,5 +1,37 @@
 <template>
-  <div class="role-info-page" v-if="roleCharacter">
+  <div v-if="isLoadingRole" class="role-info-page role-info-page-loading">
+    <div class="role-info-bg skeleton-bg">
+      <div class="content main_content skeleton-content">
+        <main>
+          <div class="banxin skeleton-shell">
+            <div class="skeleton-back skeleton-block"></div>
+            <div class="skeleton-profile">
+              <div class="skeleton-avatar skeleton-block"></div>
+              <div class="skeleton-name skeleton-block"></div>
+              <div class="skeleton-button skeleton-block"></div>
+            </div>
+            <div class="skeleton-info-card">
+              <div class="skeleton-title skeleton-block"></div>
+              <div class="skeleton-line skeleton-block"></div>
+              <div class="skeleton-line medium skeleton-block"></div>
+              <div class="skeleton-line short skeleton-block"></div>
+              <div class="skeleton-title second skeleton-block"></div>
+              <div class="skeleton-line skeleton-block"></div>
+              <div class="skeleton-line medium skeleton-block"></div>
+            </div>
+            <div class="skeleton-gallery">
+              <div class="skeleton-gallery-title skeleton-block"></div>
+              <div class="skeleton-gallery-grid">
+                <div v-for="index in 6" :key="index" class="skeleton-gallery-item skeleton-block"></div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="role-info-page" v-else-if="roleCharacter">
     <div class="role-bg">
       <img :src="roleCharacter.cover" alt="" />
     </div>
@@ -48,7 +80,7 @@
                         data-bs-toggle="tab"
                         href="#gallary-image"
                       >
-                        Gallery
+                        {{ $t('chat.gallery') }}
                       </a>
                       <a
                         class="nav-item nav-link"
@@ -57,7 +89,7 @@
                         href="#role-play"
                         v-if="roleCharacter.role_play"
                       >
-                        Role-Play
+                        {{ $t('chat.rolePlay') }}
                       </a>
                       <a
                         class="nav-item nav-link"
@@ -65,7 +97,7 @@
                         data-bs-toggle="tab"
                         href="#your-persona"
                       >
-                        Your Persona
+                        {{ $t('chat.yourPersona') }}
                       </a>
                     </div>
                   </nav>
@@ -248,7 +280,7 @@ const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 
 const roleCharacter = ref(null)
-const unlockFlag = ref(false)
+const isLoadingRole = ref(true)
 const visible = ref(false)
 const lightImg = ref(null)
 const photoIndex = ref(0)
@@ -273,10 +305,25 @@ onUnmounted(() => {
   document.documentElement.style.fontSize = fontSize.value + 'px'
 })
 
-onMounted(async() => {
-  setFontSize()
+const syncRolePersona = (targetCharacter) => {
+  checkUnlock()
+  name.value = targetCharacter?.user_role?.name || ''
+  gender.value = genderToLowerCase(targetCharacter?.user_role?.gender)
+  persona.value = targetCharacter?.user_role?.persona || ''
+}
 
-  if (character.value.uuid !== route.params.roleId) {
+const fetchRoleCharacter = async() => {
+  // 优先使用聊天页传递的预请求角色信息
+  if (store.pendingCharacterForRole?.uuid === route.params.roleId) {
+    roleCharacter.value = store.pendingCharacterForRole
+    syncRolePersona(roleCharacter.value)
+    // 清空待传递信息，避免重复使用
+    store.pendingCharacterForRole = null
+    return true
+  }
+
+  // 如果没有预请求数据，则调用接口获取
+  try {
     const res = await queryCharacter({
       userId: user.value?.user_id,
       characterId: [route.params.roleId]
@@ -284,21 +331,25 @@ onMounted(async() => {
 
     if (Array.isArray(res) && res.length > 0) {
       roleCharacter.value = res[0]
-      checkUnlock()
-      name.value = roleCharacter.value.user_role?.name || ''
-      gender.value = genderToLowerCase(roleCharacter.value.user_role?.gender)
-      persona.value = roleCharacter.value.user_role?.persona || ''
-    } else {
-      router.push('/')
+      syncRolePersona(roleCharacter.value)
+      return true
     }
-  } else {
-    roleCharacter.value = character.value
-    setTimeout(() => {
-      checkUnlock()
-      name.value = character.value.user_role?.name || ''
-      gender.value = genderToLowerCase(character.value.user_role?.gender)
-      persona.value = character.value.user_role?.persona || ''
-    }, 100)
+  } catch (err) {
+    console.error('fetch role character failed:', err)
+  }
+
+  return false
+}
+
+onMounted(async() => {
+  setFontSize()
+
+  const loaded = await fetchRoleCharacter()
+
+  isLoadingRole.value = false
+
+  if (!loaded) {
+    router.push('/')
   }
 })
 
@@ -444,6 +495,123 @@ const clickChat = () => {
   .role-info-page {
     width: 100%;
     height: 100vh;
+
+    &.role-info-page-loading {
+      .skeleton-bg {
+        background:
+          radial-gradient(circle at top, rgba(111, 76, 255, 0.16), transparent 32%),
+          linear-gradient(to bottom, #1b1430, #10002a 68%);
+      }
+
+      .skeleton-content {
+        padding-top: 40px;
+      }
+
+      .skeleton-shell {
+        padding-top: 10px;
+      }
+
+      .skeleton-block {
+        position: relative;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .skeleton-block::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+        animation: role-skeleton-shimmer 1.5s infinite;
+      }
+
+      .skeleton-back {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        margin-bottom: 24px;
+      }
+
+      .skeleton-profile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 28px;
+      }
+
+      .skeleton-avatar {
+        width: 108px;
+        height: 108px;
+        border-radius: 50%;
+      }
+
+      .skeleton-name {
+        width: 180px;
+        height: 22px;
+        border-radius: 999px;
+        margin-top: 16px;
+      }
+
+      .skeleton-button {
+        width: 132px;
+        height: 42px;
+        border-radius: 12px;
+        margin-top: 18px;
+      }
+
+      .skeleton-info-card {
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.04);
+        padding: 20px;
+        margin-bottom: 28px;
+      }
+
+      .skeleton-title {
+        width: 92px;
+        height: 18px;
+        border-radius: 999px;
+        margin-bottom: 14px;
+
+        &.second {
+          margin-top: 22px;
+        }
+      }
+
+      .skeleton-line {
+        width: 100%;
+        height: 14px;
+        border-radius: 999px;
+        margin-top: 10px;
+
+        &.medium {
+          width: 82%;
+        }
+
+        &.short {
+          width: 56%;
+        }
+      }
+
+      .skeleton-gallery-title {
+        width: 160px;
+        height: 20px;
+        border-radius: 999px;
+        margin-bottom: 18px;
+      }
+
+      .skeleton-gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .skeleton-gallery-item {
+        width: 100%;
+        aspect-ratio: 1 / 1.35;
+        border-radius: 16px;
+      }
+    }
 
     .role-bg {
       width: 100%;
@@ -784,6 +952,7 @@ const clickChat = () => {
                           .role-play-item-intro {
                             display: -webkit-box;
                             -webkit-box-orient: vertical;
+                            line-clamp: 3;
                             -webkit-line-clamp: 3;
                             overflow: hidden;
                             text-overflow: ellipsis;
@@ -936,6 +1105,12 @@ const clickChat = () => {
           }
         }
       }
+    }
+  }
+
+  @keyframes role-skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
     }
   }
 

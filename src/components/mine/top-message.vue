@@ -138,7 +138,8 @@ const openLanguageDialog = () => {
           <div class="user-right">
             <div class="user-name">{{ user?.name || '' }}</div>
             <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store')">
-              <img src="@/assets/pic/go-pro.png" alt="" />
+              <img src="@/assets/pic/pro-icon.png" alt="" />
+              <span>{{ t('chat.getPro') }}</span>
             </div>
             <div v-else class="pro pointer" @click="router.push('/store')">
               {{ productUser }} {{ t('menu.plan') }}
@@ -444,12 +445,27 @@ const openLanguageDialog = () => {
           }
 
           .pro-img {
-            width: 80px;
+            width: fit-content;
+            min-width: 96px;
             height: 30px;
+            padding: 0 10px;
+            border-radius: 100px;
+            background: linear-gradient(90deg, #5B2EFF 0%, #A855F7 100%);;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
 
             img {
-              max-width: 100%;
-              max-height: 100%;
+              width: 16px;
+              height: 16px;
+              object-fit: contain;
+              filter: brightness(0) invert(1);
             }
           }
           .pro {

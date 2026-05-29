@@ -14,7 +14,8 @@ const characterInfoHook = defineStore('info', {
     }, // 灵感回复
     model: '',
     searchHistory: [], // 搜索历史
-    cloneData: {} // 创建oc数据
+    cloneData: {}, // 创建oc数据
+    pendingCharacterForRole: null as any // 角色详情页待展示的临时角色信息（已预请求）
   }),
 
   getters: {
