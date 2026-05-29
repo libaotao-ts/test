@@ -76,6 +76,22 @@
     "badgeSync": "Sync",
     "platform": "Available on iOS and Android"
   },
+  "storeDownloadPopup": {
+    "title": "Save more in the app",
+    "tagline": "App subscriptions are easier to manage and usually cost less than paying on the web.",
+    "status": "Better pricing and a smoother purchase flow",
+    "promoText": "Using the app can be cheaper, and subscriptions are often more cost-effective than web checkout.",
+    "openButton": "Get the app and continue",
+    "qrCodeAlt": "App download QR code",
+    "benefitTitle": "Why people choose the app",
+    "badgeCheaper": "Cheaper",
+    "textCheaper": "App pricing is usually more favorable than web checkout.",
+    "badgeBetterValue": "Better value",
+    "textBetterValue": "Subscriptions are easier to manage and often feel more cost-effective in-app.",
+    "badgeFaster": "Faster",
+    "textFaster": "Get back to chatting with fewer steps and a cleaner flow.",
+    "platform": "Available on iOS and Android"
+  },
   "subscribe": {
     "goPro": "Go Pro",
     "unlimitedUltraSpeedMessages": "Unlimited Ultra-Speed Messages!",

@@ -1,6 +1,23 @@
 <template>
   <!-- 订阅页 -->
   <div class="store-page">
+    <DesktopAppDownloadPopup
+      :model-value="forcePopupVisible"
+      @update:modelValue="handlePopupVisibleChange"
+      @close="exitStorePage"
+      :auto-show-on-load="true"
+      :desktop-only="false"
+      :once-per-session="false"
+      :close-on-mask="false"
+      :show-close-button="true"
+      :close-after-open="false"
+      session-key="storeDownloadPrompt"
+      i18n-key="storeDownloadPopup"
+      event-place="store_page"
+      :enable-safe-back="true"
+      safe-back-default-path="store"
+    />
+    <template v-if="!shouldForceDownload">
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
@@ -42,23 +59,23 @@
         </div>
       </div>
     </main>
+    </template>
   </div>
 </template>
 
 <script setup>
+import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import Good from '@/components/Good.vue'
 import TopMessage from '@/components/mine/top-message.vue'
 import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting } from '@/utils/api'
-import { safeBackNavigate } from '@/utils/navigation-back'
 import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
 import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
 import { useMediaQuery } from '@vueuse/core'
-import { onMounted, provide, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { onActivated, onMounted, provide, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 provide('HotIcon', Good)
 
@@ -66,92 +83,65 @@ useSetFontSize()
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
+const forcePopupVisible = ref(true)
+const isExitingStore = ref(false)
+const shouldForceDownload = true
 
-onMounted(async() => {
+onMounted(async () => {
+  if (shouldForceDownload) {
+    return
+  }
+
   makeSetmealHasPowerItems()
   await storeSetting()
 })
 
-const goBack = () => {
-  safeBackNavigate({
-    router,
-    route,
-    defaultBasePath: 'home'
-  })
+onActivated(() => {
+  // /store uses keepAlive; reset exit guard when user comes back.
+  isExitingStore.value = false
+  if (shouldForceDownload) {
+    forcePopupVisible.value = true
+  }
+})
+
+const handlePopupVisibleChange = (visible) => {
+  if (!visible) {
+    exitStorePage()
+    return
+  }
+
+  forcePopupVisible.value = true
 }
 
-// 宝石套餐
-const coinsArr = ref([
-  {
-    bonus: 260,
-    icon: 'Pro_icon_small',
-    islike: false,
-    messages: 0,
-    price: '$ 9.99',
-    productid: 'item1',
-    quantity: 1,
-    subtitle: '',
-    title: '260'
-  },
-  {
-    bonus: 520,
-    icon: 'Pro_icon_largest',
-    islike: false,
-    messages: 0,
-    price: '$ 19.99',
-    productid: 'item2',
-    quantity: 1,
-    subtitle: '',
-    title: '520'
-  },
-  {
-    bonus: 1500,
-    icon: 'Pro_icon_ultra',
-    islike: false,
-    messages: 0,
-    price: '$ 49.99',
-    productid: 'item3',
-    quantity: 1,
-    subtitle: '',
-    title: '1500'
-  },
-  {
-    bonus: 0,
-    icon: 'Pro_icon_smallest',
-    islike: true,
-    messages: 100,
-    price: '$ 4.99',
-    productid: 'item4',
-    quantity: 1,
-    subtitle: '',
-    title: '100'
-  },
-  {
-    bonus: 0,
-    icon: 'Pro_icon_medium',
-    islike: true,
-    messages: 220,
-    price: '$ 9.99',
-    productid: 'item5',
-    quantity: 1,
-    subtitle: '',
-    title: '220'
-  },
-  {
-    bonus: 0,
-    icon: 'Pro_icon_large',
-    islike: false,
-    messages: 500,
-    price: '$ 19.99',
-    productid: 'item6',
-    quantity: 1,
-    subtitle: '',
-    title: '660'
+const exitStorePage = () => {
+  if (isExitingStore.value) {
+    return
   }
-])
+
+  isExitingStore.value = true
+  const currentPath = route.fullPath
+
+  router.back()
+
+  // Fallback: if back navigation keeps user on the same store route, go home.
+  setTimeout(() => {
+    if (router.currentRoute.value.fullPath === currentPath) {
+      router.replace('/home')
+    }
+  }, 120)
+}
+
+const goBack = () => {
+  // if (route.query?.isTask == 'true') {
+  //   settingStore.showBenefits = false
+  //   // router.push({ path: '/' })
+  //   router.back()
+  // }else{
+  router.back()
+  // }
+}
 const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // 获取购买配置项
 const storeSetting = async() => {

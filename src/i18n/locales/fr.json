@@ -76,6 +76,22 @@
     "badgeSync": "Synchronisé",
     "platform": "Disponible sur iOS et Android"
   },
+  "storeDownloadPopup": {
+    "title": "Économisez davantage dans l'application",
+    "tagline": "Les abonnements à l'application sont plus faciles à gérer et coûtent généralement moins cher que le paiement sur le web.",
+    "status": "Des prix meilleurs et un processus d'achat plus fluide",
+    "promoText": "L'utilisation de l'application peut être moins chère, et les abonnements sont souvent plus économiques que le paiement web.",
+    "openButton": "Obtenez l'application et continuez",
+    "qrCodeAlt": "QR code de téléchargement de l'application",
+    "benefitTitle": "Pourquoi les gens choisissent l'application",
+    "badgeCheaper": "Moins cher",
+    "textCheaper": "Les prix de l'application sont généralement plus avantageux que le paiement web.",
+    "badgeBetterValue": "Meilleur rapport qualité-prix",
+    "textBetterValue": "Les abonnements sont plus faciles à gérer et se sentent souvent plus économiques dans l'application.",
+    "badgeFaster": "Plus rapide",
+    "textFaster": "Retournez au chat avec moins d'étapes et un flux plus propre.",
+    "platform": "Disponible sur iOS et Android"
+  },
   "subscribe": {
     "goPro": "Passer Pro",
     "unlimitedUltraSpeedMessages": "Messages Ultra-Rapides Illimités !",

@@ -76,6 +76,22 @@
     "badgeSync": "Sincronizado",
     "platform": "Disponível para iOS e Android"
   },
+  "storeDownloadPopup": {
+    "title": "Economize mais no app",
+    "tagline": "As assinaturas no app são mais fáceis de gerenciar e geralmente custam menos do que pagar na web.",
+    "status": "Melhor preço e um fluxo de compra mais suave",
+    "promoText": "Usar o app pode ser mais barato, e as assinaturas geralmente são mais econômicas do que o checkout na web.",
+    "openButton": "Obtenha o app e continue",
+    "qrCodeAlt": "Código QR para baixar o App",
+    "benefitTitle": "Por que as pessoas escolhem o app",
+    "badgeCheaper": "Mais barato",
+    "textCheaper": "Os preços do app geralmente são mais favoráveis do que o checkout na web.",
+    "badgeBetterValue": "Melhor valor",
+    "textBetterValue": "As assinaturas são mais fáceis de gerenciar e geralmente parecem mais econômicas no app.",
+    "badgeFaster": "Mais rápido",
+    "textFaster": "Volte ao chat com menos etapas e um fluxo mais limpo.",
+    "platform": "Disponível para iOS e Android"
+  },
   "subscribe": {
     "goPro": "Assine o Pro",
     "unlimitedUltraSpeedMessages": "Mensagens ilimitadas em Ultra Velocidade!",

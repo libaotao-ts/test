@@ -3,15 +3,19 @@
     <div
       v-if="visible"
       class="desktop-app-popup-mask"
-      @click.self="closePopup"
+      @click.self="handleMaskClick"
     >
       <div class="desktop-app-popup-card">
         <div class="desktop-app-popup-glow"></div>
-        <button class="desktop-app-popup-close" type="button" @click="closePopup">
+        <button
+          v-if="showCloseButton"
+          class="desktop-app-popup-close"
+          type="button"
+          @click="handleCloseClick"
+        >
           x
         </button>
-        <div class="desktop-app-popup-icon" aria-hidden="true">E</div>
-        <h3 class="desktop-app-popup-title">{{ titleText }}</h3>
+        <h3 class="desktop-app-popup-title">{{ titleValue }}</h3>
         <p class="desktop-app-popup-tagline">
           {{ taglineText }}
         </p>
@@ -20,30 +24,26 @@
           <span>{{ statusTextValue }}</span>
         </div>
 
+        <div v-if="promoTextValue" class="desktop-app-popup-promo">
+          {{ promoTextValue }}
+        </div>
+
         <div class="desktop-app-popup-content">
           <img
             class="desktop-app-popup-qrcode"
             :src="qrCodeSrc"
-            :alt="t('downloadPopup.qrCodeAlt')"
+            :alt="t(`${props.i18nKey}.qrCodeAlt`)"
           />
 
           <div class="desktop-app-popup-benefits">
-            <div class="desktop-app-popup-benefit-title">{{ t('downloadPopup.benefitTitle') }}</div>
+            <div class="desktop-app-popup-benefit-title">{{ t(`${props.i18nKey}.benefitTitle`) }}</div>
             <ul>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">24/7</span>
-                <span>{{ t('downloadPopup.benefitAnytime') }}</span>
-              </li>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">{{ t('downloadPopup.badgeFast') }}</span>
-                <span>{{ t('downloadPopup.benefitFast') }}</span>
-              </li>
-              <li>
-                <span class="desktop-app-popup-benefit-icon">{{ t('downloadPopup.badgeSync') }}</span>
-                <span>{{ t('downloadPopup.benefitSync') }}</span>
+              <li v-for="benefit in benefitItemsValue" :key="benefit.badge">
+                <span class="desktop-app-popup-benefit-icon">{{ benefit.badge }}</span>
+                <span>{{ benefit.text }}</span>
               </li>
             </ul>
-            <div class="desktop-app-popup-platform">{{ t('downloadPopup.platform') }}</div>
+            <div class="desktop-app-popup-platform">{{ t(`${props.i18nKey}.platform`) }}</div>
           </div>
         </div>
 
@@ -58,89 +58,168 @@
 <script setup>
 import sideMenuAppQrCode from '@/assets/pic/app-qr-code.png'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { logEvent } from '@/utils/logger'
+import { safeBackNavigate } from '@/utils/navigation-back'
+
+const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const isBelow = useMediaQuery('(max-width: 767px)')
 
 const props = defineProps({
   modelValue: { type: Boolean, default: null },
   autoShowOnLoad: { type: Boolean, default: true },
   desktopOnly: { type: Boolean, default: true },
   oncePerSession: { type: Boolean, default: true },
+  closeOnMask: { type: Boolean, default: true },
+  showCloseButton: { type: Boolean, default: true },
+  closeAfterOpen: { type: Boolean, default: true },
   sessionKey: { type: String, default: 'desktopAppPopupShown' },
+  i18nKey: { type: String, default: 'downloadPopup' },
   title: { type: String, default: '' },
-  tagline: {
-    type: String,
-    default: ''
-  },
+  tagline: { type: String, default: '' },
   statusText: { type: String, default: '' },
+  promoText: { type: String, default: '' },
+  benefitItems: { type: Array, default: null },
   openButtonText: { type: String, default: '' },
   downloadPageUrl: { type: String, default: '/app.html' },
   qrCodeSrc: { type: String, default: sideMenuAppQrCode },
   showEventName: { type: String, default: 'show_download_app_popup' },
   openEventName: { type: String, default: 'click_download_app' },
-  eventPlace: { type: String, default: 'web_load' }
+  eventPlace: { type: String, default: 'web_load' },
+  enableSafeBack: { type: Boolean, default: false },
+  safeBackDefaultPath: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:modelValue', 'show', 'close', 'open'])
+const emit = defineEmits(['open', 'close', 'update:modelValue'])
 
-const isMobel = useMediaQuery('(max-width: 767px)')
-const innerVisible = ref(false)
-const isControlled = computed(() => props.modelValue !== null)
-const { t } = useI18n()
+const visible = ref(props.modelValue ?? false)
 
-const titleText = computed(() => props.title || t('downloadPopup.title'))
-const taglineText = computed(() => props.tagline || t('downloadPopup.tagline'))
-const statusTextValue = computed(() => props.statusText || t('downloadPopup.status'))
-const openButtonTextValue = computed(() => props.openButtonText || t('downloadPopup.openButton'))
+const taglineText = computed(() => {
+  if (props.tagline) return props.tagline
+  return t(`${props.i18nKey}.tagline`)
+})
 
-const visible = computed({
-  get() {
-    if (isControlled.value) {
-      return props.modelValue
+const openButtonTextValue = computed(() => {
+  if (props.openButtonText) return props.openButtonText
+  return t(`${props.i18nKey}.openButton`)
+})
+
+const statusTextValue = computed(() => {
+  if (props.statusText) return props.statusText
+  return t(`${props.i18nKey}.status`)
+})
+
+const titleValue = computed(() => {
+  if (props.title) return props.title
+  return t(`${props.i18nKey}.title`)
+})
+
+const promoTextValue = computed(() => {
+  if (props.promoText) return props.promoText
+  const key = `${props.i18nKey}.promoText`
+  try {
+    return t(key)
+  } catch {
+    return ''
+  }
+})
+
+const benefitItemsValue = computed(() => {
+  if (props.benefitItems && props.benefitItems.length) {
+    return props.benefitItems
+  }
+  
+  // Try to build from i18n
+  const keyPrefix = props.i18nKey
+  try {
+    // Check if using storeDownloadPopup structure
+    if (keyPrefix === 'storeDownloadPopup') {
+      return [
+        {
+          badge: t(`${keyPrefix}.badgeCheaper`),
+          text: t(`${keyPrefix}.textCheaper`)
+        },
+        {
+          badge: t(`${keyPrefix}.badgeBetterValue`),
+          text: t(`${keyPrefix}.textBetterValue`)
+        },
+        {
+          badge: t(`${keyPrefix}.badgeFaster`),
+          text: t(`${keyPrefix}.textFaster`)
+        }
+      ]
     }
-    return innerVisible.value
-  },
-  set(value) {
-    if (!isControlled.value) {
-      innerVisible.value = value
-    }
-    emit('update:modelValue', value)
+    // Default structure
+    return [
+      {
+        badge: t(`${keyPrefix}.badgeFast`) || 'Fast',
+        text: t(`${keyPrefix}.benefitFast`) || 'Quicker launch and smoother replies'
+      },
+      {
+        badge: t(`${keyPrefix}.badgeSync`) || 'Sync',
+        text: t(`${keyPrefix}.benefitSync`) || 'Continue your chats in one tap'
+      }
+    ]
+  } catch {
+    return []
   }
 })
 
 const canShow = () => {
-  if (!props.desktopOnly) {
-    return true
+  if (props.desktopOnly && isBelow.value) {
+    return false
   }
-
-  return !isMobel.value
+  return true
 }
 
 const openPopup = () => {
   if (!canShow()) {
     return
   }
-
   visible.value = true
-  emit('show')
+  emit('update:modelValue', true)
 }
 
 const closePopup = () => {
   if (!visible.value) {
     return
   }
-
   visible.value = false
+  emit('update:modelValue', false)
   emit('close')
+}
+
+const handleCloseClick = () => {
+  if (props.enableSafeBack) {
+    safeBackNavigate({
+      router,
+      route,
+      defaultBasePath: props.safeBackDefaultPath || '/'
+    })
+  } else {
+    closePopup()
+  }
 }
 
 const openDownloadPage = () => {
   window.open(props.downloadPageUrl, '_blank')
   logEvent(props.openEventName, {
-    place: props.eventPlace
+    place: props.eventPlace,
   })
   emit('open')
+  if (props.closeAfterOpen) {
+    closePopup()
+  }
+}
+
+const handleMaskClick = () => {
+  if (!props.closeOnMask) {
+    return
+  }
   closePopup()
 }
 
@@ -172,14 +251,15 @@ const onWindowLoad = () => {
   tryAutoShow()
 }
 
-onMounted(() => {
-  if (!props.autoShowOnLoad) {
-    return
+watch(() => props.modelValue, (newVal) => {
+  if (newVal !== null) {
+    visible.value = newVal
   }
+})
 
-  if (document.readyState === 'complete') {
+onMounted(() => {
+  if (props.autoShowOnLoad) {
     tryAutoShow()
-    return
   }
 
   window.addEventListener('load', onWindowLoad, { once: true })
@@ -254,23 +334,6 @@ defineExpose({
     line-height: 1;
   }
 
-  .desktop-app-popup-icon {
-    width: 78px;
-    height: 78px;
-    margin: 0 auto 14px;
-    border-radius: 22px;
-    display: grid;
-    place-items: center;
-    font-size: 32px;
-    font-weight: 800;
-    background:
-      radial-gradient(circle at 30% 20%, #ffffff 0%, #dcd4ff 14%, transparent 32%),
-      linear-gradient(135deg, #8f6bff, #ff5b8d);
-    box-shadow:
-      0 14px 34px rgba(155, 124, 255, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  }
-
   .desktop-app-popup-title {
     margin: 0;
     font-size: 34px;
@@ -300,6 +363,18 @@ defineExpose({
     background: rgba(155, 124, 255, 0.25);
   }
 
+  .desktop-app-popup-promo {
+    margin: 0 auto 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #fff7e6;
+    border: 1px solid rgba(255, 216, 170, 0.22);
+    background: linear-gradient(135deg, rgba(255, 180, 87, 0.18), rgba(255, 91, 141, 0.12));
+  }
+
   .desktop-app-popup-dot {
     width: 9px;
     height: 9px;
@@ -313,20 +388,26 @@ defineExpose({
     grid-template-columns: 1fr;
     gap: 12px;
     align-items: stretch;
+    min-width: 0;
   }
 
   .desktop-app-popup-qrcode {
     width: min(220px, 72vw);
+    aspect-ratio: 1 / 1;
     max-width: 100%;
+    height: auto;
     display: block;
     margin: 0 auto;
     border-radius: 8px;
     background: #fff;
     padding: 8px;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    box-sizing: border-box;
+    object-fit: contain;
   }
 
   .desktop-app-popup-benefits {
+    min-width: 0;
     text-align: left;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -352,11 +433,18 @@ defineExpose({
 
       li {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
         color: #f0edff;
         font-size: 12px;
         line-height: 1.35;
+      }
+
+      li span:last-child {
+        min-width: 0;
+        flex: 1;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
     }
 
@@ -432,14 +520,9 @@ defineExpose({
       max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 22px);
       padding: 18px 14px 14px;
       border-radius: 16px;
-    }
-
-    .desktop-app-popup-icon {
-      width: 56px;
-      height: 56px;
-      margin-bottom: 10px;
-      border-radius: 14px;
-      font-size: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .desktop-app-popup-title {
@@ -458,12 +541,23 @@ defineExpose({
       padding: 6px 10px;
     }
 
+    .desktop-app-popup-promo {
+      margin-bottom: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+
     .desktop-app-popup-content {
       gap: 8px;
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      padding-bottom: 2px;
     }
 
     .desktop-app-popup-qrcode {
       width: min(180px, 58vw);
+      aspect-ratio: 1 / 1;
       padding: 6px;
     }
 
@@ -473,8 +567,12 @@ defineExpose({
 
     .desktop-app-popup-open {
       height: 42px;
-      margin-top: 12px;
+      margin-top: 4px;
       font-size: 14px;
+      flex-shrink: 0;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
     }
   }
 

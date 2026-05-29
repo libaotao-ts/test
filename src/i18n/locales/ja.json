@@ -76,6 +76,22 @@
     "badgeSync": "同期",
     "platform": "iOSとAndroidで利用可能"
   },
+  "storeDownloadPopup": {
+    "title": "アプリでさらに節約",
+    "tagline": "アプリのサブスクリプションはより管理しやすく、通常はウェブでの支払いより安価です。",
+    "status": "より良い価格とスムーズな購入フロー",
+    "promoText": "アプリを使うとより安くなり、サブスクリプションはしばしばウェブでの購入より経済的です。",
+    "openButton": "アプリを入手して続ける",
+    "qrCodeAlt": "アプリダウンロード用QRコード",
+    "benefitTitle": "なぜ人々はこのアプリを選ぶのか",
+    "badgeCheaper": "より安い",
+    "textCheaper": "アプリの価格は通常、ウェブでのチェックアウトより有利です。",
+    "badgeBetterValue": "より良い価値",
+    "textBetterValue": "サブスクリプションはより管理しやすく、アプリ内でしばしばより経済的に感じられます。",
+    "badgeFaster": "より速い",
+    "textFaster": "より少ないステップでチャットに戻り、より清潔なフロー。",
+    "platform": "iOSとAndroidで利用可能"
+  },
   "subscribe": {
     "goPro": "Proになる",
     "unlimitedUltraSpeedMessages": "超高速メッセージ無制限！",

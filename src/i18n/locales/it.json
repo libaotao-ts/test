@@ -76,6 +76,22 @@
     "badgeSync": "Sync",
     "platform": "Disponibile su iOS e Android"
   },
+  "storeDownloadPopup": {
+    "title": "Risparmia di più nell'app",
+    "tagline": "Gli abbonamenti all'app sono più facili da gestire e di solito costano meno rispetto al pagamento sul web.",
+    "status": "Prezzi migliori e un flusso di acquisto più fluido",
+    "promoText": "L'utilizzo dell'app può essere più conveniente e gli abbonamenti sono spesso più economici del checkout web.",
+    "openButton": "Scarica l'app e continua",
+    "qrCodeAlt": "QR code per scaricare l'app",
+    "benefitTitle": "Perché le persone scelgono l'app",
+    "badgeCheaper": "Più economico",
+    "textCheaper": "I prezzi dell'app sono generalmente più vantaggiosi del checkout web.",
+    "badgeBetterValue": "Miglior valore",
+    "textBetterValue": "Gli abbonamenti sono più facili da gestire e spesso si sentono più economici nell'app.",
+    "badgeFaster": "Più veloce",
+    "textFaster": "Torna a chattare con meno passaggi e un flusso più pulito.",
+    "platform": "Disponibile su iOS e Android"
+  },
   "subscribe": {
     "goPro": "Passa a Pro",
     "unlimitedUltraSpeedMessages": "Messaggi ultra veloci illimitati!",

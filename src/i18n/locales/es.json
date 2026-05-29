@@ -75,8 +75,22 @@
     "badgeFast": "Rápido",
     "badgeSync": "Sincronizar",
     "platform": "Disponible en iOS y Android"
-  },
-  "subscribe": {
+  },  "storeDownloadPopup": {
+    "title": "Ahorra más en la app",
+    "tagline": "Las suscripciones en la app son más fáciles de gestionar y generalmente cuestan menos que pagar en la web.",
+    "status": "Precios mejores y un flujo de compra más suave",
+    "promoText": "Usar la app puede ser más barato, y las suscripciones suelen ser más económicas que el checkout web.",
+    "openButton": "Obtén la app y continúa",
+    "qrCodeAlt": "Código QR de descarga de la app",
+    "benefitTitle": "Por qué la gente elige la app",
+    "badgeCheaper": "Más barato",
+    "textCheaper": "Los precios en la app suelen ser más favorables que el checkout web.",
+    "badgeBetterValue": "Mejor valor",
+    "textBetterValue": "Las suscripciones son más fáciles de gestionar y a menudo se sienten más económicas en la app.",
+    "badgeFaster": "Más rápido",
+    "textFaster": "Vuelve a chatear con menos pasos y un flujo más limpio.",
+    "platform": "Disponible en iOS y Android"
+  },  "subscribe": {
     "goPro": "Hazte Pro",
     "unlimitedUltraSpeedMessages": "¡Mensajes Ultra-Rápidos Ilimitados!",
     "watchAdsToGetGems": "Mira anuncios para obtener gemas",

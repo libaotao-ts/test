@@ -76,6 +76,22 @@
     "badgeSync": "同步",
     "platform": "可於 iOS 與 Android 使用"
   },
+  "storeDownloadPopup": {
+    "title": "在 App 中節省更多",
+    "tagline": "App 訂閱更容易管理，通常比網頁結帳便宜。",
+    "status": "更優惠的價格和更流暢的購買流程",
+    "promoText": "使用 App 會更便宜，訂閱通常比網頁結帳更划算。",
+    "openButton": "取得 App 並繼續",
+    "qrCodeAlt": "App 下載 QR Code",
+    "benefitTitle": "為什麼大家選擇這個 App",
+    "badgeCheaper": "更便宜",
+    "textCheaper": "App 定價通常比網頁結帳更優惠。",
+    "badgeBetterValue": "更划算",
+    "textBetterValue": "訂閱更容易管理，在 App 內通常更划算。",
+    "badgeFaster": "更快",
+    "textFaster": "只需幾步就能回到聊天，流程更清晰。",
+    "platform": "可於 iOS 與 Android 使用"
+  },
   "subscribe": {
     "goPro": "升級 Pro",
     "unlimitedUltraSpeedMessages": "無限超速訊息！",
