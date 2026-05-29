@@ -11,7 +11,7 @@
                 />
         <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
         <div class="mask"></div>
-        <div class="lock-box" v-if="!isPaid(item)">
+        <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
         <div class="item-info">
@@ -140,14 +140,16 @@ const displayCover = computed(() => {
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
 
 // 角色付费
-const isPaid = (item: any) => {
-//   if (props.skuList.length === 0) {
-//     return false
-//   } else {
-//     const res = props.skuList.find((skuItem) => skuItem.sku === item.uuid)
-//     return !res?.paid
-//   }
-    return true
+const notPaid = (item: any) => {
+  if (props.skuList.length === 0) {
+    return false
+  } else {
+    const res = props.skuList.find((skuItem) => skuItem.sku === item.uuid)
+    if (!res) {
+      return false
+    }
+    return !res?.paid
+  }
 }
 
 
