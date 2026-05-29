@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.soultalk.cc/sitemap.txt
+Sitemap: https://www.soultalk.cc/sitemap.xml

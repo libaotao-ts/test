@@ -7,7 +7,70 @@ const APP_FILE = path.join(DIST_DIR, 'app.html')
 const SITE_ORIGIN = 'https://www.soultalk.cc'
 
 const LANGUAGES = ['en', 'ar', 'de', 'fr', 'hi', 'ja', 'zh-Hant', 'es', 'pt-BR', 'it', 'ru']
-const TARGET_PAGES = ['', 'home', 'market']
+const ABOUT_US_PAGES = ['aboutus/privacy', 'aboutus/terms', 'aboutus/safety']
+const TARGET_PAGES = ['', 'home', 'market', ...ABOUT_US_PAGES]
+const DEFAULT_LANGUAGE = 'en'
+
+const ROOT_APP_REDIRECT_SCRIPT = `<script>
+(function () {
+  if (typeof window === 'undefined') return;
+
+  const skip = new URLSearchParams(window.location.search).get('no_redirect') === '1';
+  if (skip) return;
+
+  const supported = ['en', 'ar', 'de', 'fr', 'hi', 'ja', 'zh-Hant', 'es', 'pt-BR', 'it', 'ru'];
+  const alias = {
+    'zh-tw': 'zh-Hant',
+    'zh-hk': 'zh-Hant',
+    'pt-br': 'pt-BR'
+  };
+
+  const candidates = [];
+  if (Array.isArray(window.navigator.languages)) {
+    candidates.push(...window.navigator.languages);
+  }
+  if (window.navigator.language) {
+    candidates.push(window.navigator.language);
+  }
+
+  const normalized = candidates
+    .filter(Boolean)
+    .map(item => item.toLowerCase());
+
+  let resolved = null;
+  for (const lang of normalized) {
+    if (alias[lang]) {
+      resolved = alias[lang];
+      break;
+    }
+
+    const exact = supported.find(code => code.toLowerCase() === lang);
+    if (exact) {
+      resolved = exact;
+      break;
+    }
+
+    const base = lang.split('-')[0];
+    const baseMatch = supported.find(code => code.toLowerCase() === base);
+    if (baseMatch) {
+      resolved = baseMatch;
+      break;
+    }
+  }
+
+  if (!resolved) {
+    resolved = 'en';
+  }
+
+  const targetPath = '/' + resolved + '/app';
+  if (window.location.pathname === targetPath) {
+    return;
+  }
+
+  const target = targetPath + window.location.search + window.location.hash;
+  window.location.replace(target);
+})();
+</script>`
 
 const APP_SEO_TEXT = {
   en: {
@@ -589,6 +652,36 @@ const upsertLink = (html, rel, href, hreflang) => {
   return html.replace('</head>', `    ${tag}\n</head>`)
 }
 
+const pageToCanonicalPath = (page) => {
+  if (!page || page === 'home') {
+    return '/home'
+  }
+
+  return `/${page}`
+}
+
+const createLocalizedUrl = (lang, page) => {
+  const canonicalPath = pageToCanonicalPath(page)
+  return `${SITE_ORIGIN}/${lang}${canonicalPath}`
+}
+
+const createAlternateUrl = (lang, page) => {
+  const canonicalPath = pageToCanonicalPath(page)
+  return `${SITE_ORIGIN}/${lang}${canonicalPath}`
+}
+
+const addAlternateLinks = (html, page) => {
+  let nextHtml = html
+
+  LANGUAGES.forEach((lang) => {
+    nextHtml = upsertLink(nextHtml, 'alternate', createAlternateUrl(lang, page), lang)
+  })
+
+  nextHtml = upsertLink(nextHtml, 'alternate', createAlternateUrl(DEFAULT_LANGUAGE, page), 'x-default')
+
+  return nextHtml
+}
+
 const upsertHtmlLang = (html, lang) => {
   if (/<html[^>]*lang=/.test(html)) {
     return html.replace(/<html([^>]*)lang=["'][^"']*["']([^>]*)>/i, `<html$1lang="${lang}"$2>`)
@@ -621,8 +714,7 @@ const getSeoPayload = (lang, page) => {
 
 const createLocalizedHtml = (baseHtml, lang, page) => {
   const pageKey = page === 'market' ? 'market' : 'home'
-  const pagePath = page ? `/${page}` : '/'
-  const canonicalUrl = `${SITE_ORIGIN}/${lang}${pagePath === '/' ? '/home' : pagePath}`
+  const canonicalUrl = createLocalizedUrl(lang, page)
 
   const seo = getSeoPayload(lang, pageKey)
   let html = baseHtml
@@ -637,6 +729,7 @@ const createLocalizedHtml = (baseHtml, lang, page) => {
   html = upsertMeta(html, 'name', 'twitter:title', seo.title)
   html = upsertMeta(html, 'name', 'twitter:description', seo.description)
   html = upsertLink(html, 'canonical', canonicalUrl)
+  html = addAlternateLinks(html, page)
 
   return html
 }
@@ -672,6 +765,7 @@ const createLocalizedAppHtml = (baseHtml, lang) => {
   html = upsertMeta(html, 'name', 'twitter:title', seo.title)
   html = upsertMeta(html, 'name', 'twitter:description', seo.description)
   html = upsertLink(html, 'canonical', canonicalUrl)
+  html = addAlternateLinks(html, 'app')
 
   html = replaceAll(html, 'SoulTalk AI Companion', text.eyebrow)
   html = replaceAll(html, 'Your AI soulmate, stories, and late-night chats in one app.', text.title)
@@ -695,7 +789,98 @@ const createLocalizedAppHtml = (baseHtml, lang) => {
     html = replaceAll(html, before, after)
   })
 
+  // Apply link localization after text replacement to avoid translated words corrupting URL paths.
+  html = replaceAll(html, 'class="home-link" href="/en/home"', `class="home-link" href="/${lang}/home"`)
+  html = replaceAll(html, 'class="home-link" href="/"', `class="home-link" href="/${lang}/home"`)
+  html = replaceAll(html, 'href="/en/aboutus/privacy#privacy"', `href="/${lang}/aboutus/privacy#privacy"`)
+  html = replaceAll(html, 'href="/en/aboutus/terms#terms"', `href="/${lang}/aboutus/terms#terms"`)
+  html = replaceAll(html, 'href="/en/aboutus/safety#safety"', `href="/${lang}/aboutus/safety#safety"`)
+  html = replaceAll(html, 'href="/aboutus/privacy#privacy"', `href="/${lang}/aboutus/privacy#privacy"`)
+  html = replaceAll(html, 'href="/aboutus/terms#terms"', `href="/${lang}/aboutus/terms#terms"`)
+  html = replaceAll(html, 'href="/aboutus/safety#safety"', `href="/${lang}/aboutus/safety#safety"`)
+  html = replaceAll(html, 'href="/aboutus/安全性#安全性"', `href="/${lang}/aboutus/safety#safety"`)
+  html = replaceAll(html, 'href="/aboutus/安全#安全"', `href="/${lang}/aboutus/safety#safety"`)
+  html = replaceAll(html, 'href="/en/aboutus/安全性#安全性"', `href="/${lang}/aboutus/safety#safety"`)
+  html = replaceAll(html, 'href="/en/aboutus/安全#安全"', `href="/${lang}/aboutus/safety#safety"`)
+
   return html
+}
+
+const createRootAppHtml = (baseHtml) => {
+  const seo = APP_SEO_TEXT.en
+  const canonicalUrl = `${SITE_ORIGIN}/app.html`
+
+  let html = baseHtml
+  html = upsertHtmlLang(html, 'en')
+  html = upsertTitle(html, seo.title)
+  html = upsertMeta(html, 'name', 'description', seo.description)
+  html = upsertMeta(html, 'name', 'keywords', seo.keywords)
+  html = upsertMeta(html, 'property', 'og:title', seo.title)
+  html = upsertMeta(html, 'property', 'og:description', seo.description)
+  html = upsertMeta(html, 'property', 'og:url', canonicalUrl)
+  html = upsertMeta(html, 'name', 'twitter:title', seo.title)
+  html = upsertMeta(html, 'name', 'twitter:description', seo.description)
+  html = upsertLink(html, 'canonical', canonicalUrl)
+
+  LANGUAGES.forEach((lang) => {
+    html = upsertLink(html, 'alternate', `${SITE_ORIGIN}/${lang}/app`, lang)
+  })
+  html = upsertLink(html, 'alternate', canonicalUrl, 'x-default')
+
+  if (!html.includes('no_redirect') && !html.includes('ROOT_APP_REDIRECT_MARKER')) {
+    html = html.replace('</head>', `    <!-- ROOT_APP_REDIRECT_MARKER -->\n    ${ROOT_APP_REDIRECT_SCRIPT}\n</head>`)
+  }
+
+  return html
+}
+
+const createSitemapUrls = () => {
+  const urls = new Set()
+
+  LANGUAGES.forEach((lang) => {
+    urls.add(`${SITE_ORIGIN}/${lang}/home`)
+    urls.add(`${SITE_ORIGIN}/${lang}/market`)
+    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/privacy`)
+    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/terms`)
+    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/safety`)
+    urls.add(`${SITE_ORIGIN}/${lang}/app`)
+  })
+
+  urls.add(`${SITE_ORIGIN}/home`)
+  urls.add(`${SITE_ORIGIN}/app.html`)
+
+  return Array.from(urls).sort()
+}
+
+const writeSitemapFiles = () => {
+  const urls = createSitemapUrls()
+  const textSitemap = `${urls.join('\n')}\n`
+  const xmlEntries = urls
+    .map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`)
+    .join('\n')
+  const xmlSitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    xmlEntries,
+    '</urlset>',
+    ''
+  ].join('\n')
+
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.txt'), textSitemap, 'utf8')
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), xmlSitemap, 'utf8')
+}
+
+const writeRobotsFile = () => {
+  const robotsContent = [
+    'User-agent: *',
+    'Allow: /',
+    '',
+    `Sitemap: ${SITE_ORIGIN}/sitemap.txt`,
+    `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
+    ''
+  ].join('\n')
+
+  fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), robotsContent, 'utf8')
 }
 
 const run = () => {
@@ -713,7 +898,13 @@ const run = () => {
     writePage(lang, 'app', localizedApp)
   })
 
-  console.log(`[prerender] generated localized html for ${LANGUAGES.length} languages and ${TARGET_PAGES.length + 1} route variants.`)
+  const localizedRootApp = createRootAppHtml(appHtml)
+  fs.writeFileSync(APP_FILE, localizedRootApp, 'utf8')
+
+  writeSitemapFiles()
+  writeRobotsFile()
+
+  console.log(`[prerender] generated localized html for ${LANGUAGES.length} languages and ${TARGET_PAGES.length + 1} route variants, and refreshed sitemap/robots files.`)
 }
 
 run()
