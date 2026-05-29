@@ -7,15 +7,16 @@ export default (app) => {
     mounted(el, binding) {
       el.dataset.src = binding.value || ''
       el.src = defaultImg
+      el.__lazy_last_src = ''
 
-      let loaded = false
       const loadImage = () => {
-        if (loaded) return
-        loaded = true
+        const nextSrc = el.dataset.src || ''
+        if (!nextSrc || nextSrc === el.__lazy_last_src) return
         el.onerror = () => { el.src = errorImg }
-        if (el.dataset.src) { el.src = el.dataset.src }
+        el.src = nextSrc
+        el.__lazy_last_src = nextSrc
         el.removeAttribute('data-src')
-        if (el.__io) { el.__io.unobserve(el); el.__io.disconnect(); delete el.__io }
+        if (el.__io) { el.__io.unobserve(el) }
         if (el.__lazy_transition_target && el.__lazy_on_transition_end) {
           el.__lazy_transition_target.removeEventListener('transitionend', el.__lazy_on_transition_end)
           el.__lazy_transition_target.removeEventListener('animationend', el.__lazy_on_transition_end)
@@ -82,8 +83,9 @@ export default (app) => {
 
     updated(el, binding) {
       // 值变了，更新 data-src 并尝试立即加载（如果可见）
-      if (binding.value !== el.dataset.src && el.src !== binding.value) {
-        el.dataset.src = binding.value || ''
+      const nextSrc = binding.value || ''
+      if (nextSrc && nextSrc !== el.__lazy_last_src) {
+        el.dataset.src = nextSrc
         const rect = el.getBoundingClientRect()
         if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
           el.__lazy_load && el.__lazy_load()

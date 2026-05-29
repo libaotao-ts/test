@@ -1,6 +1,14 @@
 <template>
-    <div class="item">
-        <img class="pic" v-lazyload="displayCover" alt="" />
+    <div ref="cardRef" class="item" data-scroll-card="1">
+                <img
+                    ref="imgRef"
+                    class="pic"
+                    v-lazyload="displayCover"
+                    loading="lazy"
+                    decoding="async"
+                    fetchpriority="low"
+                    alt=""
+                />
         <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
         <div class="mask"></div>
         <div class="lock-box" v-if="!isPaid(item)">
@@ -21,11 +29,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
   item: {
     type: Object as () => {
+                        thumbnail_cover?: string;
             webp_cover?: string;
             cover?: string;
             name: string;
@@ -40,8 +49,93 @@ const props = defineProps({
   }
 })
 
+const preferWebp = ref(false)
+const cardRef = ref<HTMLElement | null>(null)
+const imgRef = ref<HTMLImageElement | null>(null)
+let upgradeTimer: number | undefined
+let removeLoadListener: (() => void) | undefined
+
+const getOrderDelay = () => {
+    const el = cardRef.value
+    const parent = el?.parentElement
+    if (!el || !parent) return 0
+
+    const cards = Array.from(parent.querySelectorAll('[data-scroll-card="1"]'))
+    const orderIndex = cards.indexOf(el)
+    if (orderIndex < 0) return 0
+
+    // Stagger webp upgrades to better match list display order.
+    return orderIndex * 120
+}
+
+onMounted(() => {
+    const baseSrc = props.item.thumbnail_cover || props.item.cover
+    const webpSrc = props.item.webp_cover
+    if (!webpSrc || !baseSrc || webpSrc === baseSrc) return
+
+    const connection = (navigator as Navigator & {
+        connection?: {
+            saveData?: boolean;
+            downlink?: number;
+            rtt?: number;
+        }
+    }).connection
+
+    const downlink = typeof connection?.downlink === 'number' ? connection.downlink : undefined
+    const rtt = typeof connection?.rtt === 'number' ? connection.rtt : undefined
+    const saveDataEnabled = Boolean(connection?.saveData)
+
+    // Prefer low bandwidth usage for users who explicitly enabled data saver.
+    if (saveDataEnabled) return
+
+    // Use link quality (Mbps + RTT) instead of network generation labels.
+    let delay = 900
+    if ((downlink !== undefined && downlink < 1.5) || (rtt !== undefined && rtt > 320)) {
+        delay = 1600
+    } else if ((downlink !== undefined && downlink < 5) || (rtt !== undefined && rtt > 180)) {
+        delay = 1000
+    } else {
+        delay = 450
+    }
+
+    const orderDelay = getOrderDelay()
+    const startWebpUpgrade = () => {
+        if (upgradeTimer) return
+        upgradeTimer = window.setTimeout(() => {
+            preferWebp.value = true
+        }, delay + orderDelay)
+    }
+
+    const onImgLoad = (event: Event) => {
+        const loadedSrc = (event.target as HTMLImageElement).currentSrc || (event.target as HTMLImageElement).src || ''
+        if (!loadedSrc) return
+        if (loadedSrc === baseSrc || loadedSrc.endsWith(baseSrc)) {
+            startWebpUpgrade()
+        }
+    }
+
+    const imgEl = imgRef.value
+    if (imgEl) {
+        imgEl.addEventListener('load', onImgLoad)
+        removeLoadListener = () => {
+            imgEl.removeEventListener('load', onImgLoad)
+        }
+    }
+})
+
+onUnmounted(() => {
+    if (upgradeTimer) {
+        window.clearTimeout(upgradeTimer)
+    }
+    if (removeLoadListener) {
+        removeLoadListener()
+    }
+})
+
 const displayCover = computed(() => {
-  return props.item.webp_cover || props.item.cover
+    const baseSrc = props.item.thumbnail_cover || props.item.cover
+    if (preferWebp.value && props.item.webp_cover) return props.item.webp_cover
+    return baseSrc || props.item.webp_cover
 })
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
 
