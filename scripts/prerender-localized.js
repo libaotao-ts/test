@@ -846,8 +846,8 @@ const createSitemapUrls = () => {
     urls.add(`${SITE_ORIGIN}/${lang}/app`)
   })
 
-  urls.add(`${SITE_ORIGIN}/home`)
-  urls.add(`${SITE_ORIGIN}/app.html`)
+  // Keep sitemap focused on canonical indexable URLs only.
+  // Legacy entries like /home and /app.html are redirect-only migration paths.
 
   return Array.from(urls).sort()
 }

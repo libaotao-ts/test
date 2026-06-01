@@ -18,6 +18,18 @@ Path: `Rules` -> `Redirect Rules` -> `Create rule`
 
 Use these **Static Redirect** rules (301), in this order:
 
+### Rule 0: Canonical host (must be first)
+- Name: `apex-to-www`
+- If:
+  - Hostname equals `soultalk.cc`
+- Then:
+  - Dynamic URL:
+    - Expression: `concat("https://www.soultalk.cc", http.request.uri.path)`
+  - Preserve query string: `On`
+  - Status code: `301`
+
+This ensures all `https://soultalk.cc/*` URLs become `https://www.soultalk.cc/*` before any language redirect logic.
+
 ### Rule 1: Root to default language home
 - Name: `root-to-en-home`
 - If:
@@ -59,7 +71,18 @@ Use these **Static Redirect** rules (301), in this order:
   - Preserve query string: `On`
 
 ### Rule 5: Bare domain equivalents
-Create the same rules for `soultalk.cc` (non-www), or add a host canonicalization rule first.
+No duplicate bare-domain language rules are needed if `apex-to-www` is enabled and ordered first.
+
+### Optional Rule 6: Root to canonical home on both hosts
+If you prefer explicit root handling after host canonicalization, keep this on `www` only:
+- Name: `root-to-en-home`
+- If:
+  - Hostname equals `www.soultalk.cc`
+  - URI Path equals `/`
+- Then:
+  - URL: `https://www.soultalk.cc/en/home`
+  - Status code: `301`
+  - Preserve query string: `On`
 
 ---
 
@@ -82,6 +105,10 @@ Behavior summary:
 - Bots: `301` -> `/en/app`
 - Humans: `302` -> `/{lang}/app` by `Accept-Language`
 - `?no_redirect=1`: no redirect, with noindex response header
+
+Important for indexing:
+- `/app.html` is a migration entry and should be treated as redirect-only.
+- Do not include `/app.html` in sitemap files.
 
 ---
 
@@ -119,10 +146,11 @@ To handle old shared links:
 
 Before go-live:
 
-1. `dist/sitemap.xml` includes language URLs and `/app.html` legacy entry.
+1. `dist/sitemap.xml` includes canonical language URLs only (no redirect-only legacy URLs).
 2. `dist/robots.txt` references both sitemap files.
 3. Localized pages include canonical + hreflang tags.
 4. Redirect loops do not occur.
+5. `https://soultalk.cc/*` always returns `301` to `https://www.soultalk.cc/*`.
 
 After go-live (Search Console/Bing):
 
@@ -140,6 +168,12 @@ After go-live (Search Console/Bing):
 Use these after deploying Cloudflare rules + Worker:
 
 ```bash
+# Canonical host: apex should 301 to www
+curl -I https://soultalk.cc/
+
+# Apex with path should keep path and query after 301
+curl -I "https://soultalk.cc/en/home?utm_source=test"
+
 # Root should 301 to /en/home
 curl -I https://www.soultalk.cc/
 
@@ -158,6 +192,10 @@ curl -I -A "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.h
 # app.html debug bypass (expected no redirect + x-robots-tag)
 curl -I "https://www.soultalk.cc/app.html?no_redirect=1"
 ```
+
+Expected host canonicalization response examples:
+- `Location: https://www.soultalk.cc/`
+- `Location: https://www.soultalk.cc/en/home?utm_source=test`
 
 ---
 

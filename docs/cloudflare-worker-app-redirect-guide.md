@@ -158,7 +158,8 @@ function resolveLanguage(acceptLanguageHeader, supported, alias) {
 4. 在 Routes 添加：
    - `www.soultalk.cc/app.html`
    - `soultalk.cc/app.html`
-5. 保存并生效。
+5. 在 Redirect Rules 中确保 `soultalk.cc/*` 先 301 到 `www.soultalk.cc/*`（保留 path/query）。
+6. 保存并生效。
 
 ---
 
@@ -211,11 +212,10 @@ curl -I "https://www.soultalk.cc/app.html?no_redirect=1"
 
 ## 7. SEO 配套检查清单
 
-1. `/app.html` 作为 `x-default` 入口。
+1. `/app.html` 作为迁移入口（redirect-only），不作为 sitemap 提交 URL。
 2. 各语言 `/lang/app` 具备 canonical 与 hreflang。
 3. 站点地图包含：
-   - `/app.html`
-   - `/en/app`, `/ru/app` 等本地化页面
+  - `/en/app`, `/ru/app` 等本地化终态页面（HTTP 200）
 4. `robots.txt` 声明 sitemap。
 
 ---
