@@ -70,19 +70,21 @@ import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
 import { ga4ViewItemList } from '@/utils/ga4.ts'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
 import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { onActivated, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 provide('HotIcon', Good)
 
 useSetFontSize()
 const { t } = useI18n()
 
 const router = useRouter()
+const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 const forcePopupVisible = ref(true)
@@ -111,13 +113,11 @@ const handlePopupClose = () => {
 }
 
 const goBack = () => {
-  // if (route.query?.isTask == 'true') {
-  //   settingStore.showBenefits = false
-  //   // router.push({ path: '/' })
-  //   router.back()
-  // }else{
-  router.back()
-  // }
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'home'
+  })
 }
 const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
