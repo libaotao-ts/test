@@ -38,6 +38,7 @@ import { useMainStore } from "@/store/main"
 import { storeToRefs } from "pinia"
 import { inject, onMounted } from "vue"
 import { logEvent } from "@/utils/logger"
+import { ga4Login } from "@/utils/ga4.ts"
 import { useI18n } from "vue-i18n"
 const action = inject("actionDialog") // action弹窗
 
@@ -57,11 +58,13 @@ const callParent = () => {
 const GoogleSignIn = () => {
   window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`
   logEvent("click_google_sign_in", {})
+  ga4Login('Google')
 }
 
 const AppleSignIn = () => {
   window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`
   logEvent('click_apple_sign_in', {})
+  ga4Login('Apple')
 }
 </script>
 

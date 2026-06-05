@@ -68,6 +68,8 @@ import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting } from '@/utils/api'
+import { logEvent } from '@/utils/logger'
+import { ga4ViewItemList } from '@/utils/ga4.ts'
 import GemSetmealGrid from '@/views/Subscribe/GemSetmealGrid.vue'
 import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
@@ -88,6 +90,11 @@ const forcePopupVisible = ref(true)
 onMounted(async () => {
   makeSetmealHasPowerItems()
   await storeSetting()
+  logEvent('view_store_page', {
+    payment_method: config.PAYMENT_SWITCH.method,
+    place: 'store_page'
+  })
+  ga4ViewItemList('store', 'Store')
 })
 
 onActivated(() => {

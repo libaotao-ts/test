@@ -3,6 +3,8 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { logEvent } from '@/utils/logger'
+import { ga4FlushPurchase } from '@/utils/ga4.ts'
 import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
@@ -23,6 +25,12 @@ const routes = [
       const mainStore = useMainStore()
 
       if (status == ONLY_PAY_SUCCESS_STATUS) {
+        logEvent('purchase_success', {
+          source: 'onlypay_callback',
+          status
+        })
+        ga4FlushPurchase()
+
         // 清除URL中的所有query参数
         const newUrl = new URL(window.location.href)
         newUrl.search = ''

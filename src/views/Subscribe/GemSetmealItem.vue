@@ -19,8 +19,10 @@
 <script setup lang="ts">
 import { computed, PropType, inject } from 'vue'
 import { storeToRefs } from 'pinia'
-import { createPayUrl } from '@/utils/paymentRouter.ts'
+import { createPayUrl, getCurrentPaymentMethod } from '@/utils/paymentRouter.ts'
+import { ga4BeginCheckout } from '@/utils/ga4.ts'
 import { useMainStore } from '@/store/main'
+import { logEvent } from '@/utils/logger'
 import SimpleGradientBorderWrapper from '@/components/SimpleGradientBorderWrapper.vue'
 import Hot from '@/components/Hot.vue'
 import SimpleGradientStrokeText from '@/components/SimpleGradientStrokeText.vue'
@@ -102,16 +104,40 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
 
   //调用购买接口
   try {
+    const paymentMethod = getCurrentPaymentMethod()
+    logEvent('click_buy_gems', {
+      product: interactData.setmealId,
+      payment_method: paymentMethod
+    })
+    ga4BeginCheckout({
+      itemId: interactData.setmealId,
+      itemName: `${props.gemCount} Gems`,
+      category: 'gems',
+      priceStr: props.price ?? '',
+      paymentMethod
+    })
+
     const payUrl = await createPayUrl({
       user: user.value,
       productId: interactData.setmealId,
       scene: 'gems'
     })
 
+    logEvent('create_payment_success', {
+      scene: 'gems',
+      product: interactData.setmealId,
+      payment_method: paymentMethod
+    })
+
     //当前页面直接打开
     window.location.href = payUrl
   } catch (err: any) {
     console.error('failed to purchase', err)
+    logEvent('gems_purchase_error', {
+      product: interactData.setmealId,
+      payment_method: getCurrentPaymentMethod(),
+      error_message: err?.message || 'unknown_error'
+    })
     action({
       title: t('common.error'),
       message: err?.message || t('store.failedPurchase'),

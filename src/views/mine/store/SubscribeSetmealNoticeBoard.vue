@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { useMainStore } from '@/store/main'
 import { createPayUrl, getCurrentPaymentMethod } from '@/utils/paymentRouter.ts'
+import { ga4BeginCheckout } from '@/utils/ga4.ts'
 import { Check } from '@element-plus/icons-vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ElLoading, ElMessage } from 'element-plus'
@@ -179,20 +180,34 @@ const handleSubscriptionClick = async(item:any) => {
   })
   //请求套餐
   try {
+    const paymentMethod = getCurrentPaymentMethod()
+    logEvent('click_buy_subscription', {
+      product: item.interact_data.setmealId,
+      payment_method: paymentMethod
+    })
+    ga4BeginCheckout({
+      itemId: item.interact_data.setmealId,
+      itemName: item.data.title ?? item.interact_data.setmealId,
+      category: 'subscription',
+      priceStr: item.data.price ?? '',
+      paymentMethod
+    })
+
     const payUrl = await createPayUrl({
       user,
       productId: item.interact_data.setmealId,
       scene: 'subscription'
     })
 
+    logEvent('create_payment_success', {
+      scene: 'subscription',
+      product: item.interact_data.setmealId,
+      payment_method: paymentMethod
+    })
+
     //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
     //当前页面直接打开
     window.location.href = payUrl
-
-    logEvent('click_buy_subscription', {
-      product: item.interact_data.setmealId,
-      payment_method: getCurrentPaymentMethod()
-    })
   } catch (err: any) {
     console.error('Subscription error:', err)
     handleSubscriptionFailed(err?.message || t('common.unexpectedErrorTryLater'))

@@ -1,6 +1,7 @@
 import { config } from '@/config/data.ts'
 import { cryptoPay, onlypay } from '@/utils/api'
 import { buyGemsSetmeal, buySubscription } from '@/utils/interact_custom/buy'
+import { logEvent } from '@/utils/logger'
 
 type PaymentScene = 'subscription' | 'gems'
 
@@ -11,6 +12,7 @@ type PaymentRequest = {
 }
 
 const LEGACY_METHOD = 'legacy'
+const unknownMethodReportedSet = new Set<string>()
 
 const resolvePaymentMethod = () => {
   const method = String(config.PAYMENT_SWITCH?.method || LEGACY_METHOD).trim().toLowerCase()
@@ -56,6 +58,15 @@ export const getCurrentPaymentMethod = () => {
   if (paymentHandlers[method]) {
     return method
   }
+
+  if (!unknownMethodReportedSet.has(method)) {
+    unknownMethodReportedSet.add(method)
+    logEvent('payment_method_fallback', {
+      raw_method: method,
+      fallback_method: LEGACY_METHOD
+    })
+  }
+
   return LEGACY_METHOD
 }
 
