@@ -32,9 +32,7 @@
 
 <script setup lang="ts">
 import { useMainStore } from '@/store/main'
-import { onlypay, cryptoPay } from '@/utils/api'
-import { openUrl } from '@/utils/common.ts'
-import { buySubscription } from '@/utils/interact_custom/buy'
+import { createPayUrl, getCurrentPaymentMethod } from '@/utils/paymentRouter.ts'
 import { Check } from '@element-plus/icons-vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ElLoading, ElMessage } from 'element-plus'
@@ -181,43 +179,27 @@ const handleSubscriptionClick = async(item:any) => {
   })
   //请求套餐
   try {
-    //创建订单并获取参数
-    // const orderRes=await buySubscription(
-    //     user,
-    //     item.interact_data.setmealId
-    // );
+    const payUrl = await createPayUrl({
+      user,
+      productId: item.interact_data.setmealId,
+      scene: 'subscription'
+    })
 
-    //const orderRes2=await cryptoPay
-    // if(!orderRes) throw new Error('Order creation failed');
-
-    // const payRes=await onlypay(orderRes,process.env.NODE_ENV !== 'production');
-    const payRes = await cryptoPay(
-      user.user_id,
-      item.interact_data.setmealId
-    )
-
-    // const payUrl=payRes?.data?.payParams?.payUrl;
-    const payUrl = payRes?.invoice_url
     //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
-    if (payUrl) {
-      //当前页面直接打开
-      window.location.href = payUrl
-      //新标签页打开
-      // const newWindow = window.open('about:blank', '_blank');
-      // newWindow.location.href = payUrl;
-    } else {
-      throw new Error('URL error')
-    }
+    //当前页面直接打开
+    window.location.href = payUrl
 
     logEvent('click_buy_subscription', {
-      product: item.interact_data.setmealId
+      product: item.interact_data.setmealId,
+      payment_method: getCurrentPaymentMethod()
     })
-  } catch (err) {
+  } catch (err: any) {
     console.error('Subscription error:', err)
-    handleSubscriptionFailed(err.message)
+    handleSubscriptionFailed(err?.message || t('common.unexpectedErrorTryLater'))
     logEvent('subscription_error', {
       product: item.interact_data.setmealId,
-      error_message: err.message
+      payment_method: getCurrentPaymentMethod(),
+      error_message: err?.message || 'unknown_error'
     })
   } finally {
     Loading.close()

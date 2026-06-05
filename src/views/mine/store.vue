@@ -4,7 +4,7 @@
     <DesktopAppDownloadPopup
       :model-value="forcePopupVisible"
       @update:modelValue="handlePopupVisibleChange"
-      @close="exitStorePage"
+      @close="handlePopupClose"
       :auto-show-on-load="true"
       :desktop-only="false"
       :once-per-session="false"
@@ -14,10 +14,8 @@
       session-key="storeDownloadPrompt"
       i18n-key="storeDownloadPopup"
       event-place="store_page"
-      :enable-safe-back="true"
-      safe-back-default-path="store"
+      :enable-safe-back="false"
     />
-    <template v-if="!shouldForceDownload">
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
@@ -59,7 +57,6 @@
         </div>
       </div>
     </main>
-    </template>
   </div>
 </template>
 
@@ -76,61 +73,34 @@ import GemsUsageTips from '@/views/mine/store/GemsUsageTips.vue'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { onActivated, onMounted, provide, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 provide('HotIcon', Good)
 
 useSetFontSize()
+const { t } = useI18n()
 
 const router = useRouter()
-const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 const forcePopupVisible = ref(true)
-const isExitingStore = ref(false)
-const shouldForceDownload = true
 
 onMounted(async () => {
-  if (shouldForceDownload) {
-    return
-  }
-
   makeSetmealHasPowerItems()
   await storeSetting()
 })
 
 onActivated(() => {
-  // /store uses keepAlive; reset exit guard when user comes back.
-  isExitingStore.value = false
-  if (shouldForceDownload) {
-    forcePopupVisible.value = true
-  }
+  // /store uses keepAlive; ensure popup state is reset when user returns.
+  forcePopupVisible.value = true
 })
 
 const handlePopupVisibleChange = (visible) => {
-  if (!visible) {
-    exitStorePage()
-    return
-  }
-
-  forcePopupVisible.value = true
+  forcePopupVisible.value = visible
 }
 
-const exitStorePage = () => {
-  if (isExitingStore.value) {
-    return
-  }
-
-  isExitingStore.value = true
-  const currentPath = route.fullPath
-
-  router.back()
-
-  // Fallback: if back navigation keeps user on the same store route, go home.
-  setTimeout(() => {
-    if (router.currentRoute.value.fullPath === currentPath) {
-      router.replace('/home')
-    }
-  }, 120)
+const handlePopupClose = () => {
+  forcePopupVisible.value = false
 }
 
 const goBack = () => {
@@ -143,6 +113,30 @@ const goBack = () => {
   // }
 }
 const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+const parsePaymentMethod = (remoteConfig) => {
+  const rawMethod = remoteConfig?.PAYMENT_SWITCH?.method
+    ?? remoteConfig?.PAYMENT_SWITCH
+    ?? remoteConfig?.payment?.method
+    ?? remoteConfig?.paymentMethod
+    ?? remoteConfig?.payment_method
+    ?? remoteConfig?.payMethod
+
+  if (typeof rawMethod !== 'string') {
+    return
+  }
+
+  const method = rawMethod.trim().toLowerCase()
+  if (['crypto', 'web3'].includes(method)) {
+    config.PAYMENT_SWITCH.method = 'crypto'
+    return
+  }
+
+  if (['legacy', 'onlypay', 'default'].includes(method)) {
+    config.PAYMENT_SWITCH.method = 'legacy'
+  }
+}
+
 // 获取购买配置项
 const storeSetting = async() => {
   try {
@@ -157,6 +151,8 @@ const storeSetting = async() => {
         }
       }
     })
+
+    parsePaymentMethod(res)
     makeSetmealHasPowerItems()
     // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
     //   console.log("订阅套餐数据：", res.store.subscription)

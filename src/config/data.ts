@@ -308,6 +308,12 @@ export const GEM_TRADE_RULE = {
   ]
 }
 
+// 支付方式开关：legacy(旧流程 buy + onlypay) / crypto(cryptoPay)
+export const PAYMENT_SWITCH = {
+  name: 'PaymentSwitch',
+  method: 'legacy'
+}
+
 export const config = reactive({
   PREMIUM_SETMEAL,
   GEM_SETMEAL,
@@ -315,6 +321,7 @@ export const config = reactive({
   PREMIUM_POWER_SEMIANNUAL,
   PREMIUM_POWER_YEAR,
   GEM_TRADE_RULE,
+  PAYMENT_SWITCH,
 })
 // export const PREMIUM_POWER_WEEK = {
 //   name: 'Power',
