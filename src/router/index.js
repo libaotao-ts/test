@@ -286,6 +286,10 @@ router.afterEach((to, from) => {
     const characterStore = useCharacterInfo()
     characterStore.inspirationAutoReply.data = []
   }
+
+  // Update <html lang> so crawlers and screen readers see the correct language
+  const routeLang = typeof to.params.lang === 'string' ? to.params.lang : 'en'
+  document.documentElement.lang = routeLang || 'en'
 })
 
 // 局部方法

@@ -8,6 +8,7 @@ import ElementUI from 'element-plus'
 import imgLazy from './hook/lazyload'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import dialogService from '@/hook/dialogService.js'
+import { logEvent } from '@/utils/logger'
 import 'vue3-carousel-3d/dist/index.css'
 import 'element-plus/dist/index.css'
 import svgIcon from '@/components/svg/svg-icon.js'
@@ -59,3 +60,26 @@ app.provide('actionDialog', dialogService)
 // **********
 
 app.use(router).use(store).use(svgIcon).mount('#app')
+
+// Global Vue error handler — captures component render/lifecycle errors
+app.config.errorHandler = (err, _vm, info) => {
+  console.error('[Vue error]', info, err)
+  try {
+    logEvent('js_error', {
+      message: err?.message || String(err),
+      info,
+      stack: err?.stack?.slice(0, 500) || ''
+    })
+  } catch (_) { /* logger itself must not throw */ }
+}
+
+// Uncaught promise rejections (e.g. failed API calls not caught by components)
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason
+  try {
+    logEvent('unhandled_rejection', {
+      message: reason?.message || String(reason),
+      stack: reason?.stack?.slice(0, 500) || ''
+    })
+  } catch (_) { /* noop */ }
+})

@@ -77,10 +77,13 @@ service.interceptors.response.use(
       return service(originalRequest) // 重新发起原始请求[6](@ref)
     }
 
-    if (error.response.data.action) {
+    if (error.response?.data?.action) {
       return Promise.reject(error)
     }
-    // 4. 最终失败处理
+    // 4. 最终失败处理 (no response = network-level failure, don't show modal for retried timeouts)
+    if (!error.response) {
+      return Promise.reject(error)
+    }
     await dialogService({
       title: i18n.global.t('network.somethingWrong'),
       message: i18n.global.t('network.errorRefreshTry'),
