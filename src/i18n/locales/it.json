@@ -325,6 +325,7 @@
     "needCharacterTags": "Imposta i tag del personaggio",
     "needCharacterDescription": "Inserisci la descrizione del personaggio",
     "needPersonalityMin50": "Inserisci almeno 50 caratteri per la personalità",
+    "needPersonalityMin10": "Inserisci almeno 10 caratteri per la personalità",
     "needCharacterPersonality": "Inserisci la personalità del personaggio",
     "needCharacterGreeting": "Inserisci il saluto del personaggio",
     "createSuccess": "Personaggio creato con successo",

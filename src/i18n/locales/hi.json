@@ -325,6 +325,7 @@
     "needCharacterTags": "कृपया पात्र टैग सेट करें",
     "needCharacterDescription": "कृपया पात्र का विवरण दर्ज करें",
     "needPersonalityMin50": "कृपया कम से कम 50 अक्षरों का व्यक्तित्व दर्ज करें",
+    "needPersonalityMin10": "कृपया कम से कम 10 अक्षरों का व्यक्तित्व दर्ज करें",
     "needCharacterPersonality": "कृपया पात्र का व्यक्तित्व दर्ज करें",
     "needCharacterGreeting": "कृपया पात्र का अभिवादन दर्ज करें",
     "createSuccess": "चरित्र सफलतापूर्वक बनाया गया",

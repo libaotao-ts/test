@@ -484,9 +484,22 @@ const clickAiWrite = (type) => {
       type: 'warn',
       confirmText: t('common.ok')
     })
-  } else {
-    aiWrite(data)
+    return
   }
+
+  // 后端只认 text，将角色名与性别拼进 text 作为上下文，避免 AI 重新编造名字或性别
+  const contextParts = []
+  if (name.value.trim()) {
+    contextParts.push(`Character name: ${name.value.trim()}`)
+  }
+  if (gender.value) {
+    contextParts.push(`Gender: ${gender.value}`)
+  }
+  if (contextParts.length) {
+    data.text = `${contextParts.join('. ')}. ${data.text}`
+  }
+
+  aiWrite(data)
 }
 
 // ai生成文字
@@ -589,13 +602,20 @@ const submit = async() => {
     return
   }
 
-  if (!personality.value.trim() || personality.value.length < 50) {
+  if (!personality.value.trim()) {
     action({
       title: t('common.warning'),
-      message:
-          personality.value.length > 49
-            ? t('create.needPersonalityMin50')
-            : t('create.needCharacterPersonality'),
+      message: t('create.needCharacterPersonality'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  if (personality.value.trim().length < 10) {
+    action({
+      title: t('common.warning'),
+      message: t('create.needPersonalityMin10'),
       type: 'warn',
       confirmText: t('common.ok')
     })

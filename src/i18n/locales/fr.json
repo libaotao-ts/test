@@ -325,6 +325,7 @@
     "needCharacterTags": "Veuillez définir les étiquettes du personnage",
     "needCharacterDescription": "Veuillez entrer la description du personnage",
     "needPersonalityMin50": "Veuillez entrer une personnalité d'au moins 50 caractères",
+    "needPersonalityMin10": "Veuillez entrer une personnalité d'au moins 10 caractères",
     "needCharacterPersonality": "Veuillez entrer la personnalité du personnage",
     "needCharacterGreeting": "Veuillez entrer le message d'accueil du personnage",
     "createSuccess": "Personnage créé avec succès",

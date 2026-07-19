@@ -323,6 +323,7 @@
     "needCharacterTags": "Selecciona etiquetas",
     "needCharacterDescription": "Introduce la descripción",
     "needPersonalityMin50": "Mínimo 50 caracteres de personalidad",
+    "needPersonalityMin10": "Mínimo 10 caracteres de personalidad",
     "needCharacterPersonality": "Introduce la personalidad",
     "needCharacterGreeting": "Introduce el saludo",
     "createSuccess": "Personaje creado con éxito",

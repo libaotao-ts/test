@@ -325,6 +325,7 @@
     "needCharacterTags": "請設定角色標籤",
     "needCharacterDescription": "請輸入角色描述",
     "needPersonalityMin50": "性格描述至少 50 字",
+    "needPersonalityMin10": "性格描述至少 10 字",
     "needCharacterPersonality": "請輸入角色性格",
     "needCharacterGreeting": "請輸入角色問候語",
     "createSuccess": "角色建立成功",

@@ -325,6 +325,7 @@
     "needCharacterTags": "Выберите теги",
     "needCharacterDescription": "Введите описание",
     "needPersonalityMin50": "Минимум 50 символов",
+    "needPersonalityMin10": "Минимум 10 символов",
     "needCharacterPersonality": "Введите характер персонажа",
     "needCharacterGreeting": "Введите приветствие",
     "createSuccess": "Персонаж создан успешно",

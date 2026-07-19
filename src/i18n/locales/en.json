@@ -325,6 +325,7 @@
     "needCharacterTags": "Please set the character tags",
     "needCharacterDescription": "Please enter the character description",
     "needPersonalityMin50": "Please enter the personality at least 50 characters",
+    "needPersonalityMin10": "Please enter the personality at least 10 characters",
     "needCharacterPersonality": "Please enter the character personality",
     "needCharacterGreeting": "Please enter the character greeting",
     "createSuccess": "Character created successfully",

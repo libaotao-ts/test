@@ -325,6 +325,7 @@
     "needCharacterTags": "يرجى تحديد علامات الشخصية",
     "needCharacterDescription": "يرجى إدخال وصف الشخصية",
     "needPersonalityMin50": "يرجى إدخال 50 حرفًا على الأقل للشخصية",
+    "needPersonalityMin10": "يرجى إدخال 10 أحرف على الأقل للشخصية",
     "needCharacterPersonality": "يرجى إدخال شخصية الشخصية",
     "needCharacterGreeting": "يرجى إدخال تحية الشخصية",
     "createSuccess": "تم إنشاء الشخصية بنجاح",
