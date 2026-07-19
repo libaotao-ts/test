@@ -303,7 +303,7 @@
     "personalityPlaceholder": "キャラクターの性格を説明してください。",
     "opening": "オープニング",
     "openingGuide": "キャラクターが最初に送るメッセージ",
-    "openingPlaceholder": "例：こんにちは {{user}}。今日はどうですか？",
+    "openingPlaceholder": "例：こんにちは {'{{user}}'}。今日はどうですか？",
     "visibility": "公開設定",
     "visibilityPublic": "公開：誰でもチャット可能",
     "visibilityPrivate": "非公開：自分だけがチャット可能",

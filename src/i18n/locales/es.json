@@ -301,7 +301,7 @@
     "personalityPlaceholder": "Describe la personalidad de tu personaje.",
     "opening": "Mensaje inicial",
     "openingGuide": "El primer mensaje del personaje",
-    "openingPlaceholder": "Ej: Hola {{user}}. ¿Cómo estás hoy?",
+    "openingPlaceholder": "Ej: Hola {'{{user}}'}. ¿Cómo estás hoy?",
     "visibility": "Visibilidad",
     "visibilityPublic": "Público: cualquiera puede chatear",
     "visibilityPrivate": "Privado: solo tú puedes chatear",

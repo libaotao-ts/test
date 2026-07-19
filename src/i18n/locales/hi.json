@@ -303,7 +303,7 @@
     "personalityPlaceholder": "अपने पात्र के व्यक्तित्व का वर्णन करें।",
     "opening": "प्रारंभिक संदेश",
     "openingGuide": "पहला संदेश जो आपका पात्र भेजता है",
-    "openingPlaceholder": "उदा. नमस्ते {{user}}। आज आप कैसे हैं?",
+    "openingPlaceholder": "उदा. नमस्ते {'{{user}}'}। आज आप कैसे हैं?",
     "visibility": "दृश्यता",
     "visibilityPublic": "सार्वजनिक: हर कोई चैट कर सकता है",
     "visibilityPrivate": "निजी: केवल आप चैट कर सकते हैं",

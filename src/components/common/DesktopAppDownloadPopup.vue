@@ -64,7 +64,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { logEvent } from '@/utils/logger'
 import { safeBackNavigate } from '@/utils/navigation-back'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
@@ -121,11 +121,10 @@ const titleValue = computed(() => {
 const promoTextValue = computed(() => {
   if (props.promoText) return props.promoText
   const key = `${props.i18nKey}.promoText`
-  try {
-    return t(key)
-  } catch {
-    return ''
-  }
+  // vue-i18n v9 在找不到 key 时默认返回 key 字符串本身（不抛异常），
+  // 用 te() 检查 key 是否存在，避免页面显示成 "downloadPopup.promoText"
+  if (!te(key)) return ''
+  return t(key)
 })
 
 const benefitItemsValue = computed(() => {

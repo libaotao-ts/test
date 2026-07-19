@@ -303,7 +303,7 @@
     "personalityPlaceholder": "描述你的角色性格。",
     "opening": "開場白",
     "openingGuide": "角色的第一句話",
-    "openingPlaceholder": "例如：你好 {{user}}，今天過得如何？",
+    "openingPlaceholder": "例如：你好 {'{{user}}'}，今天過得如何？",
     "visibility": "可見性",
     "visibilityPublic": "公開：所有人可聊天",
     "visibilityPrivate": "私密：僅自己可聊天",

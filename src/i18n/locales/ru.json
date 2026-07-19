@@ -303,7 +303,7 @@
     "personalityPlaceholder": "Опишите характер персонажа.",
     "opening": "Начало диалога",
     "openingGuide": "Первое сообщение персонажа",
-    "openingPlaceholder": "например: Привет {{user}}!",
+    "openingPlaceholder": "например: Привет {'{{user}}'}!",
     "visibility": "Видимость",
     "visibilityPublic": "Публичный: доступен всем",
     "visibilityPrivate": "Приватный: только вы",

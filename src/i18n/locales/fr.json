@@ -303,7 +303,7 @@
     "personalityPlaceholder": "Décrivez la personnalité de votre personnage.",
     "opening": "Message d'ouverture",
     "openingGuide": "Le premier message que votre personnage envoie",
-    "openingPlaceholder": "ex. Bonjour {{user}}. Comment ça va aujourd'hui ?",
+    "openingPlaceholder": "ex. Bonjour {'{{user}}'}. Comment ça va aujourd'hui ?",
     "visibility": "Visibilité",
     "visibilityPublic": "Public : Tout le monde peut discuter",
     "visibilityPrivate": "Privé : Seulement vous pouvez discuter",
