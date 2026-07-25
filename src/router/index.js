@@ -71,6 +71,16 @@ const routes = [
     }
   },
   {
+    // 每个分类单独一个可索引的 URL，便于搜索引擎收录。
+    // 例如 /en/category/Anime、/ja/category/Anime
+    path: '/:lang?/category/:category',
+    name: 'category',
+    component: () => import('@/views/frontend/pages/home/home.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
     path: '/:lang?/store',
     name: 'store',
     component: () => import('@/views/mine/store.vue'),
