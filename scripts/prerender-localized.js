@@ -857,8 +857,8 @@ const createSitemapUrls = (categories = []) => {
   return Array.from(urls).sort()
 }
 
-const writeSitemapFiles = (categories = []) => {
-  const urls = createSitemapUrls(categories)
+const writeSitemapFiles = (categories = [], extraUrls = []) => {
+  const urls = createSitemapUrls(categories).concat(extraUrls)
   const textSitemap = `${urls.join('\n')}\n`
   const xmlEntries = urls
     .map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`)
@@ -882,6 +882,7 @@ const writeRobotsFile = () => {
     '',
     `Sitemap: ${SITE_ORIGIN}/sitemap.txt`,
     `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
+    `Sitemap: ${SITE_ORIGIN}/sitemap-characters.xml`,
     ''
   ].join('\n')
 
@@ -952,6 +953,45 @@ const fetchCategories = async() => {
   } catch {
     return []
   }
+}
+
+// 需要为其生成独立英文详情页的角色数量（Popular 分类，按热度排序）。
+const CHARACTER_PAGE_LIMIT = 200
+// 只有内容足够充实的角色才值得单独建页，避免 thin content。
+const CHARACTER_MIN_BIO_LENGTH = 40
+
+// 抓取 Popular 分类前 N 个角色（来自首页接口 /v3/ai/characters，按热度排序）。
+// 用于生成英文角色详情页。返回完整角色对象数组。
+const fetchPopularCharacters = async(limit = CHARACTER_PAGE_LIMIT) => {
+  const collected = []
+  const seen = new Set()
+  let page = 1
+  const MAX_PAGES = Math.ceil(limit / 12) + 3 // 留少量冗余，防止个别页去重后不足
+
+  while (collected.length < limit && page <= MAX_PAGES) {
+    const res = await fetchJson(`${API_BASE}/v3/ai/characters?page=${page}`)
+    const chars = extractCharacters(res)
+    if (!chars.length) break
+
+    for (const c of chars) {
+      if (!c || !c.uuid || seen.has(c.uuid)) continue
+      seen.add(c.uuid)
+      collected.push(c)
+    }
+
+    const hasMore = res?.data?.has_more ?? res?.has_more
+    if (!hasMore) break
+    page += 1
+  }
+
+  return collected.slice(0, limit)
+}
+
+// 判断某角色是否值得生成独立详情页（内容质量门槛）。
+const isCharacterIndexable = (c) => {
+  if (!c || !c.uuid || !c.name) return false
+  const bio = (c.bio || c.description || '').trim()
+  return bio.length >= CHARACTER_MIN_BIO_LENGTH
 }
 
 // 分类页面各语言的文案模板（{cat} 会被替换为分类名）。
@@ -1049,7 +1089,7 @@ const getCategorySeoPayload = (lang, categoryName) => {
 
 // 构建可被爬虫直接读取的静态正文（角色卡片列表）。
 // 该内容注入到 #app 之前，Vue 挂载后会接管 #app，不影响 SPA 体验。
-const buildCategoryContentHtml = (lang, categoryName, characters = []) => {
+const buildCategoryContentHtml = (lang, categoryName, characters = [], indexableUuids = new Set()) => {
   const copy = getCategoryCopy(lang, categoryName)
 
   const characterItems = (characters || [])
@@ -1062,10 +1102,20 @@ const buildCategoryContentHtml = (lang, categoryName, characters = []) => {
       const imgTag = img
         ? `<img src="${escapeHtml(img)}" alt="${name}" width="120" height="160" loading="lazy" />`
         : ''
-      return `      <li class="seo-character-card">
-        ${imgTag}
+      const inner = `${imgTag}
         <h3>${name}</h3>
-        ${bio ? `<p>${bio}</p>` : ''}
+        ${bio ? `<p>${bio}</p>` : ''}`
+
+      // 仅当该角色已生成英文详情页时才加内链，避免指向 404。
+      const hasPage = c.uuid && indexableUuids.has(c.uuid)
+      const body = hasPage
+        ? `<a href="/en/character/${encodeURIComponent(c.uuid)}">
+        ${inner}
+        </a>`
+        : inner
+
+      return `      <li class="seo-character-card">
+        ${body}
       </li>`
     })
     .join('\n')
@@ -1142,7 +1192,7 @@ const buildCategoryJsonLd = (lang, categoryName, characters = []) => {
   return `<script type="application/ld+json">${escapeJsonLd(JSON.stringify(jsonLd))}</script>`
 }
 
-const createCategoryHtml = (baseHtml, lang, categoryName, characters = []) => {
+const createCategoryHtml = (baseHtml, lang, categoryName, characters = [], indexableUuids = new Set()) => {
   const canonicalUrl = `${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(categoryName)}`
   const seo = getCategorySeoPayload(lang, categoryName)
 
@@ -1176,7 +1226,7 @@ const createCategoryHtml = (baseHtml, lang, categoryName, characters = []) => {
   html = html.replace('</head>', `    ${jsonLd}\n</head>`)
 
   // 注入静态可索引正文（放在 #app 内部之前，Vue 挂载后会自然替换）
-  const contentHtml = buildCategoryContentHtml(lang, categoryName, characters)
+  const contentHtml = buildCategoryContentHtml(lang, categoryName, characters, indexableUuids)
   if (/<div id="app">\s*<\/div>/i.test(html)) {
     html = html.replace(/<div id="app">\s*<\/div>/i, `<div id="app">${contentHtml}</div>`)
   } else if (/<div id="app"[^>]*>/i.test(html)) {
@@ -1192,6 +1242,167 @@ const writeCategoryPage = (lang, categoryName, content) => {
   fs.writeFileSync(path.join(outputDir, 'index.html'), content, 'utf8')
 }
 
+// ============================================================
+// 角色详情页预渲染（英文，Popular 前 N 个高质量角色）
+// URL: /en/character/{uuid}
+// ============================================================
+
+// 截断长文本，保证 meta description 长度合适（约 155 字符）
+const truncate = (text, max = 155) => {
+  const s = String(text || '').replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  return `${s.slice(0, max - 1).trim()}…`
+}
+
+// 生成角色详情页 SEO 文本（英文）
+const getCharacterSeoPayload = (character) => {
+  const name = character.name || 'AI Character'
+  const bio = character.bio || character.description || ''
+  const personality = Array.isArray(character.personality) ? character.personality.filter(Boolean) : []
+
+  const title = `${name} - AI Character Chat & Roleplay | SoulTalk`
+  const description = truncate(
+    bio
+      ? `Chat and roleplay with ${name} on SoulTalk. ${bio}`
+      : `Chat and roleplay with ${name}, an AI character on SoulTalk. Start immersive, unlimited conversations now.`
+  )
+  const keywords = [
+    name,
+    `${name} AI`,
+    `${name} chat`,
+    `${name} roleplay`,
+    ...personality.slice(0, 4),
+    'AI character', 'AI roleplay', 'SoulTalk'
+  ].filter(Boolean).join(', ')
+
+  return { title, description, keywords, name }
+}
+
+// 构建角色详情页可索引正文（注入 #app），Vue 挂载后自然接管。
+const buildCharacterContentHtml = (character) => {
+  const name = escapeHtml(character.name || '')
+  const bio = escapeHtml(character.bio || character.description || '')
+  const greeting = escapeHtml(character.greeting || '')
+  const cover = character.cover || character.avatar || ''
+  const personality = Array.isArray(character.personality) ? character.personality.filter(Boolean) : []
+  const gender = escapeHtml(character.gender || '')
+
+  const coverTag = cover
+    ? `    <img src="${escapeHtml(cover)}" alt="${name}" width="240" height="320" />`
+    : ''
+
+  const personalityTags = personality.length
+    ? `    <ul class="seo-character-traits">
+${personality.slice(0, 8).map(p => `      <li>${escapeHtml(p)}</li>`).join('\n')}
+    </ul>`
+    : ''
+
+  const bioSection = bio ? `    <h2>About ${name}</h2>\n    <p>${bio}</p>` : ''
+  const greetingSection = greeting ? `    <h2>How ${name} greets you</h2>\n    <blockquote>${greeting}</blockquote>` : ''
+  const genderLine = gender ? `    <p class="seo-character-meta">Gender: ${gender}</p>` : ''
+
+  return `<div id="seo-character-content" data-seo-prerender="true">
+    <h1>${name}</h1>
+${coverTag}
+${genderLine}
+${bioSection}
+${personalityTags}
+${greetingSection}
+    <p><a href="/en/character/${encodeURIComponent(character.uuid)}" rel="nofollow">Chat with ${name} now</a></p>
+  </div>`
+}
+
+// 生成角色详情页 JSON-LD（Person 类型）
+const buildCharacterJsonLd = (character) => {
+  const canonicalUrl = `${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`
+  const bio = character.bio || character.description || ''
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: character.name,
+    url: canonicalUrl,
+    inLanguage: 'en'
+  }
+  if (bio) jsonLd.description = bio
+  const img = character.cover || character.avatar
+  if (img) jsonLd.image = img
+  if (character.gender) jsonLd.gender = character.gender
+  if (Array.isArray(character.personality) && character.personality.length) {
+    jsonLd.knowsAbout = character.personality.filter(Boolean).slice(0, 8)
+  }
+  jsonLd.subjectOf = {
+    '@type': 'WebPage',
+    url: canonicalUrl,
+    isPartOf: { '@type': 'WebSite', name: 'SoulTalk', url: SITE_ORIGIN }
+  }
+
+  return `<script type="application/ld+json">${escapeJsonLd(JSON.stringify(jsonLd))}</script>`
+}
+
+// 生成英文角色详情页完整 HTML
+const createCharacterHtml = (baseHtml, character) => {
+  const canonicalUrl = `${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`
+  const seo = getCharacterSeoPayload(character)
+
+  let html = baseHtml
+  html = upsertHtmlLang(html, 'en')
+  html = upsertTitle(html, seo.title)
+  html = upsertMeta(html, 'name', 'description', seo.description)
+  html = upsertMeta(html, 'name', 'keywords', seo.keywords)
+  html = upsertMeta(html, 'property', 'og:title', seo.title)
+  html = upsertMeta(html, 'property', 'og:description', seo.description)
+  html = upsertMeta(html, 'property', 'og:type', 'profile')
+  html = upsertMeta(html, 'property', 'og:url', canonicalUrl)
+  html = upsertMeta(html, 'name', 'twitter:title', seo.title)
+  html = upsertMeta(html, 'name', 'twitter:description', seo.description)
+  html = upsertLink(html, 'canonical', canonicalUrl)
+
+  // 角色页目前仅有英文版本：自指 hreflang + x-default 指向英文，
+  // 明确告知搜索引擎该页规范语言为英文，也为将来扩语言预留结构。
+  html = upsertLink(html, 'alternate', canonicalUrl, 'en')
+  html = upsertLink(html, 'alternate', canonicalUrl, 'x-default')
+
+  const cover = character.cover || character.avatar
+  if (cover) {
+    html = upsertMeta(html, 'property', 'og:image', cover)
+  }
+
+  // JSON-LD (Person)
+  const jsonLd = buildCharacterJsonLd(character)
+  html = html.replace('</head>', `    ${jsonLd}\n</head>`)
+
+  // 注入静态可索引正文
+  const contentHtml = buildCharacterContentHtml(character)
+  if (/<div id="app">\s*<\/div>/i.test(html)) {
+    html = html.replace(/<div id="app">\s*<\/div>/i, `<div id="app">${contentHtml}</div>`)
+  } else if (/<div id="app"[^>]*>/i.test(html)) {
+    html = html.replace(/(<div id="app"[^>]*>)/i, `$1${contentHtml}`)
+  }
+
+  return html
+}
+
+const writeCharacterPage = (character, content) => {
+  const outputDir = path.join(DIST_DIR, 'en', 'character', encodeURIComponent(character.uuid))
+  fs.mkdirSync(outputDir, { recursive: true })
+  fs.writeFileSync(path.join(outputDir, 'index.html'), content, 'utf8')
+}
+
+// 生成角色 sitemap（仅英文角色页），并返回 URL 数组供合并。
+const writeCharacterSitemap = (characters) => {
+  const urls = characters.map(c => `${SITE_ORIGIN}/en/character/${encodeURIComponent(c.uuid)}`)
+  const xmlEntries = urls.map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n')
+  const xmlSitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    xmlEntries,
+    '</urlset>',
+    ''
+  ].join('\n')
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap-characters.xml'), xmlSitemap, 'utf8')
+  return urls
+}
+
 const run = async() => {
   ensureDistExists()
   const baseHtml = fs.readFileSync(INDEX_FILE, 'utf8')
@@ -1201,6 +1412,13 @@ const run = async() => {
   const categories = await fetchCategories()
   const categoryNames = categories.map(c => c.name)
   console.log(`[prerender] found ${categories.length} categories: ${categoryNames.join(', ')}`)
+
+  // 拉取 Popular 前 N 个角色，用于生成英文角色详情页
+  const popularCharacters = await fetchPopularCharacters(CHARACTER_PAGE_LIMIT)
+  const indexableCharacters = popularCharacters.filter(isCharacterIndexable)
+  // 已生成详情页的角色 uuid 集合，供分类页内链判断（只链接存在的页面）
+  const indexableUuids = new Set(indexableCharacters.map(c => c.uuid))
+  console.log(`[prerender] fetched ${popularCharacters.length} popular characters, ${indexableCharacters.length} pass quality gate (bio >= ${CHARACTER_MIN_BIO_LENGTH} chars)`)
 
   LANGUAGES.forEach(lang => {
     TARGET_PAGES.forEach(page => {
@@ -1213,20 +1431,27 @@ const run = async() => {
 
     // 为每个分类生成带真实内容的独立页面
     categories.forEach(cat => {
-      const categoryHtml = createCategoryHtml(baseHtml, lang, cat.name, cat.characters)
+      const categoryHtml = createCategoryHtml(baseHtml, lang, cat.name, cat.characters, indexableUuids)
       writeCategoryPage(lang, cat.name, categoryHtml)
     })
+  })
+
+  // 生成英文角色详情页
+  indexableCharacters.forEach(character => {
+    const characterHtml = createCharacterHtml(baseHtml, character)
+    writeCharacterPage(character, characterHtml)
   })
 
   const localizedRootApp = createRootAppHtml(appHtml)
   fs.writeFileSync(APP_FILE, localizedRootApp, 'utf8')
 
-  // sitemap 加入分类 URL
-  writeSitemapFiles(categoryNames)
+  // 角色 sitemap（单独文件），并把角色 URL 合并进主 sitemap
+  const characterUrls = writeCharacterSitemap(indexableCharacters)
+  writeSitemapFiles(categoryNames, characterUrls)
   writeRobotsFile()
 
   const categoryCount = categories.length * LANGUAGES.length
-  console.log(`[prerender] generated localized html for ${LANGUAGES.length} languages and ${TARGET_PAGES.length + 1} route variants, plus ${categoryCount} category pages, and refreshed sitemap/robots files.`)
+  console.log(`[prerender] generated localized html for ${LANGUAGES.length} languages and ${TARGET_PAGES.length + 1} route variants, plus ${categoryCount} category pages and ${indexableCharacters.length} English character pages, and refreshed sitemap/robots files.`)
 }
 
 run()

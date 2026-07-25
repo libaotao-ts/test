@@ -1,0 +1,27 @@
+# Cloudflare Pages 响应头配置
+#
+# 语法：路径行顶格；其下缩进 2 个空格写 "Header: value"。
+# 作用范围仅匹配的路径。规则按从上到下匹配。
+#
+# 目的：确保 sitemap / robots 等文件返回正确的 Content-Type，
+# 避免被当成 text/html（否则 Google 会报「无法读取此站点地图」）。
+
+# 所有 .xml 文件（包含 sitemap.xml、sitemap-characters.xml 等）
+/*.xml
+  Content-Type: application/xml; charset=utf-8
+  X-Robots-Tag: noindex
+
+# 明确指定各个 sitemap（双保险，防止个别 CDN 对通配符处理不一致）
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+
+/sitemap-characters.xml
+  Content-Type: application/xml; charset=utf-8
+
+# 文本版 sitemap
+/sitemap.txt
+  Content-Type: text/plain; charset=utf-8
+
+# robots.txt
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
