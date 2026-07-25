@@ -1161,7 +1161,7 @@ const gotoRole = () => {
     characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
   }
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
-  router.push('/role/' + character.value.uuid)
+  router.push('/character/' + character.value.uuid)
 }
 
 /**

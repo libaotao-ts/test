@@ -43,7 +43,7 @@
               <div
                 @click="safeBack()"
                 class="back pointer"
-                v-if="route.params.roleId === character.uuid"
+                v-if="route.params.characterId === character.uuid"
               >
                 <img src="@/assets/pic/back-arrow.png" alt="" />
               </div>
@@ -56,7 +56,7 @@
               <div
                 class="chat-btn pointer"
                 @click="clickChat"
-                v-if="route.params.roleId !== character.uuid"
+                v-if="route.params.characterId !== character.uuid"
               >
                 {{ t('create.goChat') }}
               </div>
@@ -324,7 +324,7 @@ const syncRolePersona = (targetCharacter) => {
 
 const fetchRoleCharacter = async() => {
   // 优先使用聊天页传递的预请求角色信息
-  if (store.pendingCharacterForRole?.uuid === route.params.roleId) {
+  if (store.pendingCharacterForRole?.uuid === route.params.characterId) {
     roleCharacter.value = store.pendingCharacterForRole
     syncRolePersona(roleCharacter.value)
     // 清空待传递信息，避免重复使用
@@ -336,7 +336,7 @@ const fetchRoleCharacter = async() => {
   try {
     const res = await queryCharacter({
       userId: user.value?.user_id,
-      characterId: [route.params.roleId]
+      characterId: [route.params.characterId]
     })
 
     if (Array.isArray(res) && res.length > 0) {

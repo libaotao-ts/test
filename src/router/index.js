@@ -89,13 +89,24 @@ const routes = [
     }
   },
   {
-    path: '/:lang?/role/:roleId',
-    name: 'role',
+    // 角色详情页。使用 character 语义更准确，也更利于 SEO。
+    // 例如 /en/character/{uuid}
+    path: '/:lang?/character/:characterId',
+    name: 'character',
     component: () => import('@/views/mine/role/role-info.vue'),
     meta: {
       keepAlive: false,
       preserveBackOrigin: true,
-      backOriginKey: 'role'
+      backOriginKey: 'character'
+    }
+  },
+  {
+    // 兼容旧路径 /role/:roleId，301 永久重定向到 /character/:characterId，
+    // 保留语言前缀，避免已被索引/外链的旧链接 404。
+    path: '/:lang?/role/:roleId',
+    redirect: (to) => {
+      const lang = to.params.lang ? `/${to.params.lang}` : ''
+      return `${lang}/character/${to.params.roleId}`
     }
   },
   {
