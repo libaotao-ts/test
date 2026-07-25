@@ -53,14 +53,26 @@
                 <img :src="roleCharacter.cover" alt="" v-else />
                 <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
               </div>
-              <div
-                class="chat-btn pointer"
-                @click="clickChat"
-                v-if="route.params.characterId !== character.uuid"
-              >
-                {{ t('create.goChat') }}
+              <!-- 操作按钮组：靠右并排，避免 chat / clone 同时显示时重叠。 -->
+              <div class="action-btns">
+                <!-- 克隆：仅当查看的是当前正在聊天的角色时，作为附加操作展示。 -->
+                <div
+                  class="clone-btn pointer"
+                  @click="clickClone"
+                  v-if="route.params.characterId === character.uuid"
+                >
+                  {{ t('role.clone') }}
+                </div>
+                <!-- 进入聊天：始终展示，作为角色主页最核心的转化入口。
+                     无论是站内跳转还是从 SEO/分享链接直接进入，用户都能直接开始聊天。 -->
+                <div
+                  class="chat-btn pointer"
+                  @click="clickChat"
+                  v-if="roleCharacter"
+                >
+                  {{ t('create.goChat') }}
+                </div>
               </div>
-              <div class="clone-btn pointer" @click="clickClone" v-else>{{ t('role.clone') }}</div>
 
               <div class="info-desc">
                 <div class="title">{{ t('chat.info') }}</div>
@@ -705,9 +717,15 @@ const clickChat = () => {
               }
             }
 
-            .chat-btn {
+            .action-btns {
               position: absolute;
               right: 20px;
+              display: flex;
+              align-items: center;
+              gap: 12px;
+            }
+
+            .chat-btn {
               width: 80px;
               height: 36px;
               display: flex;
@@ -720,8 +738,6 @@ const clickChat = () => {
             }
 
             .clone-btn {
-              position: absolute;
-              right: 20px;
               width: 80px;
               height: 36px;
               display: flex;
@@ -730,6 +746,7 @@ const clickChat = () => {
               border: 1px solid #fff;
               border-radius: 18px;
               font-size: 18px;
+              color: #fff;
             }
 
             .clone-btn:hover {
