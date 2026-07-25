@@ -54,11 +54,6 @@
     "yup": "^1.4.0"
   },
   "devDependencies": {
-    "@aws-sdk/client-cloudfront": "^3.848.0",
-    "@aws-sdk/client-s3": "^3.741.0",
-    "@aws-sdk/lib-storage": "^3.741.0",
-    "@aws-sdk/middleware-retry": "^3.370.0",
-    "@aws-sdk/node-http-handler": "^3.370.0",
     "@babel/core": "^7.24.0",
     "@babel/eslint-parser": "^7.23.10",
     "@types/node": "^24.0.10",
@@ -71,11 +66,9 @@
     "@vue/cli-service": "^5.0.8",
     "@vue/compiler-sfc": "^3.4.21",
     "@vue/eslint-config-typescript": "13.0.0",
-    "chalk": "^5.4.1",
     "eslint": "^8.57.1",
     "eslint-plugin-vue": "^9.22.0",
     "google-translate-api-x": "^10.7.3",
-    "proxy-agent": "^6.5.0",
     "sass": "^1.78.0",
     "sass-loader": "^16.0.1",
     "svg-sprite-loader": "^6.0.11",
