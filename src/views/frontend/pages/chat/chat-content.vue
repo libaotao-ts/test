@@ -995,6 +995,20 @@ watch(
   { immediate: true }
 )
 
+// 监听 store 中 character.photos 的变化，同步更新 runtimeCharacterInfo
+watch(
+  () => character.value.photos,
+  (newPhotos) => {
+    if (newPhotos && runtimeCharacterInfo.value?.uuid === character.value.uuid) {
+      runtimeCharacterInfo.value = {
+        ...runtimeCharacterInfo.value,
+        photos: newPhotos
+      }
+    }
+  },
+  { deep: true }
+)
+
 watch(() => user.value?.product, (newVal) => {
   if (chat.value?.messages?.length > 0 && user.value?.product) {
     chat.value.messages = chat.value.messages?.map(item => {

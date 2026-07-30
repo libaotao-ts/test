@@ -142,8 +142,12 @@ const characterInfoHook = defineStore('info', {
       if (target) {
         const i = target.info.photos.findIndex((item) => item.sku === data.sku)
         if (i !== -1) {
-          target.info.photos[i].large = data.large
-          target.info.photos[i].small = data.small
+          // 创建新对象确保响应式更新
+          target.info.photos[i] = {
+            ...target.info.photos[i],
+            large: data.large,
+            small: data.small
+          }
         }
       }
     },
@@ -154,8 +158,12 @@ const characterInfoHook = defineStore('info', {
       if (target) {
         const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
         if (index != -1) {
-          target.messages[index].image = data.large
-          target.messages[index].paid = true
+          // 创建新对象确保响应式更新
+          target.messages[index] = {
+            ...target.messages[index],
+            image: data.large,
+            paid: true
+          }
         }
       }
     },
