@@ -164,6 +164,31 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/ai-creation',
+    component: () => import('@/views/frontend/pages/ai-creation/AiCreationLayout.vue'),
+    redirect: to => ({
+      name: 'ai-creation-image',
+      params: { lang: to.params.lang }
+    }),
+    children: [
+      {
+        path: 'image',
+        name: 'ai-creation-image',
+        component: () => import('@/views/frontend/pages/ai-creation/AiImageWorkspace.vue')
+      },
+      {
+        path: 'video',
+        name: 'ai-creation-video',
+        component: () => import('@/views/frontend/pages/ai-creation/AiVideoWorkspace.vue')
+      },
+      {
+        path: 'history',
+        name: 'ai-creation-history',
+        component: () => import('@/views/frontend/pages/ai-creation/AiCreationHistory.vue')
+      }
+    ]
+  },
+  {
     path: '/:lang(en|ar|de|fr|hi|ja|zh-Hant|es|pt-BR|it|ru)',
     redirect: to => {
       const normalized = resolveSupportedLanguage(to.params.lang) || getPreferredLanguage()

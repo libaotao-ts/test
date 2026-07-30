@@ -244,6 +244,35 @@ export const getRawTaskStatus = (taskId) => {
   })
 }
 
+export const getAiImageCreationConfig = (params = {}) => {
+  return http.post('/v3/ai/userGeneratedImages', { ...params })
+}
+
+export const getAiVideoCreationConfig = (params = {}) => {
+  return http.post('/v3/ai/userGenVideos', { ...params })
+}
+
+export const generateAiCreationText = ({
+  description,
+  gender,
+  type = '',
+  multiple = false
+}) => {
+  const params = { description, gender, type, multiple }
+  if (gender === -1 || gender === undefined || gender === null || gender === '') {
+    delete params.gender
+  }
+  return http.post('/v3/ai/aiGenerateText', params)
+}
+
+export const createAiGenerationTask = params => createRawImageTask(params)
+
+export const getAiGenerationTaskStatus = taskId => getRawTaskStatus(taskId)
+
+export const getAiCreationHistory = ({ userId, page = 1 }) => {
+  return http.get('/v3/ai/userGeneratedImagesHistory', { userId, page })
+}
+
 // 获取角色礼物列表
 export const getCharacterGiftsList = async(gender) => {
   return http.get(`/v3/ai/gifts`, {

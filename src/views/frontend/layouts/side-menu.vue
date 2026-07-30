@@ -59,6 +59,17 @@
         <div class="side-menu-item-text">{{ $t('menu.createCenter') }}</div>
       </div>
 
+      <!-- AI creation -->
+      <div
+        class="side-menu-item pointer"
+        :class="String(route.name || '').startsWith('ai-creation-') ? 'active' : ''"
+        data-testid="ai-creation-menu"
+        @click="pushRouter('/ai-creation/image'); isShowSide = false"
+      >
+        <span class="ai-creation-menu-icon" aria-hidden="true">✦</span>
+        <div class="side-menu-item-text">{{ $t('menu.aiCreation') }}</div>
+      </div>
+
       <!-- gift center -->
       <div class="side-menu-item pointer gift" @click="showGiftCenter">
         <img src="@/assets/pic/gift.png" alt="" />
@@ -392,6 +403,21 @@ onBeforeUnmount(() => {
         font-size: 16px;
         color: #fff;
       }
+
+      .ai-creation-menu-icon {
+        width: 25px;
+        height: 25px;
+        display: inline-flex;
+        flex: 0 0 25px;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+        line-height: 1;
+        background: linear-gradient(135deg, #b99cff 0%, #826efe 55%, #6844d8 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+      }
     }
 
     .active {
@@ -534,5 +560,24 @@ onBeforeUnmount(() => {
       }
     }
 
+  }
+
+  @media (max-width: 767px) {
+    .sidebar-menu {
+      .side-menu-app-download {
+        display: none;
+      }
+    }
+  }
+
+  // Six navigation rows end near 420px; the absolute promo stack only clears
+  // them from 796px viewport height upward.
+  @media (max-height: 795px) {
+    .sidebar-menu {
+      .side-menu-app-download,
+      .side-menu-message {
+        display: none;
+      }
+    }
   }
 </style>

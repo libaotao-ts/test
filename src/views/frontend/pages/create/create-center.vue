@@ -91,6 +91,16 @@
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
             </div>
           </div>
+          <button
+            type="button"
+            class="create-select-item generate-with-ai"
+            data-testid="generate-with-ai"
+            @click="openAiCreation"
+          >
+            <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+            <strong>{{ t('create.generateWithAi') }}</strong>
+            <small>{{ t('create.openAiCreation') }}</small>
+          </button>
         </div>
 
         <!-- 角色标签 -->
@@ -103,7 +113,7 @@
             {{ $t('create.tagsPrompt') }}
           </div>
           <div class="create-tags-group">
-            <div class="tags-group-item pointer" v-for="i in tags">
+            <div v-for="i in tags" :key="i" class="tags-group-item pointer">
               <el-icon @click="removeTag(i)">
                 <CloseBold />
               </el-icon>
@@ -123,22 +133,24 @@
                 <ArrowRightBold />
               </el-icon>
             </div>
-            <div
-              class="select-tags-item pointer"
-              :class="tags.includes(i.name) ? 'active' : ''"
-              v-for="i in tagsArr"
-              v-if="isExpanded"
-              @click="clickTags(i)"
-            >
-              <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
-                <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
+            <template v-if="isExpanded">
+              <div
+                v-for="i in tagsArr"
+                :key="i.name"
+                class="select-tags-item pointer"
+                :class="tags.includes(i.name) ? 'active' : ''"
+                @click="clickTags(i)"
+              >
+                <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
+                  <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
+                </div>
+                <div class="select-name">{{ i.name }}</div>
+                <div class="select-right">
+                  <img src="@/assets/pic/fire.png" alt="" />
+                  <span>{{ i.count }}</span>
+                </div>
               </div>
-              <div class="select-name">{{ i.name }}</div>
-              <div class="select-right">
-                <img src="@/assets/pic/fire.png" alt="" />
-                <span>{{ i.count }}</span>
-              </div>
-            </div>
+            </template>
           </div>
         </div>
 
@@ -254,6 +266,7 @@
 <script setup>
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
@@ -272,6 +285,7 @@ const isBleow = useMediaQuery('(max-width: 767px)')
 const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
+const draftStore = useCreateCharacterDraftStore()
 const { user } = storeToRefs(mainStore)
 const { cloneData } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
@@ -303,12 +317,35 @@ const dialogVisibleCorpper = ref(false)
 const originFile = ref(null)
 const coverUrl = ref('')
 const avatarUrl = ref('')
-const isShowSide = ref(false)
+
+const restoreDraft = ({ draft, selectedGeneration }) => {
+  name.value = draft.name || ''
+  gender.value = draft.gender || ''
+  avatar.value = draft.avatar || ''
+  cover.value = draft.cover || ''
+  intro.value = draft.intro || ''
+  personality.value = draft.personality || ''
+  greeting.value = draft.greeting || ''
+  tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
+  isPublic.value = typeof draft.isPublic === 'boolean' ? draft.isPublic : true
+  coverUrl.value = draft.coverUrl || ''
+  avatarUrl.value = draft.avatarUrl || ''
+
+  if (selectedGeneration?.url) {
+    cover.value = selectedGeneration.url
+    avatar.value = selectedGeneration.url
+    coverUrl.value = selectedGeneration.url
+    avatarUrl.value = selectedGeneration.url
+  }
+}
 
 onMounted(() => {
+  const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
 
-  if (route.query.action === 'clone' && cloneData.value) {
+  if (returnContext?.draft) {
+    restoreDraft(returnContext)
+  } else if (route.query.action === 'clone' && cloneData.value) {
     name.value = cloneData.value.name || cloneData.value.theme
     gender.value = cloneData.value.gender
     avatar.value = cloneData.value.avatar
@@ -321,6 +358,27 @@ onMounted(() => {
     coverUrl.value = cloneData.value.cover
   }
 })
+
+const openAiCreation = () => {
+  const token = draftStore.saveDraft(user.value?.user_id || '', {
+    name: name.value,
+    gender: gender.value,
+    avatar: avatar.value,
+    cover: cover.value,
+    intro: intro.value,
+    personality: personality.value,
+    greeting: greeting.value,
+    tags: [...tags.value],
+    isPublic: isPublic.value,
+    coverUrl: coverUrl.value,
+    avatarUrl: avatarUrl.value
+  })
+  router.push({
+    name: 'ai-creation-image',
+    params: { lang: route.params.lang },
+    query: { source: 'create-center', draftToken: token }
+  })
+}
 
 const toggleIcon = () => (isExpanded.value = !isExpanded.value)
 
@@ -655,6 +713,7 @@ const submit = async() => {
   try {
     const res = await addOcCharacter(obj)
     if (res.uuid) {
+      draftStore.clearDraft(user.value?.user_id || '')
       const result = action({
         title: t('common.success'),
         message: t('create.createSuccess'),
@@ -846,6 +905,8 @@ const cancle = async() => {
         .create-photo {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
+          gap: 24px;
           margin-top: 30px;
 
           .create-select-item {
@@ -857,7 +918,7 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-right: 50px;
+            margin-right: 26px;
 
             .cover-img {
               width: 100%;
@@ -911,6 +972,36 @@ const cancle = async() => {
           .create-photo-bleow {
             width: 48%;
             margin-right: 0;
+          }
+
+          .generate-with-ai {
+            flex-direction: column;
+            gap: 10px;
+            margin-right: 0;
+            border-style: solid;
+            border-color: rgba(183, 143, 255, 0.7);
+            background:
+              radial-gradient(circle at 25% 20%, rgba(244, 198, 128, 0.2), transparent 44%),
+              linear-gradient(145deg, #4f337b, #291d48 72%);
+            color: #ffffff;
+            font: inherit;
+            text-align: center;
+
+            .generate-with-ai-icon {
+              color: #f4c680;
+              font-size: 42px;
+              line-height: 1;
+              text-shadow: 0 0 24px rgba(194, 147, 255, 0.65);
+            }
+
+            strong {
+              font-size: 17px;
+            }
+
+            small {
+              color: #cdbfe2;
+              font-size: 13px;
+            }
           }
         }
 
@@ -1192,8 +1283,18 @@ const cancle = async() => {
       .create-center-container {
         margin-left: 0;
 
-        .create-center-box {
-          .create-gender {
+            .create-center-box {
+              .create-photo {
+                justify-content: space-between;
+
+                .create-select-item {
+                  width: calc(50% - 12px);
+                  flex-basis: calc(50% - 12px);
+                  margin-right: 0;
+                }
+              }
+
+              .create-gender {
             flex-wrap: wrap;
             gap: 10px;
 
