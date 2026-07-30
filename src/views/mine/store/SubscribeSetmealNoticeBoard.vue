@@ -32,7 +32,7 @@
 
 <script setup lang="ts">
 import { useMainStore } from '@/store/main'
-import { createPayUrl, getCurrentPaymentMethod } from '@/utils/paymentRouter.ts'
+import { createPayUrl, getCurrentPaymentMethod, navigateToPayment, openPendingPaymentWindow } from '@/utils/paymentRouter.ts'
 import { ga4BeginCheckout } from '@/utils/ga4.ts'
 import { Check } from '@element-plus/icons-vue'
 import { useMediaQuery } from '@vueuse/core'
@@ -179,6 +179,7 @@ const handleSubscriptionClick = async(item:any) => {
     customClass: 'el-custom-loading'
   })
   //请求套餐
+  const pendingPaymentWindow = openPendingPaymentWindow()
   try {
     const paymentMethod = getCurrentPaymentMethod()
     logEvent('click_buy_subscription', {
@@ -205,10 +206,11 @@ const handleSubscriptionClick = async(item:any) => {
       payment_method: paymentMethod
     })
 
-    //跳转支付页面（应对Safari跳转拦截，两种方式根据需求修改）
-    //当前页面直接打开
-    window.location.href = payUrl
+    navigateToPayment(payUrl, pendingPaymentWindow)
   } catch (err: any) {
+    if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
+      pendingPaymentWindow.close()
+    }
     console.error('Subscription error:', err)
     handleSubscriptionFailed(err?.message || t('common.unexpectedErrorTryLater'))
     logEvent('subscription_error', {
