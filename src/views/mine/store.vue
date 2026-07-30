@@ -27,7 +27,8 @@
       </div>
     </header>
     <main>
-      <div class="aiChat">
+      <div class="store-main-layout">
+        <div class="aiChat">
         <div class="tit">
           <div class="tit-message">
             <img src="@/assets/pic/crown.png" alt="" />
@@ -43,9 +44,9 @@
         <div class="group" :class="isBelow ? 'isBelow-group' : ''">
           <SubscribeSetmealNoticeBoard :setmealList="config.PREMIUM_SETMEAL.list" />
         </div>
-      </div>
-      <!-- 购买钻石 -->
-      <div class="moreGems">
+        </div>
+        <!-- 购买钻石 -->
+        <div class="moreGems" ref="gemsSectionRef">
         <div class="gems-usage-tips-wrapper">
           <GemsUsageTips :gemUsageTips="config.GEM_TRADE_RULE.list" :title="t('store.getMoreGems')" />
         </div>
@@ -54,6 +55,7 @@
             class="gem-setmeal-grid-override"
             :gemSetmealList="config.GEM_SETMEAL.list"
           />
+        </div>
         </div>
       </div>
     </main>
@@ -88,6 +90,11 @@ const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 const forcePopupVisible = ref(true)
+const gemsSectionRef = ref(null)
+
+const scrollToGems = () => {
+  gemsSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 onMounted(async () => {
   makeSetmealHasPowerItems()
@@ -97,6 +104,11 @@ onMounted(async () => {
     place: 'store_page'
   })
   ga4ViewItemList('store', 'Store')
+
+  // 支持 #gems hash 直达购买 gems 区域
+  if (route.hash === '#gems') {
+    setTimeout(scrollToGems, 300)
+  }
 })
 
 onActivated(() => {
@@ -266,6 +278,13 @@ const handleTaskCenterClick = () => {
     main {
       position: relative;
 
+      .store-main-layout {
+        width: 100%;
+        max-width: 1380px;
+        margin: 14px auto 0;
+        padding: 0 12px 24px;
+      }
+
       .transColor {
         color: transparent;
         background: linear-gradient(
@@ -281,7 +300,7 @@ const handleTaskCenterClick = () => {
 
       .aiChat {
         // min-width: 900px;
-        margin-top: 35px;
+        margin-top: 10px;
 
         .tit {
           height: 56px;
@@ -387,23 +406,27 @@ const handleTaskCenterClick = () => {
         }
 
         .group {
-          margin: 44px auto 0;
-          padding: 0 20px;
+          width: 100%;
+          max-width: 1180px;
+          margin: 24px auto 0;
+          padding: 0 12px;
           padding-bottom: 20px;
           display: grid;
-          /* 修改第 390 行 */
-          grid-template-columns: repeat(auto-fill, minmax(max(240px, 30%), 1fr));
+          grid-template-columns: repeat(3, minmax(220px, 1fr));
           justify-items: center;
-          gap: calc(10px + 4vw);
+          gap: clamp(12px, 1.6vw, 22px);
         }
         .isBelow-group{
           display: flex;
           flex-direction: column;
           align-items: center;
         }
+
       }
 
       .moreGems {
+        margin-top: 6px;
+
         .gems-usage-tips-wrapper {
           display: flex;
           justify-content: center;
@@ -413,7 +436,7 @@ const handleTaskCenterClick = () => {
         .group {
           width: 100%;
           max-width: 1100px;
-          margin: 45px auto;
+          margin: 20px auto 0;
           display: flex;
           justify-content: space-between;
           flex-wrap: wrap;
@@ -428,8 +451,7 @@ const handleTaskCenterClick = () => {
             grid-template-columns: repeat(3, minmax(1px, 1fr));
             grid-template-rows: repeat(2, 1fr);
             justify-content: center;
-            column-gap: clamp(10px, 2.4vw, 28px);
-            row-gap: clamp(6px, 1.2vw, 14px);
+            gap: clamp(10px, 1.8vw, 24px);
 
             --simple-gradient-stroke-width: 7px;
 
@@ -440,35 +462,21 @@ const handleTaskCenterClick = () => {
             :deep(.simple-gradient-border-wrapper) {
               width: 100%;
               aspect-ratio: 1 / 1;
-              position: relative;
-            }
-
-            /* Keep first-row cards above second-row decorative badges */
-            :deep(.simple-gradient-border-wrapper:nth-child(-n + 3)) {
-              z-index: 2;
-            }
-
-            :deep(.simple-gradient-border-wrapper:nth-child(n + 4)) {
-              z-index: 1;
-            }
-
-            /* Pull second-row bonus badges slightly down so they don't crowd row 1 */
-            :deep(.simple-gradient-border-wrapper:nth-child(n + 4) .item-wrapper .gem_gif) {
-              top: clamp(6px, 1.2vw, 14px);
-              transform: translate(-5%, 0%);
             }
 
             :deep(.item-wrapper) {
               width: 100%;
               height: 100%;
               border-radius: 20px;
+              overflow: hidden;
             }
 
             :deep(.item-wrapper .item .content) {
               display: flex;
               flex-direction: column;
               align-items: center;
-              justify-content: flex-end;
+              justify-content: center;
+              gap: clamp(6px, 1vw, 10px);
             }
 
             :deep(.item-wrapper .item .content .gem_icon) {
@@ -479,6 +487,9 @@ const handleTaskCenterClick = () => {
               height: clamp(24px, 9vw, 90px);
               min-width: 0;
               flex-shrink: 1;
+              object-fit: contain;
+              object-position: center;
+              transform: scale(1.2) translateY(12%);
             }
 
             :deep(.item-wrapper .item .content .gem_count) {
@@ -487,6 +498,7 @@ const handleTaskCenterClick = () => {
               line-height: clamp(20px, 10vw, 70px);
               min-width: 0;
               padding-top: 0;
+              padding-bottom: 0;
 
               flex-shrink: 1;
 
@@ -504,8 +516,9 @@ const handleTaskCenterClick = () => {
               font-size: calc(14px + 0.8vw);
               line-height: 100%;
               letter-spacing: 2%;
-              top: 8px;
-              transform: translate(-5%, 0);
+              top: 4px;
+              left: 6px;
+              transform: none;
             }
 
             :deep(.item-wrapper .good_flag) {
@@ -531,26 +544,102 @@ const handleTaskCenterClick = () => {
         right: 100px;
       }
 
-      @media (min-width: 1200px) {
-        main {
-          .aiChat {
-            margin-top: 16px;
+      @media (min-width: 1024px) {
+        .store-main-layout {
+          display: grid;
+          grid-template-columns: minmax(560px, 1.2fr) minmax(380px, 1fr);
+          gap: 16px;
+          align-items: stretch;
+          max-width: 1400px;
+          margin-top: 12px;
+        }
 
-            .group {
-              margin-top: 20px;
-              gap: clamp(10px, 1.4vw, 20px);
-            }
-          }
+        .aiChat,
+        .moreGems {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          margin-top: 0;
+        }
 
-          .moreGems {
-            .group {
-              margin: 16px auto 6px;
+        .aiChat .group {
+          margin-top: 16px;
+          padding: 0 8px;
+          grid-template-columns: repeat(3, minmax(190px, 1fr));
+          gap: 12px;
+        }
 
-              .gem-setmeal-grid-override {
-                padding: 0 12px;
-              }
-            }
-          }
+        .moreGems .group {
+          flex: 1;
+          display: flex;
+          align-items: stretch;
+          margin-top: 12px;
+          max-width: none;
+        }
+
+        .moreGems .group .gem-setmeal-grid-override {
+          height: 100%;
+          padding: 0 2px;
+          align-content: stretch;
+          gap: 8px;
+        }
+
+        .moreGems .group .gem-setmeal-grid-override :deep(.simple-gradient-border-wrapper) {
+          aspect-ratio: 1 / 1.35;
+        }
+      }
+
+      @media (min-width: 768px) and (max-width: 1023px) {
+        .store-main-layout {
+          max-width: 980px;
+          margin-top: 8px;
+          padding: 0 10px 24px;
+        }
+
+        .aiChat .group {
+          max-width: 860px;
+          margin-top: 20px;
+          grid-template-columns: repeat(2, minmax(260px, 360px));
+          justify-content: center;
+          gap: 14px;
+        }
+
+        .aiChat .group :deep(.setmeal-item:last-child) {
+          grid-column: 1 / -1;
+          justify-self: center;
+        }
+
+        .moreGems .group {
+          margin-top: 14px;
+        }
+
+        .moreGems .group .gem-setmeal-grid-override {
+          grid-template-columns: repeat(2, minmax(180px, 1fr));
+          grid-template-rows: none;
+          gap: 14px;
+        }
+      }
+
+      @media (max-width: 767px) {
+        .store-main-layout {
+          margin-top: 0;
+          padding: 0 0 24px;
+        }
+
+        .aiChat .group,
+        .aiChat .isBelow-group {
+          width: 100%;
+          padding: 0;
+          margin: 20px auto 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .aiChat .isBelow-group :deep(.setmeal-item) {
+          margin-left: auto;
+          margin-right: auto;
         }
       }
     }

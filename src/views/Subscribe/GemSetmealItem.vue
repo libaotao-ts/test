@@ -186,7 +186,10 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
         width: 50px;
         height: 41px;
         user-select: none;
-        transform: scale(1.2) translateY(-10%);
+        display: block;
+        object-fit: contain;
+        object-position: center;
+        transform: scale(1.2);
       }
 
       .gem_count {
