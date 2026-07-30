@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { computed, PropType, inject } from 'vue'
 import { storeToRefs } from 'pinia'
-import { createPayUrl, getCurrentPaymentMethod } from '@/utils/paymentRouter.ts'
+import { createPayUrl, getCurrentPaymentMethod, navigateToPayment, openPendingPaymentWindow } from '@/utils/paymentRouter.ts'
 import { ga4BeginCheckout } from '@/utils/ga4.ts'
 import { useMainStore } from '@/store/main'
 import { logEvent } from '@/utils/logger'
@@ -103,6 +103,7 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
   })
 
   //调用购买接口
+  const pendingPaymentWindow = openPendingPaymentWindow()
   try {
     const paymentMethod = getCurrentPaymentMethod()
     logEvent('click_buy_gems', {
@@ -129,9 +130,11 @@ async function handleWantBuyClick(interactData: { setmealId: string }) {
       payment_method: paymentMethod
     })
 
-    //当前页面直接打开
-    window.location.href = payUrl
+    navigateToPayment(payUrl, pendingPaymentWindow)
   } catch (err: any) {
+    if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
+      pendingPaymentWindow.close()
+    }
     console.error('failed to purchase', err)
     logEvent('gems_purchase_error', {
       product: interactData.setmealId,

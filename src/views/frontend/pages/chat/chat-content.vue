@@ -958,7 +958,7 @@ watch(character, () => {
   scrollToBottom()
   messageLoading.value = false
   aiGenerate.value = false
-  setStore.showChatRight = false
+  setStore.showChatRight = !isBelow.value
 
   if (chat.value?.messages?.length > 0 && user.value?.product) {
     chat.value.messages = chat.value.messages?.map(item => {
