@@ -1,30 +1,51 @@
 <template>
   <section class="generation-gallery" :aria-label="t('aiCreation.generationTasks')">
-    <div v-for="group in groups" :key="group.name" class="generation-group">
-      <h2>{{ group.title }}</h2>
-      <div class="generation-grid">
-        <article
-          v-for="task in group.tasks"
-          :key="task.clientId"
-          :ref="element => setTaskCard(task.clientId, element)"
-          class="generation-card"
-          :data-client-id="task.clientId"
+    <div class="generation-grid">
+      <article
+        v-for="task in orderedTasks"
+        :key="task.clientId"
+        :ref="element => setTaskCard(task.clientId, element)"
+        class="generation-card"
+        :data-client-id="task.clientId"
+      >
+        <div
+          class="generation-media"
+          :class="{
+            'is-image': task.mediaType === MEDIA_TYPE.IMAGE,
+            'is-video': task.mediaType === MEDIA_TYPE.VIDEO
+          }"
         >
           <button
-            v-if="task.status === TASK_STATUS.COMPLETED && task.mediaType === MEDIA_TYPE.IMAGE"
+            v-if="hasPreviewMedia(task)"
             class="generation-media-button"
             :class="{ 'is-selected': task.clientId === selectedTaskId }"
             type="button"
             :aria-pressed="task.clientId === selectedTaskId"
-            :aria-label="t('aiCreation.generatedImage')"
-            @click="selectAndPreview(task)"
+            :aria-label="t(
+              task.mediaType === MEDIA_TYPE.VIDEO
+                ? 'aiCreation.generatedVideo'
+                : 'aiCreation.generatedImage'
+            )"
+            @click="selectTask(task)"
           >
             <img
+              v-if="task.mediaType === MEDIA_TYPE.IMAGE"
               :key="mediaKey(task)"
               :src="task.resultUrl || task.posterUrl"
               :alt="t('aiCreation.generatedImage')"
               @error="mediaFailed(task)"
             />
+            <video
+              v-else
+              :key="mediaKey(task)"
+              :src="task.resultUrl"
+              :poster="task.posterUrl"
+              :aria-label="t('aiCreation.generatedVideo')"
+              muted
+              playsinline
+              preload="metadata"
+              @error="mediaFailed(task)"
+            ></video>
           </button>
           <img
             v-else-if="task.mediaType === MEDIA_TYPE.IMAGE && (task.resultUrl || task.posterUrl)"
@@ -45,10 +66,15 @@
             @error="mediaFailed(task)"
           ></video>
           <div v-else class="generation-placeholder" aria-hidden="true"></div>
+          <MediaPreviewButton
+            v-if="hasPreviewMedia(task)"
+            @preview="previewTask(task)"
+          />
 
           <div v-if="isActive(task)" class="generation-progress">
-            <span v-if="Number.isFinite(task.progress)">{{ task.progress }}%</span>
-            <span v-else>{{ t('aiCreation.generating') }}</span>
+            <span class="generation-progress-label">{{ t('aiCreation.generating') }}</span>
+            <strong v-if="Number.isFinite(task.progress)">{{ task.progress }}%</strong>
+            <span v-else class="generation-progress-fallback">{{ t('aiCreation.generating') }}</span>
             <div
               class="progress-track"
               :class="{ indeterminate: !Number.isFinite(task.progress) }"
@@ -61,28 +87,19 @@
               <span v-if="Number.isFinite(task.progress)" :style="{ width: `${task.progress}%` }"></span>
             </div>
           </div>
-          <div class="generation-actions">
-            <button v-if="task.status === TASK_STATUS.FAILED" type="button" @click="$emit('retry', task.clientId)">
-              {{ t('aiCreation.retry') }}
-            </button>
-            <button v-if="task.status === TASK_STATUS.POLLING_INTERRUPTED" type="button" @click="$emit('resume-polling', task.clientId)">
-              {{ t('aiCreation.continueChecking') }}
-            </button>
-            <button
-              v-if="task.status === TASK_STATUS.COMPLETED && task.mediaType === MEDIA_TYPE.VIDEO"
-              type="button"
-              :class="{ 'is-selected': task.clientId === selectedTaskId }"
-              :aria-pressed="task.clientId === selectedTaskId"
-              @click="selectAndPreview(task)"
-            >
-              {{ t('aiCreation.preview') }}
-            </button>
-            <button v-if="failedMedia.has(task.clientId)" type="button" @click="reloadMedia(task)">
-              {{ t('aiCreation.reloadMedia') }}
-            </button>
-          </div>
-        </article>
-      </div>
+        </div>
+        <div class="generation-actions">
+          <button v-if="task.status === TASK_STATUS.FAILED" type="button" @click="$emit('retry', task.clientId)">
+            {{ t('aiCreation.retry') }}
+          </button>
+          <button v-if="task.status === TASK_STATUS.POLLING_INTERRUPTED" type="button" @click="$emit('resume-polling', task.clientId)">
+            {{ t('aiCreation.continueChecking') }}
+          </button>
+          <button v-if="failedMedia.has(task.clientId)" type="button" @click="reloadMedia(task)">
+            {{ t('aiCreation.reloadMedia') }}
+          </button>
+        </div>
+      </article>
     </div>
   </section>
 </template>
@@ -90,7 +107,12 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
+import {
+  MEDIA_TYPE,
+  TASK_STATUS,
+  sortGenerationTasksNewestFirst
+} from '@/utils/aiCreation/aiCreationModels'
+import MediaPreviewButton from './MediaPreviewButton.vue'
 
 const { t } = useI18n()
 const props = defineProps({
@@ -100,14 +122,25 @@ const props = defineProps({
 
 const emit = defineEmits(['retry', 'resume-polling', 'select', 'preview', 'reload-media'])
 
+// 仅调整展示顺序，不改写 store 任务；最新创建的生成任务始终排在最前。
+const orderedTasks = computed(() =>
+  sortGenerationTasksNewestFirst(props.tasks)
+)
 const failedMedia = ref(new Set())
 const mediaReloadVersions = ref({})
 const taskCards = new Map()
 const isActive = task => [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+const hasPreviewMedia = task =>
+  task.status === TASK_STATUS.COMPLETED &&
+  Boolean(task.mediaType === MEDIA_TYPE.VIDEO
+    ? task.resultUrl
+    : task.resultUrl || task.posterUrl)
 const mediaFailed = task => failedMedia.value.add(task.clientId)
 const mediaKey = task => `${task.clientId}-${mediaReloadVersions.value[task.clientId] || 0}`
-const selectAndPreview = task => {
+const selectTask = task => {
   emit('select', task.clientId)
+}
+const previewTask = task => {
   emit('preview', task)
 }
 const reloadMedia = task => {
@@ -126,38 +159,32 @@ const scrollToTask = async clientId => {
   card.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   return true
 }
-const groups = computed(() => [
-  { name: 'active', title: t('aiCreation.generating'), tasks: props.tasks.filter(isActive) },
-  {
-    name: 'attention',
-    title: t('aiCreation.needsAttention'),
-    tasks: props.tasks.filter(task => [TASK_STATUS.POLLING_INTERRUPTED, TASK_STATUS.FAILED].includes(task.status))
-  },
-  {
-    name: 'completed',
-    title: t('aiCreation.completed'),
-    tasks: props.tasks.filter(task => task.status === TASK_STATUS.COMPLETED)
-  }
-].filter(group => group.tasks.length))
-
 defineExpose({ scrollToTask })
 </script>
 
 <style lang="scss" scoped>
 .generation-gallery { padding: 24px; }
-.generation-group + .generation-group { margin-top: 28px; }
-.generation-group h2 { margin: 0 0 12px; font-size: 16px; }
 .generation-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .generation-card { overflow: hidden; border: 1px solid #303039; border-radius: 12px; background: #16161c; }
-.generation-card img, .generation-card video, .generation-placeholder { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #25252c; }
-.generation-media-button { display: block; width: 100%; padding: 0; border: 2px solid transparent; background: transparent; }
+.generation-media { position: relative; background: #25252c; }
+.generation-media.is-image { overflow: hidden; aspect-ratio: 175 / 252; }
+.generation-media img, .generation-media video, .generation-placeholder { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #25252c; }
+.generation-media.is-image img, .generation-media.is-image .generation-placeholder { height: 100%; aspect-ratio: auto; }
+.generation-media-button { display: block; width: 100%; height: 100%; box-sizing: border-box; padding: 0; border: 2px solid transparent; background: transparent; }
 .generation-media-button.is-selected { border-color: #f4c680; }
-.generation-progress, .generation-actions { padding: 10px 12px; }
-.generation-progress { color: #d8d8df; font-size: 13px; }
+.generation-progress { padding: 10px 12px; color: #d8d8df; font-size: 13px; }
+.generation-progress-label { display: none; }
+.generation-progress strong { font: inherit; }
 .progress-track { height: 5px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #34343d; }
+.generation-media.is-image .generation-progress { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: rgba(3, 3, 3, 0.68); color: #ffffff; text-align: center; backdrop-filter: blur(3px); }
+.generation-media.is-image .generation-progress-label { display: inline; font-size: 13px; font-weight: 600; }
+.generation-media.is-image .generation-progress-fallback { display: none; }
+.generation-media.is-image .generation-progress strong { margin-top: 8px; color: #f4c680; font-size: 30px; font-weight: 700; line-height: 1; }
+.generation-media.is-image .progress-track { width: min(132px, 72%); margin-top: 14px; background: rgba(255, 255, 255, 0.24); }
 .progress-track span { display: block; height: 100%; background: #f4c680; }
 .progress-track.indeterminate::after { display: block; width: 40%; height: 100%; content: ''; background: #f4c680; animation: loading 1s infinite ease-in-out; }
-.generation-actions { display: flex; gap: 8px; }
+.generation-actions { display: flex; gap: 8px; padding: 10px 12px; }
+.generation-actions:empty { display: none; }
 .generation-actions button { min-width: 44px; min-height: 44px; border: 0; border-radius: 7px; padding: 7px 9px; background: #303039; color: #ffffff; font: inherit; }
 .generation-actions button.is-selected { background: #2d281e; color: #f8d8a8; }
 .generation-actions button:focus-visible, .generation-media-button:focus-visible { outline: 2px solid #f4c680; outline-offset: 2px; }

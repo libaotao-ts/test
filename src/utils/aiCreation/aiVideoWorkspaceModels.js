@@ -14,10 +14,12 @@ const normalizeTemplate = template => {
   const id = String(template.id ?? template.template_id ?? '').trim()
   const prompt = String(template.prompt ?? template.description ?? template.content ?? '').trim()
   const cover = normalizeRemoteMediaUrl(template.cover ?? template.image ?? template.url ?? '')
+  const videoUrl = normalizeRemoteMediaUrl(template.video ?? template.video_url ?? '')
   const genderValue = template.gender
   const gender = Number.isFinite(Number(genderValue)) ? Number(genderValue) : genderValue ?? ''
   if (!id || !prompt || !cover) return null
   const normalized = { id, prompt, cover, gender }
+  if (videoUrl) normalized.videoUrl = videoUrl
   if (typeof template.multiple === 'boolean') normalized.multiple = template.multiple
   return normalized
 }

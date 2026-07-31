@@ -1,5 +1,9 @@
 <template>
-  <div class="reference-uploader" :aria-required="required">
+  <div
+    class="reference-uploader"
+    :class="{ 'is-multiple': slotIndexes.length > 1 }"
+    :aria-required="required"
+  >
     <input
       ref="fileInput"
       class="native-file-input"
@@ -13,6 +17,7 @@
       <article v-for="slotIndex in slotIndexes" :key="slotIndex" class="reference-slot">
         <img
           v-if="previewFor(slotIndex)"
+          class="reference-preview"
           :src="previewFor(slotIndex)"
           :alt="$t('aiCreation.referenceImageNumber', { number: slotIndex + 1 })"
         />
@@ -24,11 +29,14 @@
           :aria-label="$t('aiCreation.uploadReferenceImage', { number: slotIndex + 1 })"
           @click="openPicker(slotIndex)"
         >
-          <span aria-hidden="true">＋</span>
-          {{ $t('aiCreation.uploadFormats') }}
+          <span class="empty-slot-icon" aria-hidden="true">＋</span>
+          <span class="empty-slot-label">{{ $t('aiCreation.uploadFormats') }}</span>
         </button>
 
-        <div v-if="previewFor(slotIndex)" class="slot-actions">
+        <div
+          v-if="previewFor(slotIndex) && !uploading[slotIndex] && !errors[slotIndex]"
+          class="slot-actions"
+        >
           <button
             type="button"
             :aria-label="$t('aiCreation.replaceReferenceImage', { number: slotIndex + 1 })"
@@ -47,10 +55,32 @@
           </button>
         </div>
 
-        <p v-if="uploading[slotIndex]" class="slot-status">
-          {{ $t('aiCreation.uploading') }}
-        </p>
-        <div v-else-if="errors[slotIndex]" class="slot-error" role="alert">
+        <div
+          v-if="uploading[slotIndex]"
+          class="slot-overlay slot-status"
+          role="status"
+          aria-live="polite"
+        >
+          <div
+            v-if="prefersReducedMotion"
+            class="reduced-motion-loader"
+            aria-hidden="true"
+          >
+            ✦
+          </div>
+          <div
+            v-else
+            :ref="element => setLottieRef(element, slotIndex)"
+            class="upload-loader"
+            aria-hidden="true"
+          ></div>
+          <p>{{ $t('aiCreation.uploading') }}</p>
+        </div>
+        <div
+          v-else-if="errors[slotIndex]"
+          class="slot-overlay slot-error"
+          role="alert"
+        >
           <p>{{ errors[slotIndex] }}</p>
           <button
             v-if="pendingFiles.has(slotIndex)"
@@ -59,6 +89,14 @@
             @click="upload(slotIndex, pendingFiles.get(slotIndex))"
           >
             {{ $t('aiCreation.retry') }}
+          </button>
+          <button
+            v-else
+            type="button"
+            :aria-label="$t('aiCreation.uploadReferenceImage', { number: slotIndex + 1 })"
+            @click="openPicker(slotIndex)"
+          >
+            {{ $t('aiCreation.replace') }}
           </button>
         </div>
       </article>
@@ -70,6 +108,8 @@
 import { uploadImage } from '@/utils/api'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import lottie from 'lottie-web'
+import starLoaderAnimation from '@/assets/anims/star-loader.json'
 import {
   applyUploadedReference,
   removeReference,
@@ -94,6 +134,9 @@ const errors = ref({})
 const uploading = ref({})
 const pendingFiles = new Map()
 const objectUrls = new Map()
+const lottieInstances = new Map()
+const prefersReducedMotion = typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const slotIndexes = computed(() =>
   Array.from({ length: Math.max(1, Number(props.max) || 1) }, (_, index) => index)
@@ -101,6 +144,26 @@ const slotIndexes = computed(() =>
 const hasUploading = computed(() => Object.values(uploading.value).some(Boolean))
 
 const previewFor = index => previews.value[index] || props.modelValue[index] || ''
+
+// Vue 条件渲染会替换容器；每个槽位只保留一个 Lottie 实例并及时销毁旧实例。
+const setLottieRef = (element, index) => {
+  const current = lottieInstances.get(index)
+  if (current?.element === element) return
+  if (current) current.animation.destroy()
+  if (!element) {
+    lottieInstances.delete(index)
+    return
+  }
+
+  const animation = lottie.loadAnimation({
+    container: element,
+    renderer: 'svg',
+    loop: true,
+    autoplay: true,
+    animationData: starLoaderAnimation
+  })
+  lottieInstances.set(index, { element, animation })
+}
 
 const updateUploading = (index, value) => {
   uploading.value = { ...uploading.value, [index]: value }
@@ -146,6 +209,7 @@ const upload = async(index, file) => {
   const isNewFile = pendingFiles.get(index) !== file
   pendingFiles.set(index, file)
   if (isNewFile) {
+    // 上传开始即展示本地预览；重试同一文件时复用预览，避免画面闪烁。
     revokePreview(index)
     if (typeof URL !== 'undefined') {
       const objectUrl = URL.createObjectURL(file)
@@ -185,6 +249,7 @@ const handleFileChange = event => {
   void upload(index, file)
 }
 
+// 删除前一个槽位后同步压缩所有临时状态，保证第二张图不会残留在错误索引。
 const shiftObjectAfterRemoval = (source, removedIndex) =>
   Object.fromEntries(
     Object.entries(source).flatMap(([key, value]) => {
@@ -215,6 +280,8 @@ const remove = index => {
 }
 
 onBeforeUnmount(() => {
+  for (const { animation } of lottieInstances.values()) animation.destroy()
+  lottieInstances.clear()
   for (const index of objectUrls.keys()) revokePreview(index)
 })
 </script>
@@ -230,30 +297,49 @@ onBeforeUnmount(() => {
 }
 
 .reference-slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: flex;
+  width: 100%;
   gap: 12px;
+}
+
+.reference-uploader.is-multiple .reference-slots {
+  gap: 16px;
 }
 
 .reference-slot {
   position: relative;
-  min-height: 190px;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px dashed #4a4a55;
   border-radius: 14px;
   background: #16161c;
+}
 
-  > img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-  }
+.reference-uploader.is-multiple .reference-slot {
+  flex: 0 0 calc((100% - 16px) / 2);
+  width: calc((100% - 16px) / 2);
+  aspect-ratio: 1;
+}
+
+.reference-preview {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
 .empty-slot {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 190px;
+  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -263,33 +349,58 @@ onBeforeUnmount(() => {
   background: transparent;
   color: #a7a7b0;
   font: inherit;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
 
   &:focus-visible {
     outline: 2px solid #f4c680;
     outline-offset: -3px;
   }
 
-  span {
-    color: #f4c680;
-    font-size: 32px;
-  }
+}
+
+.empty-slot-icon {
+  color: #f4c680;
+  font-size: 32px;
+}
+
+.empty-slot-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.reference-uploader.is-multiple .empty-slot {
+  padding: 12px 8px;
+}
+
+.reference-uploader.is-multiple .empty-slot-label {
+  font-size: 13px;
 }
 
 .slot-actions {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
   display: flex;
+  justify-content: center;
   gap: 8px;
-  padding: 10px;
-
+  padding: 8px 10px;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 78%));
+  backdrop-filter: blur(2px);
 }
 
 .slot-actions button,
 .slot-error button {
+  flex: 1;
   min-width: 44px;
   min-height: 44px;
   border: 1px solid #3b3b45;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 6px 10px;
-  background: #25252c;
+  background: rgb(37 37 44 / 88%);
   color: #ffffff;
   font: inherit;
 
@@ -299,19 +410,84 @@ onBeforeUnmount(() => {
   }
 }
 
+.slot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 48%);
+  backdrop-filter: blur(2px);
+  text-align: center;
+}
+
 .slot-status,
 .slot-error {
   margin: 0;
-  padding: 0 10px 10px;
-  color: #a7a7b0;
-  font-size: 13px;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.slot-status p {
+  margin: 8px 0 0;
+}
+
+.upload-loader {
+  width: 64px;
+  height: 40px;
+  overflow: hidden;
+}
+
+.reduced-motion-loader {
+  color: #f4c680;
+  font-size: 32px;
+  line-height: 1;
 }
 
 .slot-error {
   color: #ff9f9f;
 
   p {
-    margin: 0 0 8px;
+    max-width: 320px;
+    margin: 0 0 12px;
+  }
+
+  button {
+    flex: none;
+    min-width: 96px;
+  }
+}
+
+@media (max-width: 520px) {
+  .reference-slots {
+    gap: 8px;
+  }
+
+  .reference-uploader.is-multiple .reference-slots {
+    gap: 12px;
+  }
+
+  .reference-uploader.is-multiple .reference-slot {
+    flex-basis: calc((100% - 12px) / 2);
+    width: calc((100% - 12px) / 2);
+  }
+
+  .reference-uploader.is-multiple .empty-slot-label {
+    max-width: 110px;
+    font-size: 12px;
+  }
+
+  .slot-actions {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .slot-actions button {
+    padding: 4px 6px;
+    font-size: 13px;
   }
 }
 </style>

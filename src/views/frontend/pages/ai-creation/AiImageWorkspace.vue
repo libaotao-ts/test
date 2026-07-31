@@ -83,17 +83,23 @@
               <fieldset v-if="filteredQuickTemplates.length" class="form-section">
                 <legend>{{ t('aiCreation.quickTemplates') }}</legend>
                 <div class="template-list">
-                  <button
+                  <div
                     v-for="template in visibleQuickTemplates"
                     :key="template.id"
-                    type="button"
+                    class="template-card"
                     :class="{ selected: selectedTemplateId === template.id }"
-                    :aria-pressed="selectedTemplateId === template.id"
-                    :aria-label="template.title"
-                    @click="selectQuickTemplate(template)"
                   >
-                    <img :src="template.cover" alt="" />
-                  </button>
+                    <button
+                      class="template-select-button"
+                      type="button"
+                      :aria-pressed="selectedTemplateId === template.id"
+                      :aria-label="template.title"
+                      @click="selectQuickTemplate(template)"
+                    >
+                      <img :src="template.cover" alt="" />
+                    </button>
+                    <MediaPreviewButton @preview="previewQuickTemplate(template)" />
+                  </div>
                 </div>
                 <button
                   v-if="filteredQuickTemplates.length > 8"
@@ -204,22 +210,6 @@
           :options="paneScrollbarOptions"
           watch-options
         >
-          <div v-if="recommendedPhotos.length" class="recommended-results">
-            <h3>{{ t('aiCreation.quickTemplates') }}</h3>
-            <div class="recommended-grid">
-              <button
-                v-for="photo in recommendedPhotos"
-                :key="photo.id"
-                type="button"
-                :class="{ selected: selectedRecommendedId === photo.id }"
-                :aria-pressed="selectedRecommendedId === photo.id"
-                @click="selectRecommendedPhoto(photo)"
-              >
-                <img :src="photo.url" :alt="t('aiCreation.recommendedImage')" />
-              </button>
-            </div>
-          </div>
-
           <GenerationGallery
             v-if="imageTasks.length"
             ref="generationGallery"
@@ -230,7 +220,29 @@
             @select="selectTask"
             @preview="previewTask = $event"
           />
-          <p v-else-if="!recommendedPhotos.length" class="empty-results">
+
+          <div v-if="recommendedPhotos.length" class="recommended-results">
+            <h3>{{ t('aiCreation.quickTemplates') }}</h3>
+            <div class="recommended-grid">
+              <div
+                v-for="photo in recommendedPhotos"
+                :key="photo.id"
+                class="recommended-card"
+                :class="{ selected: selectedRecommendedId === photo.id }"
+              >
+                <button
+                  class="recommended-select-button"
+                  type="button"
+                  :aria-pressed="selectedRecommendedId === photo.id"
+                  @click="selectRecommendedPhoto(photo)"
+                >
+                  <img :src="photo.url" :alt="t('aiCreation.recommendedImage')" />
+                </button>
+                <MediaPreviewButton @preview="previewRecommendedPhoto(photo)" />
+              </div>
+            </div>
+          </div>
+          <p v-if="!imageTasks.length && !recommendedPhotos.length" class="empty-results">
             {{ t('aiCreation.emptyPreview') }}
           </p>
         </PerfectScrollbar>
@@ -277,6 +289,7 @@ import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
 import GenerationPreview from './components/GenerationPreview.vue'
+import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -309,13 +322,16 @@ const selectedTask = computed(() =>
   imageTasks.value.find(task => task.clientId === selectedTaskId.value) || null
 )
 const recommendedPhotos = computed(() => config.value?.recommendedPhotos || [])
-const referenceImages = ref([])
+const referenceImages = computed({
+  get: () => aiStore.referenceUploads.image,
+  set: urls => aiStore.setReferenceUploads(MEDIA_TYPE.IMAGE, urls)
+})
 const gender = ref('female')
 const prompt = ref('')
 const selectedStyleId = ref('')
 const resolution = ref('')
 const selectedTemplateId = ref('')
-const quickTemplates = ref([])
+const quickTemplates = computed(() => aiStore.quickImageTemplates)
 const quickTemplatesExpanded = ref(false)
 const selectedRecommendedId = ref('')
 const aiWriterLoading = ref(false)
@@ -363,6 +379,9 @@ const selectedResultUrl = computed(() => {
 // 顶层生成配置的 gems 是单次消耗；账户余额以当前用户资料为准。
 const accountGemBalance = computed(() => normalizeGemBalance(user.value?.gems))
 const userId = computed(() => user.value?.user_id || '')
+const configCacheKey = computed(() =>
+  `${String(userId.value || 'guest')}::${String(route.params.lang || 'en')}`
+)
 const draftToken = computed(() => String(route.query.draftToken || ''))
 const goCreateState = computed(() => resolveGoCreateState({
   source: route.query.source,
@@ -383,8 +402,23 @@ const initializeSelections = normalizedConfig => {
   resolution.value = normalizedConfig.resolutions[0]?.value || ''
 }
 
-const loadConfig = async() => {
-  aiStore.setConfig(MEDIA_TYPE.IMAGE, 'loading', null)
+// 配置和快速范本按用户+语言复用；版本号阻止切换作用域后的旧请求回写。
+let configRequestVersion = 0
+let quickTemplatesRequestVersion = 0
+
+const loadConfig = async(options = {}) => {
+  const force = options?.force === true
+  const cacheKey = configCacheKey.value
+  const hasCachedConfig =
+    aiStore.configCacheKeys.image === cacheKey &&
+    ['success', 'empty'].includes(configState.value)
+  if (hasCachedConfig && !force) {
+    if (configState.value === 'success') initializeSelections(config.value)
+    return
+  }
+
+  const owner = ++configRequestVersion
+  if (!hasCachedConfig) aiStore.setConfig(MEDIA_TYPE.IMAGE, 'loading', null, cacheKey)
   try {
     const response = await getAiImageCreationConfig({
       type: 'oc_image',
@@ -392,31 +426,62 @@ const loadConfig = async() => {
       userId: user.value?.user_id || '',
       language: route.params.lang || 'en'
     })
+    // 用户或语言已切换时丢弃旧响应，避免污染新的工作区作用域。
+    if (owner !== configRequestVersion || cacheKey !== configCacheKey.value) return
     const normalizedConfig = normalizeAiImageConfig(response)
     const state = normalizedConfig.styles.length && normalizedConfig.resolutions.length
       ? 'success'
       : 'empty'
-    aiStore.setConfig(MEDIA_TYPE.IMAGE, state, normalizedConfig)
+    aiStore.setConfig(MEDIA_TYPE.IMAGE, state, normalizedConfig, cacheKey)
     if (state === 'success') initializeSelections(normalizedConfig)
   } catch {
-    aiStore.setConfig(MEDIA_TYPE.IMAGE, 'error', null)
+    if (owner !== configRequestVersion || cacheKey !== configCacheKey.value) return
+    if (!hasCachedConfig) aiStore.setConfig(MEDIA_TYPE.IMAGE, 'error', null, cacheKey)
   }
 }
 
-const loadQuickTemplates = async() => {
+const loadQuickTemplates = async(options = {}) => {
+  const force = options?.force === true
+  const cacheKey = configCacheKey.value
+  const hasCachedTemplates =
+    aiStore.quickImageTemplatesCacheKey === cacheKey &&
+    ['success', 'empty'].includes(aiStore.quickImageTemplatesState)
+  if (hasCachedTemplates && !force) return
+
+  const owner = ++quickTemplatesRequestVersion
+  if (!hasCachedTemplates) aiStore.setQuickImageTemplates('loading', [], cacheKey)
   try {
     const response = await quickGenerateImageTemplates(user.value?.user_id || '')
-    quickTemplates.value = normalizeQuickImageTemplates(response)
+    // 快速切换作用域时只允许最新请求更新共享模板缓存。
+    if (owner !== quickTemplatesRequestVersion || cacheKey !== configCacheKey.value) return
+    const templates = normalizeQuickImageTemplates(response)
+    aiStore.setQuickImageTemplates(templates.length ? 'success' : 'empty', templates, cacheKey)
     quickTemplatesExpanded.value = false
   } catch {
-    quickTemplates.value = []
-    quickTemplatesExpanded.value = false
+    if (owner !== quickTemplatesRequestVersion || cacheKey !== configCacheKey.value) return
+    if (!hasCachedTemplates) {
+      aiStore.setQuickImageTemplates('error', [], cacheKey)
+      quickTemplatesExpanded.value = false
+    }
   }
 }
 
 const selectQuickTemplate = template => {
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
+}
+
+const previewQuickTemplate = template => {
+  // 后端提供视频时播放真实视频；缺少视频字段时仅预览静态封面。
+  const videoUrl = template.videoUrl || ''
+  previewTask.value = {
+    clientId: `quick-template-${template.id}`,
+    mediaType: videoUrl ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
+    status: TASK_STATUS.COMPLETED,
+    resultUrl: videoUrl || template.cover,
+    posterUrl: template.cover,
+    prompt: template.prompt || ''
+  }
 }
 
 const writePrompt = async() => {
@@ -483,6 +548,8 @@ const generateImage = async() => {
     return
   }
 
+  // 仅额度可能变化时后台刷新配置，保留现有表单，避免再次闪现 Loading。
+  void loadConfig({ force: true })
   selectedRecommendedId.value = ''
   taskManager.selectTask(clientId)
   generationAnnouncement.value = t('aiCreation.processing')
@@ -498,6 +565,9 @@ const selectTask = clientId => {
 const selectRecommendedPhoto = photo => {
   selectedRecommendedId.value = photo.id
   taskManager.selectTask('')
+}
+
+const previewRecommendedPhoto = photo => {
   previewTask.value = {
     clientId: `recommended-${photo.id}`,
     mediaType: MEDIA_TYPE.IMAGE,
@@ -541,6 +611,11 @@ watch(
   () => userId.value,
   value => draftStore.hydrateForUser(value),
   { immediate: true }
+)
+
+watch(
+  configCacheKey,
+  () => { void Promise.all([loadConfig(), loadQuickTemplates()]) }
 )
 
 watch(gender, (nextGender, previousGender) => {
@@ -776,22 +851,31 @@ legend,
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 
-  button {
+  .template-card {
+    position: relative;
     min-width: 0;
     aspect-ratio: 3 / 4;
     overflow: hidden;
     border: 2px solid #34343d;
     border-radius: 10px;
-    padding: 0;
     background: #1a1a20;
 
     &.selected {
       border-color: #f4c680;
     }
+  }
+
+  .template-select-button {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border: 0;
+    padding: 0;
+    background: transparent;
 
     &:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 2px;
+      outline: 2px solid #f4c680;
+      outline-offset: -2px;
     }
   }
 
@@ -896,20 +980,28 @@ legend,
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
 
-  button {
+  .recommended-card {
+    position: relative;
     overflow: hidden;
     border: 2px solid transparent;
     border-radius: 12px;
-    padding: 0;
     background: #1a1a20;
 
     &.selected {
       border-color: #f4c680;
     }
+  }
+
+  .recommended-select-button {
+    width: 100%;
+    display: block;
+    border: 0;
+    padding: 0;
+    background: transparent;
 
     &:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 2px;
+      outline: 2px solid #f4c680;
+      outline-offset: -2px;
     }
   }
 

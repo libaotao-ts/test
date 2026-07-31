@@ -45,17 +45,23 @@
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.quickTemplates') }}</legend>
                 <div class="template-list">
-                  <button
+                  <div
                     v-for="template in visibleVideoTemplates"
                     :key="template.id"
-                    type="button"
+                    class="template-card"
                     :class="{ selected: selectedTemplateId === template.id }"
-                    :aria-pressed="selectedTemplateId === template.id"
-                    :aria-label="template.prompt"
-                    @click="selectTemplate(template)"
                   >
-                    <img :src="template.cover" alt="" />
-                  </button>
+                    <button
+                      class="template-select-button"
+                      type="button"
+                      :aria-pressed="selectedTemplateId === template.id"
+                      :aria-label="template.prompt"
+                      @click="selectTemplate(template)"
+                    >
+                      <img :src="template.cover" alt="" />
+                    </button>
+                    <MediaPreviewButton @preview="previewTemplate(template)" />
+                  </div>
                 </div>
                 <button
                   v-if="filteredVideoTemplates.length > 8"
@@ -188,12 +194,12 @@ import { ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 import { normalizeAiWriterText, normalizeGemBalance } from '@/utils/aiCreation/aiImageWorkspaceModels'
 import {
   buildAiVideoRequest,
-  filterVideoTemplatesByReferenceCount,
   getVisibleVideoTemplates,
   getVideoPosterUrl,
   normalizeAiVideoConfig,
@@ -205,8 +211,10 @@ import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
 import GenerationPreview from './components/GenerationPreview.vue'
+import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
 const VIDEO_REQUEST = Object.freeze({ type: 'oc_video', promptInputType: 'video_custom' })
+const route = useRoute()
 const { t } = useI18n()
 const aiStore = useAiCreationStore()
 const mainStore = useMainStore()
@@ -243,6 +251,9 @@ const selectedVideoPoster = computed(() => getVideoPosterUrl(
 ))
 // 视频配置的 gems 是单次消耗；账户余额以当前用户资料为准。
 const accountGemBalance = computed(() => normalizeGemBalance(user.value?.gems))
+const configCacheKey = computed(() =>
+  `${String(user.value?.user_id || 'guest')}::${String(route.params.lang || 'en')}`
+)
 const generateButtonLabel = computed(() => {
   if (!config.value) return t('aiCreation.generateVideo')
   const { remainsCount, gemsCost } = config.value.quota
@@ -254,7 +265,10 @@ const generateButtonLabel = computed(() => {
     : t('aiCreation.generateVideo')
 })
 
-const referenceUrls = ref([])
+const referenceUrls = computed({
+  get: () => aiStore.referenceUploads.video,
+  set: urls => aiStore.setReferenceUploads(MEDIA_TYPE.VIDEO, urls)
+})
 const prompt = ref('')
 const selectedTemplateId = ref('')
 const videoTemplatesExpanded = ref(false)
@@ -268,9 +282,8 @@ const previewVideo = ref(null)
 const previewMediaError = ref(false)
 const promptEditor = ref(null)
 const previewTask = ref(null)
-const filteredVideoTemplates = computed(() =>
-  filterVideoTemplatesByReferenceCount(config.value?.templates, referenceUrls.value.length)
-)
+// Web 接口未提供单图/双图模板标记，参考图数量变化时保持完整模板列表。
+const filteredVideoTemplates = computed(() => config.value?.templates || [])
 const visibleVideoTemplates = computed(() =>
   getVisibleVideoTemplates(filteredVideoTemplates.value, videoTemplatesExpanded.value)
 )
@@ -279,6 +292,19 @@ let activeVideoElement = null
 const selectTemplate = template => {
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
+}
+
+const previewTemplate = template => {
+  // Web 范本当前可能只有 cover；有真实 video URL 才按视频打开预览。
+  const videoUrl = template.videoUrl || ''
+  previewTask.value = {
+    clientId: `video-template-${template.id}`,
+    mediaType: videoUrl ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
+    status: TASK_STATUS.COMPLETED,
+    resultUrl: videoUrl || template.cover,
+    posterUrl: template.cover,
+    prompt: template.prompt || ''
+  }
 }
 
 const applyDefaultTemplateSelection = () => {
@@ -291,20 +317,37 @@ const applyDefaultTemplateSelection = () => {
   if (!prompt.value.trim()) prompt.value = firstTemplate.prompt.slice(0, 1500)
 }
 
-const loadConfig = async() => {
+// 配置按用户+语言复用；版本号防止旧作用域请求覆盖当前页面。
+let configRequestVersion = 0
+
+const loadConfig = async(options = {}) => {
+  const force = options?.force === true
+  const cacheKey = configCacheKey.value
+  const hasCachedConfig =
+    aiStore.configCacheKeys.video === cacheKey &&
+    ['success', 'empty'].includes(configState.value)
+  if (hasCachedConfig && !force) {
+    if (configState.value === 'success') applyDefaultTemplateSelection()
+    return
+  }
+
+  const owner = ++configRequestVersion
   videoTemplatesExpanded.value = false
-  aiStore.setConfig(MEDIA_TYPE.VIDEO, 'loading', null)
+  if (!hasCachedConfig) aiStore.setConfig(MEDIA_TYPE.VIDEO, 'loading', null, cacheKey)
   try {
     const response = await getAiVideoCreationConfig({
       userId: '',
       character: ''
     })
+    // 用户或语言切换后忽略旧响应，避免模板和额度跨作用域串用。
+    if (owner !== configRequestVersion || cacheKey !== configCacheKey.value) return
     const normalizedConfig = normalizeAiVideoConfig(response)
     const state = normalizedConfig.templates.length ? 'success' : 'empty'
-    aiStore.setConfig(MEDIA_TYPE.VIDEO, state, normalizedConfig)
+    aiStore.setConfig(MEDIA_TYPE.VIDEO, state, normalizedConfig, cacheKey)
     if (state === 'success') applyDefaultTemplateSelection()
   } catch {
-    aiStore.setConfig(MEDIA_TYPE.VIDEO, 'error', null)
+    if (owner !== configRequestVersion || cacheKey !== configCacheKey.value) return
+    if (!hasCachedConfig) aiStore.setConfig(MEDIA_TYPE.VIDEO, 'error', null, cacheKey)
   }
 }
 
@@ -368,7 +411,8 @@ const generateVideo = async() => {
     }
     taskManager.selectTask(clientId)
     generationAnnouncement.value = t('aiCreation.processing')
-    void loadConfig()
+    // 生成会消耗额度，后台刷新动态配额但保留当前表单，避免再次闪现 Loading。
+    void loadConfig({ force: true })
     await nextTick()
     await generationGallery.value?.scrollToTask(clientId)
   } finally {
@@ -423,6 +467,7 @@ watch(filteredVideoTemplates, () => {
   applyDefaultTemplateSelection()
 })
 watch(selectedTaskId, () => pauseActiveVideo())
+watch(configCacheKey, () => { void loadConfig() })
 
 onMounted(async() => {
   await loadConfig()
@@ -452,8 +497,10 @@ h1, h2 { margin: 0; font-size: 23px; }
 .form-section { min-width: 0; margin: 22px 0 0; border: 0; padding: 0; }
 legend, .section-label { display: block; margin: 0 0 10px; color: #e4e4e9; font-size: 14px; font-weight: 700; }
 .template-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.template-list button { min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; border: 2px solid #34343d; border-radius: 10px; padding: 0; background: #1a1a20; }
-.template-list button.selected { border-color: #f4c680; }
+.template-card { position: relative; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; border: 2px solid #34343d; border-radius: 10px; background: #1a1a20; }
+.template-card.selected { border-color: #f4c680; }
+.template-select-button { display: block; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; }
+.template-select-button:focus-visible { outline: 2px solid #f4c680; outline-offset: -2px; }
 .template-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .template-toggle { min-height: 44px; display: flex; align-items: center; gap: 4px; margin: 10px auto 0; border: 0; padding: 8px 16px; background: transparent; color: #f4c680; font: inherit; font-weight: 700; }
 .template-toggle-icon { width: 16px; height: 16px; transition: transform .3s ease; }
