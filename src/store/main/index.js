@@ -89,11 +89,12 @@ const userMainStoreHook = defineStore('main', {
       try {
         this.user = null
         localStorage.removeItem('currentUserId') // 移除存储的 userId
-        await this.initUser()
         this.gemHistory = []
-        window.location.hash = ''  // 清空当前 Hash
-        window.location.href = window.location.origin + '/'
-        window.location.reload(true)
+
+        // 退出后跳到站点根路径；在 history 模式下由前端路由再重定向到 /home。
+        // 这样在本地静态服务器未配置 SPA fallback 时也不会直接命中 /home 404。
+        const cleanRootUrl = `${window.location.origin}/`
+        window.location.replace(cleanRootUrl)
       } catch (error) {
         console.error('getUser error :', error)
       }

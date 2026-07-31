@@ -250,6 +250,17 @@ const getHashQueryParam = (hash, key) => {
   return typeof value === 'string' ? value : ''
 }
 
+// 从 hash 路由片段中移除指定 query 参数。
+// 例如：#/home?userId=xxx&foo=1 -> #/home?foo=1
+const removeHashQueryParam = (hash, key) => {
+  if (typeof hash !== 'string' || !hash.includes('?')) return hash || ''
+  const [base, query = ''] = hash.split('?')
+  const params = new URLSearchParams(query)
+  params.delete(key)
+  const rest = params.toString()
+  return rest ? `${base}?${rest}` : base
+}
+
 // router.js
 router.beforeEach(async(to, from, next) => {
   const mainStore = useMainStore()
@@ -307,6 +318,21 @@ router.beforeEach(async(to, from, next) => {
   if (effectiveUserId) {
     await mainStore.loginUser(effectiveUserId)
     mainStore.queryUserHistory()
+
+    // userId 仅用于一次性登录，消费后立即从 URL 清除，避免后续 logout 后被再次自动登录。
+    const nextQuery = { ...to.query }
+    delete nextQuery.userId
+    const cleanedHash = removeHashQueryParam(to.hash, 'userId')
+
+    if (Object.keys(nextQuery).length !== Object.keys(to.query).length || cleanedHash !== to.hash) {
+      next({
+        path: to.path,
+        query: nextQuery,
+        hash: cleanedHash,
+        replace: true
+      })
+      return
+    }
   } else if (!mainStore.user) {
     await mainStore.initUser()
     mainStore.queryUserHistory()
