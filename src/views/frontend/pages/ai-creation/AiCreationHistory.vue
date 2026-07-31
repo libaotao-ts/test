@@ -4,43 +4,60 @@
       <h1>{{ t('aiCreation.history') }}</h1>
     </header>
 
-    <p v-if="pageState === 'loading' && !items.length" class="history-message" role="status">
+    <p v-if="pageState === 'loading' && !visibleItems.length" class="history-message" role="status">
       {{ t('common.loading') }}
     </p>
 
-    <div v-else-if="pageState === 'error' && !items.length" class="history-message" role="alert">
+    <div v-else-if="pageState === 'error' && !visibleItems.length" class="history-message" role="alert">
       <p>{{ t('common.unexpectedErrorTryLater') }}</p>
       <button type="button" @click="loadFirstPage">{{ t('aiCreation.retry') }}</button>
     </div>
 
-    <p v-else-if="pageState === 'empty'" class="history-message">
+    <p v-else-if="pageState === 'empty' && !visibleItems.length" class="history-message">
       {{ t('aiCreation.emptyHistory') }}
     </p>
 
     <template v-else>
       <div class="history-grid" aria-live="polite">
-        <article v-for="card in items" :key="card.clientId" class="history-card">
+        <article
+          v-for="card in visibleItems"
+          :key="card.clientId"
+          class="history-card"
+          :class="{ selected: selectedCardId === card.clientId }"
+        >
           <div class="history-media">
             <template v-if="!mediaErrors[card.clientId]">
-              <img
-                v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
-                :key="mediaReloadKeys[card.clientId] || 0"
-                :src="card.resultUrl"
-                :alt="t('aiCreation.generatedImage')"
-                @error="markMediaError(card)"
-              />
-              <video
-                v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
-                :key="mediaReloadKeys[card.clientId] || 0"
-                :src="card.resultUrl"
-                :poster="card.posterUrl"
-                :aria-label="t('aiCreation.generatedVideo')"
-                controls
-                playsinline
-                preload="metadata"
-                @error="markMediaError(card)"
-              ></video>
-              <p v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</p>
+              <button
+                class="history-select-button"
+                type="button"
+                :aria-pressed="selectedCardId === card.clientId"
+                :aria-label="t(
+                  card.mediaType === MEDIA_TYPE.VIDEO
+                    ? 'aiCreation.generatedVideo'
+                    : 'aiCreation.generatedImage'
+                )"
+                @click="selectCard(card)"
+              >
+                <img
+                  v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
+                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :src="card.resultUrl"
+                  :alt="t('aiCreation.generatedImage')"
+                  @error="markMediaError(card)"
+                />
+                <video
+                  v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
+                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :src="card.resultUrl"
+                  :poster="card.posterUrl"
+                  :aria-label="t('aiCreation.generatedVideo')"
+                  muted
+                  playsinline
+                  preload="metadata"
+                  @error="markMediaError(card)"
+                ></video>
+                <span v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</span>
+              </button>
             </template>
             <div v-else class="media-error" role="alert">
               <p>{{ t('aiCreation.mediaLoadError') }}</p>
@@ -48,20 +65,21 @@
                 {{ t('aiCreation.reloadMedia') }}
               </button>
             </div>
+            <MediaPreviewButton
+              v-if="card.resultUrl"
+              @preview="openPreview(card)"
+            />
           </div>
-
-          <button
-            class="preview-button"
-            type="button"
-            :disabled="!card.resultUrl"
-            @click="selectedTask = card"
-          >
-            {{ t('aiCreation.preview') }}
-          </button>
         </article>
       </div>
 
-      <div class="history-pagination">
+      <div v-if="pageState === 'error'" class="history-pagination">
+        <p class="load-more-error" role="alert">{{ t('common.unexpectedErrorTryLater') }}</p>
+        <button class="load-more-button" type="button" @click="loadFirstPage">
+          {{ t('aiCreation.retry') }}
+        </button>
+      </div>
+      <div v-else-if="pageState !== 'loading'" class="history-pagination">
         <p v-if="loadMoreError" class="load-more-error" role="alert">
           {{ t('common.unexpectedErrorTryLater') }}
         </p>
@@ -80,9 +98,9 @@
     </template>
 
     <GenerationPreview
-      :task="selectedTask"
-      :open="Boolean(selectedTask)"
-      @close="selectedTask = null"
+      :task="previewTask"
+      :open="Boolean(previewTask)"
+      @close="previewTask = null"
       @reload-media="reloadCardMedia"
       @use-prompt="reusePreviewPrompt"
     />
@@ -94,15 +112,18 @@ import { useAiCreationStore } from '@/store/aiCreation'
 import { useMainStore } from '@/store/main'
 import { getAiCreationHistory } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
   getCreateCenterFlowQuery,
-  MEDIA_TYPE
+  MEDIA_TYPE,
+  mergeLocalAndRemoteHistoryCards,
+  normalizeCompletedTaskHistoryCard
 } from '@/utils/aiCreation/aiCreationModels'
 import { createAiCreationHistoryController } from '@/utils/aiCreation/aiCreationHistoryController'
 import GenerationPreview from './components/GenerationPreview.vue'
+import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -116,9 +137,22 @@ const currentPage = ref(1)
 const hasMore = ref(true)
 const isLoadingMore = ref(false)
 const loadMoreError = ref(false)
-const selectedTask = ref(null)
+const selectedCardId = ref('')
+const previewTask = ref(null)
 const mediaErrors = ref({})
 const mediaReloadKeys = ref({})
+const activeUserId = computed(() => String(user.value?.user_id || 'guest'))
+const visibleItems = computed(() => {
+  // 服务端历史可能晚于任务完成写入；完整任务 ID 优先，缺少 ID 时才按精确 URL 去重。
+  // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
+  const completedItems = aiStore.activeUserId === activeUserId.value
+    ? [...aiStore.tasks]
+      .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
+      .map(normalizeCompletedTaskHistoryCard)
+      .filter(Boolean)
+    : []
+  return mergeLocalAndRemoteHistoryCards(completedItems, items.value)
+})
 
 const applyHistoryState = state => {
   items.value = state.items
@@ -150,11 +184,19 @@ const reloadCardMedia = card => {
   }
 }
 
+const selectCard = card => {
+  selectedCardId.value = card.clientId
+}
+
+const openPreview = card => {
+  previewTask.value = card
+}
+
 const reusePreviewPrompt = async prompt => {
-  const task = selectedTask.value
+  const task = previewTask.value
   if (!task) return
   aiStore.queuePromptReuse(task.mediaType, prompt)
-  selectedTask.value = null
+  previewTask.value = null
   await router.push({
     name: task.mediaType === MEDIA_TYPE.VIDEO
       ? 'ai-creation-video'
@@ -166,7 +208,16 @@ const reusePreviewPrompt = async prompt => {
 
 watch(
   () => user.value?.user_id || '',
-  () => loadFirstPage(),
+  (userId, previousUserId) => {
+    if (previousUserId !== undefined && String(userId || '') !== String(previousUserId || '')) {
+      // 用户切换时同步清理选中、预览和媒体错误状态，避免卡片身份跨账号复用。
+      selectedCardId.value = ''
+      previewTask.value = null
+      mediaErrors.value = {}
+      mediaReloadKeys.value = {}
+    }
+    loadFirstPage()
+  },
   { immediate: true }
 )
 
@@ -210,9 +261,15 @@ onBeforeUnmount(() => {
   border: 1px solid #34343d;
   border-radius: 14px;
   background: #111116;
+
+  &.selected {
+    border-color: #f4c680;
+    box-shadow: 0 0 0 1px #f4c680;
+  }
 }
 
 .history-media {
+  position: relative;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -220,6 +277,22 @@ onBeforeUnmount(() => {
   background: #1a1a21;
 
   img, video { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.history-select-button {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #f4c680;
+    outline-offset: -2px;
+  }
 }
 
 .media-unavailable, .media-error {
@@ -230,7 +303,7 @@ onBeforeUnmount(() => {
   p { margin: 0 0 12px; }
 }
 
-.preview-button, .load-more-button, .history-message button, .media-error button {
+.load-more-button, .history-message button, .media-error button {
   min-height: 44px;
   border: 1px solid #f4c680;
   border-radius: 9px;
@@ -244,7 +317,6 @@ onBeforeUnmount(() => {
   &:disabled { border-color: #52525d; color: #777783; cursor: not-allowed; }
 }
 
-.preview-button { width: calc(100% - 24px); margin: 12px; }
 .history-message button, .media-error button { padding-inline: 16px; }
 
 .history-pagination {

@@ -29,6 +29,7 @@ export const createAiCreationHistoryController = ({ requestHistory, onStateChang
     publish()
   }
   const getState = () => copyState(state)
+  // 接口分页先解包，再逐条过滤无法形成稳定身份或媒体地址的记录。
   const normalizePage = response => {
     const page = normalizeHistoryPage(response)
     return {
@@ -43,9 +44,12 @@ export const createAiCreationHistoryController = ({ requestHistory, onStateChang
 
   const loadFirstPage = async userId => {
     const owner = ++requestVersion
-    activeUserId = userId || ''
+    const nextUserId = userId || ''
+    const userChanged = String(activeUserId) !== String(nextUserId)
+    activeUserId = nextUserId
     setState({
-      ...state,
+      // 同用户刷新保留旧卡片避免闪空；切换用户必须清空，防止短暂展示上一账号数据。
+      ...(userChanged ? createInitialState() : state),
       pageState: 'loading',
       isLoadingMore: false,
       loadMoreError: false
@@ -58,6 +62,7 @@ export const createAiCreationHistoryController = ({ requestHistory, onStateChang
 
     try {
       const response = await requestHistory({ userId: activeUserId, page: 1 })
+      // 只允许当前最新请求落地，旧用户或旧页响应直接失效。
       if (owner !== requestVersion) return getState()
       applyPage(normalizePage(response), 1)
     } catch {
