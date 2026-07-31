@@ -268,8 +268,11 @@ onBeforeUnmount(() => {
 
 .preview-video {
   display: block;
-  width: 100%;
-  height: 100%;
+  // 让元素盒子跟随视频原始比例，避免原生控制条随全屏舞台一起被横向拉满。
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
   object-fit: contain;
   background: #000000;
 }
