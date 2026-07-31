@@ -889,21 +889,55 @@ const writeRobotsFile = () => {
   fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), robotsContent, 'utf8')
 }
 
-const API_BASE = process.env.VUE_APP_PRODUCTION_BASE_URL || 'https://talk.aichat100.com'
+const API_BASE_CANDIDATES = Array.from(new Set([
+  process.env.PRERENDER_API_BASE_URL,
+  process.env.VUE_APP_PRODUCTION_BASE_URL,
+  process.env.VUE_APP_DEV_BASE_URL,
+  'https://talk.aichat100.com'
+].filter(Boolean)))
+
+const SNAPSHOT_FILE = path.resolve(__dirname, './cache/prerender-api-snapshot.json')
+const HOT_CHARACTERS_FILE = path.resolve(__dirname, '../src/config/json/hotCharacters.json')
+// 当 API 全部失败时，至少保证分类页不会归零。
+const FALLBACK_CATEGORY_NAMES = [
+  'Popular', 'Charm', 'Story', 'Realistic', 'Anime', 'Lover',
+  'School', 'Family', 'Sugar & Spice', 'Non-human', 'Femboy', 'Enemies to Lovers',
+  'Assistant', 'Joy', 'RPG', 'Dead Dove', 'Monster Girl', 'Ex-Lovers',
+  'Divination', 'Creepypasta', 'Villain', 'Cartoon', 'Play & Fun', 'Games',
+  'Icon', 'VTuber', 'Urban elite', 'Movies&TV', 'Novel', 'Detective'
+]
+
+let ACTIVE_API_BASE = ''
 
 // 通用的构建时 GET 请求（返回解析后的 JSON，失败返回 null）
 const fetchJson = (fullUrl) => {
+  const http = require('http')
   const https = require('https')
   return new Promise((resolve) => {
     let req
     try {
-      req = https.get(new URL(fullUrl), { timeout: 10000 }, (res) => {
+      const urlObj = new URL(fullUrl)
+      const client = urlObj.protocol === 'http:' ? http : https
+
+      req = client.get(urlObj, {
+        timeout: 10000,
+        headers: {
+          Accept: 'application/json'
+        }
+      }, (res) => {
         let data = ''
         res.on('data', chunk => data += chunk)
         res.on('end', () => {
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            console.warn(`[prerender] fetch failed (${res.statusCode}) ${fullUrl}`)
+            resolve(null)
+            return
+          }
+
           try {
             resolve(JSON.parse(data))
-          } catch {
+          } catch (e) {
+            console.warn(`[prerender] invalid JSON from ${fullUrl}: ${e?.message || e}`)
             resolve(null)
           }
         })
@@ -917,42 +951,121 @@ const fetchJson = (fullUrl) => {
   })
 }
 
+const getApiBaseOrder = () => {
+  if (!ACTIVE_API_BASE) return API_BASE_CANDIDATES
+  return [ACTIVE_API_BASE, ...API_BASE_CANDIDATES.filter(base => base !== ACTIVE_API_BASE)]
+}
+
+const fetchFromApiCandidates = async(apiPath, isValid = () => true) => {
+  const candidates = getApiBaseOrder()
+
+  for (const base of candidates) {
+    const parsed = await fetchJson(`${base}${apiPath}`)
+    if (parsed && isValid(parsed)) {
+      if (ACTIVE_API_BASE !== base) {
+        ACTIVE_API_BASE = base
+        console.log(`[prerender] using API base: ${base}`)
+      }
+      return parsed
+    }
+  }
+
+  return null
+}
+
+const readSnapshot = () => {
+  try {
+    if (!fs.existsSync(SNAPSHOT_FILE)) return null
+    const parsed = JSON.parse(fs.readFileSync(SNAPSHOT_FILE, 'utf8'))
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+const writeSnapshot = (data) => {
+  try {
+    const dir = path.dirname(SNAPSHOT_FILE)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(SNAPSHOT_FILE, JSON.stringify(data, null, 2), 'utf8')
+  } catch (e) {
+    console.warn(`[prerender] failed to write snapshot: ${e?.message || e}`)
+  }
+}
+
+const readHotCharactersFallback = () => {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(HOT_CHARACTERS_FILE, 'utf8'))
+    return Object.values(parsed).filter(item => item && item.uuid && item.name)
+  } catch {
+    return []
+  }
+}
+
 // 从响应体中稳健地提取 characters 数组（兼容 data 包裹与非包裹两种结构）
 const extractCharacters = (parsed) => {
   const list = parsed?.data?.characters || parsed?.characters || []
   return Array.isArray(list) ? list : []
 }
 
+const extractCategoryNames = (parsed) => {
+  const list = parsed?.data?.category || parsed?.category || []
+  return Array.isArray(list) ? list.map(c => c?.name).filter(Boolean) : []
+}
+
+const normalizeCategoryResult = (name, characters) => ({
+  name,
+  characters: Array.isArray(characters) ? characters.slice(0, 12) : []
+})
+
 // 从 API 获取所有分类及其代表角色（构建时调用）
 // 返回结构：[{ name, characters: [{ name, bio, cover }] }, ...]
 const fetchCategories = async() => {
-  try {
-    const home = await fetchJson(`${API_BASE}/v3/ai/characters?page=1`)
-    const rawCategories = home?.data?.category || home?.category || []
-    const categoryNames = rawCategories.map(c => c.name).filter(Boolean)
+  const snapshot = readSnapshot()
 
-    if (!categoryNames.length) return []
+  const home = await fetchFromApiCandidates(
+    '/v3/ai/characters?page=1',
+    parsed => extractCategoryNames(parsed).length > 0
+  )
 
-    // 首页返回的默认分类角色可先行复用，减少额外请求
-    const homeCharacters = extractCharacters(home)
-    const homeName = home?.data?.name || home?.name
+  const categoryNames = home ? extractCategoryNames(home) : []
+  const homeCharacters = extractCharacters(home)
+  const homeName = home?.data?.name || home?.name
 
-    // 逐个分类拉取代表角色（限制数量，避免构建过慢）
-    const results = []
-    for (const name of categoryNames) {
-      // 首页分类直接复用已有数据
-      if (homeName && name === homeName && homeCharacters.length) {
-        results.push({ name, characters: homeCharacters.slice(0, 12) })
-        continue
-      }
-      const catRes = await fetchJson(`${API_BASE}/v3/ai/category?page=1&type=${encodeURIComponent(name)}`)
-      const characters = extractCharacters(catRes).slice(0, 12)
-      results.push({ name, characters })
-    }
-    return results
-  } catch {
-    return []
+  // API 不可用时，优先使用上次构建快照。
+  if (!categoryNames.length && Array.isArray(snapshot?.categories) && snapshot.categories.length) {
+    console.warn('[prerender] category API unavailable, fallback to snapshot categories')
+    return snapshot.categories.map(item => normalizeCategoryResult(item.name, item.characters))
   }
+
+  // API 与快照都不可用时，使用内置分类名兜底，避免生成 0 分类页。
+  if (!categoryNames.length) {
+    console.warn('[prerender] category API unavailable and no snapshot, fallback to built-in category names')
+    const hotChars = readHotCharactersFallback().slice(0, 12)
+    return FALLBACK_CATEGORY_NAMES.map(name => normalizeCategoryResult(name, name === 'Popular' ? hotChars : []))
+  }
+
+  const snapshotMap = new Map((snapshot?.categories || []).map(item => [item.name, item.characters || []]))
+  const results = []
+
+  for (const name of categoryNames) {
+    if (homeName && name === homeName && homeCharacters.length) {
+      results.push(normalizeCategoryResult(name, homeCharacters))
+      continue
+    }
+
+    const catRes = await fetchFromApiCandidates(`/v3/ai/category?page=1&type=${encodeURIComponent(name)}`)
+    const chars = extractCharacters(catRes)
+    if (chars.length) {
+      results.push(normalizeCategoryResult(name, chars))
+      continue
+    }
+
+    // 单分类接口失败时退回快照，保证页面有内容。
+    results.push(normalizeCategoryResult(name, snapshotMap.get(name) || []))
+  }
+
+  return results
 }
 
 // 需要为其生成独立英文详情页的角色数量（Popular 分类，按热度排序）。
@@ -969,7 +1082,7 @@ const fetchPopularCharacters = async(limit = CHARACTER_PAGE_LIMIT) => {
   const MAX_PAGES = Math.ceil(limit / 12) + 3 // 留少量冗余，防止个别页去重后不足
 
   while (collected.length < limit && page <= MAX_PAGES) {
-    const res = await fetchJson(`${API_BASE}/v3/ai/characters?page=${page}`)
+    const res = await fetchFromApiCandidates(`/v3/ai/characters?page=${page}`)
     const chars = extractCharacters(res)
     if (!chars.length) break
 
@@ -984,7 +1097,23 @@ const fetchPopularCharacters = async(limit = CHARACTER_PAGE_LIMIT) => {
     page += 1
   }
 
-  return collected.slice(0, limit)
+  if (collected.length) {
+    return collected.slice(0, limit)
+  }
+
+  const snapshot = readSnapshot()
+  if (Array.isArray(snapshot?.popularCharacters) && snapshot.popularCharacters.length) {
+    console.warn('[prerender] popular API unavailable, fallback to snapshot popularCharacters')
+    return snapshot.popularCharacters.slice(0, limit)
+  }
+
+  const hot = readHotCharactersFallback()
+  if (hot.length) {
+    console.warn('[prerender] popular API unavailable and no snapshot, fallback to hotCharacters.json')
+    return hot.slice(0, limit)
+  }
+
+  return []
 }
 
 // 判断某角色是否值得生成独立详情页（内容质量门槛）。
@@ -1419,6 +1548,16 @@ const run = async() => {
   // 已生成详情页的角色 uuid 集合，供分类页内链判断（只链接存在的页面）
   const indexableUuids = new Set(indexableCharacters.map(c => c.uuid))
   console.log(`[prerender] fetched ${popularCharacters.length} popular characters, ${indexableCharacters.length} pass quality gate (bio >= ${CHARACTER_MIN_BIO_LENGTH} chars)`)
+
+  // 当本次拿到有效数据时刷新本地快照，供后续 API 故障/地区封禁时兜底。
+  if (categories.length && popularCharacters.length) {
+    writeSnapshot({
+      updatedAt: new Date().toISOString(),
+      apiBase: ACTIVE_API_BASE,
+      categories,
+      popularCharacters
+    })
+  }
 
   LANGUAGES.forEach(lang => {
     TARGET_PAGES.forEach(page => {
