@@ -54,6 +54,7 @@
                   muted
                   playsinline
                   preload="metadata"
+                  @loadedmetadata="showVideoCoverFrame($event, card)"
                   @error="markMediaError(card)"
                 ></video>
                 <span v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</span>
@@ -173,6 +174,19 @@ const loadMore = () => historyController.loadMore()
 
 const markMediaError = card => {
   mediaErrors.value = { ...mediaErrors.value, [card.clientId]: true }
+}
+
+const showVideoCoverFrame = (event, card) => {
+  const video = event.currentTarget
+  if (!video || card.posterUrl || video.currentTime !== 0) return
+  try {
+    // 无图片 poster 时主动请求靠近起点的真实帧，避免 metadata-only 视频一直显示黑底。
+    video.currentTime = Number.isFinite(video.duration)
+      ? Math.min(0.01, video.duration)
+      : 0.01
+  } catch {
+    // 不支持 seek 的视频仍可通过右上角按钮进入完整预览。
+  }
 }
 
 const reloadCardMedia = card => {

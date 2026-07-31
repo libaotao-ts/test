@@ -178,6 +178,7 @@ export const normalizeHistoryCard = (payload = {}) => {
   const resultUrl = mediaType === MEDIA_TYPE.VIDEO
     ? videoUrl
     : normalizeHistoryMediaUrl(payload, MEDIA_TYPE.IMAGE)
+  const posterUrl = normalizePosterUrl(payload)
   const stableKey = getHistoryCardKey({ taskId, id, resultUrl })
   if (!stableKey) return null
 
@@ -187,7 +188,8 @@ export const normalizeHistoryCard = (payload = {}) => {
     id,
     mediaType,
     resultUrl,
-    posterUrl: normalizePosterUrl(payload),
+    // 部分历史视频把视频本身放在 cover；它不能作为 <video poster> 图片使用。
+    posterUrl: mediaType === MEDIA_TYPE.VIDEO && posterUrl === resultUrl ? '' : posterUrl,
     prompt: resolvePreviewPrompt(payload)
   }
 }
