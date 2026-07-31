@@ -1,0 +1,26 @@
+# Cloudflare Pages 路由配置
+#
+# 规则说明：
+# - Pages 会「优先返回真实存在的静态文件」，_redirects 仅在文件不存在时才生效。
+#   因此所有预渲染页面（/en/home、/en/category/Anime 等）会直接命中真实的
+#   index.html，返回 200，不受下面规则影响，SEO 内容不会被覆盖。
+# - 下面的规则只为「没有预渲染文件的 SPA 动态路由」提供兜底，
+#   让 Vue Router (createWebHistory) 能接管，而不是返回硬 404。
+#
+# 注意：SPA fallback 一律返回 200 并回退到根 index.html。
+# 若未来需要对真正不存在的页面返回 404，可在此文件前面加显式 404 规则。
+
+# 兼容旧入口：/app.html 仍由前端处理（如已用 Worker 处理可删除此行）
+# /app.html    /app.html    200
+
+# ---- Static asset miss handling ----
+# 防止构建后旧 chunk（如 /js/*.js）丢失时被 fallback 成 HTML，
+# 否则浏览器会报 MIME type 为 text/html 的脚本执行错误。
+/js/*    /js/:splat    404
+/css/*    /css/:splat    404
+/img/*    /img/:splat    404
+/fonts/*    /fonts/:splat    404
+
+# ---- SPA fallback（放在最后，作为默认兜底）----
+# 任意未匹配到静态文件的路径，回退到 SPA 入口，交给 vue-router。
+/*    /index.html    200

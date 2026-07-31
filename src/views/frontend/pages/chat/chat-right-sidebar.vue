@@ -361,7 +361,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
 // }
 
 const gotoRole = () => {
-  router.push('/role/' + displayCharacter.value.uuid)
+  router.push('/character/' + displayCharacter.value.uuid)
 }
 
 // 性别icon

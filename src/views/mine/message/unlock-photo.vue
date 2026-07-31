@@ -76,35 +76,53 @@ const unlockPoC = async() => {
       console.log(res.action)
 
       if (obj.action === 'unlock') {
-        const res = await unlock({
+        const unlockRes = await unlock({
           userId: user.value?.user_id,
           sku: unlockPhotoDialogModel.value.targetSku
         })
+        console.log('unlock res:', unlockRes)
 
-        if (res.paid) {
-          const res = await getImageInfo({
+        if (unlockRes.paid) {
+          const imgRes = await getImageInfo({
             sku: unlockPhotoDialogModel.value.targetSku
           })
 
-          chatStore.unlockOnePhoto(res)
-          chatStore.unlockChatPhoto(res)
+          chatStore.unlockOnePhoto(imgRes)
+          chatStore.unlockChatPhoto(imgRes)
           emit('changeUnlockFlag', false)
           mainStore.queryUserHistory()
           settingStore.unlockPhotoDialogModel.showFlag = false
+        } else {
+          // 金币不足，检查 unlock 返回的 action
+          const unlockObj = parseActionParams(unlockRes.action)
+          console.log('unlock action obj:', unlockObj)
+          if (unlockObj.action === 'gems' || unlockObj.type === 'gems') {
+            settingStore.showGemsDialog = true
+          } else if (unlockObj.action === 'store' || unlockObj.type === 'store') {
+            router.push('/store')
+          } else {
+            // 默认弹出金币购买对话框
+            settingStore.showGemsDialog = true
+          }
         }
       }
 
       if (obj.action === 'action' && obj.type === 'character') {
         const obj2 = parseActionParams(obj.next)
+        console.log('character obj2:', obj2)
 
         if (obj2.action === 'unlock') {
-          const res = await unlock({
+          const unlockRes = await unlock({
             userId: user.value?.user_id,
             sku: unlockPhotoDialogModel.value.targetSku
           })
+          console.log('character unlock res:', unlockRes)
 
-          if (res.paid) {
-            emit('changeUnlockFlag', false, res)
+          if (unlockRes.paid) {
+            emit('changeUnlockFlag', false, unlockRes)
+          } else {
+            // 金币不足，弹窗购买金币
+            settingStore.showGemsDialog = true
           }
         }
 
@@ -118,6 +136,15 @@ const unlockPoC = async() => {
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
+        settingStore.showGemsDialog = true
+      }
+
+      if (obj.action === 'gems') {
+        settingStore.showGemsDialog = true
+      }
+
+      if (obj.action === 'store') {
+        // 金币不足，弹出购买金币界面
         settingStore.showGemsDialog = true
       }
 

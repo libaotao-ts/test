@@ -5,15 +5,15 @@
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
       <div class="nav-scroll" ref="navScroll">
         <template v-if="categoryArray.length">
-          <div
-            class="pointer"
-            @click="clickNav(item.name)"
-            :class="[activeCategory === item.name ? 'act' : '', 'item']"
+          <router-link
+            :to="categoryRoute(item.name)"
+            class="item"
+            :class="[activeCategory === item.name ? 'act' : 'pointer']"
             v-for="(item, index) in categoryArray"
             :key="index"
           >
             {{ item.name }}
-          </div>
+          </router-link>
         </template>
         <template v-else>
           <div class="nav-skeletton" v-for="item in 15" :key="item"></div>
@@ -146,7 +146,7 @@ import {
   watch
 } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import scrollCard from './scrollCard.vue'
 
@@ -161,6 +161,7 @@ const { user, skuList } = storeToRefs(mainStore)
 const settingStore = useSettingStore()
 const { t } = useI18n()
 
+const route = useRoute()
 const router = useRouter()
 const homeCategory = ref('')
 const activeCategory = ref('')
@@ -210,6 +211,8 @@ onMounted(async() => {
   // await getSkus()
   handleScroll()
   window.addEventListener('resize', handleScroll)
+  // 如果是通过 /:lang?/category/:category 路由进入，自动选中对应分类
+  syncFromRoute()
 })
 
 onBeforeUnmount(() => {
@@ -222,7 +225,8 @@ onUnmounted(() => {
 })
 
 onActivated(() => {
-  // handleScroll()
+  // keepAlive 恢复时，检查路由参数是否需要切换分类
+  syncFromRoute()
 })
 
 // 获取sku列表数据
@@ -429,6 +433,59 @@ const clickNav = async(targetCategory: string) => {
   logEvent(`click_category_${targetCategory}`, {})
 }
 
+// 生成分类的路由对象，用于 router-link。
+// 保留当前语言前缀，避免切换分类时丢失语言上下文。
+// 对分类名做 URL 编码，与预渲染脚本（encodeURIComponent）保持一致，
+// 确保运行时链接与静态生成的 canonical/目录路径完全匹配。
+const categoryRoute = (categoryName: string) => {
+  const lang = (route.params.lang as string) || ''
+  const encoded = encodeURIComponent(categoryName)
+  const path = lang ? `/${lang}/category/${encoded}` : `/category/${encoded}`
+  return path
+}
+
+// 解析当前路由中的分类名（做 URL 解码，与 categoryRoute 编码对应）
+const getRouteCategory = (): string | undefined => {
+  const raw = route.params.category as string | undefined
+  if (!raw) return undefined
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+// 根据路由参数自动选中分类（用于 /:lang?/category/:category 入口）。
+// 若分类列表尚未加载完成，则不在此处轮询，交由下方的 watch(categoryArray)
+// 在数据就绪时响应式地完成选中，避免 setTimeout 轮询带来的延迟与竞态。
+const syncFromRoute = async() => {
+  const routeCategory = getRouteCategory()
+  if (!routeCategory) return
+  if (!categoryArray.value.length) return
+
+  const idx = categoryArray.value.findIndex((item: any) => item.name === routeCategory)
+  if (idx < 0) return
+
+  await clickNav(routeCategory)
+  TouchnavScroll(idx)
+}
+
+// 监听路由参数变化（在分类页面间切换时）
+watch(() => route.params.category, () => {
+  syncFromRoute()
+})
+
+// 分类列表加载完成后，若当前处于分类路由，则响应式地完成选中。
+// 取代原先的 setTimeout 轮询方案，数据一到即选中，无额外延迟。
+watch(
+  () => categoryArray.value.length,
+  (len) => {
+    if (len) {
+      syncFromRoute()
+    }
+  }
+)
+
 //滚动条处理
 const handleScroll = () => {
   if (navScroll.value) {
@@ -498,12 +555,13 @@ const TouchEnd = (e:TouchEvent) => {
     const currentIndex = currentCharaterArraryIx.value //当前分类索引
     if (deltaX < 0) { //右滑
       if (currentIndex < categoryArray.value.length - 1) {
-        clickNav(categoryArray.value[currentIndex + 1].name)
+        // 通过路由导航触发，让 URL 与分类同步，便于索引
+        router.push(categoryRoute(categoryArray.value[currentIndex + 1].name))
         TouchnavScroll(currentIndex + 1)
       }
     } else { //左滑
       if (currentIndex > 0) {
-        clickNav(categoryArray.value[currentIndex - 1].name)
+        router.push(categoryRoute(categoryArray.value[currentIndex - 1].name))
         TouchnavScroll(currentIndex - 1)
       }
     }
@@ -588,6 +646,13 @@ window.addEventListener('scroll', () => {
           height: 46px;
           flex-shrink: 0;
           width: auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-decoration: none;
+          color: white;
+          white-space: nowrap;
+          cursor: pointer;
         }
 
         .nav-skeletton {

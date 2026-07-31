@@ -75,3 +75,31 @@ export const createPayUrl = async(params: PaymentRequest) => {
   const handler = paymentHandlers[method] || paymentHandlers[LEGACY_METHOD]
   return handler(params)
 }
+
+// Try to open a blank tab during user gesture, then navigate it after async payUrl is ready.
+// If blocked by browser popup policy, caller should fallback to current window navigation.
+export const openPendingPaymentWindow = () => {
+  if (typeof window === 'undefined') return null
+
+  const paymentWindow = window.open('', '_blank')
+  if (!paymentWindow) return null
+
+  try {
+    paymentWindow.opener = null
+    paymentWindow.document.title = 'Redirecting...'
+    paymentWindow.document.body.innerHTML = '<p style="font-family: sans-serif; padding: 16px;">Redirecting to payment...</p>'
+  } catch (error) {
+    // Ignore cross-origin or browser restrictions on blank document operations.
+  }
+
+  return paymentWindow
+}
+
+export const navigateToPayment = (payUrl: string, paymentWindow: Window | null) => {
+  if (paymentWindow && !paymentWindow.closed) {
+    paymentWindow.location.href = payUrl
+    return
+  }
+
+  window.location.href = payUrl
+}

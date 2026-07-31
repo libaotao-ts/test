@@ -62,6 +62,13 @@ const props = defineProps<{
   }
 }
 
+@media (min-width: 1024px) {
+  .gems-usage-tips {
+    border-top: none;
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 767px) {
   .gems-usage-tips {
     padding-top: 20px;

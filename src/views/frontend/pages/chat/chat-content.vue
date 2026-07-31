@@ -958,7 +958,7 @@ watch(character, () => {
   scrollToBottom()
   messageLoading.value = false
   aiGenerate.value = false
-  setStore.showChatRight = false
+  setStore.showChatRight = !isBelow.value
 
   if (chat.value?.messages?.length > 0 && user.value?.product) {
     chat.value.messages = chat.value.messages?.map(item => {
@@ -993,6 +993,20 @@ watch(
     fetchRuntimeCharacterInfo(uuid, 1)
   },
   { immediate: true }
+)
+
+// 监听 store 中 character.photos 的变化，同步更新 runtimeCharacterInfo
+watch(
+  () => character.value.photos,
+  (newPhotos) => {
+    if (newPhotos && runtimeCharacterInfo.value?.uuid === character.value.uuid) {
+      runtimeCharacterInfo.value = {
+        ...runtimeCharacterInfo.value,
+        photos: newPhotos
+      }
+    }
+  },
+  { deep: true }
 )
 
 watch(() => user.value?.product, (newVal) => {
@@ -1161,7 +1175,7 @@ const gotoRole = () => {
     characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
   }
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
-  router.push('/role/' + character.value.uuid)
+  router.push('/character/' + character.value.uuid)
 }
 
 /**
