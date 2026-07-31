@@ -16,11 +16,33 @@ import {
 } from './state'
 
 const TASK_SCOPE = 'tasks'
+const TEMP_CACHE_KEY = 'ai_creation_temp_cache'
 
 const getUserId = userId => String(userId || 'guest')
 
 const getPersistentStorage = () =>
   typeof localStorage === 'undefined' ? null : localStorage
+
+const saveTempCache = data => {
+  try {
+    localStorage.setItem(TEMP_CACHE_KEY, JSON.stringify(data))
+  } catch {}
+}
+
+const getTempCache = () => {
+  try {
+    const d = localStorage.getItem(TEMP_CACHE_KEY)
+    return d ? JSON.parse(d) : null
+  } catch {
+    return null
+  }
+}
+
+const clearTempCache = () => {
+  try {
+    localStorage.removeItem(TEMP_CACHE_KEY)
+  } catch {}
+}
 
 const getLegacySessionStorage = () =>
   typeof sessionStorage === 'undefined' ? null : sessionStorage
@@ -74,10 +96,23 @@ const aiCreationStoreHook = defineStore('ai-creation', {
   actions: {
     hydrateForUser(userId) {
       const activeUserId = getUserId(userId)
-      if (this.activeUserId === activeUserId) return
+      const prevUserId = this.activeUserId
+      if (prevUserId === activeUserId) return
 
       const saved = getSavedUserState(activeUserId)
       this.$patch(createAiCreationUserState(activeUserId, saved))
+
+      // ✅ 登录后恢复临时输入（仅从 guest -> 登录态）
+      if (prevUserId === 'guest' && activeUserId !== 'guest') {
+        const cache = getTempCache()
+        if (cache?.prompt && cache?.mediaType) {
+          this.pendingPromptReuse = normalizePromptReuse(
+            cache.mediaType,
+            cache.prompt
+          )
+        }
+        clearTempCache()
+      }
     },
 
     persist() {
@@ -120,6 +155,11 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       const record = normalizeTaskRecord(task)
       if (!record) return
       this.tasks.push(record)
+      // ✅ 在点击 generate（创建任务）时缓存一次（未登录）
+      if (this.activeUserId === 'guest') {
+        const cache = normalizePromptReuse(record.mediaType, record.prompt)
+        if (cache) saveTempCache(cache)
+      }
       this.persist()
       return record
     },
