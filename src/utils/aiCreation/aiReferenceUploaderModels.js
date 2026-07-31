@@ -1,4 +1,4 @@
-import { normalizeUploadUrl } from './aiImageWorkspaceModels.mjs'
+import { normalizeUploadUrl } from './aiImageWorkspaceModels'
 
 export const MAX_REFERENCE_FILE_SIZE = 5 * 1024 * 1024
 
@@ -6,10 +6,10 @@ const ACCEPTED_REFERENCE_TYPES = new Set(['image/png', 'image/jpeg'])
 
 export const validateReferenceFile = file => {
   if (!file || !ACCEPTED_REFERENCE_TYPES.has(file.type)) {
-    return 'Only PNG and JPEG images are supported.'
+    return 'create.imageFormatInvalid'
   }
   if (!Number.isFinite(file.size) || file.size > MAX_REFERENCE_FILE_SIZE) {
-    return 'Images must be 5 MB or smaller.'
+    return 'create.imageSizeTooLarge'
   }
   return ''
 }
@@ -46,7 +46,7 @@ export const removeReference = (values, index) => {
 export const runReferenceUpload = async({ upload, file }) => {
   const validationError = validateReferenceFile(file)
   if (validationError) {
-    return { error: validationError, retryable: false, url: '' }
+    return { errorKey: validationError, retryable: false, url: '' }
   }
   try {
     const response = await upload(file)
@@ -54,13 +54,14 @@ export const runReferenceUpload = async({ upload, file }) => {
     return url
       ? { error: '', retryable: false, url }
       : {
-        error: 'Upload did not return a server image URL.',
+        errorKey: 'common.unexpectedErrorTryLater',
         retryable: true,
         url: ''
       }
   } catch (error) {
     return {
-      error: error?.message || 'Image upload failed.',
+      error: error?.message || '',
+      errorKey: 'common.unexpectedErrorTryLater',
       retryable: true,
       url: ''
     }

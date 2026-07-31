@@ -14,24 +14,24 @@
         <img
           v-if="previewFor(slotIndex)"
           :src="previewFor(slotIndex)"
-          :alt="`Reference image ${slotIndex + 1}`"
+          :alt="$t('aiCreation.referenceImageNumber', { number: slotIndex + 1 })"
         />
         <button
           v-else
           class="empty-slot"
           type="button"
           :disabled="hasUploading"
-          :aria-label="`Upload reference image ${slotIndex + 1}`"
+          :aria-label="$t('aiCreation.uploadReferenceImage', { number: slotIndex + 1 })"
           @click="openPicker(slotIndex)"
         >
           <span aria-hidden="true">＋</span>
-          Upload PNG or JPEG
+          {{ $t('aiCreation.uploadFormats') }}
         </button>
 
         <div v-if="previewFor(slotIndex)" class="slot-actions">
           <button
             type="button"
-            :aria-label="`Replace reference image ${slotIndex + 1}`"
+            :aria-label="$t('aiCreation.replaceReferenceImage', { number: slotIndex + 1 })"
             :disabled="hasUploading"
             @click="openPicker(slotIndex)"
           >
@@ -39,7 +39,7 @@
           </button>
           <button
             type="button"
-            :aria-label="`Remove reference image ${slotIndex + 1}`"
+            :aria-label="$t('aiCreation.removeReferenceImage', { number: slotIndex + 1 })"
             :disabled="hasUploading"
             @click="remove(slotIndex)"
           >
@@ -55,7 +55,7 @@
           <button
             v-if="pendingFiles.has(slotIndex)"
             type="button"
-            :aria-label="`Retry reference image ${slotIndex + 1}`"
+            :aria-label="$t('aiCreation.retryReferenceImage', { number: slotIndex + 1 })"
             @click="upload(slotIndex, pendingFiles.get(slotIndex))"
           >
             {{ $t('aiCreation.retry') }}
@@ -69,13 +69,14 @@
 <script setup>
 import { uploadImage } from '@/utils/api'
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   applyUploadedReference,
   removeReference,
   resolveSequentialSlot,
   runReferenceUpload,
   validateReferenceFile
-} from '../aiReferenceUploaderModels.mjs'
+} from '@/utils/aiCreation/aiReferenceUploaderModels'
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
@@ -84,6 +85,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'uploading-change'])
+const { t } = useI18n()
 
 const fileInput = ref(null)
 const activeSlot = ref(0)
@@ -137,7 +139,7 @@ const upload = async(index, file) => {
   const validationError = validateReferenceFile(file)
   if (validationError) {
     pendingFiles.delete(index)
-    setError(index, validationError)
+    setError(index, t(validationError))
     return
   }
 
@@ -170,7 +172,7 @@ const upload = async(index, file) => {
     pendingFiles.delete(index)
     revokePreview(index)
   } else {
-    setError(index, result.error)
+    setError(index, t(result.errorKey || 'common.unexpectedErrorTryLater'))
     if (!result.retryable) pendingFiles.delete(index)
   }
   updateUploading(index, false)

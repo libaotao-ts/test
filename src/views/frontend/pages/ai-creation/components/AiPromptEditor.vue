@@ -1,11 +1,13 @@
 <template>
   <div class="prompt-editor">
     <textarea
+      ref="textarea"
       :id="inputId"
       :value="modelValue"
       :maxlength="maxlength"
       :placeholder="$t('aiCreation.promptPlaceholder')"
       @input="updateValue"
+      @wheel="handleTextareaWheel"
     ></textarea>
     <div class="prompt-footer">
       <span class="character-count">{{ modelValue.length }}/{{ maxlength }}</span>
@@ -39,12 +41,20 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'ai-writer'])
 
+const textarea = ref(null)
 const localLoading = ref(false)
 const observedParentLoading = ref(false)
 const isLoading = computed(() => props.aiWriterLoading || localLoading.value)
 
 const updateValue = event => {
   emit('update:modelValue', event.target.value.slice(0, props.maxlength))
+}
+
+const handleTextareaWheel = event => {
+  const target = event.currentTarget
+  if (target.scrollHeight > target.clientHeight) {
+    event.stopPropagation()
+  }
 }
 
 const clear = () => emit('update:modelValue', '')
@@ -66,6 +76,13 @@ watch(
     }
   }
 )
+
+const focus = () => {
+  textarea.value?.focus({ preventScroll: true })
+  textarea.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+defineExpose({ focus })
 </script>
 
 <style lang="scss" scoped>
@@ -80,7 +97,7 @@ textarea {
   width: 100%;
   min-height: 150px;
   display: block;
-  resize: vertical;
+  resize: none;
   border: 0;
   padding: 14px;
   outline: none;
@@ -88,6 +105,30 @@ textarea {
   color: #ffffff;
   font: inherit;
   line-height: 1.5;
+  scrollbar-color: #3f3f4b transparent;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    border-radius: 999px;
+    margin-block: 8px;
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #3f3f4b;
+    background-clip: padding-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #826efe;
+    background-clip: padding-box;
+  }
 
   &:focus-visible {
     outline: 2px solid #f4c680;

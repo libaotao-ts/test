@@ -6,7 +6,7 @@ import {
   getConcurrencyLimit,
   normalizePosterUrl,
   normalizeTaskResponse
-} from './aiCreationModels.mjs'
+} from './aiCreationModels'
 
 const readTaskId = payload => String(payload?.taskId || '').trim()
 
@@ -64,6 +64,7 @@ export const createAiGenerationTasks = ({
 
     try {
       const payload = await getTaskStatus(task.taskId)
+      // 轮询可能在停止后才返回，必须确认仍是当前运行实例再更新 Store。
       if (runtime.stopped || pollers.get(task.taskId) !== runtime) return
       runtime.consecutiveErrors = 0
       const normalized = normalizeTaskResponse(payload, task.mediaType)
@@ -171,6 +172,7 @@ export const createAiGenerationTasks = ({
   }
 
   const handleUserChange = userId => {
+    // 先清理上一用户的定时器，避免旧任务结果写入当前用户会话。
     pauseAllPolling()
     aiStore.hydrateForUser(userId)
     resumePendingPolling()

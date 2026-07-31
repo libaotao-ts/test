@@ -2,186 +2,247 @@
   <section class="ai-image-workspace" data-testid="ai-image-workspace">
     <div class="workspace-columns">
       <form class="controls-pane" @submit.prevent="generateImage">
-        <header class="pane-heading">
-          <div>
-            <p class="eyebrow">{{ t('aiCreation.title') }}</p>
-            <h1>{{ t('aiCreation.image') }}</h1>
+        <PerfectScrollbar
+          class="controls-scroll ai-pane-scroll"
+          :options="paneScrollbarOptions"
+          watch-options
+        >
+          <div class="controls-scroll-content">
+            <header class="pane-heading">
+              <div>
+                <p class="eyebrow">{{ t('aiCreation.title') }}</p>
+                <h1>{{ t('aiCreation.image') }}</h1>
+              </div>
+              <dl v-if="config" class="quota-list" :aria-label="t('aiCreation.generationQuota')">
+                <div>
+                  <dt>{{ t('aiCreation.free') }}</dt>
+                  <dd>{{ config.quota.freeCount }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t('aiCreation.remaining') }}</dt>
+                  <dd>{{ config.quota.remainsCount }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t('aiCreation.gems') }}</dt>
+                  <dd>{{ accountGemBalance }}</dd>
+                </div>
+              </dl>
+            </header>
+
+            <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
+              {{ t('common.loading') }}
+            </div>
+            <div v-else-if="configState === 'error'" class="config-message" role="alert">
+              <p>{{ t('aiCreation.configError') }}</p>
+              <button type="button" @click="loadConfig">{{ t('aiCreation.retry') }}</button>
+            </div>
+            <div v-else-if="configState === 'empty'" class="config-message">
+              {{ t('aiCreation.configEmpty') }}
+            </div>
+
+            <template v-if="configState === 'success'">
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.referenceImage') }}</legend>
+                <AiReferenceUploader
+                  v-model="referenceImages"
+                  :max="1"
+                  @uploading-change="isUploading = $event"
+                />
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.gender') }}</legend>
+                <div class="segmented-options">
+                  <button
+                    v-for="option in genderOptions"
+                    :key="option.value"
+                    type="button"
+                    :class="{ selected: gender === option.value }"
+                    :aria-pressed="gender === option.value"
+                    @click="gender = option.value"
+                  >
+                    {{ option.label }}
+                  </button>
+                </div>
+              </fieldset>
+
+              <div class="form-section">
+                <label class="section-label" for="ai-image-prompt">
+                  {{ t('aiCreation.description') }}
+                </label>
+                <AiPromptEditor
+                  ref="promptEditor"
+                  v-model="prompt"
+                  :ai-writer-loading="aiWriterLoading"
+                  :maxlength="1500"
+                  input-id="ai-image-prompt"
+                  @ai-writer="writePrompt"
+                />
+              </div>
+
+              <fieldset v-if="filteredQuickTemplates.length" class="form-section">
+                <legend>{{ t('aiCreation.quickTemplates') }}</legend>
+                <div class="template-list">
+                  <button
+                    v-for="template in visibleQuickTemplates"
+                    :key="template.id"
+                    type="button"
+                    :class="{ selected: selectedTemplateId === template.id }"
+                    :aria-pressed="selectedTemplateId === template.id"
+                    :aria-label="template.title"
+                    @click="selectQuickTemplate(template)"
+                  >
+                    <img :src="template.cover" alt="" />
+                  </button>
+                </div>
+                <button
+                  v-if="filteredQuickTemplates.length > 8"
+                  class="template-toggle"
+                  type="button"
+                  :aria-expanded="quickTemplatesExpanded"
+                  @click="quickTemplatesExpanded = !quickTemplatesExpanded"
+                >
+                  <span>{{ t(quickTemplatesExpanded ? 'aiCreation.collapse' : 'aiCreation.expand') }}</span>
+                  <svg
+                    class="template-toggle-icon"
+                    :class="{ expanded: quickTemplatesExpanded }"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.style') }}</legend>
+                <div class="option-grid">
+                  <button
+                    v-for="style in availableStyles"
+                    :key="style.id"
+                    type="button"
+                    :class="{ selected: selectedStyleId === style.id }"
+                    :aria-pressed="selectedStyleId === style.id"
+                    @click="selectedStyleId = style.id"
+                  >
+                    {{ style.name }}
+                  </button>
+                </div>
+              </fieldset>
+
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.resolution') }}</legend>
+                <div class="option-grid resolution-grid">
+                  <button
+                    v-for="resolutionOption in config.resolutions"
+                    :key="resolutionOption.value"
+                    type="button"
+                    class="resolution-option"
+                    :class="{ selected: resolution === resolutionOption.value }"
+                    :aria-pressed="resolution === resolutionOption.value"
+                    @click="resolution = resolutionOption.value"
+                  >
+                    <span class="resolution-label">{{ resolutionOption.label }}</span>
+                    <span
+                      v-if="resolutionOption.gems !== undefined"
+                      class="resolution-gem-cost"
+                      :aria-label="t('aiCreation.gemsCost', { count: resolutionOption.gems })"
+                    >
+                      <img src="@/assets/pic/coinsIcn.png" alt="" />
+                      <span>{{ resolutionOption.gems }}</span>
+                    </span>
+                  </button>
+                </div>
+              </fieldset>
+
+              <div
+                class="creation-actions"
+                :class="{ 'has-go-create': goCreateState.visible }"
+              >
+                <button
+                  class="generate-button"
+                  data-testid="generate-image"
+                  type="submit"
+                  :disabled="isUploading"
+                >
+                  {{ t('aiCreation.generateImage') }}
+                </button>
+                <button
+                  v-if="goCreateState.visible"
+                  class="go-create-button"
+                  data-testid="go-create-image"
+                  type="button"
+                  :disabled="!goCreateState.enabled"
+                  @click="useGeneratedImage"
+                >
+                  {{ t('aiCreation.goCreate') }}
+                </button>
+              </div>
+              <p class="visually-hidden" aria-live="polite">
+                {{ generationAnnouncement }}
+              </p>
+            </template>
           </div>
-          <dl v-if="config" class="quota-list" aria-label="Generation quota">
-            <div>
-              <dt>Free</dt>
-              <dd>{{ config.quota.freeCount }}</dd>
-            </div>
-            <div>
-              <dt>Remaining</dt>
-              <dd>{{ config.quota.remainsCount }}</dd>
-            </div>
-            <div>
-              <dt>Gems</dt>
-              <dd>{{ config.quota.gems }}</dd>
-            </div>
-          </dl>
-        </header>
-
-        <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
-          {{ t('common.loading') }}
-        </div>
-        <div v-else-if="configState === 'error'" class="config-message" role="alert">
-          <p>{{ t('aiCreation.configError') }}</p>
-          <button type="button" @click="loadConfig">{{ t('aiCreation.retry') }}</button>
-        </div>
-        <div v-else-if="configState === 'empty'" class="config-message">
-          {{ t('aiCreation.configEmpty') }}
-        </div>
-
-        <template v-if="configState === 'success'">
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.referenceImage') }}</legend>
-            <AiReferenceUploader
-              v-model="referenceImages"
-              :max="1"
-              @uploading-change="isUploading = $event"
-            />
-          </fieldset>
-
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.gender') }}</legend>
-            <div class="segmented-options">
-              <button
-                v-for="option in genderOptions"
-                :key="option.value"
-                type="button"
-                :class="{ selected: gender === option.value }"
-                :aria-pressed="gender === option.value"
-                @click="gender = option.value"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </fieldset>
-
-          <div class="form-section">
-            <label class="section-label" for="ai-image-prompt">
-              {{ t('aiCreation.description') }}
-            </label>
-            <AiPromptEditor
-              v-model="prompt"
-              :ai-writer-loading="aiWriterLoading"
-              :maxlength="1500"
-              input-id="ai-image-prompt"
-              @ai-writer="writePrompt"
-            />
-          </div>
-
-          <fieldset v-if="filteredQuickTemplates.length" class="form-section">
-            <legend>{{ t('aiCreation.quickTemplates') }}</legend>
-            <div class="template-list">
-              <button
-                v-for="template in filteredQuickTemplates"
-                :key="template.id"
-                type="button"
-                :class="{ selected: selectedTemplateId === template.id }"
-                :aria-pressed="selectedTemplateId === template.id"
-                @click="selectQuickTemplate(template)"
-              >
-                {{ template.title }}
-              </button>
-            </div>
-          </fieldset>
-
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.style') }}</legend>
-            <div class="option-grid">
-              <button
-                v-for="style in availableStyles"
-                :key="style.id"
-                type="button"
-                :class="{ selected: selectedStyleId === style.id }"
-                :aria-pressed="selectedStyleId === style.id"
-                @click="selectedStyleId = style.id"
-              >
-                {{ style.name }}
-              </button>
-            </div>
-          </fieldset>
-
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.resolution') }}</legend>
-            <div class="option-grid resolution-grid">
-              <button
-                v-for="resolutionOption in config.resolutions"
-                :key="resolutionOption.value"
-                type="button"
-                :class="{ selected: resolution === resolutionOption.value }"
-                :aria-pressed="resolution === resolutionOption.value"
-                @click="resolution = resolutionOption.value"
-              >
-                {{ resolutionOption.label }}
-              </button>
-            </div>
-          </fieldset>
-
-          <button
-            class="generate-button"
-            data-testid="generate-image"
-            type="submit"
-            :disabled="isUploading"
-          >
-            {{ t('aiCreation.generateImage') }}
-          </button>
-          <p class="visually-hidden" aria-live="polite">
-            {{ generationAnnouncement }}
-          </p>
-        </template>
+        </PerfectScrollbar>
       </form>
 
-      <aside class="results-pane" aria-label="AI image results">
+      <aside class="results-pane" :aria-label="t('aiCreation.imageResults')">
         <header class="results-heading">
           <div>
             <p class="eyebrow">{{ t('aiCreation.preview') }}</p>
             <h2>{{ t('aiCreation.image') }}</h2>
           </div>
-          <button
-            v-if="canUseSelectedResult"
-            class="use-result-button"
-            data-testid="use-generated-image"
-            type="button"
-            @click="useGeneratedImage"
-          >
-            {{ t('aiCreation.selectImage') }}
-          </button>
         </header>
 
-        <div v-if="recommendedPhotos.length" class="recommended-results">
-          <h3>{{ t('aiCreation.quickTemplates') }}</h3>
-          <div class="recommended-grid">
-            <button
-              v-for="photo in recommendedPhotos"
-              :key="photo.id"
-              type="button"
-              :class="{ selected: selectedRecommendedId === photo.id }"
-              :aria-pressed="selectedRecommendedId === photo.id"
-              @click="selectRecommendedPhoto(photo)"
-            >
-              <img :src="photo.url" alt="Recommended AI image" />
-            </button>
+        <PerfectScrollbar
+          class="results-scroll ai-pane-scroll"
+          :options="paneScrollbarOptions"
+          watch-options
+        >
+          <div v-if="recommendedPhotos.length" class="recommended-results">
+            <h3>{{ t('aiCreation.quickTemplates') }}</h3>
+            <div class="recommended-grid">
+              <button
+                v-for="photo in recommendedPhotos"
+                :key="photo.id"
+                type="button"
+                :class="{ selected: selectedRecommendedId === photo.id }"
+                :aria-pressed="selectedRecommendedId === photo.id"
+                @click="selectRecommendedPhoto(photo)"
+              >
+                <img :src="photo.url" :alt="t('aiCreation.recommendedImage')" />
+              </button>
+            </div>
           </div>
-        </div>
 
-        <GenerationGallery
-          v-if="imageTasks.length"
-          ref="generationGallery"
-          :tasks="imageTasks"
-          :selected-task-id="selectedTaskId"
-          @retry="taskManager.retryGeneration"
-          @resume-polling="taskManager.resumePolling"
-          @select="selectTask"
-        />
-        <p v-else-if="!recommendedPhotos.length" class="empty-results">
-          {{ t('aiCreation.emptyPreview') }}
-        </p>
+          <GenerationGallery
+            v-if="imageTasks.length"
+            ref="generationGallery"
+            :tasks="imageTasks"
+            :selected-task-id="selectedTaskId"
+            @retry="taskManager.retryGeneration"
+            @resume-polling="taskManager.resumePolling"
+            @select="selectTask"
+            @preview="previewTask = $event"
+          />
+          <p v-else-if="!recommendedPhotos.length" class="empty-results">
+            {{ t('aiCreation.emptyPreview') }}
+          </p>
+        </PerfectScrollbar>
       </aside>
     </div>
+
+    <GenerationPreview
+      :task="previewTask"
+      :open="Boolean(previewTask)"
+      @close="previewTask = null"
+      @use-prompt="reusePreviewPrompt"
+    />
   </section>
 </template>
 
@@ -194,21 +255,28 @@ import {
   getAiImageCreationConfig,
   quickGenerateImageTemplates
 } from '@/utils/api'
+import { useMediaQuery } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from './aiCreationModels.mjs'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 import {
+  getVisibleQuickImageTemplates,
   normalizeAiImageConfig,
+  normalizeGemBalance,
+  normalizeQuickImageTemplates,
   normalizeAiWriterText,
+  resolveGoCreateState,
   validateAiImageForm
-} from './aiImageWorkspaceModels.mjs'
+} from '@/utils/aiCreation/aiImageWorkspaceModels'
+import { useProvidedAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
-import { useProvidedAiGenerationTasks } from './useAiGenerationTasks'
+import GenerationPreview from './components/GenerationPreview.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -218,6 +286,12 @@ const draftStore = useCreateCharacterDraftStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const taskManager = useProvidedAiGenerationTasks()
+const usesIndependentPaneScrolling = useMediaQuery('(min-width: 960px)')
+const paneScrollbarOptions = computed(() => ({
+  minScrollbarLength: 40,
+  suppressScrollX: true,
+  wheelPropagation: !usesIndependentPaneScrolling.value
+}))
 
 if (!taskManager) {
   throw new Error('AI Image workspace requires the provided generation task manager.')
@@ -242,11 +316,14 @@ const selectedStyleId = ref('')
 const resolution = ref('')
 const selectedTemplateId = ref('')
 const quickTemplates = ref([])
+const quickTemplatesExpanded = ref(false)
 const selectedRecommendedId = ref('')
 const aiWriterLoading = ref(false)
 const isUploading = ref(false)
 const generationGallery = ref(null)
 const generationAnnouncement = ref('')
+const promptEditor = ref(null)
+const previewTask = ref(null)
 
 const genderOptions = computed(() => [
   { value: 'female', label: t('aiCreation.female') },
@@ -265,6 +342,10 @@ const filteredQuickTemplates = computed(() => {
   )
 })
 
+const visibleQuickTemplates = computed(() =>
+  getVisibleQuickImageTemplates(filteredQuickTemplates.value, quickTemplatesExpanded.value)
+)
+
 const selectedRecommended = computed(() =>
   recommendedPhotos.value.find(photo => photo.id === selectedRecommendedId.value) || null
 )
@@ -279,37 +360,16 @@ const selectedResultUrl = computed(() => {
   return selectedRecommended.value?.url || ''
 })
 
+// 顶层生成配置的 gems 是单次消耗；账户余额以当前用户资料为准。
+const accountGemBalance = computed(() => normalizeGemBalance(user.value?.gems))
 const userId = computed(() => user.value?.user_id || '')
 const draftToken = computed(() => String(route.query.draftToken || ''))
-const canUseSelectedResult = computed(() =>
-  route.query.source === 'create-center' &&
-  Boolean(draftToken.value) &&
-  draftStore.token === draftToken.value &&
-  Boolean(selectedResultUrl.value)
-)
-
-const normalizeQuickTemplates = payload => {
-  const list = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.data) ? payload.data : []
-  return list.flatMap(template => {
-    if (!template || typeof template !== 'object') return []
-    const id = String(template.id ?? '').trim()
-    const promptText = String(
-      template.prompt ?? template.description ?? template.title ?? ''
-    ).trim()
-    if (!id || !promptText) return []
-    const parsedGender = template.gender === undefined || template.gender === null
-      ? null
-      : Number(template.gender)
-    return [{
-      id,
-      title: String(template.title ?? template.categorize ?? promptText).trim(),
-      prompt: promptText,
-      gender: Number.isFinite(parsedGender) ? parsedGender : null
-    }]
-  })
-}
+const goCreateState = computed(() => resolveGoCreateState({
+  source: route.query.source,
+  draftToken: draftToken.value,
+  activeDraftToken: draftStore.token,
+  selectedResultUrl: selectedResultUrl.value
+}))
 
 const initializeSelections = normalizedConfig => {
   const initialGender = normalizedConfig.styles.some(style => style.gender === 'female')
@@ -346,9 +406,11 @@ const loadConfig = async() => {
 const loadQuickTemplates = async() => {
   try {
     const response = await quickGenerateImageTemplates(user.value?.user_id || '')
-    quickTemplates.value = normalizeQuickTemplates(response)
+    quickTemplates.value = normalizeQuickImageTemplates(response)
+    quickTemplatesExpanded.value = false
   } catch {
     quickTemplates.value = []
+    quickTemplatesExpanded.value = false
   }
 }
 
@@ -368,7 +430,7 @@ const writePrompt = async() => {
       multiple: false
     })
     const generatedPrompt = normalizeAiWriterText(response)
-    if (!generatedPrompt) throw new Error('AI Writer returned an empty prompt.')
+    if (!generatedPrompt) throw new Error(t('aiCreation.aiWriterEmpty'))
     prompt.value = generatedPrompt.slice(0, 1500)
   } catch (error) {
     prompt.value = originalPrompt
@@ -434,15 +496,39 @@ const selectTask = clientId => {
 }
 
 const selectRecommendedPhoto = photo => {
-  selectedRecommendedId.value = selectedRecommendedId.value === photo.id ? '' : photo.id
+  selectedRecommendedId.value = photo.id
   taskManager.selectTask('')
-  if (selectedRecommendedId.value && photo.prompt) {
-    prompt.value = photo.prompt.slice(0, 1500)
+  previewTask.value = {
+    clientId: `recommended-${photo.id}`,
+    mediaType: MEDIA_TYPE.IMAGE,
+    status: TASK_STATUS.COMPLETED,
+    resultUrl: photo.url,
+    posterUrl: photo.url,
+    prompt: photo.prompt || ''
   }
 }
 
+const focusPromptEditor = async() => {
+  await nextTick()
+  window.requestAnimationFrame(() => promptEditor.value?.focus())
+}
+
+const reusePreviewPrompt = value => {
+  const nextPrompt = typeof value === 'string' ? value.trim().slice(0, 1500) : ''
+  if (!nextPrompt) return
+  prompt.value = nextPrompt
+  selectedTemplateId.value = ''
+  previewTask.value = null
+  void focusPromptEditor()
+}
+
+const consumeQueuedPromptReuse = () => {
+  const queuedPrompt = aiStore.consumePromptReuse(MEDIA_TYPE.IMAGE)
+  if (queuedPrompt) reusePreviewPrompt(queuedPrompt)
+}
+
 const useGeneratedImage = () => {
-  if (!canUseSelectedResult.value) return
+  if (!goCreateState.value.enabled) return
   draftStore.setSelectedGeneration(userId.value, draftToken.value, {
     url: selectedResultUrl.value,
     taskId: selectedTask.value?.taskId || ''
@@ -458,6 +544,7 @@ watch(
 )
 
 watch(gender, (nextGender, previousGender) => {
+  quickTemplatesExpanded.value = false
   const previousDefault = config.value?.genderPrompts?.[previousGender] || ''
   if (!prompt.value.trim() || prompt.value === previousDefault) {
     prompt.value = config.value?.genderPrompts?.[nextGender] || ''
@@ -472,6 +559,7 @@ watch(gender, (nextGender, previousGender) => {
 
 onMounted(async() => {
   await Promise.all([loadConfig(), loadQuickTemplates()])
+  consumeQueuedPromptReuse()
 })
 </script>
 
@@ -500,6 +588,10 @@ onMounted(async() => {
 
 .controls-pane {
   align-self: start;
+  overflow: hidden;
+}
+
+.controls-scroll-content {
   padding: 22px;
 }
 
@@ -609,7 +701,6 @@ legend,
 }
 
 .segmented-options,
-.template-list,
 .option-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -637,24 +728,126 @@ legend,
   }
 }
 
+.resolution-grid {
+  gap: 12px;
+
+  .resolution-option {
+    position: relative;
+    min-width: 0;
+    overflow: visible;
+  }
+}
+
+.resolution-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resolution-gem-cost {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 20px;
+  border: 1px solid #3d2d47;
+  border-radius: 999px;
+  padding: 2px 6px;
+  background: #0b0b0e;
+  color: #d995e7;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+
+  img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+  }
+}
+
 .template-list {
-  display: flex;
-  overflow-x: auto;
-  padding-bottom: 3px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 
   button {
-    min-width: 125px;
+    min-width: 0;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border: 2px solid #34343d;
+    border-radius: 10px;
+    padding: 0;
+    background: #1a1a20;
+
+    &.selected {
+      border-color: #f4c680;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.template-toggle {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px auto 0;
+  border: 0;
+  padding: 8px 16px;
+  background: transparent;
+  color: #f4c680;
+  font: inherit;
+  font-weight: 700;
+
+  &:focus-visible {
+    outline: 2px solid #f4c680;
+    outline-offset: 2px;
+  }
+}
+
+.template-toggle-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s ease;
+
+  &.expanded {
+    transform: rotate(180deg);
+  }
+}
+
+.creation-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+
+  &.has-go-create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .generate-button,
-.use-result-button {
+.go-create-button {
   min-height: 48px;
-  border: 0;
   border-radius: 12px;
   padding: 10px 18px;
-  background: linear-gradient(135deg, #f4c680, #d99f4e);
-  color: #17130d;
   font: inherit;
   font-weight: 800;
 
@@ -670,12 +863,22 @@ legend,
 }
 
 .generate-button {
+  border: 0;
   width: 100%;
-  margin-top: 24px;
+  background: linear-gradient(135deg, #f4c680, #d99f4e);
+  color: #17130d;
 }
 
-.use-result-button {
-  min-height: 44px;
+.go-create-button {
+  border: 1px solid #f4c680;
+  background: #0b0b0e;
+  color: #f4c680;
+
+  &:not(:disabled) {
+    border-color: transparent;
+    background: linear-gradient(135deg, #f4c680, #d99f4e);
+    color: #17130d;
+  }
 }
 
 .recommended-results {
@@ -737,6 +940,77 @@ legend,
   white-space: nowrap;
 }
 
+@media (min-width: 960px) {
+  .ai-image-workspace {
+    height: calc(100dvh - 143px);
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .workspace-columns {
+    height: 100%;
+  }
+
+  .controls-pane,
+  .results-pane {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .controls-pane {
+    align-self: stretch;
+  }
+
+  .controls-scroll {
+    height: 100%;
+  }
+
+  .results-pane {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .results-scroll {
+    min-height: 0;
+    flex: 1;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1199px) {
+  .ai-image-workspace {
+    padding: 20px;
+  }
+
+  .workspace-columns {
+    grid-template-columns: minmax(320px, 42%) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .controls-scroll-content {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .ai-image-workspace {
+    padding: 20px;
+  }
+
+  .workspace-columns {
+    max-width: 880px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results-pane {
+    min-height: 480px;
+  }
+
+  .empty-results {
+    min-height: 320px;
+  }
+}
+
 @media (max-width: 767px) {
   .ai-image-workspace {
     min-height: calc(100dvh - 173px);
@@ -747,7 +1021,7 @@ legend,
     grid-template-columns: 1fr;
   }
 
-  .controls-pane {
+  .controls-scroll-content {
     padding: 18px;
   }
 
@@ -766,6 +1040,10 @@ legend,
 
   .option-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .resolution-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

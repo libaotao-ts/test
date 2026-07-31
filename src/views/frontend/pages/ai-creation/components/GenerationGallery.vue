@@ -1,5 +1,5 @@
 <template>
-  <section class="generation-gallery" aria-label="Generation tasks">
+  <section class="generation-gallery" :aria-label="t('aiCreation.generationTasks')">
     <div v-for="group in groups" :key="group.name" class="generation-group">
       <h2>{{ group.title }}</h2>
       <div class="generation-grid">
@@ -16,16 +16,21 @@
             :class="{ 'is-selected': task.clientId === selectedTaskId }"
             type="button"
             :aria-pressed="task.clientId === selectedTaskId"
-            :aria-label="`Preview generated image ${task.clientId}`"
-            @click="$emit('select', task.clientId)"
+            :aria-label="t('aiCreation.generatedImage')"
+            @click="selectAndPreview(task)"
           >
-            <img :key="mediaKey(task)" :src="task.resultUrl || task.posterUrl" alt="Generated image preview" @error="mediaFailed(task)" />
+            <img
+              :key="mediaKey(task)"
+              :src="task.resultUrl || task.posterUrl"
+              :alt="t('aiCreation.generatedImage')"
+              @error="mediaFailed(task)"
+            />
           </button>
           <img
             v-else-if="task.mediaType === MEDIA_TYPE.IMAGE && (task.resultUrl || task.posterUrl)"
             :key="mediaKey(task)"
             :src="task.resultUrl || task.posterUrl"
-            alt="Generated image preview"
+            :alt="t('aiCreation.generatedImage')"
             @error="mediaFailed(task)"
           />
           <video
@@ -33,6 +38,7 @@
             :key="mediaKey(task)"
             :src="task.resultUrl"
             :poster="task.posterUrl"
+            :aria-label="t('aiCreation.generatedVideo')"
             controls
             playsinline
             preload="metadata"
@@ -42,24 +48,38 @@
 
           <div v-if="isActive(task)" class="generation-progress">
             <span v-if="Number.isFinite(task.progress)">{{ task.progress }}%</span>
-            <span v-else>Generating</span>
-            <div class="progress-track" :class="{ indeterminate: !Number.isFinite(task.progress) }">
+            <span v-else>{{ t('aiCreation.generating') }}</span>
+            <div
+              class="progress-track"
+              :class="{ indeterminate: !Number.isFinite(task.progress) }"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="Number.isFinite(task.progress) ? task.progress : undefined"
+              :aria-valuetext="Number.isFinite(task.progress) ? `${task.progress}%` : t('aiCreation.generating')"
+            >
               <span v-if="Number.isFinite(task.progress)" :style="{ width: `${task.progress}%` }"></span>
             </div>
           </div>
           <div class="generation-actions">
-            <button v-if="task.status === TASK_STATUS.FAILED" type="button" @click="$emit('retry', task.clientId)">Retry</button>
-            <button v-if="task.status === TASK_STATUS.POLLING_INTERRUPTED" type="button" @click="$emit('resume-polling', task.clientId)">Continue checking</button>
+            <button v-if="task.status === TASK_STATUS.FAILED" type="button" @click="$emit('retry', task.clientId)">
+              {{ t('aiCreation.retry') }}
+            </button>
+            <button v-if="task.status === TASK_STATUS.POLLING_INTERRUPTED" type="button" @click="$emit('resume-polling', task.clientId)">
+              {{ t('aiCreation.continueChecking') }}
+            </button>
             <button
               v-if="task.status === TASK_STATUS.COMPLETED && task.mediaType === MEDIA_TYPE.VIDEO"
               type="button"
               :class="{ 'is-selected': task.clientId === selectedTaskId }"
               :aria-pressed="task.clientId === selectedTaskId"
-              @click="$emit('select', task.clientId)"
+              @click="selectAndPreview(task)"
             >
-              Preview
+              {{ t('aiCreation.preview') }}
             </button>
-            <button v-if="failedMedia.has(task.clientId)" type="button" @click="reloadMedia(task)">Reload</button>
+            <button v-if="failedMedia.has(task.clientId)" type="button" @click="reloadMedia(task)">
+              {{ t('aiCreation.reloadMedia') }}
+            </button>
           </div>
         </article>
       </div>
@@ -69,14 +89,16 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import { MEDIA_TYPE, TASK_STATUS } from '../aiCreationModels.mjs'
+import { useI18n } from 'vue-i18n'
+import { MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 
+const { t } = useI18n()
 const props = defineProps({
   tasks: { type: Array, default: () => [] },
   selectedTaskId: { type: String, default: '' }
 })
 
-const emit = defineEmits(['retry', 'resume-polling', 'select', 'reload-media'])
+const emit = defineEmits(['retry', 'resume-polling', 'select', 'preview', 'reload-media'])
 
 const failedMedia = ref(new Set())
 const mediaReloadVersions = ref({})
@@ -84,6 +106,10 @@ const taskCards = new Map()
 const isActive = task => [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
 const mediaFailed = task => failedMedia.value.add(task.clientId)
 const mediaKey = task => `${task.clientId}-${mediaReloadVersions.value[task.clientId] || 0}`
+const selectAndPreview = task => {
+  emit('select', task.clientId)
+  emit('preview', task)
+}
 const reloadMedia = task => {
   mediaReloadVersions.value[task.clientId] = (mediaReloadVersions.value[task.clientId] || 0) + 1
   failedMedia.value.delete(task.clientId)
@@ -101,13 +127,17 @@ const scrollToTask = async clientId => {
   return true
 }
 const groups = computed(() => [
-  { name: 'active', title: 'Generating', tasks: props.tasks.filter(isActive) },
+  { name: 'active', title: t('aiCreation.generating'), tasks: props.tasks.filter(isActive) },
   {
     name: 'attention',
-    title: 'Needs attention',
+    title: t('aiCreation.needsAttention'),
     tasks: props.tasks.filter(task => [TASK_STATUS.POLLING_INTERRUPTED, TASK_STATUS.FAILED].includes(task.status))
   },
-  { name: 'completed', title: 'Completed', tasks: props.tasks.filter(task => task.status === TASK_STATUS.COMPLETED) }
+  {
+    name: 'completed',
+    title: t('aiCreation.completed'),
+    tasks: props.tasks.filter(task => task.status === TASK_STATUS.COMPLETED)
+  }
 ].filter(group => group.tasks.length))
 
 defineExpose({ scrollToTask })

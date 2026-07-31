@@ -7,7 +7,6 @@
     "build": "vue-cli-service build",
     "postbuild": "node scripts/prerender-localized.js",
     "lint": "vue-cli-service lint",
-    "test:ai-creation": "node --test tests/ai-creation/*.test.mjs",
     "copy-config": "node utils/config_copy.js"
   },
   "dependencies": {

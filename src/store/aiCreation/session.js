@@ -15,6 +15,7 @@ export const normalizeRemoteMediaUrl = value => {
   }
 }
 
+// 会话需要跨页面恢复，只持久化 JSON 安全值；本地预览地址离开当前页面后可能失效。
 const isSerializable = (value, seen = new WeakSet()) => {
   if (value === null || typeof value === 'boolean') return true
   if (typeof value === 'string') return !isLocalPreviewUrl(value)

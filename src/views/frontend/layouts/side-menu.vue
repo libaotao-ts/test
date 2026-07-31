@@ -60,15 +60,16 @@
       </div>
 
       <!-- AI creation -->
-      <div
-        class="side-menu-item pointer"
+      <button
+        class="side-menu-item ai-creation-menu-button pointer"
         :class="String(route.name || '').startsWith('ai-creation-') ? 'active' : ''"
         data-testid="ai-creation-menu"
+        type="button"
         @click="pushRouter('/ai-creation/image'); isShowSide = false"
       >
         <span class="ai-creation-menu-icon" aria-hidden="true">✦</span>
         <div class="side-menu-item-text">{{ $t('menu.aiCreation') }}</div>
-      </div>
+      </button>
 
       <!-- gift center -->
       <div class="side-menu-item pointer gift" @click="showGiftCenter">
@@ -417,6 +418,20 @@ onBeforeUnmount(() => {
         background-clip: text;
         -webkit-background-clip: text;
         color: transparent;
+      }
+    }
+
+    .ai-creation-menu-button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+
+      &:focus-visible {
+        outline: 2px solid #b99cff;
+        outline-offset: 2px;
       }
     }
 

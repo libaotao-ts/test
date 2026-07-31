@@ -3,7 +3,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { createAiGenerationTask, getAiGenerationTaskStatus } from '@/utils/api'
 import { inject, watch } from 'vue'
-import { createAiGenerationTasks } from './aiGenerationTaskManager.mjs'
+import { createAiGenerationTasks } from './aiGenerationTaskManager'
 
 export const AI_CREATION_TASKS_KEY = Symbol('ai-creation-tasks')
 

@@ -26,7 +26,7 @@
                 v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
                 :key="mediaReloadKeys[card.clientId] || 0"
                 :src="card.resultUrl"
-                :alt="`Generated image ${card.clientId}`"
+                :alt="t('aiCreation.generatedImage')"
                 @error="markMediaError(card)"
               />
               <video
@@ -34,16 +34,19 @@
                 :key="mediaReloadKeys[card.clientId] || 0"
                 :src="card.resultUrl"
                 :poster="card.posterUrl"
+                :aria-label="t('aiCreation.generatedVideo')"
                 controls
                 playsinline
                 preload="metadata"
                 @error="markMediaError(card)"
               ></video>
-              <p v-else class="media-unavailable">No preview is available.</p>
+              <p v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</p>
             </template>
             <div v-else class="media-error" role="alert">
-              <p>No preview is available.</p>
-              <button type="button" @click="reloadCardMedia(card)">Reload</button>
+              <p>{{ t('aiCreation.mediaLoadError') }}</p>
+              <button type="button" @click="reloadCardMedia(card)">
+                {{ t('aiCreation.reloadMedia') }}
+              </button>
             </div>
           </div>
 
@@ -81,23 +84,30 @@
       :open="Boolean(selectedTask)"
       @close="selectedTask = null"
       @reload-media="reloadCardMedia"
+      @use-prompt="reusePreviewPrompt"
     />
   </section>
 </template>
 
 <script setup>
+import { useAiCreationStore } from '@/store/aiCreation'
 import { useMainStore } from '@/store/main'
 import { getAiCreationHistory } from '@/utils/api'
 import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import {
+  getCreateCenterFlowQuery,
   MEDIA_TYPE
-} from './aiCreationModels.mjs'
-import { createAiCreationHistoryController } from './aiCreationHistoryController.mjs'
+} from '@/utils/aiCreation/aiCreationModels'
+import { createAiCreationHistoryController } from '@/utils/aiCreation/aiCreationHistoryController'
 import GenerationPreview from './components/GenerationPreview.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const aiStore = useAiCreationStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const pageState = ref('loading')
@@ -138,6 +148,20 @@ const reloadCardMedia = card => {
     ...mediaReloadKeys.value,
     [card.clientId]: (mediaReloadKeys.value[card.clientId] || 0) + 1
   }
+}
+
+const reusePreviewPrompt = async prompt => {
+  const task = selectedTask.value
+  if (!task) return
+  aiStore.queuePromptReuse(task.mediaType, prompt)
+  selectedTask.value = null
+  await router.push({
+    name: task.mediaType === MEDIA_TYPE.VIDEO
+      ? 'ai-creation-video'
+      : 'ai-creation-image',
+    params: { lang: route.params.lang },
+    query: getCreateCenterFlowQuery(route.query)
+  })
 }
 
 watch(

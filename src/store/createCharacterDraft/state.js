@@ -1,7 +1,7 @@
 import {
   copySessionValue,
   normalizeRemoteMediaUrl
-} from '../aiCreation/session.mjs'
+} from '../aiCreation/session'
 
 export const DRAFT_FIELDS = Object.freeze([
   'name',
@@ -86,6 +86,7 @@ export const createDraftPersistedState = state => ({
     : ''
 })
 
+// 返回令牌必须与当前草稿一致，避免旧创作页把结果写入后续新建的角色草稿。
 export const createDraftReturnTransition = state => {
   const normalized = createDraftPersistedState(state)
   if (!normalized.pendingReturnToken ||

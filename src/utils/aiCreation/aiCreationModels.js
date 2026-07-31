@@ -1,9 +1,43 @@
-import { normalizeRemoteMediaUrl } from '../../../../store/aiCreation/session.mjs'
+import { normalizeRemoteMediaUrl } from '@/store/aiCreation/session'
 
 export const MEDIA_TYPE = Object.freeze({
   IMAGE: 'oc_image',
   VIDEO: 'oc_video'
 })
+
+export const PREVIEW_SCALE = Object.freeze({
+  MIN: 1,
+  MAX: 4,
+  STEP: 0.25,
+  DOUBLE_TAP: 2
+})
+
+export const clampPreviewScale = value => {
+  const numericValue = Number(value)
+  if (!Number.isFinite(numericValue)) return PREVIEW_SCALE.MIN
+  return Math.min(
+    PREVIEW_SCALE.MAX,
+    Math.max(PREVIEW_SCALE.MIN, Math.round(numericValue * 100) / 100)
+  )
+}
+
+export const resolvePreviewPrompt = (source = {}, maxLength = 1500) => {
+  const safeMaxLength = Number.isFinite(Number(maxLength))
+    ? Math.max(0, Math.floor(Number(maxLength)))
+    : 1500
+  const candidates = [
+    source?.requestSnapshot?.description,
+    source?.prompt,
+    source?.description
+  ]
+
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue
+    const prompt = candidate.trim()
+    if (prompt) return prompt.slice(0, safeMaxLength)
+  }
+  return ''
+}
 
 export const TASK_STATUS = Object.freeze({
   SUBMITTING: 'submitting',
@@ -120,7 +154,8 @@ export const normalizeHistoryCard = (payload = {}) => {
     id,
     mediaType,
     resultUrl,
-    posterUrl: normalizePosterUrl(payload)
+    posterUrl: normalizePosterUrl(payload),
+    prompt: resolvePreviewPrompt(payload)
   }
 }
 
@@ -189,6 +224,7 @@ export const classifyPollingError = (error, consecutiveErrors) => {
 
 const isLocalPreviewUrl = value => /^(?:data|blob|file):/i.test(value.trim())
 
+// 任务快照会写入会话存储，不能包含 Blob、循环引用或仅当前页面有效的预览地址。
 const copyPersistableSnapshot = (value, seen = new WeakSet()) => {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') {
     if (typeof value === 'string' && isLocalPreviewUrl(value)) {

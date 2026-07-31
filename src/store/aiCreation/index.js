@@ -4,14 +4,14 @@ import {
   readUserSession,
   removeUserSession,
   writeUserSession
-} from './session.mjs'
+} from './session'
 import {
   createAiCreationPersistedState,
   createAiCreationUserState,
   normalizeConfigMediaType,
   normalizeTaskRecord,
   patchAiCreationTasks
-} from './state.mjs'
+} from './state'
 
 const TASK_SCOPE = 'tasks'
 
@@ -19,6 +19,16 @@ const getUserId = userId => String(userId || 'guest')
 
 const getSessionStorage = () =>
   typeof sessionStorage === 'undefined' ? null : sessionStorage
+
+const normalizePromptReuse = (mediaType, prompt) => {
+  const normalizedMediaType = normalizeConfigMediaType(mediaType)
+  const normalizedPrompt = typeof prompt === 'string'
+    ? prompt.trim().slice(0, 1500)
+    : ''
+  return normalizedMediaType && normalizedPrompt
+    ? { mediaType: normalizedMediaType, prompt: normalizedPrompt }
+    : null
+}
 
 const aiCreationStoreHook = defineStore('ai-creation', {
   state: () => createAiCreationUserState('', {}),
@@ -69,6 +79,23 @@ const aiCreationStoreHook = defineStore('ai-creation', {
         ? clientId
         : ''
       this.persist()
+    },
+
+    queuePromptReuse(mediaType, prompt) {
+      this.pendingPromptReuse = normalizePromptReuse(mediaType, prompt)
+    },
+
+    consumePromptReuse(mediaType) {
+      const normalizedMediaType = normalizeConfigMediaType(mediaType)
+      if (
+        !normalizedMediaType ||
+        this.pendingPromptReuse?.mediaType !== normalizedMediaType
+      ) {
+        return ''
+      }
+      const prompt = this.pendingPromptReuse.prompt
+      this.pendingPromptReuse = null
+      return prompt
     },
 
     clearUserSession() {

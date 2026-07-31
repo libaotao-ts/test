@@ -2,6 +2,7 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
+import { getDocumentDirection } from '@/i18n/documentLanguage'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4FlushPurchase } from '@/utils/ga4.ts'
@@ -166,6 +167,9 @@ const routes = [
   {
     path: '/:lang?/ai-creation',
     component: () => import('@/views/frontend/pages/ai-creation/AiCreationLayout.vue'),
+    meta: {
+      transientBackOrigin: true
+    },
     redirect: to => ({
       name: 'ai-creation-image',
       params: { lang: to.params.lang }
@@ -315,6 +319,7 @@ router.afterEach((to, from) => {
   // Update <html lang> so crawlers and screen readers see the correct language
   const routeLang = typeof to.params.lang === 'string' ? to.params.lang : 'en'
   document.documentElement.lang = routeLang || 'en'
+  document.documentElement.dir = getDocumentDirection(routeLang)
 })
 
 // 局部方法

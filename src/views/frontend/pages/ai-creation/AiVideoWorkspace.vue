@@ -2,95 +2,126 @@
   <section class="ai-video-workspace" data-testid="ai-video-workspace">
     <div class="workspace-columns">
       <form class="controls-pane" @submit.prevent="generateVideo">
-        <header class="pane-heading">
-          <div>
-            <p class="eyebrow">{{ t('aiCreation.title') }}</p>
-            <h1>{{ t('aiCreation.video') }}</h1>
-          </div>
-          <dl v-if="config" class="quota-list" aria-label="Generation quota">
-            <div><dt>Free</dt><dd>{{ config.quota.freeCount }}</dd></div>
-            <div><dt>Remaining</dt><dd>{{ config.quota.remainsCount }}</dd></div>
-            <div><dt>Gems</dt><dd>{{ config.quota.gems }}</dd></div>
-          </dl>
-        </header>
+        <PerfectScrollbar
+          class="controls-scroll ai-pane-scroll"
+          :options="paneScrollbarOptions"
+          watch-options
+        >
+          <div class="controls-scroll-content">
+            <header class="pane-heading">
+              <div>
+                <p class="eyebrow">{{ t('aiCreation.title') }}</p>
+                <h1>{{ t('aiCreation.video') }}</h1>
+              </div>
+              <dl v-if="config" class="quota-list" :aria-label="t('aiCreation.generationQuota')">
+                <div><dt>{{ t('aiCreation.free') }}</dt><dd>{{ config.quota.freeCount }}</dd></div>
+                <div><dt>{{ t('aiCreation.remaining') }}</dt><dd>{{ config.quota.remainsCount }}</dd></div>
+                <div><dt>{{ t('aiCreation.gems') }}</dt><dd>{{ accountGemBalance }}</dd></div>
+              </dl>
+            </header>
 
-        <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
-          {{ t('common.loading') }}
-        </div>
-        <div v-else-if="configState === 'error'" class="config-message" role="alert">
-          <p>{{ t('aiCreation.configError') }}</p>
-          <button type="button" @click="loadConfig">{{ t('aiCreation.retry') }}</button>
-        </div>
-        <div v-else-if="configState === 'empty'" class="config-message">
-          {{ t('aiCreation.configEmpty') }}
-        </div>
-
-        <template v-if="configState === 'success'">
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.referenceImage') }}</legend>
-            <AiReferenceUploader
-              v-model="referenceUrls"
-              :max="2"
-              required
-              @uploading-change="isUploading = $event"
-            />
-          </fieldset>
-
-          <fieldset class="form-section">
-            <legend>{{ t('aiCreation.quickTemplates') }}</legend>
-            <div class="template-list">
-              <button
-                v-for="template in config.templates"
-                :key="template.id"
-                type="button"
-                :class="{ selected: selectedTemplateId === template.id }"
-                :aria-pressed="selectedTemplateId === template.id"
-                @click="selectTemplate(template)"
-              >
-                <img :src="template.cover" alt="" />
-                <span>{{ template.prompt }}</span>
-              </button>
+            <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
+              {{ t('common.loading') }}
             </div>
-          </fieldset>
+            <div v-else-if="configState === 'error'" class="config-message" role="alert">
+              <p>{{ t('aiCreation.configError') }}</p>
+              <button type="button" @click="loadConfig">{{ t('aiCreation.retry') }}</button>
+            </div>
+            <div v-else-if="configState === 'empty'" class="config-message">
+              {{ t('aiCreation.configEmpty') }}
+            </div>
 
-          <fieldset class="form-section hotter-section">
-            <legend>{{ t('aiCreation.makeItHotter') }}</legend>
-            <button
-              class="hotter-switch"
-              type="button"
-              role="switch"
-              :aria-checked="makeItHotter"
-              @click="makeItHotter = !makeItHotter"
-            >
-              <span aria-hidden="true"></span>
-              {{ t('aiCreation.makeItHotter') }}
-            </button>
-          </fieldset>
+            <template v-if="configState === 'success'">
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.referenceImage') }}</legend>
+                <AiReferenceUploader
+                  v-model="referenceUrls"
+                  :max="2"
+                  required
+                  @uploading-change="isUploading = $event"
+                />
+              </fieldset>
 
-          <div class="form-section">
-            <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.description') }}</label>
-            <AiPromptEditor
-              v-model="prompt"
-              :ai-writer-loading="aiWriterLoading"
-              :maxlength="1500"
-              input-id="ai-video-prompt"
-              @ai-writer="writePrompt"
-            />
+              <fieldset class="form-section">
+                <legend>{{ t('aiCreation.quickTemplates') }}</legend>
+                <div class="template-list">
+                  <button
+                    v-for="template in visibleVideoTemplates"
+                    :key="template.id"
+                    type="button"
+                    :class="{ selected: selectedTemplateId === template.id }"
+                    :aria-pressed="selectedTemplateId === template.id"
+                    :aria-label="template.prompt"
+                    @click="selectTemplate(template)"
+                  >
+                    <img :src="template.cover" alt="" />
+                  </button>
+                </div>
+                <button
+                  v-if="filteredVideoTemplates.length > 8"
+                  class="template-toggle"
+                  type="button"
+                  :aria-expanded="videoTemplatesExpanded"
+                  @click="videoTemplatesExpanded = !videoTemplatesExpanded"
+                >
+                  <span>{{ t(videoTemplatesExpanded ? 'aiCreation.collapse' : 'aiCreation.expand') }}</span>
+                  <svg
+                    class="template-toggle-icon"
+                    :class="{ expanded: videoTemplatesExpanded }"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </fieldset>
+
+              <fieldset class="form-section hotter-section">
+                <legend>{{ t('aiCreation.makeItHotter') }}</legend>
+                <button
+                  class="hotter-switch"
+                  type="button"
+                  role="switch"
+                  :aria-checked="makeItHotter"
+                  @click="makeItHotter = !makeItHotter"
+                >
+                  <span aria-hidden="true"></span>
+                  {{ t('aiCreation.makeItHotter') }}
+                </button>
+              </fieldset>
+
+              <div class="form-section">
+                <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.description') }}</label>
+                <AiPromptEditor
+                  ref="promptEditor"
+                  v-model="prompt"
+                  :ai-writer-loading="aiWriterLoading"
+                  :maxlength="1500"
+                  input-id="ai-video-prompt"
+                  @ai-writer="writePrompt"
+                />
+              </div>
+
+              <button
+                class="generate-button"
+                data-testid="generate-video"
+                type="submit"
+                :disabled="isUploading || isSubmitting"
+              >
+                {{ generateButtonLabel }}
+              </button>
+              <p class="visually-hidden" aria-live="polite">{{ generationAnnouncement }}</p>
+            </template>
           </div>
-
-          <button
-            class="generate-button"
-            data-testid="generate-video"
-            type="submit"
-            :disabled="isUploading || isSubmitting"
-          >
-            {{ generateButtonLabel }}
-          </button>
-          <p class="visually-hidden" aria-live="polite">{{ generationAnnouncement }}</p>
-        </template>
+        </PerfectScrollbar>
       </form>
 
-      <aside class="results-pane" aria-label="AI video results">
+      <aside class="results-pane" :aria-label="t('aiCreation.videoResults')">
         <header class="results-heading">
           <div>
             <p class="eyebrow">{{ t('aiCreation.preview') }}</p>
@@ -98,35 +129,53 @@
           </div>
         </header>
 
-        <section v-if="selectedCompletedVideo" class="video-preview" aria-label="Selected video preview">
-          <video
-            ref="previewVideo"
-            :src="selectedCompletedVideo.resultUrl"
-            :poster="selectedVideoPoster"
-            controls
-            playsinline
-            preload="metadata"
-            @play="pausePreviousVideo"
-            @error="previewMediaError = true"
-          ></video>
-          <div v-if="previewMediaError" class="media-error" role="alert">
-            <p>{{ t('aiCreation.configError') }}</p>
-            <button type="button" @click="reloadSelectedVideo">{{ t('aiCreation.retry') }}</button>
-          </div>
-        </section>
+        <PerfectScrollbar
+          class="results-scroll ai-pane-scroll"
+          :options="paneScrollbarOptions"
+          watch-options
+        >
+          <section
+            v-if="selectedCompletedVideo"
+            class="video-preview"
+            :aria-label="t('aiCreation.selectedVideoPreview')"
+          >
+            <video
+              ref="previewVideo"
+              :src="selectedCompletedVideo.resultUrl"
+              :poster="selectedVideoPoster"
+              controls
+              playsinline
+              preload="metadata"
+              @play="pausePreviousVideo"
+              @error="previewMediaError = true"
+            ></video>
+            <div v-if="previewMediaError" class="media-error" role="alert">
+              <p>{{ t('aiCreation.configError') }}</p>
+              <button type="button" @click="reloadSelectedVideo">{{ t('aiCreation.retry') }}</button>
+            </div>
+          </section>
 
-        <GenerationGallery
-          v-if="videoTasks.length"
-          ref="generationGallery"
-          :tasks="videoTasks"
-          :selected-task-id="selectedTaskId"
-          @retry="taskManager.retryGeneration"
-          @resume-polling="taskManager.resumePolling"
-          @select="selectTask"
-        />
-        <p v-else class="empty-results">{{ t('aiCreation.emptyPreview') }}</p>
+          <GenerationGallery
+            v-if="videoTasks.length"
+            ref="generationGallery"
+            :tasks="videoTasks"
+            :selected-task-id="selectedTaskId"
+            @retry="taskManager.retryGeneration"
+            @resume-polling="taskManager.resumePolling"
+            @select="selectTask"
+            @preview="previewTask = $event"
+          />
+          <p v-else class="empty-results">{{ t('aiCreation.emptyPreview') }}</p>
+        </PerfectScrollbar>
       </aside>
     </div>
+
+    <GenerationPreview
+      :task="previewTask"
+      :open="Boolean(previewTask)"
+      @close="previewTask = null"
+      @use-prompt="reusePreviewPrompt"
+    />
   </section>
 </template>
 
@@ -134,23 +183,28 @@
 import { useAiCreationStore } from '@/store/aiCreation'
 import { useMainStore } from '@/store/main'
 import { generateAiCreationText, getAiVideoCreationConfig } from '@/utils/api'
+import { useMediaQuery } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from './aiCreationModels.mjs'
-import { normalizeAiWriterText } from './aiImageWorkspaceModels.mjs'
+import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
+import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
+import { normalizeAiWriterText, normalizeGemBalance } from '@/utils/aiCreation/aiImageWorkspaceModels'
 import {
   buildAiVideoRequest,
+  filterVideoTemplatesByReferenceCount,
+  getVisibleVideoTemplates,
   getVideoPosterUrl,
   normalizeAiVideoConfig,
   sortCompletedVideoTasks,
   validateAiVideoForm
-} from './aiVideoWorkspaceModels.mjs'
+} from '@/utils/aiCreation/aiVideoWorkspaceModels'
+import { useProvidedAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
-import { useProvidedAiGenerationTasks } from './useAiGenerationTasks'
+import GenerationPreview from './components/GenerationPreview.vue'
 
 const VIDEO_REQUEST = Object.freeze({ type: 'oc_video', promptInputType: 'video_custom' })
 const { t } = useI18n()
@@ -158,6 +212,12 @@ const aiStore = useAiCreationStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const taskManager = useProvidedAiGenerationTasks()
+const usesIndependentPaneScrolling = useMediaQuery('(min-width: 960px)')
+const paneScrollbarOptions = computed(() => ({
+  minScrollbarLength: 40,
+  suppressScrollX: true,
+  wheelPropagation: !usesIndependentPaneScrolling.value
+}))
 
 if (!taskManager) {
   throw new Error('AI Video workspace requires the provided generation task manager.')
@@ -181,17 +241,23 @@ const selectedVideoPoster = computed(() => getVideoPosterUrl(
   selectedCompletedVideo.value,
   selectedCompletedVideo.value?.requestSnapshot?.image || referenceUrls.value
 ))
+// 视频配置的 gems 是单次消耗；账户余额以当前用户资料为准。
+const accountGemBalance = computed(() => normalizeGemBalance(user.value?.gems))
 const generateButtonLabel = computed(() => {
   if (!config.value) return t('aiCreation.generateVideo')
-  const { remainsCount, gems } = config.value.quota
-  return remainsCount > 0
-    ? `${t('aiCreation.generateVideo')} (${remainsCount} free)`
-    : `${t('aiCreation.generateVideo')} (${gems} gems)`
+  const { remainsCount, gemsCost } = config.value.quota
+  if (remainsCount > 0) {
+    return `${t('aiCreation.generateVideo')} (${t('aiCreation.freeRemaining', { count: remainsCount })})`
+  }
+  return gemsCost > 0
+    ? `${t('aiCreation.generateVideo')} (${t('aiCreation.gemsCost', { count: gemsCost })})`
+    : t('aiCreation.generateVideo')
 })
 
 const referenceUrls = ref([])
 const prompt = ref('')
 const selectedTemplateId = ref('')
+const videoTemplatesExpanded = ref(false)
 const makeItHotter = ref(false)
 const isUploading = ref(false)
 const isSubmitting = ref(false)
@@ -200,6 +266,14 @@ const generationAnnouncement = ref('')
 const generationGallery = ref(null)
 const previewVideo = ref(null)
 const previewMediaError = ref(false)
+const promptEditor = ref(null)
+const previewTask = ref(null)
+const filteredVideoTemplates = computed(() =>
+  filterVideoTemplatesByReferenceCount(config.value?.templates, referenceUrls.value.length)
+)
+const visibleVideoTemplates = computed(() =>
+  getVisibleVideoTemplates(filteredVideoTemplates.value, videoTemplatesExpanded.value)
+)
 let activeVideoElement = null
 
 const selectTemplate = template => {
@@ -207,19 +281,28 @@ const selectTemplate = template => {
   prompt.value = template.prompt.slice(0, 1500)
 }
 
+const applyDefaultTemplateSelection = () => {
+  const templates = filteredVideoTemplates.value
+  if (!templates.length || templates.some(template => template.id === selectedTemplateId.value)) {
+    return
+  }
+  const [firstTemplate] = templates
+  selectedTemplateId.value = firstTemplate.id
+  if (!prompt.value.trim()) prompt.value = firstTemplate.prompt.slice(0, 1500)
+}
+
 const loadConfig = async() => {
+  videoTemplatesExpanded.value = false
   aiStore.setConfig(MEDIA_TYPE.VIDEO, 'loading', null)
   try {
     const response = await getAiVideoCreationConfig({
-      userId: user.value?.user_id || '',
+      userId: '',
       character: ''
     })
     const normalizedConfig = normalizeAiVideoConfig(response)
     const state = normalizedConfig.templates.length ? 'success' : 'empty'
     aiStore.setConfig(MEDIA_TYPE.VIDEO, state, normalizedConfig)
-    if (state === 'success' && !prompt.value.trim()) {
-      selectTemplate(normalizedConfig.templates[0])
-    }
+    if (state === 'success') applyDefaultTemplateSelection()
   } catch {
     aiStore.setConfig(MEDIA_TYPE.VIDEO, 'error', null)
   }
@@ -236,7 +319,7 @@ const writePrompt = async() => {
       multiple: true
     })
     const generatedPrompt = normalizeAiWriterText(response)
-    if (!generatedPrompt) throw new Error('AI Writer returned an empty prompt.')
+    if (!generatedPrompt) throw new Error(t('aiCreation.aiWriterEmpty'))
     prompt.value = generatedPrompt.slice(0, 1500)
   } catch (error) {
     prompt.value = originalPrompt
@@ -316,9 +399,35 @@ const reloadSelectedVideo = () => {
   if (video) video.load()
 }
 
+const focusPromptEditor = async() => {
+  await nextTick()
+  window.requestAnimationFrame(() => promptEditor.value?.focus())
+}
+
+const reusePreviewPrompt = value => {
+  const nextPrompt = typeof value === 'string' ? value.trim().slice(0, 1500) : ''
+  if (!nextPrompt) return
+  prompt.value = nextPrompt
+  selectedTemplateId.value = ''
+  previewTask.value = null
+  void focusPromptEditor()
+}
+
+const consumeQueuedPromptReuse = () => {
+  const queuedPrompt = aiStore.consumePromptReuse(MEDIA_TYPE.VIDEO)
+  if (queuedPrompt) reusePreviewPrompt(queuedPrompt)
+}
+
+watch(filteredVideoTemplates, () => {
+  videoTemplatesExpanded.value = false
+  applyDefaultTemplateSelection()
+})
 watch(selectedTaskId, () => pauseActiveVideo())
 
-onMounted(loadConfig)
+onMounted(async() => {
+  await loadConfig()
+  consumeQueuedPromptReuse()
+})
 onBeforeUnmount(pauseActiveVideo)
 </script>
 
@@ -326,7 +435,8 @@ onBeforeUnmount(pauseActiveVideo)
 .ai-video-workspace { min-height: calc(100dvh - 143px); padding: 24px; color: #fff; }
 .workspace-columns { width: min(1440px, 100%); display: grid; grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); gap: 24px; margin: 0 auto; }
 .controls-pane, .results-pane { min-width: 0; border: 1px solid #25252c; border-radius: 18px; background: #111116; }
-.controls-pane { align-self: start; padding: 22px; }
+.controls-pane { align-self: start; overflow: hidden; }
+.controls-scroll-content { padding: 22px; }
 .results-pane { min-height: 640px; overflow: hidden; }
 .pane-heading, .results-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .results-heading { padding: 22px 24px; border-bottom: 1px solid #25252c; }
@@ -341,11 +451,13 @@ h1, h2 { margin: 0; font-size: 23px; }
 .config-message button, .media-error button { min-height: 44px; border: 0; border-radius: 8px; padding: 8px 12px; background: #303039; color: #fff; font: inherit; }
 .form-section { min-width: 0; margin: 22px 0 0; border: 0; padding: 0; }
 legend, .section-label { display: block; margin: 0 0 10px; color: #e4e4e9; font-size: 14px; font-weight: 700; }
-.template-list { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 3px; }
-.template-list button { min-width: 150px; min-height: 44px; overflow: hidden; border: 1px solid #34343d; border-radius: 10px; padding: 0; background: #1a1a20; color: #bdbdc5; font: inherit; text-align: left; }
-.template-list button.selected { border-color: #f4c680; color: #f8d8a8; }
-.template-list img { display: block; width: 100%; height: 82px; object-fit: cover; }
-.template-list span { display: block; padding: 8px 10px; }
+.template-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.template-list button { min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; border: 2px solid #34343d; border-radius: 10px; padding: 0; background: #1a1a20; }
+.template-list button.selected { border-color: #f4c680; }
+.template-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.template-toggle { min-height: 44px; display: flex; align-items: center; gap: 4px; margin: 10px auto 0; border: 0; padding: 8px 16px; background: transparent; color: #f4c680; font: inherit; font-weight: 700; }
+.template-toggle-icon { width: 16px; height: 16px; transition: transform .3s ease; }
+.template-toggle-icon.expanded { transform: rotate(180deg); }
 .hotter-switch { min-width: 130px; min-height: 44px; display: inline-flex; align-items: center; gap: 9px; border: 1px solid #34343d; border-radius: 999px; padding: 7px 12px; background: #1a1a20; color: #fff; font: inherit; }
 .hotter-switch[aria-checked="true"] { border-color: #f4c680; background: #2d281e; }
 .hotter-switch span { width: 18px; height: 18px; border-radius: 50%; background: #777781; }
@@ -358,10 +470,30 @@ legend, .section-label { display: block; margin: 0 0 10px; color: #e4e4e9; font-
 .empty-results { min-height: 500px; display: grid; place-items: center; margin: 0; padding: 32px; color: #a7a7b0; text-align: center; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button:focus-visible { outline: 2px solid #f4c680; outline-offset: 2px; }
+@media (min-width: 960px) {
+  .ai-video-workspace { height: calc(100dvh - 143px); min-height: 0; overflow: hidden; box-sizing: border-box; }
+  .workspace-columns { height: 100%; }
+  .controls-pane, .results-pane { height: 100%; min-height: 0; }
+  .controls-pane { align-self: stretch; }
+  .controls-scroll { height: 100%; }
+  .results-pane { display: flex; flex-direction: column; }
+  .results-scroll { min-height: 0; flex: 1; }
+}
+@media (min-width: 960px) and (max-width: 1199px) {
+  .ai-video-workspace { padding: 20px; }
+  .workspace-columns { grid-template-columns: minmax(320px, 42%) minmax(0, 1fr); gap: 16px; }
+  .controls-scroll-content { padding: 20px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .ai-video-workspace { padding: 20px; }
+  .workspace-columns { max-width: 880px; grid-template-columns: minmax(0, 1fr); }
+  .results-pane { min-height: 480px; }
+  .empty-results { min-height: 320px; }
+}
 @media (max-width: 767px) {
   .ai-video-workspace { min-height: calc(100dvh - 173px); padding: 14px; }
   .workspace-columns { grid-template-columns: 1fr; }
-  .controls-pane { padding: 18px; }
+  .controls-scroll-content { padding: 18px; }
   .results-pane { min-height: 420px; }
   .pane-heading, .results-heading { align-items: center; }
 }

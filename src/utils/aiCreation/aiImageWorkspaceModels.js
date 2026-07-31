@@ -1,3 +1,4 @@
+// 集中适配图片创作配置、模板与表单校验，页面不直接依赖后端字段差异。
 const GENDER_BY_VALUE = Object.freeze({
   0: 'female',
   1: 'male',
@@ -44,6 +45,14 @@ const normalizeStyles = styles =>
     return id && name && gender ? [{ id, name, gender }] : []
   })
 
+const readOptionalCount = value => {
+  if (value === undefined || value === null || value === '') return null
+  const count = Number(value)
+  return Number.isFinite(count) ? Math.max(0, count) : null
+}
+
+const readCount = value => readOptionalCount(value) ?? 0
+
 const normalizeResolutions = resolutions =>
   (Array.isArray(resolutions) ? resolutions : []).flatMap(resolution => {
     const source = resolution && typeof resolution === 'object'
@@ -51,7 +60,10 @@ const normalizeResolutions = resolutions =>
       : { value: resolution }
     const value = String(source.value ?? '').trim()
     const label = String(source.quality ?? source.label ?? value).trim()
-    return value && label ? [{ label, value }] : []
+    const gems = readOptionalCount(source.gems)
+    return value && label
+      ? [{ label, value, ...(gems === null ? {} : { gems }) }]
+      : []
   })
 
 const normalizeRecommendedPhotos = photos =>
@@ -66,13 +78,49 @@ const normalizeRecommendedPhotos = photos =>
     }]
   })
 
-const readCount = value => Number.isFinite(Number(value)) ? Number(value) : 0
+export const normalizeQuickImageTemplates = payload => {
+  const templates = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data) ? payload.data : []
+
+  return templates.flatMap(template => {
+    if (!template || typeof template !== 'object') return []
+    const id = String(template.id ?? '').trim()
+    const prompt = String(
+      template.prompt ?? template.description ?? template.title ?? ''
+    ).trim()
+    const cover = readRemoteUrl(
+      template.cover || template.src || template.image || template.url
+    )
+    if (!id || !prompt || !cover) return []
+    const parsedGender = template.gender === undefined || template.gender === null
+      ? null
+      : Number(template.gender)
+    return [{
+      id,
+      title: String(template.title ?? template.categorize ?? prompt).trim(),
+      prompt,
+      cover,
+      gender: Number.isFinite(parsedGender) ? parsedGender : null
+    }]
+  })
+}
+
+export const getVisibleQuickImageTemplates = (templates, expanded, limit = 8) => {
+  const list = Array.isArray(templates) ? templates : []
+  if (expanded) return [...list]
+  const safeLimit = Number.isFinite(Number(limit)) ? Math.max(0, Number(limit)) : 8
+  return list.slice(0, safeLimit)
+}
+
+export const normalizeGemBalance = value => readCount(value)
 
 export const normalizeAiImageConfig = payload => {
   const source = readRoot(payload)
   const prompts = source.gender_prompt && typeof source.gender_prompt === 'object'
     ? source.gender_prompt
     : {}
+  // 配置里的 gems 是本次生成消耗，账户余额由用户信息中的 user.gems 提供。
   return {
     styles: normalizeStyles(source.image_style),
     resolutions: normalizeResolutions(source.image_resolution),
@@ -85,7 +133,7 @@ export const normalizeAiImageConfig = payload => {
     quota: {
       freeCount: readCount(source.free_count),
       remainsCount: readCount(source.remains_count),
-      gems: readCount(source.gems)
+      gemsCost: readCount(source.gems)
     }
   }
 }
@@ -99,6 +147,23 @@ export const normalizeAiWriterText = payload => {
   if (typeof payload === 'string') return payload.trim()
   const source = readRoot(payload)
   return typeof source.text === 'string' ? source.text.trim() : ''
+}
+
+export const resolveGoCreateState = ({
+  source,
+  draftToken,
+  activeDraftToken,
+  selectedResultUrl
+} = {}) => {
+  const requestedToken = String(draftToken ?? '').trim()
+  const storedToken = String(activeDraftToken ?? '').trim()
+  const visible = source === 'create-center' &&
+    Boolean(requestedToken) &&
+    requestedToken === storedToken
+  return {
+    visible,
+    enabled: visible && Boolean(readRemoteUrl(selectedResultUrl))
+  }
 }
 
 export const validateAiImageForm = ({

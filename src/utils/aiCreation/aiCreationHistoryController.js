@@ -3,7 +3,7 @@ import {
   normalizeHistoryPage,
   resolveHistoryLoadFailure,
   resolveHistoryPage
-} from './aiCreationModels.mjs'
+} from './aiCreationModels'
 
 const createInitialState = () => ({
   pageState: 'loading',
@@ -19,6 +19,7 @@ const noop = () => undefined
 
 export const createAiCreationHistoryController = ({ requestHistory, onStateChange = noop }) => {
   let state = createInitialState()
+  // 翻页和切换用户可能产生并发请求，版本号用于丢弃已过期的响应。
   let requestVersion = 0
   let activeUserId = ''
 

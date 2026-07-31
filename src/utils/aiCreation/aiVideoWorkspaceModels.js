@@ -1,4 +1,4 @@
-import { normalizeRemoteMediaUrl } from '../../../../store/aiCreation/session.mjs'
+import { normalizeRemoteMediaUrl } from '@/store/aiCreation/session'
 
 const readRoot = payload => {
   if (!payload || typeof payload !== 'object') return {}
@@ -16,7 +16,10 @@ const normalizeTemplate = template => {
   const cover = normalizeRemoteMediaUrl(template.cover ?? template.image ?? template.url ?? '')
   const genderValue = template.gender
   const gender = Number.isFinite(Number(genderValue)) ? Number(genderValue) : genderValue ?? ''
-  return id && prompt && cover ? { id, prompt, cover, gender } : null
+  if (!id || !prompt || !cover) return null
+  const normalized = { id, prompt, cover, gender }
+  if (typeof template.multiple === 'boolean') normalized.multiple = template.multiple
+  return normalized
 }
 
 const readTemplates = source => {
@@ -34,9 +37,26 @@ export const normalizeAiVideoConfig = payload => {
     quota: {
       freeCount: readCount(source.free_count),
       remainsCount: readCount(source.remains_count),
-      gems: readCount(source.gems)
+      gemsCost: readCount(source.gems)
     }
   }
+}
+
+export const getVisibleVideoTemplates = (templates, expanded, limit = 8) => {
+  const list = Array.isArray(templates) ? templates : []
+  if (expanded) return [...list]
+  const safeLimit = Number.isFinite(Number(limit)) ? Math.max(0, Number(limit)) : 8
+  return list.slice(0, safeLimit)
+}
+
+// 后端用 multiple 区分单图和双图模板，筛选规则需与 iOS 端保持一致。
+export const filterVideoTemplatesByReferenceCount = (templates, referenceCount = 0) => {
+  const list = Array.isArray(templates) ? templates : []
+  const parsedCount = Number(referenceCount)
+  const count = Number.isFinite(parsedCount) ? Math.max(0, Math.floor(parsedCount)) : 0
+  if (count === 0) return [...list]
+  if (count === 1) return list.filter(template => template?.multiple !== true)
+  return list.filter(template => template?.multiple === true)
 }
 
 const normalizeReferenceUrls = referenceUrls =>

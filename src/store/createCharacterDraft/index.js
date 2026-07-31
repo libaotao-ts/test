@@ -4,13 +4,13 @@ import {
   readUserSession,
   removeUserSession,
   writeUserSession
-} from '@/store/aiCreation/session.mjs'
+} from '@/store/aiCreation/session'
 import {
   copyDraft,
   createDraftPersistedState,
   createDraftReturnTransition,
   hydrateDraftState
-} from './state.mjs'
+} from './state'
 
 const DRAFT_SCOPE = 'draft'
 const getUserId = userId => String(userId || 'guest')

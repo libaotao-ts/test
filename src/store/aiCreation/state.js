@@ -1,5 +1,5 @@
-import { createTaskRecord } from '../../views/frontend/pages/ai-creation/aiCreationModels.mjs'
-import { copySessionValue, normalizeRemoteMediaUrl } from './session.mjs'
+import { createTaskRecord } from '@/utils/aiCreation/aiCreationModels'
+import { copySessionValue, normalizeRemoteMediaUrl } from './session'
 
 export const TASK_FIELDS = Object.freeze([
   'clientId',
@@ -21,7 +21,8 @@ const emptyTaskState = () => ({
   videoConfig: null,
   configState: { image: 'idle', video: 'idle' },
   tasks: [],
-  selectedTaskId: ''
+  selectedTaskId: '',
+  pendingPromptReuse: null
 })
 
 export const normalizeConfigMediaType = mediaType => ({
