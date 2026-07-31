@@ -262,6 +262,7 @@
 import { useAiCreationStore } from '@/store/aiCreation'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import {
   generateAiCreationText,
   getAiImageCreationConfig,
@@ -297,6 +298,7 @@ const { t } = useI18n()
 const aiStore = useAiCreationStore()
 const draftStore = useCreateCharacterDraftStore()
 const mainStore = useMainStore()
+const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 const taskManager = useProvidedAiGenerationTasks()
 const usesIndependentPaneScrolling = useMediaQuery('(min-width: 960px)')
@@ -513,6 +515,12 @@ const showValidationError = errorKey => {
 }
 
 const generateImage = async() => {
+  if (!user.value?.email) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
   const validationError = validateAiImageForm({
     prompt: prompt.value,
     gender: gender.value,

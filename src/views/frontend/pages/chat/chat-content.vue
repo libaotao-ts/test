@@ -1810,6 +1810,12 @@ const retryTask = async(item, toVideo = false, cover = '') => {
 
 // ai生成图片任务
 const aiCreate = async(item, isImage = true) => {
+  if (isImage && !user.value?.email) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
   console.log('input -----> item', item)
   const params = {
     id: item.id,
