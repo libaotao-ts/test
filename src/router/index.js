@@ -291,8 +291,10 @@ router.beforeEach(async(to, from, next) => {
     return
   }
 
-  if (to.query.userId) {
-    await mainStore.loginUser(to.query.userId)
+  const queryUserId = typeof to.query.userId === 'string' ? to.query.userId : ''
+
+  if (queryUserId) {
+    await mainStore.loginUser(queryUserId)
     mainStore.queryUserHistory()
   } else if (!mainStore.user) {
     await mainStore.initUser()

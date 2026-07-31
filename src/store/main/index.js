@@ -69,12 +69,17 @@ const userMainStoreHook = defineStore('main', {
     // 登录
     async loginUser(userId) {
       try {
+        const normalizedUserId = String(userId || '')
+        if (!normalizedUserId) {
+          return
+        }
+        localStorage.setItem('currentUserId', normalizedUserId) // 登录回跳后立即落库 userId
+
         const res = await getUserInfo({
-          userId: userId
+          userId: normalizedUserId
         })
         this.user = res
         console.log('loginUser getUser res:', res)
-        localStorage.setItem('currentUserId', userId) // 将 userId 存储到 localStorage
       } catch (error) {
         console.error('loginUser getUser error :', error)
       }

@@ -27,6 +27,10 @@ const timezoneOffset = new Date().getTimezoneOffset()
 service.interceptors.request.use(
   (config) => {
     const mainStore = useMainStore()
+    const persistedUserId = String(localStorage.getItem('currentUserId') || '')
+    const activeUserId = String(mainStore.user?.user_id || persistedUserId)
+    const shouldAttachUserId = Boolean(persistedUserId) && Boolean(activeUserId)
+
     // 添加自定义请求头
     config.headers['x-uuid'] = getUuid()
     config.headers['x-client-time'] = new Date().getTime()
@@ -35,7 +39,7 @@ service.interceptors.request.use(
     config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
     config.headers['x-language'] = i18n.global.locale.value || 'en'
-    config.headers['x-user-id'] = mainStore.user?.user_id || ''
+    config.headers['x-user-id'] = shouldAttachUserId ? activeUserId : ''
 
     return config
   },

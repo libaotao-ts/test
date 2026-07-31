@@ -27,6 +27,12 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 
 const emit = defineEmits(['showSideMenu'])
 const user = computed(() => mainStore.$state.user)
+const isLoggedIn = computed(() => {
+  if (typeof window === 'undefined') {
+    return false
+  }
+  return Boolean(localStorage.getItem('currentUserId'))
+})
 const showLanguageDialog = ref(false)
 
 onMounted(async() => {
@@ -173,7 +179,7 @@ const openLanguageDialog = () => {
         <!-- 登出或登录 -->
         <div class="user-item pointer">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
-          <div v-if="user?.email" class="user-item-title" @click="logOut">{{ t('menu.logOut') }}</div>
+          <div v-if="isLoggedIn" class="user-item-title" @click="logOut">{{ t('menu.logOut') }}</div>
           <div v-else class="user-item-title" @click="setStore.showLogin = true">{{ t('menu.logIn') }}</div>
         </div>
       </div>
