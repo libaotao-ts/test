@@ -104,21 +104,8 @@ export const createAiGenerationTasks = ({
     void pollOnce(task.clientId)
   }
 
-  const startGeneration = async request => {
-    const mediaType = request?.type
-    if (!mediaType) throw new TypeError('AI generation request must include type')
-    if (countActiveTasks(aiStore.tasks, mediaType) >= getConcurrencyLimit(mediaType)) {
-      throw new Error('AI generation concurrency limit reached')
-    }
-
-    const clientId = generateClientId()
-    aiStore.addTask(createTaskRecord({
-      clientId,
-      mediaType,
-      requestSnapshot: request,
-      posterUrl: ''
-    }))
-
+  // 新建和失败重试共用提交链路，确保状态更新、额度刷新和轮询启动保持一致。
+  const submitGeneration = async(clientId, request) => {
     try {
       const payload = await createTask(request)
       const taskId = readTaskId(payload)
@@ -145,10 +132,44 @@ export const createAiGenerationTasks = ({
     return clientId
   }
 
+  const startGeneration = async request => {
+    const mediaType = request?.type
+    if (!mediaType) throw new TypeError('AI generation request must include type')
+    if (countActiveTasks(aiStore.tasks, mediaType) >= getConcurrencyLimit(mediaType)) {
+      throw new Error('AI generation concurrency limit reached')
+    }
+
+    const clientId = generateClientId()
+    aiStore.addTask(createTaskRecord({
+      clientId,
+      mediaType,
+      requestSnapshot: request,
+      posterUrl: ''
+    }))
+    return submitGeneration(clientId, request)
+  }
+
   const retryGeneration = clientId => {
     const task = aiStore.tasks.find(item => item.clientId === clientId)
     if (!task || task.status !== TASK_STATUS.FAILED) return null
-    return startGeneration({ ...task.requestSnapshot, type: task.requestSnapshot.type || task.mediaType })
+    const request = { ...task.requestSnapshot, type: task.requestSnapshot.type || task.mediaType }
+    if (countActiveTasks(aiStore.tasks, task.mediaType) >= getConcurrencyLimit(task.mediaType)) {
+      throw new Error('AI generation concurrency limit reached')
+    }
+
+    // 重试复用原卡片，避免新任务成功后旧失败卡仍残留在结果区。
+    stopPollingForClient(clientId)
+    aiStore.patchTask(clientId, {
+      taskId: '',
+      status: TASK_STATUS.SUBMITTING,
+      progress: null,
+      requestSnapshot: request,
+      resultUrl: '',
+      posterUrl: '',
+      errorKind: '',
+      completedAt: null
+    })
+    return submitGeneration(clientId, request)
   }
 
   const resumePolling = clientId => {
@@ -160,6 +181,7 @@ export const createAiGenerationTasks = ({
 
   const pauseAllPolling = () => Array.from(pollers.keys()).forEach(stopPolling)
 
+  // 页面重新可见或用户态恢复后，只续查已有服务端 taskId 的处理中任务。
   const resumePendingPolling = () => {
     aiStore.tasks
       .filter(task => task.status === TASK_STATUS.PROCESSING && task.taskId)

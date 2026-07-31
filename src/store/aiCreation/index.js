@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import pinia from '@/store'
 import {
+  makeSessionKey,
   readUserSession,
   removeUserSession,
   writeUserSession
@@ -9,6 +10,7 @@ import {
   createAiCreationPersistedState,
   createAiCreationUserState,
   normalizeConfigMediaType,
+  normalizeReferenceUploads,
   normalizeTaskRecord,
   patchAiCreationTasks
 } from './state'
@@ -17,8 +19,44 @@ const TASK_SCOPE = 'tasks'
 
 const getUserId = userId => String(userId || 'guest')
 
-const getSessionStorage = () =>
+const getPersistentStorage = () =>
+  typeof localStorage === 'undefined' ? null : localStorage
+
+const getLegacySessionStorage = () =>
   typeof sessionStorage === 'undefined' ? null : sessionStorage
+
+const hasStoredUserState = (storage, userId) => {
+  if (!storage) return false
+  try {
+    return storage.getItem(makeSessionKey(TASK_SCOPE, userId)) !== null
+  } catch {
+    return false
+  }
+}
+
+// 优先读取跨浏览器会话缓存；首次升级时兼容并迁移旧 sessionStorage 数据。
+const getSavedUserState = userId => {
+  const fallback = {
+    tasks: [],
+    selectedTaskId: '',
+    referenceUploads: { image: [], video: [] }
+  }
+  const persistentStorage = getPersistentStorage()
+  if (hasStoredUserState(persistentStorage, userId)) {
+    return readUserSession(persistentStorage, TASK_SCOPE, userId, fallback)
+  }
+
+  const legacyStorage = getLegacySessionStorage()
+  if (!hasStoredUserState(legacyStorage, userId)) return fallback
+
+  const saved = readUserSession(legacyStorage, TASK_SCOPE, userId, fallback)
+  if (persistentStorage) {
+    // 升级后迁移当前会话任务，避免用户刷新时丢失尚未写入服务端的视频记录。
+    writeUserSession(persistentStorage, TASK_SCOPE, userId, saved)
+    removeUserSession(legacyStorage, TASK_SCOPE, userId)
+  }
+  return saved
+}
 
 const normalizePromptReuse = (mediaType, prompt) => {
   const normalizedMediaType = normalizeConfigMediaType(mediaType)
@@ -38,27 +76,44 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       const activeUserId = getUserId(userId)
       if (this.activeUserId === activeUserId) return
 
-      const stored = getSessionStorage()
-      const saved = stored
-        ? readUserSession(stored, TASK_SCOPE, activeUserId, { tasks: [], selectedTaskId: '' })
-        : { tasks: [], selectedTaskId: '' }
+      const saved = getSavedUserState(activeUserId)
       this.$patch(createAiCreationUserState(activeUserId, saved))
     },
 
     persist() {
-      const stored = getSessionStorage()
+      const stored = getPersistentStorage()
       if (!stored || !this.activeUserId) return
+      // 写入前统一做字段归一化和终态任务裁剪，避免长期使用后缓存无限增长。
       const persisted = createAiCreationPersistedState(this)
       this.tasks = persisted.tasks
       this.selectedTaskId = persisted.selectedTaskId
+      this.referenceUploads = persisted.referenceUploads
       writeUserSession(stored, TASK_SCOPE, this.activeUserId, persisted)
     },
 
-    setConfig(mediaType, state, config) {
+    setConfig(mediaType, state, config, cacheKey = '') {
       const configMediaType = normalizeConfigMediaType(mediaType)
       if (!configMediaType) return
+      // 缓存键绑定用户与语言，页面切换时可复用，同时阻止跨作用域读取旧配置。
       this.configState[configMediaType] = state
       this[`${configMediaType}Config`] = config
+      this.configCacheKeys[configMediaType] = String(cacheKey || '')
+    },
+
+    setQuickImageTemplates(state, templates, cacheKey = '') {
+      this.quickImageTemplatesState = state
+      this.quickImageTemplates = Array.isArray(templates) ? templates : []
+      this.quickImageTemplatesCacheKey = String(cacheKey || '')
+    },
+
+    setReferenceUploads(mediaType, urls) {
+      const configMediaType = normalizeConfigMediaType(mediaType)
+      if (!configMediaType) return
+      this.referenceUploads = normalizeReferenceUploads({
+        ...this.referenceUploads,
+        [configMediaType]: urls
+      })
+      this.persist()
     },
 
     addTask(task) {
@@ -99,9 +154,11 @@ const aiCreationStoreHook = defineStore('ai-creation', {
     },
 
     clearUserSession() {
-      const stored = getSessionStorage()
-      if (stored && this.activeUserId) {
-        removeUserSession(stored, TASK_SCOPE, this.activeUserId)
+      if (this.activeUserId) {
+        const persistentStorage = getPersistentStorage()
+        const legacyStorage = getLegacySessionStorage()
+        if (persistentStorage) removeUserSession(persistentStorage, TASK_SCOPE, this.activeUserId)
+        if (legacyStorage) removeUserSession(legacyStorage, TASK_SCOPE, this.activeUserId)
       }
       this.$patch(createAiCreationUserState('', {}))
     }

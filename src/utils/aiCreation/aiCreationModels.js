@@ -71,6 +71,12 @@ export const countActiveTasks = (tasks, mediaType) =>
     [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
   ).length
 
+// 返回副本而非原地排序，保证 Gallery 展示顺序不会反向修改 Store。
+export const sortGenerationTasksNewestFirst = tasks =>
+  [...(Array.isArray(tasks) ? tasks : [])].sort((left, right) =>
+    Number(right?.createdAt || 0) - Number(left?.createdAt || 0)
+  )
+
 const firstRemoteUrl = values => {
   for (const value of values) {
     if (Array.isArray(value)) {
@@ -131,20 +137,47 @@ export const normalizeHistoryPage = (payload = {}) => {
 const normalizeHistoryIdentifier = value =>
   value === undefined || value === null ? '' : String(value).trim()
 
-const isVideoMediaUrl = value => /\.mp4(?:[?#]|$)/i.test(value)
+const isVideoMediaUrl = value => /\.(?:mp4|mov|webm|avi|mkv|m4v)(?:[?#]|$)/i.test(value)
+
+// 历史接口字段与生成轮询不同，兼容 cover/src/video_url，且允许无扩展名的签名视频 URL。
+const normalizeHistoryMediaUrl = (payload = {}, mediaType) =>
+  mediaType === MEDIA_TYPE.VIDEO
+    ? firstRemoteUrl([
+      payload.video_url,
+      payload.video,
+      payload.mp4,
+      payload.url,
+      payload.src,
+      payload.cover
+    ])
+    : firstRemoteUrl([
+      payload.image,
+      payload.cover,
+      payload.src,
+      payload.url,
+      payload.video_url,
+      payload.video,
+      payload.mp4
+    ])
 
 export const normalizeHistoryCard = (payload = {}) => {
   const taskId = normalizeHistoryIdentifier(payload.taskId ?? payload.task_id)
   const id = normalizeHistoryIdentifier(payload.id)
-  const videoUrl = normalizeMediaUrl(payload, MEDIA_TYPE.VIDEO)
+  const videoUrl = normalizeHistoryMediaUrl(payload, MEDIA_TYPE.VIDEO)
+  const hasExplicitVideoType =
+    typeof payload.type === 'string' && payload.type.toLowerCase().includes('video')
+  const hasExplicitVideoUrl = Boolean(firstRemoteUrl([
+    payload.video_url,
+    payload.video,
+    payload.mp4
+  ]))
   const mediaType =
-    (typeof payload.type === 'string' && payload.type.toLowerCase().includes('video')) ||
-    isVideoMediaUrl(videoUrl)
+    hasExplicitVideoType || hasExplicitVideoUrl || isVideoMediaUrl(videoUrl)
       ? MEDIA_TYPE.VIDEO
       : MEDIA_TYPE.IMAGE
   const resultUrl = mediaType === MEDIA_TYPE.VIDEO
-    ? (isVideoMediaUrl(videoUrl) ? videoUrl : '')
-    : normalizeMediaUrl(payload, MEDIA_TYPE.IMAGE)
+    ? videoUrl
+    : normalizeHistoryMediaUrl(payload, MEDIA_TYPE.IMAGE)
   const stableKey = getHistoryCardKey({ taskId, id, resultUrl })
   if (!stableKey) return null
 
@@ -157,6 +190,25 @@ export const normalizeHistoryCard = (payload = {}) => {
     posterUrl: normalizePosterUrl(payload),
     prompt: resolvePreviewPrompt(payload)
   }
+}
+
+// 把本地已完成任务转成与服务端历史一致的卡片结构，供 History 合并去重。
+export const normalizeCompletedTaskHistoryCard = task => {
+  if (task?.status !== TASK_STATUS.COMPLETED) return null
+  const resultUrl = normalizeRemoteMediaUrl(task.resultUrl)
+  if (!resultUrl) return null
+
+  // 明确标记生成结果类型，避免图片任务的参考图 poster 被当成历史结果优先展示。
+  const resultField = task.mediaType === MEDIA_TYPE.VIDEO
+    ? { video: resultUrl }
+    : { image: resultUrl }
+  return normalizeHistoryCard({
+    taskId: task.taskId,
+    type: task.mediaType,
+    ...resultField,
+    cover: task.posterUrl,
+    requestSnapshot: task.requestSnapshot
+  })
 }
 
 export const getHistoryCardAliases = card => {
@@ -183,6 +235,35 @@ export const mergeHistoryCards = (existing = [], incoming = []) => {
     merged.push(card)
   }
   return merged
+}
+
+// 两端都有任务 ID 时以 ID 为准；服务端缺少 ID 时才使用精确媒体 URL 兜底。
+const isSameHistoryTaskAcrossSources = (localCard, remoteCard) => {
+  const localTaskId = normalizeHistoryIdentifier(localCard?.taskId)
+  const remoteTaskId = normalizeHistoryIdentifier(remoteCard?.taskId)
+  if (localTaskId && remoteTaskId) return localTaskId === remoteTaskId
+
+  const localUrl = normalizeRemoteMediaUrl(localCard?.resultUrl)
+  const remoteUrl = normalizeRemoteMediaUrl(remoteCard?.resultUrl)
+  return Boolean(localUrl && remoteUrl && localUrl === remoteUrl)
+}
+
+// 远端记录覆盖已同步的本地记录，本地只补充服务端尚未返回的完成任务。
+export const mergeLocalAndRemoteHistoryCards = (localItems = [], remoteItems = []) => {
+  const remoteCards = Array.isArray(remoteItems) ? remoteItems.filter(Boolean) : []
+  const uniqueLocalCards = []
+
+  for (const card of Array.isArray(localItems) ? localItems.filter(Boolean) : []) {
+    if (uniqueLocalCards.some(existing => isSameHistoryTaskAcrossSources(card, existing))) continue
+    uniqueLocalCards.push(card)
+  }
+
+  return [
+    ...uniqueLocalCards.filter(localCard =>
+      !remoteCards.some(remoteCard => isSameHistoryTaskAcrossSources(localCard, remoteCard))
+    ),
+    ...remoteCards
+  ]
 }
 
 export const resolveHistoryPage = (state = {}, page = {}, pageNumber = 1) => {

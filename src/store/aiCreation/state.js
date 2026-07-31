@@ -1,5 +1,13 @@
-import { createTaskRecord } from '@/utils/aiCreation/aiCreationModels'
+import { TASK_STATUS, createTaskRecord } from '@/utils/aiCreation/aiCreationModels'
 import { copySessionValue, normalizeRemoteMediaUrl } from './session'
+
+export const TERMINAL_TASK_CACHE_LIMIT_PER_MEDIA = 20
+
+const ACTIVE_TASK_STATUSES = new Set([
+  TASK_STATUS.SUBMITTING,
+  TASK_STATUS.PROCESSING
+])
+const REFERENCE_UPLOAD_LIMITS = Object.freeze({ image: 1, video: 2 })
 
 export const TASK_FIELDS = Object.freeze([
   'clientId',
@@ -20,6 +28,11 @@ const emptyTaskState = () => ({
   imageConfig: null,
   videoConfig: null,
   configState: { image: 'idle', video: 'idle' },
+  configCacheKeys: { image: '', video: '' },
+  quickImageTemplates: [],
+  quickImageTemplatesState: 'idle',
+  quickImageTemplatesCacheKey: '',
+  referenceUploads: { image: [], video: [] },
   tasks: [],
   selectedTaskId: '',
   pendingPromptReuse: null
@@ -77,12 +90,57 @@ export const normalizeTaskRecords = tasks =>
     }
   })
 
+// 仅持久化成功的远端 URL，并按 Image/Video 的产品上限去重裁剪。
+export const normalizeReferenceUploads = referenceUploads =>
+  Object.fromEntries(
+    Object.entries(REFERENCE_UPLOAD_LIMITS).map(([mediaType, limit]) => {
+      const urls = (Array.isArray(referenceUploads?.[mediaType]) ? referenceUploads[mediaType] : [])
+        .map(normalizeRemoteMediaUrl)
+        .filter(Boolean)
+      return [mediaType, [...new Set(urls)].slice(0, limit)]
+    })
+  )
+
+// 活跃任务全部保留；每种媒体只缓存最近的终态任务作为服务端历史尚未同步时的兜底。
+export const pruneAiCreationTasksForSession = tasks => {
+  const normalizedTasks = normalizeTaskRecords(tasks)
+  const retainedClientIds = new Set()
+  const terminalTasksByMedia = new Map()
+
+  for (const task of normalizedTasks) {
+    if (ACTIVE_TASK_STATUSES.has(task.status)) {
+      retainedClientIds.add(task.clientId)
+      continue
+    }
+    const mediaTasks = terminalTasksByMedia.get(task.mediaType) || []
+    mediaTasks.push(task)
+    terminalTasksByMedia.set(task.mediaType, mediaTasks)
+  }
+
+  for (const mediaTasks of terminalTasksByMedia.values()) {
+    mediaTasks
+      .sort((left, right) =>
+        (right.completedAt || right.createdAt) - (left.completedAt || left.createdAt)
+      )
+      .slice(0, TERMINAL_TASK_CACHE_LIMIT_PER_MEDIA)
+      .forEach(task => retainedClientIds.add(task.clientId))
+  }
+
+  // 保留原任务顺序，只裁剪每种媒体最旧的终态记录；活跃轮询任务永不淘汰。
+  return normalizedTasks.filter(task => retainedClientIds.has(task.clientId))
+}
+
+// 生成可安全写入 Storage 的最小用户态，避免把运行时配置和临时交互状态持久化。
 export const createAiCreationPersistedState = state => {
-  const tasks = normalizeTaskRecords(state?.tasks)
+  const tasks = pruneAiCreationTasksForSession(state?.tasks)
   const selectedTaskId = tasks.some(task => task.clientId === state?.selectedTaskId)
     ? state.selectedTaskId
     : ''
-  return { tasks, selectedTaskId }
+  return {
+    tasks,
+    selectedTaskId,
+    referenceUploads: normalizeReferenceUploads(state?.referenceUploads)
+  }
 }
 
 export const createAiCreationUserState = (userId, savedState) => ({
