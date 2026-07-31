@@ -89,7 +89,7 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
 const forcePopupVisible = ref(true)
 
-onMounted(async () => {
+onMounted(async() => {
   makeSetmealHasPowerItems()
   await storeSetting()
   logEvent('view_store_page', {

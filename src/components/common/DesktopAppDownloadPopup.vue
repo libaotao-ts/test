@@ -131,7 +131,7 @@ const benefitItemsValue = computed(() => {
   if (props.benefitItems && props.benefitItems.length) {
     return props.benefitItems
   }
-  
+
   // Try to build from i18n
   const keyPrefix = props.i18nKey
   try {
@@ -207,7 +207,7 @@ const handleCloseClick = () => {
 const openDownloadPage = () => {
   window.open(props.downloadPageUrl, '_blank')
   logEvent(props.openEventName, {
-    place: props.eventPlace,
+    place: props.eventPlace
   })
   emit('open')
   if (props.closeAfterOpen) {

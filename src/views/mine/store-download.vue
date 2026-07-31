@@ -52,47 +52,47 @@
 </template>
 
 <script setup>
-  import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
-  import { useSetFontSize } from '@/hook/useSetFontSize'
-  import { onMounted, ref } from 'vue'
-  import { useRouter } from 'vue-router'
+import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
+import { useSetFontSize } from '@/hook/useSetFontSize'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-  useSetFontSize()
+useSetFontSize()
 
-  const router = useRouter()
-  const desktopAppPopupRef = ref(null)
+const router = useRouter()
+const desktopAppPopupRef = ref(null)
 
-  const benefitItems = [
-    {
-      badge: 'Cheaper',
-      text: 'App pricing is usually more favorable than web checkout.'
-    },
-    {
-      badge: 'Better value',
-      text: 'Subscriptions are easier to manage and often feel more cost-effective in-app.'
-    },
-    {
-      badge: 'Faster',
-      text: 'Get back to chatting with fewer steps and a cleaner flow.'
-    }
-  ]
+const benefitItems = [
+  {
+    badge: 'Cheaper',
+    text: 'App pricing is usually more favorable than web checkout.'
+  },
+  {
+    badge: 'Better value',
+    text: 'Subscriptions are easier to manage and often feel more cost-effective in-app.'
+  },
+  {
+    badge: 'Faster',
+    text: 'Get back to chatting with fewer steps and a cleaner flow.'
+  }
+]
 
-  onMounted(() => {
-    desktopAppPopupRef.value?.openPopup?.()
-  })
+onMounted(() => {
+  desktopAppPopupRef.value?.openPopup?.()
+})
 
-  const openPopup = () => {
-    desktopAppPopupRef.value?.openPopup?.()
+const openPopup = () => {
+  desktopAppPopupRef.value?.openPopup?.()
+}
+
+const goBack = () => {
+  if (window.history.length > 1) {
+    router.back()
+    return
   }
 
-  const goBack = () => {
-    if (window.history.length > 1) {
-      router.back()
-      return
-    }
-
-    router.replace('/home')
-  }
+  router.replace('/home')
+}
 </script>
 
 <style lang="scss" scoped>

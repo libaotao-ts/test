@@ -56,24 +56,24 @@ let upgradeTimer: number | undefined
 let removeLoadListener: (() => void) | undefined
 
 const getOrderDelay = () => {
-    const el = cardRef.value
-    const parent = el?.parentElement
-    if (!el || !parent) return 0
+  const el = cardRef.value
+  const parent = el?.parentElement
+  if (!el || !parent) return 0
 
-    const cards = Array.from(parent.querySelectorAll('[data-scroll-card="1"]'))
-    const orderIndex = cards.indexOf(el)
-    if (orderIndex < 0) return 0
+  const cards = Array.from(parent.querySelectorAll('[data-scroll-card="1"]'))
+  const orderIndex = cards.indexOf(el)
+  if (orderIndex < 0) return 0
 
-    // Stagger webp upgrades to better match list display order.
-    return orderIndex * 120
+  // Stagger webp upgrades to better match list display order.
+  return orderIndex * 120
 }
 
 onMounted(() => {
-    const baseSrc = props.item.thumbnail_cover || props.item.cover
-    const webpSrc = props.item.webp_cover
-    if (!webpSrc || !baseSrc || webpSrc === baseSrc) return
+  const baseSrc = props.item.thumbnail_cover || props.item.cover
+  const webpSrc = props.item.webp_cover
+  if (!webpSrc || !baseSrc || webpSrc === baseSrc) return
 
-    const connection = (navigator as Navigator & {
+  const connection = (navigator as Navigator & {
         connection?: {
             saveData?: boolean;
             downlink?: number;
@@ -81,61 +81,61 @@ onMounted(() => {
         }
     }).connection
 
-    const downlink = typeof connection?.downlink === 'number' ? connection.downlink : undefined
-    const rtt = typeof connection?.rtt === 'number' ? connection.rtt : undefined
-    const saveDataEnabled = Boolean(connection?.saveData)
+  const downlink = typeof connection?.downlink === 'number' ? connection.downlink : undefined
+  const rtt = typeof connection?.rtt === 'number' ? connection.rtt : undefined
+  const saveDataEnabled = Boolean(connection?.saveData)
 
-    // Prefer low bandwidth usage for users who explicitly enabled data saver.
-    if (saveDataEnabled) return
+  // Prefer low bandwidth usage for users who explicitly enabled data saver.
+  if (saveDataEnabled) return
 
-    // Use link quality (Mbps + RTT) instead of network generation labels.
-    let delay = 900
-    if ((downlink !== undefined && downlink < 1.5) || (rtt !== undefined && rtt > 320)) {
-        delay = 1600
-    } else if ((downlink !== undefined && downlink < 5) || (rtt !== undefined && rtt > 180)) {
-        delay = 1000
-    } else {
-        delay = 450
+  // Use link quality (Mbps + RTT) instead of network generation labels.
+  let delay = 900
+  if ((downlink !== undefined && downlink < 1.5) || (rtt !== undefined && rtt > 320)) {
+    delay = 1600
+  } else if ((downlink !== undefined && downlink < 5) || (rtt !== undefined && rtt > 180)) {
+    delay = 1000
+  } else {
+    delay = 450
+  }
+
+  const orderDelay = getOrderDelay()
+  const startWebpUpgrade = () => {
+    if (upgradeTimer) return
+    upgradeTimer = window.setTimeout(() => {
+      preferWebp.value = true
+    }, delay + orderDelay)
+  }
+
+  const onImgLoad = (event: Event) => {
+    const loadedSrc = (event.target as HTMLImageElement).currentSrc || (event.target as HTMLImageElement).src || ''
+    if (!loadedSrc) return
+    if (loadedSrc === baseSrc || loadedSrc.endsWith(baseSrc)) {
+      startWebpUpgrade()
     }
+  }
 
-    const orderDelay = getOrderDelay()
-    const startWebpUpgrade = () => {
-        if (upgradeTimer) return
-        upgradeTimer = window.setTimeout(() => {
-            preferWebp.value = true
-        }, delay + orderDelay)
+  const imgEl = imgRef.value
+  if (imgEl) {
+    imgEl.addEventListener('load', onImgLoad)
+    removeLoadListener = () => {
+      imgEl.removeEventListener('load', onImgLoad)
     }
-
-    const onImgLoad = (event: Event) => {
-        const loadedSrc = (event.target as HTMLImageElement).currentSrc || (event.target as HTMLImageElement).src || ''
-        if (!loadedSrc) return
-        if (loadedSrc === baseSrc || loadedSrc.endsWith(baseSrc)) {
-            startWebpUpgrade()
-        }
-    }
-
-    const imgEl = imgRef.value
-    if (imgEl) {
-        imgEl.addEventListener('load', onImgLoad)
-        removeLoadListener = () => {
-            imgEl.removeEventListener('load', onImgLoad)
-        }
-    }
+  }
 })
 
 onUnmounted(() => {
-    if (upgradeTimer) {
-        window.clearTimeout(upgradeTimer)
-    }
-    if (removeLoadListener) {
-        removeLoadListener()
-    }
+  if (upgradeTimer) {
+    window.clearTimeout(upgradeTimer)
+  }
+  if (removeLoadListener) {
+    removeLoadListener()
+  }
 })
 
 const displayCover = computed(() => {
-    const baseSrc = props.item.thumbnail_cover || props.item.cover
-    if (preferWebp.value && props.item.webp_cover) return props.item.webp_cover
-    return baseSrc || props.item.webp_cover
+  const baseSrc = props.item.thumbnail_cover || props.item.cover
+  if (preferWebp.value && props.item.webp_cover) return props.item.webp_cover
+  return baseSrc || props.item.webp_cover
 })
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
 
