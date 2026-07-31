@@ -241,6 +241,15 @@ export const router = createRouter({
 // 全局存储滚动位置
 const scrollPositions = {}
 
+// 兼容旧 hash 链接中的 query，例如：#/home?userId=xxx
+const getHashQueryParam = (hash, key) => {
+  if (typeof hash !== 'string' || !hash.includes('?')) return ''
+  const query = hash.slice(hash.indexOf('?') + 1)
+  const params = new URLSearchParams(query)
+  const value = params.get(key)
+  return typeof value === 'string' ? value : ''
+}
+
 // router.js
 router.beforeEach(async(to, from, next) => {
   const mainStore = useMainStore()
@@ -292,9 +301,11 @@ router.beforeEach(async(to, from, next) => {
   }
 
   const queryUserId = typeof to.query.userId === 'string' ? to.query.userId : ''
+  const hashUserId = getHashQueryParam(to.hash, 'userId')
+  const effectiveUserId = queryUserId || hashUserId
 
-  if (queryUserId) {
-    await mainStore.loginUser(queryUserId)
+  if (effectiveUserId) {
+    await mainStore.loginUser(effectiveUserId)
     mainStore.queryUserHistory()
   } else if (!mainStore.user) {
     await mainStore.initUser()
