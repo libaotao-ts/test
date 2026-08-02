@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta
+    name="description"
+    content="Discover unforgettable AI characters, immersive roleplay stories, and endless conversations with Chai AI."
+  />
+
+  <title>Chai AI — Enter a World of Characters</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    :root {
+      --background: #09070f;
+      --background-soft: #100d19;
+      --card: #17131f;
+      --card-hover: #201a2c;
+      --text: #fff9fd;
+      --muted: #aaa3b5;
+      --pink: #ff4f9a;
+      --pink-light: #ff8fc1;
+      --purple: #8b5cf6;
+      --orange: #ff8a4c;
+      --green: #43d9a3;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 79, 154, 0.16), transparent 30rem),
+        radial-gradient(circle at 90% 12%, rgba(139, 92, 246, 0.18), transparent 34rem),
+        var(--background);
+      color: var(--text);
+      font-family: "DM Sans", sans-serif;
+      line-height: 1.5;
+    }
+
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 42px 42px;
+      content: "";
+      mask-image: linear-gradient(to bottom, black, transparent 70%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      color: inherit;
+      font: inherit;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    /* Navigation */
+
+    .navigation {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 82px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .logo-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      box-shadow: 0 10px 30px rgba(255, 79, 154, 0.3);
+    }
+
+    .logo-mark svg {
+      width: 21px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .nav-links a {
+      transition: color 180ms ease;
+    }
+
+    .nav-links a:hover {
+      color: white;
+    }
+
+    .nav-button,
+    .primary-button,
+    .secondary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      transition:
+        transform 180ms ease,
+        box-shadow 180ms ease,
+        background 180ms ease;
+    }
+
+    .nav-button {
+      padding: 11px 18px;
+      background: white;
+      color: #120d17;
+    }
+
+    .nav-button:hover,
+    .primary-button:hover,
+    .secondary-button:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Hero */
+
+    .hero {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 60px;
+      align-items: center;
+      min-height: 700px;
+      padding: 55px 0 95px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 20px;
+      padding: 8px 13px;
+      border: 1px solid rgba(255, 143, 193, 0.25);
+      border-radius: 999px;
+      background: rgba(255, 79, 154, 0.08);
+      color: var(--pink-light);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 14px var(--pink);
+    }
+
+    h1 {
+      max-width: 700px;
+      margin: 0 0 24px;
+      font-family: "Playfair Display", serif;
+      font-size: clamp(3.5rem, 7vw, 6.6rem);
+      line-height: 0.93;
+      letter-spacing: -0.055em;
+    }
+
+    h1 em {
+      background: linear-gradient(100deg, var(--pink-light), var(--pink), #b391ff);
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+    }
+
+    .hero-copy {
+      max-width: 580px;
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.16rem);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 13px;
+    }
+
+    .primary-button,
+    .secondary-button {
+      min-height: 54px;
+      padding: 0 23px;
+    }
+
+    .primary-button {
+      background: linear-gradient(135deg, var(--pink), #e83f88);
+      box-shadow: 0 14px 40px rgba(255, 79, 154, 0.3);
+    }
+
+    .primary-button:hover {
+      box-shadow: 0 18px 50px rgba(255, 79, 154, 0.42);
+    }
+
+    .secondary-button {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .secondary-button:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .hero-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 24px;
+      color: #8f879a;
+      font-size: 0.83rem;
+    }
+
+    .avatar-stack {
+      display: flex;
+    }
+
+    .avatar-stack img {
+      width: 28px;
+      height: 28px;
+      margin-right: -8px;
+      border: 2px solid var(--background);
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* Hero character collage */
+
+    .character-collage {
+      position: relative;
+      min-height: 590px;
+    }
+
+    .glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 430px;
+      height: 430px;
+      border-radius: 50%;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 79, 154, 0.3),
+        rgba(139, 92, 246, 0.26)
+      );
+      filter: blur(65px);
+      transform: translate(-50%, -50%);
+    }
+
+    .portrait {
+      position: absolute;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 30px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .portrait::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9, 7, 15, 0.92), transparent 55%);
+      content: "";
+    }
+
+    .portrait-main {
+      z-index: 3;
+      top: 45px;
+      left: 21%;
+      width: 58%;
+      height: 500px;
+      transform: rotate(1.8deg);
+    }
+
+    .portrait-left {
+      z-index: 2;
+      top: 130px;
+      left: 0;
+      width: 38%;
+      height: 340px;
+      transform: rotate(-7deg);
+    }
+
+    .portrait-right {
+      z-index: 4;
+      top: 150px;
+      right: 0;
+      width: 35%;
+      height: 320px;
+      transform: rotate(7deg);
+    }
+
+    .portrait-info {
+      position: absolute;
+      z-index: 2;
+      right: 20px;
+      bottom: 20px;
+      left: 20px;
+    }
+
+    .portrait-info strong {
+      display: block;
+      font-family: "Playfair Display", serif;
+      font-size: 1.6rem;
+    }
+
+    .portrait-info span {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.85rem;
+    }
+
+    .online {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    .message-bubble {
+      position: absolute;
+      z-index: 8;
+      right: 2%;
+      bottom: 22px;
+      max-width: 250px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 5px 20px;
+      background: rgba(28, 22, 38, 0.9);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      color: #eee8f1;
+      font-size: 0.88rem;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .message-bubble strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--pink-light);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    @keyframes float {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    /* Character discovery */
+
+    .section {
+      padding: 95px 0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 30px;
+      margin-bottom: 36px;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 8px;
+      font-family: "Playfair Display", serif;
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      letter-spacing: -0.045em;
+    }
+
+    .section-heading p {
+      max-width: 570px;
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: flex;
+      gap: 9px;
+      margin-bottom: 30px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-button {
+      flex: 0 0 auto;
+      padding: 10px 17px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .filter-button.active,
+    .filter-button:hover {
+      border-color: rgba(255, 79, 154, 0.4);
+      background: rgba(255, 79, 154, 0.13);
+      color: white;
+    }
+
+    .character-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .character-card {
+      position: relative;
+      min-height: 430px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 25px;
+      background: var(--card);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.23);
+      transition:
+        transform 250ms ease,
+        border-color 250ms ease;
+    }
+
+    .character-card:hover {
+      z-index: 2;
+      border-color: rgba(255, 143, 193, 0.45);
+      transform: translateY(-9px);
+    }
+
+    .character-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 500ms ease;
+    }
+
+    .character-card:hover img {
+      transform: scale(1.045);
+    }
+
+    .character-card::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(8, 6, 13, 0.98) 0%,
+        rgba(8, 6, 13, 0.42) 45%,
+        transparent 70%
+      );
+      content: "";
+    }
+
+    .card-top {
+      position: absolute;
+      z-index: 3;
+      top: 16px;
+      right: 16px;
+      left: 16px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tag {
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      border-radius: 999px;
+      background: rgba(8, 6, 13, 0.48);
+      backdrop-filter: blur(10px);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .card-content {
+      position: absolute;
+      z-index: 3;
+      right: 20px;
+      bottom: 20px;
+      left: 20px;
+    }
+
+    .card-content h3 {
+      margin: 0 0 4px;
+      font-family: "Playfair Display", serif;
+      font-size: 1.7rem;
+    }
+
+    .card-content p {
+      min-height: 42px;
+      margin: 0 0 16px;
+      color: #c5becb;
+      font-size: 0.85rem;
+    }
+
+    .chat-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.11);
+      font-size: 0.86rem;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      transition: background 180ms ease;
+    }
+
+    .character-card:hover .chat-button {
+      background: var(--pink);
+    }
+
+    /* Story section */
+
+    .story-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 34px;
+      background:
+        radial-gradient(circle at 70% 20%, rgba(139, 92, 246, 0.25), transparent 40%),
+        var(--background-soft);
+    }
+
+    .story-content {
+      padding: clamp(38px, 7vw, 80px);
+    }
+
+    .story-content h2 {
+      margin: 0 0 20px;
+      font-family: "Playfair Display", serif;
+      font-size: clamp(2.5rem, 5vw, 4.3rem);
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+
+    .story-content p {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .story-points {
+      display: grid;
+      gap: 15px;
+      margin-bottom: 31px;
+    }
+
+    .story-point {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ddd6e1;
+    }
+
+    .check {
+      display: grid;
+      flex: 0 0 auto;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(67, 217, 163, 0.13);
+      color: var(--green);
+      font-size: 0.8rem;
+    }
+
+    .story-image {
+      position: relative;
+      min-height: 600px;
+    }
+
+    .story-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .story-image::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, var(--background-soft), transparent 50%);
+      content: "";
+    }
+
+    /* Final call to action */
+
+    .final-cta {
+      padding: 110px 0;
+      text-align: center;
+    }
+
+    .final-cta-inner {
+      position: relative;
+      overflow: hidden;
+      padding: 85px 30px;
+      border: 1px solid var(--border);
+      border-radius: 34px;
+      background:
+        radial-gradient(circle at 20% 0, rgba(255, 79, 154, 0.3), transparent 45%),
+        radial-gradient(circle at 80% 100%, rgba(139, 92, 246, 0.3), transparent 45%),
+        #13101b;
+    }
+
+    .final-cta h2 {
+      max-width: 760px;
+      margin: 0 auto 18px;
+      font-family: "Playfair Display", serif;
+      font-size: clamp(2.7rem, 6vw, 5rem);
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .final-cta p {
+      max-width: 570px;
+      margin: 0 auto 30px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+      padding: 32px 0;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-links a:hover {
+      color: white;
+    }
+
+    /* Responsive layout */
+
+    @media (max-width: 1000px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 70px;
+      }
+
+      .hero-content {
+        text-align: center;
+      }
+
+      .hero-copy {
+        margin-inline: auto;
+      }
+
+      .hero-actions,
+      .hero-note {
+        justify-content: center;
+      }
+
+      .character-collage {
+        width: min(650px, 100%);
+        margin-inline: auto;
+      }
+
+      .character-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .story-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .story-image {
+        min-height: 480px;
+      }
+
+      .story-image::after {
+        background: linear-gradient(to bottom, var(--background-soft), transparent 40%);
+      }
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        width: min(100% - 24px, 1180px);
+      }
+
+      .navigation {
+        min-height: 70px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .nav-button {
+        padding: 9px 14px;
+        font-size: 0.82rem;
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 65px 0 55px;
+      }
+
+      h1 {
+        font-size: clamp(3.3rem, 17vw, 5rem);
+      }
+
+      .character-collage {
+        min-height: 480px;
+      }
+
+      .portrait-main {
+        left: 16%;
+        width: 68%;
+        height: 420px;
+      }
+
+      .portrait-left,
+      .portrait-right {
+        width: 38%;
+        height: 275px;
+      }
+
+      .message-bubble {
+        right: 3%;
+        bottom: 0;
+      }
+
+      .section {
+        padding: 70px 0;
+      }
+
+      .section-heading {
+        display: block;
+      }
+
+      .character-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .character-card {
+        min-height: 510px;
+      }
+
+      .story-content {
+        padding: 42px 25px;
+      }
+
+      .story-image {
+        min-height: 420px;
+      }
+
+      .final-cta {
+        padding: 70px 0;
+      }
+
+      .final-cta-inner {
+        padding: 65px 22px;
+      }
+
+      footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="container">
+    <nav class="navigation" aria-label="Main navigation">
+      <a class="logo" href="#" aria-label="Chai AI home">
+        <span class="logo-mark">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M7 8.5h10a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-4l-3.5 3v-3H7a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3Z"
+              stroke="white"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M9 5.5h6"
+              stroke="white"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
+        chai ai
+      </a>
+
+      <div class="nav-links">
+        <a href="https://www.soultalk.cc/en/category/Popular">Characters</a>
+        <a href="https://www.soultalk.cc/en/category/RPG">Roleplay</a>
+        <a href="https://www.soultalk.cc" target="_blank" rel="noopener noreferrer">
+          Resources
+        </a>
+      </div>
+
+      <a
+        class="nav-button"
+        href="https://www.soultalk.cc"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Go Chat
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <div class="hero-content">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Your story starts here
+        </div>
+
+        <h1>
+          Characters that feel
+          <em>alive.</em>
+        </h1>
+
+        <p class="hero-copy">
+          Enter worlds shaped by your imagination. Meet unforgettable AI
+          characters, choose your role, and create stories that change with
+          every message.
+        </p>
+
+        <div class="hero-actions">
+          <a
+            class="primary-button"
+            href="https://www.soultalk.cc"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Meet the characters
+            <span aria-hidden="true">→</span>
+          </a>
+
+          <a class="secondary-button" href="https://www.soultalk.cc/">
+            Browse roleplays
+          </a>
+        </div>
+
+        <div class="hero-note">
+          <div class="avatar-stack" aria-hidden="true">
+            <img
+              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80"
+              alt=""
+            />
+            <img
+              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80"
+              alt=""
+            />
+            <img
+              src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&q=80"
+              alt=""
+            />
+          </div>
+          Fantasy, romance, adventure and limitless possibilities
+        </div>
+      </div>
+
+      <div class="character-collage" aria-label="Featured roleplay characters">
+        <div class="glow"></div>
+
+        <article class="portrait portrait-left">
+        	<img
+            src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85"
+            alt="Kael, a supernatural roleplay character"
+          />
+          <div class="portrait-info">
+            <strong>Lucian</strong>
+            <span>Supernatural</span>
+          </div>
+          
+        </article>
+
+        <article class="portrait portrait-main">
+        	<img
+            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85"
+            alt="Elena, a mysterious fantasy character"
+          />
+          <div class="portrait-info">
+            <strong>Elena</strong>
+            <span>Mystery · Fantasy</span>
+          </div>
+          
+        </article>
+
+        <article class="portrait portrait-right">
+          <img
+            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=90"
+            alt="Seraphina, a royal fantasy character"
+          />
+          <div class="portrait-info">
+            <strong>Seraphina</strong>
+            <span><i class="online"></i>Online · Royal intrigue</span>
+          </div>
+        </article>
+
+        <div class="message-bubble">
+          <strong>Seraphina</strong>
+          “You finally arrived. I was beginning to think the moonlit invitation
+          had frightened you away…”
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="characters">
+      <div class="section-heading">
+        <div>
+          <h2>Who will you meet?</h2>
+          <p>
+            Choose a character and step into a conversation where every decision
+            can change the story.
+          </p>
+        </div>
+      </div>
+
+      <div class="filters" aria-label="Character genres">
+        <a class="filter-button active" type="button" href="https://www.soultalk.cc/category/Popular">Trending</a>
+        <a class="filter-button" type="button" href="https://www.soultalk.cc/category/Girlfriend">Girlfriend</a>
+        <a class="filter-button" type="button" href="https://www.soultalk.cc/category/Comedy">Comedy</a>
+        <a class="filter-button" type="button" href="https://www.soultalk.cc/category/Anime">Anime</a>
+        <a class="filter-button" type="button" href="https://www.soultalk.cc/category/Games">Games</a>
+        <a class="filter-button" type="button" href="https://www.soultalk.cc/category/Detective">Detective</a>
+      </div>
+
+      <div class="character-grid">
+        <article class="character-card">
+          <img
+            src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85"
+            alt="Lucian, a mysterious immortal character"
+            loading="lazy"
+          />
+
+          <div class="card-top">
+            <span class="tag">Dark fantasy</span>
+          </div>
+
+          <div class="card-content">
+            <h3>Lucian</h3>
+            <p>An immortal with a dangerous secret—and an offer you cannot ignore.</p>
+            <a
+              class="chat-button"
+              href="https://www.soultalk.cc"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Start roleplay
+            </a>
+          </div>
+        </article>
+
+        <article class="character-card">
+          <img
+            src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85"
+            alt="Aria, an elven guardian character"
+            loading="lazy"
+          />
+
+          <div class="card-top">
+            <span class="tag">Fantasy</span>
+          </div>
+
+          <div class="card-content">
+            <h3>Aria</h3>
+            <p>An elven guardian searching for the one named in an ancient prophecy.</p>
+            <a
+              class="chat-button"
+              href="https://www.soultalk.cc"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Start roleplay
+            </a>
+          </div>
+        </article>
+
+        <article class="character-card">
+          <img
+            src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=85"
+            alt="Cassian, a royal rival character"
+            loading="lazy"
+          />
+
+          <div class="card-top">
+            <span class="tag">Royal romance</span>
+          </div>
+
+          <div class="card-content">
+            <h3>Cassian</h3>
+            <p>Your sworn rival, reluctant ally, and perhaps something more.</p>
+            <a
+              class="chat-button"
+              href="https://www.soultalk.cc"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Start roleplay
+            </a>
+          </div>
+        </article>
+
+        <article class="character-card">
+          <img
+            src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=700&q=85"
+            alt="Nova, a futuristic starship captain"
+            loading="lazy"
+          />
+
+          <div class="card-top">
+            <span class="tag">Sci-Fi</span>
+          </div>
+
+          <div class="card-content">
+            <h3>Nova</h3>
+            <p>A fearless captain needs your help surviving beyond the known stars.</p>
+            <a
+              class="chat-button"
+              href="https://www.soultalk.cc"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Start roleplay
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="roleplay">
+      <div class="story-panel">
+        <div class="story-content">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Endless roleplay
+          </div>
+
+          <h2>Your choices shape the story.</h2>
+
+          <p>
+            Become the hero, the villain, the mysterious stranger, or yourself.
+            Chai AI characters respond to your choices and keep every
+            conversation moving in a new direction.
+          </p>
+
+          <div class="story-points">
+            <div class="story-point">
+              <span class="check">✓</span>
+              Explore immersive character-driven stories
+            </div>
+
+            <div class="story-point">
+              <span class="check">✓</span>
+              Discover fantasy, romance, mystery and more
+            </div>
+
+            <div class="story-point">
+              <span class="check">✓</span>
+              Create your own characters and scenarios
+            </div>
+          </div>
+
+          <a
+            class="primary-button"
+            href="https://www.soultalk.cc"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Discover Chai resources
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="story-image">
+          <img
+            src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=90"
+            alt="A magical fantasy landscape representing an AI roleplay world"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta container">
+      <div class="final-cta-inner">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          A world waiting for you
+        </div>
+
+        <h2>One message can begin an unforgettable story.</h2>
+
+        <p>
+          Find character ideas, roleplay inspiration, guides and more through
+          the Chai resource hub.
+        </p>
+
+        <a
+          class="primary-button"
+          href="https://www.soultalk.cc"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Visit chai-web.com
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <a class="logo" href="#">
+      <span class="logo-mark">C</span>
+      chai ai
+    </a>
+
+    <span>AI characters. Infinite stories.</span>
+
+    <div class="footer-links">
+      <a
+        href="https://www.soultalk.cc"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Resources
+      </a>
+      <a href="#characters">Characters</a>
+    </div>
+  </footer>
+
+  <script>
+    const filterButtons = document.querySelectorAll(".filter-button");
+
+    filterButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        filterButtons.forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+  </script>
+
+  <!-- Firebase (Analytics) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+    import {
+      getAnalytics,
+      logEvent,
+      setAnalyticsCollectionEnabled,
+    } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-analytics.js";
+
+    // TODO: 请替换为你自己的 Firebase 项目配置。
+    // 可在 Firebase 控制台 → 项目设置 → 你的应用 → SDK setup and configuration 中找到。
+    const firebaseConfig = {
+      apiKey: "AIzaSyDQbjxT8DG6p5uz-B8RdYyz9NZi-KXJY9s",
+      authDomain: "chai-web-cfd4e.firebaseapp.com",
+      projectId: "chai-web-cfd4e",
+      storageBucket: "chai-web-cfd4e.firebasestorage.app",
+      messagingSenderId: "279714484827",
+      appId: "1:279714484827:web:fc0a9a544a8ae988b1657e",
+      measurementId: "G-3KXB0B2L22"
+    };
+
+    let analytics = null;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      analytics = getAnalytics(app);
+      setAnalyticsCollectionEnabled(analytics, true);
+    } catch (error) {
+      console.warn("[Firebase] 初始化失败，事件将不会上报：", error);
+    }
+
+    /**
+     * 统一的事件上报方法。
+     * @param {string} eventName Firebase 事件名称
+     * @param {Object} params    事件参数
+     */
+    function trackEvent(eventName, params = {}) {
+      if (!analytics) {
+        console.debug("[Firebase] analytics 未就绪，跳过事件：", eventName, params);
+        return;
+      }
+      try {
+        logEvent(analytics, eventName, params);
+      } catch (error) {
+        console.warn("[Firebase] 事件上报失败：", eventName, error);
+      }
+    }
+
+    // 上报页面浏览事件
+    trackEvent("page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: window.location.pathname,
+    });
+
+    /**
+     * 根据元素推断一个可读的按钮名称，方便在 Firebase 后台区分不同按钮。
+     * @param {Element} el
+     * @returns {string}
+     */
+    function resolveButtonName(el) {
+      return (
+        el.getAttribute("data-track-name") ||
+        el.getAttribute("aria-label") ||
+        (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60) ||
+        el.id ||
+        el.className ||
+        "unknown"
+      );
+    }
+
+    /**
+     * 全局点击委托：捕获所有 <button>、<a> 以及带 role="button" 的元素点击。
+     */
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest(
+        'a, button, [role="button"], .chat-button, .filter-button, .primary-button, .secondary-button, .nav-button'
+      );
+      if (!target) return;
+
+      const buttonName = resolveButtonName(target);
+      const isLink = target.tagName.toLowerCase() === "a";
+
+      const params = {
+        button_name: buttonName,
+        element_tag: target.tagName.toLowerCase(),
+        element_id: target.id || undefined,
+        element_classes: target.className || undefined,
+        link_url: isLink ? target.href || undefined : undefined,
+        link_text: isLink ? (target.textContent || "").trim().slice(0, 100) : undefined,
+        page_path: window.location.pathname,
+      };
+
+      // 统一的通用点击事件
+      trackEvent("button_click", params);
+
+      // 针对不同区域上报更语义化的事件，便于后台分析
+      if (target.classList.contains("filter-button")) {
+        trackEvent("select_filter", { filter_name: buttonName });
+      } else if (target.classList.contains("chat-button")) {
+        const card = target.closest(".character-card");
+        const characterName = card
+          ? (card.querySelector("h3")?.textContent || "").trim()
+          : buttonName;
+        trackEvent("start_roleplay", { character_name: characterName });
+      } else if (
+        target.classList.contains("primary-button") ||
+        target.classList.contains("secondary-button") ||
+        target.classList.contains("nav-button")
+      ) {
+        trackEvent("cta_click", { cta_name: buttonName, link_url: target.href || undefined });
+      }
+    });
+  </script>
+</body>
+</html>
