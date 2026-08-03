@@ -1,4 +1,5 @@
 import {
+  MEDIA_TYPE,
   TASK_STATUS,
   classifyPollingError,
   countActiveTasks,
@@ -7,12 +8,33 @@ import {
   normalizePosterUrl,
   normalizeTaskResponse
 } from './aiCreationModels'
+import { logEvent } from '@/utils/logger'
 
 const readTaskId = payload => String(payload?.taskId || '').trim()
 
 const createClientId = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+const resolveGenerationType = mediaType =>
+  mediaType === MEDIA_TYPE.VIDEO ? 'video' : 'image'
+
+const resolveTemplateId = request => {
+  if (!request || typeof request !== 'object') return ''
+  const firstPromptInputId = Array.isArray(request.promptInputIds)
+    ? String(request.promptInputIds[0] || '').trim()
+    : ''
+  if (firstPromptInputId) return firstPromptInputId
+  const templateId = String(request.id || '').trim()
+  return templateId || ''
+}
+
+const logGenerationUsage = (eventName, eventParams = {}) => {
+  logEvent(eventName, {
+    place: 'ai_creation',
+    ...eventParams
+  })
 }
 
 export const createAiGenerationTasks = ({
@@ -74,6 +96,22 @@ export const createAiGenerationTasks = ({
         completedAt: normalized.status === TASK_STATUS.COMPLETED ? Date.now() : null
       })
       if ([TASK_STATUS.COMPLETED, TASK_STATUS.FAILED].includes(normalized.status)) {
+        const generationType = resolveGenerationType(task.mediaType)
+        const durationMs = Math.max(0, Date.now() - Number(task.createdAt || Date.now()))
+        const eventName = normalized.status === TASK_STATUS.COMPLETED
+          ? `generate_${generationType}_success`
+          : `generate_${generationType}_failed`
+        const reason = normalized.status === TASK_STATUS.FAILED
+          ? `status_code_${String(payload?.code || payload?.status || 'unknown')}`
+          : undefined
+        logGenerationUsage(eventName, {
+          userId: String(task.requestSnapshot?.userId || ''),
+          taskId: task.taskId,
+          templateId: resolveTemplateId(task.requestSnapshot),
+          trigger: task.requestSnapshot?.retryOf ? 'retry' : 'initial',
+          durationMs,
+          ...(reason ? { reason } : {})
+        })
         stopPolling(task.taskId)
         return
       }
@@ -85,6 +123,14 @@ export const createAiGenerationTasks = ({
         aiStore.patchTask(clientId, {
           status: TASK_STATUS.POLLING_INTERRUPTED,
           errorKind: decision.errorKind
+        })
+        const generationType = resolveGenerationType(task.mediaType)
+        logGenerationUsage(`generate_${generationType}_failed`, {
+          userId: String(task.requestSnapshot?.userId || ''),
+          taskId: task.taskId,
+          templateId: resolveTemplateId(task.requestSnapshot),
+          trigger: task.requestSnapshot?.retryOf ? 'retry' : 'initial',
+          reason: `polling_${decision.errorKind}`
         })
         stopPolling(task.taskId)
         return
@@ -105,12 +151,22 @@ export const createAiGenerationTasks = ({
   }
 
   // 新建和失败重试共用提交链路，确保状态更新、额度刷新和轮询启动保持一致。
-  const submitGeneration = async(clientId, request) => {
+  const submitGeneration = async(clientId, request, trigger = 'initial') => {
+    const generationType = resolveGenerationType(request?.type)
+    const userId = String(request?.userId || '')
+    const templateId = resolveTemplateId(request)
+
     try {
       const payload = await createTask(request)
       const taskId = readTaskId(payload)
       if (!taskId) {
         aiStore.patchTask(clientId, { status: TASK_STATUS.FAILED, errorKind: 'submit_error' })
+        logGenerationUsage(`generate_${generationType}_failed`, {
+          userId,
+          templateId,
+          trigger,
+          reason: 'missing_task_id'
+        })
         return clientId
       }
       aiStore.patchTask(clientId, {
@@ -119,10 +175,22 @@ export const createAiGenerationTasks = ({
         posterUrl: normalizePosterUrl(payload, request),
         errorKind: ''
       })
+      logGenerationUsage(`generate_${generationType}_task_created`, {
+        userId,
+        taskId,
+        templateId,
+        trigger
+      })
       void refreshUser()
       startPolling(aiStore.tasks.find(task => task.clientId === clientId))
     } catch (error) {
       aiStore.patchTask(clientId, { status: TASK_STATUS.FAILED, errorKind: 'submit_error' })
+      logGenerationUsage(`generate_${generationType}_failed`, {
+        userId,
+        templateId,
+        trigger,
+        reason: 'create_task_error'
+      })
       if (error?.response?.status === 403) {
         openedGemDialogForGeneration = true
         void refreshUser()
@@ -140,19 +208,29 @@ export const createAiGenerationTasks = ({
     }
 
     const clientId = generateClientId()
+    const generationType = resolveGenerationType(mediaType)
+    logGenerationUsage(`generate_${generationType}_start`, {
+      userId: String(request?.userId || ''),
+      templateId: resolveTemplateId(request),
+      trigger: 'initial'
+    })
     aiStore.addTask(createTaskRecord({
       clientId,
       mediaType,
       requestSnapshot: request,
       posterUrl: ''
     }))
-    return submitGeneration(clientId, request)
+    return submitGeneration(clientId, request, 'initial')
   }
 
   const retryGeneration = clientId => {
     const task = aiStore.tasks.find(item => item.clientId === clientId)
     if (!task || task.status !== TASK_STATUS.FAILED) return null
-    const request = { ...task.requestSnapshot, type: task.requestSnapshot.type || task.mediaType }
+    const request = {
+      ...task.requestSnapshot,
+      type: task.requestSnapshot.type || task.mediaType,
+      retryOf: task.taskId || ''
+    }
     if (countActiveTasks(aiStore.tasks, task.mediaType) >= getConcurrencyLimit(task.mediaType)) {
       throw new Error('AI generation concurrency limit reached')
     }
@@ -169,7 +247,13 @@ export const createAiGenerationTasks = ({
       errorKind: '',
       completedAt: null
     })
-    return submitGeneration(clientId, request)
+    const generationType = resolveGenerationType(task.mediaType)
+    logGenerationUsage(`generate_${generationType}_start`, {
+      userId: String(request?.userId || ''),
+      templateId: resolveTemplateId(request),
+      trigger: 'retry'
+    })
+    return submitGeneration(clientId, request, 'retry')
   }
 
   const resumePolling = clientId => {
