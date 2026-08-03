@@ -6,6 +6,41 @@
 # 目的：确保 sitemap / robots 等文件返回正确的 Content-Type，
 # 避免被当成 text/html（否则 Google 会报「无法读取此站点地图」）。
 
+# ---- HTML 入口缓存策略 ----
+# 每次部署后 JS 文件名 hash 会变化，旧 HTML 引用旧 hash 会 404。
+# no-cache 要求浏览器/中间缓存每次使用前都向源站验证，
+# 保证部署后刷新总能拿到最新 HTML，避免引用已删除的旧 hash JS。
+# （no-cache 不等于 no-store：内容未变时服务器返回 304，开销极小。）
+/*.html
+  Cache-Control: public, no-cache, must-revalidate
+
+/
+  Cache-Control: public, no-cache, must-revalidate
+
+# SPA 前端路由（无扩展名路径）同样按 HTML 处理
+/en/*
+  Cache-Control: public, no-cache, must-revalidate
+/ja/*
+  Cache-Control: public, no-cache, must-revalidate
+/zh-Hant/*
+  Cache-Control: public, no-cache, must-revalidate
+/ru/*
+  Cache-Control: public, no-cache, must-revalidate
+/es/*
+  Cache-Control: public, no-cache, must-revalidate
+/pt-BR/*
+  Cache-Control: public, no-cache, must-revalidate
+/fr/*
+  Cache-Control: public, no-cache, must-revalidate
+/de/*
+  Cache-Control: public, no-cache, must-revalidate
+/ar/*
+  Cache-Control: public, no-cache, must-revalidate
+/hi/*
+  Cache-Control: public, no-cache, must-revalidate
+/it/*
+  Cache-Control: public, no-cache, must-revalidate
+
 # 所有 .xml 文件（包含 sitemap.xml、sitemap-characters.xml 等）
 # 注意：一个路径只能被一条规则设置同一个 header，否则值会重复叠加。
 # 因此这里只用一条通配规则覆盖所有 .xml，不再单独重复列出各 sitemap。

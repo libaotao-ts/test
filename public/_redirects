@@ -14,12 +14,10 @@
 # /app.html    /app.html    200
 
 # ---- Static asset miss handling ----
-# 防止构建后旧 chunk（如 /js/*.js）丢失时被 fallback 成 HTML，
-# 否则浏览器会报 MIME type 为 text/html 的脚本执行错误。
-/js/*    /js/:splat    404
-/css/*    /css/:splat    404
-/img/*    /img/:splat    404
-/fonts/*    /fonts/:splat    404
+# 注意：Cloudflare Pages 的 _redirects 不支持 404 等非 3xx 状态码（官方文档：
+# Rewrites (other status codes) ❌），此前写的 /js/* ... 404 会被整行忽略，
+# 因此这里不再保留无效规则。旧 hash JS 缺失问题通过「HTML 不缓存 + 前端
+# chunk 加载失败自动刷新」解决，见 _headers 与 router onError。
 
 # ---- SPA fallback（放在最后，作为默认兜底）----
 # 任意未匹配到静态文件的路径，回退到 SPA 入口，交给 vue-router。
