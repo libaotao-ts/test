@@ -1,6 +1,7 @@
 <template>
   <section class="ai-video-workspace" data-testid="ai-video-workspace">
     <div class="workspace-columns">
+      <!-- 左侧控制区：双参考图、视频范本、增强开关、提示词和生成按钮。 -->
       <form class="controls-pane" @submit.prevent="generateVideo">
         <PerfectScrollbar
           class="controls-scroll ai-pane-scroll"
@@ -8,6 +9,7 @@
           watch-options
         >
           <div class="controls-scroll-content">
+            <!-- 页面标题与当前账户额度 -->
             <header class="pane-heading">
               <div>
                 <p class="eyebrow">{{ t('aiCreation.title') }}</p>
@@ -20,6 +22,7 @@
               </dl>
             </header>
 
+            <!-- 配置加载、失败和空配置状态 -->
             <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
               {{ t('common.loading') }}
             </div>
@@ -32,6 +35,7 @@
             </div>
 
             <template v-if="configState === 'success'">
+              <!-- Reference Images：支持单图或双图，生成前至少需要一张远程 URL。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.referenceImage') }}</legend>
                 <AiReferenceUploader
@@ -42,6 +46,7 @@
                 />
               </fieldset>
 
+              <!-- Quick Templates：选择负责回填 Prompt，预览按钮不改变当前选择。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.quickTemplates') }}</legend>
                 <div class="template-list">
@@ -87,6 +92,7 @@
                 </button>
               </fieldset>
 
+              <!-- Make it hotter：作为独立布尔参数进入视频请求。 -->
               <fieldset class="form-section hotter-section">
                 <legend>{{ t('aiCreation.makeItHotter') }}</legend>
                 <button
@@ -101,6 +107,7 @@
                 </button>
               </fieldset>
 
+              <!-- Video Description / AI Writer -->
               <div class="form-section">
                 <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.description') }}</label>
                 <AiPromptEditor
@@ -113,6 +120,7 @@
                 />
               </div>
 
+              <!-- Footer Generate：上传或提交期间锁定，防止重复创建任务。 -->
               <button
                 class="generate-button"
                 data-testid="generate-video"
@@ -127,6 +135,7 @@
         </PerfectScrollbar>
       </form>
 
+      <!-- 右侧结果区：当前选中视频的普通播放器 + 全部生成任务卡。 -->
       <aside class="results-pane" :aria-label="t('aiCreation.videoResults')">
         <header class="results-heading">
           <div>
@@ -140,6 +149,7 @@
           :options="paneScrollbarOptions"
           watch-options
         >
+          <!-- Selected Video Preview：只播放当前选中的已完成任务。 -->
           <section
             v-if="selectedCompletedVideo"
             class="video-preview"
@@ -161,6 +171,7 @@
             </div>
           </section>
 
+          <!-- Processing / Completed Tasks：卡片本身只负责状态、选中和全屏入口。 -->
           <GenerationGallery
             v-if="videoTasks.length"
             ref="generationGallery"
@@ -169,13 +180,14 @@
             @retry="taskManager.retryGeneration"
             @resume-polling="taskManager.resumePolling"
             @select="selectTask"
-            @preview="previewTask = $event"
+            @preview="openPreview"
           />
           <p v-else class="empty-results">{{ t('aiCreation.emptyPreview') }}</p>
         </PerfectScrollbar>
       </aside>
     </div>
 
+    <!-- 全屏预览使用独立 video，不复用右侧普通播放器的 DOM 和播放状态。 -->
     <GenerationPreview
       :task="previewTask"
       :open="Boolean(previewTask)"
@@ -213,6 +225,18 @@ import GenerationGallery from './components/GenerationGallery.vue'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
+/**
+ * AI Video 自定义生视频工作区。
+ *
+ * 组件职责：
+ * - 加载视频配置和快速范本，维护最多两张参考图及视频生成表单。
+ * - 校验并组装视频请求，把 taskId 轮询、失败重试和任务持久化交给共享任务管理器。
+ * - 展示当前选中视频、任务卡和全屏预览，并保证普通播放器之间互斥播放。
+ * - 接收 History/Preview 排队的提示词并重新聚焦编辑器。
+ *
+ * 边界：右侧普通预览由本组件管理；全屏 video 的创建、播放和销毁由 GenerationPreview 管理。
+ */
+// ---------- 页面依赖与共享任务作用域 ----------
 const VIDEO_REQUEST = Object.freeze({ type: 'oc_video', promptInputType: 'video_custom' })
 const route = useRoute()
 const { t } = useI18n()
@@ -231,6 +255,7 @@ if (!taskManager) {
   throw new Error('AI Video workspace requires the provided generation task manager.')
 }
 
+// ---------- 配置、任务与表单状态 ----------
 const config = computed(() => aiStore.videoConfig)
 const configState = computed(() => aiStore.configState.video)
 const selectedTaskId = computed(() => aiStore.selectedTaskId)
@@ -287,8 +312,10 @@ const filteredVideoTemplates = computed(() => config.value?.templates || [])
 const visibleVideoTemplates = computed(() =>
   getVisibleVideoTemplates(filteredVideoTemplates.value, videoTemplatesExpanded.value)
 )
+// 仅跟踪右侧普通预览的 video；全屏预览使用独立元素，并由 GenerationPreview 清理自身生命周期。
 let activeVideoElement = null
 
+// ---------- 范本选择与预览 ----------
 const selectTemplate = template => {
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
@@ -297,14 +324,14 @@ const selectTemplate = template => {
 const previewTemplate = template => {
   // Web 范本当前可能只有 cover；有真实 video URL 才按视频打开预览。
   const videoUrl = template.videoUrl || ''
-  previewTask.value = {
+  openPreview({
     clientId: `video-template-${template.id}`,
     mediaType: videoUrl ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
     status: TASK_STATUS.COMPLETED,
     resultUrl: videoUrl || template.cover,
     posterUrl: template.cover,
     prompt: template.prompt || ''
-  }
+  })
 }
 
 const applyDefaultTemplateSelection = () => {
@@ -320,6 +347,10 @@ const applyDefaultTemplateSelection = () => {
 // 配置按用户+语言复用；版本号防止旧作用域请求覆盖当前页面。
 let configRequestVersion = 0
 
+// ---------- 配置加载与 AI Writer ----------
+/**
+ * 加载视频额度和范本；同一用户与语言复用缓存，后台额度刷新不阻塞当前表单。
+ */
 const loadConfig = async(options = {}) => {
   const force = options?.force === true
   const cacheKey = configCacheKey.value
@@ -351,6 +382,7 @@ const loadConfig = async(options = {}) => {
   }
 }
 
+// AI Writer 失败时恢复请求前 Prompt，不让接口错误破坏用户输入。
 const writePrompt = async() => {
   const originalPrompt = prompt.value
   aiWriterLoading.value = true
@@ -372,6 +404,10 @@ const writePrompt = async() => {
   }
 }
 
+/**
+ * 生视频入口：表单校验 -> 请求参数组装 -> 创建任务 -> 选中并滚动到新任务。
+ * 轮询和重试由 taskManager 负责，isSubmitting 只保护本次页面提交不被连点。
+ */
 const generateVideo = async() => {
   const validationError = validateAiVideoForm({
     referenceUrls: referenceUrls.value,
@@ -420,34 +456,48 @@ const generateVideo = async() => {
   }
 }
 
+// ---------- 结果选择与普通播放器生命周期 ----------
 const selectTask = clientId => {
+  // 选中结果变化会替换右侧播放器，先暂停旧元素，避免已离开当前选择的视频继续发声。
   pauseActiveVideo()
   previewMediaError.value = false
   taskManager.selectTask(clientId)
 }
 
+// 普通预览离开当前选择或页面时统一停止播放，并清空失效的 DOM 引用。
 const pauseActiveVideo = () => {
   if (activeVideoElement && !activeVideoElement.paused) activeVideoElement.pause()
   activeVideoElement = null
 }
 
+// 所有全屏入口先释放普通播放器，再设置预览任务，保证独立 video 挂载前完成播放权交接。
+const openPreview = task => {
+  pauseActiveVideo()
+  previewTask.value = task
+}
+
+// 以原生 play 事件作为真实播放起点；若普通预览元素发生替换，先暂停上一个实例。
 const pausePreviousVideo = event => {
   const nextVideo = event.currentTarget
   if (activeVideoElement && activeVideoElement !== nextVideo) activeVideoElement.pause()
   activeVideoElement = nextVideo
 }
 
+// 仅重载当前普通播放器；全屏预览拥有自己的重载状态。
 const reloadSelectedVideo = () => {
   previewMediaError.value = false
   const video = previewVideo.value
   if (video) video.load()
 }
 
+// ---------- 提示词复用 ----------
+// 路由或预览回填 Prompt 后把编辑器带回可视区域。
 const focusPromptEditor = async() => {
   await nextTick()
   window.requestAnimationFrame(() => promptEditor.value?.focus())
 }
 
+// 复用新 Prompt 时解除旧范本选择，避免继续携带不匹配的 promptInputIds。
 const reusePreviewPrompt = value => {
   const nextPrompt = typeof value === 'string' ? value.trim().slice(0, 1500) : ''
   if (!nextPrompt) return
@@ -457,91 +507,413 @@ const reusePreviewPrompt = value => {
   void focusPromptEditor()
 }
 
+// History 写入 Store 的一次性 Prompt 只在 Video 工作区消费。
 const consumeQueuedPromptReuse = () => {
   const queuedPrompt = aiStore.consumePromptReuse(MEDIA_TYPE.VIDEO)
   if (queuedPrompt) reusePreviewPrompt(queuedPrompt)
 }
 
+// ---------- 配置联动、路由初始化与销毁清理 ----------
+// 范本列表变化时校正默认选择，但已有用户 Prompt 不会被覆盖。
 watch(filteredVideoTemplates, () => {
   videoTemplatesExpanded.value = false
   applyDefaultTemplateSelection()
 })
+// selectedTaskId 也可能由任务管理器异步更新，watch 作为非点击路径的播放清理兜底。
 watch(selectedTaskId, () => pauseActiveVideo())
+// 用户或语言变化时切换配置作用域，旧请求响应由版本号丢弃。
 watch(configCacheKey, () => { void loadConfig() })
 
+// 初次加载配置后再消费 History 排队的 Prompt。
 onMounted(async() => {
   await loadConfig()
   consumeQueuedPromptReuse()
 })
+// 路由切走会直接卸载工作区，必须显式停止仍在播放的普通预览。
 onBeforeUnmount(pauseActiveVideo)
 </script>
 
 <style lang="scss" scoped>
-.ai-video-workspace { min-height: calc(100dvh - 143px); padding: 24px; color: #fff; }
-.workspace-columns { width: min(1440px, 100%); display: grid; grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); gap: 24px; margin: 0 auto; }
-.controls-pane, .results-pane { min-width: 0; border: 1px solid #25252c; border-radius: 18px; background: #111116; }
-.controls-pane { align-self: start; overflow: hidden; }
-.controls-scroll-content { padding: 22px; }
-.results-pane { min-height: 640px; overflow: hidden; }
-.pane-heading, .results-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
-.results-heading { padding: 22px 24px; border-bottom: 1px solid #25252c; }
-.eyebrow { margin: 0 0 5px; color: #f4c680; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-h1, h2 { margin: 0; font-size: 23px; }
-.quota-list { display: flex; gap: 12px; margin: 0; }
-.quota-list div { text-align: right; }
-.quota-list dt { color: #a7a7b0; font-size: 10px; text-transform: uppercase; }
-.quota-list dd { margin: 2px 0 0; color: #e4e4e9; font-size: 13px; font-weight: 700; }
-.config-message { margin-top: 20px; border: 1px solid #303039; border-radius: 12px; padding: 20px; color: #a7a7b0; text-align: center; }
-.config-message p { margin: 0 0 12px; }
-.config-message button, .media-error button { min-height: 44px; border: 0; border-radius: 8px; padding: 8px 12px; background: #303039; color: #fff; font: inherit; }
-.form-section { min-width: 0; margin: 22px 0 0; border: 0; padding: 0; }
-legend, .section-label { display: block; margin: 0 0 10px; color: #e4e4e9; font-size: 14px; font-weight: 700; }
-.template-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.template-card { position: relative; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; border: 2px solid #34343d; border-radius: 10px; background: #1a1a20; }
-.template-card.selected { border-color: #f4c680; }
-.template-select-button { display: block; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; }
-.template-select-button:focus-visible { outline: 2px solid #f4c680; outline-offset: -2px; }
-.template-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.template-toggle { min-height: 44px; display: flex; align-items: center; gap: 4px; margin: 10px auto 0; border: 0; padding: 8px 16px; background: transparent; color: #f4c680; font: inherit; font-weight: 700; }
-.template-toggle-icon { width: 16px; height: 16px; transition: transform .3s ease; }
-.template-toggle-icon.expanded { transform: rotate(180deg); }
-.hotter-switch { min-width: 130px; min-height: 44px; display: inline-flex; align-items: center; gap: 9px; border: 1px solid #34343d; border-radius: 999px; padding: 7px 12px; background: #1a1a20; color: #fff; font: inherit; }
-.hotter-switch[aria-checked="true"] { border-color: #f4c680; background: #2d281e; }
-.hotter-switch span { width: 18px; height: 18px; border-radius: 50%; background: #777781; }
-.hotter-switch[aria-checked="true"] span { background: #f4c680; }
-.generate-button { width: 100%; min-height: 48px; margin-top: 24px; border: 0; border-radius: 12px; padding: 10px 18px; background: linear-gradient(135deg, #f4c680, #d99f4e); color: #17130d; font: inherit; font-weight: 800; }
-.generate-button:disabled { cursor: not-allowed; opacity: .55; }
-.video-preview { padding: 20px 24px 0; }
-.video-preview video { display: block; width: 100%; max-height: 420px; border-radius: 12px; background: #000; }
-.media-error { margin-top: 10px; color: #f4c680; }
-.empty-results { min-height: 500px; display: grid; place-items: center; margin: 0; padding: 32px; color: #a7a7b0; text-align: center; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-button:focus-visible { outline: 2px solid #f4c680; outline-offset: 2px; }
+// 页面双栏布局
+.ai-video-workspace {
+  min-height: calc(100dvh - 143px);
+  padding: 24px;
+  color: #fff;
+}
+
+.workspace-columns {
+  width: min(1440px, 100%);
+  display: grid;
+  grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
+  gap: 24px;
+  margin: 0 auto;
+}
+
+.controls-pane,
+.results-pane {
+  min-width: 0;
+  border: 1px solid #25252c;
+  border-radius: 18px;
+  background: #111116;
+}
+
+.controls-pane {
+  align-self: start;
+  overflow: hidden;
+}
+
+.controls-scroll-content {
+  padding: 22px;
+}
+
+.results-pane {
+  min-height: 640px;
+  overflow: hidden;
+}
+
+// 标题与额度信息
+.pane-heading,
+.results-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.results-heading {
+  padding: 22px 24px;
+  border-bottom: 1px solid #25252c;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #f4c680;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.quota-list {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+
+.quota-list div {
+  text-align: right;
+}
+
+.quota-list dt {
+  color: #a7a7b0;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.quota-list dd {
+  margin: 2px 0 0;
+  color: #e4e4e9;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// 表单状态与配置项
+.config-message {
+  margin-top: 20px;
+  border: 1px solid #303039;
+  border-radius: 12px;
+  padding: 20px;
+  color: #a7a7b0;
+  text-align: center;
+}
+
+.config-message p {
+  margin: 0 0 12px;
+}
+
+.config-message button,
+.media-error button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #303039;
+  color: #fff;
+  font: inherit;
+}
+
+.form-section {
+  min-width: 0;
+  margin: 22px 0 0;
+  border: 0;
+  padding: 0;
+}
+
+legend,
+.section-label {
+  display: block;
+  margin: 0 0 10px;
+  color: #e4e4e9;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+// 快速范本
+.template-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.template-card {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid #34343d;
+  border-radius: 10px;
+  background: #1a1a20;
+}
+
+.template-card.selected {
+  border-color: #f4c680;
+}
+
+.template-select-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.template-select-button:focus-visible {
+  outline: 2px solid #f4c680;
+  outline-offset: -2px;
+}
+
+.template-list img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.template-toggle {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px auto 0;
+  border: 0;
+  padding: 8px 16px;
+  background: transparent;
+  color: #f4c680;
+  font: inherit;
+  font-weight: 700;
+}
+
+.template-toggle-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform .3s ease;
+}
+
+.template-toggle-icon.expanded {
+  transform: rotate(180deg);
+}
+
+// 视频参数与生成按钮
+.hotter-switch {
+  min-width: 130px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #34343d;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #1a1a20;
+  color: #fff;
+  font: inherit;
+}
+
+.hotter-switch[aria-checked="true"] {
+  border-color: #f4c680;
+  background: #2d281e;
+}
+
+.hotter-switch span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #777781;
+}
+
+.hotter-switch[aria-checked="true"] span {
+  background: #f4c680;
+}
+
+.generate-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  background: linear-gradient(135deg, #f4c680, #d99f4e);
+  color: #17130d;
+  font: inherit;
+  font-weight: 800;
+}
+
+.generate-button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+// 结果与视频预览
+.video-preview {
+  padding: 20px 24px 0;
+}
+
+.video-preview video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  border-radius: 12px;
+  background: #000;
+}
+
+.media-error {
+  margin-top: 10px;
+  color: #f4c680;
+}
+
+.empty-results {
+  min-height: 500px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 32px;
+  color: #a7a7b0;
+  text-align: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button:focus-visible {
+  outline: 2px solid #f4c680;
+  outline-offset: 2px;
+}
+
+// 桌面端保持左右面板独立滚动。
 @media (min-width: 960px) {
-  .ai-video-workspace { height: calc(100dvh - 143px); min-height: 0; overflow: hidden; box-sizing: border-box; }
-  .workspace-columns { height: 100%; }
-  .controls-pane, .results-pane { height: 100%; min-height: 0; }
-  .controls-pane { align-self: stretch; }
-  .controls-scroll { height: 100%; }
-  .results-pane { display: flex; flex-direction: column; }
-  .results-scroll { min-height: 0; flex: 1; }
+  .ai-video-workspace {
+    height: calc(100dvh - 143px);
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .workspace-columns {
+    height: 100%;
+  }
+
+  .controls-pane,
+  .results-pane {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .controls-pane {
+    align-self: stretch;
+  }
+
+  .controls-scroll {
+    height: 100%;
+  }
+
+  .results-pane {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .results-scroll {
+    min-height: 0;
+    flex: 1;
+  }
 }
+
 @media (min-width: 960px) and (max-width: 1199px) {
-  .ai-video-workspace { padding: 20px; }
-  .workspace-columns { grid-template-columns: minmax(320px, 42%) minmax(0, 1fr); gap: 16px; }
-  .controls-scroll-content { padding: 20px; }
+  .ai-video-workspace {
+    padding: 20px;
+  }
+
+  .workspace-columns {
+    grid-template-columns: minmax(320px, 42%) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .controls-scroll-content {
+    padding: 20px;
+  }
 }
+
 @media (min-width: 768px) and (max-width: 959px) {
-  .ai-video-workspace { padding: 20px; }
-  .workspace-columns { max-width: 880px; grid-template-columns: minmax(0, 1fr); }
-  .results-pane { min-height: 480px; }
-  .empty-results { min-height: 320px; }
+  .ai-video-workspace {
+    padding: 20px;
+  }
+
+  .workspace-columns {
+    max-width: 880px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results-pane {
+    min-height: 480px;
+  }
+
+  .empty-results {
+    min-height: 320px;
+  }
 }
+
 @media (max-width: 767px) {
-  .ai-video-workspace { min-height: calc(100dvh - 173px); padding: 14px; }
-  .workspace-columns { grid-template-columns: 1fr; }
-  .controls-scroll-content { padding: 18px; }
-  .results-pane { min-height: 420px; }
-  .pane-heading, .results-heading { align-items: center; }
+  .ai-video-workspace {
+    min-height: calc(100dvh - 173px);
+    padding: 14px;
+  }
+
+  .workspace-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .controls-scroll-content {
+    padding: 18px;
+  }
+
+  .results-pane {
+    min-height: 420px;
+  }
+
+  .pane-heading,
+  .results-heading {
+    align-items: center;
+  }
 }
 </style>

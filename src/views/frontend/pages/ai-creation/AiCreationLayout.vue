@@ -1,12 +1,15 @@
 <template>
   <div class="ai-creation-shell" :class="{ 'is-mobile': isMobile }">
+    <!-- 复用站点侧边栏和顶部消息栏，AI Creation 只维护自身工作区导航。 -->
     <side-menu v-model="isShowSide" />
 
     <div class="ai-creation-main">
       <TopMessage @showSideMenu="isShowSide = true" />
 
+      <!-- Image、Video、History 共用 Header，并持续携带 Create Center 草稿参数。 -->
       <header class="workspace-header">
         <div class="workspace-navigation">
+          <!-- 从 Create Center 进入时显示专用返回入口，普通 AI Creation 流程不展示。 -->
           <button
             v-if="isCreateCenterFlow"
             class="create-center-back"
@@ -29,6 +32,7 @@
             <span>{{ t('aiCreation.backToCreateCenter') }}</span>
           </button>
 
+          <!-- 生图和生视频使用 replace 切换，避免标签切换不断堆叠浏览器历史。 -->
           <nav class="workspace-tabs" :aria-label="t('aiCreation.title')">
             <router-link
               replace
@@ -55,6 +59,7 @@
           </nav>
         </div>
 
+        <!-- History 继续携带草稿参数，返回 Image/Video 后 Create Center 链路不会中断。 -->
         <router-link
           replace
           class="history-link"
@@ -83,6 +88,7 @@
         </router-link>
       </header>
 
+      <!-- 子路由只负责各自页面；任务会话由本 Layout 持有，切换标签不会重新创建。 -->
       <main class="workspace-content">
         <router-view />
       </main>
@@ -103,6 +109,16 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { getCreateCenterFlowQuery } from '@/utils/aiCreation/aiCreationModels'
 import { AI_CREATION_TASKS_KEY, useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 
+/**
+ * AI Creation 页面外壳。
+ *
+ * 组件职责：
+ * - 统一承载 Image、Video、History 子路由和导航。
+ * - 保留 Create Center 的 draftToken，保证跨子路由后仍能返回原草稿。
+ * - 向子页面提供同一个任务管理器，并处理用户切换、页面可见性和轮询暂停。
+ *
+ * 边界：具体表单、模板和媒体预览由各子页面负责，本组件不组装生成请求。
+ */
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -115,8 +131,12 @@ const taskManager = useAiGenerationTasks()
 const flowQuery = computed(() => getCreateCenterFlowQuery(route.query))
 const isCreateCenterFlow = computed(() => Boolean(flowQuery.value.draftToken))
 
+// Layout 作为任务会话唯一所有者，Image 与 Video 通过 inject 共享任务实例。
 provide(AI_CREATION_TASKS_KEY, taskManager)
 
+/**
+ * 返回 Create Center 时优先使用浏览器 back 保留原表单实例；没有有效来源页时才 replace。
+ */
 const returnToCreateCenter = () => {
   if (!isCreateCenterFlow.value) return
   const createCenterLocation = {
@@ -136,8 +156,7 @@ const returnToCreateCenter = () => {
   router.replace(createCenterLocation)
 }
 
-// Own task-session hydration in the persistent parent so child route switches
-// cannot replace the active user's task manager.
+// 用户身份变化由持久 Layout 统一同步，防止子路由切换时替换当前任务作用域。
 watch(
   () => mainStore.user?.user_id,
   userId => taskManager.handleUserChange(userId),
@@ -145,6 +164,7 @@ watch(
 )
 
 onBeforeRouteLeave(to => {
+  // 只有真正返回 Create Center 时才标记 returning，普通离开 AI Creation 不消费草稿。
   if (
     to.name === 'create-center' &&
     flowQuery.value.draftToken
@@ -153,6 +173,7 @@ onBeforeRouteLeave(to => {
   }
 })
 
+// 浏览器隐藏时暂停轮询，重新可见后的恢复逻辑由任务管理器统一处理。
 onMounted(() => {
   taskManager.resumePendingPolling()
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)

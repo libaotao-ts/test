@@ -4,6 +4,7 @@
     :class="{ 'is-multiple': slotIndexes.length > 1 }"
     :aria-required="required"
   >
+    <!-- 单个原生 input 服务所有槽位，activeSlot 决定本次文件写入位置。 -->
     <input
       ref="fileInput"
       class="native-file-input"
@@ -13,14 +14,17 @@
       @change="handleFileChange"
     />
 
+    <!-- 每个槽位独立展示空态、预览、上传中和失败重试状态。 -->
     <div class="reference-slots">
       <article v-for="slotIndex in slotIndexes" :key="slotIndex" class="reference-slot">
+        <!-- 本地 Object URL 优先显示，上传成功后自动切换为父组件远程 URL。 -->
         <img
           v-if="previewFor(slotIndex)"
           class="reference-preview"
           :src="previewFor(slotIndex)"
           :alt="$t('aiCreation.referenceImageNumber', { number: slotIndex + 1 })"
         />
+        <!-- 空槽点击后复用隐藏的原生文件选择器。 -->
         <button
           v-else
           class="empty-slot"
@@ -33,6 +37,7 @@
           <span class="empty-slot-label">{{ $t('aiCreation.uploadFormats') }}</span>
         </button>
 
+        <!-- 已有图片时提供替换和删除，不允许上传中并发修改槽位。 -->
         <div
           v-if="previewFor(slotIndex) && !uploading[slotIndex] && !errors[slotIndex]"
           class="slot-actions"
@@ -55,6 +60,7 @@
           </button>
         </div>
 
+        <!-- Uploading：每个槽位拥有独立动画和状态文案。 -->
         <div
           v-if="uploading[slotIndex]"
           class="slot-overlay slot-status"
@@ -76,6 +82,7 @@
           ></div>
           <p>{{ $t('aiCreation.uploading') }}</p>
         </div>
+        <!-- Error：可重试错误复用原 File，否则要求用户重新选择。 -->
         <div
           v-else-if="errors[slotIndex]"
           class="slot-overlay slot-error"
@@ -118,6 +125,15 @@ import {
   validateReferenceFile
 } from '@/utils/aiCreation/aiReferenceUploaderModels'
 
+/**
+ * AI Creation 参考图上传组件。
+ *
+ * Props：modelValue 只保存已上传的远程 URL；max 决定单图或双图槽位。
+ * Emits：update:modelValue 回传远程 URL 列表，uploading-change 通知父页面锁定生成按钮。
+ *
+ * 组件职责：文件校验、本地即时预览、上传/重试、槽位删除压缩和 Lottie 状态展示。
+ * 资源约束：File 仅在失败重试期间保留；Object URL 和 Lottie 实例必须在替换或卸载时释放。
+ */
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   max: { type: Number, default: 1 },
@@ -128,6 +144,7 @@ const emit = defineEmits(['update:modelValue', 'uploading-change'])
 const { t } = useI18n()
 
 const fileInput = ref(null)
+// 双图模式复用同一个原生 input，记录本次选择目标并按空槽顺序填充。
 const activeSlot = ref(0)
 const previews = ref({})
 const errors = ref({})
@@ -145,6 +162,7 @@ const hasUploading = computed(() => Object.values(uploading.value).some(Boolean)
 
 const previewFor = index => previews.value[index] || props.modelValue[index] || ''
 
+// ---------- 上传动画实例 ----------
 // Vue 条件渲染会替换容器；每个槽位只保留一个 Lottie 实例并及时销毁旧实例。
 const setLottieRef = (element, index) => {
   const current = lottieInstances.get(index)
@@ -165,13 +183,16 @@ const setLottieRef = (element, index) => {
   lottieInstances.set(index, { element, animation })
 }
 
+// 汇总所有槽位的上传状态通知父页面，供 Generate 按钮统一锁定。
 const updateUploading = (index, value) => {
   uploading.value = { ...uploading.value, [index]: value }
   emit('uploading-change', Object.values(uploading.value).some(Boolean))
 }
 
+// 释放单个槽位的本地 Blob 预览并移除临时显示状态。
 const revokePreview = index => {
   const url = objectUrls.get(index)
+  // Object URL 仅用于上传期间的即时预览，远程 URL 就绪或组件卸载后必须释放。
   if (url && typeof URL !== 'undefined') URL.revokeObjectURL(url)
   objectUrls.delete(index)
   const next = { ...previews.value }
@@ -189,13 +210,19 @@ const clearError = index => {
   errors.value = next
 }
 
+// ---------- 文件选择与上传 ----------
 const openPicker = index => {
+  // 用户点击已有槽位时允许替换；点击空槽时优先落到第一个未填写位置，保持双图顺序稳定。
   activeSlot.value = resolveSequentialSlot(props.modelValue, index, props.max)
   if (!fileInput.value) return
   fileInput.value.value = ''
   fileInput.value.click()
 }
 
+/**
+ * 校验文件后先显示 Object URL，再调用上传接口；成功后只向父组件提交远程 URL。
+ * 失败时仅为可重试错误保留 File，避免重新选择同一张图片。
+ */
 const upload = async(index, file) => {
   if (!file || uploading.value[index]) return
   clearError(index)
@@ -249,6 +276,7 @@ const handleFileChange = event => {
   void upload(index, file)
 }
 
+// ---------- 删除槽位与临时状态压缩 ----------
 // 删除前一个槽位后同步压缩所有临时状态，保证第二张图不会残留在错误索引。
 const shiftObjectAfterRemoval = (source, removedIndex) =>
   Object.fromEntries(
@@ -268,6 +296,9 @@ const shiftMapAfterRemoval = (map, removedIndex) => {
   }
 }
 
+/**
+ * 删除远程值时同步移动预览、错误、上传状态和重试文件，保持各 Map 与数组索引一致。
+ */
 const remove = index => {
   revokePreview(index)
   previews.value = shiftObjectAfterRemoval(previews.value, index)
@@ -279,6 +310,7 @@ const remove = index => {
   emit('uploading-change', hasUploading.value)
 }
 
+// 路由离开时统一销毁动画和本地预览 URL，避免后台动画与 Blob 内存残留。
 onBeforeUnmount(() => {
   for (const { animation } of lottieInstances.values()) animation.destroy()
   lottieInstances.clear()

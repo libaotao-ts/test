@@ -1,4 +1,5 @@
 <template>
+  <!-- 原生 dialog 提供模态焦点约束，open 状态仍由父组件控制。 -->
   <dialog
     ref="dialog"
     class="generation-preview"
@@ -7,6 +8,7 @@
     @close="closed"
   >
     <div class="preview-shell" :class="{ 'is-image-lightbox': usesImageLightbox }">
+      <!-- 图片使用 lightbox 提供缩放；视频留在原生 dialog 中使用浏览器控制条。 -->
       <vue-easy-lightbox
         :key="mediaReloadKey"
         :visible="props.open && usesImageLightbox"
@@ -20,7 +22,9 @@
         style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
       />
 
+      <!-- 视频和无媒体空态使用统一 Header、舞台及错误重载入口。 -->
       <template v-if="!usesImageLightbox">
+        <!-- 顶部导航栏 -->
         <header class="preview-header">
           <button
             class="close-button"
@@ -34,6 +38,7 @@
           <span class="header-spacer" aria-hidden="true"></span>
         </header>
 
+        <!-- 视频预览舞台：原生 controls 同时提供播放、音量和进度拖动。 -->
         <main class="media-stage">
           <video
             v-if="task?.mediaType === MEDIA_TYPE.VIDEO && mediaUrl"
@@ -51,6 +56,7 @@
           ></video>
           <p v-else class="empty-preview">{{ t('aiCreation.noPreview') }}</p>
 
+          <!-- 视频加载失败状态 -->
           <div v-if="mediaError" class="media-error" role="alert">
             <p>{{ t('aiCreation.mediaLoadError') }}</p>
             <button type="button" @click="reload">
@@ -60,6 +66,7 @@
         </main>
       </template>
 
+      <!-- 图片 lightbox 加载失败状态 -->
       <div
         v-if="usesImageLightbox && mediaError"
         class="media-error lightbox-media-error"
@@ -71,6 +78,7 @@
         </button>
       </div>
 
+      <!-- 只有存在有效提示词且媒体正常时才允许复用，避免空提示词覆盖当前输入。 -->
       <footer
         v-if="previewPrompt && !mediaError"
         class="preview-footer"
@@ -95,6 +103,16 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MEDIA_TYPE, resolvePreviewPrompt } from '@/utils/aiCreation/aiCreationModels'
 
+/**
+ * AI Creation 全屏媒体预览。
+ *
+ * Props：task 提供媒体、封面和提示词，open 由父页面受控。
+ * Emits：close 同步关闭状态，reload-media 通知来源刷新，use-prompt 返回有效提示词。
+ *
+ * 图片职责：交给 lightbox 处理缩放和拖动。
+ * 视频职责：使用独立 video 播放，并在关闭、切换任务和卸载时统一暂停。
+ * 可访问性：记录打开前焦点，dialog 关闭后恢复到原触发元素。
+ */
 const { t } = useI18n()
 const props = defineProps({
   task: { type: Object, default: null },
@@ -106,6 +124,8 @@ const previewVideo = ref(null)
 const opener = ref(null)
 const mediaError = ref(false)
 const mediaReloadKey = ref(0)
+
+// 图片允许 resultUrl 缺失时回退 poster；视频必须使用真实 resultUrl 才能播放。
 const mediaUrl = computed(() =>
   props.task?.resultUrl || (props.task?.mediaType === MEDIA_TYPE.IMAGE ? props.task.posterUrl : '')
 )
@@ -117,30 +137,40 @@ const lightboxImages = computed(() => mediaUrl.value
 )
 const previewPrompt = computed(() => resolvePreviewPrompt(props.task))
 
+// ---------- 视频播放与 dialog 关闭 ----------
+// 全屏预览拥有独立 video；dialog 关闭、任务切换和组件卸载都必须走同一暂停入口。
 const pausePreviewVideo = () => {
   if (previewVideo.value && !previewVideo.value.paused) previewVideo.value.pause()
 }
 
+// autoplay 可能被浏览器策略拒绝；这里只消化拒绝，实际播放状态仍以 video 元素为准。
 const playPreviewVideo = async() => {
   if (!previewVideo.value) return
   try {
     await previewVideo.value.play()
   } catch {
-    // Some browsers block autoplay even after opening from a user gesture.
+    // 浏览器可能拒绝自动播放
   }
 }
 
+// dialog 关闭后把键盘焦点还给原预览按钮，避免焦点落到已卸载节点。
 const restoreFocus = () => opener.value?.focus?.()
+// 原生 dialog 的 close 事件是全屏预览最终清理点，同时兼容 ESC 和按钮关闭路径。
 const closed = () => {
   pausePreviewVideo()
   if (props.open) emit('close')
   restoreFocus()
 }
+
+// 按钮关闭、ESC cancel 和父级关闭最终都收敛到原生 dialog.close()。
 const closeDialog = event => {
   event?.preventDefault()
   if (dialog.value?.open) dialog.value.close()
   else closed()
 }
+
+// ---------- 媒体重载与提示词复用 ----------
+// 递增 key 重建 lightbox/video，避免失败媒体元素保留不可恢复的内部状态。
 const reload = () => {
   mediaError.value = false
   mediaReloadKey.value += 1
@@ -149,10 +179,14 @@ const reload = () => {
     void nextTick(playPreviewVideo)
   }
 }
+
+// 仅向父页面返回已经归一化的非空 Prompt。
 const usePrompt = () => {
   if (previewPrompt.value) emit('use-prompt', previewPrompt.value)
 }
 
+// ---------- 受控 open、任务切换与卸载清理 ----------
+// 将受控 open 状态同步到原生 dialog；等待 DOM 更新后再启动当前全屏视频。
 watch(
   () => props.open,
   async isOpen => {
@@ -171,6 +205,7 @@ watch(
   }
 )
 
+// 全屏内切换任务时先停止旧视频，避免 keyed video 替换过程中残留声音。
 watch(
   () => props.task?.clientId,
   () => {
@@ -179,6 +214,7 @@ watch(
   }
 )
 
+// 路由切换可能在 dialog 仍打开时直接卸载组件，因此这里再次保证媒体停止。
 onBeforeUnmount(() => {
   pausePreviewVideo()
   if (dialog.value?.open) dialog.value.close()
@@ -267,8 +303,11 @@ onBeforeUnmount(() => {
 }
 
 .preview-video {
+  // 绝对定位后百分比上限基于已分配的舞台计算，避免 intrinsic 高度溢出并裁掉原生控制条。
+  position: absolute;
+  inset: 0;
+  margin: auto;
   display: block;
-  // 让元素盒子跟随视频原始比例，避免原生控制条随全屏舞台一起被横向拉满。
   width: auto;
   max-width: 100%;
   height: auto;
@@ -388,14 +427,15 @@ onBeforeUnmount(() => {
   }
 
   .preview-footer {
-    grid-template-columns: minmax(0, 1fr);
     padding-inline: 12px;
 
+    // 图片 lightbox 保持原有堆叠和全宽按钮行为，本次只做视频 Footer 响应式修复。
     &.is-lightbox {
       bottom: 52px;
       left: 12px;
       width: calc(100vw - 24px);
       padding: 8px;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -403,9 +443,61 @@ onBeforeUnmount(() => {
     max-height: 100px;
   }
 
-  .use-prompt-button {
+  .preview-footer.is-lightbox .use-prompt-button {
     width: 100%;
     min-width: 0;
+  }
+}
+
+// 仅窄屏竖屏才让视频提示词与按钮上下堆叠；横屏或宽度足够时保持并排，避免 Footer 高度翻倍。
+@media (max-width: 767px) and (orientation: portrait) {
+  .preview-footer:not(.is-lightbox) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-footer:not(.is-lightbox) .use-prompt-button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+// 低高度视口（横屏手机、矮桌面窗口）压缩 Header/Footer 占用，保证媒体舞台与按钮留在视口内。
+@media (max-height: 560px) {
+  .preview-header {
+    min-height: 48px;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+
+    h2 {
+      font-size: 15px;
+    }
+  }
+
+  .close-button,
+  .header-spacer {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .close-button {
+    font-size: 28px;
+  }
+
+  .preview-footer:not(.is-lightbox) {
+    gap: 8px;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  }
+
+  .prompt-card {
+    max-height: 64px;
+    padding: 6px 12px;
+  }
+
+  .use-prompt-button {
+    min-height: 40px;
+    padding: 6px 14px;
   }
 }
 </style>
