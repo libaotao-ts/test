@@ -16,9 +16,15 @@
             'is-video': task.mediaType === MEDIA_TYPE.VIDEO
           }"
         >
+          <!-- 可恢复错误统一使用失败背景；恢复动作仍按任务、轮询和媒体错误分别处理。 -->
+          <div
+            v-if="hasRecoveryError(task)"
+            class="generation-placeholder is-failed-task"
+            aria-hidden="true"
+          ></div>
           <!-- 完成任务使用可点击媒体按钮；点击只更新当前选中项。 -->
           <button
-            v-if="hasPreviewMedia(task)"
+            v-else-if="hasPreviewMedia(task)"
             class="generation-media-button"
             :class="{ 'is-selected': task.clientId === selectedTaskId }"
             type="button"
@@ -68,24 +74,16 @@
             preload="metadata"
             @error="mediaFailed(task)"
           ></video>
-          <div
-            v-else
-            class="generation-placeholder"
-            :class="{
-              'is-failed-image': task.mediaType === MEDIA_TYPE.IMAGE && task.status === TASK_STATUS.FAILED
-            }"
-            aria-hidden="true"
-          ></div>
-          <!-- 只有已完成且存在真实媒体地址时显示全屏预览入口。 -->
+          <div v-else class="generation-placeholder" aria-hidden="true"></div>
+          <!-- 只有已完成、媒体正常且存在真实地址时显示全屏预览入口。 -->
           <MediaPreviewButton
-            v-if="hasPreviewMedia(task)"
+            v-if="!hasRecoveryError(task) && hasPreviewMedia(task)"
             @preview="previewTask(task)"
           />
 
           <!-- 生成阶段显示任务进度；后端无百分比时退化为不定进度条。 -->
           <div v-if="isActive(task)" class="generation-progress">
             <div
-              v-if="task.mediaType === MEDIA_TYPE.IMAGE"
               :ref="element => setLottieRef(element, task.clientId)"
               class="generation-loader"
               aria-hidden="true"
@@ -106,16 +104,10 @@
             </div>
           </div>
         </div>
-        <!-- 任务失败、轮询中断和媒体加载失败分别使用独立恢复入口。 -->
+        <!-- 所有可恢复错误只展示一个 Retry；点击后按错误类型执行对应安全动作。 -->
         <div class="generation-actions">
-          <button v-if="task.status === TASK_STATUS.FAILED" type="button" @click="$emit('retry', task.clientId)">
+          <button v-if="hasRecoveryError(task)" type="button" @click="retryRecovery(task)">
             {{ t('aiCreation.retry') }}
-          </button>
-          <button v-if="task.status === TASK_STATUS.POLLING_INTERRUPTED" type="button" @click="$emit('resume-polling', task.clientId)">
-            {{ t('aiCreation.continueChecking') }}
-          </button>
-          <button v-if="failedMedia.has(task.clientId)" type="button" @click="reloadMedia(task)">
-            {{ t('aiCreation.reloadMedia') }}
           </button>
         </div>
       </article>
@@ -163,8 +155,11 @@ const lottieInstances = new Map()
 
 // ---------- 任务排序、状态和媒体容错 ----------
 const isActive = task => [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+const hasRecoveryError = task =>
+  [TASK_STATUS.FAILED, TASK_STATUS.POLLING_INTERRUPTED].includes(task.status) ||
+  failedMedia.value.has(task.clientId)
 
-// 每张生成中图片独立持有动画实例，状态结束时由模板 ref 回调立即销毁。
+// 每个生成中任务独立持有动画实例，状态结束时由模板 ref 回调立即销毁。
 const setLottieRef = (element, clientId) => {
   const current = lottieInstances.get(clientId)
   if (!element) {
@@ -215,6 +210,19 @@ const reloadMedia = task => {
   mediaReloadVersions.value[task.clientId] = (mediaReloadVersions.value[task.clientId] || 0) + 1
   failedMedia.value.delete(task.clientId)
   emit('reload-media', task)
+}
+
+// 统一使用 Retry 文案；按错误来源恢复原任务，避免断网或媒体错误误触发重新生成。
+const retryRecovery = task => {
+  if (task.status === TASK_STATUS.FAILED) {
+    emit('retry', task.clientId)
+    return
+  }
+  if (task.status === TASK_STATUS.POLLING_INTERRUPTED) {
+    emit('resume-polling', task.clientId)
+    return
+  }
+  if (failedMedia.value.has(task.clientId)) reloadMedia(task)
 }
 
 // ---------- 新任务定位 ----------
@@ -283,8 +291,8 @@ defineExpose({ scrollToTask })
   aspect-ratio: auto;
 }
 
-// 失败图片使用 iOS 同源的角色剪影与纹理，只补足空白媒体区，不伪装成可选结果。
-.generation-media.is-image .generation-placeholder.is-failed-image {
+// 图片与视频失败任务共用角色剪影和纹理，只补足空白媒体区，不伪装成可选结果。
+.generation-placeholder.is-failed-task {
   background-color: #4d4d5a;
   background-image:
     linear-gradient(rgba(8, 8, 12, 0.42), rgba(8, 8, 12, 0.42)),
@@ -311,28 +319,6 @@ defineExpose({ scrollToTask })
 
 // 生成进度
 .generation-progress {
-  padding: 10px 12px;
-  color: #d8d8df;
-  font-size: 13px;
-}
-
-.generation-progress-label {
-  display: none;
-}
-
-.generation-progress strong {
-  font: inherit;
-}
-
-.progress-track {
-  height: 5px;
-  margin-top: 7px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: #34343d;
-}
-
-.generation-media.is-image .generation-progress {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -343,27 +329,18 @@ defineExpose({ scrollToTask })
   padding: 20px;
   background: rgba(3, 3, 3, 0.68);
   color: #ffffff;
+  font-size: 13px;
   text-align: center;
   backdrop-filter: blur(3px);
 }
 
-.generation-loader {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 4px;
-}
-
-.generation-media.is-image .generation-progress-label {
+.generation-progress-label {
   display: inline;
   font-size: 13px;
   font-weight: 600;
 }
 
-.generation-media.is-image .generation-progress-fallback {
-  display: none;
-}
-
-.generation-media.is-image .generation-progress strong {
+.generation-progress strong {
   margin-top: 8px;
   color: #f4c680;
   font-size: 30px;
@@ -371,10 +348,23 @@ defineExpose({ scrollToTask })
   line-height: 1;
 }
 
-.generation-media.is-image .progress-track {
+.generation-progress-fallback {
+  display: none;
+}
+
+.progress-track {
   width: min(132px, 72%);
+  height: 5px;
   margin-top: 14px;
+  overflow: hidden;
+  border-radius: 99px;
   background: rgba(255, 255, 255, 0.24);
+}
+
+.generation-loader {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
 }
 
 .progress-track span {
