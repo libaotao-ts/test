@@ -112,6 +112,8 @@
     "gemsCost": "{count} जेम्स",
     "generatedImage": "जनरेट की गई छवि",
     "generatedVideo": "जनरेट किया गया वीडियो",
+    "playVideo": "जनरेट किया गया वीडियो चलाएं",
+    "pauseVideo": "जनरेट किया गया वीडियो रोकें",
     "generationPreview": "जनरेशन पूर्वावलोकन",
     "generationQuota": "जनरेशन कोटा",
     "generationTasks": "जनरेशन कार्य",

@@ -112,6 +112,8 @@
     "gemsCost": "{count} gems",
     "generatedImage": "Generated image",
     "generatedVideo": "Generated video",
+    "playVideo": "Play generated video",
+    "pauseVideo": "Pause generated video",
     "generationPreview": "Generation preview",
     "generationQuota": "Generation quota",
     "generationTasks": "Generation tasks",

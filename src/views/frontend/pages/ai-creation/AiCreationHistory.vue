@@ -54,13 +54,17 @@
                 <video
                   v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
                   :key="mediaReloadKeys[card.clientId] || 0"
+                  :ref="element => setHistoryVideoRef(element, card.clientId)"
                   :src="card.resultUrl"
                   :poster="card.posterUrl"
                   :aria-label="t('aiCreation.generatedVideo')"
-                  muted
+                  :muted="playingCardId !== card.clientId"
                   playsinline
                   preload="metadata"
                   @loadedmetadata="showVideoCoverFrame($event, card)"
+                  @play="handleInlineVideoPlay($event, card.clientId)"
+                  @pause="handleInlineVideoPause($event, card.clientId)"
+                  @ended="handleInlineVideoPause($event, card.clientId)"
                   @error="markMediaError(card)"
                 ></video>
                 <span v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</span>
@@ -73,6 +77,36 @@
                 {{ t('aiCreation.reloadMedia') }}
               </button>
             </div>
+            <!-- 历史视频在小卡片内独立播放；按钮不会触发卡片选择或全屏预览。 -->
+            <button
+              v-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl && !mediaErrors[card.clientId]"
+              class="history-play-button"
+              type="button"
+              :aria-label="t(
+                playingCardId === card.clientId
+                  ? 'aiCreation.pauseVideo'
+                  : 'aiCreation.playVideo'
+              )"
+              :aria-pressed="playingCardId === card.clientId"
+              @click.stop="toggleCardPlayback(card)"
+            >
+              <svg
+                v-if="playingCardId !== card.clientId"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <svg
+                v-else
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M7 5h4v14H7zM13 5h4v14h-4z"></path>
+              </svg>
+            </button>
             <!-- 预览按钮与卡片选中事件分离。 -->
             <MediaPreviewButton
               v-if="card.resultUrl"
@@ -141,11 +175,11 @@ import MediaPreviewButton from './components/MediaPreviewButton.vue'
  *
  * 组件职责：
  * - 分页读取服务端历史，并合并服务端尚未落库的当前用户本地完成任务。
- * - 展示图片/视频封面、媒体加载失败与重试状态。
- * - 保持“卡片点击仅选中、预览按钮打开全屏”的统一交互。
+ * - 展示图片/视频封面、视频卡片内播放、媒体加载失败与重试状态。
+ * - 保持“卡片点击仅选中、播放按钮仅控制当前视频、预览按钮打开全屏”的分流交互。
  * - 将历史提示词排队写入对应 Image 或 Video 工作区。
  *
- * 边界：分页竞态和取消由 historyController 处理；媒体播放生命周期交给 GenerationPreview。
+ * 边界：分页竞态和取消由 historyController 处理；全屏播放生命周期交给 GenerationPreview。
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -163,7 +197,11 @@ const selectedCardId = ref('')
 const previewTask = ref(null)
 const mediaErrors = ref({})
 const mediaReloadKeys = ref({})
+const playingCardId = ref('')
 const activeUserId = computed(() => String(user.value?.user_id || 'guest'))
+const historyVideoRefs = new Map()
+let playbackRequestVersion = 0
+let pendingPlayback = null
 
 // ---------- 本地任务与服务端历史合并 ----------
 const visibleItems = computed(() => {
@@ -198,7 +236,115 @@ const loadMore = () => historyController.loadMore()
 
 // ---------- 媒体封面、选中与预览 ----------
 const markMediaError = card => {
+  pauseInlineVideo(card.clientId)
   mediaErrors.value = { ...mediaErrors.value, [card.clientId]: true }
+}
+
+// 每张历史视频卡只保存自己的 DOM；元素卸载时立即暂停并清理引用。
+const setHistoryVideoRef = (element, clientId) => {
+  const current = historyVideoRefs.get(clientId)
+  if (!element) {
+    pauseInlineVideo(clientId)
+    historyVideoRefs.delete(clientId)
+    return
+  }
+  if (current && current !== element) pauseInlineVideo(clientId)
+  historyVideoRefs.set(clientId, element)
+}
+
+// 单卡暂停同时使该卡仍未完成的 play() 请求失效。
+const pauseInlineVideo = clientId => {
+  if (pendingPlayback?.clientId === clientId) {
+    playbackRequestVersion += 1
+    pendingPlayback = null
+  }
+  const video = historyVideoRefs.get(clientId)
+  if (video && !video.paused) video.pause()
+  if (playingCardId.value === clientId) playingCardId.value = ''
+}
+
+// 预览、换用户和卸载必须暂停所有 DOM，并让尚未触发 @play 的旧请求失效。
+const pauseAllInlineVideos = () => {
+  playbackRequestVersion += 1
+  pendingPlayback = null
+  historyVideoRefs.forEach(video => {
+    if (!video.paused) video.pause()
+  })
+  playingCardId.value = ''
+}
+
+const hasCurrentVideoIntent = (video, clientId) => {
+  const hasPendingIntent = pendingPlayback?.version === playbackRequestVersion &&
+    pendingPlayback?.clientId === clientId &&
+    pendingPlayback?.video === video
+  const isActiveVideo = playingCardId.value === clientId && historyVideoRefs.get(clientId) === video
+  return hasPendingIntent || isActiveVideo
+}
+
+const handleInlineVideoPlay = (event, clientId) => {
+  const video = event.currentTarget
+
+  // 已被预览、切换或卸载失效的晚到 play 事件不能重新激活旧视频。
+  if (!hasCurrentVideoIntent(video, clientId)) {
+    video?.pause()
+    return
+  }
+
+  historyVideoRefs.forEach(otherVideo => {
+    if (otherVideo !== video && !otherVideo.paused) otherVideo.pause()
+  })
+  playingCardId.value = clientId
+}
+
+const handleInlineVideoPause = (event, clientId) => {
+  const video = event.currentTarget
+  if (historyVideoRefs.get(clientId) !== video) return
+  // 同一 DOM 上旧的排队事件晚于新 play() 到达时，以当前媒体状态为准。
+  if (event.type === 'pause' && !video.paused) return
+  if (event.type === 'ended' && !video.ended) return
+  if (pendingPlayback?.clientId === clientId && pendingPlayback?.video === video) {
+    playbackRequestVersion += 1
+    pendingPlayback = null
+  }
+  if (playingCardId.value === clientId) playingCardId.value = ''
+}
+
+const toggleCardPlayback = async card => {
+  const video = historyVideoRefs.get(card.clientId)
+  if (!video) return
+  if (playingCardId.value === card.clientId && !video.paused) {
+    pauseInlineVideo(card.clientId)
+    return
+  }
+
+  pauseAllInlineVideos()
+  const requestVersion = ++playbackRequestVersion
+  pendingPlayback = {
+    version: requestVersion,
+    clientId: card.clientId,
+    video
+  }
+  video.muted = false
+
+  try {
+    await video.play()
+    const isCurrentRequest = pendingPlayback?.version === requestVersion &&
+      pendingPlayback?.clientId === card.clientId &&
+      pendingPlayback?.video === video
+    if (!isCurrentRequest || previewTask.value) {
+      // 同一视频上的新请求仍有效时，旧 Promise 只能退出，不能暂停最新播放意图。
+      if (previewTask.value || !hasCurrentVideoIntent(video, card.clientId)) video.pause()
+      return
+    }
+    playingCardId.value = card.clientId
+    pendingPlayback = null
+  } catch (error) {
+    // 用户切换、打开预览或启动另一张视频导致的旧请求取消不应显示为播放故障。
+    if (pendingPlayback?.version !== requestVersion) return
+    pendingPlayback = null
+    if (playingCardId.value === card.clientId) playingCardId.value = ''
+    console.warn('历史视频播放失败：', error)
+  }
 }
 
 /**
@@ -220,6 +366,7 @@ const showVideoCoverFrame = (event, card) => {
 // 递增 key 强制仅重建失败卡片的媒体元素，不刷新整个历史列表。
 const reloadCardMedia = card => {
   if (!card?.clientId) return
+  pauseInlineVideo(card.clientId)
   mediaErrors.value = { ...mediaErrors.value, [card.clientId]: false }
   mediaReloadKeys.value = {
     ...mediaReloadKeys.value,
@@ -232,8 +379,9 @@ const selectCard = card => {
   selectedCardId.value = card.clientId
 }
 
-// 右上角预览按钮才设置全屏任务。
+// 右上角预览按钮打开全屏前，先停止卡片内播放，避免两个播放器声音重叠。
 const openPreview = card => {
+  pauseAllInlineVideos()
   previewTask.value = card
 }
 
@@ -259,7 +407,8 @@ watch(
   () => user.value?.user_id || '',
   (userId, previousUserId) => {
     if (previousUserId !== undefined && String(userId || '') !== String(previousUserId || '')) {
-      // 用户切换时同步清理选中、预览和媒体错误状态，避免卡片身份跨账号复用。
+      // 用户切换时同步清理选中、预览、卡片播放和媒体错误状态，避免状态跨账号复用。
+      pauseAllInlineVideos()
       selectedCardId.value = ''
       previewTask.value = null
       mediaErrors.value = {}
@@ -271,6 +420,8 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  pauseAllInlineVideos()
+  historyVideoRefs.clear()
   historyController.cancelPending()
 })
 </script>
@@ -348,6 +499,70 @@ onBeforeUnmount(() => {
   &:focus-visible {
     outline: 2px solid #f4c680;
     outline-offset: -2px;
+  }
+}
+
+.history-play-button {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 50%;
+  padding: 0;
+  background: rgb(0 0 0 / 56%);
+  color: #ffffff;
+  opacity: 0.6;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: opacity 160ms ease, background-color 160ms ease;
+
+  // 视觉按钮保持轻量，额外热区保证触屏仍有 44px 点击范围。
+  &::before {
+    position: absolute;
+    inset: -4px;
+    content: '';
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(0 0 0 / 72%);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f4c680;
+    outline-offset: 2px;
+  }
+}
+
+// 桌面端默认弱化，用户关注卡片或视频播放中时完整显示。
+.history-card:hover .history-play-button,
+.history-card:focus-within .history-play-button,
+.history-play-button[aria-pressed='true'] {
+  background: rgb(0 0 0 / 72%);
+  opacity: 1;
+}
+
+// 触屏没有 hover，播放入口必须保持可发现。
+@media (hover: none), (pointer: coarse) {
+  .history-play-button {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-play-button {
+    transition: none;
   }
 }
 

@@ -112,6 +112,8 @@
     "gemsCost": "{count} جوهرة",
     "generatedImage": "صورة تم إنشاؤها",
     "generatedVideo": "فيديو تم إنشاؤه",
+    "playVideo": "تشغيل الفيديو المُنشأ",
+    "pauseVideo": "إيقاف الفيديو المُنشأ مؤقتًا",
     "generationPreview": "معاينة النتيجة",
     "generationQuota": "حصة الإنشاء",
     "generationTasks": "مهام الإنشاء",
