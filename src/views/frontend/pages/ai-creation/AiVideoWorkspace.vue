@@ -521,24 +521,6 @@ watch(filteredVideoTemplates, () => {
 })
 // selectedTaskId 也可能由任务管理器异步更新，watch 作为非点击路径的播放清理兜底。
 watch(selectedTaskId, () => pauseActiveVideo())
-// 后端额度可能晚于任务创建完成结算；Video 任务进入终态后再同步一次，避免剩余免费次数停留在旧值。
-watch(
-  () => videoTasks.value.map(task => ({ clientId: task.clientId, status: task.status })),
-  (currentTasks, previousTasks = []) => {
-    const previousStatusByClientId = new Map(
-      previousTasks.map(task => [task.clientId, task.status])
-    )
-    const terminalStatuses = [TASK_STATUS.COMPLETED, TASK_STATUS.FAILED]
-    const hasNewlySettledTask = currentTasks.some(task => {
-      const previousStatus = previousStatusByClientId.get(task.clientId)
-      return Boolean(previousStatus) &&
-        !terminalStatuses.includes(previousStatus) &&
-        terminalStatuses.includes(task.status)
-    })
-    if (hasNewlySettledTask) void loadConfig({ force: true })
-  },
-  { deep: true }
-)
 // 用户或语言变化时切换配置作用域，旧请求响应由版本号丢弃。
 watch(configCacheKey, () => { void loadConfig() })
 
