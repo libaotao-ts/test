@@ -30,6 +30,7 @@ service.interceptors.request.use(
     const persistedUserId = String(localStorage.getItem('currentUserId') || '')
     const activeUserId = String(mainStore.user?.user_id || persistedUserId)
     const shouldAttachUserId = Boolean(persistedUserId) && Boolean(activeUserId)
+    const requestUserId = String(config.headers['x-user-id'] || '')
 
     // 添加自定义请求头
     config.headers['x-uuid'] = getUuid()
@@ -39,7 +40,7 @@ service.interceptors.request.use(
     config.headers['x-bundle-id'] = 'com.aismart.webchat'
     config.headers['x-timezone'] = timezoneOffset
     config.headers['x-language'] = i18n.global.locale.value || 'en'
-    config.headers['x-user-id'] = shouldAttachUserId ? activeUserId : ''
+    config.headers['x-user-id'] = requestUserId || (shouldAttachUserId ? activeUserId : '')
 
     return config
   },
@@ -108,10 +109,10 @@ const http = {
         .catch((error) => reject(error))
     })
   },
-  post: (url, data) => {
+  post: (url, data, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .post(url, data)
+        .post(url, data, config)
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })

@@ -249,7 +249,10 @@ export const getAiImageCreationConfig = (params = {}) => {
 }
 
 export const getAiVideoCreationConfig = (params = {}) => {
-  return http.post('/v3/ai/userGenVideos', { ...params })
+  const userId = String(params.userId || '')
+  return http.post('/v3/ai/userGenVideos', { ...params }, {
+    headers: { 'x-user-id': userId }
+  })
 }
 
 export const generateAiCreationText = ({
