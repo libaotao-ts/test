@@ -33,6 +33,7 @@ const emptyTaskState = () => ({
   quickImageTemplatesState: 'idle',
   quickImageTemplatesCacheKey: '',
   referenceUploads: { image: [], video: [] },
+  historyFirstPageCache: { loaded: false, items: [], hasMore: true },
   tasks: [],
   selectedTaskId: '',
   pendingPromptReuse: null

@@ -2,13 +2,28 @@
   <section class="ai-creation-history" data-testid="ai-creation-history">
     <header class="history-header">
       <h1>{{ t('aiCreation.history') }}</h1>
+      <span
+        v-if="pageState === 'loading' && visibleItems.length"
+        class="history-refreshing"
+        role="status"
+      >
+        {{ t('common.loading') }}
+      </span>
     </header>
 
-    <!-- 首屏明确区分加载、失败和空数据；已有卡片时保留内容并在底部处理分页状态。 -->
-    <!-- 首次加载状态 -->
-    <p v-if="pageState === 'loading' && !visibleItems.length" class="history-message" role="status">
-      {{ t('common.loading') }}
-    </p>
+    <!-- 首屏明确区分加载、失败和空数据；已有卡片时保留内容并在后台刷新。 -->
+    <!-- 首次无缓存时使用与真实卡片同尺寸的 Skeleton，避免文字占位切换为网格时发生跳变。 -->
+    <div
+      v-if="pageState === 'loading' && !visibleItems.length"
+      class="history-grid history-skeleton-grid"
+      role="status"
+      :aria-label="t('common.loading')"
+      aria-busy="true"
+    >
+      <article v-for="index in 4" :key="index" class="history-card history-skeleton-card">
+        <div class="history-skeleton-media" aria-hidden="true"></div>
+      </article>
+    </div>
 
     <!-- 首次请求失败状态 -->
     <div v-else-if="pageState === 'error' && !visibleItems.length" class="history-message" role="alert">
@@ -32,9 +47,10 @@
         >
           <div class="history-media">
             <!-- 媒体缩略图：视频无 poster 时会在 metadata 就绪后尝试定位首帧。 -->
-            <template v-if="!mediaErrors[card.clientId]">
+            <template v-if="!hasMediaError(card)">
               <button
                 class="history-select-button"
+                :class="{ 'is-media-loading': card.resultUrl && !isMediaReady(card) }"
                 type="button"
                 :aria-pressed="selectedCardId === card.clientId"
                 :aria-label="t(
@@ -46,26 +62,32 @@
               >
                 <img
                   v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
-                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :key="getMediaIdentity(card)"
                   :src="card.resultUrl"
+                  :data-media-identity="getMediaIdentity(card)"
                   :alt="t('aiCreation.generatedImage')"
-                  @error="markMediaError(card)"
+                  :class="{ 'is-loaded': isMediaReady(card) }"
+                  @load="markMediaReady($event, card)"
+                  @error="markMediaError($event, card)"
                 />
                 <video
                   v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
-                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :key="getMediaIdentity(card)"
                   :ref="element => setHistoryVideoRef(element, card.clientId)"
                   :src="card.resultUrl"
+                  :data-media-identity="getMediaIdentity(card)"
                   :poster="card.posterUrl"
                   :aria-label="t('aiCreation.generatedVideo')"
+                  :class="{ 'is-loaded': isMediaReady(card) }"
                   :muted="playingCardId !== card.clientId"
                   playsinline
                   preload="metadata"
-                  @loadedmetadata="showVideoCoverFrame($event, card)"
+                  @loadedmetadata="prepareVideoCover($event, card)"
+                  @loadeddata="markMediaReady($event, card)"
                   @play="handleInlineVideoPlay($event, card.clientId)"
                   @pause="handleInlineVideoPause($event, card.clientId)"
                   @ended="handleInlineVideoPause($event, card.clientId)"
-                  @error="markMediaError(card)"
+                  @error="markMediaError($event, card)"
                 ></video>
                 <span v-else class="media-unavailable">{{ t('aiCreation.noPreview') }}</span>
               </button>
@@ -79,7 +101,7 @@
             </div>
             <!-- 历史视频在小卡片内独立播放；按钮不会触发卡片选择或全屏预览。 -->
             <button
-              v-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl && !mediaErrors[card.clientId]"
+              v-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl && !hasMediaError(card)"
               class="history-play-button"
               type="button"
               :aria-label="t(
@@ -166,7 +188,11 @@ import {
   mergeLocalAndRemoteHistoryCards,
   normalizeCompletedTaskHistoryCard
 } from '@/utils/aiCreation/aiCreationModels'
-import { createAiCreationHistoryController } from '@/utils/aiCreation/aiCreationHistoryController'
+import {
+  createAiCreationHistoryController,
+  createHistoryMediaIdentity,
+  isCurrentHistoryMediaIdentity
+} from '@/utils/aiCreation/aiCreationHistoryController'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
@@ -187,16 +213,27 @@ const router = useRouter()
 const aiStore = useAiCreationStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
-const pageState = ref('loading')
-const items = ref([])
+const initialUserId = String(user.value?.user_id || '')
+const initialStoreUserId = String(user.value?.user_id || 'guest')
+const cachedFirstPage = aiStore.historyFirstPageCache
+const hasCachedFirstPage = aiStore.activeUserId === initialStoreUserId &&
+  Boolean(cachedFirstPage?.loaded)
+const cachedFirstPageItems = hasCachedFirstPage && Array.isArray(cachedFirstPage.items)
+  ? cachedFirstPage.items.map(item => ({ ...item }))
+  : []
+const pageState = ref(hasCachedFirstPage
+  ? (cachedFirstPageItems.length ? 'success' : 'empty')
+  : 'loading')
+const items = ref(cachedFirstPageItems)
 const currentPage = ref(1)
-const hasMore = ref(true)
+const hasMore = ref(hasCachedFirstPage ? Boolean(cachedFirstPage.hasMore) : true)
 const isLoadingMore = ref(false)
 const loadMoreError = ref(false)
 const selectedCardId = ref('')
 const previewTask = ref(null)
-const mediaErrors = ref({})
+const mediaErrorIdentities = ref({})
 const mediaReloadKeys = ref({})
+const readyMediaIdentities = ref({})
 const playingCardId = ref('')
 const activeUserId = computed(() => String(user.value?.user_id || 'guest'))
 const historyVideoRefs = new Map()
@@ -205,9 +242,11 @@ let pendingPlayback = null
 
 // ---------- 本地任务与服务端历史合并 ----------
 const visibleItems = computed(() => {
+  // 首屏顺序未确定时不先渲染本地排序结果，避免接口返回后同一批卡片按服务端顺序换位。
+  const isWaitingForFirstPage = pageState.value === 'loading' && !items.value.length
   // 服务端历史可能晚于任务完成写入；完整任务 ID 优先，缺少 ID 时才按精确 URL 去重。
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
-  const completedItems = aiStore.activeUserId === activeUserId.value
+  const completedItems = !isWaitingForFirstPage && aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)
@@ -228,16 +267,93 @@ const applyHistoryState = state => {
 // Controller 统一拥有分页请求序号和取消状态，组件只把快照同步到响应式数据。
 const historyController = createAiCreationHistoryController({
   requestHistory: getAiCreationHistory,
-  onStateChange: applyHistoryState
+  onStateChange: applyHistoryState,
+  initialUserId,
+  initialState: hasCachedFirstPage
+    ? {
+      pageState: pageState.value,
+      items: cachedFirstPageItems,
+      currentPage: 1,
+      hasMore: hasMore.value,
+      isLoadingMore: false,
+      loadMoreError: false
+    }
+    : null
 })
 
-const loadFirstPage = () => historyController.loadFirstPage(user.value?.user_id || '')
+const loadFirstPage = async() => {
+  const requestUserId = user.value?.user_id || ''
+  const targetUserId = String(requestUserId || '')
+  const targetStoreUserId = targetUserId || 'guest'
+  const state = await historyController.loadFirstPage(requestUserId)
+  // Controller 状态更新后再次核对用户，避免旧请求把首屏缓存写入新用户 Store。
+  if (
+    String(user.value?.user_id || '') !== targetUserId ||
+    aiStore.activeUserId !== targetStoreUserId
+  ) return state
+  if (state.currentPage === 1 && ['success', 'empty'].includes(state.pageState)) {
+    aiStore.setHistoryFirstPageCache(state.items, state.hasMore)
+  }
+  return state
+}
 const loadMore = () => historyController.loadMore()
 
 // ---------- 媒体封面、选中与预览 ----------
-const markMediaError = card => {
-  pauseInlineVideo(card.clientId)
-  mediaErrors.value = { ...mediaErrors.value, [card.clientId]: true }
+const getMediaIdentity = card => createHistoryMediaIdentity(
+  card,
+  mediaReloadKeys.value[card?.clientId] || 0
+)
+
+const getCurrentMediaCard = card => card?.clientId
+  ? visibleItems.value.find(item => item.clientId === card.clientId) || null
+  : null
+
+const resolveCurrentMediaEvent = (event, card) => {
+  const currentCard = getCurrentMediaCard(card)
+  const eventIdentity = String(event?.currentTarget?.dataset?.mediaIdentity || '')
+  const reloadGeneration = mediaReloadKeys.value[currentCard?.clientId] || 0
+  if (!currentCard || !isCurrentHistoryMediaIdentity(eventIdentity, currentCard, reloadGeneration)) return null
+  return { card: currentCard, identity: eventIdentity }
+}
+
+const isMediaReady = card => Boolean(card?.resultUrl) &&
+  readyMediaIdentities.value[card.clientId] === getMediaIdentity(card)
+
+const hasMediaError = card => Boolean(card?.resultUrl) &&
+  mediaErrorIdentities.value[card.clientId] === getMediaIdentity(card)
+
+const markMediaReady = (event, card) => {
+  const currentMedia = resolveCurrentMediaEvent(event, card)
+  if (!currentMedia) return
+  readyMediaIdentities.value = {
+    ...readyMediaIdentities.value,
+    [currentMedia.card.clientId]: currentMedia.identity
+  }
+}
+
+const clearMediaReady = clientId => {
+  if (!Object.prototype.hasOwnProperty.call(readyMediaIdentities.value, clientId)) return
+  const nextReadyMediaIdentities = { ...readyMediaIdentities.value }
+  delete nextReadyMediaIdentities[clientId]
+  readyMediaIdentities.value = nextReadyMediaIdentities
+}
+
+const clearMediaError = clientId => {
+  if (!Object.prototype.hasOwnProperty.call(mediaErrorIdentities.value, clientId)) return
+  const nextMediaErrorIdentities = { ...mediaErrorIdentities.value }
+  delete nextMediaErrorIdentities[clientId]
+  mediaErrorIdentities.value = nextMediaErrorIdentities
+}
+
+const markMediaError = (event, card) => {
+  const currentMedia = resolveCurrentMediaEvent(event, card)
+  if (!currentMedia) return
+  pauseInlineVideo(currentMedia.card.clientId)
+  clearMediaReady(currentMedia.card.clientId)
+  mediaErrorIdentities.value = {
+    ...mediaErrorIdentities.value,
+    [currentMedia.card.clientId]: currentMedia.identity
+  }
 }
 
 // 每张历史视频卡只保存自己的 DOM；元素卸载时立即暂停并清理引用。
@@ -363,11 +479,19 @@ const showVideoCoverFrame = (event, card) => {
   }
 }
 
+const prepareVideoCover = (event, card) => {
+  if (!resolveCurrentMediaEvent(event, card)) return
+  showVideoCoverFrame(event, card)
+  // 有 poster 时 metadata 就绪即可展示；无 poster 时等待 loadeddata 返回真实首帧。
+  if (card.posterUrl) markMediaReady(event, card)
+}
+
 // 递增 key 强制仅重建失败卡片的媒体元素，不刷新整个历史列表。
 const reloadCardMedia = card => {
   if (!card?.clientId) return
   pauseInlineVideo(card.clientId)
-  mediaErrors.value = { ...mediaErrors.value, [card.clientId]: false }
+  clearMediaReady(card.clientId)
+  clearMediaError(card.clientId)
   mediaReloadKeys.value = {
     ...mediaReloadKeys.value,
     [card.clientId]: (mediaReloadKeys.value[card.clientId] || 0) + 1
@@ -411,9 +535,12 @@ watch(
       pauseAllInlineVideos()
       selectedCardId.value = ''
       previewTask.value = null
-      mediaErrors.value = {}
+      mediaErrorIdentities.value = {}
       mediaReloadKeys.value = {}
+      readyMediaIdentities.value = {}
     }
+    // 当前用户已有 Layout 预取结果时直接保留 seed，避免 immediate 回调重新进入 loading。
+    if (previousUserId === undefined && hasCachedFirstPage) return
     loadFirstPage()
   },
   { immediate: true }
@@ -433,9 +560,34 @@ onBeforeUnmount(() => {
   color: #ffffff;
 }
 
+.history-header {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
 .history-header h1 {
-  margin: 0 0 24px;
+  margin: 0;
   font-size: 24px;
+}
+
+.history-refreshing {
+  color: #a7a7b0;
+  font-size: 13px;
+}
+
+.history-skeleton-card {
+  pointer-events: none;
+}
+
+.history-skeleton-media {
+  aspect-ratio: 1;
+  background: linear-gradient(90deg, #1a1a21 25%, #292930 50%, #1a1a21 75%);
+  background-size: 200% 100%;
+  animation: history-skeleton-loading 1.4s ease-in-out infinite;
 }
 
 .history-message {
@@ -487,14 +639,46 @@ onBeforeUnmount(() => {
 }
 
 .history-select-button {
+  position: relative;
   width: 100%;
   height: 100%;
   display: block;
+  overflow: hidden;
   border: 0;
   padding: 0;
   background: transparent;
   color: inherit;
   cursor: pointer;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    content: '';
+    background: linear-gradient(90deg, #1a1a21 25%, #292930 50%, #1a1a21 75%);
+    background-size: 200% 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  &.is-media-loading::before {
+    opacity: 1;
+    animation: history-skeleton-loading 1.4s ease-in-out infinite;
+  }
+
+  img,
+  video {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  img.is-loaded,
+  video.is-loaded {
+    opacity: 1;
+  }
 
   &:focus-visible {
     outline: 2px solid #f4c680;
@@ -560,9 +744,27 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes history-skeleton-loading {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .history-play-button {
+  .history-play-button,
+  .history-select-button::before,
+  .history-select-button img,
+  .history-select-button video {
     transition: none;
+  }
+
+  .history-skeleton-media,
+  .history-select-button.is-media-loading::before {
+    animation: none;
   }
 }
 
@@ -634,8 +836,11 @@ onBeforeUnmount(() => {
     padding: 20px 14px 32px;
   }
 
-  .history-header h1 {
+  .history-header {
     margin-bottom: 18px;
+  }
+
+  .history-header h1 {
     font-size: 21px;
   }
 

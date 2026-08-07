@@ -98,8 +98,11 @@
 
 <script setup>
 import TopMessage from '@/components/mine/top-message.vue'
+import { useAiCreationStore } from '@/store/aiCreation'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useMainStore } from '@/store/main'
+import { getAiCreationHistory } from '@/utils/api'
+import { requestAiCreationHistoryFirstPage } from '@/utils/aiCreation/aiCreationHistoryController'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
@@ -125,6 +128,7 @@ const { t } = useI18n()
 const isMobile = useMediaQuery('(max-width: 767px)')
 const isShowSide = ref(false)
 const mainStore = useMainStore()
+const aiStore = useAiCreationStore()
 const draftStore = useCreateCharacterDraftStore()
 const { user } = storeToRefs(mainStore)
 const taskManager = useAiGenerationTasks()
@@ -133,6 +137,30 @@ const isCreateCenterFlow = computed(() => Boolean(flowQuery.value.draftToken))
 
 // Layout 作为任务会话唯一所有者，Image 与 Video 通过 inject 共享任务实例。
 provide(AI_CREATION_TASKS_KEY, taskManager)
+
+const prefetchHistoryFirstPage = async userId => {
+  const targetUserId = String(userId || '')
+  if (
+    !targetUserId ||
+    aiStore.activeUserId !== targetUserId ||
+    aiStore.historyFirstPageCache.loaded
+  ) return
+
+  try {
+    const page = await requestAiCreationHistoryFirstPage({
+      requestHistory: getAiCreationHistory,
+      userId
+    })
+    // 用户切换后旧请求可以结束，但不能把旧账号首屏写入当前 Store。
+    if (
+      String(mainStore.user?.user_id || '') !== targetUserId ||
+      aiStore.activeUserId !== targetUserId
+    ) return
+    aiStore.setHistoryFirstPageCache(page.items, page.hasMore)
+  } catch {
+    // 后台预取失败时保持未加载状态，进入 History 后仍沿用原错误与重试流程。
+  }
+}
 
 /**
  * 返回 Create Center 时优先使用浏览器 back 保留原表单实例；没有有效来源页时才 replace。
@@ -159,7 +187,10 @@ const returnToCreateCenter = () => {
 // 用户身份变化由持久 Layout 统一同步，防止子路由切换时替换当前任务作用域。
 watch(
   () => mainStore.user?.user_id,
-  userId => taskManager.handleUserChange(userId),
+  userId => {
+    taskManager.handleUserChange(userId)
+    void prefetchHistoryFirstPage(userId)
+  },
   { immediate: true }
 )
 
@@ -177,6 +208,8 @@ onBeforeRouteLeave(to => {
 onMounted(() => {
   taskManager.resumePendingPolling()
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  // 数据预取由用户 watcher 负责；模块预热继续减少首次进入时的组件解析开销。
+  void import('@/views/frontend/pages/ai-creation/AiCreationHistory.vue').catch(() => undefined)
 })
 
 onBeforeUnmount(() => {

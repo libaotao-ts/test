@@ -151,6 +151,15 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       this.persist()
     },
 
+    // History 首屏只做当前用户运行时缓存；切换用户时由 createAiCreationUserState 自动清空。
+    setHistoryFirstPageCache(items, hasMore) {
+      this.historyFirstPageCache = {
+        loaded: true,
+        items: (Array.isArray(items) ? items : []).map(item => ({ ...item })),
+        hasMore: Boolean(hasMore)
+      }
+    },
+
     addTask(task) {
       const record = normalizeTaskRecord(task)
       if (!record) return
