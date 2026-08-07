@@ -200,6 +200,7 @@
 <script setup>
 import { useAiCreationStore } from '@/store/aiCreation'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import { generateAiCreationText, getAiVideoCreationConfig } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
@@ -242,6 +243,7 @@ const route = useRoute()
 const { t } = useI18n()
 const aiStore = useAiCreationStore()
 const mainStore = useMainStore()
+const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 const taskManager = useProvidedAiGenerationTasks()
 const usesIndependentPaneScrolling = useMediaQuery('(min-width: 960px)')
@@ -405,10 +407,16 @@ const writePrompt = async() => {
 }
 
 /**
- * 生视频入口：表单校验 -> 请求参数组装 -> 创建任务 -> 选中并滚动到新任务。
+ * 生视频入口：登录校验 -> 表单校验 -> 请求参数组装 -> 创建任务 -> 选中并滚动到新任务。
  * 轮询和重试由 taskManager 负责，isSubmitting 只保护本次页面提交不被连点。
  */
 const generateVideo = async() => {
+  if (!user.value?.email) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
   const validationError = validateAiVideoForm({
     referenceUrls: referenceUrls.value,
     prompt: prompt.value,
