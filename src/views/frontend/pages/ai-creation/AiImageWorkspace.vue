@@ -236,7 +236,7 @@
             @preview="previewTask = $event"
           />
 
-          <!-- 推荐图片：可直接选中用于 Create Center，也可独立打开全屏预览。 -->
+          <!-- 推荐图片：普通创作点击后直接回填 Prompt；Create Center 仍用于选图返回。 -->
           <div v-if="recommendedPhotos.length" class="recommended-results">
             <h3>{{ t('aiCreation.quickTemplates') }}</h3>
             <div class="recommended-grid">
@@ -650,11 +650,12 @@ const selectTask = clientId => {
   taskManager.selectTask(clientId)
 }
 
-// 选择推荐图片时清空任务选择。
+// 普通创作直接复用推荐提示词；Create Center 只选图，保持原有草稿回填语义。
 const selectRecommendedPhoto = photo => {
   selectedQuickTemplateResultId.value = ''
   selectedRecommendedId.value = photo.id
   taskManager.selectTask('')
+  if (!isCreateCenterFlow.value) reusePreviewPrompt(photo.prompt)
 }
 
 // 推荐图片也适配成完成任务结构，从而复用同一全屏预览组件。
