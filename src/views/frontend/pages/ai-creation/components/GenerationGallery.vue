@@ -72,7 +72,10 @@
           />
 
           <div v-if="isActive(task)" class="generation-progress">
-            <div class="generation-spinner" aria-hidden="true"></div>
+            <div class="generation-spinner" aria-hidden="true">
+              <span class="spinner-ring"></span>
+              <span class="spinner-ring spinner-ring--inner"></span>
+            </div>
             <span class="generation-progress-label">{{ t('aiCreation.generating') }}</span>
             <strong v-if="Number.isFinite(task.progress)">{{ task.progress }}%</strong>
             <span v-else class="generation-progress-fallback">{{ t('aiCreation.generating') }}</span>
@@ -177,15 +180,45 @@ defineExpose({ scrollToTask })
 .generation-progress-label { display: none; }
 .generation-progress strong { font: inherit; }
 .progress-track { height: 5px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #34343d; }
-.generation-spinner { width: 40px; height: 40px; margin: 0 auto 12px; border: 3px solid rgba(244, 198, 128, 0.2); border-top-color: #f4c680; border-radius: 50%; animation: generation-spin .8s linear infinite; }
+.generation-spinner {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+}
+
+.spinner-ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgba(244, 198, 128, 0.12);
+  border-top-color: #f4c680;
+  border-right-color: #f4c680;
+  border-radius: 50%;
+  animation: generation-spin 0.9s linear infinite;
+
+  &--inner {
+    inset: 10px;
+    border-width: 2px;
+    border-top-color: rgba(244, 198, 128, 0.5);
+    border-right-color: transparent;
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+    animation-duration: 0.6s;
+    animation-direction: reverse;
+  }
+}
 .generation-media.is-image .generation-progress,
 .generation-media.is-video .generation-progress { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: rgba(3, 3, 3, 0.68); color: #ffffff; text-align: center; backdrop-filter: blur(3px); }
 .generation-media.is-image .generation-progress-label,
 .generation-media.is-video .generation-progress-label { display: inline; font-size: 13px; font-weight: 600; }
 .generation-media.is-image .generation-progress-fallback,
 .generation-media.is-video .generation-progress-fallback { display: none; }
+.generation-media.is-image .generation-spinner,
+.generation-media.is-video .generation-spinner { width: 72px; height: 72px; margin-bottom: 20px; }
 .generation-media.is-image .generation-progress strong,
-.generation-media.is-video .generation-progress strong { margin-top: 8px; color: #f4c680; font-size: 30px; font-weight: 700; line-height: 1; }
+.generation-media.is-video .generation-progress strong { margin-top: 6px; color: #f4c680; font-size: 30px; font-weight: 700; line-height: 1; }
 .generation-media.is-image .progress-track,
 .generation-media.is-video .progress-track { width: min(132px, 72%); margin-top: 14px; background: rgba(255, 255, 255, 0.24); }
 .progress-track span { display: block; height: 100%; background: #f4c680; }
