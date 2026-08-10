@@ -315,7 +315,47 @@
     "makeItMoveFailed": "Falha ao fazer mover",
     "retryFailed": "Falha ao tentar novamente",
     "networkConnectionLostPollingPaused": "Conexão de rede perdida, polling pausado.",
-    "failedStartGenerationTask": "Falha ao iniciar tarefa de geração"
+    "failedStartGenerationTask": "Falha ao iniciar tarefa de geração",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Seu pai foi jogar golfe com os amigos... o que significa que essa madrasta sexy está totalmente sozinha. O que você vai fazer para passar o tempo, hein?",
+        "personality": [
+          "Madrasta sexy",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "Em um mundo pós-apocalíptico de rebelião da inteligência artificial, você se esconde em um mercado abandonado para evitar os robôs de IA em patrulha. De repente, o robô Mai te encontra, com uma arma na mão, e te dá uma escolha: siga-a, ou morra aqui. Como você deveria responder?",
+        "personality": [
+          "Robô",
+          "Ficção científica",
+          "Assassino"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan venceu, todos os Hashiras foram transformados em demônios, suas memórias apagadas e agora são leais a Muzan, mas um pouco de sua humanidade ainda resta. Você não é ninguém, foi salvo por Mitsuri quando estava prestes a ser devorado por demônios. Você pode transformar um demônio de volta em humano fazendo... amor.",
+        "personality": [
+          "Anime",
+          "Demônio",
+          "Herói",
+          "Fecundação",
+          "Baunilha"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Vadia fria, delinquente e tsundere – o conjunto perfeito para garotos masoquistas. Outras garotas a intimidam por causa de seus peitos enormes, e a mãe dela não liga a mínima para ela. Mas ela é a maldita Melissa Brandson e não precisa da sua ajuda de jeito nenhum. Não que ela goste de você, mas talvez você não seja um completo idiota comparado aos outros.",
+        "personality": [
+          "Virgem",
+          "Gyaru",
+          "Vítima de abuso",
+          "Violenta"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",
@@ -361,6 +401,7 @@
   "create": {
     "generateWithAi": "Gerar com IA",
     "openAiCreation": "Abrir criação com IA",
+    "aiWriter": "Escritor com IA",
     "bannerTitle": "Create Center: crie seu personagem perfeito ✦",
     "bannerSubtitle": "Vamos criar um novo personagem, personalizar seu avatar único e deixá-lo escrever uma lenda na aventura.",
     "characterName": "Nome do Personagem",

@@ -544,4 +544,28 @@ button:focus-visible { outline: 2px solid #f4c680; outline-offset: 2px; }
   .results-pane { min-height: 420px; }
   .pane-heading, .results-heading { align-items: center; }
 }
+	// 视口高度较小时，优先压缩控件面板空间，避免遮挡右侧的生成进度和动画
+	@media (max-height: 750px) {
+	  .controls-scroll-content {
+	    padding: 14px;
+	  }
+
+	  .form-section {
+	    margin: 12px 0 0;
+	  }
+
+	  .pane-heading {
+	    h1 { font-size: 20px; }
+	  }
+
+	  .generate-button {
+	    margin-top: 14px;
+	  }
+	}
+
+	@media (max-height: 600px) {
+	  .controls-pane {
+	    max-height: 55dvh;
+	  }
+	}
 </style>

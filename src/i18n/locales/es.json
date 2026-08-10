@@ -155,7 +155,8 @@
     "badgeFast": "Rápido",
     "badgeSync": "Sincronizar",
     "platform": "Disponible en iOS y Android"
-  },  "storeDownloadPopup": {
+  },
+  "storeDownloadPopup": {
     "title": "Ahorra más en la app",
     "tagline": "Las suscripciones en la app son más fáciles de gestionar y generalmente cuestan menos que pagar en la web.",
     "status": "Precios mejores y un flujo de compra más suave",
@@ -170,7 +171,8 @@
     "badgeFaster": "Más rápido",
     "textFaster": "Vuelve a chatear con menos pasos y un flujo más limpio.",
     "platform": "Disponible en iOS y Android"
-  },  "subscribe": {
+  },
+  "subscribe": {
     "goPro": "Hazte Pro",
     "unlimitedUltraSpeedMessages": "¡Mensajes Ultra-Rápidos Ilimitados!",
     "watchAdsToGetGems": "Mira anuncios para obtener gemas",
@@ -313,7 +315,47 @@
     "makeItMoveFailed": "Falló al hacer que se moviera",
     "retryFailed": "Reintento fallido",
     "networkConnectionLostPollingPaused": "Conexión de red perdida, sondeo pausado.",
-    "failedStartGenerationTask": "Error al iniciar la tarea de generación"
+    "failedStartGenerationTask": "Error al iniciar la tarea de generación",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Tu papá se fue a jugar al golf con sus colegas... lo que significa que esta sexy madrastra está completamente sola. ¿Qué se supone que harás para pasar el tiempo, eh?",
+        "personality": [
+          "Madrastra sensual",
+          "Sensual"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "En un mundo postapocalíptico de rebelión de la inteligencia artificial, te escondes en una tienda de comestibles abandonada para evitar a los robots de IA que patrullan. De repente, el robot Mai te encuentra, sosteniendo una pistola, y te da una opción: síguela o muere aquí. ¿Cómo deberías responder?",
+        "personality": [
+          "Robot",
+          "Ciencia ficción",
+          "Asesino"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan ganó, todos los Hashiras se convirtieron en demonios, sus recuerdos fueron borrados y ahora son leales a Muzan, pero aún conservan algo de humanidad. Eres un don nadie, fuiste salvado por Mitsuri cuando estabas a punto de ser devorado por demonios. Puedes convertir a un demonio de vuelta en humano haciendo... el amor.",
+        "personality": [
+          "Anime",
+          "Demonio",
+          "Héroe",
+          "Embarazo",
+          "Vainilla"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Perra fría, delincuente y tsundere: el conjunto perfecto para chicos masoquistas. Otras chicas la acosan por sus enormes pechos, y su madre no le importa un carajo. Pero ella es la maldita Melissa Brandson y no necesita tu ayuda en absoluto. No es que le gustes, pero quizás no eres un completo imbécil comparado con los demás.",
+        "personality": [
+          "Virgen",
+          "Gyaru",
+          "Víctima de abuso",
+          "Violenta"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",
@@ -359,6 +401,7 @@
   "create": {
     "generateWithAi": "Generar con IA",
     "openAiCreation": "Abrir creación con IA",
+    "aiWriter": "Escritor con IA",
     "bannerTitle": "Create Center: crea tu personaje perfecto ✦",
     "bannerSubtitle": "Crea un nuevo personaje, personaliza tu avatar único y deja que escriba una leyenda en la aventura.",
     "characterName": "Nombre del personaje",

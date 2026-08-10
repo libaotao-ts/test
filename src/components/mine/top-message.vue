@@ -177,10 +177,10 @@ const openLanguageDialog = () => {
           <div class="user-item-title">{{ t('appLanguage.title') }}</div>
         </div>
         <!-- 登出或登录 -->
-        <div class="user-item pointer">
+        <div class="user-item pointer" @click="isLoggedIn ? logOut() : setStore.showLogin = true">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
-          <div v-if="isLoggedIn" class="user-item-title" @click="logOut">{{ t('menu.logOut') }}</div>
-          <div v-else class="user-item-title" @click="setStore.showLogin = true">{{ t('menu.logIn') }}</div>
+          <div v-if="isLoggedIn" class="user-item-title">{{ t('menu.logOut') }}</div>
+          <div v-else class="user-item-title">{{ t('menu.logIn') }}</div>
         </div>
       </div>
     </div>

@@ -15,6 +15,8 @@ const characterInfoHook = defineStore('info', {
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
+    curClone: null as any, // create-clone页面当前展示的角色数据
+    ocArr: [] as any[], // create-clone页面可克隆的角色列表
     pendingCharacterForRole: null as any // 角色详情页待展示的临时角色信息（已预请求）
   }),
 

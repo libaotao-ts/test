@@ -26,7 +26,7 @@
       </div>
     </div>
     <div class="setmeal-bottom-btn-placeholder"></div>
-    <div class="setmeal-bottom-btn pointer" @click="handleSubscriptionClick(setmeal)">{{ t('subscribe.buyNow') }}</div>
+    <div class="setmeal-bottom-btn pointer" :class="{ 'setmeal-bottom-btn--small-text': isLongTextLocale, 'setmeal-bottom-btn--fr-text': isFrLocale }" @click="handleSubscriptionClick(setmeal)">{{ t('subscribe.buyNow') }}</div>
   </div>
 </template>
 
@@ -37,7 +37,7 @@ import { ga4BeginCheckout } from '@/utils/ga4.ts'
 import { Check } from '@element-plus/icons-vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ElLoading, ElMessage } from 'element-plus'
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { logEvent } from '@/utils/logger'
 import { useI18n } from 'vue-i18n'
 
@@ -51,7 +51,11 @@ const action = inject('actionDialog') as (power: any) => void
 
 const mainStore = useMainStore()
 const user = mainStore.user
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+// es/pt-BR/ru/fr have longer "buy now" text that can overflow
+const isLongTextLocale = computed(() => ['es', 'pt-BR', 'ru', 'fr'].includes(locale.value))
+const isFrLocale = computed(() => locale.value === 'fr')
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 
@@ -331,6 +335,16 @@ const handleMouseEnter = (index: number) => {
     .setmeal-bottom-btn:hover {
       border: 1px solid transparent;
     }
+
+    .setmeal-bottom-btn--small-text {
+      font-size: calc(10px + 0.6vw) !important;
+      white-space: nowrap;
+    }
+
+    .setmeal-bottom-btn--fr-text {
+      font-size: calc(9px + 0.5vw) !important;
+      white-space: nowrap;
+    }
   }
 
   .setmeal-item.selected {
@@ -444,6 +458,14 @@ const handleMouseEnter = (index: number) => {
 
         top:75px;
         right: 5%;
+      }
+      .setmeal-bottom-btn--small-text {
+        font-size: 17px !important;
+        white-space: nowrap;
+      }
+      .setmeal-bottom-btn--fr-text {
+        font-size: 14px !important;
+        white-space: nowrap;
       }
     }
     .setmeal-item.selected{

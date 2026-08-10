@@ -48,7 +48,8 @@
           <img :src="character.cover" class="pointer" :alt="$t('chat.avatarAlt')" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
 
-          <div class="header-actions">
+          <!-- 更换语言功能已注释 -->
+          <!-- <div class="header-actions">
             <el-button
               class="lang-pill"
               round
@@ -58,7 +59,7 @@
               <svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="feather-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
               <span>{{ $t('chat.changeLanguage') }}</span>
             </el-button>
-          </div>
+          </div> -->
         </div>
 
         <!-- 角色信息描述 -->
@@ -432,7 +433,7 @@
       <div class="chat-hot-container">
         <div
           class="chat-hot-box pointer"
-          v-for="item in hotArr"
+          v-for="item in translatedHotArr"
           :key="item.uuid"
           @click="hotCharactersFn(item, chatArr)"
         >
@@ -508,12 +509,13 @@
   <!-- 图片解锁弹窗 -->
   <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" />
 
-  <LanguageSelector
+  <!-- 更换语言功能已注释 -->
+  <!-- <LanguageSelector
     v-model="showLanguageModal"
     :characterAvatar="character.avatar"
     :userId="user.user_id"
     :conversationId="chat.init?.conversation"
-  />
+  /> -->
 </template>
 
 <script setup>
@@ -542,7 +544,8 @@ import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 // import { enterCharacterChatPage } from '@/shared/char.ts'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
-import LanguageSelector from './ChangeLanguage/index.vue'
+// 更换语言功能已注释
+// import LanguageSelector from './ChangeLanguage/index.vue'
 import _ from 'lodash'
 let sendImg = ''
 let send2Img = ''
@@ -804,11 +807,29 @@ const initChatMessageState = () => {
         startPolling(item.taskId, item.isImage)
       }
     }))
+    // 检测孤儿消息：如果最后一条消息是用户发送的，说明 AI 还没来得及回复
+    // 可能原因：发送后断网、刷新页面等，标记为失败以便用户重试
+    const lastMsg = chat.value.messages[chat.value.messages.length - 1]
+    if (lastMsg && lastMsg.type === CONVERSATION_MESSAGE_TYPE.USER) {
+      lastMsg.err = true
+    }
   }
 }
 
 // 热门角色数据（硬编码）
 const hotArr = [Hana, Mai, DemonMitsuri, MelissaBrandson]
+
+// 热门角色多语言映射
+const translatedHotArr = computed(() => {
+  return hotArr.map(item => ({
+    ...item,
+    name: t(`chat.hotCharacters.${item.i18nKey}.name`) || item.name,
+    bio: t(`chat.hotCharacters.${item.i18nKey}.bio`) || item.bio,
+    personality: item.personality.map((fallback, index) =>
+      t(`chat.hotCharacters.${item.i18nKey}.personality.${index}`) || fallback
+    )
+  }))
+})
 
 // 响应式状态定义
 const showSidebar = ref(true) // 侧边栏显示状态
@@ -828,6 +849,7 @@ const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
 const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
 const message = ref('') // 输入消息内容
+const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
@@ -980,6 +1002,17 @@ watch(character, () => {
   // }
 })
 
+// 切换对话时保存/恢复输入框草稿
+watch(
+  () => chat.value.init?.conversation,
+  (newConvId, oldConvId) => {
+    if (oldConvId) {
+      draftMessages[oldConvId] = message.value
+    }
+    message.value = draftMessages[newConvId] || ''
+  }
+)
+
 watch(
   () => [setStore.showChatRight, character.value.uuid, locale.value],
   ([showRight, uuid]) => {
@@ -1074,6 +1107,8 @@ const sendMessage = () => {
   }
   chatMessage(trimmedMessage)
   message.value = ''
+  // 发送后清除当前对话的草稿
+  delete draftMessages[chat.value.init?.conversation]
 
   logEvent('send_message', {
     characterId: character.value.uuid
@@ -1342,6 +1377,7 @@ const chatMessage = async(message) => {
     // }
   } catch (error) {
     console.error('chat 请求失败:', error)
+    characterStore.updateLastMessage({ err: true }, curConversationId)
   } finally {
     messageLoading.value = false
   }
@@ -1381,6 +1417,8 @@ const sendIdea = (data) => {
   // 用户点击灵感选项后立刻关闭灵感回复
   inspirationAutoReply.value.data = []
   message.value = ''
+  // 发送后清除当前对话的草稿
+  delete draftMessages[chat.value.init?.conversation]
 }
 
 /**
@@ -1951,7 +1989,8 @@ onClickOutside(target2, () => {aiGenerate.value = false})
 onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 
 // 切换聊天语言
-const showLanguageModal = ref(false)
+// 更换语言功能已注释
+// const showLanguageModal = ref(false)
 
 const retrySend = (item, index) => {
   message.value = item.content
@@ -1970,7 +2009,8 @@ const PhotoClick = (img, Index) => {
 <style lang="scss" scoped>
 
   /* 胶囊样式 */
-  .lang-pill {
+  /* 更换语言功能已注释 */
+  /* .lang-pill {
     font-size: 10px;
     background-color: #2a2a35;
     border: 1px solid #3f3f4b;
@@ -1984,7 +2024,7 @@ const PhotoClick = (img, Index) => {
     border-color: #a855f7;
     color: #a855f7;
     background-color: #2a2a35;
-  }
+  } */
 
   .chat-content-container {
     position: relative;
@@ -2840,6 +2880,11 @@ const PhotoClick = (img, Index) => {
         left: 0;
         position: absolute;
 
+        &:dir(rtl) {
+          left: auto;
+          right: 0;
+        }
+
         img {
           max-width: 100%;
           max-height: 100%;
@@ -2851,6 +2896,11 @@ const PhotoClick = (img, Index) => {
         font-weight: bold;
         padding-left: 10%;
         margin-top: 10%;
+
+        &:dir(rtl) {
+          padding-left: 0;
+          padding-right: 10%;
+        }
 
         img {
           width: 20px;
@@ -2864,8 +2914,8 @@ const PhotoClick = (img, Index) => {
         background-color: #2a2037;
         border-radius: 20px;
         margin-top: 100px;
-        margin-left: 50%;
-        transform: translate(-50%);
+        margin-left: auto;
+        margin-right: auto;
         display: flex;
         align-items: center;
         justify-content: space-around;
@@ -2902,6 +2952,11 @@ const PhotoClick = (img, Index) => {
             bottom: 0;
             left: 0;
 
+            &:dir(rtl) {
+              left: auto;
+              right: 0;
+            }
+
             .title {
               color: white;
               font-size: 18px;
@@ -2929,6 +2984,11 @@ const PhotoClick = (img, Index) => {
                 justify-content: center;
                 height: 24px;
                 word-spacing: nowrap;
+
+                &:dir(rtl) {
+                  margin-right: 0;
+                  margin-left: 8px;
+                }
               }
             }
 
@@ -2956,8 +3016,8 @@ const PhotoClick = (img, Index) => {
         border-radius: 12px;
         background: linear-gradient(to right, #9d74fe, #814fff);
         font-size: 20px;
-        margin-left: 50%;
-        transform: translate(-50%);
+        margin-left: auto;
+        margin-right: auto;
         margin-top: 160px;
         font-weight: 500;
       }
@@ -2982,11 +3042,22 @@ const PhotoClick = (img, Index) => {
 
   .right-sidebar {
     width: 362px;
+    height: 100dvh;
     position: relative;
-
 
     .right-sidebar-wrap {
       width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .slimscroll {
+      height: 100%;
+    }
+
+    .scroll-area {
+      height: 100%;
+      overscroll-behavior: contain;
     }
   }
 
@@ -3097,11 +3168,8 @@ const PhotoClick = (img, Index) => {
 
 <style lang="scss">
   /* 这段不要加 scoped */
-  .right-sidebar .ps__rail-x,
-  .right-sidebar .ps__rail-y,
-  .right-sidebar .ps__thumb-x,
-  .right-sidebar .ps__thumb-y {
-    display: none !important;
+  .right-sidebar .ps {
+    height: 100%;
   }
 
   .el-overlay-dialog {

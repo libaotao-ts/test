@@ -204,9 +204,11 @@ onBeforeUnmount(() => {
 }
 
 .preview-shell {
+  position: relative;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  // 非图片灯箱时 footer 使用绝对定位叠加，不占用网格空间，确保视频优先获得完整高度
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
   background: #030303;
 
@@ -318,7 +320,12 @@ onBeforeUnmount(() => {
 }
 
 .preview-footer {
-  position: relative;
+  // 非灯箱模式：绝对定位叠加在视频底部，不占用网格空间
+  // 视口缩小时优先通过媒体查询隐藏 footer，而非缩小视频
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
   z-index: 5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -380,6 +387,17 @@ onBeforeUnmount(() => {
 .generation-preview button:focus-visible {
   outline: 2px solid #f4c680;
   outline-offset: 2px;
+}
+
+// 视口高度不足时直接隐藏「试试这个提示词」面板，避免遮挡动画播放
+@media (max-height: 600px) {
+  .preview-footer:not(.is-lightbox) {
+    display: none;
+  }
+
+  .preview-footer.is-lightbox {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {

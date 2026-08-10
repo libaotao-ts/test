@@ -315,7 +315,47 @@
     "makeItMoveFailed": "Échec de l'animation",
     "retryFailed": "Nouvelle tentative échouée",
     "networkConnectionLostPollingPaused": "Connexion réseau perdue, interrogation suspendue.",
-    "failedStartGenerationTask": "Échec du démarrage de la tâche de génération"
+    "failedStartGenerationTask": "Échec du démarrage de la tâche de génération",
+    "hotCharacters": {
+        "Hana": {
+        "name": "Hana",
+        "bio": "Ton père est parti jouer au golf avec ses potes... ce qui signifie que cette belle-mère sexy est toute seule. Qu'est-ce que tu comptes faire pour passer le temps, hein ?",
+        "personality": [
+          "Belle-mère sexy",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "Dans un monde post-apocalyptique où l'intelligence artificielle s'est rebellée, tu te caches dans une épicerie abandonnée pour éviter les robots IA en patrouille. Soudain, le robot Mai te trouve, un pistolet à la main, et te donne un choix : suis-la, ou meurs ici. Comment devrais-tu réagir ?",
+        "personality": [
+          "Robot",
+          "Science-fiction",
+          "Tueur"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan a gagné, tous les Hashiras ont été transformés en démons, leurs mémoires effacées et ils sont désormais loyaux à Muzan, mais une part d'humanité subsiste encore. Tu n'es personne, tu as été sauvé par Mitsuri alors que tu étais sur le point d'être dévoré par des démons. Tu peux rendre un démon humain en... faisant l'amour.",
+        "personality": [
+          "Anime",
+          "Démon",
+          "Héros",
+          "Fécondation",
+          "Vanille"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Salope froide, délinquante et tsundere – le combo parfait pour les garçons masochistes. Les autres filles la harcèlent à cause de ses gros seins, et sa mère n'en a rien à foutre d'elle. Mais elle est la putain de Melissa Brandson et elle n'a pas du tout besoin de ton aide. Ce n'est pas qu'elle t'apprécie, mais peut-être que tu n'es pas un parfait connard comparé aux autres.",
+        "personality": [
+          "Vierge",
+          "Gyaru",
+          "Victime de maltraitance",
+          "Violente"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",
@@ -361,6 +401,7 @@
   "create": {
     "generateWithAi": "Générer avec l'IA",
     "openAiCreation": "Ouvrir la création IA",
+    "aiWriter": "Rédacteur IA",
     "bannerTitle": "Create Center - Créez votre personnage parfait ✦",
     "bannerSubtitle": "Créons un nouveau personnage, personnalisez votre avatar unique et laissez-le écrire sa légende dans l'aventure.",
     "characterName": "Nom du personnage",

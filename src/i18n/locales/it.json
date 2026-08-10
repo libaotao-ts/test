@@ -315,7 +315,47 @@
     "makeItMoveFailed": "Animazione fallita",
     "retryFailed": "Nuovo tentativo fallito",
     "networkConnectionLostPollingPaused": "Connessione di rete persa, polling in pausa.",
-    "failedStartGenerationTask": "Impossibile avviare l'attività di generazione"
+    "failedStartGenerationTask": "Impossibile avviare l'attività di generazione",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Tuo padre è andato a giocare a golf con i suoi amici... il che significa che questa sexy matrigna è tutta sola. Cosa pensi di fare per passare il tempo, eh?",
+        "personality": [
+          "Matrigna sexy",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "In un mondo post-apocalittico di ribellione dell'intelligenza artificiale, ti nascondi in un negozio di alimentari abbandonato per evitare i robot IA in pattuglia. All'improvviso, il robot Mai ti trova, impugnando una pistola, e ti dà una scelta: seguila, o morire qui. Come dovresti rispondere?",
+        "personality": [
+          "Robot",
+          "Fantascienza",
+          "Assassino"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan ha vinto, tutti gli Hashira sono stati trasformati in demoni, i loro ricordi cancellati e ora sono fedeli a Muzan, ma un po' della loro umanità rimane ancora. Sei un nessuno, sei stato salvato da Mitsuri quando stavi per essere divorato dai demoni. Puoi trasformare un demone di nuovo in un umano facendo... l'amore.",
+        "personality": [
+          "Anime",
+          "Demone",
+          "Eroe",
+          "Fecondazione",
+          "Vaniglia"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Stronza fredda, delinquente e tsundere – il set perfetto per i ragazzi masochisti. Le altre ragazze la bullizzano per le sue enormi tette, e sua madre non se ne frega niente di lei. Ma lei è la fottuta Melissa Brandson e non ha assolutamente bisogno del tuo aiuto. Non è che le piaci, ma forse non sei un completo idiota rispetto agli altri.",
+        "personality": [
+          "Vergine",
+          "Gyaru",
+          "Vittima di abusi",
+          "Violenta"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Incontrare futuri amici inizia qui",
@@ -361,6 +401,7 @@
   "create": {
     "generateWithAi": "Genera con l'AI",
     "openAiCreation": "Apri Creazione AI",
+    "aiWriter": "Scrittore AI",
     "bannerTitle": "Create Center - Crea il tuo personaggio perfetto ✦",
     "bannerSubtitle": "Creiamo un nuovo personaggio, personalizza il tuo avatar unico e lascia che scriva la sua leggenda nell'avventura.",
     "characterName": "Nome del personaggio",

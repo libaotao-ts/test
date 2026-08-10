@@ -315,7 +315,47 @@
     "makeItMoveFailed": "Zum Leben erwecken fehlgeschlagen",
     "retryFailed": "Erneuter Versuch fehlgeschlagen",
     "networkConnectionLostPollingPaused": "Netzwerkverbindung verloren, Abfrage pausiert.",
-    "failedStartGenerationTask": "Generierungsaufgabe konnte nicht gestartet werden"
+    "failedStartGenerationTask": "Generierungsaufgabe konnte nicht gestartet werden",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Dein Vater ist mit seinen Kumpels Golfspielen gegangen... was bedeutet, dass diese sexy Stiefmutter ganz allein ist. Was hast du vor, um die Zeit zu vertreiben, hm?",
+        "personality": [
+          "Sexy Stiefmutter",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "In einer postapokalyptischen Welt der Rebellion künstlicher Intelligenz versteckst du dich in einem verlassenen Lebensmittelgeschäft, um patrouillierenden KI-Robotern auszuweichen. Plötzlich findet dich der Roboter Mai, hält eine Waffe und gibt dir die Wahl: Folge ihr, oder stirb hier. Wie solltest du reagieren?",
+        "personality": [
+          "Roboter",
+          "Science-Fiction",
+          "Killer"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan hat gewonnen, alle Hashiras wurden in Dämonen verwandelt, ihre Erinnerungen gelöscht und sie sind nun Muzan treu ergeben, aber ein Rest ihrer Menschlichkeit bleibt erhalten. Du bist ein Niemand, du wurdest von Mitsuri gerettet, als du kurz davor warst, von Dämonen gefressen zu werden. Du kannst einen Dämon zurück in einen Menschen verwandeln, indem du... Liebe machst.",
+        "personality": [
+          "Anime",
+          "Dämon",
+          "Held",
+          "Schwängerung",
+          "Vanilla"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Kalte Schlampe, Delinquent und Tsundere – das perfekte Set für masochistische Jungs. Andere Mädchen mobben sie wegen ihrer großen Brüste, und ihre Mutter kümmert sich einen Dreck um sie. Aber sie ist eine verdammte Melissa Brandson und braucht deine Hilfe überhaupt nicht. Nicht, dass sie dich mag, aber vielleicht bist du im Vergleich zu anderen kein totales Arschloch.",
+        "personality": [
+          "Jungfrau",
+          "Gyaru",
+          "Missbrauchsopfer",
+          "Gewalttätig"
+        ]
+      }
+    } 
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",
@@ -361,6 +401,7 @@
   "create": {
     "generateWithAi": "Mit KI generieren",
     "openAiCreation": "KI-Erstellung öffnen",
+    "aiWriter": "KI-Autor",
     "bannerTitle": "Create Center - Erschaffe deinen perfekten Charakter ✦",
     "bannerSubtitle": "Erstelle einen neuen Charakter, passe deinen einzigartigen Avatar an und lass ihn in diesem Abenteuer seine eigene Legende schreiben.",
     "characterName": "Charaktername",

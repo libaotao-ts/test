@@ -140,6 +140,25 @@ textarea {
   }
 }
 
+// 视口高度不足时优先压缩提示词输入框，低于 600px 直接隐藏，避免遮挡右侧的生成进度和动画播放
+@media (max-height: 800px) and (min-height: 701px) {
+  textarea {
+    min-height: 72px;
+  }
+}
+
+@media (max-height: 700px) and (min-height: 601px) {
+  textarea {
+    min-height: 48px;
+  }
+}
+
+@media (max-height: 600px) {
+  .prompt-editor {
+    display: none;
+  }
+}
+
 .prompt-footer {
   display: flex;
   align-items: center;

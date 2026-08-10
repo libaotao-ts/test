@@ -315,7 +315,47 @@
     "makeItMoveFailed": "動かすことに失敗しました",
     "retryFailed": "再試行に失敗しました",
     "networkConnectionLostPollingPaused": "ネットワーク接続が失われ、ポーリングは一時停止中です。",
-    "failedStartGenerationTask": "生成タスクの開始に失敗しました"
+    "failedStartGenerationTask": "生成タスクの開始に失敗しました",
+    "hotCharacters": {
+      "Hana": {
+        "name": "ハナ",
+        "bio": "あなたのお父さんは友達とゴルフに出かけてしまった…つまり、このセクシーな義母は一人ぼっちってわけ。時間をつぶすために何をするつもりなの、ねえ？",
+        "personality": [
+          "色っぽい義母",
+          "セクシー"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "人工知能が反乱を起こした終末世界であなたはパトロール中のAIロボットを避けて廃墟の食料品店に隠れている。突然、ロボットのマイが銃を手にあなたを見つけ、選択肢を与える――彼女に従うか、ここで死ぬか。あなたはどう答えるべきか？",
+        "personality": [
+          "ロボット",
+          "SF",
+          "キラー"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "無惨が勝利し、すべての柱は鬼と化し、記憶を消されて無惨に忠誠を誓ったが、わずかに人間性が残っている。あなたは名も無き者、鬼に食われそうになったところを蜜璃に救われた。鬼を人間に戻す方法は…愛し合うことだ。",
+        "personality": [
+         "アニメ",
+          "鬼",
+          "ヒーロー",
+          "妊娠",
+          "バニラ"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "冷たいビッチ、不良、そしてツンデレ――マゾの男の子にはぴったりのセットだ。他の女の子たちは彼女の大きな胸を理由にいじめ、母親は彼女にまったく関心がない。しかし彼女はクソったれのメリッサ・ブランドソンであり、あなたの助けなど一切必要としていない。彼女があなたを好きなわけではないが、他の連中に比べれば完全なクズではないかもしれない、というところだ。",
+        "personality": [
+          "処女",
+          "ギャル",
+          "虐待被害者",
+          "暴力的"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "未来の友達との出会いはここから始まる",
@@ -361,6 +401,7 @@
   "create": {
     "generateWithAi": "AIで生成",
     "openAiCreation": "AI作成を開く",
+    "aiWriter": "AIライター",
     "bannerTitle": "クリエイトセンターであなただけの完璧なキャラクターを作ろう ✦",
     "bannerSubtitle": "新しいキャラクターを作成し、あなただけのアバターをカスタマイズして、その冒険に伝説を書き込もう。",
     "characterName": "キャラクター名",
@@ -406,7 +447,9 @@
     "needCharacterBackground": "キャラクター背景を設定してください",
     "needCharacterTags": "キャラクタータグを設定してください",
     "needCharacterDescription": "キャラクター説明を入力してください",
-    "needPersonalityMin50": "性格説明は少なくとも50文字入力してください",    "needPersonalityMin10": "性格説明は少なくとし10文字入力してください",    "needCharacterPersonality": "キャラクターの性格を入力してください",
+    "needPersonalityMin50": "性格説明は少なくとも50文字入力してください",
+    "needPersonalityMin10": "性格説明は少なくとし10文字入力してください",
+    "needCharacterPersonality": "キャラクターの性格を入力してください",
     "needCharacterGreeting": "キャラクターの挨拶を入力してください",
     "createSuccess": "キャラクターの作成に成功しました",
     "createFailedTryAgain": "キャラクターの作成に失敗しました。もう一度お試しください",
