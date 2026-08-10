@@ -55,14 +55,28 @@ const callParent = () => {
   setStore.showLogin = false
 }
 
+// 构建登录跳转 URL，将拦截器中的 header 信息以 query 参数形式传给后端
+const buildLoginUrl = (provider) => {
+  const url = new URL('https://talk.aichat100.com/v1/login')
+  url.searchParams.set('query', provider)
+  url.searchParams.set('userId', user.value.user_id || '')
+  url.searchParams.set('x-uuid', localStorage.getItem('uuid') || '')
+  url.searchParams.set('x-app-version', '1.10.5')
+  url.searchParams.set('x-build-type', process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug')
+  url.searchParams.set('x-timezone', String(new Date().getTimezoneOffset()))
+  url.searchParams.set('x-bundle-id', 'com.aismart.webchat')
+  url.searchParams.set('x-language', locale.value || 'en')
+  return url.toString()
+}
+
 const GoogleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`
+  window.location.href = buildLoginUrl('google')
   logEvent("click_google_sign_in", {})
   ga4Login('Google')
 }
 
 const AppleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`
+  window.location.href = buildLoginUrl('apple')
   logEvent('click_apple_sign_in', {})
   ga4Login('Apple')
 }
