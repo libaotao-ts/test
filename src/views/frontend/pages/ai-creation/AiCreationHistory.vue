@@ -200,6 +200,7 @@ const reloadCardMedia = card => {
 
 const selectCard = card => {
   selectedCardId.value = card.clientId
+  openPreview(card)
 }
 
 const openPreview = card => {
