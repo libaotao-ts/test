@@ -319,7 +319,7 @@
     "networkConnectionLostPollingPaused": "Connexion réseau perdue, interrogation suspendue.",
     "failedStartGenerationTask": "Échec du démarrage de la tâche de génération",
     "hotCharacters": {
-        "Hana": {
+      "Hana": {
         "name": "Hana",
         "bio": "Ton père est parti jouer au golf avec ses potes... ce qui signifie que cette belle-mère sexy est toute seule. Qu'est-ce que tu comptes faire pour passer le temps, hein ?",
         "personality": [
@@ -398,7 +398,32 @@
     "upgradeDescLine2": "votre imagination avec des fonctionnalités avancées",
     "getMoreGems": "Obtenir plus de gemmes",
     "userNotLoggedIn": "Utilisateur non connecté",
-    "failedPurchase": "Échec de l'achat"
+    "failedPurchase": "Échec de l'achat",
+    "power": {
+      "unlimitedMessages": "Messages ultra-rapides illimités",
+      "gems10PerDay": "10 Gemmes / jour",
+      "gems20PerDay": "20 Gemmes / jour",
+      "adFree": "Sans publicité",
+      "proModel16k": "Modèle Pro avec mémoire 16k",
+      "unlimitedInspiration": "Utilisation illimitée des réponses inspirantes",
+      "longTermMemory": "Mémoire à long terme",
+      "characterImages5": "5 images de personnages",
+      "unlimitedCharImages": "Images de personnages illimitées (100 000+)",
+      "gemsBonus300": "100 000+ Gemmes (bonus 300)",
+      "unlockAdvancedChars": "Débloquer des personnages avancés",
+      "moreModels": "Plus de modèles"
+    },
+    "setmeal": {
+      "monthly": "Mensuel",
+      "semiannually": "Semestriel",
+      "yearly": "Annuel"
+    },
+    "pricePerWeek": "{price}/semaine",
+    "tradeRule": {
+      "gemToMessage": "1 gemme = 1 message",
+      "gemsForCharImage": "50 gemmes pour une image de personnage",
+      "gemsForPopularChar": "100 gemmes pour un personnage populaire"
+    }
   },
   "create": {
     "generateWithAi": "Générer avec l'IA",

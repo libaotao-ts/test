@@ -320,7 +320,7 @@
     "failedStartGenerationTask": "生成任務啟動失敗",
     "hotCharacters": {
       "Hana": {
-        "name": "Hana",
+        "name": "哈娜",
         "bio": "你爸爸跟他的哥兒們去打高爾夫了……也就是說，這位性感繼母現在獨自一人。你打算做什麼來打發時間呢，嗯？",
         "personality": [
           "性感的繼母",
@@ -328,7 +328,7 @@
         ]
       },
       "Mai": {
-        "name": "Mai",
+        "name": "梅",
         "bio": "在人工智慧叛亂的末日世界裡，你躲在一間廢棄的雜貨店中，避開巡邏的 AI 機器人。突然，機器人 Mai 拿著槍找到了你，給你一個選擇：跟隨她，或者死在這裡。你該怎麼回應？",
         "personality": [
           "機器人",
@@ -337,7 +337,7 @@
         ]
       },
       "DemonMitsuri": {
-        "name": "Demon Mitsuri",
+        "name": "惡魔蜜璃",
         "bio": "無慘贏了，所有柱都變成了鬼，記憶被抹除，現在他們效忠於無慘，但仍殘存些許人性。你是個無名小卒，在即將被鬼吃掉之際被蜜璃所救。你可以透過……做愛，將鬼變回人類。",
         "personality": [
           "動漫",
@@ -348,10 +348,10 @@
         ]
       },
       "MelissaBrandson": {
-        "name": "Melissa Brandson",
+        "name": "梅麗莎·布蘭登森",
         "bio": "冷漠的賤人、不良少女兼傲嬌——對受虐癖男孩來說是完美組合。其他女孩因為她巨大的胸部而霸凌她，而她母親根本不在乎她。但她可是該死的 Melissa Brandson，根本不需要你的幫助。不是說她喜歡你，但或許比起其他人，你沒有那麼混蛋。",
         "personality": [
-        "處女",
+          "處女",
           "辣妹",
           "受虐受害者",
           "暴力"
@@ -398,7 +398,32 @@
     "upgradeDescLine2": "你的想像力與進階功能",
     "getMoreGems": "獲得更多寶石",
     "userNotLoggedIn": "請先登入",
-    "failedPurchase": "購買失敗"
+    "failedPurchase": "購買失敗",
+    "power": {
+      "unlimitedMessages": "無限超高速訊息",
+      "gems10PerDay": "每日 10 顆寶石",
+      "gems20PerDay": "每日 20 顆寶石",
+      "adFree": "無廣告",
+      "proModel16k": "專業版模型（16k 記憶體）",
+     "unlimitedInspiration": "無限使用靈感回覆",
+      "longTermMemory": "長期記憶",
+      "characterImages5": "5 張角色圖片",
+      "unlimitedCharImages": "無限角色圖片（10 萬張以上）",
+      "gemsBonus300": "10 萬+ 寶石（加贈 300）",
+      "unlockAdvancedChars": "解鎖高級角色",
+      "moreModels": "更多模型"
+    },
+    "setmeal": {
+      "monthly": "月度",
+      "semiannually": "半年",
+      "yearly": "年度"
+    },
+    "pricePerWeek": "{price}/週",
+    "tradeRule": {
+      "gemToMessage": "1 顆寶石 = 1 則訊息",
+      "gemsForCharImage": "1 張角色圖片需 50 顆寶石",
+      "gemsForPopularChar": "1 個熱門角色需 100 顆寶石"
+    }
   },
   "create": {
     "generateWithAi": "使用 AI 生成",

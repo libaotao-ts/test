@@ -7,9 +7,9 @@
     @mouseenter="handleMouseEnter(index)"
     :class="{ selected: isSelectedIx === index }"
   >
-    <div class="setmeal-time-text">{{ setmeal.data.title }}</div>
+    <div class="setmeal-time-text">{{ translateSetmealTitle(setmeal.data.title) }}</div>
     <div class="setmeal-price">{{ setmeal.data.price }}</div>
-    <div class="setmeal-day-price">{{ setmeal.data.priceDetail }}</div>
+    <div class="setmeal-day-price">{{ translatePriceDetail(setmeal.data.priceDetail) }}</div>
     <div class="line"></div>
     <div class="setmeal-power" v-for="(powerItem, index) in setmeal.data.powerList" :key="index">
       <!-- v-if="!isBelow" -->
@@ -20,9 +20,9 @@
       </div>
       <div class="setmeal-power-text">
         <span>
-          {{ filterKeyword(spearateWord(powerItem.data.content)).keywordArray.join(' ') }}
+          {{ filterKeyword(spearateWord(translatePowerContent(powerItem.data.content))).keywordArray.join(' ') }}
         </span>
-        {{ filterKeyword(spearateWord(powerItem.data.content)).otherArray.join(' ') }}
+        {{ filterKeyword(spearateWord(translatePowerContent(powerItem.data.content))).otherArray.join(' ') }}
       </div>
     </div>
     <div class="setmeal-bottom-btn-placeholder"></div>
@@ -52,6 +52,69 @@ const action = inject('actionDialog') as (power: any) => void
 const mainStore = useMainStore()
 const user = mainStore.user
 const { t, locale } = useI18n()
+
+/** Normalize spacing in content strings for reliable i18n key lookup.
+ *  Collapses whitespace and normalizes spacing around hyphens, slashes,
+ *  parentheses, and plus signs so that API-returned strings with different
+ *  formatting still resolve to the correct translation key. */
+const normalizeContent = (str: string): string => {
+  return str
+    .replace(/\s+/g, ' ')
+    .replace(/\s*-\s*/g, '-')
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/\s*\(\s*/g, '(')
+    .replace(/\s*\)/g, ')')
+    .replace(/\s*\+\s*/g, '+')
+    .replace(/,\s*/g, ', ')
+    .trim()
+}
+
+// Normalized English content → i18n key mapping
+const POWER_CONTENT_I18N_MAP: Record<string, string> = {
+  'Unlimited Ultra-Speed Messages': 'store.power.unlimitedMessages',
+  'Unlimited UItra-Speed Messages': 'store.power.unlimitedMessages',
+  '10 Gems/Day': 'store.power.gems10PerDay',
+  '20 Gems/Day': 'store.power.gems20PerDay',
+  'Ad-Free': 'store.power.adFree',
+  'Pro Model with 16k Memory': 'store.power.proModel16k',
+  'Unlimited Use of Inspiration Replies': 'store.power.unlimitedInspiration',
+  'Long-Term Memory': 'store.power.longTermMemory',
+  '5 Character Images': 'store.power.characterImages5',
+  'Unlimited Character Images(100,000+)': 'store.power.unlimitedCharImages',
+  '100000+ Gems(300)': 'store.power.gemsBonus300',
+  'Unlock Advanced Characters': 'store.power.unlockAdvancedChars',
+  'More Models': 'store.power.moreModels'
+}
+
+/** Translate power content string using i18n, with fallback to original string */
+const translatePowerContent = (content: string): string => {
+  const key = POWER_CONTENT_I18N_MAP[normalizeContent(content)]
+  return key ? t(key) : content
+}
+
+// Normalized English title → i18n key mapping
+const SETMEAL_TITLE_I18N_MAP: Record<string, string> = {
+  'Monthly': 'store.setmeal.monthly',
+  'Semiannually': 'store.setmeal.semiannually',
+  'Yearly': 'store.setmeal.yearly'
+}
+
+/** Translate setmeal title using i18n, with fallback to original string */
+const translateSetmealTitle = (title: string): string => {
+  const key = SETMEAL_TITLE_I18N_MAP[normalizeContent(title)]
+  return key ? t(key) : title
+}
+
+/** Translate price detail string using parameterized i18n.
+ *  Extracts the price portion from "{price}/Week" format and
+ *  re-renders it via the localised "store.pricePerWeek" key. */
+const translatePriceDetail = (priceDetail: string): string => {
+  const match = priceDetail.match(/^(.+)\/(Week)$/i)
+  if (match) {
+    return t('store.pricePerWeek', { price: match[1] })
+  }
+  return priceDetail
+}
 
 // es/pt-BR/ru/fr have longer "buy now" text that can overflow
 const isLongTextLocale = computed(() => ['es', 'pt-BR', 'ru', 'fr'].includes(locale.value))

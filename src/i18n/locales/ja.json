@@ -328,7 +328,7 @@
         ]
       },
       "Mai": {
-        "name": "Mai",
+        "name": "マイ",
         "bio": "人工知能が反乱を起こした終末世界であなたはパトロール中のAIロボットを避けて廃墟の食料品店に隠れている。突然、ロボットのマイが銃を手にあなたを見つけ、選択肢を与える――彼女に従うか、ここで死ぬか。あなたはどう答えるべきか？",
         "personality": [
           "ロボット",
@@ -337,10 +337,10 @@
         ]
       },
       "DemonMitsuri": {
-        "name": "Demon Mitsuri",
+        "name": "デーモン・ミツリ",
         "bio": "無惨が勝利し、すべての柱は鬼と化し、記憶を消されて無惨に忠誠を誓ったが、わずかに人間性が残っている。あなたは名も無き者、鬼に食われそうになったところを蜜璃に救われた。鬼を人間に戻す方法は…愛し合うことだ。",
         "personality": [
-         "アニメ",
+          "アニメ",
           "鬼",
           "ヒーロー",
           "妊娠",
@@ -348,7 +348,7 @@
         ]
       },
       "MelissaBrandson": {
-        "name": "Melissa Brandson",
+        "name": "メリッサ・ブランドソン",
         "bio": "冷たいビッチ、不良、そしてツンデレ――マゾの男の子にはぴったりのセットだ。他の女の子たちは彼女の大きな胸を理由にいじめ、母親は彼女にまったく関心がない。しかし彼女はクソったれのメリッサ・ブランドソンであり、あなたの助けなど一切必要としていない。彼女があなたを好きなわけではないが、他の連中に比べれば完全なクズではないかもしれない、というところだ。",
         "personality": [
           "処女",
@@ -398,7 +398,32 @@
     "upgradeDescLine2": "高度な機能で想像力を解き放ちましょう",
     "getMoreGems": "さらにジェムを獲得",
     "userNotLoggedIn": "ユーザーがログインしていません",
-    "failedPurchase": "購入に失敗しました"
+    "failedPurchase": "購入に失敗しました",
+    "power": {
+      "unlimitedMessages": "超高速メッセージ無制限",
+      "gems10PerDay": "1日10ジェム",
+      "gems20PerDay": "1日20ジェム",
+      "adFree": "広告なし",
+      "proModel16k": "16kメモリ搭載プロモデル",
+      "unlimitedInspiration": "インスピレーション返信を無制限に使用",
+      "longTermMemory": "長期記憶",
+      "characterImages5": "キャラクター画像5枚",
+      "unlimitedCharImages": "キャラクター画像無制限（100,000枚以上）",
+      "gemsBonus300": "100,000以上のジェム（ボーナス300）",
+      "unlockAdvancedChars": "高度なキャラクターをアンロック",
+      "moreModels": "その他のモデル"
+    },
+    "setmeal": {
+      "monthly": "月額",
+      "semiannually": "半年ごと",
+      "yearly": "年額"
+    },
+    "pricePerWeek": "{price}/週",
+    "tradeRule": {
+      "gemToMessage": "1ジェム＝1メッセージ",
+      "gemsForCharImage": "キャラクター画像1枚につき50ジェム",
+      "gemsForPopularChar": "人気キャラクター1体につき100ジェム"
+    }
   },
   "create": {
     "generateWithAi": "AIで生成",

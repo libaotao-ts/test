@@ -398,7 +398,32 @@
     "upgradeDescLine2": "tu imaginación con funciones avanzadas",
     "getMoreGems": "Obtener más gemas",
     "userNotLoggedIn": "Usuario no conectado",
-    "failedPurchase": "Compra fallida"
+    "failedPurchase": "Error al comprar",
+    "power": {
+      "unlimitedMessages": "Mensajes ultrarrápidos ilimitados",
+      "gems10PerDay": "10 Gemas / día",
+      "gems20PerDay": "20 Gemas / día",
+      "adFree": "Sin anuncios",
+      "proModel16k": "Modelo Pro con memoria de 16k",
+      "unlimitedInspiration": "Uso ilimitado de respuestas inspiradoras",
+      "longTermMemory": "Memoria a largo plazo",
+      "characterImages5": "5 imágenes de personajes",
+      "unlimitedCharImages": "Imágenes de personajes ilimitadas (100,000+)",
+      "gemsBonus300": "100,000+ Gemas (bonificación de 300)",
+      "unlockAdvancedChars": "Desbloquear personajes avanzados",
+      "moreModels": "Más modelos"
+    },
+    "setmeal": {
+      "monthly": "Mensual",
+      "semiannually": "Semestral",
+      "yearly": "Anual"
+    },
+    "pricePerWeek": "{price}/semana",
+    "tradeRule": {
+      "gemToMessage": "1 gema = 1 mensaje",
+      "gemsForCharImage": "50 gemas por una imagen de personaje",
+      "gemsForPopularChar": "100 gemas por un personaje popular"
+    }
   },
   "create": {
     "generateWithAi": "Generar con IA",

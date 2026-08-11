@@ -357,7 +357,7 @@
           "Gewalttätig"
         ]
       }
-    } 
+    }
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",
@@ -398,7 +398,32 @@
     "upgradeDescLine2": "deine Fantasie mit erweiterten Funktionen",
     "getMoreGems": "Mehr Juwelen erhalten",
     "userNotLoggedIn": "Benutzer nicht angemeldet",
-    "failedPurchase": "Kauf fehlgeschlagen"
+    "failedPurchase": "Kauf fehlgeschlagen",
+    "power": {
+      "unlimitedMessages": "Unbegrenzte Ultra-Speed-Nachrichten",
+      "gems10PerDay": "10 Gems / Tag",
+      "gems20PerDay": "20 Gems / Tag",
+      "adFree": "Werbefrei",
+      "proModel16k": "Pro-Modell mit 16k Speicher",
+      "unlimitedInspiration": "Unbegrenzte Nutzung von Inspirationsantworten",
+      "longTermMemory": "Langzeitgedächtnis",
+      "characterImages5": "5 Charakterbilder",
+      "unlimitedCharImages": "Unbegrenzte Charakterbilder (100.000+)",
+      "gemsBonus300": "100.000+ Gems (Bonus 300)",
+      "unlockAdvancedChars": "Fortgeschrittene Charaktere freischalten",
+      "moreModels": "Weitere Modelle"
+    },
+    "setmeal": {
+      "monthly": "Monatlich",
+      "semiannually": "Halbjährlich",
+      "yearly": "Jährlich"
+    },
+    "pricePerWeek": "{price}/Woche",
+    "tradeRule": {
+      "gemToMessage": "1 Gem = 1 Nachricht",
+      "gemsForCharImage": "50 Gems für ein Charakterbild",
+      "gemsForPopularChar": "100 Gems für einen beliebten Charakter"
+    }
   },
   "create": {
     "generateWithAi": "Mit KI generieren",
