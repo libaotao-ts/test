@@ -20,8 +20,17 @@ const service = axios.create({
   timeout: 100000
 })
 
-// 获取当前时区偏移量
-const timezoneOffset = new Date().getTimezoneOffset()
+const commonHeaders = () => {
+    return {
+    'x-uuid': getUuid(),
+    'x-client-time': new Date().getTime(),
+    'x-build-type': process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug',
+    'x-app-version': '1.10.5',
+    'x-bundle-id': 'com.aismart.webchat',
+    'x-timezone': new Date().getTimezoneOffset(),
+    'x-language': i18n.global.locale.value || 'en'
+  }
+}
 
 // 请求拦截器
 service.interceptors.request.use(
@@ -32,13 +41,10 @@ service.interceptors.request.use(
     const shouldAttachUserId = Boolean(persistedUserId) && Boolean(activeUserId)
 
     // 添加自定义请求头
-    config.headers['x-uuid'] = getUuid()
-    config.headers['x-client-time'] = new Date().getTime()
-    config.headers['x-build-type'] = process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug'
-    config.headers['x-app-version'] = '1.10.5'
-    config.headers['x-bundle-id'] = 'com.aismart.webchat'
-    config.headers['x-timezone'] = timezoneOffset
-    config.headers['x-language'] = i18n.global.locale.value || 'en'
+    Object.entries(commonHeaders()).forEach(([key, value]) => {
+      config.headers[key] = value
+    })
+
     config.headers['x-user-id'] = shouldAttachUserId ? activeUserId : ''
 
     return config
@@ -131,7 +137,8 @@ const http = {
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })
-  }
+  },
+  commonHeaders: commonHeaders // stupid but necessary to expose commonHeaders for external use
 }
 
 
