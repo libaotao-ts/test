@@ -290,6 +290,11 @@ const clickCreate = () => {
       align-items: center;
       justify-content: flex-start;
 
+      &:dir(rtl) {
+        left: auto;
+        right: 200px;
+      }
+
       img {
         width: 20px;
         height: 20px;
@@ -306,6 +311,11 @@ const clickCreate = () => {
       padding: 0 15px;
       padding-top: 70px;
       overflow: hidden;
+
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
     }
 
     .back-btn {
@@ -644,10 +654,19 @@ const clickCreate = () => {
     .create-clone {
       .create-clone-content {
         margin-left: 0;
+
+        &:dir(rtl) {
+          margin-right: 0;
+        }
       }
 
       .top-message {
         left: 0;
+
+        &:dir(rtl) {
+          left: auto;
+          right: 0;
+        }
       }
     }
   }
