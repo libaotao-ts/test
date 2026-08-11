@@ -129,13 +129,17 @@
                 >
                   {{ i.text }}
                 </p>
-                <!-- 重新生成消息按钮 -->
+                <!-- 重新生成 / 继续生成消息按钮 -->
                 <div
-                  class="re-btn pointer"
+                  class="re-btns"
                   v-if="index + 1 === chat.messages.length && !item.masked"
-                  @click="clickGenerateMessage"
                 >
-                  <img src="@/assets/pic/re-icon.png" alt="" />
+                  <div class="re-btn pointer" @click="clickGenerateMessage">
+                    <img src="@/assets/pic/re-icon.png" alt="" />
+                  </div>
+                  <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
+                    <el-icon><CaretRight /></el-icon>
+                  </div>
                 </div>
                 <!-- 消息模糊mask遮罩层 -->
                 <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
@@ -1538,6 +1542,29 @@ const clickGenerateMessage = async() => {
   }
 }
 
+//继续生成AI回复消息（不删除当前回复，追加一条新回复）
+const clickContinueMessage = async() => {
+  //有钻石且有消息才能继续生成
+  if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
+    // 找到最后一条用户消息
+    const lastUserMessage = [...chat.value.messages].reverse().find(
+      msg => msg.type === CONVERSATION_MESSAGE_TYPE.USER
+    )
+    if (lastUserMessage) {
+      //判断是否为礼物消息
+      if (lastUserMessage.giftImg) {
+        sendGift(lastUserMessage.giftId)
+      } else {
+        chatMessage(lastUserMessage.content)
+      }
+    }
+  } else {
+    console.warn('user gems is not enough')
+    setStore.showGemsDialog = true
+    return
+  }
+}
+
 //获取模型列表
 const modelList = async() => {
   try {
@@ -2258,21 +2285,37 @@ const PhotoClick = (img, Index) => {
                 color: #df8461;
               }
 
-              .re-btn {
+              .re-btns {
                 position: absolute;
-                width: 22px;
-                height: 22px;
-                right: -27px;
+                display: flex;
+                flex-direction: row;
+                gap: 4px;
+                right: -52px;
                 bottom: 5px;
 
                 &:dir(rtl) {
                   right: auto;
-                  left: -27px;
+                  left: -52px;
                 }
 
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
+                .re-btn {
+                  width: 22px;
+                  height: 22px;
+
+                  img {
+                    max-width: 100%;
+                    max-height: 100%;
+                  }
+                }
+
+                .continue-btn {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-size: 16px;
+                  color: #ffffff;
+                  background-color: #3b3148;
+                  border-radius: 50%;
                 }
               }
 
