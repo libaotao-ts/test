@@ -101,7 +101,7 @@
                   {{ i.bio }}
                 </div>
                   <!-- 使用按钮 -->
-                <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr.value)">
+                <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr)">
                   {{ i.chat_count }} {{ t('create.used') }}
                 </div>
               </div>
@@ -297,6 +297,7 @@ const clickCreate = () => {
     }
 
     .create-clone-content {
+      flex: 1;
       margin-left: 200px;
       // min-height: 100vh;
       max-height: 1200px;
