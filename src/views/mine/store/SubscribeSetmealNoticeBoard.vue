@@ -65,7 +65,6 @@ const normalizeContent = (str: string): string => {
     .replace(/\s*\(\s*/g, '(')
     .replace(/\s*\)/g, ')')
     .replace(/\s*\+\s*/g, '+')
-    .replace(/,\s*/g, ', ')
     .trim()
 }
 
@@ -81,15 +80,29 @@ const POWER_CONTENT_I18N_MAP: Record<string, string> = {
   'Long-Term Memory': 'store.power.longTermMemory',
   '5 Character Images': 'store.power.characterImages5',
   'Unlimited Character Images(100,000+)': 'store.power.unlimitedCharImages',
-  '100000+ Gems(300)': 'store.power.gemsBonus300',
+  '100000+Gems(300)': 'store.power.gemsBonus300',
   'Unlock Advanced Characters': 'store.power.unlockAdvancedChars',
   'More Models': 'store.power.moreModels'
 }
 
+// Fallback: keyword-based partial matching for API-returned variants
+// that don't exactly match any known format. Ordered most-specific first.
+const POWER_CONTENT_PARTIAL_MAP: [string, string][] = [
+  ['Unlimited Character Images', 'store.power.unlimitedCharImages'],
+  ['100000', 'store.power.gemsBonus300'],
+]
+
 /** Translate power content string using i18n, with fallback to original string */
 const translatePowerContent = (content: string): string => {
-  const key = POWER_CONTENT_I18N_MAP[normalizeContent(content)]
-  return key ? t(key) : content
+  const normalized = normalizeContent(content)
+  // Try exact match first
+  const key = POWER_CONTENT_I18N_MAP[normalized]
+  if (key) return t(key)
+  // Fallback: keyword-based partial match for unexpected API formats
+  for (const [pattern, i18nKey] of POWER_CONTENT_PARTIAL_MAP) {
+    if (normalized.includes(pattern)) return t(i18nKey)
+  }
+  return content
 }
 
 // Normalized English title → i18n key mapping
