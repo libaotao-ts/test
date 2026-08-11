@@ -94,7 +94,7 @@
           <span>{{ $t('menu.downloadApp') }}</span>
         </div>
       </div>
-      <div class="side-menu-message pointer no-select" :class="{ 'compact-locale': isCompactLocale }" @click="goProCenter">
+      <div class="side-menu-message pointer no-select" :class="{ 'compact-locale': isCompactLocale, 'compact-it': isCompactIt, 'compact-pt': isCompactPt, 'compact-fr': isCompactFr, 'compact-de': isCompactDe }" @click="goProCenter">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">{{ $t('menu.supercharge') }}</div>
         <div class="side-menu-message-title">{{ $t('menu.yourExperience') }}</div>
@@ -102,7 +102,7 @@
           {{ $t('menu.freeMessages') }}
           <span>{{ userGemsCount }}</span>
         </div>
-        <div class="side-menu-getpro">{{ $t('chat.getPro') }}</div>
+        <div class="side-menu-getpro" :class="{ 'compact-getpro': isCompactGetPro }">{{ $t('chat.getPro') }}</div>
       </div>
     </div>
   </div>
@@ -131,7 +131,12 @@ const setStore = settingStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 
-const isCompactLocale = computed(() => ['ru'].includes(locale.value))
+const isCompactLocale = computed(() => ['ru', 'ar'].includes(locale.value))
+const isCompactGetPro = computed(() => ['ru', 'ar', 'it', 'pt-BR', 'fr'].includes(locale.value))
+const isCompactIt = computed(() => locale.value === 'it')
+const isCompactPt = computed(() => locale.value === 'pt-BR')
+const isCompactFr = computed(() => locale.value === 'fr')
+const isCompactDe = computed(() => locale.value === 'de')
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
@@ -590,15 +595,16 @@ onBeforeUnmount(() => {
         white-space: normal;
         overflow-wrap: anywhere;
         word-break: break-word;
+
+        &.compact-getpro {
+          font-size: 18px;
+          min-height: 32px;
+          padding: 4px 10px;
+        }
       }
 
-      // Russian has longer text — use compact sizing
+      // Russian, Arabic, Hindi, etc. have longer text — use compact sizing
       &.compact-locale {
-        .side-menu-message-title {
-          font-size: 15px;
-          line-height: 1.3;
-        }
-
         .side-menu-message-free {
           font-size: 12px;
           line-height: 1.3;
@@ -606,9 +612,47 @@ onBeforeUnmount(() => {
         }
 
         .side-menu-getpro {
-          font-size: 15px;
+          font-size: 18px;
           min-height: 32px;
           padding: 4px 10px;
+        }
+      }
+
+      // Italian: smaller title & free message, compact getpro handled separately
+      &.compact-it {
+        .side-menu-message-title {
+          font-size: 18px;
+          line-height: 1.3;
+        }
+
+        .side-menu-message-free {
+          font-size: 14px;
+          line-height: 1.3;
+          margin: 5px 0;
+        }
+      }
+
+      // Portuguese (Brazil): smaller title, compact getpro handled separately
+      &.compact-pt {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
+        }
+      }
+
+      // French: smaller title, compact getpro handled separately
+      &.compact-fr {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
+        }
+      }
+
+      // German: smaller title only
+      &.compact-de {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
         }
       }
     }
