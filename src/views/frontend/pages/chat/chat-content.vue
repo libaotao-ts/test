@@ -400,6 +400,7 @@
                   v-model="message"
                   @keydown="handleKeyup"
                   ref="inputRef"
+                  :dir="isRtl ? 'rtl' : 'ltr'"
                 />
               </div>
               <!-- 发送按钮 -->
@@ -885,6 +886,9 @@ const tryShowDownloadBanner = () => {
     place: 'chat_after_first_message'
   })
 }
+
+// RTL 布局判断
+const isRtl = computed(() => document.documentElement.dir === 'rtl')
 
 //监听输入框中是否有有效内容
 const hasMessage = computed(() => {
@@ -2097,6 +2101,11 @@ const PhotoClick = (img, Index) => {
         position: absolute;
         z-index: 30;
 
+        &:dir(rtl) {
+          left: auto;
+          right: 10px;
+        }
+
         img {
           max-width: 100%;
           max-height: 100%;
@@ -2111,6 +2120,11 @@ const PhotoClick = (img, Index) => {
         left: 10px;
         z-index: 30;
 
+        &:dir(rtl) {
+          left: auto;
+          right: 10px;
+        }
+
         img {
           width: 100%;
           height: 100%;
@@ -2124,6 +2138,11 @@ const PhotoClick = (img, Index) => {
         right: 12px;
         position: absolute;
         z-index: 30;
+
+        &:dir(rtl) {
+          right: auto;
+          left: 12px;
+        }
 
         img {
           max-width: 100%;
@@ -2189,6 +2208,11 @@ const PhotoClick = (img, Index) => {
             border-bottom: 0.1rem solid white;
             color: #e0e0e0;
             margin-right: 10px;
+
+            &:dir(rtl) {
+              margin-right: 0;
+              margin-left: 10px;
+            }
           }
         }
 
@@ -2202,6 +2226,11 @@ const PhotoClick = (img, Index) => {
             width: 50px;
             height: 50px;
             margin-right: 10px;
+
+            &:dir(rtl) {
+              margin-right: 0;
+              margin-left: 10px;
+            }
 
             img {
               width: 100%;
@@ -2235,6 +2264,11 @@ const PhotoClick = (img, Index) => {
                 height: 22px;
                 right: -27px;
                 bottom: 5px;
+
+                &:dir(rtl) {
+                  right: auto;
+                  left: -27px;
+                }
 
                 img {
                   max-width: 100%;
@@ -2375,6 +2409,10 @@ const PhotoClick = (img, Index) => {
           height: auto;
           margin-bottom: 50px;
           max-width: 80%;
+          &:dir(rtl) {
+            margin-left: 3%;
+            margin-right: auto;
+          }
           .chat-send-message {
             padding: 10px;
             background-color: rgba(255, 255, 255, 0.2);
@@ -2384,6 +2422,10 @@ const PhotoClick = (img, Index) => {
             color: red;
             margin-right: 10px;
             font-size: 18px;
+            &:dir(rtl) {
+              margin-right: 0;
+              margin-left: 10px;
+            }
           }
         }
         .user_gift{
@@ -2395,6 +2437,11 @@ const PhotoClick = (img, Index) => {
           margin-left: auto;
           margin-right: 3%;
           margin-bottom: 50px;
+
+          &:dir(rtl) {
+            margin-left: 3%;
+            margin-right: auto;
+          }
           padding: 10px;
           background-color: rgba(255, 255, 255, 0.2);
           border-radius: 8px;
@@ -2411,12 +2458,21 @@ const PhotoClick = (img, Index) => {
           align-items: center;
           justify-content: flex-start;
 
+          &:dir(rtl) {
+            justify-content: flex-end;
+          }
+
           .character-avatar {
             width: 50px;
             height: 50px;
             border-radius: 50%;
             object-fit: cover;
             margin-right: 10px;
+
+            &:dir(rtl) {
+              margin-right: 0;
+              margin-left: 10px;
+            }
           }
 
           .chat-message-loading {
@@ -2446,6 +2502,11 @@ const PhotoClick = (img, Index) => {
           height: 32px;
           // border: 3px solid white;
           z-index: 99;
+
+          &:dir(rtl) {
+            right: auto;
+            left: 10px;
+          }
           img {
             max-width: 100%;
             max-height: 100%;
@@ -2477,6 +2538,11 @@ const PhotoClick = (img, Index) => {
             background-size: 100% 100%;
             background-repeat: no-repeat;
             padding-left: 20px;
+
+            &:dir(rtl) {
+              padding-left: 10px;
+              padding-right: 20px;
+            }
           }
 
           .idea-item:hover {
@@ -2492,6 +2558,11 @@ const PhotoClick = (img, Index) => {
           left: 55px;
           padding: 5px;
           border-radius: 10px;
+
+          &:dir(rtl) {
+            left: auto;
+            right: 55px;
+          }
 
           .model-item {
             width: 100%;
@@ -2541,6 +2612,11 @@ const PhotoClick = (img, Index) => {
             align-items: center;
             padding-left: 4px;
             overflow-x: auto;
+
+            &:dir(rtl) {
+              padding-left: 0;
+              padding-right: 4px;
+            }
             &::-webkit-scrollbar {
               display: none;
             }
@@ -2557,6 +2633,12 @@ const PhotoClick = (img, Index) => {
               border-radius: 17px;
               margin-right: 15px;
               background-color: #141427;
+
+              &:dir(rtl) {
+                padding: 5px 2px 5px 10px;
+                margin-right: 0;
+                margin-left: 15px;
+              }
 
               .footer-header-icon {
                 width: 30px;
@@ -2579,6 +2661,11 @@ const PhotoClick = (img, Index) => {
                 -moz-user-select: none;
                 -ms-user-select: none;
                 user-select: none;
+
+                &:dir(rtl) {
+                  margin-left: 0;
+                  margin-right: 7px;
+                }
               }
             }
 
@@ -2600,6 +2687,11 @@ const PhotoClick = (img, Index) => {
               flex-direction: column;
               align-items: center;
               margin-right: 10px;
+
+              &:dir(rtl) {
+                margin-right: 0;
+                margin-left: 10px;
+              }
 
               img {
                 max-width: 20px;
@@ -2643,6 +2735,10 @@ const PhotoClick = (img, Index) => {
                   border: none;
                   background: transparent;
                   color: #fff;
+
+                  &:dir(rtl) {
+                    text-align: right;
+                  }
                 }
               }
 
@@ -3067,6 +3163,11 @@ const PhotoClick = (img, Index) => {
     position: absolute;
     right: 0;
     z-index: 2;
+
+    &:dir(rtl) {
+      right: auto;
+      left: 0;
+    }
   }
 
   .right-sidebar-middle-mobel {
@@ -3075,6 +3176,13 @@ const PhotoClick = (img, Index) => {
     right: 0;
     z-index: 999;
     padding-right: 0px !important;
+
+    &:dir(rtl) {
+      right: auto;
+      left: 0;
+      padding-right: unset !important;
+      padding-left: 0px !important;
+    }
   }
   // .drawer-leave-to {
   //   transform: translateX(100%);
