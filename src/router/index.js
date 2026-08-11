@@ -22,13 +22,22 @@ const routes = [
     beforeEnter: async(to, from, next) => {
       const url = new URL(window.location.href)
       const status = url.searchParams.get('status')
+      const checkoutStatus = (url.searchParams.get('checkout_status') || '').toLowerCase()
       const action = inject('actionDialog')
       const mainStore = useMainStore()
 
-      if (status == ONLY_PAY_SUCCESS_STATUS) {
+      // 新版支付回调：checkout_status=success / failed
+      const isCheckoutCallback = !!checkoutStatus
+      const isCheckoutSuccess = checkoutStatus === 'success'
+      // 旧版 onlypay 回调：status=2
+      const isLegacySuccess = status == ONLY_PAY_SUCCESS_STATUS
+
+      if (isCheckoutSuccess || isLegacySuccess) {
         logEvent('purchase_success', {
-          source: 'onlypay_callback',
-          status
+          source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
+          status: isCheckoutCallback ? checkoutStatus : status,
+          payment_id: url.searchParams.get('payment_id') || '',
+          receipt_id: url.searchParams.get('receipt_id') || ''
         })
         ga4FlushPurchase()
 
@@ -36,6 +45,9 @@ const routes = [
         const newUrl = new URL(window.location.href)
         newUrl.search = ''
         window.history.replaceState({}, '', newUrl.toString())
+
+        // 先立即刷新一次用户数据（支付成功页可能比后台通知更快），再延时补一次
+        mainStore.updateUser().catch(() => {})
 
         // 使用setTimeout确保在组件挂载后显示对话框
         setTimeout(async() => {
@@ -49,12 +61,40 @@ const routes = [
                 visible: true
               })
             }
-            // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
+            // 延时获取用户的最新砖石数据（也许是因为第三方支付通知后端成功，后端更新数据需要时间）
             await mainStore.updateUser()
           } catch (error) {
             console.log('Action dialog not available:', error)
           }
         }, 3000)
+      } else if (isCheckoutCallback) {
+        // 支付失败或取消
+        logEvent('purchase_failed', {
+          source: 'payment_callback',
+          status: checkoutStatus,
+          payment_id: url.searchParams.get('payment_id') || '',
+          receipt_id: url.searchParams.get('receipt_id') || ''
+        })
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        setTimeout(() => {
+          try {
+            if (action) {
+              action({
+                title: i18n.global.t('common.error'),
+                message: i18n.global.t('payment.failed'),
+                type: 'fail',
+                confirmText: i18n.global.t('common.ok'),
+                visible: true
+              })
+            }
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 500)
       }
       next() // 继续正常导航
     },

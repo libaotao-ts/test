@@ -253,7 +253,8 @@
     "errorRefreshTry": "ネットワークエラー。ページを更新するか、再試行してください"
   },
   "payment": {
-    "success": "支払い成功！"
+    "success": "支払い成功！",
+    "failed": "支払いが完了しませんでした。もう一度お試しください。"
   },
   "gift": {
     "boostIntimacy": "ギフトは親密度を高め、",

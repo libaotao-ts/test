@@ -251,7 +251,8 @@
     "errorRefreshTry": "Error de red, por favor refresca o intenta nuevamente"
   },
   "payment": {
-    "success": "¡Pago Exitoso!"
+    "success": "¡Pago Exitoso!",
+    "failed": "El pago no se completó. Inténtalo de nuevo."
   },
   "gift": {
     "boostIntimacy": "Los regalos aumentan la intimidad y desbloquean",

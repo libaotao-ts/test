@@ -253,7 +253,8 @@
     "errorRefreshTry": "Errore di rete, aggiorna o riprova"
   },
   "payment": {
-    "success": "Pagamento completato!"
+    "success": "Pagamento completato!",
+    "failed": "Il pagamento non è stato completato. Riprova."
   },
   "gift": {
     "boostIntimacy": "I regali aumentano l'intimità e sbloccano",

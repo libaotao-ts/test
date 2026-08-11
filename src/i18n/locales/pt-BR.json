@@ -253,7 +253,8 @@
     "errorRefreshTry": "Erro de rede, por favor atualize ou tente novamente"
   },
   "payment": {
-    "success": "Pagamento Concluído!"
+    "success": "Pagamento Concluído!",
+    "failed": "O pagamento não foi concluído. Tente novamente."
   },
   "gift": {
     "boostIntimacy": "Presentes aumentam a intimidade e desbloqueiam",

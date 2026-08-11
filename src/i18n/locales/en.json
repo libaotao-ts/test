@@ -253,7 +253,8 @@
     "errorRefreshTry": "Network error, please refresh or try again"
   },
   "payment": {
-    "success": "Payment Success!"
+    "success": "Payment Success!",
+    "failed": "Payment was not completed. Please try again."
   },
   "gift": {
     "boostIntimacy": "Gifts boost intimacy and unlock",

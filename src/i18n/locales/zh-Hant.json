@@ -253,7 +253,8 @@
     "errorRefreshTry": "網路錯誤，請重新整理或再試一次"
   },
   "payment": {
-    "success": "付款成功！"
+    "success": "付款成功！",
+    "failed": "付款未完成，請重試。"
   },
   "gift": {
     "boostIntimacy": "禮物可提升親密度並解鎖",

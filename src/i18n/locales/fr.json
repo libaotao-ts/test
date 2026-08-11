@@ -253,7 +253,8 @@
     "errorRefreshTry": "Erreur réseau, veuillez actualiser ou réessayer"
   },
   "payment": {
-    "success": "Paiement réussi !"
+    "success": "Paiement réussi !",
+    "failed": "Le paiement n'a pas abouti. Veuillez réessayer."
   },
   "gift": {
     "boostIntimacy": "Les cadeaux augmentent l'intimité et débloquent",

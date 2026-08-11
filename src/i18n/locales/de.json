@@ -253,7 +253,8 @@
     "errorRefreshTry": "Netzwerkfehler, bitte aktualisieren oder erneut versuchen"
   },
   "payment": {
-    "success": "Zahlung erfolgreich!"
+    "success": "Zahlung erfolgreich!",
+    "failed": "Die Zahlung wurde nicht abgeschlossen. Bitte versuchen Sie es erneut."
   },
   "gift": {
     "boostIntimacy": "Geschenke steigern die Intimität und entsperren",
