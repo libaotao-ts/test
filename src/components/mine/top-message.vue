@@ -219,6 +219,11 @@ const openLanguageDialog = () => {
       }
     }
 
+    &:dir(rtl) .side-menu-icon {
+      left: auto;
+      right: 5%;
+    }
+
     > .getPro {
       margin-right: 24px;
       min-width: 113px;
