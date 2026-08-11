@@ -262,7 +262,7 @@ export const generateAiCreationText = ({
   if (gender === -1 || gender === undefined || gender === null || gender === '') {
     delete params.gender
   }
-  return http.post('/v3/ai/aiGenerateText', params)
+  return http.post('/v3/ai/aiGenerateText', params, { timeout: 30000, maxRetry: 0 })
 }
 
 export const createAiGenerationTask = params => createRawImageTask(params)

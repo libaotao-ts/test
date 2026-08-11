@@ -104,6 +104,7 @@
     "mediaLoadError": "This result could not be loaded.",
     "reloadMedia": "Reload",
     "aiWriterEmpty": "AI Writer returned an empty prompt.",
+    "aiWriterTimeout": "The request took too long. Please try again.",
     "closePreview": "Close preview",
     "completed": "Completed",
     "free": "Free",

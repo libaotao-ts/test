@@ -104,6 +104,7 @@
     "mediaLoadError": "無法載入此結果。",
     "reloadMedia": "重新載入",
     "aiWriterEmpty": "AI 寫作助手未返回提示詞。",
+    "aiWriterTimeout": "請求時間過長，請重新再試。",
     "closePreview": "關閉預覽",
     "completed": "已完成",
     "free": "免費",

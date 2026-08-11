@@ -501,7 +501,8 @@ const writePrompt = async() => {
     prompt.value = generatedPrompt.slice(0, 1500)
   } catch (error) {
     prompt.value = originalPrompt
-    ElMessage.error(error?.message || t('aiCreation.configError'))
+    const isTimeout = error?.code === 'ECONNABORTED' && error?.message?.includes('timeout')
+    ElMessage.error(isTimeout ? t('aiCreation.aiWriterTimeout') : (error?.message || t('aiCreation.configError')))
   } finally {
     aiWriterLoading.value = false
   }

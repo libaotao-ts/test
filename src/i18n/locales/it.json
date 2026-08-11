@@ -104,6 +104,7 @@
     "mediaLoadError": "Impossibile caricare questo risultato.",
     "reloadMedia": "Ricarica",
     "aiWriterEmpty": "Lo scrittore AI ha restituito un prompt vuoto.",
+    "aiWriterTimeout": "La richiesta ha impiegato troppo tempo. Per favore riprova.",
     "closePreview": "Chiudi anteprima",
     "completed": "Completato",
     "free": "Gratis",

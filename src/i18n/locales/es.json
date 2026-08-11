@@ -104,6 +104,7 @@
     "mediaLoadError": "No se pudo cargar este resultado.",
     "reloadMedia": "Volver a cargar",
     "aiWriterEmpty": "El escritor con IA devolvió un prompt vacío.",
+    "aiWriterTimeout": "La solicitud tardó demasiado. Inténtelo de nuevo.",
     "closePreview": "Cerrar vista previa",
     "completed": "Completado",
     "free": "Gratis",

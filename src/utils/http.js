@@ -69,8 +69,8 @@ service.interceptors.response.use(
     const isTimeout = error.code === 'ECONNABORTED' &&
       error.message.includes('timeout')
 
-    // 2. 配置重试策略（默认全局参数）
-    const maxRetry = 3 // 最大重试次数[2,4](@ref)
+    // 2. 配置重试策略（默认全局参数，允许请求级覆盖）
+    const maxRetry = originalRequest.maxRetry ?? 3 // 最大重试次数[2,4](@ref)
     const retryDelay = originalRequest.retryDelay || 1000 // 重试间隔(ms)
     originalRequest.__retryCount = originalRequest.__retryCount || 0
 
@@ -108,10 +108,10 @@ const http = {
         .catch((error) => reject(error))
     })
   },
-  post: (url, data) => {
+  post: (url, data, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .post(url, data)
+        .post(url, data, config)
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })

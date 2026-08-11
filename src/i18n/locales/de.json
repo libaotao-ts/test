@@ -104,6 +104,7 @@
     "mediaLoadError": "Dieses Ergebnis konnte nicht geladen werden.",
     "reloadMedia": "Neu laden",
     "aiWriterEmpty": "Der KI-Autor hat keinen Prompt zurückgegeben.",
+    "aiWriterTimeout": "Die Anfrage hat zu lange gedauert. Bitte versuchen Sie es erneut.",
     "closePreview": "Vorschau schließen",
     "completed": "Abgeschlossen",
     "free": "Kostenlos",

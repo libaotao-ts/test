@@ -104,6 +104,7 @@
     "mediaLoadError": "この結果を読み込めませんでした。",
     "reloadMedia": "再読み込み",
     "aiWriterEmpty": "AIライターからプロンプトが返されませんでした。",
+    "aiWriterTimeout": "リクエストに時間がかかりすぎました。もう一度お試しください。",
     "closePreview": "プレビューを閉じる",
     "completed": "完了",
     "free": "無料",

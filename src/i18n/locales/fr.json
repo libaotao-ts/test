@@ -104,6 +104,7 @@
     "mediaLoadError": "Ce résultat n'a pas pu être chargé.",
     "reloadMedia": "Recharger",
     "aiWriterEmpty": "Le rédacteur IA a renvoyé un prompt vide.",
+    "aiWriterTimeout": "La requête a pris trop de temps. Veuillez réessayer.",
     "closePreview": "Fermer l'aperçu",
     "completed": "Terminé",
     "free": "Gratuit",
