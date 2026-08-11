@@ -67,6 +67,7 @@
     "male": "Мужской",
     "other": "Другой",
     "description": "Описание изображения",
+    "videoDescription": "Описание видео",
     "prompt": "Промпт",
     "promptPlaceholder": "Опишите, что вы хотите создать",
     "aiWriter": "AI-помощник",

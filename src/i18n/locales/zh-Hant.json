@@ -67,6 +67,7 @@
     "male": "男性",
     "other": "其他",
     "description": "圖片描述",
+    "videoDescription": "影片描述",
     "prompt": "提示詞",
     "promptPlaceholder": "描述你想建立的內容",
     "aiWriter": "AI 寫作助手",

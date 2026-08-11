@@ -102,7 +102,7 @@
               </fieldset>
 
               <div class="form-section">
-                <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.description') }}</label>
+                <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.videoDescription') }}</label>
                 <AiPromptEditor
                   ref="promptEditor"
                   v-model="prompt"

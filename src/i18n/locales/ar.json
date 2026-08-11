@@ -67,6 +67,7 @@
     "male": "ذكر",
     "other": "آخر",
     "description": "وصف الصورة",
+    "videoDescription": "وصف الفيديو",
     "prompt": "الوصف",
     "promptPlaceholder": "صف ما تريد إنشاءه",
     "aiWriter": "كاتب الذكاء الاصطناعي",

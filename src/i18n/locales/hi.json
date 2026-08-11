@@ -67,6 +67,7 @@
     "male": "पुरुष",
     "other": "अन्य",
     "description": "छवि का विवरण",
+    "videoDescription": "वीडियो का विवरण",
     "prompt": "प्रॉम्प्ट",
     "promptPlaceholder": "आप क्या बनाना चाहते हैं उसका वर्णन करें",
     "aiWriter": "AI लेखक",

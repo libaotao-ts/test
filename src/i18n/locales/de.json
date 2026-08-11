@@ -67,6 +67,7 @@
     "male": "Männlich",
     "other": "Andere",
     "description": "Bildbeschreibung",
+    "videoDescription": "Videobeschreibung",
     "prompt": "Prompt",
     "promptPlaceholder": "Beschreibe, was du erstellen möchtest",
     "aiWriter": "KI-Autor",

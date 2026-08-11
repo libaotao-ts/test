@@ -67,6 +67,7 @@
     "male": "男性",
     "other": "その他",
     "description": "画像の説明",
+    "videoDescription": "動画の説明",
     "prompt": "プロンプト",
     "promptPlaceholder": "作成したい内容を説明してください",
     "aiWriter": "AIライター",

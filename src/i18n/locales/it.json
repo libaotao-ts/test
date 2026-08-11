@@ -67,6 +67,7 @@
     "male": "Maschile",
     "other": "Altro",
     "description": "Descrizione dell'immagine",
+    "videoDescription": "Descrizione del video",
     "prompt": "Prompt",
     "promptPlaceholder": "Descrivi ciò che vuoi creare",
     "aiWriter": "Scrittore AI",
