@@ -174,6 +174,11 @@ const isBelow = useMediaQuery('(max-width: 767px)')
           width: 24px;
           height: 24px;
         }
+
+        &:dir(rtl) img {
+          margin-left: 0;
+          margin-right: 20px;
+        }
       }
 
       header {
