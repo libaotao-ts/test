@@ -40,14 +40,21 @@
               >
                 <img
                   v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
-                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :key="'img-' + card.clientId + '-' + (mediaReloadKeys[card.clientId] || 0)"
                   :src="card.resultUrl"
                   :alt="t('aiCreation.generatedImage')"
                   @error="markMediaError(card)"
                 />
+                <img
+                  v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.posterUrl"
+                  :key="'poster-' + card.clientId + '-' + (mediaReloadKeys[card.clientId] || 0)"
+                  :src="card.posterUrl"
+                  :alt="t('aiCreation.generatedVideo')"
+                  @error="markMediaError(card)"
+                />
                 <video
                   v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
-                  :key="mediaReloadKeys[card.clientId] || 0"
+                  :key="'video-' + card.clientId + '-' + (mediaReloadKeys[card.clientId] || 0)"
                   :src="card.resultUrl"
                   :poster="card.posterUrl"
                   :aria-label="t('aiCreation.generatedVideo')"
