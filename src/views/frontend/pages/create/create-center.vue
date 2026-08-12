@@ -569,11 +569,24 @@ const aiWrite = async(data) => {
     customClass: 'el-custom-loading'
   })
 
+  const abortController = new AbortController()
+  const timeoutId = setTimeout(() => {
+    abortController.abort()
+  }, 30000)
+
   try {
-    const res = await getAiText({
-      type: data.type,
-      text: data.text
-    })
+    const res = await getAiText(
+      {
+        type: data.type,
+        text: data.text
+      },
+      {
+        timeout: 30000,
+        maxRetry: 0,
+        signal: abortController.signal
+      }
+    )
+    clearTimeout(timeoutId)
     console.log('get 响应:', res)
     if (res) {
       if (res === 'Generation failed, please try again.') {
@@ -603,8 +616,15 @@ const aiWrite = async(data) => {
     }
     loading.close()
   } catch (error) {
+    clearTimeout(timeoutId)
     console.log('get 错误:', error)
     loading.close()
+    action({
+      title: t('create.sorry'),
+      message: t('create.generationFailedTryAgain'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
   }
 }
 

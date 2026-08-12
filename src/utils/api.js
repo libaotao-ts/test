@@ -156,10 +156,10 @@ export const getTags = () => {
 }
 
 // AI获取greeting、intro、description
-export const getAiText = (params) => {
+export const getAiText = (params, config = {}) => {
   return http.post('/v3/ai/create-text', {
     ...params
-  })
+  }, config)
 }
 
 // 上传avart cover
