@@ -576,6 +576,7 @@ const clickCreate = () => {
               flex-direction: column;
               border-radius: 0 10px 10px 0;
               padding: 10px 15px;
+              overflow: hidden;
 
               .role-play-item-name {
                 color: #fff;
@@ -621,7 +622,9 @@ const clickCreate = () => {
                 overflow: hidden;
                 text-overflow: ellipsis;
                 font-size: 14px;
-                flex: 1;
+                line-height: 1.4;
+                max-height: calc(1.4em * 2);
+                flex-shrink: 0;
               }
 
               .role-play-item-btn {
