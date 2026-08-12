@@ -2501,10 +2501,6 @@ const PhotoClick = (img, Index) => {
           align-items: center;
           justify-content: flex-start;
 
-          &:dir(rtl) {
-            justify-content: flex-end;
-          }
-
           .character-avatar {
             width: 50px;
             height: 50px;
