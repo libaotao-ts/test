@@ -129,18 +129,6 @@
                 >
                   {{ i.text }}
                 </p>
-                <!-- 重新生成 / 继续生成消息按钮 -->
-                <div
-                  class="re-btns"
-                  v-if="index + 1 === chat.messages.length && !item.masked"
-                >
-                  <div class="re-btn pointer" @click="clickGenerateMessage">
-                    <img src="@/assets/pic/re-icon.png" alt="" />
-                  </div>
-                  <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
-                    <el-icon><CaretRight /></el-icon>
-                  </div>
-                </div>
                 <!-- 消息模糊mask遮罩层 -->
                 <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
                   <div class="get_pro">
@@ -199,6 +187,18 @@
                 <div class="rgt">
                   <span>{{ $t('chat.getPro') }}</span>
                   <el-icon><ArrowRightBold /></el-icon>
+                </div>
+              </div>
+              <!-- 重新生成 / 继续生成消息按钮 -->
+              <div
+                class="re-btns"
+                v-if="index + 1 === chat.messages.length && !item.masked"
+              >
+                <div class="re-btn pointer" @click="clickGenerateMessage">
+                  <img src="@/assets/pic/re-icon.png" alt="" />
+                </div>
+                <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
+                  <el-icon><CaretRight /></el-icon>
                 </div>
               </div>
             </div>
@@ -2285,40 +2285,6 @@ const PhotoClick = (img, Index) => {
                 color: #df8461;
               }
 
-              .re-btns {
-                position: absolute;
-                display: flex;
-                flex-direction: row;
-                gap: 4px;
-                right: -52px;
-                bottom: 5px;
-
-                &:dir(rtl) {
-                  right: auto;
-                  left: -52px;
-                }
-
-                .re-btn {
-                  width: 22px;
-                  height: 22px;
-
-                  img {
-                    max-width: 100%;
-                    max-height: 100%;
-                  }
-                }
-
-                .continue-btn {
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  font-size: 16px;
-                  color: #ffffff;
-                  background-color: #3b3148;
-                  border-radius: 50%;
-                }
-              }
-
               .masked {
                 position: absolute;
                 height: 100%;
@@ -2431,6 +2397,34 @@ const PhotoClick = (img, Index) => {
                 display: flex;
                 align-items: center;
                 color: #FFBD58;
+              }
+            }
+
+            .re-btns {
+              display: flex;
+              flex-direction: row;
+              justify-content: flex-end;
+              gap: 4px;
+              margin-top: 6px;
+
+              .re-btn {
+                width: 22px;
+                height: 22px;
+
+                img {
+                  max-width: 100%;
+                  max-height: 100%;
+                }
+              }
+
+              .continue-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                color: #ffffff;
+                background-color: #3b3148;
+                border-radius: 50%;
               }
             }
           }
