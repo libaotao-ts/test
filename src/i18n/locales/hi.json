@@ -272,6 +272,38 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "पसंद करें",
+      "title": "यह उत्तर कैसा रहा?",
+      "subtitle": "आपकी प्रतिक्रिया हमें बेहतर बनाने में मदद करती है",
+      "placeholder": "हमें और बताएं (वैकल्पिक)",
+      "submit": "सबमिट करें",
+      "submitting": "सबमिट हो रहा है...",
+      "thanks": "आपकी प्रतिक्रिया के लिए धन्यवाद!",
+      "tags": {
+        "excellentReply": "उत्कृष्ट उत्तर",
+        "perfectPersonality": "संपूर्ण व्यक्तित्व",
+        "fastReply": "त्वरित उत्तर",
+        "richKnowledge": "समृद्ध ज्ञान",
+        "amazingContext": "अद्भुत संदर्भ समझ",
+        "terrible": "बहुत खराब",
+        "forgotWhoTheyAre": "पूरी तरह भूल गया कि वह कौन है",
+        "brokenText": "टूटा हुआ टेक्स्ट",
+        "offensive": "आपत्तिजनक",
+        "outOfCharacter": "चरित्र से बाहर",
+        "poorFlow": "खराब प्रवाह",
+        "irrelevantAnswers": "अप्रासंगिक उत्तर",
+        "boring": "उबाऊ",
+        "averageResponse": "औसत उत्तर",
+        "repetitivePhrases": "दोहराए गए वाक्यांश",
+        "missedContext": "कुछ संदर्भ छूट गया",
+        "lackOfEnthusiasm": "उत्साह की कमी",
+        "goodButSlow": "अच्छा लेकिन थोड़ा धीमा",
+        "minorOutOfCharacter": "चरित्र से थोड़ा बाहर",
+        "grammarIssues": "व्याकरण की गलतियाँ",
+        "moreVivid": "अधिक जीवंत हो सकता है"
+      }
+    },
     "chats": "चैट्स",
     "pin": "पिन करें",
     "unpin": "अनपिन करें",

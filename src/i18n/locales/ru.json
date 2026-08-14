@@ -272,6 +272,38 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "Нравится",
+      "title": "Как вам этот ответ?",
+      "subtitle": "Ваш отзыв помогает нам улучшаться",
+      "placeholder": "Расскажите подробнее (необязательно)",
+      "submit": "Отправить",
+      "submitting": "Отправка...",
+      "thanks": "Спасибо за ваш отзыв!",
+      "tags": {
+        "excellentReply": "Отличный ответ",
+        "perfectPersonality": "Идеальная личность",
+        "fastReply": "Быстрый ответ",
+        "richKnowledge": "Богатые знания",
+        "amazingContext": "Удивительное понимание контекста",
+        "terrible": "Ужасно",
+        "forgotWhoTheyAre": "Совсем забыл, кто он",
+        "brokenText": "Ломаный текст",
+        "offensive": "Оскорбительно",
+        "outOfCharacter": "Не в характере",
+        "poorFlow": "Плохой поток речи",
+        "irrelevantAnswers": "Неуместные ответы",
+        "boring": "Скучно",
+        "averageResponse": "Обычный ответ",
+        "repetitivePhrases": "Повторяющиеся фразы",
+        "missedContext": "Упущенная часть контекста",
+        "lackOfEnthusiasm": "Не хватает энтузиазма",
+        "goodButSlow": "Хорошо, но медленно",
+        "minorOutOfCharacter": "Слегка не в характере",
+        "grammarIssues": "Грамматические ошибки",
+        "moreVivid": "Могло бы быть живее"
+      }
+    },
     "chats": "Чаты",
     "pin": "Закрепить",
     "unpin": "Открепить",

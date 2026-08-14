@@ -189,16 +189,41 @@
                   <el-icon><ArrowRightBold /></el-icon>
                 </div>
               </div>
-              <!-- 重新生成 / 继续生成消息按钮 -->
+              <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
                 class="re-btns"
                 v-if="index + 1 === chat.messages.length && !item.masked"
               >
-                <div class="re-btn pointer" @click="clickGenerateMessage">
-                  <img src="@/assets/pic/re-icon.png" alt="" />
+                <div class="re-btns-left" v-if="lastAiMessage">
+                  <div
+                    ref="likeBtnRef"
+                    class="re-like pointer"
+                    :class="{ active: showReview }"
+                    @click="toggleReview"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showReview ? '#ff4d4f' : 'none'" :stroke="showReview ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                    </svg>
+                  </div>
+                  <div
+                    ref="dislikeBtnRef"
+                    class="re-like re-dislike pointer"
+                    :class="{ active: showDislike }"
+                    @click="toggleDislike"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showDislike ? '#ff4d4f' : 'none'" :stroke="showDislike ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                      <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="showDislike ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </div>
                 </div>
-                <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
-                  <el-icon><CaretRight /></el-icon>
+                <div class="re-btns-right">
+                  <div class="re-btn pointer" @click="clickGenerateMessage">
+                    <img src="@/assets/pic/re-icon.png" alt="" />
+                  </div>
+                  <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
+                    <el-icon><CaretRight /></el-icon>
+                  </div>
                 </div>
               </div>
             </div>
@@ -331,6 +356,27 @@
           @download="handleDownloadBanner"
           @close="closeDownloadBanner"
         />
+
+        <!-- 消息评价面板 -->
+        <div class="reviewPop" v-if="showReview" ref="reviewRef">
+          <MessageReview
+            :userId="user?.user_id"
+            :conversationId="chat.init?.conversation"
+            :messageId="reviewMessageId"
+            @close="showReview = false"
+          />
+        </div>
+
+        <!-- 不满意 / 打分评价面板 -->
+        <div class="reviewPop" v-if="showDislike" ref="dislikeReviewRef">
+          <MessageReview
+            mode="rate"
+            :userId="user?.user_id"
+            :conversationId="chat.init?.conversation"
+            :messageId="reviewMessageId"
+            @close="showDislike = false"
+          />
+        </div>
 
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
@@ -563,6 +609,7 @@ importImage('send2.png').then((res) => {
 })
 
 import Gift from './Gift/index.vue'
+import MessageReview from './MessageReview/index.vue'
 import { useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
@@ -859,6 +906,8 @@ const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
+const showReview = ref(false) // 消息评价面板显示状态
+const showDislike = ref(false) // 不满意/打分评价面板显示状态
 
 const modelShow = ref(false) // 模型选择弹窗显示状态
 const inputRef = ref(null) // 输入框引用
@@ -899,6 +948,16 @@ const hasMessage = computed(() => {
   //去除所有*号和前后空格
   return  message.value.replaceAll('*', '').trim().length > 0
 })
+
+// 最后一条可评价的 AI 回复（有 message.id 的回复消息）
+const lastAiMessage = computed(() => {
+  return [...chat.value.messages].reverse().find(
+    (m) => m.type === CONVERSATION_MESSAGE_TYPE.AI && m.message?.id != null
+  )
+})
+
+// 评价所需的 messageId（取最后一条 AI 回复的 message.id）
+const reviewMessageId = computed(() => lastAiMessage.value?.message?.id)
 
 const lockFn = (state) => {
   isLocked.value = state
@@ -2019,6 +2078,22 @@ onClickOutside(target, () => {GiftShow.value = false})
 onClickOutside(target2, () => {aiGenerate.value = false})
 onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 
+// 消息评价面板开关
+const toggleReview = () => {
+  showDislike.value = false
+  showReview.value = !showReview.value
+}
+const toggleDislike = () => {
+  showReview.value = false
+  showDislike.value = !showDislike.value
+}
+const reviewRef = useTemplateRef('reviewRef')
+const likeBtnRef = useTemplateRef('likeBtnRef')
+const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
+const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
+onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
+onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
+
 // 切换聊天语言
 // 更换语言功能已注释
 // const showLanguageModal = ref(false)
@@ -2403,9 +2478,41 @@ const PhotoClick = (img, Index) => {
             .re-btns {
               display: flex;
               flex-direction: row;
-              justify-content: flex-end;
+              align-items: center;
               gap: 4px;
               margin-top: 6px;
+
+              .re-btns-left {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+              }
+
+              .re-like {
+                width: 22px;
+                height: 22px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background-color: #3b3148;
+                border-radius: 50%;
+
+                svg {
+                  transition: fill 0.2s ease, stroke 0.2s ease;
+                }
+              }
+
+              .re-btns-right {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                margin-left: auto;
+
+                &:dir(rtl) {
+                  margin-left: 0;
+                  margin-right: auto;
+                }
+              }
 
               .re-btn {
                 width: 22px;
@@ -2972,6 +3079,12 @@ const PhotoClick = (img, Index) => {
           background-position: top;
           border-radius: 30px 30px 0 0;
           padding: 20px 0 5px 0;
+        }
+
+        .reviewPop {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
         }
       }
 

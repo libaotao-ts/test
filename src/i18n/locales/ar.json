@@ -272,6 +272,38 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "أعجبني",
+      "title": "ما رأيك في هذا الرد؟",
+      "subtitle": "ملاحظاتك تساعدنا على التحسين",
+      "placeholder": "أخبرنا بالمزيد (اختياري)",
+      "submit": "إرسال",
+      "submitting": "جارٍ الإرسال...",
+      "thanks": "شكرًا لملاحظاتك!",
+      "tags": {
+        "excellentReply": "رد ممتاز",
+        "perfectPersonality": "شخصية مثالية",
+        "fastReply": "رد سريع",
+        "richKnowledge": "معرفة غنية",
+        "amazingContext": "فهم مذهل للسياق",
+        "terrible": "سيئ جدًا",
+        "forgotWhoTheyAre": "ينسى تمامًا من هو",
+        "brokenText": "نص مكسور",
+        "offensive": "مسيء",
+        "outOfCharacter": "خارج عن الشخصية",
+        "poorFlow": "تدفق ضعيف",
+        "irrelevantAnswers": "إجابات غير ذات صلة",
+        "boring": "ممل",
+        "averageResponse": "رد متوسط",
+        "repetitivePhrases": "عبارات مكررة",
+        "missedContext": "فقد بعض السياق",
+        "lackOfEnthusiasm": "يفتقر إلى الحماس",
+        "goodButSlow": "جيد لكنه بطيء قليلًا",
+        "minorOutOfCharacter": "خروج طفيف عن الشخصية",
+        "grammarIssues": "أخطاء نحوية",
+        "moreVivid": "يمكن أن يكون أكثر حيوية"
+      }
+    },
     "chats": "الدردشات",
     "pin": "تثبيت",
     "unpin": "إلغاء التثبيت",

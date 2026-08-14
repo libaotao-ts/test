@@ -49,6 +49,13 @@ export const userChat = (params) => {
   })
 }
 
+// 消息评价/反馈
+export const messageReview = (params) => {
+  return http.post('/v3/ai/messageReview', {
+    ...params
+  })
+}
+
 // 获取模型列表
 export const getModel = () => {
   return http.get('/v3/ai/models')

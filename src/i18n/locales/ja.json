@@ -272,6 +272,38 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "いいね",
+      "title": "この返信はいかがでしたか？",
+      "subtitle": "フィードバックは改善に役立ちます",
+      "placeholder": "詳しく教えてください（任意）",
+      "submit": "送信",
+      "submitting": "送信中...",
+      "thanks": "フィードバックありがとうございます！",
+      "tags": {
+        "excellentReply": "素晴らしい返信",
+        "perfectPersonality": "完璧な性格",
+        "fastReply": "素早い返信",
+        "richKnowledge": "豊富な知識",
+        "amazingContext": "驚くべき文脈理解",
+        "terrible": "ひどい",
+        "forgotWhoTheyAre": "自分の設定を完全に忘れている",
+        "brokenText": "文章が崩れている",
+        "offensive": "不快な内容",
+        "outOfCharacter": "キャラ崩壊",
+        "poorFlow": "流れが悪い",
+        "irrelevantAnswers": "的外れな回答",
+        "boring": "退屈",
+        "averageResponse": "平凡な返信",
+        "repetitivePhrases": "同じ言い回しの繰り返し",
+        "missedContext": "文脈の一部を見落としている",
+        "lackOfEnthusiasm": "熱意が足りない",
+        "goodButSlow": "良いがやや遅い",
+        "minorOutOfCharacter": "少しキャラが崩れている",
+        "grammarIssues": "文法の誤り",
+        "moreVivid": "もっと生き生きとしてほしい"
+      }
+    },
     "chats": "チャット",
     "pin": "ピン留め",
     "unpin": "ピン留めを外す",
