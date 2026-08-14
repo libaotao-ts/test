@@ -271,6 +271,8 @@
   },
   "chat": {
     "chats": "聊天",
+    "pin": "置頂",
+    "unpin": "取消置頂",
     "noChatYet": "尚無聊天，試著和角色聊聊吧！",
     "deleteOneConfirm": "確定要刪除此聊天嗎？",
     "deleteAllConfirm": "確定要刪除所有對話嗎？",

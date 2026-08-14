@@ -271,6 +271,8 @@
   },
   "chat": {
     "chats": "Discussions",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
     "noChatYet": "Aucune discussion pour le moment, essayez de parler au personnage !",
     "deleteOneConfirm": "Êtes-vous sûr de vouloir supprimer cette discussion ?",
     "deleteAllConfirm": "Êtes-vous sûr de vouloir supprimer toutes les conversations ?",

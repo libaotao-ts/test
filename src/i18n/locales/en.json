@@ -271,6 +271,8 @@
   },
   "chat": {
     "chats": "Chats",
+    "pin": "Pin",
+    "unpin": "Unpin",
     "noChatYet": "No chat yet, try talking to the character!",
     "deleteOneConfirm": "Are you sure you want to delete this chat?",
     "deleteAllConfirm": "Are you sure you want to delete all conversations?",

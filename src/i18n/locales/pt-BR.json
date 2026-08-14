@@ -271,6 +271,8 @@
   },
   "chat": {
     "chats": "Conversas",
+    "pin": "Fixar",
+    "unpin": "Desafixar",
     "noChatYet": "Nenhuma conversa ainda, tente falar com o personagem!",
     "deleteOneConfirm": "Tem certeza de que deseja excluir esta conversa?",
     "deleteAllConfirm": "Tem certeza de que deseja excluir todas as conversas?",

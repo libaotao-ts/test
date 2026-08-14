@@ -8,6 +8,7 @@ import { cloneDeep } from 'lodash-es'
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 聊天对话历史数组
+    pinnedConversationIds: [] as string[], // 置顶对话ID数组
     curConversationId: '' as string, // 当前对话ID
     inspirationAutoReply: {
       data: []
@@ -75,13 +76,35 @@ const characterInfoHook = defineStore('info', {
       const index = this.chatArr.findIndex((item) => item.init.conversation === conversationId)
       if (index !== -1) {
         this.chatArr.splice(index, 1)
+        this.unpinChat(conversationId)
         if (conversationId === this.curConversationId) {
           this.curConversationId = this.chatArr[0]?.init.conversation ?? ''
         }
       }
     },
+    // 置顶对话
+    pinChat(conversationId: string) {
+      if (!conversationId || this.pinnedConversationIds.includes(conversationId)) return
+      this.pinnedConversationIds.unshift(conversationId)
+    },
+    // 取消置顶对话
+    unpinChat(conversationId: string) {
+      const index = this.pinnedConversationIds.indexOf(conversationId)
+      if (index !== -1) {
+        this.pinnedConversationIds.splice(index, 1)
+      }
+    },
+    // 切换置顶状态
+    togglePinChat(conversationId: string) {
+      if (this.pinnedConversationIds.includes(conversationId)) {
+        this.unpinChat(conversationId)
+      } else {
+        this.pinChat(conversationId)
+      }
+    },
     clearChat() {
       this.chatArr = []
+      this.pinnedConversationIds = []
       this.curConversationId = ''
       this.inspirationAutoReply.data = []
     },
@@ -215,6 +238,7 @@ const characterInfoHook = defineStore('info', {
     async clearData(){
       try{
         this.chatArr = [];
+        this.pinnedConversationIds = [];
         this.curConversationId = '';
         this.inspirationAutoReply = { data: [] };
         this.model = '';
