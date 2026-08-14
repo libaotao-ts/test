@@ -53,7 +53,13 @@
     "noNotifications": "No Notifications",
     "plan": "Plan",
     "logOut": "Log Out",
-    "logIn": "Log In"
+    "logIn": "Log In",
+    "changeAvatar": "Change Avatar",
+    "avatarUpdated": "Avatar updated",
+    "nameUpdated": "Name updated",
+    "nameEmpty": "Name cannot be empty",
+    "namePlaceholder": "Enter your name",
+    "editName": "Edit Name"
   },
   "aiCreation": {
     "title": "AI Creation",

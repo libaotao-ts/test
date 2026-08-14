@@ -53,7 +53,13 @@
     "noNotifications": "Sin Notificaciones",
     "plan": "Plan",
     "logOut": "Cerrar Sesión",
-    "logIn": "Iniciar Sesión"
+    "logIn": "Iniciar Sesión",
+    "changeAvatar": "Cambiar avatar",
+    "avatarUpdated": "Avatar actualizado",
+    "nameUpdated": "Nombre actualizado",
+    "nameEmpty": "El nombre no puede estar vacío",
+    "namePlaceholder": "Ingresa tu nombre",
+    "editName": "Editar nombre"
   },
   "aiCreation": {
     "title": "Creación con IA",

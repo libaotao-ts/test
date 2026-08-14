@@ -53,7 +53,13 @@
     "noNotifications": "لا توجد إشعارات",
     "plan": "الخطة",
     "logOut": "تسجيل الخروج",
-    "logIn": "تسجيل الدخول"
+    "logIn": "تسجيل الدخول",
+    "changeAvatar": "تغيير الصورة الرمزية",
+    "avatarUpdated": "تم تحديث الصورة الرمزية",
+    "nameUpdated": "تم تحديث الاسم",
+    "nameEmpty": "لا يمكن أن يكون الاسم فارغًا",
+    "namePlaceholder": "أدخل اسمك",
+    "editName": "تعديل الاسم"
   },
   "aiCreation": {
     "title": "إنشاء بالذكاء الاصطناعي",

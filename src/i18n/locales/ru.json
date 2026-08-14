@@ -53,7 +53,13 @@
     "noNotifications": "Нет уведомлений",
     "plan": "План",
     "logOut": "Выйти",
-    "logIn": "Войти"
+    "logIn": "Войти",
+    "changeAvatar": "Изменить аватар",
+    "avatarUpdated": "Аватар обновлён",
+    "nameUpdated": "Имя обновлено",
+    "nameEmpty": "Имя не может быть пустым",
+    "namePlaceholder": "Введите имя",
+    "editName": "Изменить имя"
   },
   "aiCreation": {
     "title": "AI-творчество",

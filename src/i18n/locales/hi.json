@@ -53,7 +53,13 @@
     "noNotifications": "कोई सूचनाएँ नहीं",
     "plan": "योजना",
     "logOut": "लॉग आउट",
-    "logIn": "लॉग इन"
+    "logIn": "लॉग इन",
+    "changeAvatar": "अवतार बदलें",
+    "avatarUpdated": "अवतार अपडेट किया गया",
+    "nameUpdated": "नाम अपडेट किया गया",
+    "nameEmpty": "नाम खाली नहीं हो सकता",
+    "namePlaceholder": "अपना नाम दर्ज करें",
+    "editName": "नाम संपादित करें"
   },
   "aiCreation": {
     "title": "AI निर्माण",

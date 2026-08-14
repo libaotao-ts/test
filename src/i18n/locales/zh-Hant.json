@@ -53,7 +53,13 @@
     "noNotifications": "無通知",
     "plan": "方案",
     "logOut": "登出",
-    "logIn": "登入"
+    "logIn": "登入",
+    "changeAvatar": "更換頭像",
+    "avatarUpdated": "頭像已更新",
+    "nameUpdated": "名稱已更新",
+    "nameEmpty": "名稱不能為空",
+    "namePlaceholder": "輸入名稱",
+    "editName": "編輯名稱"
   },
   "aiCreation": {
     "title": "AI 創作",

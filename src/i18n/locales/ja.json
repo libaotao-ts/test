@@ -53,7 +53,13 @@
     "noNotifications": "通知なし",
     "plan": "プラン",
     "logOut": "ログアウト",
-    "logIn": "ログイン"
+    "logIn": "ログイン",
+    "changeAvatar": "アバターを変更",
+    "avatarUpdated": "アバターを更新しました",
+    "nameUpdated": "名前を更新しました",
+    "nameEmpty": "名前を入力してください",
+    "namePlaceholder": "名前を入力",
+    "editName": "名前を編集"
   },
   "aiCreation": {
     "title": "AI作成",

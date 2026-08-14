@@ -53,7 +53,13 @@
     "noNotifications": "Keine Benachrichtigungen",
     "plan": "Plan",
     "logOut": "Abmelden",
-    "logIn": "Anmelden"
+    "logIn": "Anmelden",
+    "changeAvatar": "Avatar ändern",
+    "avatarUpdated": "Avatar aktualisiert",
+    "nameUpdated": "Name aktualisiert",
+    "nameEmpty": "Name darf nicht leer sein",
+    "namePlaceholder": "Namen eingeben",
+    "editName": "Namen bearbeiten"
   },
   "aiCreation": {
     "title": "KI-Erstellung",

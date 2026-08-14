@@ -53,7 +53,13 @@
     "noNotifications": "Nessuna notifica",
     "plan": "Piano",
     "logOut": "Disconnetti",
-    "logIn": "Accedi"
+    "logIn": "Accedi",
+    "changeAvatar": "Cambia avatar",
+    "avatarUpdated": "Avatar aggiornato",
+    "nameUpdated": "Nome aggiornato",
+    "nameEmpty": "Il nome non può essere vuoto",
+    "namePlaceholder": "Inserisci il tuo nome",
+    "editName": "Modifica nome"
   },
   "aiCreation": {
     "title": "Creazione AI",
