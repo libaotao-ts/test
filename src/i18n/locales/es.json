@@ -120,6 +120,8 @@
     "gemsCost": "{count} gemas",
     "generatedImage": "Imagen generada",
     "generatedVideo": "Vídeo generado",
+    "playVideo": "Reproducir vídeo generado",
+    "pauseVideo": "Pausar vídeo generado",
     "generationPreview": "Vista previa de la generación",
     "generationQuota": "Cuota de generación",
     "generationTasks": "Tareas de generación",

@@ -120,6 +120,8 @@
     "gemsCost": "Кристаллы: {count}",
     "generatedImage": "Созданное изображение",
     "generatedVideo": "Созданное видео",
+    "playVideo": "Воспроизвести созданное видео",
+    "pauseVideo": "Приостановить созданное видео",
     "generationPreview": "Предпросмотр результата",
     "generationQuota": "Лимит генерации",
     "generationTasks": "Задачи генерации",

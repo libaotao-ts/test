@@ -120,6 +120,8 @@
     "gemsCost": "{count} 寶石",
     "generatedImage": "生成的圖片",
     "generatedVideo": "生成的影片",
+    "playVideo": "播放生成的影片",
+    "pauseVideo": "暫停生成的影片",
     "generationPreview": "生成結果預覽",
     "generationQuota": "生成配額",
     "generationTasks": "生成任務",

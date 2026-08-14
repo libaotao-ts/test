@@ -87,19 +87,19 @@ export const normalizeQuickImageTemplates = payload => {
     if (!template || typeof template !== 'object') return []
     const id = String(template.id ?? '').trim()
     const prompt = String(
-      template.prompt ?? template.description ?? template.title ?? ''
+      template.prompt ?? template.description ?? ''
     ).trim()
     const cover = readRemoteUrl(
       template.cover || template.src || template.image || template.url
     )
     const videoUrl = readRemoteUrl(template.video || template.video_url)
-    if (!id || !prompt || !cover) return []
+    if (!id || !cover) return []
     const parsedGender = template.gender === undefined || template.gender === null
       ? null
       : Number(template.gender)
     return [{
       id,
-      title: String(template.title ?? template.categorize ?? prompt).trim(),
+      title: String(template.title ?? template.categorize ?? prompt ?? id).trim() || id,
       prompt,
       cover,
       gender: Number.isFinite(parsedGender) ? parsedGender : null,

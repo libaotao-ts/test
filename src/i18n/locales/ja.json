@@ -120,6 +120,8 @@
     "gemsCost": "{count} ジェム",
     "generatedImage": "生成画像",
     "generatedVideo": "生成動画",
+    "playVideo": "生成動画を再生",
+    "pauseVideo": "生成動画を一時停止",
     "generationPreview": "生成結果のプレビュー",
     "generationQuota": "生成可能数",
     "generationTasks": "生成タスク",

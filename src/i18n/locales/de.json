@@ -120,6 +120,8 @@
     "gemsCost": "{count} Edelsteine",
     "generatedImage": "Generiertes Bild",
     "generatedVideo": "Generiertes Video",
+    "playVideo": "Generiertes Video abspielen",
+    "pauseVideo": "Generiertes Video pausieren",
     "generationPreview": "Generierungsvorschau",
     "generationQuota": "Generierungskontingent",
     "generationTasks": "Generierungsaufgaben",
