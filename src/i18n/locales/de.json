@@ -272,38 +272,6 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
-    "review": {
-      "like": "Gefällt mir",
-      "title": "Wie war diese Antwort?",
-      "subtitle": "Ihr Feedback hilft uns, besser zu werden",
-      "placeholder": "Erzählen Sie uns mehr (optional)",
-      "submit": "Senden",
-      "submitting": "Wird gesendet...",
-      "thanks": "Danke für Ihr Feedback!",
-      "tags": {
-        "excellentReply": "Ausgezeichnete Antwort",
-        "perfectPersonality": "Perfekte Persönlichkeit",
-        "fastReply": "Schnelle Antwort",
-        "richKnowledge": "Umfangreiches Wissen",
-        "amazingContext": "Erstaunliches Kontextverständnis",
-        "terrible": "Furchtbar",
-        "forgotWhoTheyAre": "Vergisst völlig, wer sie sind",
-        "brokenText": "Kaputter Text",
-        "offensive": "Beleidigend",
-        "outOfCharacter": "Nicht charaktergetreu",
-        "poorFlow": "Schlechter Redefluss",
-        "irrelevantAnswers": "Irrelevante Antworten",
-        "boring": "Langweilig",
-        "averageResponse": "Durchschnittliche Antwort",
-        "repetitivePhrases": "Wiederholende Formulierungen",
-        "missedContext": "Teil des Kontexts übersehen",
-        "lackOfEnthusiasm": "Mangelnde Begeisterung",
-        "goodButSlow": "Gut, aber etwas langsam",
-        "minorOutOfCharacter": "Leicht nicht charaktergetreu",
-        "grammarIssues": "Grammatikfehler",
-        "moreVivid": "Könnte lebendiger sein"
-      }
-    },
     "chats": "Chats",
     "pin": "Anheften",
     "unpin": "Lösen",

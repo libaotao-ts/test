@@ -272,38 +272,6 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
-    "review": {
-      "like": "點讚",
-      "title": "這則回覆如何？",
-      "subtitle": "您的回饋能幫助我們改善體驗",
-      "placeholder": "告訴我們更多（選填）",
-      "submit": "提交",
-      "submitting": "提交中...",
-      "thanks": "感謝您的回饋！",
-      "tags": {
-        "excellentReply": "極佳的回覆",
-        "perfectPersonality": "完美的個性",
-        "fastReply": "快速回覆",
-        "richKnowledge": "豐富的知識",
-        "amazingContext": "驚人的上下文理解",
-        "terrible": "很糟糕",
-        "forgotWhoTheyAre": "完全忘了自己是誰",
-        "brokenText": "文字支離破碎",
-        "offensive": "冒犯性內容",
-        "outOfCharacter": "角色走樣",
-        "poorFlow": "語句不流暢",
-        "irrelevantAnswers": "答非所問",
-        "boring": "很無聊",
-        "averageResponse": "回覆平平",
-        "repetitivePhrases": "重複用詞",
-        "missedContext": "漏掉部分上下文",
-        "lackOfEnthusiasm": "缺乏熱情",
-        "goodButSlow": "不錯但稍慢",
-        "minorOutOfCharacter": "輕微角色走樣",
-        "grammarIssues": "文法問題",
-        "moreVivid": "可以更生動"
-      }
-    },
     "chats": "聊天",
     "pin": "置頂",
     "unpin": "取消置頂",
