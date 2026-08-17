@@ -132,6 +132,11 @@
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
+                          <!-- 让他动起来按钮 - 仅在已解锁图片上显示 -->
+                          <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                            <img src="@/assets/pic/move_img.png" alt="">
+                            <span>{{ $t('chat.makeItMove') }}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -271,11 +276,12 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -535,6 +541,88 @@ const clickClone = () => {
 }
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
+}
+
+// 让他动起来 - 从图片生成视频
+const makeItMove = async(photo) => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    // 确保有对话会话
+    let conversationId = store.chat?.init?.conversation
+    if (!conversationId || store.character?.uuid !== roleCharacter.value.uuid) {
+      const initChatRes = await userChat({
+        userId: user.value.user_id,
+        character: roleCharacter.value.uuid
+      })
+      conversationId = initChatRes.conversation
+
+      // 设置当前角色的聊天信息
+      if (store.character?.uuid !== roleCharacter.value.uuid) {
+        store.character = { ...roleCharacter.value }
+      }
+      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
+        store.addChat({
+          info: roleCharacter.value,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        })
+        store.changeChat(conversationId, false)
+      }
+    }
+
+    // 创建视频任务
+    const res = await createRawImageTask({
+      id: -1,
+      userId: user.value.user_id,
+      character: roleCharacter.value.uuid,
+      gender: roleCharacter.value.gender,
+      image: photo.large,
+      type: 'video'
+    })
+
+    // 添加任务消息到聊天
+    store.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0,
+      rawId: res.taskId,
+      isImage: false
+    })
+
+    loading.close()
+
+    // 跳转到聊天页面
+    router.push('/chat')
+  } catch (err) {
+    loading.close()
+    console.error('make it move failed:', err)
+
+    const action = err?.response?.data?.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+      }
+    } else {
+      ElMessage.error(t('chat.makeItMoveFailed'))
+    }
+  }
 }
 </script>
 
@@ -909,6 +997,33 @@ const clickChat = () => {
                           top: 50%;
                           left: 50%;
                           transform: translate(-50%, -50%);
+                        }
+                      }
+
+                      .make-it-move {
+                        position: absolute;
+                        bottom: 10px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        display: flex;
+                        align-items: center;
+                        background: rgba(0, 0, 0, 0.47);
+                        padding: 5px 10px;
+                        border-radius: 100px;
+                        backdrop-filter: blur(11px);
+                        z-index: 10;
+
+                        img {
+                          width: 22px;
+                          height: 22px;
+                        }
+
+                        span {
+                          font-size: 12px;
+                          font-weight: 600;
+                          white-space: nowrap;
+                          margin-left: 4px;
+                          color: white;
                         }
                       }
                     }
