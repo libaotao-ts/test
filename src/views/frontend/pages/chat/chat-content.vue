@@ -192,7 +192,7 @@
               <!-- 重新生成 / 继续生成消息按钮 -->
               <div
                 class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked"
+                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading"
               >
                 <div class="re-btn pointer" @click="clickGenerateMessage">
                   <img src="@/assets/pic/re-icon.png" alt="" />
