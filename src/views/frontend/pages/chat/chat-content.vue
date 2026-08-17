@@ -2309,6 +2309,7 @@ const PhotoClick = (img, Index) => {
         right: 12px;
         position: absolute;
         z-index: 30;
+        transform: translateZ(0);
 
         &:dir(rtl) {
           right: auto;
@@ -2318,6 +2319,7 @@ const PhotoClick = (img, Index) => {
         img {
           max-width: 100%;
           max-height: 100%;
+          display: block;
         }
       }
 
@@ -2327,9 +2329,15 @@ const PhotoClick = (img, Index) => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        overflow-y: overlay;
+        overflow-y: scroll;
         overflow-x: hidden;
         overscroll-behavior: contain;
+
+        /* 隐藏滚动条但保持可滚动 */
+        scrollbar-width: none; /* Firefox */
+        &::-webkit-scrollbar {
+          display: none; /* Chrome/Safari */
+        }
 
         .chat-main-avatar {
           padding-top: calc(env(safe-area-inset-top) + 10px);
@@ -2711,6 +2719,7 @@ const PhotoClick = (img, Index) => {
           height: 32px;
           // border: 3px solid white;
           z-index: 99;
+          transform: translateZ(0);
 
           &:dir(rtl) {
             right: auto;
@@ -2719,6 +2728,7 @@ const PhotoClick = (img, Index) => {
           img {
             max-width: 100%;
             max-height: 100%;
+            display: block;
           }
         }
       }
