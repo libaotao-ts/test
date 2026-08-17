@@ -41,7 +41,7 @@
           <main>
             <div class="banxin">
               <div
-                @click="safeBack()"
+                @click="goBackToChat"
                 class="back pointer"
                 v-if="route.params.characterId === character.uuid"
               >
@@ -193,7 +193,9 @@
                           class="set-input"
                           v-model.trim="name"
                           :placeholder="t('chat.yourNickname')"
+                          maxlength="18"
                         />
+                        <span class="char-count">{{ name.length }}/18</span>
                       </div>
                       <div class="gender">
                         <div class="tit">{{ t('chat.yourGender') }}</div>
@@ -226,11 +228,15 @@
                       </div>
                       <div class="persona">
                         <div class="tit">{{ t('chat.yourPersona') }}</div>
-                        <textarea
-                          class="set-input"
-                          :placeholder="t('chat.yourPersonaPlaceholder')"
-                          v-model="persona"
-                        ></textarea>
+                        <div class="persona-input-wrap">
+                          <textarea
+                            class="set-input"
+                            :placeholder="t('chat.yourPersonaPlaceholder')"
+                            v-model="persona"
+                            maxlength="300"
+                          ></textarea>
+                          <span class="char-count textarea-count">{{ persona.length }}/300</span>
+                        </div>
                       </div>
                       <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
                     </div>
@@ -255,7 +261,7 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
-  <UnlockPhoto />
+  <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
 </template>
 
 <script setup>
@@ -267,7 +273,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
-import { safeBackNavigate } from '@/utils/navigation-back'
+// import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -314,14 +320,19 @@ const setFontSize = () => {
   document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
 }
 
-const safeBack = () => {
-  safeBackNavigate({
-    router,
-    route,
-    defaultBasePath: 'home',
-    stickyKey: 'role'
-  })
+const goBackToChat = () => {
+  console.log('[role-info] goBackToChat called, pushing to /chat')
+  router.push('/chat')
 }
+
+// const safeBack = () => {
+//   safeBackNavigate({
+//     router,
+//     route,
+//     defaultBasePath: 'home',
+//     stickyKey: 'role'
+//   })
+// }
 
 onUnmounted(() => {
   document.documentElement.style.fontSize = fontSize.value + 'px'
@@ -413,21 +424,26 @@ const clickUnlockAll = async() => {
     })
 
     if (!res.action) {
-      const res = await queryCharacter({
+      const characterRes = await queryCharacter({
         userId: user.value?.user_id,
         characterId: [roleCharacter.value.uuid]
       })
 
-      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-        store.unlockAllPhoto(res[0].photos)
+      if (Array.isArray(characterRes[0].photos) && characterRes[0].photos.length > 0) {
+        roleCharacter.value.photos = characterRes[0].photos
+        store.unlockAllPhoto(characterRes[0].photos)
         mainStore.updateUser()
         mainStore.queryUserHistory()
+        checkUnlock()
       }
     } else {
       const obj = parseActionParams(res.action)
       if (obj.action === 'action' && obj.type === 'gems') {
         loading.close()
         setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+        scrollTo(0, 20000)
       }
     }
 
@@ -447,6 +463,15 @@ const checkUnlock = () => {
     isUnlockAllBtn.value = true
   } else {
     isUnlockAllBtn.value = false
+  }
+}
+
+// 解锁弹窗关闭后的回调：刷新角色数据以展示解锁后的图片
+const handleUnlockFlagChange = async(flag) => {
+  if (!flag) {
+    // 弹窗关闭（无论是否成功解锁），重新获取角色数据以刷新图片状态
+    await fetchRoleCharacter()
+    checkUnlock()
   }
 }
 
@@ -726,19 +751,21 @@ const clickChat = () => {
             }
 
             .chat-btn {
-              width: 80px;
+              min-width: 80px;
               height: 36px;
               display: flex;
               align-items: center;
               justify-content: center;
               border-radius: 18px;
               font-size: 18px;
+              white-space: nowrap;
+              padding: 0 18px;
               background: #826efe;
               color: white;
             }
 
             .clone-btn {
-              width: 80px;
+              min-width: 80px;
               height: 36px;
               display: flex;
               align-items: center;
@@ -746,6 +773,8 @@ const clickChat = () => {
               border: 1px solid #fff;
               border-radius: 18px;
               font-size: 18px;
+              white-space: nowrap;
+              padding: 0 18px;
               color: #fff;
             }
 
@@ -1035,12 +1064,26 @@ const clickChat = () => {
                     color: #8e888f;
                     margin-top: 10px;
                     margin-bottom: 10px;
+                    position: relative;
+                    display: flex;
+                    align-items: center;
 
                     input {
                       color: white;
                       width: 100%;
                       height: 100%;
                       line-height: 40px;
+                      padding-right: 44px;
+                    }
+
+                    .char-count {
+                      position: absolute;
+                      right: 16px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      color: #8e888f;
+                      font-size: 12px;
+                      pointer-events: none;
                     }
                   }
 
@@ -1101,15 +1144,29 @@ const clickChat = () => {
                       margin-bottom: 10px;
                     }
 
-                    textarea {
-                      width: 100%;
-                      height: 105px;
-                      border-radius: 8px;
-                      background: #5f576b;
-                      padding: 10px;
-                      overflow: auto;
-                      margin-bottom: 12px;
-                      color: #fff;
+                    .persona-input-wrap {
+                      position: relative;
+
+                      textarea {
+                        width: 100%;
+                        height: 105px;
+                        border-radius: 8px;
+                        background: #5f576b;
+                        padding: 10px;
+                        padding-bottom: 22px;
+                        overflow: auto;
+                        margin-bottom: 12px;
+                        color: #fff;
+                      }
+
+                      .textarea-count {
+                        position: absolute;
+                        right: 10px;
+                        bottom: 22px;
+                        color: #8e888f;
+                        font-size: 12px;
+                        pointer-events: none;
+                      }
                     }
                   }
 

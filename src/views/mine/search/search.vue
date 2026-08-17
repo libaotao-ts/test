@@ -96,11 +96,13 @@ import { getSearchData } from '@/utils/api'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import SearchBar from './search-bar.vue'
 import SearchRank from './search-rank.vue'
+import { safeBackNavigate } from '@/utils/navigation-back'
 
 const router = useRouter()
+const route = useRoute()
 const mainStore = useMainStore()
 const store = useCharacterInfo()
 const { searchHistory } = storeToRefs(store)
@@ -192,9 +194,13 @@ const clearHistory = async() => {
     store.clearSearchHistory()
   }
 }
-// 返回上一页
+// 返回上一页（语言感知，同语言回退）
 const Searchback = () => {
-  router.back()
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'home'
+  })
 }
 
 const Srolling = ref(false)
@@ -235,6 +241,10 @@ onUnmounted(() => {
     main {
       min-height: 100vh;
       margin-left: 200px;
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
       padding: 15px;
       position: relative;
 
@@ -337,6 +347,9 @@ onUnmounted(() => {
   @media (max-width: 767px) {
     .search-container main {
       margin-left: 0;
+      &:dir(rtl) {
+        margin-right: 0;
+      }
     }
   }
 </style>

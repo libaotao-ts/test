@@ -1,5 +1,6 @@
 <template>
   <div class="prompt-editor">
+    <!-- 受控输入框：文本值始终由父工作区持有，本组件只通过 v-model 事件回传。 -->
     <textarea
       ref="textarea"
       :id="inputId"
@@ -9,6 +10,7 @@
       @input="updateValue"
       @wheel="handleTextareaWheel"
     ></textarea>
+    <!-- 底部区域统一承载字符统计、清空和 AI Writer 入口。 -->
     <div class="prompt-footer">
       <span class="character-count">{{ modelValue.length }}/{{ maxlength }}</span>
       <div class="prompt-actions">
@@ -32,6 +34,15 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 
+/**
+ * AI Creation 提示词编辑器。
+ *
+ * Props：modelValue 为受控提示词，aiWriterLoading 为父工作区真实请求状态。
+ * Emits：update:modelValue 更新输入，ai-writer 只通知父组件发起文案生成。
+ * Expose：focus 用于历史记录或预览复用提示词后重新定位编辑区。
+ *
+ * 边界：组件不请求 AI Writer 接口，也不决定图片/视频请求参数。
+ */
 const props = defineProps({
   modelValue: { type: String, default: '' },
   aiWriterLoading: { type: Boolean, default: false },
@@ -42,10 +53,13 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'ai-writer'])
 
 const textarea = ref(null)
+// emit 到父组件与父级 loading 更新之间存在一个渲染间隙，本地锁先阻止重复点击。
 const localLoading = ref(false)
+// 只有确认父级 loading 曾经接管过，才允许父级 false 解除本地锁。
 const observedParentLoading = ref(false)
 const isLoading = computed(() => props.aiWriterLoading || localLoading.value)
 
+// ---------- 输入与滚动交互 ----------
 const updateValue = event => {
   emit('update:modelValue', event.target.value.slice(0, props.maxlength))
 }
@@ -53,12 +67,16 @@ const updateValue = event => {
 const handleTextareaWheel = event => {
   const target = event.currentTarget
   if (target.scrollHeight > target.clientHeight) {
+    // 文本域可滚动时不把滚轮交给外层 PerfectScrollbar，避免编辑长提示词时页面跟随滚动。
     event.stopPropagation()
   }
 }
 
 const clear = () => emit('update:modelValue', '')
 
+/**
+ * 点击后立即启用本地锁，父组件开始请求并更新 loading 后再由 watcher 接管。
+ */
 const requestAiWriter = () => {
   if (isLoading.value) return
   localLoading.value = true
@@ -66,6 +84,7 @@ const requestAiWriter = () => {
   emit('ai-writer')
 }
 
+// 同步父工作区真实请求状态，避免 emit 后的异步渲染间隙允许用户连续点击。
 watch(
   () => props.aiWriterLoading,
   loading => {
@@ -77,11 +96,15 @@ watch(
   }
 )
 
+/**
+ * 对外提供聚焦能力；preventScroll 避免浏览器先跳一次，再平滑滚到编辑器造成抖动。
+ */
 const focus = () => {
   textarea.value?.focus({ preventScroll: true })
   textarea.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
+// 历史记录或快速范本复用提示词后，由父组件主动把用户带回编辑位置。
 defineExpose({ focus })
 </script>
 
@@ -137,6 +160,25 @@ textarea {
 
   &::placeholder {
     color: #777781;
+  }
+}
+
+// 视口高度不足时优先压缩提示词输入框，低于 600px 直接隐藏，避免遮挡右侧的生成进度和动画播放
+@media (max-height: 800px) and (min-height: 701px) {
+  textarea {
+    min-height: 72px;
+  }
+}
+
+@media (max-height: 700px) and (min-height: 601px) {
+  textarea {
+    min-height: 48px;
+  }
+}
+
+@media (max-height: 600px) {
+  .prompt-editor {
+    display: none;
   }
 }
 

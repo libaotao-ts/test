@@ -101,7 +101,7 @@
                   {{ i.bio }}
                 </div>
                   <!-- 使用按钮 -->
-                <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr.value)">
+                <div class="role-play-item-btn pointer" @click="clickClone(i, ocArr)">
                   {{ i.chat_count }} {{ t('create.used') }}
                 </div>
               </div>
@@ -155,11 +155,20 @@ const clickBack = () => {
 // })
 const curClone = ref(null)
 const ocArr = ref([])
-const initData = () => {
-  if (route.query.curClone) {
+const initData = async () => {
+  // 等待 store 从 IndexedDB 恢复持久化数据
+  await store.$hydrate()
+  // 优先从 store 读取（避免 URL 查询参数过长导致 HTTP 431）
+  if (store.curClone) {
+    curClone.value = store.curClone
+  } else if (route.query.curClone) {
+    // 兼容旧方式：直接从 URL 访问时的回退
     curClone.value = JSON.parse(route.query.curClone)
   }
-  if (route.query.ocArr) {
+  if (store.ocArr?.length) {
+    ocArr.value = store.ocArr
+  } else if (route.query.ocArr) {
+    // 兼容旧方式：直接从 URL 访问时的回退
     ocArr.value = JSON.parse(route.query.ocArr)
   }
 }
@@ -176,7 +185,9 @@ const personText = (str) => {
   if (str) {
     const arr = str.split('\n')
     const result = arr.slice(0, 6)
-    result[6] = result[6] + '...'
+    if (arr.length > 6) {
+      result[5] = result[5] + '...'
+    }
     return result
   } else {
     return ''
@@ -194,13 +205,10 @@ const genderImg = (data) => {
 //   emit('clone', data, ocArr.value)
 // }
 const clickClone = (data, arr) => {
-  router.push({
-    path: '/create-clone',
-    query: {
-      curClone: JSON.stringify(data),
-      ocArr: JSON.stringify(arr)
-    }
-  })
+  store.curClone = data
+  store.ocArr = arr
+  curClone.value = data
+  ocArr.value = arr
 }
 
 
@@ -282,6 +290,11 @@ const clickCreate = () => {
       align-items: center;
       justify-content: flex-start;
 
+      &:dir(rtl) {
+        left: auto;
+        right: 200px;
+      }
+
       img {
         width: 20px;
         height: 20px;
@@ -289,6 +302,7 @@ const clickCreate = () => {
     }
 
     .create-clone-content {
+      flex: 1;
       margin-left: 200px;
       // min-height: 100vh;
       max-height: 1200px;
@@ -297,6 +311,11 @@ const clickCreate = () => {
       padding: 0 15px;
       padding-top: 70px;
       overflow: hidden;
+
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
     }
 
     .back-btn {
@@ -520,22 +539,18 @@ const clickCreate = () => {
 
         .role-play-item {
           width: 100%;
-          height: 180px;
           margin: 30px 0;
-          position: relative;
 
           .role-play-item-box {
             width: 100%;
-            height: 180px;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
+            align-items: stretch;
             background-color: #323344;
             border-radius: 16px;
 
             .item-box-left {
               width: 120px;
-              height: 100%;
+              flex-shrink: 0;
               background-color: #4c3f8c;
               border-radius: 16px;
 
@@ -557,9 +572,11 @@ const clickCreate = () => {
 
             .item-box-right {
               flex: 1;
-              height: 100%;
+              display: flex;
+              flex-direction: column;
               border-radius: 0 10px 10px 0;
-              padding: 5px 15px 30px 20px;
+              padding: 10px 15px;
+              overflow: hidden;
 
               .role-play-item-name {
                 color: #fff;
@@ -605,23 +622,31 @@ const clickCreate = () => {
                 overflow: hidden;
                 text-overflow: ellipsis;
                 font-size: 14px;
+                line-height: 1.4;
+                max-height: calc(1.4em * 2);
+                flex-shrink: 0;
+              }
+
+              .role-play-item-btn {
+                width: 120px;
+                height: 34px;
+                margin-top: 8px;
+                align-self: center;
+                flex-shrink: 0;
+                background: linear-gradient(to right, #9d74fe, #814fff);
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-weight: 500;
+                font-size: 12px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                padding: 0 8px;
               }
             }
-          }
-
-          .role-play-item-btn {
-            position: absolute;
-            right: 40px;
-            bottom: 5px;
-            width: 120px;
-            height: 34px;
-            background: linear-gradient(to right, #9d74fe, #814fff);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            font-weight: 500;
           }
         }
       }
@@ -632,10 +657,19 @@ const clickCreate = () => {
     .create-clone {
       .create-clone-content {
         margin-left: 0;
+
+        &:dir(rtl) {
+          margin-right: 0;
+        }
       }
 
       .top-message {
         left: 0;
+
+        &:dir(rtl) {
+          left: auto;
+          right: 0;
+        }
       }
     }
   }

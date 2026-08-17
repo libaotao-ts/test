@@ -1,6 +1,7 @@
 <template>
   <section class="ai-image-workspace" data-testid="ai-image-workspace">
     <div class="workspace-columns">
+      <!-- 左侧控制区：配置状态、参考图、提示词、范本、风格、分辨率和生成操作。 -->
       <form class="controls-pane" @submit.prevent="generateImage">
         <PerfectScrollbar
           class="controls-scroll ai-pane-scroll"
@@ -8,6 +9,7 @@
           watch-options
         >
           <div class="controls-scroll-content">
+            <!-- 页面标题与当前账户额度 -->
             <header class="pane-heading">
               <div>
                 <p class="eyebrow">{{ t('aiCreation.title') }}</p>
@@ -29,6 +31,7 @@
               </dl>
             </header>
 
+            <!-- 配置加载、失败和空配置状态 -->
             <div v-if="configState === 'loading'" class="config-message" aria-live="polite">
               {{ t('common.loading') }}
             </div>
@@ -41,6 +44,7 @@
             </div>
 
             <template v-if="configState === 'success'">
+              <!-- 参考图上传：生图最多使用一张，上传成功后保存远程 URL。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.referenceImage') }}</legend>
                 <AiReferenceUploader
@@ -50,6 +54,7 @@
                 />
               </fieldset>
 
+              <!-- 性别会联动默认 Prompt、可用风格和快速范本。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.gender') }}</legend>
                 <div class="segmented-options">
@@ -66,6 +71,7 @@
                 </div>
               </fieldset>
 
+              <!-- Image Description / AI Writer -->
               <div class="form-section">
                 <label class="section-label" for="ai-image-prompt">
                   {{ t('aiCreation.description') }}
@@ -80,6 +86,7 @@
                 />
               </div>
 
+              <!-- Quick Templates：点击卡片选中并回填 Prompt，右上角按钮仅负责预览。 -->
               <fieldset v-if="filteredQuickTemplates.length" class="form-section">
                 <legend>{{ t('aiCreation.quickTemplates') }}</legend>
                 <div class="template-list">
@@ -87,12 +94,15 @@
                     v-for="template in visibleQuickTemplates"
                     :key="template.id"
                     class="template-card"
-                    :class="{ selected: selectedTemplateId === template.id }"
+                    :class="{
+                      selected: selectedTemplateId === template.id ||
+                        selectedQuickTemplateResultId === template.id
+                    }"
                   >
                     <button
                       class="template-select-button"
                       type="button"
-                      :aria-pressed="selectedTemplateId === template.id"
+                      :aria-pressed="selectedTemplateId === template.id || selectedQuickTemplateResultId === template.id"
                       :aria-label="template.title"
                       @click="selectQuickTemplate(template)"
                     >
@@ -125,6 +135,7 @@
                 </button>
               </fieldset>
 
+              <!-- Image Style：只展示当前性别可用的风格。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.style') }}</legend>
                 <div class="option-grid">
@@ -141,6 +152,7 @@
                 </div>
               </fieldset>
 
+              <!-- Resolution：分辨率项可携带独立宝石价格。 -->
               <fieldset class="form-section">
                 <legend>{{ t('aiCreation.resolution') }}</legend>
                 <div class="option-grid resolution-grid">
@@ -166,6 +178,7 @@
                 </div>
               </fieldset>
 
+              <!-- Footer Actions：普通流程只有 Generate，Create Center 流程额外显示 Go Create。 -->
               <div
                 class="creation-actions"
                 :class="{ 'has-go-create': goCreateState.visible }"
@@ -197,6 +210,7 @@
         </PerfectScrollbar>
       </form>
 
+      <!-- 右侧结果区：生成任务始终在推荐图之前，便于生成后立即查看进度和结果。 -->
       <aside class="results-pane" :aria-label="t('aiCreation.imageResults')">
         <header class="results-heading">
           <div>
@@ -210,6 +224,7 @@
           :options="paneScrollbarOptions"
           watch-options
         >
+          <!-- Processing / Completed Tasks：生成中进度与完成结果均排在推荐图之前。 -->
           <GenerationGallery
             v-if="imageTasks.length"
             ref="generationGallery"
@@ -221,6 +236,7 @@
             @preview="previewTask = $event"
           />
 
+          <!-- 推荐图片：普通创作点击后直接回填 Prompt；Create Center 仍用于选图返回。 -->
           <div v-if="recommendedPhotos.length" class="recommended-results">
             <h3>{{ t('aiCreation.quickTemplates') }}</h3>
             <div class="recommended-grid">
@@ -249,6 +265,7 @@
       </aside>
     </div>
 
+    <!-- 范本、推荐图和生成结果统一复用全屏预览组件。 -->
     <GenerationPreview
       :task="previewTask"
       :open="Boolean(previewTask)"
@@ -292,6 +309,18 @@ import GenerationGallery from './components/GenerationGallery.vue'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
+/**
+ * AI Image 自定义生图工作区。
+ *
+ * 组件职责：
+ * - 加载并缓存生图配置、快速范本、画质价格和推荐图片。
+ * - 维护参考图、性别、提示词、风格和分辨率表单。
+ * - 校验参数后创建任务，并把轮询、重试和任务持久化交给共享任务管理器。
+ * - 统一处理结果选择、全屏预览、提示词复用以及 Create Center 图片回填。
+ *
+ * 边界：本组件不直接轮询 taskId；GenerationGallery 展示任务，GenerationPreview 管理媒体预览。
+ */
+// ---------- 页面依赖与共享任务作用域 ----------
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -314,6 +343,16 @@ if (!taskManager) {
 
 const GENDER_NUMBERS = Object.freeze({ female: 0, male: 1, other: 2 })
 const QUICK_TEMPLATE_GENDERS = Object.freeze({ female: 0, male: 1, other: 0 })
+const hasTemplatePrompt = template => Boolean(String(template?.prompt || '').trim())
+const draftToken = computed(() => String(route.query.draftToken || ''))
+const isCreateCenterFlow = computed(() => resolveGoCreateState({
+  source: route.query.source,
+  draftToken: draftToken.value,
+  activeDraftToken: draftStore.token,
+  selectedResultUrl: ''
+}).visible)
+
+// ---------- 配置、任务与表单状态 ----------
 const config = computed(() => aiStore.imageConfig)
 const configState = computed(() => aiStore.configState.image)
 const imageTasks = computed(() =>
@@ -323,7 +362,12 @@ const selectedTaskId = computed(() => aiStore.selectedTaskId)
 const selectedTask = computed(() =>
   imageTasks.value.find(task => task.clientId === selectedTaskId.value) || null
 )
-const recommendedPhotos = computed(() => config.value?.recommendedPhotos || [])
+const allRecommendedPhotos = computed(() => config.value?.recommendedPhotos || [])
+// 普通生图只展示可复用 Prompt 的范本；Create Center 还可直接选择无 Prompt 图片。
+const recommendedPhotos = computed(() => isCreateCenterFlow.value
+  ? allRecommendedPhotos.value
+  : allRecommendedPhotos.value.filter(hasTemplatePrompt)
+)
 const referenceImages = computed({
   get: () => aiStore.referenceUploads.image,
   set: urls => aiStore.setReferenceUploads(MEDIA_TYPE.IMAGE, urls)
@@ -335,6 +379,7 @@ const resolution = ref('')
 const selectedTemplateId = ref('')
 const quickTemplates = computed(() => aiStore.quickImageTemplates)
 const quickTemplatesExpanded = ref(false)
+const selectedQuickTemplateResultId = ref('')
 const selectedRecommendedId = ref('')
 const aiWriterLoading = ref(false)
 const isUploading = ref(false)
@@ -343,6 +388,7 @@ const generationAnnouncement = ref('')
 const promptEditor = ref(null)
 const previewTask = ref(null)
 
+// ---------- 可展示选项与当前选择 ----------
 const genderOptions = computed(() => [
   { value: 'female', label: t('aiCreation.female') },
   { value: 'male', label: t('aiCreation.male') },
@@ -356,12 +402,17 @@ const availableStyles = computed(() =>
 const filteredQuickTemplates = computed(() => {
   const targetGender = QUICK_TEMPLATE_GENDERS[gender.value]
   return quickTemplates.value.filter(template =>
-    template.gender === null || template.gender === targetGender
+    (template.gender === null || template.gender === targetGender) &&
+    (isCreateCenterFlow.value || hasTemplatePrompt(template))
   )
 })
 
 const visibleQuickTemplates = computed(() =>
   getVisibleQuickImageTemplates(filteredQuickTemplates.value, quickTemplatesExpanded.value)
+)
+
+const selectedQuickTemplateResult = computed(() =>
+  quickTemplates.value.find(template => template.id === selectedQuickTemplateResultId.value) || null
 )
 
 const selectedRecommended = computed(() =>
@@ -375,7 +426,8 @@ const selectedResultUrl = computed(() => {
   ) {
     return selectedTask.value.resultUrl || selectedTask.value.posterUrl || ''
   }
-  return selectedRecommended.value?.url || ''
+  return selectedRecommended.value?.url ||
+    (isCreateCenterFlow.value ? selectedQuickTemplateResult.value?.cover : '') || ''
 })
 
 // 顶层生成配置的 gems 是单次消耗；账户余额以当前用户资料为准。
@@ -384,7 +436,6 @@ const userId = computed(() => user.value?.user_id || '')
 const configCacheKey = computed(() =>
   `${String(userId.value || 'guest')}::${String(route.params.lang || 'en')}`
 )
-const draftToken = computed(() => String(route.query.draftToken || ''))
 const goCreateState = computed(() => resolveGoCreateState({
   source: route.query.source,
   draftToken: draftToken.value,
@@ -392,6 +443,7 @@ const goCreateState = computed(() => resolveGoCreateState({
   selectedResultUrl: selectedResultUrl.value
 }))
 
+// 配置首次就绪时只初始化服务器提供的默认值，不在后台额度刷新时重建整页状态。
 const initializeSelections = normalizedConfig => {
   const initialGender = normalizedConfig.styles.some(style => style.gender === 'female')
     ? 'female'
@@ -408,6 +460,10 @@ const initializeSelections = normalizedConfig => {
 let configRequestVersion = 0
 let quickTemplatesRequestVersion = 0
 
+// ---------- 配置与快速范本加载 ----------
+/**
+ * 加载生图风格、分辨率、额度与推荐图；同一用户和语言优先复用 Store 缓存。
+ */
 const loadConfig = async(options = {}) => {
   const force = options?.force === true
   const cacheKey = configCacheKey.value
@@ -442,6 +498,9 @@ const loadConfig = async(options = {}) => {
   }
 }
 
+/**
+ * 快速范本使用独立接口和缓存状态，失败不会覆盖已经可用的生图配置。
+ */
 const loadQuickTemplates = async(options = {}) => {
   const force = options?.force === true
   const cacheKey = configCacheKey.value
@@ -468,11 +527,22 @@ const loadQuickTemplates = async(options = {}) => {
   }
 }
 
+// ---------- 范本选择、预览与 AI Writer ----------
+// Create Center 可直接选择无 Prompt 范本封面；有 Prompt 范本仍用于回填生图表单。
 const selectQuickTemplate = template => {
+  if (isCreateCenterFlow.value && !hasTemplatePrompt(template)) {
+    selectedTemplateId.value = ''
+    selectedQuickTemplateResultId.value = template.id
+    selectedRecommendedId.value = ''
+    taskManager.selectTask('')
+    return
+  }
+  selectedQuickTemplateResultId.value = ''
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
 }
 
+// 范本预览统一转换为 GenerationPreview 接受的完成任务结构。
 const previewQuickTemplate = template => {
   // 后端提供视频时播放真实视频；缺少视频字段时仅预览静态封面。
   const videoUrl = template.videoUrl || ''
@@ -486,6 +556,7 @@ const previewQuickTemplate = template => {
   }
 }
 
+// AI Writer 失败时恢复用户原文，避免错误请求清空正在编辑的 Prompt。
 const writePrompt = async() => {
   const originalPrompt = prompt.value
   aiWriterLoading.value = true
@@ -501,12 +572,14 @@ const writePrompt = async() => {
     prompt.value = generatedPrompt.slice(0, 1500)
   } catch (error) {
     prompt.value = originalPrompt
-    ElMessage.error(error?.message || t('aiCreation.configError'))
+    const isTimeout = error?.code === 'ECONNABORTED' && error?.message?.includes('timeout')
+    ElMessage.error(isTimeout ? t('aiCreation.aiWriterTimeout') : (error?.message || t('aiCreation.configError')))
   } finally {
     aiWriterLoading.value = false
   }
 }
 
+// 模型层返回业务错误 key，页面层负责映射为当前语言的提示文案。
 const showValidationError = errorKey => {
   const translationKey = errorKey === 'genderRequired'
     ? 'aiCreation.gender'
@@ -514,6 +587,10 @@ const showValidationError = errorKey => {
   ElMessage.warning(t(translationKey))
 }
 
+/**
+ * 生图入口：登录校验 -> 表单校验 -> 创建任务 -> 选中新任务 -> 滚动到任务卡。
+ * taskManager.startGeneration 内部负责 taskId 轮询，当前方法只编排页面交互。
+ */
 const generateImage = async() => {
   if (!user.value?.email) {
     setStore.showLogin = true
@@ -558,6 +635,7 @@ const generateImage = async() => {
 
   // 仅额度可能变化时后台刷新配置，保留现有表单，避免再次闪现 Loading。
   void loadConfig({ force: true })
+  selectedQuickTemplateResultId.value = ''
   selectedRecommendedId.value = ''
   taskManager.selectTask(clientId)
   generationAnnouncement.value = t('aiCreation.processing')
@@ -565,16 +643,23 @@ const generateImage = async() => {
   await generationGallery.value?.scrollToTask(clientId)
 }
 
+// ---------- 生成结果、推荐图与提示词复用 ----------
+// 生成任务与推荐图片互斥选中，确保 Go Create 只解析一个结果来源。
 const selectTask = clientId => {
+  selectedQuickTemplateResultId.value = ''
   selectedRecommendedId.value = ''
   taskManager.selectTask(clientId)
 }
 
+// 普通创作直接复用推荐提示词；Create Center 只选图，保持原有草稿回填语义。
 const selectRecommendedPhoto = photo => {
+  selectedQuickTemplateResultId.value = ''
   selectedRecommendedId.value = photo.id
   taskManager.selectTask('')
+  if (!isCreateCenterFlow.value) reusePreviewPrompt(photo.prompt)
 }
 
+// 推荐图片也适配成完成任务结构，从而复用同一全屏预览组件。
 const previewRecommendedPhoto = photo => {
   previewTask.value = {
     clientId: `recommended-${photo.id}`,
@@ -586,11 +671,13 @@ const previewRecommendedPhoto = photo => {
   }
 }
 
+// 提示词复用完成后等待 DOM 更新，再将编辑器平滑带回可视区域。
 const focusPromptEditor = async() => {
   await nextTick()
   window.requestAnimationFrame(() => promptEditor.value?.focus())
 }
 
+// 从当前全屏预览复用提示词，并解除旧范本选择，避免请求仍携带旧模板 ID。
 const reusePreviewPrompt = value => {
   const nextPrompt = typeof value === 'string' ? value.trim().slice(0, 1500) : ''
   if (!nextPrompt) return
@@ -600,11 +687,15 @@ const reusePreviewPrompt = value => {
   void focusPromptEditor()
 }
 
+// History 跨路由写入的 Prompt 在工作区挂载后消费一次。
 const consumeQueuedPromptReuse = () => {
   const queuedPrompt = aiStore.consumePromptReuse(MEDIA_TYPE.IMAGE)
   if (queuedPrompt) reusePreviewPrompt(queuedPrompt)
 }
 
+/**
+ * Create Center 流程只写回当前草稿令牌对应的图片，然后 back 恢复原表单。
+ */
 const useGeneratedImage = () => {
   if (!goCreateState.value.enabled) return
   draftStore.setSelectedGeneration(userId.value, draftToken.value, {
@@ -615,17 +706,21 @@ const useGeneratedImage = () => {
   router.back()
 }
 
+// ---------- 用户/语言作用域、表单联动与初始化 ----------
+// 用户变化时切换 Create Center 草稿作用域，禁止读取上一账号草稿。
 watch(
   () => userId.value,
   value => draftStore.hydrateForUser(value),
   { immediate: true }
 )
 
+// 用户或语言变化时重新解析对应缓存；旧异步响应由请求版本号拦截。
 watch(
   configCacheKey,
   () => { void Promise.all([loadConfig(), loadQuickTemplates()]) }
 )
 
+// 性别变化只替换仍处于默认值的 Prompt，用户手写内容不会被覆盖。
 watch(gender, (nextGender, previousGender) => {
   quickTemplatesExpanded.value = false
   const previousDefault = config.value?.genderPrompts?.[previousGender] || ''
@@ -638,8 +733,12 @@ watch(gender, (nextGender, previousGender) => {
   if (!filteredQuickTemplates.value.some(template => template.id === selectedTemplateId.value)) {
     selectedTemplateId.value = ''
   }
+  if (!filteredQuickTemplates.value.some(template => template.id === selectedQuickTemplateResultId.value)) {
+    selectedQuickTemplateResultId.value = ''
+  }
 })
 
+// 页面首次进入并行加载配置和范本，完成后再消费 History 的 Prompt。
 onMounted(async() => {
   await Promise.all([loadConfig(), loadQuickTemplates()])
   consumeQueuedPromptReuse()
@@ -1146,4 +1245,29 @@ legend,
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+	// 视口高度较小时，优先压缩控件面板空间，避免遮挡右侧的生成进度和动画
+	@media (max-height: 750px) {
+	  .controls-scroll-content {
+	    padding: 14px;
+	  }
+
+	  .form-section {
+	    margin: 12px 0 0;
+	  }
+
+	  .pane-heading {
+	    h1 { font-size: 20px; }
+	  }
+
+	  .creation-actions {
+	    margin-top: 14px;
+	  }
+	}
+
+	@media (max-height: 600px) {
+	  .controls-pane {
+	    max-height: 55dvh;
+	  }
+	}
 </style>

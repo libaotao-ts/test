@@ -449,15 +449,21 @@ defineExpose({
 
     .desktop-app-popup-benefit-icon {
       min-width: 38px;
-      height: 20px;
+      max-width: 85px;
+      min-height: 18px;
+      height: auto;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0 7px;
-      font-size: 10px;
+      padding: 1px 6px;
+      font-size: 8px;
       font-weight: 700;
+      line-height: 1.3;
       color: #ffffff;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: linear-gradient(135deg, rgba(143, 107, 255, 0.85), rgba(255, 91, 141, 0.75));
     }

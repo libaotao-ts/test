@@ -40,10 +40,32 @@
         <div class="item-right">
           <div class="item-right-box">
             <div class="item-name">{{ item.info.name || item.info.theme }}</div>
-            <div class="item-date">
-              {{
-                dateFormate(item.init.messageNew ? item.init.messageNew.ts : item.init.message.ts)
-              }}
+            <div class="item-top-right">
+              <div
+                class="item-pin-btn pointer"
+                :class="{ pinned: isPinned(item) }"
+                :title="isPinned(item) ? $t('chat.unpin') : $t('chat.pin')"
+                @click.stop="clickPin(item)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 17v5"></path>
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7h1a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1z"></path>
+                </svg>
+              </div>
+              <div class="item-date">
+                {{
+                  dateFormate(item.init.messageNew ? item.init.messageNew.ts : item.init.message.ts)
+                }}
+              </div>
             </div>
           </div>
           <div class="item-right-box">
@@ -76,7 +98,7 @@ import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
-const { chatArr } = storeToRefs(characterStore)
+const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
 const route = useRoute()
@@ -89,19 +111,30 @@ const goHome = () => {
   router.replace(`/${normalizedLang}/home`)
 }
 
+const isPinned = (item) => {
+  return pinnedConversationIds.value.includes(item.init?.conversation)
+}
+
+const clickPin = (item) => {
+  characterStore.togglePinChat(item.init?.conversation)
+}
+
 const chatGroupArr = computed(() => {
-  if (!keyword.value.trim()) {
-    // 如果搜索关键词为空, 则返回所有聊天对话历史
-    return chatArr.value
-  } else {
-    return chatArr.value.filter((role) => {
-      if (role.info.name) {
-        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-      } else {
-        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-      }
-    })
-  }
+  // 先根据搜索关键词过滤
+  const filtered = keyword.value.trim()
+    ? chatArr.value.filter((role) => {
+        if (role.info.name) {
+          return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+        } else {
+          return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+        }
+      })
+    : chatArr.value
+
+  // 置顶对话优先渲染，再渲染未置顶的对话
+  const pinned = filtered.filter((item) => isPinned(item))
+  const unpinned = filtered.filter((item) => !isPinned(item))
+  return [...pinned, ...unpinned]
 })
 
 const isActiveChat = (id) => {
@@ -319,10 +352,32 @@ const clickClear = async() => {
               max-width: 120px;
             }
 
-            .item-date {
-              color: #b3a6bf;
-              font-size: 14px;
+            .item-top-right {
+              display: flex;
+              align-items: center;
               margin-left: 15px;
+
+              .item-pin-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #b3a6bf;
+                margin-right: 10px;
+
+                &:hover {
+                  color: #fff;
+                }
+
+                &.pinned {
+                  color: #ffbd58;
+                }
+              }
+
+              .item-date {
+                color: #b3a6bf;
+                font-size: 14px;
+                white-space: nowrap;
+              }
             }
 
             .item-message {

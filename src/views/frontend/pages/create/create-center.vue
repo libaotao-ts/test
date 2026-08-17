@@ -25,10 +25,10 @@
             type="text"
             :placeholder="$t('create.characterNamePlaceholder')"
             class="form-control"
-            maxlength="18"
+            maxlength="50"
             v-model="name"
           />
-          <div class="input-count">{{ name ? name.length : 0 }}/18</div>
+          <div class="input-count">{{ name ? name.length : 0 }}/50</div>
         </div>
 
         <!-- 角色性别 -->
@@ -167,7 +167,7 @@
             :placeholder="$t('create.introPlaceholder')"
           />
           <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite(0)">
-            <img src="@/assets/pic/ai-write-btn.png" alt="" />
+            <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
 
@@ -189,7 +189,7 @@
             :placeholder="$t('create.personalityPlaceholder')"
           />
           <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
-            <img src="@/assets/pic/ai-write-btn.png" alt="" />
+            <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
 
@@ -209,7 +209,7 @@
             :placeholder="$t('create.openingPlaceholder')"
           />
           <div class="ai-write-btn pointer" @click.stop="clickAiWrite(2)">
-            <img src="@/assets/pic/ai-write-btn.png" alt="" />
+            <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
 
@@ -569,11 +569,24 @@ const aiWrite = async(data) => {
     customClass: 'el-custom-loading'
   })
 
+  const abortController = new AbortController()
+  const timeoutId = setTimeout(() => {
+    abortController.abort()
+  }, 30000)
+
   try {
-    const res = await getAiText({
-      type: data.type,
-      text: data.text
-    })
+    const res = await getAiText(
+      {
+        type: data.type,
+        text: data.text
+      },
+      {
+        timeout: 30000,
+        maxRetry: 0,
+        signal: abortController.signal
+      }
+    )
+    clearTimeout(timeoutId)
     console.log('get 响应:', res)
     if (res) {
       if (res === 'Generation failed, please try again.') {
@@ -603,8 +616,15 @@ const aiWrite = async(data) => {
     }
     loading.close()
   } catch (error) {
+    clearTimeout(timeoutId)
     console.log('get 错误:', error)
     loading.close()
+    action({
+      title: t('create.sorry'),
+      message: t('create.generationFailedTryAgain'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
   }
 }
 
@@ -753,7 +773,7 @@ const cancle = async() => {
     confirmText: t('common.yes')
   })
   if (!res) return
-  router.go(-1)
+  router.push({ name: 'home', params: { lang: route.params.lang } })
 }
 </script>
 
@@ -772,6 +792,10 @@ const cancle = async() => {
       top: 0;
       right: 0;
       left: 200px;
+      &:dir(rtl) {
+        left: 0;
+        right: 200px;
+      }
       z-index: 10;
       width: 100%;
       height: px2rem(70);
@@ -792,6 +816,10 @@ const cancle = async() => {
 
     .create-center-container {
       margin-left: 200px;
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
       width: 100%;
       padding: 0 20px;
 
@@ -1182,6 +1210,8 @@ const cancle = async() => {
         .create-aiwrite {
           width: 100%;
           min-height: 150px;
+          display: flex;
+          flex-direction: column;
 
           padding:20px 10px;
           background-color: #463e52;
@@ -1218,16 +1248,21 @@ const cancle = async() => {
           }
 
           .ai-write-btn {
-            width: 120px;
             height: 36px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-left: auto;
+            align-self: flex-end;
+            margin-top: auto;
             z-index: 10;
-            img {
-              max-width: 100%;
-              max-height: 100%;
+            padding: 0 16px;
+            background: linear-gradient(to right, #9d74fe, #814fff);
+            border-radius: 18px;
+            span {
+              color: #fff;
+              font-size: 14px;
+              font-weight: 600;
+              white-space: nowrap;
             }
           }
         }
@@ -1282,6 +1317,9 @@ const cancle = async() => {
     .create-center {
       .create-center-container {
         margin-left: 0;
+        &:dir(rtl) {
+          margin-right: 0;
+        }
 
             .create-center-box {
               .create-photo {
@@ -1311,6 +1349,9 @@ const cancle = async() => {
 
       .top-message {
         left: 0;
+        &:dir(rtl) {
+          right: 0;
+        }
       }
     }
   }

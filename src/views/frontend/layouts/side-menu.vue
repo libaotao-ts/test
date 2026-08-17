@@ -94,7 +94,7 @@
           <span>{{ $t('menu.downloadApp') }}</span>
         </div>
       </div>
-      <div class="side-menu-message pointer no-select" @click="goProCenter">
+      <div class="side-menu-message pointer no-select" :class="{ 'compact-locale': isCompactLocale, 'compact-it': isCompactIt, 'compact-pt': isCompactPt, 'compact-fr': isCompactFr, 'compact-de': isCompactDe }" @click="goProCenter">
         <div class="star-img"><img src="@/assets/pic/star.png" alt="" /></div>
         <div class="side-menu-message-title">{{ $t('menu.supercharge') }}</div>
         <div class="side-menu-message-title">{{ $t('menu.yourExperience') }}</div>
@@ -102,7 +102,7 @@
           {{ $t('menu.freeMessages') }}
           <span>{{ userGemsCount }}</span>
         </div>
-        <div class="side-menu-getpro">{{ $t('chat.getPro') }}</div>
+        <div class="side-menu-getpro" :class="{ 'compact-getpro': isCompactGetPro }">{{ $t('chat.getPro') }}</div>
       </div>
     </div>
   </div>
@@ -120,14 +120,23 @@ import { logEvent } from '@/utils/logger'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 useSetFontSize()
 
+const { locale } = useI18n()
 const route = useRoute()
 const setStore = settingStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
+
+const isCompactLocale = computed(() => ['ru', 'ar'].includes(locale.value))
+const isCompactGetPro = computed(() => ['ru', 'ar', 'it', 'pt-BR', 'fr'].includes(locale.value))
+const isCompactIt = computed(() => locale.value === 'it')
+const isCompactPt = computed(() => locale.value === 'pt-BR')
+const isCompactFr = computed(() => locale.value === 'fr')
+const isCompactDe = computed(() => locale.value === 'de')
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
@@ -141,15 +150,17 @@ const lastPointerY = ref(null)
 const hasFinePointer = ref(true)
 let popupListenersBound = false
 
+const isRtl = computed(() => document.documentElement.dir === 'rtl')
+
 const sideStyle = computed(() => {
+  const side = isRtl.value ? 'right' : 'left'
+
   if (!isMobel.value) {
-    return {
-      left: '0'
-    }
+    return { [side]: '0' }
   }
 
   return {
-    left: isShowSide.value ? '0' : '-200px'
+    [side]: isShowSide.value ? '0' : '-200px'
   }
 })
 
@@ -385,7 +396,8 @@ onBeforeUnmount(() => {
     }
 
     .side-menu-item {
-      height: 50px;
+      // height: 50px;
+      min-height: 50px;
       margin-bottom: 10px;
       border-radius: 8px;
       display: flex;
@@ -401,7 +413,11 @@ onBeforeUnmount(() => {
       .side-menu-item-text {
         display: flex;
         align-items: center;
-        font-size: 16px;
+        // font-size: 16px;
+        font-size: 14px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
         color: #fff;
       }
 
@@ -427,7 +443,8 @@ onBeforeUnmount(() => {
       background: transparent;
       color: inherit;
       font: inherit;
-      text-align: left;
+      // text-align: left;
+      text-align: start;
 
       &:focus-visible {
         outline: 2px solid #b99cff;
@@ -539,12 +556,18 @@ onBeforeUnmount(() => {
         font-weight: bold;
         font-size: 18px;
         color: #fff;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       .side-menu-message-free {
         text-align: center;
         font-size: 14px;
-        margin: 15px 0;
+        margin: 8px 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
 
         span:nth-child(1) {
           color: #ffb800;
@@ -572,6 +595,65 @@ onBeforeUnmount(() => {
         white-space: normal;
         overflow-wrap: anywhere;
         word-break: break-word;
+
+        &.compact-getpro {
+          font-size: 18px;
+          min-height: 32px;
+          padding: 4px 10px;
+        }
+      }
+
+      // Russian, Arabic, Hindi, etc. have longer text — use compact sizing
+      &.compact-locale {
+        .side-menu-message-free {
+          font-size: 12px;
+          line-height: 1.3;
+          margin: 5px 0;
+        }
+
+        .side-menu-getpro {
+          font-size: 18px;
+          min-height: 32px;
+          padding: 4px 10px;
+        }
+      }
+
+      // Italian: smaller title & free message, compact getpro handled separately
+      &.compact-it {
+        .side-menu-message-title {
+          font-size: 18px;
+          line-height: 1.3;
+        }
+
+        .side-menu-message-free {
+          font-size: 14px;
+          line-height: 1.3;
+          margin: 5px 0;
+        }
+      }
+
+      // Portuguese (Brazil): smaller title, compact getpro handled separately
+      &.compact-pt {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
+        }
+      }
+
+      // French: smaller title, compact getpro handled separately
+      &.compact-fr {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
+        }
+      }
+
+      // German: smaller title only
+      &.compact-de {
+        .side-menu-message-title {
+          font-size: 16px;
+          line-height: 1.3;
+        }
       }
     }
 
@@ -585,11 +667,19 @@ onBeforeUnmount(() => {
     }
   }
 
-  // Six navigation rows end near 420px; the absolute promo stack only clears
-  // them from 796px viewport height upward.
+  // Six navigation rows end near 420px; the download card (~180px) is the
+  // first to go when viewport height shrinks.
   @media (max-height: 795px) {
     .sidebar-menu {
-      .side-menu-app-download,
+      .side-menu-app-download {
+        display: none;
+      }
+    }
+  }
+
+  // When the viewport is even shorter, also hide the message card (~160px).
+  @media (max-height: 615px) {
+    .sidebar-menu {
       .side-menu-message {
         display: none;
       }

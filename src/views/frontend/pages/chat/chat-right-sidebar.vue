@@ -1,10 +1,11 @@
 <template>
-  <!-- Right sidebar -->
-  <div class="sidebar-body">
+  <div class="chat-right-sidebar-wrapper">
+    <!-- Right sidebar -->
+    <div class="sidebar-body">
     <div class="mt-0 right_sidebar_logo">
       <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
-        <img :src="displayCharacter.cover" :alt="t('chat.imageAlt')" />
+        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" />
       </figure>
 
       <!-- 具体信息 -->
@@ -139,7 +140,8 @@
             {{ $t('chat.personaTips') }}
           </div>
           <div class="setName">
-            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" />
+            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" maxlength="18" />
+            <span class="char-count">{{ name.length }}/18</span>
           </div>
           <div class="gender">
             <div class="tit">{{ $t('chat.yourGender') }}</div>
@@ -163,11 +165,15 @@
           </div>
           <div class="persona">
             <div class="tit">{{ $t('chat.yourPersona') }}</div>
-            <textarea
-              class="set-input"
-              :placeholder="$t('chat.yourPersonaPlaceholder')"
-              v-model="persona"
-            ></textarea>
+            <div class="persona-input-wrap">
+              <textarea
+                class="set-input"
+                :placeholder="$t('chat.yourPersonaPlaceholder')"
+                v-model="persona"
+                maxlength="300"
+              ></textarea>
+              <span class="char-count textarea-count">{{ persona.length }}/300</span>
+            </div>
           </div>
           <div class="save pointer" @click="clickSave">{{ $t('common.save') }}</div>
         </div>
@@ -190,6 +196,7 @@
 
   <!-- message-box -->
   <UnlockPhoto />
+  </div>
 </template>
 
 <script setup>
@@ -411,6 +418,11 @@ const clickUnlockAll = async() => {
 
       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
         store.unlockAllPhoto(res[0].photos)
+        // 同步解锁状态到聊天消息中的对应图片
+        const unlockedPhotos = res[0].photos.filter(p => p.large)
+        unlockedPhotos.forEach(photo => {
+          store.unlockChatPhoto(photo)
+        })
         mainStore.updateUser()
         mainStore.queryUserHistory()
       }
@@ -505,6 +517,7 @@ const handleClick = myClickHandler
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: top;
           border-radius: 0;
         }
       }
@@ -634,6 +647,7 @@ const handleClick = myClickHandler
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
+                object-position: top;
               }
 
               .mask {
@@ -796,12 +810,26 @@ const handleClick = myClickHandler
           background: var(--tab_select_color, #5f576b);
           color: #8e888f;
           margin-top: 10px;
+          position: relative;
+          display: flex;
+          align-items: center;
 
           input {
             color: white;
             width: 100%;
             height: 100%;
             line-height: 40px;
+            padding-right: 44px;
+          }
+
+          .char-count {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8e888f;
+            font-size: 12px;
+            pointer-events: none;
           }
         }
 
@@ -862,15 +890,29 @@ const handleClick = myClickHandler
             margin-bottom: 10px;
           }
 
-          textarea {
-            width: 292px;
-            height: 105px;
-            border-radius: 8px;
-            background: #5f576b;
-            padding: 10px;
-            overflow: auto;
-            margin-bottom: 12px;
-            color: #fff;
+          .persona-input-wrap {
+            position: relative;
+
+            textarea {
+              width: 292px;
+              height: 105px;
+              border-radius: 8px;
+              background: #5f576b;
+              padding: 10px;
+              padding-bottom: 22px;
+              overflow: auto;
+              margin-bottom: 12px;
+              color: #fff;
+            }
+
+            .textarea-count {
+              position: absolute;
+              right: 10px;
+              bottom: 22px;
+              color: #8e888f;
+              font-size: 12px;
+              pointer-events: none;
+            }
           }
         }
 
