@@ -317,15 +317,23 @@ const clickClear = async() => {
 
         .item-avatar {
           width: 56px;
+          min-width: 56px;
           height: 56px;
           border-radius: 50%;
           overflow: hidden;
           margin-right: 10px;
+          flex-shrink: 0;
 
-          img {
+          .el-image {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            display: block;
+
+            .el-image__inner {
+              width: 100% !important;
+              height: 100% !important;
+              object-fit: cover;
+            }
           }
         }
 
