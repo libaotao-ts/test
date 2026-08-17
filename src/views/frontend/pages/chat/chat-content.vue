@@ -192,7 +192,7 @@
               <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
                 class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked && !item.hideActions"
+                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions"
               >
                 <div class="re-btns-left" v-if="lastAiMessage">
                   <div
