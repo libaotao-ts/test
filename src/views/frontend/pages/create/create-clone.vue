@@ -628,7 +628,9 @@ const clickCreate = () => {
               }
 
               .role-play-item-btn {
-                width: 120px;
+                width: auto;
+                min-width: 120px;
+                max-width: 100%;
                 height: 34px;
                 margin-top: 8px;
                 align-self: center;
