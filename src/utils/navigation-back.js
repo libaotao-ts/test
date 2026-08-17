@@ -32,6 +32,11 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     (currentRouteName === 'create-clone' && previousRouteName === 'create-center')
     || (currentRouteName === 'create-center' && previousRouteName === 'create-clone')
 
+  // 检查 previousPath 是否指向一个 transientBackOrigin 页面（如 create-center）
+  // 这种情况下 router.back() 会跳到错误的页面，应该跳过
+  const resolvedPrevious = hasInAppHistory && router?.resolve ? router.resolve(previousPath) : null
+  const isPreviousTransient = resolvedPrevious?.meta?.transientBackOrigin === true
+
   if (isValidInternalPath(queryReturnPath, currentPath)) {
     router.replace(queryReturnPath)
     return
@@ -42,7 +47,7 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     return
   }
 
-  if (hasInAppHistory && !isTransientCreateLoop) {
+  if (hasInAppHistory && !isTransientCreateLoop && !isPreviousTransient) {
     router.back()
     return
   }
