@@ -89,11 +89,14 @@ service.interceptors.response.use(
     if (!error.response) {
       return Promise.reject(error)
     }
-    await dialogService({
-      title: i18n.global.t('network.somethingWrong'),
-      message: i18n.global.t('network.errorRefreshTry'),
-      type: 'fail'
-    })
+    // 如果请求配置了 silent，则不弹出全局错误提示，由调用方自行处理
+    if (!originalRequest.silent) {
+      await dialogService({
+        title: i18n.global.t('network.somethingWrong'),
+        message: i18n.global.t('network.errorRefreshTry'),
+        type: 'fail'
+      })
+    }
 
     // res.then(() => window.location.reload(true));
     return Promise.reject(error)

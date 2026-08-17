@@ -583,7 +583,8 @@ const aiWrite = async(data) => {
       {
         timeout: 30000,
         maxRetry: 0,
-        signal: abortController.signal
+        signal: abortController.signal,
+        silent: true
       }
     )
     clearTimeout(timeoutId)
