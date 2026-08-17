@@ -1595,14 +1595,17 @@ const clickGenerateMessage = async() => {
       // 最后一条是用户消息，直接重新发送
       chatMessage(chat.value.messages.at(-1).content)
     } else {
-      // 最后一条是AI消息，删除后重新生成
-      characterStore.removeMessage()
-      const lastMessage = chat.value.messages.at(-1)
-      //判断是否为礼物消息
-      if (lastMessage.giftImg) {
-        sendGift(lastMessage.giftId)
-      } else {
-        chatMessage(lastMessage.content)
+      // 最后一条是AI消息，找到对应的用户消息，删除AI消息后用用户消息重新生成
+      const lastUserMessage = [...chat.value.messages].reverse().find(
+        msg => msg.type === CONVERSATION_MESSAGE_TYPE.USER
+      )
+      if (lastUserMessage) {
+        characterStore.removeMessage()
+        if (lastUserMessage.giftImg) {
+          sendGift(lastUserMessage.giftId)
+        } else {
+          chatMessage(lastUserMessage.content)
+        }
       }
     }
   } else {
