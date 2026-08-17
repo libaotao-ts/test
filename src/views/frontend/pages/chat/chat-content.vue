@@ -192,7 +192,7 @@
               <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
                 class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked && !item.hideActions"
+                v-if="index + 1 === chat.messages.length && !item.masked"
               >
                 <div class="re-btns-left" v-if="lastAiMessage">
                   <div
@@ -214,17 +214,6 @@
                     <svg viewBox="0 0 24 24" width="16" height="16" :fill="showDislike ? '#ff4d4f' : 'none'" :stroke="showDislike ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                       <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="showDislike ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </div>
-                  <div
-                    class="re-like re-generate-image pointer"
-                    :title="$t('chat.generateImage')"
-                    @click="clickGenerateImage"
-                  >
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                      <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
                   </div>
                 </div>
@@ -2097,61 +2086,6 @@ const toggleReview = () => {
 const toggleDislike = () => {
   showReview.value = false
   showDislike.value = !showDislike.value
-}
-
-// 根据当前回复生成一张图片（消耗 50 gems）
-const clickGenerateImage = async() => {
-  if (!user.value?.user_id || !chat.value.init?.conversation) {
-    console.warn('user or conversation is not exist')
-    return
-  }
-
-  // 宝石不足，跳转商店
-  if ((user.value?.gems ?? 0) < 50) {
-    router.push('/store')
-    return
-  }
-
-  const loadingInstance = ElLoading.service({
-    lock: true,
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await createRawImageTask({
-      conversationId: chat.value.init.conversation,
-      type: 'chat_image'
-    })
-
-    characterStore.addMessage({
-      ts: new Date().getTime(),
-      type: CONVERSATION_MESSAGE_TYPE.AI,
-      taskId: res.taskId,
-      taskImg: res.default_image,
-      progress: 0, // 初始进度
-      rawId: res.taskId, // 保存原始ID
-      isImage: true,
-      hideActions: true // 生成图片这条消息不显示底部操作按钮
-    })
-
-    // 开始轮询任务状态
-    startPolling(res.taskId, true)
-  } catch (err) {
-    const action = err?.response?.data?.action
-    if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      return router.push('/store')
-    }
-    ElMessage.error(t('chat.failedStartGenerationTask'))
-  } finally {
-    loadingInstance.close()
-    scrollToBottom()
-    mainStore.updateUser()
-  }
 }
 const reviewRef = useTemplateRef('reviewRef')
 const likeBtnRef = useTemplateRef('likeBtnRef')
