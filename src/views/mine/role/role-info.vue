@@ -121,6 +121,13 @@
                         <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
                       </div>
                       <div class="gallary-image">
+                        <!-- 新增图片入口卡片 -->
+                        <div class="item pointer add-image-card" @click="router.push({ name: 'ai-creation-image' })">
+                          <div class="add-image-inner">
+                            <span class="add-icon">+</span>
+                            <span class="add-text">{{ $t('chat.newImage') }}</span>
+                          </div>
+                        </div>
                         <div
                           @click="clickPhoto(i, true, index)"
                           class="item pointer"
@@ -966,6 +973,38 @@ const makeItMove = async(photo) => {
                     grid-template-columns: repeat(3, 1fr);
                     grid-gap: 20px;
                     padding: 20px 0 40px 0;
+
+                    .add-image-card {
+                      background: rgba(255, 255, 255, 0.06);
+                      border: 2px dashed rgba(255, 255, 255, 0.25);
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+
+                      .add-image-inner {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 8px;
+
+                        .add-icon {
+                          font-size: 56px;
+                          font-weight: 300;
+                          color: rgba(255, 255, 255, 0.6);
+                          line-height: 1;
+                        }
+
+                        .add-text {
+                          font-size: 18px;
+                          color: rgba(255, 255, 255, 0.5);
+                        }
+                      }
+                    }
+
+                    .add-image-card:hover {
+                      background: rgba(255, 255, 255, 0.1);
+                      border-color: rgba(255, 255, 255, 0.4);
+                    }
 
                     .item {
                       width: 100%; // 宽度跟父元素走
