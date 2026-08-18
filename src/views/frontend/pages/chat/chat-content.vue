@@ -704,6 +704,10 @@ const renderCompletedState = (taskId, videoUrl, isImage) => {
       chat.value.messages[msgIndex].taskImg = ''
       chat.value.messages[msgIndex][key] = videoUrl
       // chat.value.messages[msgIndex].hasLoaded = false;
+      // 将生成的图片同步到角色 gallery
+      if (isImage) {
+        characterStore.addGeneratedPhoto(videoUrl)
+      }
     }
     chat.value.messages[msgIndex].progress = 100
     // 可以清除 error 状态
