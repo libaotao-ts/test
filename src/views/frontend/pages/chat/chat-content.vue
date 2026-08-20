@@ -39,13 +39,11 @@
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
           <img
-            :src="character.avatar"
+            :src="character.cover || character.avatar"
             class="pointer"
             :alt="$t('chat.avatarAlt')"
-            v-if="character.avatar"
             @click="gotoRole"
           />
-          <img :src="character.cover" class="pointer" :alt="$t('chat.avatarAlt')" v-else @click="gotoRole" />
           <p>{{ character.name || character.theme }}</p>
 
           <!-- 更换语言功能已注释 -->
@@ -74,8 +72,7 @@
         <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
-            <img :src="character.avatar" :alt="$t('chat.avatarAlt')" v-if="character.avatar" />
-            <img :src="character.cover" :alt="$t('chat.avatarAlt')" v-else />
+            <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" />
           </div>
           <div class="chat-message-box">
             <!-- 消息文本内容 -->
@@ -117,8 +114,7 @@
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img :src="character.avatar" :alt="$t('chat.avatarAlt')" v-if="character.avatar" />
-              <img :src="character.cover" :alt="$t('chat.avatarAlt')" v-else />
+              <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" />
             </div>
             <div class="chat-message-box">
               <div v-if="item.message" class="chat-message-text">
@@ -244,9 +240,8 @@
         <div class="chat-message-loading-box" v-if="messageLoading">
           <img
             class="character-avatar"
-            :src="character.avatar"
+            :src="character.cover || character.avatar"
             :alt="$t('chat.avatarAlt')"
-            v-if="character.avatar"
           />
           <!-- 消息加载中动画 -->
           <div class="chat-message-loading">
@@ -354,7 +349,7 @@
         <!-- 礼物弹窗 -->
         <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift
-            :avatar="character.avatar"
+            :avatar="character.cover || character.avatar"
             :gender="character.gender.toLowerCase()"
             @close="GiftClose()"
             @has-sent-gift="hasSentGift"
