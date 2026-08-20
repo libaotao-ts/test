@@ -41,6 +41,7 @@
     "createCenter": "مركز الإنشاء",
     "aiCreation": "إنشاء بالذكاء الاصطناعي",
     "giftCenter": "مركز الهدايا",
+    "contactUs": "اتصل بنا",
     "aboutUs": "من نحن",
     "downloadApp": "تحميل التطبيق",
     "keepChattingAnywhere": "استمر في الدردشة في أي مكان",
@@ -440,13 +441,18 @@
     "pro": "Pro",
     "upgradeDescLine1": "قم بترقية تجربتك وافتح",
     "upgradeDescLine2": "خيلك مع ميزات متقدمة",
+    "upgradeDesc": "قم بترقية تجربتك وافتح خيلك مع ميزات متقدمة",
     "getMoreGems": "احصل على المزيد من الجواهر",
+    "priceComparison": "مقارنة الأسعار",
+    "characterImages": "صور الشخصيات",
+    "subscriptionLevel": "مستوى الاشتراك",
     "userNotLoggedIn": "المستخدم غير مسجل الدخول",
     "failedPurchase": "فشل الشراء",
     "power": {
       "unlimitedMessages": "رسائل فائقة السرعة غير محدودة",
       "gems10PerDay": "10 جواهر / يوم",
       "gems20PerDay": "20 جواهر / يوم",
+      "gemsPerDay": "جواهر / يوم",
       "adFree": "خالٍ من الإعلانات",
       "proModel16k": "النموذج الاحترافي بذاكرة 16 ألف",
       "unlimitedInspiration": "استخدام غير محدود لردود الإلهام",
@@ -463,10 +469,16 @@
       "yearly": "سنوي"
     },
     "pricePerWeek": "{price}/أسبوع",
+    "enjoyNow": "استمتع الآن",
+    "topUpNow": "اشحن الآن",
+    "weekly": "أسبوعي",
+    "unlimited": "غير محدود",
     "tradeRule": {
       "gemToMessage": "1 جوهرة = رسالة واحدة",
       "gemsForCharImage": "50 جوهرة لصورة شخصية واحدة",
-      "gemsForPopularChar": "100 جوهرة لشخصية شهيرة"
+      "gemsForPopularChar": "100 جوهرة لشخصية شهيرة",
+      "gemsForPhoto": "50 جوهرة = 1 صورة شخصية",
+      "createAIVideos": "إنشاء فيديوهات وصور AI"
     }
   },
   "create": {

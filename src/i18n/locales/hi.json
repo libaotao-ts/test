@@ -41,6 +41,7 @@
     "createCenter": "सृजन केंद्र",
     "aiCreation": "AI निर्माण",
     "giftCenter": "उपहार केंद्र",
+    "contactUs": "संपर्क करें",
     "aboutUs": "हमारे बारे में",
     "downloadApp": "ऐप डाउनलोड करें",
     "keepChattingAnywhere": "कहीं भी चैट जारी रखें",
@@ -186,7 +187,7 @@
     "goPro": "प्रो बनें",
     "unlimitedUltraSpeedMessages": "असीमित अल्ट्रा-स्पीड संदेश!",
     "watchAdsToGetGems": "रत्न पाने के लिए विज्ञापन देखें",
-    "gemToMessageRule": "1 रत्न = 1 संदेश",
+    "gemToMessageRule": "1 जेम = 1 संदेश",
     "imagePriceRule": "एक पात्र छवि के लिए 50 रत्न",
     "balanceLabel": "शेष:",
     "buyNow": "अभी खरीदें",
@@ -427,26 +428,31 @@
     "lowGemsTitle": "ओह, आपके रत्न कम हो रहे हैं~",
     "getUnlimitedChat": "असीमित चैट प्राप्त करें!",
     "getFreeDailyGems": "मुफ़्त दैनिक रत्न प्राप्त करें!",
-    "balance": "रत्न शेष:",
-    "redeemMessages": "रत्न से संदेश रिडीम करें",
+    "balance": "जेम्स शेष:",
+    "redeemMessages": "जेम्स से संदेश रिडीम करें",
     "messagesUnit": "संदेश",
-    "gemsUnit": "रत्न",
+    "gemsUnit": "जेम्स",
     "bonus": "बोनस",
     "redeemFailed": "रिडेम्प्शन विफल, कृपया बाद में पुनः प्रयास करें",
-    "failedPurchaseGems": "रत्न खरीदने में विफल"
+    "failedPurchaseGems": "जेम्स खरीदने में विफल"
   },
   "store": {
     "aiChat": "AI चैट",
     "pro": "प्रो",
     "upgradeDescLine1": "अपने अनुभव को अपग्रेड करें और",
     "upgradeDescLine2": "उन्नत सुविधाओं के साथ अपनी कल्पना को मुक्त करें",
+    "upgradeDesc": "अपने अनुभव को अपग्रेड करें और उन्नत सुविधाओं के साथ अपनी कल्पना को मुक्त करें",
     "getMoreGems": "और रत्न प्राप्त करें",
+    "priceComparison": "मूल्य तुलना",
+    "characterImages": "पात्र चित्र",
+    "subscriptionLevel": "सदस्यता स्तर",
     "userNotLoggedIn": "उपयोगकर्ता लॉग इन नहीं है",
     "failedPurchase": "खरीदारी विफल",
     "power": {
       "unlimitedMessages": "असीमित अल्ट्रा-स्पीड संदेश",
       "gems10PerDay": "10 जेम्स / दिन",
       "gems20PerDay": "20 जेम्स / दिन",
+      "gemsPerDay": "जेम्स / दिन",
       "adFree": "विज्ञापन-मुक्त",
       "proModel16k": "16k मेमोरी वाला प्रो मॉडल",
       "unlimitedInspiration": "प्रेरणा उत्तरों का असीमित उपयोग",
@@ -463,10 +469,16 @@
       "yearly": "वार्षिक"
     },
     "pricePerWeek": "{price}/सप्ताह",
+    "enjoyNow": "अभी आनंद लें",
+    "topUpNow": "अभी रिचार्ज करें",
+    "weekly": "साप्ताहिक",
+    "unlimited": "असीमित",
     "tradeRule": {
       "gemToMessage": "1 जेम = 1 संदेश",
       "gemsForCharImage": "एक कैरेक्टर छवि के लिए 50 जेम्स",
-      "gemsForPopularChar": "एक लोकप्रिय कैरेक्टर के लिए 100 जेम्स"
+      "gemsForPopularChar": "एक लोकप्रिय कैरेक्टर के लिए 100 जेम्स",
+      "gemsForPhoto": "50 जेम्स = 1 कैरेक्टर फ़ोटो",
+      "createAIVideos": "AI वीडियो और छवियाँ बनाएँ"
     }
   },
   "create": {

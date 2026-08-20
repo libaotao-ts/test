@@ -82,9 +82,17 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/store1',
+    name: 'store1',
+    component: () => import('@/views/mine/store.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store.vue'),
+    component: () => import('@/views/mine/store1.vue'),
     meta: {
       keepAlive: true
     }

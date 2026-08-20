@@ -41,6 +41,7 @@
     "createCenter": "Centre de création",
     "aiCreation": "Création IA",
     "giftCenter": "Centre de cadeaux",
+    "contactUs": "Contactez-nous",
     "aboutUs": "À propos",
     "downloadApp": "Télécharger l'application",
     "keepChattingAnywhere": "Continuez à discuter partout",
@@ -440,13 +441,18 @@
     "pro": "Pro",
     "upgradeDescLine1": "Améliorez votre expérience et libérez",
     "upgradeDescLine2": "votre imagination avec des fonctionnalités avancées",
+    "upgradeDesc": "Améliorez votre expérience et libérez votre imagination avec des fonctionnalités avancées",
     "getMoreGems": "Obtenir plus de gemmes",
+    "priceComparison": "Comparaison des prix",
+    "characterImages": "Images de personnages",
+    "subscriptionLevel": "Niveau d'abonnement",
     "userNotLoggedIn": "Utilisateur non connecté",
     "failedPurchase": "Échec de l'achat",
     "power": {
       "unlimitedMessages": "Messages ultra-rapides illimités",
       "gems10PerDay": "10 Gemmes / jour",
       "gems20PerDay": "20 Gemmes / jour",
+      "gemsPerDay": "Gemmes / jour",
       "adFree": "Sans publicité",
       "proModel16k": "Modèle Pro avec mémoire 16k",
       "unlimitedInspiration": "Utilisation illimitée des réponses inspirantes",
@@ -463,10 +469,16 @@
       "yearly": "Annuel"
     },
     "pricePerWeek": "{price}/semaine",
+    "enjoyNow": "Profiter maintenant",
+    "topUpNow": "Recharger maintenant",
+    "weekly": "Hebdomadaire",
+    "unlimited": "Illimité",
     "tradeRule": {
       "gemToMessage": "1 gemme = 1 message",
       "gemsForCharImage": "50 gemmes pour une image de personnage",
-      "gemsForPopularChar": "100 gemmes pour un personnage populaire"
+      "gemsForPopularChar": "100 gemmes pour un personnage populaire",
+      "gemsForPhoto": "50 Gemmes = 1 photo de personnage",
+      "createAIVideos": "Créer des vidéos et images IA"
     }
   },
   "create": {

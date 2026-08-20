@@ -205,11 +205,11 @@ const avatarConfirm = async(data) => {
   <div class="top-message">
     <!-- 侧边栏菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
-      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store'" />
+      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store' && route.name !== 'store1'" />
     </div>
     <!-- 礼包中心 -->
     <div
-      v-if="isBelow && route.name !== 'store'"
+      v-if="isBelow && route.name !== 'store' && route.name !== 'store1'"
       class="benefits-icon"
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
@@ -361,7 +361,7 @@ const avatarConfirm = async(data) => {
     height: 70px;
     padding: env(safe-area-inset-top) 0 0;
     padding-right: 15px;
-    background-color: #20182e;
+    background-color: #141427;
     display: flex;
     align-items: center;
     justify-content: flex-end;

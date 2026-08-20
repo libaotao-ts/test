@@ -41,6 +41,7 @@
     "createCenter": "創作中心",
     "aiCreation": "AI 創作",
     "giftCenter": "禮物中心",
+    "contactUs": "聯繫我們",
     "aboutUs": "關於我們",
     "downloadApp": "下載 App",
     "keepChattingAnywhere": "隨時隨地繼續聊天",
@@ -440,13 +441,18 @@
     "pro": "Pro",
     "upgradeDescLine1": "升級你的體驗並釋放",
     "upgradeDescLine2": "你的想像力與進階功能",
+    "upgradeDesc": "升級你的體驗並釋放你的想像力與進階功能",
     "getMoreGems": "獲得更多寶石",
+    "priceComparison": "價格比較",
+    "characterImages": "角色圖片",
+    "subscriptionLevel": "訂閱等級",
     "userNotLoggedIn": "請先登入",
     "failedPurchase": "購買失敗",
     "power": {
       "unlimitedMessages": "無限超高速訊息",
       "gems10PerDay": "每日 10 顆寶石",
       "gems20PerDay": "每日 20 顆寶石",
+      "gemsPerDay": "每日寶石",
       "adFree": "無廣告",
       "proModel16k": "專業版模型（16k 記憶體）",
      "unlimitedInspiration": "無限使用靈感回覆",
@@ -463,10 +469,16 @@
       "yearly": "年度"
     },
     "pricePerWeek": "{price}/週",
+    "enjoyNow": "立即享受",
+    "topUpNow": "立即充值",
+    "weekly": "每週",
+    "unlimited": "無限",
     "tradeRule": {
       "gemToMessage": "1 顆寶石 = 1 則訊息",
       "gemsForCharImage": "1 張角色圖片需 50 顆寶石",
-      "gemsForPopularChar": "1 個熱門角色需 100 顆寶石"
+      "gemsForPopularChar": "1 個熱門角色需 100 顆寶石",
+      "gemsForPhoto": "50 顆寶石 = 1 張角色照片",
+      "createAIVideos": "創作 AI 影片與圖片"
     }
   },
   "create": {
