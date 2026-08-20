@@ -219,6 +219,19 @@ const characterInfoHook = defineStore('info', {
         target.info.user_role.persona = data.persona
       }
     },
+    // 更新角色头像/封面等图片 URL（用于 URL 过期后刷新）
+    // conversationId 可以是 conversation ID 或 character UUID，两者都会匹配
+    updateCharacterImages(data: { avatar?: string; cover?: string; photos?: any[] }, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) =>
+        item.init.conversation === id || item.info?.uuid === id
+      )
+      if (target) {
+        if (data.avatar) target.info.avatar = data.avatar
+        if (data.cover) target.info.cover = data.cover
+        if (data.photos) target.info.photos = data.photos
+      }
+    },
     // 新增搜索历史
     addSearchHistory(data: any) {
       const index = this.searchHistory.findIndex((item) => item === data)

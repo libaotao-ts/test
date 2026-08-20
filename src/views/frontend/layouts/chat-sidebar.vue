@@ -28,7 +28,7 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image :src="item.info.avatar || item.info.cover">
+          <el-image :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
               <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -89,7 +89,9 @@
 <script setup>
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, ref } from 'vue'
@@ -98,12 +100,40 @@ import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
+const mainStore = useMainStore()
 const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
+const { user } = storeToRefs(mainStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
 const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
+
+// 记录已尝试刷新过的角色 ID，避免重复请求
+const refreshedIds = new Set()
+
+// 头像加载失败时，重新获取角色信息以获取新的 URL
+const handleAvatarError = async(item) => {
+  const characterId = item.info?.uuid
+  if (!characterId || !user.value?.user_id || refreshedIds.has(characterId)) return
+  refreshedIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      characterStore.updateCharacterImages({
+        avatar: info.avatar,
+        cover: info.cover
+      }, item.init?.conversation)
+    }
+  } catch (error) {
+    console.error('refresh avatar url failed:', error)
+  }
+}
 
 const goHome = () => {
   const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''

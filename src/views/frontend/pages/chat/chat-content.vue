@@ -43,6 +43,7 @@
             class="pointer"
             :alt="$t('chat.avatarAlt')"
             @click="gotoRole"
+            @error="handleAvatarError"
           />
           <p>{{ character.name || character.theme }}</p>
 
@@ -72,7 +73,7 @@
         <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
-            <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" />
+            <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
           <div class="chat-message-box">
             <!-- 消息文本内容 -->
@@ -114,7 +115,7 @@
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" />
+              <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
             <div class="chat-message-box">
               <div v-if="item.message" class="chat-message-text">
@@ -657,6 +658,33 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
   }
 
   return null
+}
+
+// 头像加载失败（403 过期）时才刷新 URL 并更新持久化存储
+const avatarRefreshedIds = new Set()
+const handleAvatarError = async() => {
+  const characterId = character.value.uuid
+  if (!characterId || !user.value?.user_id || avatarRefreshedIds.has(characterId)) return
+  avatarRefreshedIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      // 仅在图片加载失败时才更新持久化存储中的 URL
+      characterStore.updateCharacterImages({
+        avatar: info.avatar,
+        cover: info.cover
+      }, characterId)
+      // 同时更新右侧边栏的实时数据
+      runtimeCharacterInfo.value = info
+    }
+  } catch (error) {
+    console.error('refresh avatar url failed:', error)
+  }
 }
 
 const openChatRightSidebar = () => {
