@@ -77,6 +77,15 @@
         <div class="side-menu-item-text">{{ $t('menu.giftCenter') }}</div>
       </div>
 
+      <!-- contact us -->
+      <div
+        class="side-menu-item pointer"
+        @click="openContactUs"
+      >
+        <img src="@/assets/pic/contact_us.png" alt="" style="width: 20px;height: 20px;margin-left: 3px"/>
+        <div class="side-menu-item-text">{{ $t('menu.contactUs') }}</div>
+      </div>
+
       <!-- about us -->
       <div
         class="side-menu-item pointer"
@@ -187,6 +196,11 @@ const goProCenter = () => {
   logEvent('click_get_pro', {
     place: 'side_menu'
   })
+}
+
+const openContactUs = () => {
+  const userId = user.value?.user_id || ''
+  window.open(`http://devs.aiplus2.com:8800/soultalk/?userid=${userId}`, '_blank')
 }
 
 const pushRouter = (path) => {
