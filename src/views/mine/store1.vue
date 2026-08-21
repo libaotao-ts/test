@@ -1,21 +1,6 @@
 <template>
   <!-- 订阅页 -->
   <div class="store-page">
-    <DesktopAppDownloadPopup
-      :model-value="forcePopupVisible"
-      @update:modelValue="handlePopupVisibleChange"
-      @close="handlePopupClose"
-      :auto-show-on-load="true"
-      :desktop-only="false"
-      :once-per-session="false"
-      :close-on-mask="false"
-      :show-close-button="true"
-      :close-after-open="false"
-      session-key="storeDownloadPrompt"
-      i18n-key="storeDownloadPopup"
-      event-place="store_page"
-      :enable-safe-back="false"
-    />
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
@@ -194,7 +179,6 @@
 </template>
 
 <script setup>
-import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import Good from '@/components/Good.vue'
 import TopMessage from '@/components/mine/top-message.vue'
 import { config } from '@/config/data.ts' //引入订阅数据
@@ -209,7 +193,7 @@ import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoti
 import { useMainStore } from '@/store/main'
 import { ElLoading, ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onActivated, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
 import { Check, Close } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -222,7 +206,6 @@ const router = useRouter()
 const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
-const forcePopupVisible = ref(true)
 const selectedGem = ref(0)
 const selectedPlan = ref('yearly')
 
@@ -476,19 +459,6 @@ onMounted(async() => {
 onUnmounted(() => {
   window.removeEventListener('resize', updateLayout)
 })
-
-onActivated(() => {
-  // /store uses keepAlive; ensure popup state is reset when user returns.
-  forcePopupVisible.value = true
-})
-
-const handlePopupVisibleChange = (visible) => {
-  forcePopupVisible.value = visible
-}
-
-const handlePopupClose = () => {
-  forcePopupVisible.value = false
-}
 
 const goBack = () => {
   safeBackNavigate({
