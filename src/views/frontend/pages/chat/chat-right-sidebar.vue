@@ -96,6 +96,11 @@
                 </div>
                 <img v-lazyload="i.large" alt="" v-if="i.large" />
                 <img v-lazyload="i.blur" alt="" v-else />
+                <!-- Make it Move button - only on unlocked images -->
+                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                  <img src="@/assets/pic/move_img.png" alt="">
+                  <span>{{ $t('chat.makeItMove') }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -204,8 +209,9 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import defaultGenderIcon from '@/assets/pic/default.png'
@@ -213,7 +219,7 @@ import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
@@ -485,6 +491,88 @@ const clickSave = async() => {
   }
 }
 
+// Make it Move - generate video from image
+const makeItMove = async(photo) => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    // Ensure conversation exists
+    let conversationId = store.chat?.init?.conversation
+    if (!conversationId || store.character?.uuid !== displayCharacter.value.uuid) {
+      const initChatRes = await userChat({
+        userId: user.value.user_id,
+        character: displayCharacter.value.uuid
+      })
+      conversationId = initChatRes.conversation
+
+      // Set current character chat info
+      if (store.character?.uuid !== displayCharacter.value.uuid) {
+        store.character = { ...displayCharacter.value }
+      }
+      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
+        store.addChat({
+          info: displayCharacter.value,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        })
+        store.changeChat(conversationId, false)
+      }
+    }
+
+    // Create video task
+    const res = await createRawImageTask({
+      id: -1,
+      userId: user.value.user_id,
+      character: displayCharacter.value.uuid,
+      gender: displayCharacter.value.gender,
+      image: photo.large,
+      type: 'video'
+    })
+
+    // Add task message to chat
+    store.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0,
+      rawId: res.taskId,
+      isImage: false
+    })
+
+    loading.close()
+
+    // Navigate to chat page
+    router.push('/chat')
+  } catch (err) {
+    loading.close()
+    console.error('make it move failed:', err)
+
+    const action = err?.response?.data?.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+      }
+    } else {
+      ElMessage.error(t('chat.makeItMoveFailed'))
+    }
+  }
+}
+
 const handleClick = myClickHandler
 // const handlePrev = (oldIndex, newIndex) => {}
 // const handleNext = (oldIndex, newIndex) => {}
@@ -667,6 +755,33 @@ const handleClick = myClickHandler
                   top: 50%;
                   left: 50%;
                   transform: translate(-50%, -50%);
+                }
+              }
+
+              .make-it-move {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                align-items: center;
+                background: rgba(0, 0, 0, 0.47);
+                padding: 5px 10px;
+                border-radius: 100px;
+                backdrop-filter: blur(11px);
+                z-index: 10;
+
+                img {
+                  width: 22px;
+                  height: 22px;
+                }
+
+                span {
+                  font-size: 12px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                  margin-left: 4px;
+                  color: white;
                 }
               }
             }
