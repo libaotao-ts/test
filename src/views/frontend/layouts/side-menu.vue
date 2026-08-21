@@ -201,7 +201,7 @@ const goProCenter = () => {
 
 const openContactUs = () => {
   const userId = user.value?.user_id || ''
-  window.open(`http://devs.aiplus2.com:8800/soultalk/?userid=${userId}`, '_blank')
+  window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
 }
 
 const pushRouter = (path) => {
