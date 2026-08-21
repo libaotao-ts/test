@@ -1,10 +1,11 @@
 <template>
-  <!-- Right sidebar -->
-  <div class="sidebar-body">
+  <div class="chat-right-sidebar-wrapper">
+    <!-- Right sidebar -->
+    <div class="sidebar-body">
     <div class="mt-0 right_sidebar_logo">
       <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
-        <img :src="displayCharacter.cover" :alt="t('chat.imageAlt')" />
+        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" />
       </figure>
 
       <!-- 具体信息 -->
@@ -81,20 +82,25 @@
           :class="{ active: activeTab === 'gallary' }"
           id="gallary-image"
         >
-          <div class="gallary-image" :key="galleryKey">
+          <div class="gallary-image">
             <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
             <div class="gallary-container">
               <div
                 @click="clickPhoto(i, true, index)"
                 class="item pointer"
                 v-for="(i, index) in (displayCharacter.photos || [])"
-                :key="index"
+                :key="i.sku || ('gen-' + index)"
               >
                 <div class="mask" v-if="!i.large">
                   <img src="@/assets/pic/unlockimg.png" alt="" />
                 </div>
                 <img v-lazyload="i.large" alt="" v-if="i.large" />
                 <img v-lazyload="i.blur" alt="" v-else />
+                <!-- Make it Move button - only on unlocked images -->
+                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                  <img src="@/assets/pic/move_img.png" alt="">
+                  <span>{{ $t('chat.makeItMove') }}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -139,7 +145,8 @@
             {{ $t('chat.personaTips') }}
           </div>
           <div class="setName">
-            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" />
+            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" maxlength="18" />
+            <span class="char-count">{{ name.length }}/18</span>
           </div>
           <div class="gender">
             <div class="tit">{{ $t('chat.yourGender') }}</div>
@@ -163,11 +170,15 @@
           </div>
           <div class="persona">
             <div class="tit">{{ $t('chat.yourPersona') }}</div>
-            <textarea
-              class="set-input"
-              :placeholder="$t('chat.yourPersonaPlaceholder')"
-              v-model="persona"
-            ></textarea>
+            <div class="persona-input-wrap">
+              <textarea
+                class="set-input"
+                :placeholder="$t('chat.yourPersonaPlaceholder')"
+                v-model="persona"
+                maxlength="300"
+              ></textarea>
+              <span class="char-count textarea-count">{{ persona.length }}/300</span>
+            </div>
           </div>
           <div class="save pointer" @click="clickSave">{{ $t('common.save') }}</div>
         </div>
@@ -190,6 +201,7 @@
 
   <!-- message-box -->
   <UnlockPhoto />
+  </div>
 </template>
 
 <script setup>
@@ -197,8 +209,9 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import defaultGenderIcon from '@/assets/pic/default.png'
@@ -206,7 +219,7 @@ import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
@@ -235,22 +248,12 @@ const isUnlockAllBtn = ref(false)
 const rightNav1 = ref()
 const activeTab = ref('gallary')
 
-const galleryKey = ref(0)
 // 角色信息
 const name = ref('')
 const gender = ref('')
 const persona = ref('')
 
-const emit = defineEmits(['lockFn', 'PhotoClick'])
-watch(
-  () => displayCharacter.value,
-  (newVal) => {
-    if (newVal && newVal.photos) {
-      galleryKey.value++
-    }
-  },
-  { deep: true }
-)
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
 watch(
   () => route.fullPath,
   (newPath, oldPath) => {
@@ -258,7 +261,6 @@ watch(
     visible.value = false
     emit('lockFn', false)
     activeTab.value = 'gallary' // 重置为默认选项卡
-    galleryKey.value++ // 触发图片更新
     lightImg.value = null // 清空图片
   }
 )
@@ -290,6 +292,7 @@ onActivated(() => {
   }
 })
 
+// 监听 photos 变化更新解锁按钮状态（不触发 bootstrap.Tab，避免 fade transition 导致图片重载）
 watch(
   () => displayCharacter.value.photos,
   (newVal) => {
@@ -299,13 +302,6 @@ watch(
         name.value = displayCharacter.value.user_role?.name || ''
         gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
         persona.value = displayCharacter.value.user_role?.persona || ''
-      }
-
-      // 获取第一个选项卡的 DOM 元素
-      const firstTabEl = document.querySelector('#nav-tab a:first-child')
-      if (firstTabEl) {
-        const firstTab = new bootstrap.Tab(firstTabEl)
-        firstTab.show()
       }
     }
   },
@@ -411,6 +407,11 @@ const clickUnlockAll = async() => {
 
       if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
         store.unlockAllPhoto(res[0].photos)
+        // 同步解锁状态到聊天消息中的对应图片
+        const unlockedPhotos = res[0].photos.filter(p => p.large)
+        unlockedPhotos.forEach(photo => {
+          store.unlockChatPhoto(photo)
+        })
         mainStore.updateUser()
         mainStore.queryUserHistory()
       }
@@ -473,6 +474,91 @@ const clickSave = async() => {
   }
 }
 
+// Make it Move - generate video from image
+const makeItMove = async(photo) => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    // Ensure conversation exists
+    let conversationId = store.chat?.init?.conversation
+    if (!conversationId || store.character?.uuid !== displayCharacter.value.uuid) {
+      const initChatRes = await userChat({
+        userId: user.value.user_id,
+        character: displayCharacter.value.uuid
+      })
+      conversationId = initChatRes.conversation
+
+      // Set current character chat info
+      if (store.character?.uuid !== displayCharacter.value.uuid) {
+        store.character = { ...displayCharacter.value }
+      }
+      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
+        store.addChat({
+          info: displayCharacter.value,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        })
+        store.changeChat(conversationId, false)
+      }
+    }
+
+    // Create video task
+    const res = await createRawImageTask({
+      id: -1,
+      userId: user.value.user_id,
+      character: displayCharacter.value.uuid,
+      gender: displayCharacter.value.gender,
+      image: photo.large,
+      type: 'video'
+    })
+
+    // Add task message to chat
+    store.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0,
+      rawId: res.taskId,
+      isImage: false
+    })
+
+    loading.close()
+
+    // 通知 chat-content 启动轮询（sidebar 已在 chat 页面内，onActivated 不会触发）
+    emit('startPolling', res.taskId, false)
+
+    // Navigate to chat page
+    router.push('/chat')
+  } catch (err) {
+    loading.close()
+    console.error('make it move failed:', err)
+
+    const action = err?.response?.data?.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+      }
+    } else {
+      ElMessage.error(t('chat.makeItMoveFailed'))
+    }
+  }
+}
+
 const handleClick = myClickHandler
 // const handlePrev = (oldIndex, newIndex) => {}
 // const handleNext = (oldIndex, newIndex) => {}
@@ -505,6 +591,7 @@ const handleClick = myClickHandler
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: top;
           border-radius: 0;
         }
       }
@@ -634,6 +721,7 @@ const handleClick = myClickHandler
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
+                object-position: top;
               }
 
               .mask {
@@ -653,6 +741,33 @@ const handleClick = myClickHandler
                   top: 50%;
                   left: 50%;
                   transform: translate(-50%, -50%);
+                }
+              }
+
+              .make-it-move {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                align-items: center;
+                background: rgba(0, 0, 0, 0.47);
+                padding: 5px 10px;
+                border-radius: 100px;
+                backdrop-filter: blur(11px);
+                z-index: 10;
+
+                img {
+                  width: 22px;
+                  height: 22px;
+                }
+
+                span {
+                  font-size: 12px;
+                  font-weight: 600;
+                  white-space: nowrap;
+                  margin-left: 4px;
+                  color: white;
                 }
               }
             }
@@ -796,12 +911,26 @@ const handleClick = myClickHandler
           background: var(--tab_select_color, #5f576b);
           color: #8e888f;
           margin-top: 10px;
+          position: relative;
+          display: flex;
+          align-items: center;
 
           input {
             color: white;
             width: 100%;
             height: 100%;
             line-height: 40px;
+            padding-right: 44px;
+          }
+
+          .char-count {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8e888f;
+            font-size: 12px;
+            pointer-events: none;
           }
         }
 
@@ -862,15 +991,29 @@ const handleClick = myClickHandler
             margin-bottom: 10px;
           }
 
-          textarea {
-            width: 292px;
-            height: 105px;
-            border-radius: 8px;
-            background: #5f576b;
-            padding: 10px;
-            overflow: auto;
-            margin-bottom: 12px;
-            color: #fff;
+          .persona-input-wrap {
+            position: relative;
+
+            textarea {
+              width: 292px;
+              height: 105px;
+              border-radius: 8px;
+              background: #5f576b;
+              padding: 10px;
+              padding-bottom: 22px;
+              overflow: auto;
+              margin-bottom: 12px;
+              color: #fff;
+            }
+
+            .textarea-count {
+              position: absolute;
+              right: 10px;
+              bottom: 22px;
+              color: #8e888f;
+              font-size: 12px;
+              pointer-events: none;
+            }
           }
         }
 

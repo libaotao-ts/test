@@ -6,13 +6,41 @@
     <div class="desc">
       <p v-for="item in props.gemUsageTips" :key="item.name">
         <img :src="require(`@/assets/images/${item.data.iconSrc}`)" alt="">
-        {{ item.data.message }}
+        {{ translateTradeRule(item.data.message) }}
       </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+/** Normalize spacing for reliable i18n key lookup */
+const normalize = (str: string): string => {
+  return str
+    .replace(/\s+/g, ' ')
+    .replace(/\s*=\s*/g, '=')
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/\s*\(\s*/g, '(')
+    .replace(/\s*\)/g, ')')
+    .trim()
+}
+
+// Normalized English message → i18n key mapping
+const TRADE_RULE_I18N_MAP: Record<string, string> = {
+  '1 gem=1 message': 'store.tradeRule.gemToMessage',
+  '50 gems for one character image': 'store.tradeRule.gemsForCharImage',
+  '100 gems for one popular character': 'store.tradeRule.gemsForPopularChar'
+}
+
+/** Translate trade rule message using i18n, with fallback to original string */
+const translateTradeRule = (message: string): string => {
+  const key = TRADE_RULE_I18N_MAP[normalize(message)]
+  return key ? t(key) : message
+}
+
 const props = defineProps<{
   title: string
   gemUsageTips: {

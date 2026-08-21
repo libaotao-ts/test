@@ -37,6 +37,10 @@ const isMobel = useMediaQuery('(max-width: 767px)')
   @media (min-width:768px) {
     .main-wrapper{
       padding-left: 210px;
+      &:dir(rtl) {
+        padding-left: 0;
+        padding-right: 210px;
+      }
     }
   }
 </style>

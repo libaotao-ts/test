@@ -36,6 +36,7 @@
 <script setup>
 import TopMessage from '@/components/mine/top-message.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Creation from './creation.vue'
@@ -43,15 +44,14 @@ import Creation from './creation.vue'
 useSetFontSize()
 
 const router = useRouter()
+const store = useCharacterInfo()
 const isShowSide = ref(false)
 
 const clickClone = (data, arr) => {
+  store.curClone = data
+  store.ocArr = arr
   router.push({
-    path: '/create-clone',
-    query: {
-      curClone: JSON.stringify(data),
-      ocArr: JSON.stringify(arr)
-    }
+    path: '/create-clone'
   })
 }
 </script>
@@ -65,10 +65,18 @@ const clickClone = (data, arr) => {
 
     .top-message {
       left: 200px;
+      &:dir(rtl) {
+        left: auto;
+        right: 200px;
+      }
     }
 
     .content {
       margin-left: 220px;
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 220px;
+      }
       width: 100%;
       position: relative;
       padding: 0 15px;
@@ -143,6 +151,9 @@ const clickClone = (data, arr) => {
     .create-page {
       .content {
         margin-left: 0;
+        &:dir(rtl) {
+          margin-right: 0;
+        }
 
         .header {
           height: 220px;
@@ -177,6 +188,9 @@ const clickClone = (data, arr) => {
 
       .top-message {
         left: 0;
+        &:dir(rtl) {
+          right: 0;
+        }
       }
     }
   }

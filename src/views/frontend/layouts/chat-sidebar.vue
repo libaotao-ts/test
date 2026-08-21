@@ -28,7 +28,7 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image :src="item.info.avatar || item.info.cover">
+          <el-image :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
               <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -40,10 +40,32 @@
         <div class="item-right">
           <div class="item-right-box">
             <div class="item-name">{{ item.info.name || item.info.theme }}</div>
-            <div class="item-date">
-              {{
-                dateFormate(item.init.messageNew ? item.init.messageNew.ts : item.init.message.ts)
-              }}
+            <div class="item-top-right">
+              <div
+                class="item-pin-btn pointer"
+                :class="{ pinned: isPinned(item) }"
+                :title="isPinned(item) ? $t('chat.unpin') : $t('chat.pin')"
+                @click.stop="clickPin(item)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 17v5"></path>
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7h1a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1z"></path>
+                </svg>
+              </div>
+              <div class="item-date">
+                {{
+                  dateFormate(item.init.messageNew ? item.init.messageNew.ts : item.init.message.ts)
+                }}
+              </div>
             </div>
           </div>
           <div class="item-right-box">
@@ -67,7 +89,9 @@
 <script setup>
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, ref } from 'vue'
@@ -76,12 +100,40 @@ import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
-const { chatArr } = storeToRefs(characterStore)
+const mainStore = useMainStore()
+const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
+const { user } = storeToRefs(mainStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
 const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
+
+// 记录已尝试刷新过的角色 ID，避免重复请求
+const refreshedIds = new Set()
+
+// 头像加载失败时，重新获取角色信息以获取新的 URL
+const handleAvatarError = async(item) => {
+  const characterId = item.info?.uuid
+  if (!characterId || !user.value?.user_id || refreshedIds.has(characterId)) return
+  refreshedIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      characterStore.updateCharacterImages({
+        avatar: info.avatar,
+        cover: info.cover
+      }, item.init?.conversation)
+    }
+  } catch (error) {
+    console.error('refresh avatar url failed:', error)
+  }
+}
 
 const goHome = () => {
   const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
@@ -89,19 +141,30 @@ const goHome = () => {
   router.replace(`/${normalizedLang}/home`)
 }
 
+const isPinned = (item) => {
+  return pinnedConversationIds.value.includes(item.init?.conversation)
+}
+
+const clickPin = (item) => {
+  characterStore.togglePinChat(item.init?.conversation)
+}
+
 const chatGroupArr = computed(() => {
-  if (!keyword.value.trim()) {
-    // 如果搜索关键词为空, 则返回所有聊天对话历史
-    return chatArr.value
-  } else {
-    return chatArr.value.filter((role) => {
-      if (role.info.name) {
-        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-      } else {
-        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-      }
-    })
-  }
+  // 先根据搜索关键词过滤
+  const filtered = keyword.value.trim()
+    ? chatArr.value.filter((role) => {
+        if (role.info.name) {
+          return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+        } else {
+          return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+        }
+      })
+    : chatArr.value
+
+  // 置顶对话优先渲染，再渲染未置顶的对话
+  const pinned = filtered.filter((item) => isPinned(item))
+  const unpinned = filtered.filter((item) => !isPinned(item))
+  return [...pinned, ...unpinned]
 })
 
 const isActiveChat = (id) => {
@@ -284,20 +347,29 @@ const clickClear = async() => {
 
         .item-avatar {
           width: 56px;
+          min-width: 56px;
           height: 56px;
           border-radius: 50%;
           overflow: hidden;
           margin-right: 10px;
+          flex-shrink: 0;
 
-          img {
+          .el-image {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            display: block;
+
+            .el-image__inner {
+              width: 100% !important;
+              height: 100% !important;
+              object-fit: cover;
+            }
           }
         }
 
         .item-right {
           flex: 1;
+          min-width: 0;
           height: 56px;
           display: flex;
           flex-direction: column;
@@ -316,17 +388,40 @@ const clickClear = async() => {
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
-              max-width: 120px;
+              max-width: 100px;
             }
 
-            .item-date {
-              color: #b3a6bf;
-              font-size: 14px;
+            .item-top-right {
+              display: flex;
+              align-items: center;
               margin-left: 15px;
+
+              .item-pin-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #b3a6bf;
+                margin-right: 10px;
+
+                &:hover {
+                  color: #fff;
+                }
+
+                &.pinned {
+                  color: #ffbd58;
+                }
+              }
+
+              .item-date {
+                color: #b3a6bf;
+                font-size: 14px;
+                white-space: nowrap;
+              }
             }
 
             .item-message {
-              width: 200px;
+              flex: 1;
+              min-width: 0;
               color: #b3a6bf;
               font-size: 14px;
               white-space: nowrap;

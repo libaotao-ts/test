@@ -33,6 +33,7 @@ const emptyTaskState = () => ({
   quickImageTemplatesState: 'idle',
   quickImageTemplatesCacheKey: '',
   referenceUploads: { image: [], video: [] },
+  historyFirstPageCache: { loaded: false, items: [], hasMore: true },
   tasks: [],
   selectedTaskId: '',
   pendingPromptReuse: null
@@ -143,11 +144,28 @@ export const createAiCreationPersistedState = state => {
   }
 }
 
-export const createAiCreationUserState = (userId, savedState) => ({
-  ...emptyTaskState(),
-  activeUserId: userId === '' ? '' : String(userId || 'guest'),
-  ...createAiCreationPersistedState(savedState)
-})
+// 重载后只有携带服务端 taskId 的处理中任务能够续查；提交中任务无法安全重放，直接丢弃以避免永久生成或重复扣费。
+export const restoreAiCreationTasksForSession = tasks =>
+  normalizeTaskRecords(tasks).filter(task =>
+    task.status !== TASK_STATUS.SUBMITTING &&
+    (task.status !== TASK_STATUS.PROCESSING || Boolean(task.taskId))
+  )
+
+export const createAiCreationUserState = (userId, savedState) => {
+  const persisted = createAiCreationPersistedState(savedState)
+  const tasks = restoreAiCreationTasksForSession(persisted.tasks)
+  const selectedTaskId = tasks.some(task => task.clientId === persisted.selectedTaskId)
+    ? persisted.selectedTaskId
+    : ''
+
+  return {
+    ...emptyTaskState(),
+    activeUserId: userId === '' ? '' : String(userId || 'guest'),
+    ...persisted,
+    tasks,
+    selectedTaskId
+  }
+}
 
 export const patchAiCreationTasks = (tasks, clientId, patch) => {
   const index = tasks.findIndex(task => task.clientId === clientId)

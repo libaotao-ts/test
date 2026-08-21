@@ -1,4 +1,5 @@
 <template>
+  <!-- 独立按钮避免整张媒体卡同时承担“选中”和“打开全屏”两种行为。 -->
   <button
     class="media-preview-button"
     type="button"
@@ -25,6 +26,12 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 
+/**
+ * 媒体卡片右上角的统一预览入口。
+ *
+ * 组件只派发 preview，不持有任务和 dialog 状态；click.stop 阻止事件冒泡到卡片选择按钮，
+ * 从而把“选中当前结果”和“打开全屏预览”保持为两个独立操作。
+ */
 const { t } = useI18n()
 const emit = defineEmits(['preview'])
 </script>

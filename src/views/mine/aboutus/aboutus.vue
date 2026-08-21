@@ -174,6 +174,11 @@ const isBelow = useMediaQuery('(max-width: 767px)')
           width: 24px;
           height: 24px;
         }
+
+        &:dir(rtl) img {
+          margin-left: 0;
+          margin-right: 20px;
+        }
       }
 
       header {
@@ -203,6 +208,10 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 
     .aboutus {
       margin-left: 200px;
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
       padding-top: 75px;
       box-sizing: border-box;
       display: flex;
@@ -211,7 +220,7 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 
       .aboutus-inner {
         max-width: 800px;
-        text-align: left;
+        text-align: start;
         background: white;
         padding: 40px;
         border-radius: 10px;
@@ -241,6 +250,9 @@ const isBelow = useMediaQuery('(max-width: 767px)')
     .create-page {
       .aboutus {
         margin-left: 0;
+        &:dir(rtl) {
+          margin-right: 0;
+        }
       }
     }
   }

@@ -2,6 +2,7 @@ import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 export const LAST_INTERNAL_ROUTE_KEY = 'lastInternalRoute'
 export const LAST_STABLE_INTERNAL_ROUTE_KEY = 'lastStableInternalRoute'
+export const REDIRECT_BACK_ORIGIN_KEY = 'redirectBackOrigin'
 const BACK_ORIGIN_PREFIX = 'backOrigin:'
 
 const getLocalizedFallbackPath = (route, defaultBasePath) => {
@@ -32,6 +33,11 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     (currentRouteName === 'create-clone' && previousRouteName === 'create-center')
     || (currentRouteName === 'create-center' && previousRouteName === 'create-clone')
 
+  // 检查 previousPath 是否指向一个 transientBackOrigin 页面（如 create-center）
+  // 这种情况下 router.back() 会跳到错误的页面，应该跳过
+  const resolvedPrevious = hasInAppHistory && router?.resolve ? router.resolve(previousPath) : null
+  const isPreviousTransient = resolvedPrevious?.meta?.transientBackOrigin === true
+
   if (isValidInternalPath(queryReturnPath, currentPath)) {
     router.replace(queryReturnPath)
     return
@@ -42,7 +48,16 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     return
   }
 
-  if (hasInAppHistory && !isTransientCreateLoop) {
+  // Vue Router 的 redirect 内部使用 replace，导致 window.history.state?.back 跳过了
+  // redirect 来源页面。在 beforeEach 中保存的 redirectBackOrigin 可弥补这一缺陷。
+  const redirectBackOrigin = sessionStorage.getItem(REDIRECT_BACK_ORIGIN_KEY) || ''
+  if (isValidInternalPath(redirectBackOrigin, currentPath)) {
+    sessionStorage.removeItem(REDIRECT_BACK_ORIGIN_KEY)
+    router.replace(redirectBackOrigin)
+    return
+  }
+
+  if (hasInAppHistory && !isTransientCreateLoop && !isPreviousTransient) {
     router.back()
     return
   }

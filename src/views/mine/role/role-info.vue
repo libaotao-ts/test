@@ -41,7 +41,7 @@
           <main>
             <div class="banxin">
               <div
-                @click="safeBack()"
+                @click="goBackToChat"
                 class="back pointer"
                 v-if="route.params.characterId === character.uuid"
               >
@@ -121,6 +121,13 @@
                         <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
                       </div>
                       <div class="gallary-image">
+                        <!-- 新增图片入口卡片 -->
+                        <div class="item pointer add-image-card" @click="router.push({ name: 'ai-creation-image' })">
+                          <div class="add-image-inner">
+                            <span class="add-icon">+</span>
+                            <span class="add-text">{{ $t('chat.newImage') }}</span>
+                          </div>
+                        </div>
                         <div
                           @click="clickPhoto(i, true, index)"
                           class="item pointer"
@@ -132,6 +139,11 @@
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
+                          <!-- 让他动起来按钮 - 仅在已解锁图片上显示 -->
+                          <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                            <img src="@/assets/pic/move_img.png" alt="">
+                            <span>{{ $t('chat.makeItMove') }}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -193,7 +205,9 @@
                           class="set-input"
                           v-model.trim="name"
                           :placeholder="t('chat.yourNickname')"
+                          maxlength="18"
                         />
+                        <span class="char-count">{{ name.length }}/18</span>
                       </div>
                       <div class="gender">
                         <div class="tit">{{ t('chat.yourGender') }}</div>
@@ -226,11 +240,15 @@
                       </div>
                       <div class="persona">
                         <div class="tit">{{ t('chat.yourPersona') }}</div>
-                        <textarea
-                          class="set-input"
-                          :placeholder="t('chat.yourPersonaPlaceholder')"
-                          v-model="persona"
-                        ></textarea>
+                        <div class="persona-input-wrap">
+                          <textarea
+                            class="set-input"
+                            :placeholder="t('chat.yourPersonaPlaceholder')"
+                            v-model="persona"
+                            maxlength="300"
+                          ></textarea>
+                          <span class="char-count textarea-count">{{ persona.length }}/300</span>
+                        </div>
                       </div>
                       <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
                     </div>
@@ -255,7 +273,7 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
-  <UnlockPhoto />
+  <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
 </template>
 
 <script setup>
@@ -265,11 +283,12 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
-import { safeBackNavigate } from '@/utils/navigation-back'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+// import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -314,14 +333,19 @@ const setFontSize = () => {
   document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
 }
 
-const safeBack = () => {
-  safeBackNavigate({
-    router,
-    route,
-    defaultBasePath: 'home',
-    stickyKey: 'role'
-  })
+const goBackToChat = () => {
+  console.log('[role-info] goBackToChat called, pushing to /chat')
+  router.push('/chat')
 }
+
+// const safeBack = () => {
+//   safeBackNavigate({
+//     router,
+//     route,
+//     defaultBasePath: 'home',
+//     stickyKey: 'role'
+//   })
+// }
 
 onUnmounted(() => {
   document.documentElement.style.fontSize = fontSize.value + 'px'
@@ -353,6 +377,14 @@ const fetchRoleCharacter = async() => {
 
     if (Array.isArray(res) && res.length > 0) {
       roleCharacter.value = res[0]
+      // 合并 store 中本地生成的图片（服务器可能尚未同步）
+      const storeCharacter = chatArr.value.find(c => c.info?.uuid === route.params.characterId)?.info
+      if (storeCharacter?.photos && roleCharacter.value.photos) {
+        const missingPhotos = storeCharacter.photos.filter(p => p.sku === null && p.large && !roleCharacter.value.photos.some(sp => sp.large === p.large))
+        if (missingPhotos.length > 0) {
+          roleCharacter.value.photos = [...missingPhotos, ...roleCharacter.value.photos]
+        }
+      }
       syncRolePersona(roleCharacter.value)
       return true
     }
@@ -413,21 +445,26 @@ const clickUnlockAll = async() => {
     })
 
     if (!res.action) {
-      const res = await queryCharacter({
+      const characterRes = await queryCharacter({
         userId: user.value?.user_id,
         characterId: [roleCharacter.value.uuid]
       })
 
-      if (Array.isArray(res[0].photos) && res[0].photos.length > 0) {
-        store.unlockAllPhoto(res[0].photos)
+      if (Array.isArray(characterRes[0].photos) && characterRes[0].photos.length > 0) {
+        roleCharacter.value.photos = characterRes[0].photos
+        store.unlockAllPhoto(characterRes[0].photos)
         mainStore.updateUser()
         mainStore.queryUserHistory()
+        checkUnlock()
       }
     } else {
       const obj = parseActionParams(res.action)
       if (obj.action === 'action' && obj.type === 'gems') {
         loading.close()
         setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+        scrollTo(0, 20000)
       }
     }
 
@@ -447,6 +484,15 @@ const checkUnlock = () => {
     isUnlockAllBtn.value = true
   } else {
     isUnlockAllBtn.value = false
+  }
+}
+
+// 解锁弹窗关闭后的回调：刷新角色数据以展示解锁后的图片
+const handleUnlockFlagChange = async(flag) => {
+  if (!flag) {
+    // 弹窗关闭（无论是否成功解锁），重新获取角色数据以刷新图片状态
+    await fetchRoleCharacter()
+    checkUnlock()
   }
 }
 
@@ -510,6 +556,88 @@ const clickClone = () => {
 }
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
+}
+
+// 让他动起来 - 从图片生成视频
+const makeItMove = async(photo) => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    // 确保有对话会话
+    let conversationId = store.chat?.init?.conversation
+    if (!conversationId || store.character?.uuid !== roleCharacter.value.uuid) {
+      const initChatRes = await userChat({
+        userId: user.value.user_id,
+        character: roleCharacter.value.uuid
+      })
+      conversationId = initChatRes.conversation
+
+      // 设置当前角色的聊天信息
+      if (store.character?.uuid !== roleCharacter.value.uuid) {
+        store.character = { ...roleCharacter.value }
+      }
+      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
+        store.addChat({
+          info: roleCharacter.value,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        })
+        store.changeChat(conversationId, false)
+      }
+    }
+
+    // 创建视频任务
+    const res = await createRawImageTask({
+      id: -1,
+      userId: user.value.user_id,
+      character: roleCharacter.value.uuid,
+      gender: roleCharacter.value.gender,
+      image: photo.large,
+      type: 'video'
+    })
+
+    // 添加任务消息到聊天
+    store.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0,
+      rawId: res.taskId,
+      isImage: false
+    })
+
+    loading.close()
+
+    // 跳转到聊天页面
+    router.push('/chat')
+  } catch (err) {
+    loading.close()
+    console.error('make it move failed:', err)
+
+    const action = err?.response?.data?.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+      }
+    } else {
+      ElMessage.error(t('chat.makeItMoveFailed'))
+    }
+  }
 }
 </script>
 
@@ -726,19 +854,21 @@ const clickChat = () => {
             }
 
             .chat-btn {
-              width: 80px;
+              min-width: 80px;
               height: 36px;
               display: flex;
               align-items: center;
               justify-content: center;
               border-radius: 18px;
               font-size: 18px;
+              white-space: nowrap;
+              padding: 0 18px;
               background: #826efe;
               color: white;
             }
 
             .clone-btn {
-              width: 80px;
+              min-width: 80px;
               height: 36px;
               display: flex;
               align-items: center;
@@ -746,6 +876,8 @@ const clickChat = () => {
               border: 1px solid #fff;
               border-radius: 18px;
               font-size: 18px;
+              white-space: nowrap;
+              padding: 0 18px;
               color: #fff;
             }
 
@@ -850,6 +982,38 @@ const clickChat = () => {
                     grid-gap: 20px;
                     padding: 20px 0 40px 0;
 
+                    .add-image-card {
+                      background: rgba(255, 255, 255, 0.06);
+                      border: 2px dashed rgba(255, 255, 255, 0.25);
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+
+                      .add-image-inner {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 8px;
+
+                        .add-icon {
+                          font-size: 56px;
+                          font-weight: 300;
+                          color: rgba(255, 255, 255, 0.6);
+                          line-height: 1;
+                        }
+
+                        .add-text {
+                          font-size: 18px;
+                          color: rgba(255, 255, 255, 0.5);
+                        }
+                      }
+                    }
+
+                    .add-image-card:hover {
+                      background: rgba(255, 255, 255, 0.1);
+                      border-color: rgba(255, 255, 255, 0.4);
+                    }
+
                     .item {
                       width: 100%; // 宽度跟父元素走
                       aspect-ratio: 3 / 4; // 宽:高 = 3:4
@@ -880,6 +1044,33 @@ const clickChat = () => {
                           top: 50%;
                           left: 50%;
                           transform: translate(-50%, -50%);
+                        }
+                      }
+
+                      .make-it-move {
+                        position: absolute;
+                        bottom: 10px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        display: flex;
+                        align-items: center;
+                        background: rgba(0, 0, 0, 0.47);
+                        padding: 5px 10px;
+                        border-radius: 100px;
+                        backdrop-filter: blur(11px);
+                        z-index: 10;
+
+                        img {
+                          width: 22px;
+                          height: 22px;
+                        }
+
+                        span {
+                          font-size: 12px;
+                          font-weight: 600;
+                          white-space: nowrap;
+                          margin-left: 4px;
+                          color: white;
                         }
                       }
                     }
@@ -1035,12 +1226,26 @@ const clickChat = () => {
                     color: #8e888f;
                     margin-top: 10px;
                     margin-bottom: 10px;
+                    position: relative;
+                    display: flex;
+                    align-items: center;
 
                     input {
                       color: white;
                       width: 100%;
                       height: 100%;
                       line-height: 40px;
+                      padding-right: 44px;
+                    }
+
+                    .char-count {
+                      position: absolute;
+                      right: 16px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      color: #8e888f;
+                      font-size: 12px;
+                      pointer-events: none;
                     }
                   }
 
@@ -1101,15 +1306,29 @@ const clickChat = () => {
                       margin-bottom: 10px;
                     }
 
-                    textarea {
-                      width: 100%;
-                      height: 105px;
-                      border-radius: 8px;
-                      background: #5f576b;
-                      padding: 10px;
-                      overflow: auto;
-                      margin-bottom: 12px;
-                      color: #fff;
+                    .persona-input-wrap {
+                      position: relative;
+
+                      textarea {
+                        width: 100%;
+                        height: 105px;
+                        border-radius: 8px;
+                        background: #5f576b;
+                        padding: 10px;
+                        padding-bottom: 22px;
+                        overflow: auto;
+                        margin-bottom: 12px;
+                        color: #fff;
+                      }
+
+                      .textarea-count {
+                        position: absolute;
+                        right: 10px;
+                        bottom: 22px;
+                        color: #8e888f;
+                        font-size: 12px;
+                        pointer-events: none;
+                      }
                     }
                   }
 

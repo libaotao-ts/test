@@ -3,7 +3,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { getDocumentDirection } from '@/i18n/documentLanguage'
-import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4FlushPurchase } from '@/utils/ga4.ts'
 import { inject } from 'vue'
@@ -122,9 +122,17 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/store1',
+    name: 'store1',
+    component: () => import('@/views/mine/store_old.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store.vue'),
+    component: () => import('@/views/mine/store1.vue'),
     meta: {
       keepAlive: true
     }
@@ -228,9 +236,6 @@ const routes = [
   {
     path: '/:lang?/ai-creation',
     component: () => import('@/views/frontend/pages/ai-creation/AiCreationLayout.vue'),
-    meta: {
-      transientBackOrigin: true
-    },
     redirect: to => ({
       name: 'ai-creation-image',
       params: { lang: to.params.lang }
@@ -303,6 +308,23 @@ const removeHashQueryParam = (hash, key) => {
 
 // router.js
 router.beforeEach(async(to, from, next) => {
+  // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
+  // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
+  const matchedRedirect = to.matched[0]?.redirect
+  if (matchedRedirect && to.matched.length) {
+    const redirectTarget = typeof matchedRedirect === 'function'
+      ? matchedRedirect(to)
+      : matchedRedirect
+    const targetPath = typeof redirectTarget === 'string'
+      ? redirectTarget
+      : redirectTarget?.name
+        ? router.resolve(redirectTarget).path
+        : ''
+    if (targetPath && targetPath !== to.path) {
+      sessionStorage.setItem(REDIRECT_BACK_ORIGIN_KEY, to.fullPath)
+    }
+  }
+
   const mainStore = useMainStore()
   const rawRouteLang = typeof to.params.lang === 'string' ? to.params.lang : ''
   const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''

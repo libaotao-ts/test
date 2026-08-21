@@ -41,6 +41,7 @@
     "createCenter": "創作中心",
     "aiCreation": "AI 創作",
     "giftCenter": "禮物中心",
+    "contactUs": "聯繫我們",
     "aboutUs": "關於我們",
     "downloadApp": "下載 App",
     "keepChattingAnywhere": "隨時隨地繼續聊天",
@@ -53,7 +54,13 @@
     "noNotifications": "無通知",
     "plan": "方案",
     "logOut": "登出",
-    "logIn": "登入"
+    "logIn": "登入",
+    "changeAvatar": "更換頭像",
+    "avatarUpdated": "頭像已更新",
+    "nameUpdated": "名稱已更新",
+    "nameEmpty": "名稱不能為空",
+    "namePlaceholder": "輸入名稱",
+    "editName": "編輯名稱"
   },
   "aiCreation": {
     "title": "AI 創作",
@@ -67,6 +74,7 @@
     "male": "男性",
     "other": "其他",
     "description": "圖片描述",
+    "videoDescription": "影片描述",
     "prompt": "提示詞",
     "promptPlaceholder": "描述你想建立的內容",
     "aiWriter": "AI 寫作助手",
@@ -104,6 +112,7 @@
     "mediaLoadError": "無法載入此結果。",
     "reloadMedia": "重新載入",
     "aiWriterEmpty": "AI 寫作助手未返回提示詞。",
+    "aiWriterTimeout": "請求時間過長，請重新再試。",
     "closePreview": "關閉預覽",
     "completed": "已完成",
     "free": "免費",
@@ -112,6 +121,8 @@
     "gemsCost": "{count} 寶石",
     "generatedImage": "生成的圖片",
     "generatedVideo": "生成的影片",
+    "playVideo": "播放生成的影片",
+    "pauseVideo": "暫停生成的影片",
     "generationPreview": "生成結果預覽",
     "generationQuota": "生成配額",
     "generationTasks": "生成任務",
@@ -263,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "點讚",
+      "title": "這則回覆如何？",
+      "subtitle": "您的回饋能幫助我們改善體驗",
+      "placeholder": "告訴我們更多（選填）",
+      "submit": "提交",
+      "submitting": "提交中...",
+      "thanks": "感謝您的回饋！",
+      "tags": {
+        "excellentReply": "極佳的回覆",
+        "perfectPersonality": "完美的個性",
+        "fastReply": "快速回覆",
+        "richKnowledge": "豐富的知識",
+        "amazingContext": "驚人的上下文理解",
+        "terrible": "很糟糕",
+        "forgotWhoTheyAre": "完全忘了自己是誰",
+        "brokenText": "文字支離破碎",
+        "offensive": "冒犯性內容",
+        "outOfCharacter": "角色走樣",
+        "poorFlow": "語句不流暢",
+        "irrelevantAnswers": "答非所問",
+        "boring": "很無聊",
+        "averageResponse": "回覆平平",
+        "repetitivePhrases": "重複用詞",
+        "missedContext": "漏掉部分上下文",
+        "lackOfEnthusiasm": "缺乏熱情",
+        "goodButSlow": "不錯但稍慢",
+        "minorOutOfCharacter": "輕微角色走樣",
+        "grammarIssues": "文法問題",
+        "moreVivid": "可以更生動"
+      }
+    },
     "chats": "聊天",
+    "pin": "置頂",
+    "unpin": "取消置頂",
     "noChatYet": "尚無聊天，試著和角色聊聊吧！",
     "deleteOneConfirm": "確定要刪除此聊天嗎？",
     "deleteAllConfirm": "確定要刪除所有對話嗎？",
@@ -296,6 +341,7 @@
     "profile": "個人資料",
     "intro": "介紹",
     "gallery": "相簿",
+    "newImage": "新增",
     "rolePlay": "角色扮演",
     "yourPersona": "你的角色設定",
     "startChat": "開始聊天",
@@ -305,6 +351,7 @@
     "yourPersonaPlaceholder": "關於你的資訊...",
     "custom": "自訂",
     "sendPhoto": "傳送照片給我",
+    "generateImage": "生成圖片",
     "sendVideo": "傳送影片給我",
     "avatarAlt": "頭像",
     "imageAlt": "圖片",
@@ -316,7 +363,47 @@
     "makeItMoveFailed": "無法讓它動起來",
     "retryFailed": "重試失敗",
     "networkConnectionLostPollingPaused": "網路連線中斷，輪詢已暫停。",
-    "failedStartGenerationTask": "生成任務啟動失敗"
+    "failedStartGenerationTask": "生成任務啟動失敗",
+    "hotCharacters": {
+      "Hana": {
+        "name": "哈娜",
+        "bio": "你爸爸跟他的哥兒們去打高爾夫了……也就是說，這位性感繼母現在獨自一人。你打算做什麼來打發時間呢，嗯？",
+        "personality": [
+          "性感的繼母",
+          "性感"
+        ]
+      },
+      "Mai": {
+        "name": "梅",
+        "bio": "在人工智慧叛亂的末日世界裡，你躲在一間廢棄的雜貨店中，避開巡邏的 AI 機器人。突然，機器人 Mai 拿著槍找到了你，給你一個選擇：跟隨她，或者死在這裡。你該怎麼回應？",
+        "personality": [
+          "機器人",
+          "科幻",
+          "殺手"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "惡魔蜜璃",
+        "bio": "無慘贏了，所有柱都變成了鬼，記憶被抹除，現在他們效忠於無慘，但仍殘存些許人性。你是個無名小卒，在即將被鬼吃掉之際被蜜璃所救。你可以透過……做愛，將鬼變回人類。",
+        "personality": [
+          "動漫",
+          "鬼",
+          "英雄",
+          "受孕",
+          "香草"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "梅麗莎·布蘭登森",
+        "bio": "冷漠的賤人、不良少女兼傲嬌——對受虐癖男孩來說是完美組合。其他女孩因為她巨大的胸部而霸凌她，而她母親根本不在乎她。但她可是該死的 Melissa Brandson，根本不需要你的幫助。不是說她喜歡你，但或許比起其他人，你沒有那麼混蛋。",
+        "personality": [
+          "處女",
+          "辣妹",
+          "受虐受害者",
+          "暴力"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "與未來朋友的相遇從這裡開始",
@@ -355,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "升級你的體驗並釋放",
     "upgradeDescLine2": "你的想像力與進階功能",
+    "upgradeDesc": "升級你的體驗並釋放你的想像力與進階功能",
     "getMoreGems": "獲得更多寶石",
+    "priceComparison": "價格比較",
+    "characterImages": "角色圖片",
+    "subscriptionLevel": "訂閱等級",
     "userNotLoggedIn": "請先登入",
-    "failedPurchase": "購買失敗"
+    "failedPurchase": "購買失敗",
+    "power": {
+      "unlimitedMessages": "無限超高速訊息",
+      "gems10PerDay": "每日 10 顆寶石",
+      "gems20PerDay": "每日 20 顆寶石",
+      "gemsPerDay": "每日寶石",
+      "adFree": "無廣告",
+      "proModel16k": "專業版模型（16k 記憶體）",
+     "unlimitedInspiration": "無限使用靈感回覆",
+      "longTermMemory": "長期記憶",
+      "characterImages5": "5 張角色圖片",
+      "unlimitedCharImages": "無限角色圖片（10 萬張以上）",
+      "gemsBonus300": "10 萬+ 寶石（加贈 300）",
+      "unlockAdvancedChars": "解鎖高級角色",
+      "moreModels": "更多模型"
+    },
+    "setmeal": {
+      "monthly": "月度",
+      "semiannually": "半年",
+      "yearly": "年度"
+    },
+    "pricePerWeek": "{price}/週",
+    "enjoyNow": "立即享受",
+    "topUpNow": "立即充值",
+    "weekly": "每週",
+    "unlimited": "無限",
+    "tradeRule": {
+      "gemToMessage": "1 顆寶石 = 1 則訊息",
+      "gemsForCharImage": "1 張角色圖片需 50 顆寶石",
+      "gemsForPopularChar": "1 個熱門角色需 100 顆寶石",
+      "gemsForPhoto": "50 顆寶石 = 1 張角色照片",
+      "createAIVideos": "創作 AI 影片與圖片"
+    }
   },
   "create": {
     "generateWithAi": "使用 AI 生成",
     "openAiCreation": "開啟 AI 創作",
+    "aiWriter": "AI 寫作助手",
     "bannerTitle": "Create Center 打造專屬於你的完美角色 ✦",
     "bannerSubtitle": "建立全新角色，自訂你的專屬頭像，讓它在冒險中寫下屬於自己的傳奇。",
     "characterName": "角色名稱",
