@@ -9,7 +9,7 @@
   >
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
-      <img :src="character.webp_cover || character.cover" alt="" />
+      <img :src="character.webp_cover || character.cover" alt="" @error="onImgError" />
     </div>
     <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>
@@ -27,6 +27,7 @@
 import SimpleCover from '@/components/SimpleCover.vue'
 import type { Character } from '@/definition/character'
 import { useSetFontSize } from '@/hook/useSetFontSize'
+import { tryRefreshOnImageError } from '@/hook/lazyload.js'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
@@ -68,6 +69,10 @@ const isCurrentShowImg = (obj) => obj.isCurrent
 
 const doNothing = () => {
   console.log('doNothing')
+}
+
+const onImgError = (e) => {
+  tryRefreshOnImageError(e.target?.src)
 }
 
 const handleMouseEnter = () => {

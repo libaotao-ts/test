@@ -2,6 +2,22 @@
 import defaultImg from '@/assets/pic/img_default.png' // Vite/webpack 方式引入默认图
 import errorImg from '@/assets/pic/img_error.png' // Vite/webpack 方式引入失败图
 
+// 图片 403 自动刷新：同一会话内最多自动刷新一次，防止无限循环
+const IMG_403_REFRESH_KEY = '__img_403_refreshed__'
+let refreshScheduled = false
+
+export function tryRefreshOnImageError(src) {
+  if (!src || refreshScheduled) return
+  // 本次会话已经自动刷新过，不再处理
+  if (sessionStorage.getItem(IMG_403_REFRESH_KEY)) return
+  // 非外部 URL 不处理（本地资源不会 403）
+  if (!src.startsWith('http')) return
+
+  refreshScheduled = true
+  sessionStorage.setItem(IMG_403_REFRESH_KEY, '1')
+  window.location.reload()
+}
+
 export default (app) => {
   app.directive('lazyload', {
     mounted(el, binding) {
@@ -12,7 +28,10 @@ export default (app) => {
       const loadImage = () => {
         const nextSrc = el.dataset.src || ''
         if (!nextSrc || nextSrc === el.__lazy_last_src) return
-        el.onerror = () => { el.src = errorImg }
+        el.onerror = () => {
+          el.src = errorImg
+          tryRefreshOnImageError(nextSrc)
+        }
         el.src = nextSrc
         el.__lazy_last_src = nextSrc
         el.removeAttribute('data-src')
