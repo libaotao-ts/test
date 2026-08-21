@@ -852,6 +852,7 @@ const handleTaskCenterClick = () => {
           font-weight: 700;
         }
 
+
         .yearly-cell {
           color: #9f92c1;
         }
@@ -1486,6 +1487,48 @@ const handleTaskCenterClick = () => {
 
         }
       }
+    }
+
+    // Russian locale: reduce font sizes and allow wrapping
+    .lang-ru .plan-name-cell {
+      font-size: clamp(12px, 1.3vw, 20px) !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    .lang-ru .yearly-column .plan-name-cell,
+    .lang-ru .semi-column .plan-name-cell,
+    .lang-ru .month-column .plan-name-cell {
+      font-size: clamp(14px, 1.5vw, 24px) !important;
+      white-space: nowrap !important;
+    }
+
+    .lang-ru .yearly-column .table-cell,
+    .lang-ru .semi-column .table-cell,
+    .lang-ru .month-column .table-cell {
+      white-space: nowrap !important;
+    }
+
+    .lang-ru .table-cell {
+      font-size: calc(9px + 0.28vw) !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    .lang-ru .label-cell {
+      font-size: calc(10px + 0.28vw) !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    // French locale: allow price cells to wrap
+    .lang-fr .table-cell {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
   }
 </style>
