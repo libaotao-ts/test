@@ -15,7 +15,7 @@
     <!--遮罩层 -->
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
-    <div class="sidebar-content" :style="sideStyle">
+    <div class="sidebar-content" :class="{ 'compact-nav': isCompactNavLocale }" :style="sideStyle">
       <!-- 顶部标签 -->
       <div class="logo-col pointer" @click="pushRouter('/home')">
         <img src="@/assets/pic/logo.png" :alt="$t('menu.appName')" />
@@ -146,6 +146,9 @@ const isCompactIt = computed(() => locale.value === 'it')
 const isCompactPt = computed(() => locale.value === 'pt-BR')
 const isCompactFr = computed(() => locale.value === 'fr')
 const isCompactDe = computed(() => locale.value === 'de')
+// German, French, Spanish, Portuguese, Russian: nav labels wrap to two lines,
+// so shrink the nav items to keep "about us" from being covered.
+const isCompactNavLocale = computed(() => ['de', 'fr', 'es', 'pt-BR', 'ru', 'it', 'ar'].includes(locale.value))
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
@@ -468,6 +471,36 @@ onBeforeUnmount(() => {
 
     .active {
       background-color: #5f576b;
+    }
+
+    // Proportional shrink for locales whose nav labels wrap to two lines.
+    .compact-nav {
+      .side-menu-item {
+        min-height: 44px;
+        margin-bottom: 8px;
+        padding: 9px;
+        gap: 16px;
+
+        img {
+          width: 22px;
+          height: 22px;
+        }
+
+        .side-menu-item-text {
+          font-size: 13px;
+        }
+
+        .ai-creation-menu-icon {
+          width: 22px;
+          height: 22px;
+          flex-basis: 22px;
+          font-size: 22px;
+        }
+      }
+
+      .logo-col {
+        margin-bottom: 8px;
+      }
     }
 
     .gift {
