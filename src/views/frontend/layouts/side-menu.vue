@@ -140,15 +140,13 @@ const setStore = settingStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 
-const isCompactLocale = computed(() => ['ru', 'ar'].includes(locale.value))
-const isCompactGetPro = computed(() => ['ru', 'ar', 'it', 'pt-BR', 'fr'].includes(locale.value))
-const isCompactIt = computed(() => locale.value === 'it')
-const isCompactPt = computed(() => locale.value === 'pt-BR')
-const isCompactFr = computed(() => locale.value === 'fr')
-const isCompactDe = computed(() => locale.value === 'de')
-// German, French, Spanish, Portuguese, Russian: nav labels wrap to two lines,
-// so shrink the nav items to keep "about us" from being covered.
-const isCompactNavLocale = computed(() => ['de', 'fr', 'es', 'pt-BR', 'ru', 'it', 'ar'].includes(locale.value))
+const isCompactLocale = computed(() => true)
+const isCompactGetPro = computed(() => true)
+const isCompactIt = computed(() => true)
+const isCompactPt = computed(() => true)
+const isCompactFr = computed(() => true)
+const isCompactDe = computed(() => true)
+const isCompactNavLocale = computed(() => true)
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
