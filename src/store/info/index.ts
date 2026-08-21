@@ -206,7 +206,7 @@ const characterInfoHook = defineStore('info', {
       if (target && target.info?.photos) {
         const exists = target.info.photos.some((p: any) => p.large === imageUrl)
         if (!exists) {
-          target.info.photos.push({ large: imageUrl, blur: imageUrl, sku: null, price: 0 })
+          target.info.photos.unshift({ large: imageUrl, blur: imageUrl, sku: null, price: 0 })
         }
       }
     },
