@@ -82,14 +82,14 @@
           :class="{ active: activeTab === 'gallary' }"
           id="gallary-image"
         >
-          <div class="gallary-image" :key="galleryKey">
+          <div class="gallary-image">
             <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
             <div class="gallary-container">
               <div
                 @click="clickPhoto(i, true, index)"
                 class="item pointer"
                 v-for="(i, index) in (displayCharacter.photos || [])"
-                :key="index"
+                :key="i.sku || ('gen-' + index)"
               >
                 <div class="mask" v-if="!i.large">
                   <img src="@/assets/pic/unlockimg.png" alt="" />
@@ -248,7 +248,6 @@ const isUnlockAllBtn = ref(false)
 const rightNav1 = ref()
 const activeTab = ref('gallary')
 
-const galleryKey = ref(0)
 // 角色信息
 const name = ref('')
 const gender = ref('')
@@ -256,22 +255,12 @@ const persona = ref('')
 
 const emit = defineEmits(['lockFn', 'PhotoClick'])
 watch(
-  () => displayCharacter.value,
-  (newVal) => {
-    if (newVal && newVal.photos) {
-      galleryKey.value++
-    }
-  },
-  { deep: true }
-)
-watch(
   () => route.fullPath,
   (newPath, oldPath) => {
     console.log('路由变化:', oldPath, '→', newPath)
     visible.value = false
     emit('lockFn', false)
     activeTab.value = 'gallary' // 重置为默认选项卡
-    galleryKey.value++ // 触发图片更新
     lightImg.value = null // 清空图片
   }
 )
@@ -303,6 +292,7 @@ onActivated(() => {
   }
 })
 
+// 监听 photos 变化更新解锁按钮状态（不触发 bootstrap.Tab，避免 fade transition 导致图片重载）
 watch(
   () => displayCharacter.value.photos,
   (newVal) => {
@@ -312,13 +302,6 @@ watch(
         name.value = displayCharacter.value.user_role?.name || ''
         gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
         persona.value = displayCharacter.value.user_role?.persona || ''
-      }
-
-      // 获取第一个选项卡的 DOM 元素
-      const firstTabEl = document.querySelector('#nav-tab a:first-child')
-      if (firstTabEl) {
-        const firstTab = new bootstrap.Tab(firstTabEl)
-        firstTab.show()
       }
     }
   },

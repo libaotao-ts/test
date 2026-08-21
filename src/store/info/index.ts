@@ -199,17 +199,6 @@ const characterInfoHook = defineStore('info', {
         target.info.photos = data
       }
     },
-    // 将 AI 生成的图片同步到角色 gallery
-    addGeneratedPhoto(imageUrl: string, conversationId = '') {
-      const id = conversationId || this.curConversationId
-      const target = this.chatArr.find((item) => item.init.conversation === id)
-      if (target && target.info?.photos) {
-        const exists = target.info.photos.some((p: any) => p.large === imageUrl)
-        if (!exists) {
-          target.info.photos.unshift({ large: imageUrl, blur: imageUrl, sku: null, price: 0 })
-        }
-      }
-    },
     updateCharacterInfo(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init.conversation === id)

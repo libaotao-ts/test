@@ -646,15 +646,6 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
     const info = Array.isArray(res) ? res[0] : null
 
     if (info?.uuid) {
-      // 合并 store 中本地生成的图片（服务器可能尚未同步）
-      // 按 sku 去重：已解锁照片 large URL ≠ 服务器锁定照片 large:null，按 URL 去重会失败
-      const storePhotos = character.value?.photos || []
-      if (storePhotos.length > 0 && info.photos) {
-        const missingPhotos = storePhotos.filter(p => p.sku === null && p.large && !info.photos.some(sp => sp.large === p.large))
-        if (missingPhotos.length > 0) {
-          info.photos = [...missingPhotos, ...info.photos]
-        }
-      }
       runtimeCharacterInfo.value = info
       return info
     }
@@ -736,9 +727,12 @@ const renderCompletedState = (taskId, videoUrl, isImage) => {
       chat.value.messages[msgIndex].taskImg = ''
       chat.value.messages[msgIndex][key] = videoUrl
       // chat.value.messages[msgIndex].hasLoaded = false;
-      // 将生成的图片同步到角色 gallery
+      // 生成完成：以服务端 gallery 为准刷新。轮询返回的是短时效签名 URL，
+      // 直接写入 gallery 会过期导致 403；服务端可能尚未同步新图，延迟再刷一次兜底。
       if (isImage) {
-        characterStore.addGeneratedPhoto(videoUrl)
+        const uuid = character.value.uuid
+        fetchRuntimeCharacterInfo(uuid, 1)
+        setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
       }
     }
     chat.value.messages[msgIndex].progress = 100
