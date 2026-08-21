@@ -647,12 +647,12 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
 
     if (info?.uuid) {
       // 合并 store 中本地生成的图片（服务器可能尚未同步）
+      // 按 sku 去重：已解锁照片 large URL ≠ 服务器锁定照片 large:null，按 URL 去重会失败
       const storePhotos = character.value?.photos || []
       if (storePhotos.length > 0 && info.photos) {
-        const serverUrls = new Set(info.photos.map(p => p.large))
-        const missingPhotos = storePhotos.filter(p => p.large && !serverUrls.has(p.large))
+        const missingPhotos = storePhotos.filter(p => p.sku === null && p.large && !info.photos.some(sp => sp.large === p.large))
         if (missingPhotos.length > 0) {
-          info.photos = [...info.photos, ...missingPhotos]
+          info.photos = [...missingPhotos, ...info.photos]
         }
       }
       runtimeCharacterInfo.value = info
