@@ -541,6 +541,7 @@
                 :runtimeCharacter="runtimeCharacterInfo || {}"
                 @lockFn="(state) => lockFn(state)"
                 @PhotoClick="PhotoClick"
+                @startPolling="startPolling"
               >
               </chat-right-sidebar>
             </perfect-scrollbar>

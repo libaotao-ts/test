@@ -253,7 +253,7 @@ const name = ref('')
 const gender = ref('')
 const persona = ref('')
 
-const emit = defineEmits(['lockFn', 'PhotoClick'])
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
 watch(
   () => route.fullPath,
   (newPath, oldPath) => {
@@ -535,6 +535,9 @@ const makeItMove = async(photo) => {
     })
 
     loading.close()
+
+    // 通知 chat-content 启动轮询（sidebar 已在 chat 页面内，onActivated 不会触发）
+    emit('startPolling', res.taskId, false)
 
     // Navigate to chat page
     router.push('/chat')
