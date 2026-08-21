@@ -39,7 +39,7 @@
             {{ t('store.upgradeDesc') }}
           </div>
           <!-- 对比表格 -->
-          <div class="comparison-table" :class="{ 'lang-fr': locale === 'fr', 'lang-es': locale === 'es', 'lang-pt': locale === 'pt-BR', 'lang-ru': locale === 'ru' }">
+          <div class="comparison-table" :class="{ 'lang-fr': locale === 'fr', 'lang-es': locale === 'es', 'lang-pt': locale === 'pt-BR', 'lang-ru': locale === 'ru', 'lang-it': locale === 'it' }">
             <!-- 第一列: 左侧标签 -->
             <div class="table-column labels-column">
               <div class="table-cell label-cell plan-name-cell">{{ t('store.subscriptionLevel') }}</div>
@@ -1510,6 +1510,15 @@ const handleTaskCenterClick = () => {
       white-space: nowrap !important;
     }
 
+    // Russian: allow price cells to wrap
+    .lang-ru .yearly-column .table-cell:nth-child(2),
+    .lang-ru .semi-column .table-cell:nth-child(2),
+    .lang-ru .month-column .table-cell:nth-child(2) {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
     .lang-ru .table-cell {
       font-size: calc(9px + 0.28vw) !important;
       white-space: normal !important;
@@ -1526,6 +1535,29 @@ const handleTaskCenterClick = () => {
 
     // French locale: allow price cells to wrap
     .lang-fr .table-cell {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    // Italian locale: allow price cells to wrap
+    .lang-it .table-cell {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    // Italian: keep yearly/semi/monthly columns nowrap
+    .lang-it .yearly-column .table-cell,
+    .lang-it .semi-column .table-cell,
+    .lang-it .month-column .table-cell {
+      white-space: nowrap !important;
+    }
+
+    // Italian: allow price cells in plan columns to wrap
+    .lang-it .yearly-column .table-cell:nth-child(2),
+    .lang-it .semi-column .table-cell:nth-child(2),
+    .lang-it .month-column .table-cell:nth-child(2) {
       white-space: normal !important;
       word-break: break-word !important;
       overflow-wrap: break-word !important;
