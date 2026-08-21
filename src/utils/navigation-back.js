@@ -2,6 +2,7 @@ import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 export const LAST_INTERNAL_ROUTE_KEY = 'lastInternalRoute'
 export const LAST_STABLE_INTERNAL_ROUTE_KEY = 'lastStableInternalRoute'
+export const REDIRECT_BACK_ORIGIN_KEY = 'redirectBackOrigin'
 const BACK_ORIGIN_PREFIX = 'backOrigin:'
 
 const getLocalizedFallbackPath = (route, defaultBasePath) => {
@@ -44,6 +45,15 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
 
   if (isValidInternalPath(stickyPath, currentPath)) {
     router.replace(stickyPath)
+    return
+  }
+
+  // Vue Router 的 redirect 内部使用 replace，导致 window.history.state?.back 跳过了
+  // redirect 来源页面。在 beforeEach 中保存的 redirectBackOrigin 可弥补这一缺陷。
+  const redirectBackOrigin = sessionStorage.getItem(REDIRECT_BACK_ORIGIN_KEY) || ''
+  if (isValidInternalPath(redirectBackOrigin, currentPath)) {
+    sessionStorage.removeItem(REDIRECT_BACK_ORIGIN_KEY)
+    router.replace(redirectBackOrigin)
     return
   }
 
