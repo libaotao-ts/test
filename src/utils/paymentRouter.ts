@@ -23,17 +23,19 @@ const getLegacyPayUrl = async({ user, productId, scene }: PaymentRequest) => {
   const orderRes = scene === 'subscription'
     ? await buySubscription(user, productId)
     : await buyGemsSetmeal(user, productId)
-
+  
   if (!orderRes) {
     throw new Error('Order creation failed')
   }
-
+  if (orderRes.provider === 'whop') {
+    return orderRes.payUrl
+  }
   const payRes = await onlypay(orderRes, process.env.NODE_ENV !== 'production')
   const payUrl = payRes?.data?.payParams?.payUrl
   if (!payUrl) {
     throw new Error('URL error')
   }
-
+  
   return payUrl
 }
 
