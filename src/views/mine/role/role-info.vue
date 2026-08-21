@@ -380,10 +380,9 @@ const fetchRoleCharacter = async() => {
       // 合并 store 中本地生成的图片（服务器可能尚未同步）
       const storeCharacter = chatArr.value.find(c => c.info?.uuid === route.params.characterId)?.info
       if (storeCharacter?.photos && roleCharacter.value.photos) {
-        const serverUrls = new Set(roleCharacter.value.photos.map(p => p.large))
-        const missingPhotos = storeCharacter.photos.filter(p => p.large && !serverUrls.has(p.large))
+        const missingPhotos = storeCharacter.photos.filter(p => p.sku === null && p.large && !roleCharacter.value.photos.some(sp => sp.large === p.large))
         if (missingPhotos.length > 0) {
-          roleCharacter.value.photos = [...roleCharacter.value.photos, ...missingPhotos]
+          roleCharacter.value.photos = [...missingPhotos, ...roleCharacter.value.photos]
         }
       }
       syncRolePersona(roleCharacter.value)
