@@ -646,6 +646,15 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
     const info = Array.isArray(res) ? res[0] : null
 
     if (info?.uuid) {
+      // 合并 store 中本地生成的图片（服务器可能尚未同步）
+      const storePhotos = character.value?.photos || []
+      if (storePhotos.length > 0 && info.photos) {
+        const serverUrls = new Set(info.photos.map(p => p.large))
+        const missingPhotos = storePhotos.filter(p => p.large && !serverUrls.has(p.large))
+        if (missingPhotos.length > 0) {
+          info.photos = [...info.photos, ...missingPhotos]
+        }
+      }
       runtimeCharacterInfo.value = info
       return info
     }
