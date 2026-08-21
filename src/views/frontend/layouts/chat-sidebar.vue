@@ -369,6 +369,7 @@ const clickClear = async() => {
 
         .item-right {
           flex: 1;
+          min-width: 0;
           height: 56px;
           display: flex;
           flex-direction: column;
@@ -387,7 +388,7 @@ const clickClear = async() => {
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
-              max-width: 120px;
+              max-width: 100px;
             }
 
             .item-top-right {
@@ -419,7 +420,8 @@ const clickClear = async() => {
             }
 
             .item-message {
-              width: 200px;
+              flex: 1;
+              min-width: 0;
               color: #b3a6bf;
               font-size: 14px;
               white-space: nowrap;
