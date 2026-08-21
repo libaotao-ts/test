@@ -565,7 +565,7 @@
   </vue-easy-lightbox>
 
   <!-- 图片解锁弹窗 -->
-  <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" />
+  <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" @unlocked="fetchRuntimeCharacterInfo(character.uuid, 1)" />
 
   <!-- 更换语言功能已注释 -->
   <!-- <LanguageSelector
