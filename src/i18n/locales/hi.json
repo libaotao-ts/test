@@ -305,6 +305,31 @@
         "moreVivid": "अधिक जीवंत हो सकता है"
       }
     },
+    "report": {
+      "title": "सामग्री की रिपोर्ट करें",
+      "contentLabel": "रिपोर्ट सामग्री",
+      "descriptionLabel": "रिपोर्ट विवरण",
+      "descriptionPlaceholder": "कृपया समस्या का विस्तार से वर्णन करें",
+      "emailLabel": "आपका ईमेल",
+      "emailPlaceholder": "अपना ईमेल पता दर्ज करें",
+      "submit": "रिपोर्ट सबमिट करें",
+      "submitting": "सबमिट हो रहा है...",
+      "thanks": "आपकी रिपोर्ट के लिए धन्यवाद। हम इसे जल्द ही समीक्षा करेंगे।",
+      "tags": {
+        "politicallySensitive": "राजनीतिक रूप से संवेदनशील",
+        "obscenityPornography": "अश्लीलता और पोर्नोग्राफी",
+        "harmfulMinors": "नाबालिगों के लिए हानिकारक",
+        "vulgarTasteless": "अभद्र और बेस्वाद",
+        "violenceGore": "हिंसा और खून",
+        "fraudulentAdvertising": "धोखाधड़ी वाला विज्ञापन",
+        "personalAttacks": "व्यक्तिगत हमले",
+        "maliciousMarketing": "दुर्भावनापूर्ण मार्केटिंग",
+        "plagiarismInfringement": "साहित्यिक चोरी और उल्लंघन",
+        "copyrightInfringement": "कॉपीराइट उल्लंघन",
+        "privacyViolation": "गोपनीयता उल्लंघन",
+        "otherViolations": "अन्य उल्लंघन"
+      }
+    },
     "chats": "चैट्स",
     "pin": "पिन करें",
     "unpin": "अनपिन करें",

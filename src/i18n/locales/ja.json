@@ -305,6 +305,31 @@
         "moreVivid": "もっと生き生きとしてほしい"
       }
     },
+    "report": {
+      "title": "報告する",
+      "contentLabel": "報告内容",
+      "descriptionLabel": "報告の説明",
+      "descriptionPlaceholder": "問題の詳細を説明してください",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "メールアドレスを入力してください",
+      "submit": "報告を送信",
+      "submitting": "送信中...",
+      "thanks": "ご報告ありがとうございます。確認いたします。",
+      "tags": {
+        "politicallySensitive": "政治的に敏感",
+        "obscenityPornography": "わいせつ・ポルノ",
+        "harmfulMinors": "未成年者に有害",
+        "vulgarTasteless": "下品で無趣味",
+        "violenceGore": "暴力・流血",
+        "fraudulentAdvertising": "虚偽広告",
+        "personalAttacks": "個人攻撃",
+        "maliciousMarketing": "悪意あるマーケティング",
+        "plagiarismInfringement": "盗作侵害",
+        "copyrightInfringement": "著作権侵害",
+        "privacyViolation": "プライバシー侵害",
+        "otherViolations": "その他の違反"
+      }
+    },
     "chats": "チャット",
     "pin": "ピン留め",
     "unpin": "ピン留めを外す",

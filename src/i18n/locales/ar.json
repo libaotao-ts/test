@@ -305,6 +305,31 @@
         "moreVivid": "يمكن أن يكون أكثر حيوية"
       }
     },
+    "report": {
+      "title": "الإبلاغ عن محتوى",
+      "contentLabel": "محتوى البلاغ",
+      "descriptionLabel": "وصف البلاغ",
+      "descriptionPlaceholder": "يرجى وصف المشكلة بالتفصيل",
+      "emailLabel": "بريدك الإلكتروني",
+      "emailPlaceholder": "أدخل عنوان بريدك الإلكتروني",
+      "submit": "إرسال البلاغ",
+      "submitting": "جارٍ الإرسال...",
+      "thanks": "شكرًا على بلاغك. سنراجعه قريبًا.",
+      "tags": {
+        "politicallySensitive": "حساس سياسيًا",
+        "obscenityPornography": "الفحش وال pornographie",
+        "harmfulMinors": "ضار للقاصرين",
+        "vulgarTasteless": "فظ وبلا ذوق",
+        "violenceGore": "العنف والدماء",
+        "fraudulentAdvertising": "إعلانات احتيالية",
+        "personalAttacks": "هجمات شخصية",
+        "maliciousMarketing": "تسويق خبيث",
+        "plagiarismInfringement": "انتحال وانتهاك",
+        "copyrightInfringement": "انتهاك حقوق الطبع والنشر",
+        "privacyViolation": "انتهاك الخصوصية",
+        "otherViolations": "انتهاكات أخرى"
+      }
+    },
     "chats": "الدردشات",
     "pin": "تثبيت",
     "unpin": "إلغاء التثبيت",

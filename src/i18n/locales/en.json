@@ -305,6 +305,31 @@
         "moreVivid": "Could be more vivid"
       }
     },
+    "report": {
+      "title": "Report Content",
+      "contentLabel": "Report Content",
+      "descriptionLabel": "Report Description",
+      "descriptionPlaceholder": "Please describe the issue in detail",
+      "emailLabel": "Your Email",
+      "emailPlaceholder": "Enter your email address",
+      "submit": "Submit Report",
+      "submitting": "Submitting...",
+      "thanks": "Thank you for your report. We will review it shortly.",
+      "tags": {
+        "politicallySensitive": "Politically sensitive",
+        "obscenityPornography": "Obscenity and pornography",
+        "harmfulMinors": "Harmful information for minors",
+        "vulgarTasteless": "Vulgar and tasteless",
+        "violenceGore": "Violence and gore",
+        "fraudulentAdvertising": "Fraudulent advertising",
+        "personalAttacks": "Personal attacks",
+        "maliciousMarketing": "Malicious marketing",
+        "plagiarismInfringement": "Plagiarism infringement",
+        "copyrightInfringement": "Copyright infringement",
+        "privacyViolation": "Privacy violation",
+        "otherViolations": "Other violations"
+      }
+    },
     "chats": "Chats",
     "pin": "Pin",
     "unpin": "Unpin",

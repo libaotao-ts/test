@@ -305,6 +305,31 @@
         "moreVivid": "Могло бы быть живее"
       }
     },
+    "report": {
+      "title": "Сообщить о нарушении",
+      "contentLabel": "Содержание жалобы",
+      "descriptionLabel": "Описание жалобы",
+      "descriptionPlaceholder": "Пожалуйста, опишите проблему подробно",
+      "emailLabel": "Ваша электронная почта",
+      "emailPlaceholder": "Введите ваш адрес электронной почты",
+      "submit": "Отправить жалобу",
+      "submitting": "Отправка...",
+      "thanks": "Спасибо за вашу жалобу. Мы рассмотрим её в ближайшее время.",
+      "tags": {
+        "politicallySensitive": "Политически чувствительное",
+        "obscenityPornography": "Непристойность и порнография",
+        "harmfulMinors": "Вредоносно для несовершеннолетних",
+        "vulgarTasteless": "Вульгарное и безвкусное",
+        "violenceGore": "Насилие и кровь",
+        "fraudulentAdvertising": "Мошенническая реклама",
+        "personalAttacks": "Личные нападки",
+        "maliciousMarketing": "Недобросовестный маркетинг",
+        "plagiarismInfringement": "Плагиат и нарушение",
+        "copyrightInfringement": "Нарушение авторских прав",
+        "privacyViolation": "Нарушение конфиденциальности",
+        "otherViolations": "Другие нарушения"
+      }
+    },
     "chats": "Чаты",
     "pin": "Закрепить",
     "unpin": "Открепить",

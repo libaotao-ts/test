@@ -305,6 +305,31 @@
         "moreVivid": "可以更生動"
       }
     },
+    "report": {
+      "title": "舉報內容",
+      "contentLabel": "舉報內容",
+      "descriptionLabel": "舉報描述",
+      "descriptionPlaceholder": "請詳細描述問題",
+      "emailLabel": "您的電子郵件",
+      "emailPlaceholder": "請輸入您的電子郵件地址",
+      "submit": "提交舉報",
+      "submitting": "提交中...",
+      "thanks": "感謝您的舉報，我們將盡快審核。",
+      "tags": {
+        "politicallySensitive": "政治敏感",
+        "obscenityPornography": "色情淫穢",
+        "harmfulMinors": "對未成年人有害",
+        "vulgarTasteless": "低俗無味",
+        "violenceGore": "暴力血腥",
+        "fraudulentAdvertising": "虛假廣告",
+        "personalAttacks": "人身攻擊",
+        "maliciousMarketing": "惡意營銷",
+        "plagiarismInfringement": "抄襲侵權",
+        "copyrightInfringement": "版權侵權",
+        "privacyViolation": "侵犯隱私",
+        "otherViolations": "其他違規"
+      }
+    },
     "chats": "聊天",
     "pin": "置頂",
     "unpin": "取消置頂",

@@ -224,6 +224,19 @@
                       <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
                   </div>
+                  <!-- 举报按钮 -->
+                  <div
+                    ref="reportBtnRef"
+                    class="re-like re-report pointer"
+                    :class="{ active: showReport }"
+                    @click="toggleReport"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" :stroke="showReport ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10" :fill="showReport ? '#ff4d4f' : 'none'" :stroke="showReport ? '#ff4d4f' : '#ffffff'"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
+                    </svg>
+                  </div>
                 </div>
                 <div class="re-btns-right">
                   <div class="re-btn pointer" @click="clickGenerateMessage">
@@ -382,6 +395,16 @@
             :conversationId="chat.init?.conversation"
             :messageId="reviewMessageId"
             @close="showDislike = false"
+          />
+        </div>
+
+        <!-- 举报面板 -->
+        <div class="reviewPop" v-if="showReport" ref="reportReviewRef">
+          <ReportModal
+            :userId="user?.user_id"
+            :conversationId="chat.init?.conversation"
+            :messageId="reviewMessageId"
+            @close="showReport = false"
           />
         </div>
 
@@ -618,6 +641,7 @@ importImage('send2.png').then((res) => {
 
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
+import ReportModal from './ReportModal/index.vue'
 import { useTemplateRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
@@ -950,6 +974,7 @@ const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
 const showReview = ref(false) // 消息评价面板显示状态
 const showDislike = ref(false) // 不满意/打分评价面板显示状态
+const showReport = ref(false) // 举报面板显示状态
 
 const modelShow = ref(false) // 模型选择弹窗显示状态
 const inputRef = ref(null) // 输入框引用
@@ -2126,11 +2151,18 @@ onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 // 消息评价面板开关
 const toggleReview = () => {
   showDislike.value = false
+  showReport.value = false
   showReview.value = !showReview.value
 }
 const toggleDislike = () => {
   showReview.value = false
+  showReport.value = false
   showDislike.value = !showDislike.value
+}
+const toggleReport = () => {
+  showReview.value = false
+  showDislike.value = false
+  showReport.value = !showReport.value
 }
 
 // 根据当前回复生成一张图片（消耗 50 gems）
@@ -2191,8 +2223,11 @@ const reviewRef = useTemplateRef('reviewRef')
 const likeBtnRef = useTemplateRef('likeBtnRef')
 const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
 const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
+const reportReviewRef = useTemplateRef('reportReviewRef')
+const reportBtnRef = useTemplateRef('reportBtnRef')
 onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
 onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
+onClickOutside(reportReviewRef, () => { showReport.value = false }, { ignore: [reportBtnRef] })
 
 // 切换聊天语言
 // 更换语言功能已注释
