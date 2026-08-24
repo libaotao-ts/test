@@ -39,7 +39,7 @@
             {{ t('store.upgradeDesc') }}
           </div>
           <!-- 对比表格 -->
-          <div class="comparison-table" :class="{ 'lang-fr': locale === 'fr', 'lang-es': locale === 'es', 'lang-pt': locale === 'pt-BR', 'lang-ru': locale === 'ru', 'lang-it': locale === 'it' }">
+          <div class="comparison-table" :class="{ 'lang-fr': locale === 'fr', 'lang-de': locale === 'de', 'lang-es': locale === 'es', 'lang-pt': locale === 'pt-BR', 'lang-ru': locale === 'ru', 'lang-it': locale === 'it' }">
             <!-- 第一列: 左侧标签 -->
             <div class="table-column labels-column">
               <div class="table-cell label-cell plan-name-cell">{{ t('store.subscriptionLevel') }}</div>
@@ -61,9 +61,9 @@
               <div class="table-cell yearly-cell highlight-text" v-if="!isBelow">$0.77/{{ t('store.weekly') }}</div>
               <div class="table-cell yearly-cell highlight-text" v-else>$0.77<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
-              <div class="table-cell yearly-cell">{{ t('store.unlimited') }}</div>
               <div class="table-cell yearly-cell">300</div>
-              <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
+              <div class="table-cell yearly-cell gems-per-day-cell" v-html="t('store.power.yearlyGemsInfo')"></div>
+              <div class="table-cell yearly-cell">20</div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
@@ -75,9 +75,9 @@
               <div class="table-cell semi-cell" v-if="!isBelow">$1.15/{{ t('store.weekly') }}</div>
               <div class="table-cell semi-cell" v-else>$1.15<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
+              <div class="table-cell semi-cell">100</div>
+              <div class="table-cell semi-cell gems-per-day-cell" v-html="t('store.power.semiGemsInfo')"></div>
               <div class="table-cell semi-cell">5</div>
-              <div class="table-cell semi-cell">20</div>
-              <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
@@ -90,8 +90,8 @@
               <div class="table-cell month-cell" v-else>$2.75<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
-              <div class="table-cell month-cell">10</div>
-              <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
+              <div class="table-cell month-cell gems-per-day-cell" v-html="t('store.power.monthlyGemsInfo')"></div>
+              <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
@@ -229,7 +229,7 @@ const selectedPlan = ref('yearly')
 const planPrices = {
   yearly: '$39.99',
   semi: '$29.99',
-  month: '$10.99'
+  month: '$9.99'
 }
 const planSetmealMap = {
   yearly: 'YearSetmeal',
@@ -852,6 +852,10 @@ const handleTaskCenterClick = () => {
           font-weight: 700;
         }
 
+        .gems-per-day-cell {
+          text-align: center;
+          line-height: 1.3;
+        }
 
         .yearly-cell {
           color: #9f92c1;
@@ -949,7 +953,7 @@ const handleTaskCenterClick = () => {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-template-rows: repeat(3, 1fr);
-          gap: 12px;
+          gap: 14px;
           width: 96%;
         }
 
@@ -1114,7 +1118,7 @@ const handleTaskCenterClick = () => {
           font-size: 26px;
           font-weight: 700;
           cursor: pointer;
-          margin-top: 10px;
+          margin-top: 20px;
           margin-bottom: 8px;
           transition: transform 0.2s, box-shadow 0.2s;
 
@@ -1302,6 +1306,11 @@ const handleTaskCenterClick = () => {
             box-sizing: border-box;
           }
 
+          // 增加后三行的间距
+          .table-column .table-cell:nth-last-child(-n+3) {
+            margin-top: 2px;
+          }
+
           .label-cell {
             padding-left: 6px;
             word-break: break-word;
@@ -1368,6 +1377,12 @@ const handleTaskCenterClick = () => {
             height: 22px;
             min-height: 22px;
           }
+
+          // gems-per-day-cell on mobile
+          .gems-per-day-cell {
+            line-height: 1.3;
+            font-size: 7px;
+          }
         }
 
         .moreGems {
@@ -1379,7 +1394,7 @@ const handleTaskCenterClick = () => {
           }
 
           .gems-grid {
-            gap: 10px;
+            gap: 12px;
 
             .gem-card:nth-child(1) .gem-tag,
             .gem-card:nth-child(3) .gem-tag {
@@ -1561,6 +1576,16 @@ const handleTaskCenterClick = () => {
       white-space: normal !important;
       word-break: break-word !important;
       overflow-wrap: break-word !important;
+    }
+
+    // gems-per-day-cell: v-html with <br> handles line breaks natively
+
+    // French, German & Portuguese: smaller gems-per-day text
+    .lang-fr .gems-per-day-cell,
+    .lang-de .gems-per-day-cell,
+    .lang-pt .gems-per-day-cell,
+    .lang-es .gems-per-day-cell {
+      font-size: calc(9px + 0.25vw) !important;
     }
   }
 </style>

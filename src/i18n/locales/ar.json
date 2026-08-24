@@ -477,16 +477,19 @@
       "unlimitedMessages": "رسائل فائقة السرعة غير محدودة",
       "gems10PerDay": "10 جواهر / يوم",
       "gems20PerDay": "20 جواهر / يوم",
-      "gemsPerDay": "جواهر / يوم",
+      "gemsPerDay": "جواهر",
       "adFree": "خالٍ من الإعلانات",
-      "proModel16k": "النموذج الاحترافي بذاكرة 16 ألف",
+      "proModel16k": "المزيد من النماذج بدون إعلانات",
       "unlimitedInspiration": "استخدام غير محدود لردود الإلهام",
       "longTermMemory": "ذاكرة طويلة المدى",
       "characterImages5": "5 صور للشخصيات",
       "unlimitedCharImages": "صور شخصيات غير محدودة (100,000+)",
       "gemsBonus300": "100,000+ جوهرة (مكافأة 300)",
       "unlockAdvancedChars": "فتح الشخصيات المتقدمة",
-      "moreModels": "المزيد من النماذج"
+      "moreModels": "مقاطع فيديو الشخصيات - أفضل وأسرع",
+      "yearlyGemsInfo": "10000+<br>200 جوهرة/يوم",
+      "semiGemsInfo": "1000+<br>100 جوهرة/يوم",
+      "monthlyGemsInfo": "500+<br>10 جوهرة/يوم"
     },
     "setmeal": {
       "monthly": "شهري",
