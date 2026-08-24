@@ -77,7 +77,7 @@
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell">5</div>
               <div class="table-cell semi-cell">20</div>
-              <div class="table-cell semi-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
+              <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
@@ -91,7 +91,7 @@
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
               <div class="table-cell month-cell">10</div>
-              <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
+              <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
