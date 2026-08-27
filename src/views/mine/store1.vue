@@ -86,8 +86,8 @@
             <!-- 第四列: Month -->
             <div class="table-column month-column" :class="{ active: selectedPlan === 'month' }" @click="selectedPlan = 'month'">
               <div class="table-cell month-cell plan-name-cell">{{ t('store.setmeal.monthly') }}</div>
-              <div class="table-cell month-cell" v-if="!isBelow">$2.75/{{ t('store.weekly') }}</div>
-              <div class="table-cell month-cell" v-else>$2.75<br/>{{ t('store.weekly') }}</div>
+              <div class="table-cell month-cell" v-if="!isBelow">$2.31/{{ t('store.weekly') }}</div>
+              <div class="table-cell month-cell" v-else>$2.31<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
               <div class="table-cell month-cell gems-per-day-cell" v-html="t('store.power.monthlyGemsInfo')"></div>
@@ -1306,9 +1306,9 @@ const handleTaskCenterClick = () => {
             box-sizing: border-box;
           }
 
-          // 增加后三行的间距
-          .table-column .table-cell:nth-last-child(-n+3) {
-            margin-top: 2px;
+          // 增加俄文后三行的间距
+          .lang-ru .table-column .table-cell:nth-last-child(-n+3) {
+            margin-top: 16px;
           }
 
           .label-cell {
