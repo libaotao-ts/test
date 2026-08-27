@@ -5,11 +5,13 @@ import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, S
 import { getDocumentDirection } from '@/i18n/documentLanguage'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
-import { ga4FlushPurchase } from '@/utils/ga4.ts'
+import { ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
+const ONLY_PAY_FAIL_STATUS = '1'
+const ONLY_PAY_CANCEL_STATUS = '3'
 
 const routes = [
   {
@@ -51,6 +53,58 @@ const routes = [
             }
             // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
             await mainStore.updateUser()
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 3000)
+      } else if (status == ONLY_PAY_FAIL_STATUS) {
+        logEvent('purchase_fail', {
+          source: 'onlypay_callback',
+          status
+        })
+        ga4FlushPurchaseFail()
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        setTimeout(async() => {
+          try {
+            if (action) {
+              action({
+                title: i18n.global.t('common.fail'),
+                message: i18n.global.t('payment.fail'),
+                type: 'fail',
+                confirmText: i18n.global.t('common.ok'),
+                visible: true
+              })
+            }
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 3000)
+      } else if (status == ONLY_PAY_CANCEL_STATUS) {
+        logEvent('purchase_cancel', {
+          source: 'onlypay_callback',
+          status
+        })
+        ga4FlushPurchaseCancel()
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        setTimeout(async() => {
+          try {
+            if (action) {
+              action({
+                title: i18n.global.t('common.cancel'),
+                message: i18n.global.t('payment.cancel'),
+                type: 'warn',
+                confirmText: i18n.global.t('common.ok'),
+                visible: true
+              })
+            }
           } catch (error) {
             console.log('Action dialog not available:', error)
           }
