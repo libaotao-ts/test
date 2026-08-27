@@ -579,5 +579,11 @@
     "rejected": "Rejected",
     "reviewPendingWait": "This character is under review, please wait for the review to pass before chatting.",
     "reviewRejectedCreateNew": "This character has been rejected, please create a new character."
+  },
+  "ageGate": {
+    "title": "Are You 18 or Older?",
+    "description": "This site contains AI-generated role-play content, which may include romantic, intimate, or adult-oriented topics. You must be 18 or older to continue. Please confirm your age.",
+    "confirm": "Confirm & Continue",
+    "leave": "I Am Under 18, Leave this Site"
   }
 }

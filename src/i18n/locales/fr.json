@@ -579,5 +579,11 @@
     "rejected": "Rejeté",
     "reviewPendingWait": "Ce personnage est en cours de révision, veuillez attendre l'approbation avant de discuter.",
     "reviewRejectedCreateNew": "Ce personnage a été rejeté, veuillez créer un nouveau personnage."
+  },
+  "ageGate": {
+    "title": "Avez-vous 18 ans ou plus ?",
+    "description": "Ce site contient du contenu de jeu de rôle généré par IA, qui peut inclure des sujets romantiques, intimes ou orientés adultes. Vous devez avoir 18 ans ou plus pour continuer. Veuillez confirmer votre âge.",
+    "confirm": "Confirmer et Continuer",
+    "leave": "J'ai moins de 18 ans, quitter ce site"
   }
 }

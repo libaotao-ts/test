@@ -579,5 +579,11 @@
     "rejected": "Abgelehnt",
     "reviewPendingWait": "Dieser Charakter wird überprüft. Bitte warte, bis die Überprüfung abgeschlossen ist, bevor du chattest.",
     "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter."
+  },
+  "ageGate": {
+    "title": "Bist du 18 oder älter?",
+    "description": "Diese Website enthält KI-generierte Rollenspielinhalte, die romantische, intime oder erwachsengerichtete Themen umfassen können. Du musst 18 Jahre oder älter sein, um fortzufahren. Bitte bestätige dein Alter.",
+    "confirm": "Bestätigen & Weiter",
+    "leave": "Ich bin unter 18, diese Website verlassen"
   }
 }

@@ -579,5 +579,11 @@
     "rejected": "Rechazado",
     "reviewPendingWait": "En revisión, espera aprobación",
     "reviewRejectedCreateNew": "Rechazado, crea uno nuevo"
+  },
+  "ageGate": {
+    "title": "¿Tienes 18 años o más?",
+    "description": "Este sitio contiene contenido de juego de roles generado por IA, que puede incluir temas románticos, íntimos o para adultos. Debes tener 18 años o más para continuar. Por favor, confirma tu edad.",
+    "confirm": "Confirmar y Continuar",
+    "leave": "Tengo menos de 18 años, abandonar este sitio"
   }
 }

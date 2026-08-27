@@ -579,5 +579,11 @@
     "rejected": "已拒絕",
     "reviewPendingWait": "角色審核中，請等待通過後再聊天",
     "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建"
+  },
+  "ageGate": {
+    "title": "您是否年滿18歲？",
+    "description": "本網站包含AI生成的角色扮演內容，可能包括浪漫、親密或成人導向的主題。您必須年滿18歲才能繼續。請確認您的年齡。",
+    "confirm": "確認並繼續",
+    "leave": "我未滿18歲，離開此網站"
   }
 }
