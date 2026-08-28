@@ -106,7 +106,7 @@
         <div class="moreGems">
           <div class="gems-title">{{ t('store.getMoreGems') }}</div>
           <div class="gems-grid">
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 0 }" @click="isBelow ? handleGemClick(0) : selectedGem = 0">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 0 }" @click="handleGemClick(0)">
               <div class="gem-tag">
                 <span class="gem-tag-text">+100</span>
                 <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
@@ -120,7 +120,7 @@
               </div>
               <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 0 }">$2.99</div>
             </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 1 }" @click="isBelow ? handleGemClick(1) : selectedGem = 1">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 1 }" @click="handleGemClick(1)">
               <div class="gem-content">
                 <div class="gem-info-left">
                   <div class="gem-count">x600 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
@@ -129,7 +129,7 @@
               </div>
               <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 1 }">$4.99</div>
             </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 2 }" @click="isBelow ? handleGemClick(2) : selectedGem = 2">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 2 }" @click="handleGemClick(2)">
               <div class="gem-tag gem-tag-left">
                 <span class="gem-tag-text">+1000</span>
                 <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
@@ -143,7 +143,7 @@
               </div>
               <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 2 }">$9.99</div>
             </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 3 }" @click="isBelow ? handleGemClick(3) : selectedGem = 3">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 3 }" @click="handleGemClick(3)">
               <div class="gem-content">
                 <div class="gem-info-left">
                   <div class="gem-count">x4000 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
@@ -152,7 +152,7 @@
               </div>
               <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 3 }">$14.99</div>
             </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 4 }" @click="isBelow ? handleGemClick(4) : selectedGem = 4">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 4 }" @click="handleGemClick(4)">
               <div class="gem-tag gem-tag-left">
                 <span class="gem-tag-text">+5000</span>
                 <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
@@ -166,7 +166,7 @@
               </div>
               <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 4 }">$24.99</div>
             </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 5 }" @click="isBelow ? handleGemClick(5) : selectedGem = 5">
+            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 5 }" @click="handleGemClick(5)">
               <div class="gem-tag gem-tag-left">
                 <span class="gem-tag-text">+8000</span>
                 <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
@@ -186,7 +186,6 @@
             <div class="gems-info-tag" v-html="isBelow ? t('store.tradeRule.gemsForPhoto') : t('store.tradeRule.gemsForPhoto').replace('=', '<br/>=')"></div>
             <div class="gems-info-tag" v-html="isBelow ? t('store.tradeRule.createAIVideos') : t('store.tradeRule.createAIVideos').replace(/ /, '<br/>')"></div>
           </div>
-          <button class="topup-btn" v-if="!isBelow" @click="handleTopUpClick">{{ t('store.topUpNow') }}</button>
         </div>
       </div>
     </main>
@@ -340,68 +339,8 @@ const handleEnjoyNowClick = async () => {
 }
 
 const handleGemClick = async (index) => {
+  selectedGem.value = index
   const gemSetmeal = config.GEM_SETMEAL.list[index]
-  if (!gemSetmeal?.interact_data?.setmealId) return
-
-  if (!user?.user_id) {
-    ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
-    return
-  }
-
-  const Loading = ElLoading.service({
-    lock: true,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  const pendingPaymentWindow = openPendingPaymentWindow()
-
-  try {
-    const paymentMethod = getCurrentPaymentMethod()
-    logEvent('click_buy_gems', {
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: paymentMethod
-    })
-    ga4BeginCheckout({
-      itemId: gemSetmeal.interact_data.setmealId,
-      itemName: `${gemSetmeal.data.gemCount} Gems`,
-      category: 'gems',
-      priceStr: gemSetmeal.data.price ?? '',
-      paymentMethod
-    })
-
-    const payUrl = await createPayUrl({
-      user: user,
-      productId: gemSetmeal.interact_data.setmealId,
-      scene: 'gems'
-    })
-
-    logEvent('create_payment_success', {
-      scene: 'gems',
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: paymentMethod
-    })
-
-    navigateToPayment(payUrl, pendingPaymentWindow)
-  } catch (err) {
-    if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
-      pendingPaymentWindow.close()
-    }
-    console.error('failed to purchase', err)
-    logEvent('gems_purchase_error', {
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: getCurrentPaymentMethod(),
-      error_message: err?.message || 'unknown_error'
-    })
-    ElMessage({ showClose: true, message: err?.message || t('store.failedPurchase'), type: 'error' })
-  } finally {
-    Loading.close()
-  }
-}
-
-const handleTopUpClick = async () => {
-  const gemSetmeal = config.GEM_SETMEAL.list[selectedGem.value]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
   if (!user?.user_id) {
@@ -953,45 +892,34 @@ const handleTaskCenterClick = () => {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-template-rows: repeat(3, 1fr);
-          gap: 14px;
+          gap: 28px;
           width: 96%;
+          flex: 1;
+          align-content: center;
         }
 
         .gem-card {
           position: relative;
-          background-color: #1d1d29;
+          background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9);
           border-radius: 10px;
           display: flex;
           flex-direction: column;
           align-items: center;
           cursor: pointer;
           transition: transform 0.2s;
-          border: 2px solid #333333;
+          border: none;
+          padding: 2px;
           min-width: 0;
-          min-height: 120px;
+          min-height: 168px;
 
           &:hover {
             transform: translateY(-2px);
           }
 
           &.selected {
-            background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9);
-            border: none;
-            padding: 2px;
-
             .gem-tag {
               top: -16px;
               left: -6px;
-            }
-
-            .gem-content {
-              background-color: #1d1d29;
-              border-radius: 8px 8px 0 0;
-            }
-
-            .gem-price-bar {
-              background-color: #333333;
-              border-radius: 0 0 8px 8px;
             }
           }
 
@@ -1028,6 +956,8 @@ const handleTaskCenterClick = () => {
             padding: 12px 8px;
             width: 100%;
             min-width: 0;
+            background-color: #1d1d29;
+            border-radius: 8px 8px 0 0;
           }
 
           .gem-info-left {
@@ -1041,7 +971,7 @@ const handleTaskCenterClick = () => {
           }
 
           .gem-count {
-            font-size: clamp(14px, 1.3vw, 18px);
+            font-size: clamp(16px, 1.5vw, 20px);
             font-weight: 800;
             color: #ffffff;
 
@@ -1051,36 +981,31 @@ const handleTaskCenterClick = () => {
           }
 
           .gem-original-price {
-            font-size: 12px;
+            font-size: 14px;
             color: #999999;
           }
 
           .gem-img {
-            width: clamp(48px, 5vw, 88px);
-            height: clamp(48px, 5vw, 88px);
+            width: clamp(56px, 6vw, 100px);
+            height: clamp(56px, 6vw, 100px);
             object-fit: contain;
             flex-shrink: 0;
           }
 
           .gem-price-bar {
             width: 100%;
-            background-color: #333333;
+            background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9);
             padding: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            font-size: 24px;
             font-weight: 700;
             line-height: 1;
-            color: #ffffff;
+            color: #000000;
             transition: background-color 0.2s;
-            border-radius: 8px;
+            border-radius: 0 0 8px 8px;
             margin-top: auto;
-
-            &.active {
-              background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9);
-              color: #000000;
-            }
           }
         }
 
@@ -1088,7 +1013,8 @@ const handleTaskCenterClick = () => {
           display: flex;
           align-items: center;
           gap: 10px;
-          margin-top: 10px;
+          margin-top: 16px;
+          margin-bottom: 16px;
           width: 96%;
         }
 
@@ -1106,26 +1032,6 @@ const handleTaskCenterClick = () => {
 
         .gems-info-tag-small {
           flex: 0.6;
-        }
-
-        .topup-btn {
-          width: 96%;
-          padding: 12px 24px;
-          border: none;
-          border-radius: 12px;
-          background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9);
-          color: #000000;
-          font-size: 26px;
-          font-weight: 700;
-          cursor: pointer;
-          margin-top: 20px;
-          margin-bottom: 8px;
-          transition: transform 0.2s, box-shadow 0.2s;
-
-          &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(77, 159, 255, 0.4);
-          }
         }
       }
 
