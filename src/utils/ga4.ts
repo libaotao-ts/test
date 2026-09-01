@@ -81,6 +81,36 @@ export const ga4FlushPurchase = () => {
 }
 
 /**
+ * purchase_fail
+ * Called from the payment callback route after status=1 is detected.
+ * Reads the payload saved by ga4BeginCheckout(); no-ops if nothing is stored.
+ */
+export const ga4FlushPurchaseFail = () => {
+  try {
+    const raw = sessionStorage.getItem('pending_ga4_purchase')
+    if (!raw) return
+    sessionStorage.removeItem('pending_ga4_purchase')
+    const data = JSON.parse(raw)
+    logEvent('purchase_fail', data)
+  } catch (_) { /* corrupted storage — skip */ }
+}
+
+/**
+ * purchase_cancel
+ * Called from the payment callback route after status=3 is detected.
+ * Reads the payload saved by ga4BeginCheckout(); no-ops if nothing is stored.
+ */
+export const ga4FlushPurchaseCancel = () => {
+  try {
+    const raw = sessionStorage.getItem('pending_ga4_purchase')
+    if (!raw) return
+    sessionStorage.removeItem('pending_ga4_purchase')
+    const data = JSON.parse(raw)
+    logEvent('purchase_cancel', data)
+  } catch (_) { /* corrupted storage — skip */ }
+}
+
+/**
  * GA4 standard: login
  * method: 'Google' | 'Apple' | …
  */

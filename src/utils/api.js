@@ -56,6 +56,13 @@ export const messageReview = (params) => {
   })
 }
 
+// 举报反馈
+export const submitReport = (params) => {
+  return http.post('/v3/ai/feedback', {
+    ...params
+  })
+}
+
 // 获取模型列表
 export const getModel = () => {
   return http.get('/v3/ai/models')

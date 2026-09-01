@@ -306,6 +306,31 @@
         "moreVivid": "Podría ser más vívido"
       }
     },
+    "report": {
+      "title": "Reportar Contenido",
+      "contentLabel": "Contenido del Reporte",
+      "descriptionLabel": "Descripción del Reporte",
+      "descriptionPlaceholder": "Por favor describe el problema en detalle",
+      "emailLabel": "Tu Correo Electrónico",
+      "emailPlaceholder": "Ingresa tu correo electrónico",
+      "submit": "Enviar Reporte",
+      "submitting": "Enviando...",
+      "thanks": "Gracias por tu reporte. Lo revisaremos pronto.",
+      "tags": {
+        "politicallySensitive": "Políticamente sensible",
+        "obscenityPornography": "Obscenidad y pornografía",
+        "harmfulMinors": "Dañino para menores",
+        "vulgarTasteless": "Vulgar y sin gusto",
+        "violenceGore": "Violencia y sangre",
+        "fraudulentAdvertising": "Publicidad fraudulenta",
+        "personalAttacks": "Ataques personales",
+        "maliciousMarketing": "Marketing malicioso",
+        "plagiarismInfringement": "Plagio e infracción",
+        "copyrightInfringement": "Infracción de derechos de autor",
+        "privacyViolation": "Violación de privacidad",
+        "otherViolations": "Otras violaciones"
+      }
+    },
     "chats": "Chats",
     "pin": "Fijar",
     "unpin": "Desfijar",
@@ -445,7 +470,7 @@
     "upgradeDesc": "Mejora tu experiencia y libera tu imaginación con funciones avanzadas",
     "getMoreGems": "Obtener más gemas",
     "priceComparison": "Comparación de precios",
-    "characterImages": "Imágenes de personajes",
+    "characterImages": "Fotos de personajes",
     "subscriptionLevel": "Nivel de suscripción",
     "userNotLoggedIn": "Usuario no conectado",
     "failedPurchase": "Error al comprar",
@@ -453,16 +478,19 @@
       "unlimitedMessages": "Mensajes ultrarrápidos ilimitados",
       "gems10PerDay": "10 Gemas / día",
       "gems20PerDay": "20 Gemas / día",
-      "gemsPerDay": "Gemas / día",
+      "gemsPerDay": "Gemas",
       "adFree": "Sin anuncios",
-      "proModel16k": "Modelo Pro con memoria de 16k",
+      "proModel16k": "Más modelos y sin anuncios",
       "unlimitedInspiration": "Uso ilimitado de respuestas inspiradoras",
       "longTermMemory": "Memoria a largo plazo",
       "characterImages5": "5 imágenes de personajes",
       "unlimitedCharImages": "Imágenes de personajes ilimitadas (100,000+)",
       "gemsBonus300": "100,000+ Gemas (bonificación de 300)",
       "unlockAdvancedChars": "Desbloquear personajes avanzados",
-      "moreModels": "Más modelos"
+      "moreModels": "Videos de personajes - Mejor y más rápido",
+      "yearlyGemsInfo": "10000+<br>200 Gemas/día",
+      "semiGemsInfo": "1000+<br>100 Gemas/día",
+      "monthlyGemsInfo": "500+<br>10 Gemas/día"
     },
     "setmeal": {
       "monthly": "Mensual",
@@ -552,5 +580,11 @@
     "rejected": "Rechazado",
     "reviewPendingWait": "En revisión, espera aprobación",
     "reviewRejectedCreateNew": "Rechazado, crea uno nuevo"
+  },
+  "ageGate": {
+    "title": "¿Tienes 18 años o más?",
+    "description": "Este sitio contiene contenido de juego de roles generado por IA, que puede incluir temas románticos, íntimos o para adultos. Debes tener 18 años o más para continuar. Por favor, confirma tu edad.",
+    "confirm": "Confirmar y Continuar",
+    "leave": "Tengo menos de 18 años, abandonar este sitio"
   }
 }

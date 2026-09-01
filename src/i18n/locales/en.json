@@ -306,6 +306,31 @@
         "moreVivid": "Could be more vivid"
       }
     },
+    "report": {
+      "title": "Report Content",
+      "contentLabel": "Report Content",
+      "descriptionLabel": "Report Description",
+      "descriptionPlaceholder": "Please describe the issue in detail",
+      "emailLabel": "Your Email",
+      "emailPlaceholder": "Enter your email address",
+      "submit": "Submit Report",
+      "submitting": "Submitting...",
+      "thanks": "Thank you for your report. We will review it shortly.",
+      "tags": {
+        "politicallySensitive": "Politically sensitive",
+        "obscenityPornography": "Obscenity and pornography",
+        "harmfulMinors": "Harmful information for minors",
+        "vulgarTasteless": "Vulgar and tasteless",
+        "violenceGore": "Violence and gore",
+        "fraudulentAdvertising": "Fraudulent advertising",
+        "personalAttacks": "Personal attacks",
+        "maliciousMarketing": "Malicious marketing",
+        "plagiarismInfringement": "Plagiarism infringement",
+        "copyrightInfringement": "Copyright infringement",
+        "privacyViolation": "Privacy violation",
+        "otherViolations": "Other violations"
+      }
+    },
     "chats": "Chats",
     "pin": "Pin",
     "unpin": "Unpin",
@@ -445,7 +470,7 @@
     "upgradeDesc": "Upgrade your experience and unleash your imagination with advanced features",
     "getMoreGems": "Get More Gems",
     "priceComparison": "Price comparison",
-    "characterImages": "Character Images",
+    "characterImages": "Character photos",
     "subscriptionLevel": "Subscription level",
     "userNotLoggedIn": "User not logged in",
     "failedPurchase": "Failed to purchase",
@@ -453,16 +478,19 @@
       "unlimitedMessages": "Unlimited Ultra- Speed Messages",
       "gems10PerDay": "10 Gems / Day",
       "gems20PerDay": "20 Gems / Day",
-      "gemsPerDay": "Gems / Day",
+      "gemsPerDay": "Gems",
       "adFree": "Ad - Free",
-      "proModel16k": "Pro Model with 16k Memory",
+      "proModel16k": "More Models & Ad-Free",
       "unlimitedInspiration": "Unlimited Use of Inspiration Replies",
       "longTermMemory": "Long - Term Memory",
       "characterImages5": "5 Character Images",
       "unlimitedCharImages": "Unlimited Character Images(100,000 +)",
       "gemsBonus300": "100000 + Gems(300)",
       "unlockAdvancedChars": "Unlock Advanced Characters",
-      "moreModels": "More Models"
+      "moreModels": "Character Videos - Better & Faster",
+      "yearlyGemsInfo": "10000+<br>200Gems/Day",
+      "semiGemsInfo": "1000+<br>100Gems/Day",
+      "monthlyGemsInfo": "500+<br>10Gems/Day"
     },
     "setmeal": {
       "monthly": "Monthly",
@@ -552,5 +580,11 @@
     "rejected": "Rejected",
     "reviewPendingWait": "This character is under review, please wait for the review to pass before chatting.",
     "reviewRejectedCreateNew": "This character has been rejected, please create a new character."
+  },
+  "ageGate": {
+    "title": "Are You 18 or Older?",
+    "description": "This site contains AI-generated role-play content, which may include romantic, intimate, or adult-oriented topics. You must be 18 or older to continue. Please confirm your age.",
+    "confirm": "Confirm & Continue",
+    "leave": "I Am Under 18, Leave this Site"
   }
 }

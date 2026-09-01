@@ -306,6 +306,31 @@
         "moreVivid": "可以更生動"
       }
     },
+    "report": {
+      "title": "舉報內容",
+      "contentLabel": "舉報內容",
+      "descriptionLabel": "舉報描述",
+      "descriptionPlaceholder": "請詳細描述問題",
+      "emailLabel": "您的電子郵件",
+      "emailPlaceholder": "請輸入您的電子郵件地址",
+      "submit": "提交舉報",
+      "submitting": "提交中...",
+      "thanks": "感謝您的舉報，我們將盡快審核。",
+      "tags": {
+        "politicallySensitive": "政治敏感",
+        "obscenityPornography": "色情淫穢",
+        "harmfulMinors": "對未成年人有害",
+        "vulgarTasteless": "低俗無味",
+        "violenceGore": "暴力血腥",
+        "fraudulentAdvertising": "虛假廣告",
+        "personalAttacks": "人身攻擊",
+        "maliciousMarketing": "惡意營銷",
+        "plagiarismInfringement": "抄襲侵權",
+        "copyrightInfringement": "版權侵權",
+        "privacyViolation": "侵犯隱私",
+        "otherViolations": "其他違規"
+      }
+    },
     "chats": "聊天",
     "pin": "置頂",
     "unpin": "取消置頂",
@@ -445,7 +470,7 @@
     "upgradeDesc": "升級你的體驗並釋放你的想像力與進階功能",
     "getMoreGems": "獲得更多寶石",
     "priceComparison": "價格比較",
-    "characterImages": "角色圖片",
+    "characterImages": "角色照片",
     "subscriptionLevel": "訂閱等級",
     "userNotLoggedIn": "請先登入",
     "failedPurchase": "購買失敗",
@@ -453,16 +478,19 @@
       "unlimitedMessages": "無限超高速訊息",
       "gems10PerDay": "每日 10 顆寶石",
       "gems20PerDay": "每日 20 顆寶石",
-      "gemsPerDay": "每日寶石",
+      "gemsPerDay": "寶石",
       "adFree": "無廣告",
-      "proModel16k": "專業版模型（16k 記憶體）",
+      "proModel16k": "更多模型 & 無廣告",
      "unlimitedInspiration": "無限使用靈感回覆",
       "longTermMemory": "長期記憶",
       "characterImages5": "5 張角色圖片",
       "unlimitedCharImages": "無限角色圖片（10 萬張以上）",
       "gemsBonus300": "10 萬+ 寶石（加贈 300）",
       "unlockAdvancedChars": "解鎖高級角色",
-      "moreModels": "更多模型"
+      "moreModels": "角色影片 - 更好更快",
+      "yearlyGemsInfo": "10000+<br>每日200寶石",
+      "semiGemsInfo": "1000+<br>每日100寶石",
+      "monthlyGemsInfo": "500+<br>每日10寶石"
     },
     "setmeal": {
       "monthly": "月度",
@@ -552,5 +580,11 @@
     "rejected": "已拒絕",
     "reviewPendingWait": "角色審核中，請等待通過後再聊天",
     "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建"
+  },
+  "ageGate": {
+    "title": "您是否年滿18歲？",
+    "description": "本網站包含AI生成的角色扮演內容，可能包括浪漫、親密或成人導向的主題。您必須年滿18歲才能繼續。請確認您的年齡。",
+    "confirm": "確認並繼續",
+    "leave": "我未滿18歲，離開此網站"
   }
 }

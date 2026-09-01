@@ -306,6 +306,31 @@
         "moreVivid": "Könnte lebendiger sein"
       }
     },
+    "report": {
+      "title": "Inhalt melden",
+      "contentLabel": "Meldeinhalt",
+      "descriptionLabel": "Meldebeschreibung",
+      "descriptionPlaceholder": "Bitte beschreiben Sie das Problem ausführlich",
+      "emailLabel": "Ihre E-Mail",
+      "emailPlaceholder": "Geben Sie Ihre E-Mail-Adresse ein",
+      "submit": "Meldung senden",
+      "submitting": "Wird gesendet...",
+      "thanks": "Vielen Dank für Ihre Meldung. Wir werden sie in Kürze überprüfen.",
+      "tags": {
+        "politicallySensitive": "Politisch sensibel",
+        "obscenityPornography": "Obszönität und Pornografie",
+        "harmfulMinors": "Schädlich für Minderjährige",
+        "vulgarTasteless": "Vulgar und geschmacklos",
+        "violenceGore": "Gewalt und Blut",
+        "fraudulentAdvertising": "Betrügerische Werbung",
+        "personalAttacks": "Persönliche Angriffe",
+        "maliciousMarketing": "Bösartiges Marketing",
+        "plagiarismInfringement": "Plagiat und Verletzung",
+        "copyrightInfringement": "Urheberrechtsverletzung",
+        "privacyViolation": "Verletzung der Privatsphäre",
+        "otherViolations": "Andere Verstöße"
+      }
+    },
     "chats": "Chats",
     "pin": "Anheften",
     "unpin": "Lösen",
@@ -445,7 +470,7 @@
     "upgradeDesc": "Verbessere dein Erlebnis und entfessele deine Fantasie mit erweiterten Funktionen",
     "getMoreGems": "Mehr Juwelen erhalten",
     "priceComparison": "Preisvergleich",
-    "characterImages": "Charakterbilder",
+    "characterImages": "Charakterfotos",
     "subscriptionLevel": "Abonnementstufe",
     "userNotLoggedIn": "Benutzer nicht angemeldet",
     "failedPurchase": "Kauf fehlgeschlagen",
@@ -453,16 +478,19 @@
       "unlimitedMessages": "Unbegrenzte Ultra-Speed-Nachrichten",
       "gems10PerDay": "10 Juwelen / Tag",
       "gems20PerDay": "20 Juwelen / Tag",
-      "gemsPerDay": "Juwelen / Tag",
+      "gemsPerDay": "Juwelen",
       "adFree": "Werbefrei",
-      "proModel16k": "Pro-Modell mit 16k Speicher",
+      "proModel16k": "Mehr Modelle & werbefrei",
       "unlimitedInspiration": "Unbegrenzte Nutzung von Inspirationsantworten",
       "longTermMemory": "Langzeitgedächtnis",
       "characterImages5": "5 Charakterbilder",
       "unlimitedCharImages": "Unbegrenzte Charakterbilder (100.000+)",
       "gemsBonus300": "100.000+ Juwelen (Bonus 300)",
       "unlockAdvancedChars": "Fortgeschrittene Charaktere freischalten",
-      "moreModels": "Weitere Modelle"
+      "moreModels": "Charaktervideos - Besser & schneller",
+      "yearlyGemsInfo": "10000+<br>200 Juwelen/Tag",
+      "semiGemsInfo": "1000+<br>100 Juwelen/Tag",
+      "monthlyGemsInfo": "500+<br>10 Juwelen/Tag"
     },
     "setmeal": {
       "monthly": "Monatlich",
@@ -552,5 +580,11 @@
     "rejected": "Abgelehnt",
     "reviewPendingWait": "Dieser Charakter wird überprüft. Bitte warte, bis die Überprüfung abgeschlossen ist, bevor du chattest.",
     "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter."
+  },
+  "ageGate": {
+    "title": "Bist du 18 oder älter?",
+    "description": "Diese Website enthält KI-generierte Rollenspielinhalte, die romantische, intime oder erwachsengerichtete Themen umfassen können. Du musst 18 Jahre oder älter sein, um fortzufahren. Bitte bestätige dein Alter.",
+    "confirm": "Bestätigen & Weiter",
+    "leave": "Ich bin unter 18, diese Website verlassen"
   }
 }
