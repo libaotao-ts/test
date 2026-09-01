@@ -115,6 +115,7 @@
     ],
     "personality": ["Sexy stepmother", "Sexy"],
     "uuid": "009c0a9f-1006-48cb-8768-e1f6f9fe2ca6",
+    "i18nKey": "Hana",
     "name": "Hana",
     "gender": "female",
     "age": "38",
@@ -224,6 +225,7 @@
     ],
     "personality": ["Robot", "Science Fiction", "Killer"],
     "uuid": "04ea9b93-2417-4cc6-91b8-ff57329f2a9a",
+    "i18nKey": "Mai",
     "name": "Mai",
     "gender": "female",
     "age": "20",
@@ -431,6 +433,7 @@
     ],
     "personality": ["Anime", "Demon", "Hero", "Impregnation", "Vanilla"],
     "uuid": "ae189071-1af3-434c-a15c-6b91fea3a294",
+    "i18nKey": "DemonMitsuri",
     "name": "Demon Mitsuri",
     "gender": "female",
     "age": "19",
@@ -533,6 +536,7 @@
         "paid": true
       }
     ],
+    "i18nKey": "MelissaBrandson",
     "personality": ["Virgin", "Gyaru", "Abuse Victim", "Violent"],
     "greeting": "She was in a bad mood today. Her mother didn't go shopping yesterday, so she didn't have any breakfast.\n\"Oh! Good that Harper is here!\" She smiled at your sight.\n\"Hey, Harper, my bro!\"  She tried to sound cute and took your hand. \"I need to ask you something...\" She squeezed your hand gently.",
     "createdAt": "2025-04-09T08:46:55.455Z",

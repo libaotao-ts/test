@@ -49,6 +49,13 @@ export const userChat = (params) => {
   })
 }
 
+// 消息评价/反馈
+export const messageReview = (params) => {
+  return http.post('/v3/ai/messageReview', {
+    ...params
+  })
+}
+
 // 获取模型列表
 export const getModel = () => {
   return http.get('/v3/ai/models')
@@ -156,15 +163,20 @@ export const getTags = () => {
 }
 
 // AI获取greeting、intro、description
-export const getAiText = (params) => {
+export const getAiText = (params, config = {}) => {
   return http.post('/v3/ai/create-text', {
     ...params
-  })
+  }, config)
 }
 
 // 上传avart cover
 export const uploadImage = (params) => {
   return http.post('/v3/ai/create-upload-image', params)
+}
+
+// 更新用户信息（头像、昵称），数据格式为 form-data
+export const updateUserInfo = (params) => {
+  return http.post('/v3/ai/updateUserinfo', params)
 }
 
 // 添加角色
@@ -265,7 +277,7 @@ export const generateAiCreationText = ({
   if (gender === -1 || gender === undefined || gender === null || gender === '') {
     delete params.gender
   }
-  return http.post('/v3/ai/aiGenerateText', params)
+  return http.post('/v3/ai/aiGenerateText', params, { timeout: 30000, maxRetry: 0 })
 }
 
 export const createAiGenerationTask = params => createRawImageTask(params)

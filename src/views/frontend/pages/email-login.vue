@@ -40,6 +40,7 @@ import { inject, onMounted } from "vue"
 import { logEvent } from "@/utils/logger"
 import { ga4Login } from "@/utils/ga4.ts"
 import { useI18n } from "vue-i18n"
+import http from "@/utils/http"
 const action = inject("actionDialog") // action弹窗
 
 const mainStore = useMainStore()
@@ -55,14 +56,29 @@ const callParent = () => {
   setStore.showLogin = false
 }
 
+const commonParamsForLogin = () => {
+  // append http.commonHeaders to the URL as query parameters
+  // remove the 'x-' prefix and convert to camelCase for the query parameter names
+  // such as 'x-uuid' becomes 'uuid', 'x-build-type' becomes 'buildType', etc.
+  const commonHeaders = http.commonHeaders()
+  const queryParams = new URLSearchParams()
+  for (const [key, value] of Object.entries(commonHeaders)) {
+    const paramName = key.replace(/^x-/, '').replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+    queryParams.append(paramName, value)
+  }
+  return queryParams
+}
+
 const GoogleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}`
+  const queryParams = commonParamsForLogin()
+  window.location.href = `https://talk.aichat100.com/v1/login?query=google&userId=${user.value.user_id}&${queryParams.toString()}`
   logEvent("click_google_sign_in", {})
   ga4Login('Google')
 }
 
 const AppleSignIn = () => {
-  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}`
+  const queryParams = commonParamsForLogin()
+  window.location.href = `https://talk.aichat100.com/v1/login?query=apple&userId=${user.value.user_id}&${queryParams.toString()}`
   logEvent('click_apple_sign_in', {})
   ga4Login('Apple')
 }

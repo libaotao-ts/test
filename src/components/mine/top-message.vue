@@ -3,14 +3,18 @@ import userAvatar from '@/assets/pic/user_avatar.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { useDateFormat, useMediaQuery } from '@vueuse/core'
+import { useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
 import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
+import ImgCorpper from '@/components/mine/img-corpper.vue'
+import { updateUserInfo } from '@/utils/api'
+import { base64ToFile } from '@/utils/global'
+import { ElLoading, ElMessage } from 'element-plus'
 
 useSetFontSize()
 
@@ -73,24 +77,146 @@ const productUser = computed(() => {
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
 }
+
+// 修改头像
+const avatarImgUrl = ref('') // 待裁剪的 base64
+const avatarDialogVisible = ref(false) // 裁剪弹窗开关
+
+const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: false })
+
+// 点击头像：未登录则唤起登录，已登录打开文件选择
+const changeAvatar = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  open()
+}
+
+onChange((files) => {
+  const file = files?.[0]
+  if (!file) return
+  if (file.type.indexOf('image/') === -1) {
+    ElMessage.error(t('cropper.uploadImageTypeOnly'))
+    return
+  }
+  if (file.size / 1024 / 1024 > 5) {
+    ElMessage.error(t('create.imageSizeTooLarge'))
+    return
+  }
+  const reader = new FileReader()
+  reader.readAsDataURL(file)
+  reader.onload = () => {
+    avatarImgUrl.value = reader.result as string
+    avatarDialogVisible.value = true
+  }
+})
+
+// 修改昵称（内联编辑，复用 updateUserInfo 接口）
+const nameInput = ref('') // 输入框内容
+const editingName = ref(false) // 是否处于编辑态
+const nameInputRef = ref<HTMLInputElement | null>(null)
+let savingName = false // 防止 Enter + blur 双触发重复提交
+
+// 点击用户名：未登录则唤起登录，已登录进入编辑态
+const startEditName = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  nameInput.value = user.value?.name || ''
+  editingName.value = true
+  nextTick(() => {
+    nameInputRef.value?.focus()
+    nameInputRef.value?.select()
+  })
+}
+
+const saveName = async() => {
+  if (!editingName.value || savingName) return
+  const newName = nameInput.value.trim()
+  editingName.value = false
+  if (!newName) {
+    ElMessage.error(t('menu.nameEmpty'))
+    return
+  }
+  if (newName === (user.value?.name || '')) return
+  savingName = true
+  try {
+    const formData = new FormData()
+    formData.append('userId', user.value.user_id)
+    formData.append('username', newName)
+    // avatar 不传：后端会保留已有头像（传 URL 字符串会被后端忽略）
+    await updateUserInfo(formData)
+    mainStore.$state.user.name = newName // 本地立即生效
+    ElMessage.success(t('menu.nameUpdated'))
+  } catch (error) {
+    console.error('update name error:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    savingName = false
+  }
+}
+
+const cancelEditName = () => {
+  editingName.value = false
+}
+
+// 输入法组合期间（如中文选词）按 Enter 不触发保存
+const saveNameOnEnter = (e) => {
+  if (e.isComposing || e.keyCode === 229) return
+  saveName()
+}
+
+// 裁剪确认：把裁剪后的图片文件直接传给 updateUserinfo（后端负责上传并保存头像）
+const avatarConfirm = async(data) => {
+  if (!data) {
+    avatarDialogVisible.value = false
+    return
+  }
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+  try {
+    const file = base64ToFile(data, String(new Date().getTime()))
+    const userFormData = new FormData()
+    userFormData.append('userId', user.value.user_id)
+    userFormData.append('username', user.value.name || '') // username 为必填，传当前昵称避免被改动
+    userFormData.append('avatar', file) // avatar 直接传图片文件（后端上传并持久化，传 URL 字符串会被忽略）
+    const res = await updateUserInfo(userFormData)
+    const newAvatar = res?.avatar || res?.url
+    if (!newAvatar) throw new Error('update avatar failed')
+    mainStore.$state.user.avatar = newAvatar // 本地立即生效
+    ElMessage.success(t('menu.avatarUpdated'))
+  } catch (error) {
+    console.error('update avatar error:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    loading.close()
+    avatarDialogVisible.value = false
+  }
+}
 </script>
 
 <template>
   <div class="top-message">
     <!-- 侧边栏菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
-      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store'" />
+      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store' && route.name !== 'store1'" />
     </div>
     <!-- 礼包中心 -->
     <div
-      v-if="isBelow && route.name !== 'store'"
+      v-if="isBelow && route.name !== 'store' && route.name !== 'store1'"
       class="benefits-icon"
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
       <img src="@/assets/pic/gift.png" alt="" />
     </div>
     <!-- 搜索 -->
-    <div class="search-icon pointer" @click="router.push('/search')">
+    <div class="search-icon pointer" @click="router.replace('/search')">
       <img src="@/assets/pic/search-icon.png" alt="" />
     </div>
     <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">{{ t('chat.getPro') }}</div>
@@ -140,9 +266,37 @@ const openLanguageDialog = () => {
       <div class="dropdown-menu dropdown-menu-end">
         <!-- 订阅套餐 -->
         <div class="user-content">
-          <div class="user-avart"><img :src="user?.avatar || userAvatar" alt="" /></div>
+          <div class="user-avart pointer" @click="changeAvatar" :title="t('menu.changeAvatar')">
+            <img :src="user?.avatar || userAvatar" alt="" />
+            <span class="avatar-edit-badge">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </span>
+          </div>
           <div class="user-right">
-            <div class="user-name">{{ user?.name || '' }}</div>
+            <div v-if="editingName" class="user-name-edit">
+              <input
+                ref="nameInputRef"
+                v-model="nameInput"
+                class="name-input"
+                type="text"
+                maxlength="30"
+                :placeholder="t('menu.namePlaceholder')"
+                @keydown.enter.prevent="saveNameOnEnter"
+                @keyup.esc="cancelEditName"
+                @blur="saveName"
+              />
+            </div>
+            <div
+              v-else
+              class="user-name pointer"
+              :title="t('menu.editName')"
+              @click.stop="startEditName"
+            >
+              {{ user?.name || '' }}
+            </div>
             <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store')">
               <img src="@/assets/pic/pro-icon.png" alt="" />
               <span>{{ t('chat.getPro') }}</span>
@@ -177,10 +331,10 @@ const openLanguageDialog = () => {
           <div class="user-item-title">{{ t('appLanguage.title') }}</div>
         </div>
         <!-- 登出或登录 -->
-        <div class="user-item pointer">
+        <div class="user-item pointer" @click="isLoggedIn ? logOut() : setStore.showLogin = true">
           <div class="user-item-icon"><img src="@/assets/pic/logout.png" alt="" /></div>
-          <div v-if="isLoggedIn" class="user-item-title" @click="logOut">{{ t('menu.logOut') }}</div>
-          <div v-else class="user-item-title" @click="setStore.showLogin = true">{{ t('menu.logIn') }}</div>
+          <div v-if="isLoggedIn" class="user-item-title">{{ t('menu.logOut') }}</div>
+          <div v-else class="user-item-title">{{ t('menu.logIn') }}</div>
         </div>
       </div>
     </div>
@@ -188,6 +342,13 @@ const openLanguageDialog = () => {
 
   <!-- 语言选择弹框 -->
   <AppLanguageDialog v-model="showLanguageDialog" />
+
+  <!-- 修改头像裁剪弹窗 -->
+  <ImgCorpper
+    v-model:dialogVisibleCorpper="avatarDialogVisible"
+    :imgUrl="avatarImgUrl"
+    @confirm="avatarConfirm"
+  />
 </template>
 
 <style lang="scss" scoped>
@@ -200,7 +361,7 @@ const openLanguageDialog = () => {
     height: 70px;
     padding: env(safe-area-inset-top) 0 0;
     padding-right: 15px;
-    background-color: #20182e;
+    background-color: #141427;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -217,6 +378,11 @@ const openLanguageDialog = () => {
         width: 100%;
         height: 100%;
       }
+    }
+
+    &:dir(rtl) .side-menu-icon {
+      left: auto;
+      right: 5%;
     }
 
     > .getPro {
@@ -428,14 +594,43 @@ const openLanguageDialog = () => {
         margin: 20px 0;
 
         .user-avart {
+          position: relative;
+          flex-shrink: 0;
           width: 56px;
           height: 56px;
           border-radius: 50%;
           overflow: hidden;
+          cursor: pointer;
 
           img {
             width: 100%;
             height: 100%;
+            transition: opacity 0.2s;
+          }
+
+          &:hover {
+            img {
+              opacity: 0.75;
+            }
+
+            .avatar-edit-badge {
+              background-color: #814fff;
+            }
+          }
+
+          .avatar-edit-badge {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
           }
         }
 
@@ -448,6 +643,35 @@ const openLanguageDialog = () => {
             font-weight: 500;
             margin-bottom: 5px;
             margin-left: 5px;
+            max-width: 170px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
+            &:hover {
+              opacity: 0.75;
+            }
+          }
+
+          .user-name-edit {
+            margin-bottom: 5px;
+            margin-left: 5px;
+
+            .name-input {
+              width: 170px;
+              height: 26px;
+              padding: 0 8px;
+              border-radius: 6px;
+              border: 1px solid #814fff;
+              background: rgba(255, 255, 255, 0.08);
+              color: #fff;
+              font-size: 14px;
+              outline: none;
+
+              &::placeholder {
+                color: rgba(255, 255, 255, 0.45);
+              }
+            }
           }
 
           .pro-img {

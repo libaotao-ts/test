@@ -38,14 +38,14 @@
           >
             <img
               v-if="task.mediaType === MEDIA_TYPE.IMAGE"
-              :key="mediaKey(task)"
+              :key="'img-' + mediaKey(task)"
               :src="task.resultUrl || task.posterUrl"
               :alt="t('aiCreation.generatedImage')"
               @error="mediaFailed(task)"
             />
             <video
               v-else
-              :key="mediaKey(task)"
+              :key="'video-' + mediaKey(task)"
               :src="task.resultUrl"
               :poster="task.posterUrl"
               :aria-label="t('aiCreation.generatedVideo')"
@@ -58,14 +58,14 @@
           <!-- 未完成任务可显示请求快照或占位封面，但不能被选中和预览。 -->
           <img
             v-else-if="task.mediaType === MEDIA_TYPE.IMAGE && (task.resultUrl || task.posterUrl)"
-            :key="mediaKey(task)"
+            :key="'img-' + mediaKey(task)"
             :src="task.resultUrl || task.posterUrl"
             :alt="t('aiCreation.generatedImage')"
             @error="mediaFailed(task)"
           />
           <video
             v-else-if="task.mediaType === MEDIA_TYPE.VIDEO && task.resultUrl"
-            :key="mediaKey(task)"
+            :key="'video-' + mediaKey(task)"
             :src="task.resultUrl"
             :poster="task.posterUrl"
             :aria-label="t('aiCreation.generatedVideo')"

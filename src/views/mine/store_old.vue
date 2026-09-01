@@ -5,7 +5,7 @@
       :model-value="forcePopupVisible"
       @update:modelValue="handlePopupVisibleChange"
       @close="handlePopupClose"
-      :auto-show-on-load="true"
+      :auto-show-on-load="false"
       :desktop-only="false"
       :once-per-session="false"
       :close-on-mask="false"
@@ -89,7 +89,10 @@ const router = useRouter()
 const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
 const settingStore = useSettingStore()
-const forcePopupVisible = ref(true)
+// 初始为 false，等远程配置返回后再决定是否弹出，避免进入页面时弹窗闪现
+const forcePopupVisible = ref(false)
+// 记录远程配置是否已加载（首次进入需等待接口，keepAlive 返回时直接读缓存）
+const storeSettingLoaded = ref(false)
 const gemsSectionRef = ref(null)
 
 const scrollToGems = () => {
@@ -112,8 +115,10 @@ onMounted(async() => {
 })
 
 onActivated(() => {
-  // /store uses keepAlive; ensure popup state is reset when user returns.
-  forcePopupVisible.value = true
+  // /store uses keepAlive; 仅在远程配置已加载后按开关重置，避免未加载完成时闪现
+  if (storeSettingLoaded.value) {
+    forcePopupVisible.value = !!config.STORE_DOWNLOAD_POPUP?.enabled
+  }
 })
 
 const handlePopupVisibleChange = (visible) => {
@@ -156,6 +161,43 @@ const parsePaymentMethod = (remoteConfig) => {
   }
 }
 
+// 解析订阅页下载App弹窗开关，兼容多种远程字段格式：
+// STORE_DOWNLOAD_POPUP: { enabled } / true|false / 'true'|'false' / 1|0
+// storeDownloadPopup / store_download_popup / downloadPopup 等同义字段
+const parseStoreDownloadPopup = (remoteConfig) => {
+  const rawValue = remoteConfig?.STORE_DOWNLOAD_POPUP?.enabled
+    ?? remoteConfig?.STORE_DOWNLOAD_POPUP
+    ?? remoteConfig?.storeDownloadPopup?.enabled
+    ?? remoteConfig?.storeDownloadPopup
+    ?? remoteConfig?.store_download_popup?.enabled
+    ?? remoteConfig?.store_download_popup
+    ?? remoteConfig?.downloadPopup?.enabled
+    ?? remoteConfig?.downloadPopup
+
+  if (rawValue === undefined || rawValue === null) {
+    return
+  }
+
+  if (typeof rawValue === 'boolean') {
+    config.STORE_DOWNLOAD_POPUP.enabled = rawValue
+    return
+  }
+
+  if (typeof rawValue === 'number') {
+    config.STORE_DOWNLOAD_POPUP.enabled = rawValue !== 0
+    return
+  }
+
+  if (typeof rawValue === 'string') {
+    const normalized = rawValue.trim().toLowerCase()
+    if (['true', '1', 'yes', 'on', 'enabled'].includes(normalized)) {
+      config.STORE_DOWNLOAD_POPUP.enabled = true
+    } else if (['false', '0', 'no', 'off', 'disabled'].includes(normalized)) {
+      config.STORE_DOWNLOAD_POPUP.enabled = false
+    }
+  }
+}
+
 // 获取购买配置项
 const storeSetting = async() => {
   try {
@@ -172,6 +214,7 @@ const storeSetting = async() => {
     })
 
     parsePaymentMethod(res)
+    parseStoreDownloadPopup(res)
     makeSetmealHasPowerItems()
     // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
     //   console.log("订阅套餐数据：", res.store.subscription)
@@ -187,6 +230,10 @@ const storeSetting = async() => {
     // }
   } catch (error) {
     console.error('get store 请求失败:', error)
+  } finally {
+    // 远程配置加载完成（成功或失败）后再按开关决定是否弹出，避免弹窗闪现
+    storeSettingLoaded.value = true
+    forcePopupVisible.value = !!config.STORE_DOWNLOAD_POPUP?.enabled
   }
 }
 // 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。

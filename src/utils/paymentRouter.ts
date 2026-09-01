@@ -28,6 +28,10 @@ const getLegacyPayUrl = async({ user, productId, scene }: PaymentRequest) => {
     throw new Error('Order creation failed')
   }
 
+  if (orderRes.provider === 'whop') {
+    return orderRes.payUrl;
+  }
+
   const payRes = await onlypay(orderRes, process.env.NODE_ENV !== 'production')
   const payUrl = payRes?.data?.payParams?.payUrl
   if (!payUrl) {
@@ -50,7 +54,8 @@ const getCryptoPayUrl = async({ user, productId }: PaymentRequest) => {
 const paymentHandlers: Record<string, (params: PaymentRequest) => Promise<string>> = {
   legacy: getLegacyPayUrl,
   crypto: getCryptoPayUrl,
-  web3: getCryptoPayUrl
+  web3: getCryptoPayUrl,
+  whop: getLegacyPayUrl,
 }
 
 export const getCurrentPaymentMethod = () => {

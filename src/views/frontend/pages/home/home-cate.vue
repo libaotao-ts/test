@@ -12,7 +12,7 @@
             v-for="(item, index) in categoryArray"
             :key="index"
           >
-            {{ item.name }}
+            {{ item.localized_name || item.name }}
           </router-link>
         </template>
         <template v-else>
@@ -21,8 +21,8 @@
       </div>
       <div
         class="nav-left-btn pointer"
-        v-if="canScrollLeft && settingStore.appDev === 'app1'"
-        @click="clickNavScrool(1)"
+        v-if="(isRtl ? canScrollRight : canScrollLeft) && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(isRtl ? 0 : 1)"
         :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
       >
         <el-icon color="#fff">
@@ -31,8 +31,8 @@
       </div>
       <div
         class="nav-left-btn pointer right-btn"
-        v-if="canScrollRight && settingStore.appDev === 'app1'"
-        @click="clickNavScrool(0)"
+        v-if="(isRtl ? canScrollLeft : canScrollRight) && settingStore.appDev === 'app1'"
+        @click="clickNavScrool(isRtl ? 1 : 0)"
         :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
       >
         <el-icon color="#fff">
@@ -172,6 +172,7 @@ const isHomeLoading = ref(false)
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
+const isRtl = document.documentElement.dir === 'rtl'
 const isBelow = useMediaQuery('(max-width: 767px)')
 const isMin = useMediaQuery('(max-width: 688px)')
 
@@ -486,11 +487,17 @@ watch(
   }
 )
 
+// 获取归一化的滚动位置（RTL 下 Chrome 的 scrollLeft 为负数，统一转为正数处理）
+const getNormalizedScrollLeft = (container) => {
+  return isRtl ? Math.abs(container.scrollLeft) : container.scrollLeft
+}
+
 //滚动条处理
 const handleScroll = () => {
   if (navScroll.value) {
     const container = navScroll.value
-    const { scrollLeft, scrollWidth, clientWidth } = container
+    const { scrollWidth, clientWidth } = container
+    const scrollLeft = getNormalizedScrollLeft(container)
     const hasHorizontalScroll = scrollWidth > clientWidth // 存在滚动条
 
     canScrollLeft.value = scrollLeft > 0 // 左侧可滚动
@@ -501,15 +508,13 @@ const handleScroll = () => {
 //分类栏滚动控制
 const clickNavScrool = (type) => {
   const container = navScroll.value
-  const startScrollLeft = container.scrollLeft
+  const maxScroll = container.scrollWidth - container.clientWidth
+  const startScrollLeft = getNormalizedScrollLeft(container)
   let targetScrollLeft = 0
   if (type) {
     targetScrollLeft = Math.max(0, startScrollLeft - 350)
   } else {
-    targetScrollLeft = Math.min(
-      container.scrollWidth - container.clientWidth,
-      startScrollLeft + 350
-    )
+    targetScrollLeft = Math.min(maxScroll, startScrollLeft + 350)
   }
 
   const duration = 300
@@ -519,10 +524,11 @@ const clickNavScrool = (type) => {
     const elapsedTime = currentTime - startTime
     if (elapsedTime < duration) {
       const progress = elapsedTime / duration
-      container.scrollLeft = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress
+      const currentValue = startScrollLeft - (startScrollLeft - targetScrollLeft) * progress
+      container.scrollLeft = isRtl ? -currentValue : currentValue
       window.requestAnimationFrame(animateScroll)
     } else {
-      container.scrollLeft = targetScrollLeft
+      container.scrollLeft = isRtl ? -targetScrollLeft : targetScrollLeft
     }
   }
 
@@ -704,6 +710,7 @@ window.addEventListener('scroll', () => {
 
       .nav-left-btn {
         position: absolute;
+        left: 0; /* 修复阿拉伯语RTL下左右箭头重合 */
         width: 60px;
         height: 80px;
         background: linear-gradient(to right, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));

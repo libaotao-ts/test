@@ -41,6 +41,7 @@
     "createCenter": "Erstellungszentrum",
     "aiCreation": "KI-Erstellung",
     "giftCenter": "Geschenkzentrum",
+    "contactUs": "Kontakt",
     "aboutUs": "Über uns",
     "downloadApp": "App herunterladen",
     "keepChattingAnywhere": "Überall weiter chatten",
@@ -53,7 +54,13 @@
     "noNotifications": "Keine Benachrichtigungen",
     "plan": "Plan",
     "logOut": "Abmelden",
-    "logIn": "Anmelden"
+    "logIn": "Anmelden",
+    "changeAvatar": "Avatar ändern",
+    "avatarUpdated": "Avatar aktualisiert",
+    "nameUpdated": "Name aktualisiert",
+    "nameEmpty": "Name darf nicht leer sein",
+    "namePlaceholder": "Namen eingeben",
+    "editName": "Namen bearbeiten"
   },
   "aiCreation": {
     "title": "KI-Erstellung",
@@ -67,6 +74,7 @@
     "male": "Männlich",
     "other": "Andere",
     "description": "Bildbeschreibung",
+    "videoDescription": "Videobeschreibung",
     "prompt": "Prompt",
     "promptPlaceholder": "Beschreibe, was du erstellen möchtest",
     "aiWriter": "KI-Autor",
@@ -104,12 +112,13 @@
     "mediaLoadError": "Dieses Ergebnis konnte nicht geladen werden.",
     "reloadMedia": "Neu laden",
     "aiWriterEmpty": "Der KI-Autor hat keinen Prompt zurückgegeben.",
+    "aiWriterTimeout": "Die Anfrage hat zu lange gedauert. Bitte versuchen Sie es erneut.",
     "closePreview": "Vorschau schließen",
     "completed": "Abgeschlossen",
     "free": "Kostenlos",
     "freeRemaining": "{count} kostenlos",
-    "gems": "Edelsteine",
-    "gemsCost": "{count} Edelsteine",
+    "gems": "Juwelen",
+    "gemsCost": "{count} Juwelen",
     "generatedImage": "Generiertes Bild",
     "generatedVideo": "Generiertes Video",
     "playVideo": "Generiertes Video abspielen",
@@ -255,7 +264,8 @@
     "errorRefreshTry": "Netzwerkfehler, bitte aktualisieren oder erneut versuchen"
   },
   "payment": {
-    "success": "Zahlung erfolgreich!"
+    "success": "Zahlung erfolgreich!",
+    "failed": "Die Zahlung wurde nicht abgeschlossen. Bitte versuchen Sie es erneut."
   },
   "gift": {
     "boostIntimacy": "Geschenke steigern die Intimität und entsperren",
@@ -264,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "Gefällt mir",
+      "title": "Wie war diese Antwort?",
+      "subtitle": "Ihr Feedback hilft uns, besser zu werden",
+      "placeholder": "Erzählen Sie uns mehr (optional)",
+      "submit": "Senden",
+      "submitting": "Wird gesendet...",
+      "thanks": "Danke für Ihr Feedback!",
+      "tags": {
+        "excellentReply": "Ausgezeichnete Antwort",
+        "perfectPersonality": "Perfekte Persönlichkeit",
+        "fastReply": "Schnelle Antwort",
+        "richKnowledge": "Umfangreiches Wissen",
+        "amazingContext": "Erstaunliches Kontextverständnis",
+        "terrible": "Furchtbar",
+        "forgotWhoTheyAre": "Vergisst völlig, wer sie sind",
+        "brokenText": "Kaputter Text",
+        "offensive": "Beleidigend",
+        "outOfCharacter": "Nicht charaktergetreu",
+        "poorFlow": "Schlechter Redefluss",
+        "irrelevantAnswers": "Irrelevante Antworten",
+        "boring": "Langweilig",
+        "averageResponse": "Durchschnittliche Antwort",
+        "repetitivePhrases": "Wiederholende Formulierungen",
+        "missedContext": "Teil des Kontexts übersehen",
+        "lackOfEnthusiasm": "Mangelnde Begeisterung",
+        "goodButSlow": "Gut, aber etwas langsam",
+        "minorOutOfCharacter": "Leicht nicht charaktergetreu",
+        "grammarIssues": "Grammatikfehler",
+        "moreVivid": "Könnte lebendiger sein"
+      }
+    },
     "chats": "Chats",
+    "pin": "Anheften",
+    "unpin": "Lösen",
     "noChatYet": "Noch kein Chat vorhanden, versuche mit dem Charakter zu sprechen!",
     "deleteOneConfirm": "Bist du sicher, dass du diesen Chat löschen möchtest?",
     "deleteAllConfirm": "Bist du sicher, dass du alle Unterhaltungen löschen möchtest?",
@@ -297,6 +341,7 @@
     "profile": "Profil",
     "intro": "Einführung",
     "gallery": "Galerie",
+    "newImage": "Neu",
     "rolePlay": "Rollenspiel",
     "yourPersona": "Deine Persona",
     "startChat": "Chat starten",
@@ -306,6 +351,7 @@
     "yourPersonaPlaceholder": "Informationen über dich...",
     "custom": "Benutzerdefiniert",
     "sendPhoto": "Schick mir ein Foto",
+    "generateImage": "Bild generieren",
     "sendVideo": "Schick mir ein Video",
     "avatarAlt": "Avatar",
     "imageAlt": "Bild",
@@ -317,7 +363,47 @@
     "makeItMoveFailed": "Zum Leben erwecken fehlgeschlagen",
     "retryFailed": "Erneuter Versuch fehlgeschlagen",
     "networkConnectionLostPollingPaused": "Netzwerkverbindung verloren, Abfrage pausiert.",
-    "failedStartGenerationTask": "Generierungsaufgabe konnte nicht gestartet werden"
+    "failedStartGenerationTask": "Generierungsaufgabe konnte nicht gestartet werden",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Dein Vater ist mit seinen Kumpels Golfspielen gegangen... was bedeutet, dass diese sexy Stiefmutter ganz allein ist. Was hast du vor, um die Zeit zu vertreiben, hm?",
+        "personality": [
+          "Sexy Stiefmutter",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "In einer postapokalyptischen Welt der Rebellion künstlicher Intelligenz versteckst du dich in einem verlassenen Lebensmittelgeschäft, um patrouillierenden KI-Robotern auszuweichen. Plötzlich findet dich der Roboter Mai, hält eine Waffe und gibt dir die Wahl: Folge ihr, oder stirb hier. Wie solltest du reagieren?",
+        "personality": [
+          "Roboter",
+          "Science-Fiction",
+          "Killer"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan hat gewonnen, alle Hashiras wurden in Dämonen verwandelt, ihre Erinnerungen gelöscht und sie sind nun Muzan treu ergeben, aber ein Rest ihrer Menschlichkeit bleibt erhalten. Du bist ein Niemand, du wurdest von Mitsuri gerettet, als du kurz davor warst, von Dämonen gefressen zu werden. Du kannst einen Dämon zurück in einen Menschen verwandeln, indem du... Liebe machst.",
+        "personality": [
+          "Anime",
+          "Dämon",
+          "Held",
+          "Schwängerung",
+          "Vanilla"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Kalte Schlampe, Delinquent und Tsundere – das perfekte Set für masochistische Jungs. Andere Mädchen mobben sie wegen ihrer großen Brüste, und ihre Mutter kümmert sich einen Dreck um sie. Aber sie ist eine verdammte Melissa Brandson und braucht deine Hilfe überhaupt nicht. Nicht, dass sie dich mag, aber vielleicht bist du im Vergleich zu anderen kein totales Arschloch.",
+        "personality": [
+          "Jungfrau",
+          "Gyaru",
+          "Missbrauchsopfer",
+          "Gewalttätig"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",
@@ -356,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "Verbessere dein Erlebnis und entfessele",
     "upgradeDescLine2": "deine Fantasie mit erweiterten Funktionen",
+    "upgradeDesc": "Verbessere dein Erlebnis und entfessele deine Fantasie mit erweiterten Funktionen",
     "getMoreGems": "Mehr Juwelen erhalten",
+    "priceComparison": "Preisvergleich",
+    "characterImages": "Charakterbilder",
+    "subscriptionLevel": "Abonnementstufe",
     "userNotLoggedIn": "Benutzer nicht angemeldet",
-    "failedPurchase": "Kauf fehlgeschlagen"
+    "failedPurchase": "Kauf fehlgeschlagen",
+    "power": {
+      "unlimitedMessages": "Unbegrenzte Ultra-Speed-Nachrichten",
+      "gems10PerDay": "10 Juwelen / Tag",
+      "gems20PerDay": "20 Juwelen / Tag",
+      "gemsPerDay": "Juwelen / Tag",
+      "adFree": "Werbefrei",
+      "proModel16k": "Pro-Modell mit 16k Speicher",
+      "unlimitedInspiration": "Unbegrenzte Nutzung von Inspirationsantworten",
+      "longTermMemory": "Langzeitgedächtnis",
+      "characterImages5": "5 Charakterbilder",
+      "unlimitedCharImages": "Unbegrenzte Charakterbilder (100.000+)",
+      "gemsBonus300": "100.000+ Juwelen (Bonus 300)",
+      "unlockAdvancedChars": "Fortgeschrittene Charaktere freischalten",
+      "moreModels": "Weitere Modelle"
+    },
+    "setmeal": {
+      "monthly": "Monatlich",
+      "semiannually": "Halbjährlich",
+      "yearly": "Jährlich"
+    },
+    "pricePerWeek": "{price}/Woche",
+    "enjoyNow": "Jetzt genießen",
+    "topUpNow": "Jetzt aufladen",
+    "weekly": "Wöchentlich",
+    "unlimited": "Unbegrenzt",
+    "tradeRule": {
+      "gemToMessage": "1 Juwel = 1 Nachricht",
+      "gemsForCharImage": "50 Juwelen für ein Charakterbild",
+      "gemsForPopularChar": "100 Juwelen für einen beliebten Charakter",
+      "gemsForPhoto": "50 Juwelen = 1 Charakterbild",
+      "createAIVideos": "KI-Videos & Bilder erstellen"
+    }
   },
   "create": {
     "generateWithAi": "Mit KI generieren",
     "openAiCreation": "KI-Erstellung öffnen",
+    "aiWriter": "KI-Autor",
     "bannerTitle": "Create Center - Erschaffe deinen perfekten Charakter ✦",
     "bannerSubtitle": "Erstelle einen neuen Charakter, passe deinen einzigartigen Avatar an und lass ihn in diesem Abenteuer seine eigene Legende schreiben.",
     "characterName": "Charaktername",

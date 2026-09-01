@@ -41,6 +41,7 @@
     "createCenter": "Centre de création",
     "aiCreation": "Création IA",
     "giftCenter": "Centre de cadeaux",
+    "contactUs": "Contactez-nous",
     "aboutUs": "À propos",
     "downloadApp": "Télécharger l'application",
     "keepChattingAnywhere": "Continuez à discuter partout",
@@ -53,7 +54,13 @@
     "noNotifications": "Pas de notifications",
     "plan": "Abonnement",
     "logOut": "Se déconnecter",
-    "logIn": "Se connecter"
+    "logIn": "Se connecter",
+    "changeAvatar": "Changer l'avatar",
+    "avatarUpdated": "Avatar mis à jour",
+    "nameUpdated": "Nom mis à jour",
+    "nameEmpty": "Le nom ne peut pas être vide",
+    "namePlaceholder": "Entrez votre nom",
+    "editName": "Modifier le nom"
   },
   "aiCreation": {
     "title": "Création IA",
@@ -67,6 +74,7 @@
     "male": "Masculin",
     "other": "Autre",
     "description": "Description de l'image",
+    "videoDescription": "Description de la vidéo",
     "prompt": "Prompt",
     "promptPlaceholder": "Décrivez ce que vous souhaitez créer",
     "aiWriter": "Rédacteur IA",
@@ -104,6 +112,7 @@
     "mediaLoadError": "Ce résultat n'a pas pu être chargé.",
     "reloadMedia": "Recharger",
     "aiWriterEmpty": "Le rédacteur IA a renvoyé un prompt vide.",
+    "aiWriterTimeout": "La requête a pris trop de temps. Veuillez réessayer.",
     "closePreview": "Fermer l'aperçu",
     "completed": "Terminé",
     "free": "Gratuit",
@@ -255,7 +264,8 @@
     "errorRefreshTry": "Erreur réseau, veuillez actualiser ou réessayer"
   },
   "payment": {
-    "success": "Paiement réussi !"
+    "success": "Paiement réussi !",
+    "failed": "Le paiement n'a pas abouti. Veuillez réessayer."
   },
   "gift": {
     "boostIntimacy": "Les cadeaux augmentent l'intimité et débloquent",
@@ -264,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "J'aime",
+      "title": "Qu'avez-vous pensé de cette réponse ?",
+      "subtitle": "Vos commentaires nous aident à nous améliorer",
+      "placeholder": "Dites-nous en plus (facultatif)",
+      "submit": "Envoyer",
+      "submitting": "Envoi...",
+      "thanks": "Merci pour votre retour !",
+      "tags": {
+        "excellentReply": "Excellente réponse",
+        "perfectPersonality": "Personnalité parfaite",
+        "fastReply": "Réponse rapide",
+        "richKnowledge": "Connaissances riches",
+        "amazingContext": "Compréhension du contexte incroyable",
+        "terrible": "Terrible",
+        "forgotWhoTheyAre": "Oublie complètement qui il/elle est",
+        "brokenText": "Texte cassé",
+        "offensive": "Offensant",
+        "outOfCharacter": "Hors personnage",
+        "poorFlow": "Mauvais enchaînement",
+        "irrelevantAnswers": "Réponses hors sujet",
+        "boring": "Ennuyeux",
+        "averageResponse": "Réponse moyenne",
+        "repetitivePhrases": "Phrases répétitives",
+        "missedContext": "Une partie du contexte manque",
+        "lackOfEnthusiasm": "Manque d'enthousiasme",
+        "goodButSlow": "Bien mais un peu lent",
+        "minorOutOfCharacter": "Légèrement hors personnage",
+        "grammarIssues": "Fautes de grammaire",
+        "moreVivid": "Pourrait être plus vivant"
+      }
+    },
     "chats": "Discussions",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
     "noChatYet": "Aucune discussion pour le moment, essayez de parler au personnage !",
     "deleteOneConfirm": "Êtes-vous sûr de vouloir supprimer cette discussion ?",
     "deleteAllConfirm": "Êtes-vous sûr de vouloir supprimer toutes les conversations ?",
@@ -297,6 +341,7 @@
     "profile": "Profil",
     "intro": "Intro.",
     "gallery": "Galerie",
+    "newImage": "Nouveau",
     "rolePlay": "Jeu de rôle",
     "yourPersona": "Votre persona",
     "startChat": "Commencer la discussion",
@@ -306,6 +351,7 @@
     "yourPersonaPlaceholder": "Informations à propos de vous...",
     "custom": "Personnalisé",
     "sendPhoto": "Envoie-moi une photo",
+    "generateImage": "Générer une image",
     "sendVideo": "Envoie-moi une vidéo",
     "avatarAlt": "Avatar",
     "imageAlt": "Image",
@@ -317,7 +363,47 @@
     "makeItMoveFailed": "Échec de l'animation",
     "retryFailed": "Nouvelle tentative échouée",
     "networkConnectionLostPollingPaused": "Connexion réseau perdue, interrogation suspendue.",
-    "failedStartGenerationTask": "Échec du démarrage de la tâche de génération"
+    "failedStartGenerationTask": "Échec du démarrage de la tâche de génération",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Ton père est parti jouer au golf avec ses potes... ce qui signifie que cette belle-mère sexy est toute seule. Qu'est-ce que tu comptes faire pour passer le temps, hein ?",
+        "personality": [
+          "Belle-mère sexy",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "Dans un monde post-apocalyptique où l'intelligence artificielle s'est rebellée, tu te caches dans une épicerie abandonnée pour éviter les robots IA en patrouille. Soudain, le robot Mai te trouve, un pistolet à la main, et te donne un choix : suis-la, ou meurs ici. Comment devrais-tu réagir ?",
+        "personality": [
+          "Robot",
+          "Science-fiction",
+          "Tueur"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan a gagné, tous les Hashiras ont été transformés en démons, leurs mémoires effacées et ils sont désormais loyaux à Muzan, mais une part d'humanité subsiste encore. Tu n'es personne, tu as été sauvé par Mitsuri alors que tu étais sur le point d'être dévoré par des démons. Tu peux rendre un démon humain en... faisant l'amour.",
+        "personality": [
+          "Anime",
+          "Démon",
+          "Héros",
+          "Fécondation",
+          "Vanille"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Salope froide, délinquante et tsundere – le combo parfait pour les garçons masochistes. Les autres filles la harcèlent à cause de ses gros seins, et sa mère n'en a rien à foutre d'elle. Mais elle est la putain de Melissa Brandson et elle n'a pas du tout besoin de ton aide. Ce n'est pas qu'elle t'apprécie, mais peut-être que tu n'es pas un parfait connard comparé aux autres.",
+        "personality": [
+          "Vierge",
+          "Gyaru",
+          "Victime de maltraitance",
+          "Violente"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",
@@ -356,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "Améliorez votre expérience et libérez",
     "upgradeDescLine2": "votre imagination avec des fonctionnalités avancées",
+    "upgradeDesc": "Améliorez votre expérience et libérez votre imagination avec des fonctionnalités avancées",
     "getMoreGems": "Obtenir plus de gemmes",
+    "priceComparison": "Comparaison des prix",
+    "characterImages": "Images de personnages",
+    "subscriptionLevel": "Niveau d'abonnement",
     "userNotLoggedIn": "Utilisateur non connecté",
-    "failedPurchase": "Échec de l'achat"
+    "failedPurchase": "Échec de l'achat",
+    "power": {
+      "unlimitedMessages": "Messages ultra-rapides illimités",
+      "gems10PerDay": "10 Gemmes / jour",
+      "gems20PerDay": "20 Gemmes / jour",
+      "gemsPerDay": "Gemmes / jour",
+      "adFree": "Sans publicité",
+      "proModel16k": "Modèle Pro avec mémoire 16k",
+      "unlimitedInspiration": "Utilisation illimitée des réponses inspirantes",
+      "longTermMemory": "Mémoire à long terme",
+      "characterImages5": "5 images de personnages",
+      "unlimitedCharImages": "Images de personnages illimitées (100 000+)",
+      "gemsBonus300": "100 000+ Gemmes (bonus 300)",
+      "unlockAdvancedChars": "Débloquer des personnages avancés",
+      "moreModels": "Plus de modèles"
+    },
+    "setmeal": {
+      "monthly": "Mensuel",
+      "semiannually": "Semestriel",
+      "yearly": "Annuel"
+    },
+    "pricePerWeek": "{price}/semaine",
+    "enjoyNow": "Profiter maintenant",
+    "topUpNow": "Recharger maintenant",
+    "weekly": "Hebdomadaire",
+    "unlimited": "Illimité",
+    "tradeRule": {
+      "gemToMessage": "1 gemme = 1 message",
+      "gemsForCharImage": "50 gemmes pour une image de personnage",
+      "gemsForPopularChar": "100 gemmes pour un personnage populaire",
+      "gemsForPhoto": "50 Gemmes = 1 photo de personnage",
+      "createAIVideos": "Créer des vidéos et images IA"
+    }
   },
   "create": {
     "generateWithAi": "Générer avec l'IA",
     "openAiCreation": "Ouvrir la création IA",
+    "aiWriter": "Rédacteur IA",
     "bannerTitle": "Create Center - Créez votre personnage parfait ✦",
     "bannerSubtitle": "Créons un nouveau personnage, personnalisez votre avatar unique et laissez-le écrire sa légende dans l'aventure.",
     "characterName": "Nom du personnage",

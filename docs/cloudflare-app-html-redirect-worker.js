@@ -41,13 +41,14 @@ export default {
       ua.includes('linkedinbot')
 
     // SEO-first behavior:
-    // - Bots always get a stable 301 to /en/app.
-    // - Human users get locale-aware 302 to /{lang}/app.
+    // - Bots always get a stable 301 to /en/app/.
+    // - Human users get locale-aware 302 to /{lang}/app/.
     const chosenLang = isBot
       ? 'en'
       : resolveLanguage(request.headers.get('accept-language') || '', supported, alias)
 
-    const target = new URL(`/${chosenLang}/app`, url.origin)
+    // Use trailing-slash directory URL to avoid an extra host-level redirect.
+    const target = new URL(`/${chosenLang}/app/`, url.origin)
 
     // Preserve tracking parameters.
     target.search = url.search

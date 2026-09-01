@@ -74,11 +74,19 @@ onUnmounted(() => {
   .home {
     .content {
       margin-left: 200px;
+      &:dir(rtl) {
+        margin-left: unset;
+        margin-right: 200px;
+      }
       padding: 0 15px;
       background-color: #20182e;
 
       .top-message {
         left: 200px;
+        &:dir(rtl) {
+          left: auto;
+          right: 200px;
+        }
       }
 
       .banxin {
@@ -111,9 +119,15 @@ onUnmounted(() => {
     .home {
       .content {
         margin-left: 0;
+        &:dir(rtl) {
+          margin-right: 0;
+        }
 
         .top-message {
           left: 0;
+          &:dir(rtl) {
+            right: 0;
+          }
         }
 
         .banxin{

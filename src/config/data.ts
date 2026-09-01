@@ -314,6 +314,12 @@ export const PAYMENT_SWITCH = {
   method: 'legacy'
 }
 
+// 订阅页下载App弹窗开关：enabled 控制进入订阅页是否自动弹出
+export const STORE_DOWNLOAD_POPUP = {
+  name: 'StoreDownloadPopup',
+  enabled: false
+}
+
 export const config = reactive({
   PREMIUM_SETMEAL,
   GEM_SETMEAL,
@@ -322,6 +328,7 @@ export const config = reactive({
   PREMIUM_POWER_YEAR,
   GEM_TRADE_RULE,
   PAYMENT_SWITCH,
+  STORE_DOWNLOAD_POPUP,
 })
 // export const PREMIUM_POWER_WEEK = {
 //   name: 'Power',

@@ -8,6 +8,7 @@ import { cloneDeep } from 'lodash-es'
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 聊天对话历史数组
+    pinnedConversationIds: [] as string[], // 置顶对话ID数组
     curConversationId: '' as string, // 当前对话ID
     inspirationAutoReply: {
       data: []
@@ -15,6 +16,8 @@ const characterInfoHook = defineStore('info', {
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
+    curClone: null as any, // create-clone页面当前展示的角色数据
+    ocArr: [] as any[], // create-clone页面可克隆的角色列表
     pendingCharacterForRole: null as any // 角色详情页待展示的临时角色信息（已预请求）
   }),
 
@@ -73,13 +76,35 @@ const characterInfoHook = defineStore('info', {
       const index = this.chatArr.findIndex((item) => item.init.conversation === conversationId)
       if (index !== -1) {
         this.chatArr.splice(index, 1)
+        this.unpinChat(conversationId)
         if (conversationId === this.curConversationId) {
           this.curConversationId = this.chatArr[0]?.init.conversation ?? ''
         }
       }
     },
+    // 置顶对话
+    pinChat(conversationId: string) {
+      if (!conversationId || this.pinnedConversationIds.includes(conversationId)) return
+      this.pinnedConversationIds.unshift(conversationId)
+    },
+    // 取消置顶对话
+    unpinChat(conversationId: string) {
+      const index = this.pinnedConversationIds.indexOf(conversationId)
+      if (index !== -1) {
+        this.pinnedConversationIds.splice(index, 1)
+      }
+    },
+    // 切换置顶状态
+    togglePinChat(conversationId: string) {
+      if (this.pinnedConversationIds.includes(conversationId)) {
+        this.unpinChat(conversationId)
+      } else {
+        this.pinChat(conversationId)
+      }
+    },
     clearChat() {
       this.chatArr = []
+      this.pinnedConversationIds = []
       this.curConversationId = ''
       this.inspirationAutoReply.data = []
     },
@@ -183,6 +208,19 @@ const characterInfoHook = defineStore('info', {
         target.info.user_role.persona = data.persona
       }
     },
+    // 更新角色头像/封面等图片 URL（用于 URL 过期后刷新）
+    // conversationId 可以是 conversation ID 或 character UUID，两者都会匹配
+    updateCharacterImages(data: { avatar?: string; cover?: string; photos?: any[] }, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) =>
+        item.init.conversation === id || item.info?.uuid === id
+      )
+      if (target) {
+        if (data.avatar) target.info.avatar = data.avatar
+        if (data.cover) target.info.cover = data.cover
+        if (data.photos) target.info.photos = data.photos
+      }
+    },
     // 新增搜索历史
     addSearchHistory(data: any) {
       const index = this.searchHistory.findIndex((item) => item === data)
@@ -213,6 +251,7 @@ const characterInfoHook = defineStore('info', {
     async clearData(){
       try{
         this.chatArr = [];
+        this.pinnedConversationIds = [];
         this.curConversationId = '';
         this.inspirationAutoReply = { data: [] };
         this.model = '';

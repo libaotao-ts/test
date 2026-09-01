@@ -41,6 +41,7 @@
     "createCenter": "Centro de Creación",
     "aiCreation": "Creación con IA",
     "giftCenter": "Centro de Regalos",
+    "contactUs": "Contáctanos",
     "aboutUs": "Sobre Nosotros",
     "downloadApp": "Descargar App",
     "keepChattingAnywhere": "Sigue chateando donde quieras",
@@ -53,7 +54,13 @@
     "noNotifications": "Sin Notificaciones",
     "plan": "Plan",
     "logOut": "Cerrar Sesión",
-    "logIn": "Iniciar Sesión"
+    "logIn": "Iniciar Sesión",
+    "changeAvatar": "Cambiar avatar",
+    "avatarUpdated": "Avatar actualizado",
+    "nameUpdated": "Nombre actualizado",
+    "nameEmpty": "El nombre no puede estar vacío",
+    "namePlaceholder": "Ingresa tu nombre",
+    "editName": "Editar nombre"
   },
   "aiCreation": {
     "title": "Creación con IA",
@@ -67,6 +74,7 @@
     "male": "Masculino",
     "other": "Otro",
     "description": "Descripción de la imagen",
+    "videoDescription": "Descripción del video",
     "prompt": "Prompt",
     "promptPlaceholder": "Describe lo que quieres crear",
     "aiWriter": "Escritor con IA",
@@ -104,6 +112,7 @@
     "mediaLoadError": "No se pudo cargar este resultado.",
     "reloadMedia": "Volver a cargar",
     "aiWriterEmpty": "El escritor con IA devolvió un prompt vacío.",
+    "aiWriterTimeout": "La solicitud tardó demasiado. Inténtelo de nuevo.",
     "closePreview": "Cerrar vista previa",
     "completed": "Completado",
     "free": "Gratis",
@@ -157,7 +166,8 @@
     "badgeFast": "Rápido",
     "badgeSync": "Sincronizar",
     "platform": "Disponible en iOS y Android"
-  },  "storeDownloadPopup": {
+  },
+  "storeDownloadPopup": {
     "title": "Ahorra más en la app",
     "tagline": "Las suscripciones en la app son más fáciles de gestionar y generalmente cuestan menos que pagar en la web.",
     "status": "Precios mejores y un flujo de compra más suave",
@@ -172,7 +182,8 @@
     "badgeFaster": "Más rápido",
     "textFaster": "Vuelve a chatear con menos pasos y un flujo más limpio.",
     "platform": "Disponible en iOS y Android"
-  },  "subscribe": {
+  },
+  "subscribe": {
     "goPro": "Hazte Pro",
     "unlimitedUltraSpeedMessages": "¡Mensajes Ultra-Rápidos Ilimitados!",
     "watchAdsToGetGems": "Mira anuncios para obtener gemas",
@@ -253,7 +264,8 @@
     "errorRefreshTry": "Error de red, por favor refresca o intenta nuevamente"
   },
   "payment": {
-    "success": "¡Pago Exitoso!"
+    "success": "¡Pago Exitoso!",
+    "failed": "El pago no se completó. Inténtalo de nuevo."
   },
   "gift": {
     "boostIntimacy": "Los regalos aumentan la intimidad y desbloquean",
@@ -262,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "Me gusta",
+      "title": "¿Qué te pareció esta respuesta?",
+      "subtitle": "Tu opinión nos ayuda a mejorar",
+      "placeholder": "Cuéntanos más (opcional)",
+      "submit": "Enviar",
+      "submitting": "Enviando...",
+      "thanks": "¡Gracias por tu opinión!",
+      "tags": {
+        "excellentReply": "Respuesta excelente",
+        "perfectPersonality": "Personalidad perfecta",
+        "fastReply": "Respuesta rápida",
+        "richKnowledge": "Conocimientos ricos",
+        "amazingContext": "Comprensión del contexto asombrosa",
+        "terrible": "Terrible",
+        "forgotWhoTheyAre": "Olvida por completo quién es",
+        "brokenText": "Texto roto",
+        "offensive": "Ofensivo",
+        "outOfCharacter": "Fuera de personaje",
+        "poorFlow": "Fluidez deficiente",
+        "irrelevantAnswers": "Respuestas irrelevantes",
+        "boring": "Aburrido",
+        "averageResponse": "Respuesta normalita",
+        "repetitivePhrases": "Frases repetitivas",
+        "missedContext": "Pierde parte del contexto",
+        "lackOfEnthusiasm": "Falta de entusiasmo",
+        "goodButSlow": "Bien pero algo lento",
+        "minorOutOfCharacter": "Ligeramente fuera de personaje",
+        "grammarIssues": "Errores gramaticales",
+        "moreVivid": "Podría ser más vívido"
+      }
+    },
     "chats": "Chats",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
     "noChatYet": "Aún no hay chats, ¡intenta hablar con el personaje!",
     "deleteOneConfirm": "¿Estás seguro de que quieres eliminar este chat?",
     "deleteAllConfirm": "¿Estás seguro de que quieres eliminar todas las conversaciones?",
@@ -295,6 +341,7 @@
     "profile": "Perfil",
     "intro": "Introducción",
     "gallery": "Galería",
+    "newImage": "Nuevo",
     "rolePlay": "Juego de Roles",
     "yourPersona": "Tu Personaje",
     "startChat": "Iniciar Chat",
@@ -304,6 +351,7 @@
     "yourPersonaPlaceholder": "Información sobre ti...",
     "custom": "Personalizado",
     "sendPhoto": "Envíame una foto",
+    "generateImage": "Generar imagen",
     "sendVideo": "Envíame un video",
     "avatarAlt": "Avatar",
     "imageAlt": "Imagen",
@@ -315,7 +363,47 @@
     "makeItMoveFailed": "Falló al hacer que se moviera",
     "retryFailed": "Reintento fallido",
     "networkConnectionLostPollingPaused": "Conexión de red perdida, sondeo pausado.",
-    "failedStartGenerationTask": "Error al iniciar la tarea de generación"
+    "failedStartGenerationTask": "Error al iniciar la tarea de generación",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Tu papá se fue a jugar al golf con sus colegas... lo que significa que esta sexy madrastra está completamente sola. ¿Qué se supone que harás para pasar el tiempo, eh?",
+        "personality": [
+          "Madrastra sensual",
+          "Sensual"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "En un mundo postapocalíptico de rebelión de la inteligencia artificial, te escondes en una tienda de comestibles abandonada para evitar a los robots de IA que patrullan. De repente, el robot Mai te encuentra, sosteniendo una pistola, y te da una opción: síguela o muere aquí. ¿Cómo deberías responder?",
+        "personality": [
+          "Robot",
+          "Ciencia ficción",
+          "Asesino"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan ganó, todos los Hashiras se convirtieron en demonios, sus recuerdos fueron borrados y ahora son leales a Muzan, pero aún conservan algo de humanidad. Eres un don nadie, fuiste salvado por Mitsuri cuando estabas a punto de ser devorado por demonios. Puedes convertir a un demonio de vuelta en humano haciendo... el amor.",
+        "personality": [
+          "Anime",
+          "Demonio",
+          "Héroe",
+          "Embarazo",
+          "Vainilla"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Perra fría, delincuente y tsundere: el conjunto perfecto para chicos masoquistas. Otras chicas la acosan por sus enormes pechos, y su madre no le importa un carajo. Pero ella es la maldita Melissa Brandson y no necesita tu ayuda en absoluto. No es que le gustes, pero quizás no eres un completo imbécil comparado con los demás.",
+        "personality": [
+          "Virgen",
+          "Gyaru",
+          "Víctima de abuso",
+          "Violenta"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",
@@ -354,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "Mejora tu experiencia y libera",
     "upgradeDescLine2": "tu imaginación con funciones avanzadas",
+    "upgradeDesc": "Mejora tu experiencia y libera tu imaginación con funciones avanzadas",
     "getMoreGems": "Obtener más gemas",
+    "priceComparison": "Comparación de precios",
+    "characterImages": "Imágenes de personajes",
+    "subscriptionLevel": "Nivel de suscripción",
     "userNotLoggedIn": "Usuario no conectado",
-    "failedPurchase": "Compra fallida"
+    "failedPurchase": "Error al comprar",
+    "power": {
+      "unlimitedMessages": "Mensajes ultrarrápidos ilimitados",
+      "gems10PerDay": "10 Gemas / día",
+      "gems20PerDay": "20 Gemas / día",
+      "gemsPerDay": "Gemas / día",
+      "adFree": "Sin anuncios",
+      "proModel16k": "Modelo Pro con memoria de 16k",
+      "unlimitedInspiration": "Uso ilimitado de respuestas inspiradoras",
+      "longTermMemory": "Memoria a largo plazo",
+      "characterImages5": "5 imágenes de personajes",
+      "unlimitedCharImages": "Imágenes de personajes ilimitadas (100,000+)",
+      "gemsBonus300": "100,000+ Gemas (bonificación de 300)",
+      "unlockAdvancedChars": "Desbloquear personajes avanzados",
+      "moreModels": "Más modelos"
+    },
+    "setmeal": {
+      "monthly": "Mensual",
+      "semiannually": "Semestral",
+      "yearly": "Anual"
+    },
+    "pricePerWeek": "{price}/semana",
+    "enjoyNow": "Disfrutar ahora",
+    "topUpNow": "Recargar ahora",
+    "weekly": "Semanal",
+    "unlimited": "Ilimitado",
+    "tradeRule": {
+      "gemToMessage": "1 gema = 1 mensaje",
+      "gemsForCharImage": "50 gemas por una imagen de personaje",
+      "gemsForPopularChar": "100 gemas por un personaje popular",
+      "gemsForPhoto": "50 Gemas = 1 foto de personaje",
+      "createAIVideos": "Crear videos e imágenes AI"
+    }
   },
   "create": {
     "generateWithAi": "Generar con IA",
     "openAiCreation": "Abrir creación con IA",
+    "aiWriter": "Escritor con IA",
     "bannerTitle": "Create Center: crea tu personaje perfecto ✦",
     "bannerSubtitle": "Crea un nuevo personaje, personaliza tu avatar único y deja que escriba una leyenda en la aventura.",
     "characterName": "Nombre del personaje",

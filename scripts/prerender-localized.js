@@ -652,12 +652,17 @@ const upsertLink = (html, rel, href, hreflang) => {
   return html.replace('</head>', `    ${tag}\n</head>`)
 }
 
+const ensureTrailingSlash = (url) => {
+  if (!url) return url
+  return url.endsWith('/') ? url : `${url}/`
+}
+
 const pageToCanonicalPath = (page) => {
   if (!page || page === 'home') {
-    return '/home'
+    return '/home/'
   }
 
-  return `/${page}`
+  return `/${page}/`
 }
 
 const createLocalizedUrl = (lang, page) => {
@@ -750,7 +755,7 @@ const replaceAll = (html, before, after) => {
 const createLocalizedAppHtml = (baseHtml, lang) => {
   const text = APP_TEXT[lang] || APP_TEXT.en
   const seo = APP_SEO_TEXT[lang] || APP_SEO_TEXT.en
-  const canonicalUrl = `${SITE_ORIGIN}/${lang}/app`
+  const canonicalUrl = ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/app`)
   const ogLocale = lang === 'ja' ? 'ja_JP' : lang === 'zh-Hant' ? 'zh_TW' : 'en_US'
 
   let html = baseHtml
@@ -790,8 +795,8 @@ const createLocalizedAppHtml = (baseHtml, lang) => {
   })
 
   // Apply link localization after text replacement to avoid translated words corrupting URL paths.
-  html = replaceAll(html, 'class="home-link" href="/en/home"', `class="home-link" href="/${lang}/home"`)
-  html = replaceAll(html, 'class="home-link" href="/"', `class="home-link" href="/${lang}/home"`)
+  html = replaceAll(html, 'class="home-link" href="/en/home"', `class="home-link" href="/${lang}/home/"`)
+  html = replaceAll(html, 'class="home-link" href="/"', `class="home-link" href="/${lang}/home/"`)
   html = replaceAll(html, 'href="/en/aboutus/privacy#privacy"', `href="/${lang}/aboutus/privacy#privacy"`)
   html = replaceAll(html, 'href="/en/aboutus/terms#terms"', `href="/${lang}/aboutus/terms#terms"`)
   html = replaceAll(html, 'href="/en/aboutus/safety#safety"', `href="/${lang}/aboutus/safety#safety"`)
@@ -823,7 +828,7 @@ const createRootAppHtml = (baseHtml) => {
   html = upsertLink(html, 'canonical', canonicalUrl)
 
   LANGUAGES.forEach((lang) => {
-    html = upsertLink(html, 'alternate', `${SITE_ORIGIN}/${lang}/app`, lang)
+    html = upsertLink(html, 'alternate', ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/app`), lang)
   })
   html = upsertLink(html, 'alternate', canonicalUrl, 'x-default')
 
@@ -838,16 +843,16 @@ const createSitemapUrls = (categories = []) => {
   const urls = new Set()
 
   LANGUAGES.forEach((lang) => {
-    urls.add(`${SITE_ORIGIN}/${lang}/home`)
-    urls.add(`${SITE_ORIGIN}/${lang}/market`)
-    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/privacy`)
-    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/terms`)
-    urls.add(`${SITE_ORIGIN}/${lang}/aboutus/safety`)
-    urls.add(`${SITE_ORIGIN}/${lang}/app`)
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/home`))
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/market`))
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/aboutus/privacy`))
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/aboutus/terms`))
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/aboutus/safety`))
+    urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/app`))
 
     // 加入分类页面 URL
     categories.forEach((cat) => {
-      urls.add(`${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(cat)}`)
+      urls.add(ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(cat)}`))
     })
   })
 
@@ -1277,7 +1282,7 @@ const escapeJsonLd = (jsonString) => {
 // 并把每个角色作为列表项，提升富结果与理解度。
 const buildCategoryJsonLd = (lang, categoryName, characters = []) => {
   const copy = getCategoryCopy(lang, categoryName)
-  const canonicalUrl = `${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(categoryName)}`
+  const canonicalUrl = ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(categoryName)}`)
 
   const itemListElements = (characters || [])
     .filter(c => c && c.name)
@@ -1322,7 +1327,7 @@ const buildCategoryJsonLd = (lang, categoryName, characters = []) => {
 }
 
 const createCategoryHtml = (baseHtml, lang, categoryName, characters = [], indexableUuids = new Set()) => {
-  const canonicalUrl = `${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(categoryName)}`
+  const canonicalUrl = ensureTrailingSlash(`${SITE_ORIGIN}/${lang}/category/${encodeURIComponent(categoryName)}`)
   const seo = getCategorySeoPayload(lang, categoryName)
 
   let html = baseHtml
@@ -1346,9 +1351,9 @@ const createCategoryHtml = (baseHtml, lang, categoryName, characters = [], index
 
   // 为分类页面添加 hreflang 链接
   LANGUAGES.forEach((altLang) => {
-    html = upsertLink(html, 'alternate', `${SITE_ORIGIN}/${altLang}/category/${encodeURIComponent(categoryName)}`, altLang)
+    html = upsertLink(html, 'alternate', ensureTrailingSlash(`${SITE_ORIGIN}/${altLang}/category/${encodeURIComponent(categoryName)}`), altLang)
   })
-  html = upsertLink(html, 'alternate', `${SITE_ORIGIN}/${DEFAULT_LANGUAGE}/category/${encodeURIComponent(categoryName)}`, 'x-default')
+  html = upsertLink(html, 'alternate', ensureTrailingSlash(`${SITE_ORIGIN}/${DEFAULT_LANGUAGE}/category/${encodeURIComponent(categoryName)}`), 'x-default')
 
   // 注入 JSON-LD 结构化数据（CollectionPage + ItemList），置于 </head> 前
   const jsonLd = buildCategoryJsonLd(lang, categoryName, characters)
@@ -1437,13 +1442,13 @@ ${genderLine}
 ${bioSection}
 ${personalityTags}
 ${greetingSection}
-    <p><a href="/en/character/${encodeURIComponent(character.uuid)}" rel="nofollow">Chat with ${name} now</a></p>
+    <p><a href="/en/character/${encodeURIComponent(character.uuid)}/" rel="nofollow">Chat with ${name} now</a></p>
   </div>`
 }
 
 // 生成角色详情页 JSON-LD（Person 类型）
 const buildCharacterJsonLd = (character) => {
-  const canonicalUrl = `${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`
+  const canonicalUrl = ensureTrailingSlash(`${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`)
   const bio = character.bio || character.description || ''
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -1470,7 +1475,7 @@ const buildCharacterJsonLd = (character) => {
 
 // 生成英文角色详情页完整 HTML
 const createCharacterHtml = (baseHtml, character) => {
-  const canonicalUrl = `${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`
+  const canonicalUrl = ensureTrailingSlash(`${SITE_ORIGIN}/en/character/${encodeURIComponent(character.uuid)}`)
   const seo = getCharacterSeoPayload(character)
 
   let html = baseHtml
@@ -1519,7 +1524,7 @@ const writeCharacterPage = (character, content) => {
 
 // 生成角色 sitemap（仅英文角色页），并返回 URL 数组供合并。
 const writeCharacterSitemap = (characters) => {
-  const urls = characters.map(c => `${SITE_ORIGIN}/en/character/${encodeURIComponent(c.uuid)}`)
+  const urls = characters.map(c => ensureTrailingSlash(`${SITE_ORIGIN}/en/character/${encodeURIComponent(c.uuid)}`))
   const xmlEntries = urls.map(url => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n')
   const xmlSitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',

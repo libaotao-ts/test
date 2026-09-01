@@ -230,12 +230,20 @@ onBeforeUnmount(() => {
 .ai-creation-main {
   min-height: 100dvh;
   margin-left: 200px;
+  &:dir(rtl) {
+    margin-left: unset;
+    margin-right: 200px;
+  }
   padding-top: var(--app-header-height);
   background: #0b0b0e;
 }
 
 .ai-creation-main :deep(.top-message) {
   left: 200px;
+  &:dir(rtl) {
+    left: 0;
+    right: 200px;
+  }
   height: var(--app-header-height);
   background-color: #111116;
 }
@@ -411,10 +419,16 @@ onBeforeUnmount(() => {
 
   .ai-creation-main {
     margin-left: 0;
+    &:dir(rtl) {
+      margin-right: 0;
+    }
   }
 
   .ai-creation-main :deep(.top-message) {
     left: 0;
+    &:dir(rtl) {
+      right: 0;
+    }
   }
 
   .workspace-header {

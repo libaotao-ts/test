@@ -3,7 +3,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { getDocumentDirection } from '@/i18n/documentLanguage'
-import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4FlushPurchase } from '@/utils/ga4.ts'
 import { inject } from 'vue'
@@ -22,13 +22,22 @@ const routes = [
     beforeEnter: async(to, from, next) => {
       const url = new URL(window.location.href)
       const status = url.searchParams.get('status')
+      const checkoutStatus = (url.searchParams.get('checkout_status') || '').toLowerCase()
       const action = inject('actionDialog')
       const mainStore = useMainStore()
 
-      if (status == ONLY_PAY_SUCCESS_STATUS) {
+      // 新版支付回调：checkout_status=success / failed
+      const isCheckoutCallback = !!checkoutStatus
+      const isCheckoutSuccess = checkoutStatus === 'success'
+      // 旧版 onlypay 回调：status=2
+      const isLegacySuccess = status == ONLY_PAY_SUCCESS_STATUS
+
+      if (isCheckoutSuccess || isLegacySuccess) {
         logEvent('purchase_success', {
-          source: 'onlypay_callback',
-          status
+          source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
+          status: isCheckoutCallback ? checkoutStatus : status,
+          payment_id: url.searchParams.get('payment_id') || '',
+          receipt_id: url.searchParams.get('receipt_id') || ''
         })
         ga4FlushPurchase()
 
@@ -36,6 +45,9 @@ const routes = [
         const newUrl = new URL(window.location.href)
         newUrl.search = ''
         window.history.replaceState({}, '', newUrl.toString())
+
+        // 先立即刷新一次用户数据（支付成功页可能比后台通知更快），再延时补一次
+        mainStore.updateUser().catch(() => {})
 
         // 使用setTimeout确保在组件挂载后显示对话框
         setTimeout(async() => {
@@ -49,12 +61,40 @@ const routes = [
                 visible: true
               })
             }
-            // 延时获取用户的最新砖石数据（也许是因为第三方onlypay通知后端支付成功，后端更新数据需要时间）
+            // 延时获取用户的最新砖石数据（也许是因为第三方支付通知后端成功，后端更新数据需要时间）
             await mainStore.updateUser()
           } catch (error) {
             console.log('Action dialog not available:', error)
           }
         }, 3000)
+      } else if (isCheckoutCallback) {
+        // 支付失败或取消
+        logEvent('purchase_failed', {
+          source: 'payment_callback',
+          status: checkoutStatus,
+          payment_id: url.searchParams.get('payment_id') || '',
+          receipt_id: url.searchParams.get('receipt_id') || ''
+        })
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        setTimeout(() => {
+          try {
+            if (action) {
+              action({
+                title: i18n.global.t('common.error'),
+                message: i18n.global.t('payment.failed'),
+                type: 'fail',
+                confirmText: i18n.global.t('common.ok'),
+                visible: true
+              })
+            }
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 500)
       }
       next() // 继续正常导航
     },
@@ -82,9 +122,17 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/store1',
+    name: 'store1',
+    component: () => import('@/views/mine/store_old.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store.vue'),
+    component: () => import('@/views/mine/store1.vue'),
     meta: {
       keepAlive: true
     }
@@ -188,9 +236,6 @@ const routes = [
   {
     path: '/:lang?/ai-creation',
     component: () => import('@/views/frontend/pages/ai-creation/AiCreationLayout.vue'),
-    meta: {
-      transientBackOrigin: true
-    },
     redirect: to => ({
       name: 'ai-creation-image',
       params: { lang: to.params.lang }
@@ -263,6 +308,23 @@ const removeHashQueryParam = (hash, key) => {
 
 // router.js
 router.beforeEach(async(to, from, next) => {
+  // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
+  // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
+  const matchedRedirect = to.matched[0]?.redirect
+  if (matchedRedirect && to.matched.length) {
+    const redirectTarget = typeof matchedRedirect === 'function'
+      ? matchedRedirect(to)
+      : matchedRedirect
+    const targetPath = typeof redirectTarget === 'string'
+      ? redirectTarget
+      : redirectTarget?.name
+        ? router.resolve(redirectTarget).path
+        : ''
+    if (targetPath && targetPath !== to.path) {
+      sessionStorage.setItem(REDIRECT_BACK_ORIGIN_KEY, to.fullPath)
+    }
+  }
+
   const mainStore = useMainStore()
   const rawRouteLang = typeof to.params.lang === 'string' ? to.params.lang : ''
   const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''

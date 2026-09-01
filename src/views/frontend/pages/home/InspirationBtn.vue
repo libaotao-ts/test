@@ -43,6 +43,12 @@ const handleClickIdea = () => {
   margin-right: 15px;
   background-color: #141427;
 
+  &:dir(rtl) {
+    padding: 5px 2px 5px 10px;
+    margin-right: 0;
+    margin-left: 15px;
+  }
+
   .inspiration-btn-icon {
     width: 30px;
     height: 30px;
@@ -85,6 +91,11 @@ const handleClickIdea = () => {
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
+
+    &:dir(rtl) {
+      margin-left: 0;
+      margin-right: 7px;
+    }
   }
 }
 

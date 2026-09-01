@@ -275,13 +275,30 @@ const claimTask = async(data) => {
       padding-bottom: 50px;
 
       .benefits-close-btn {
+        position: sticky;
+        top: 0;
+        z-index: 10;
         width: 26px;
         height: 26px;
         margin-left: auto;
 
+        &::before {
+          content: '';
+          position: absolute;
+          top: -10px;
+          right: 0;
+          left: -2000px;
+          height: 36px;
+          background: #332940;
+          z-index: -1;
+          pointer-events: none;
+        }
+
         img {
           width: 100%;
           height: 100%;
+          position: relative;
+          z-index: 1;
         }
       }
 
@@ -414,7 +431,7 @@ const claimTask = async(data) => {
           flex-shrink: 0;
           font-size: 14px;
           min-width: 74px;
-          width: 74px;
+          width: fit-content;
           height: 46px;
           background-color: #fff;
           display: flex;
@@ -427,7 +444,7 @@ const claimTask = async(data) => {
           line-height: 1;
           white-space: nowrap;
           word-break: keep-all;
-          padding: 0 8px;
+          padding: 0 12px;
         }
 
         .item-btn1 {

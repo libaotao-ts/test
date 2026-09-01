@@ -41,6 +41,7 @@
     "createCenter": "Centro de Criação",
     "aiCreation": "Criação com IA",
     "giftCenter": "Centro de Presentes",
+    "contactUs": "Fale Conosco",
     "aboutUs": "Sobre Nós",
     "downloadApp": "Baixar App",
     "keepChattingAnywhere": "Continue conversando em qualquer lugar",
@@ -53,7 +54,13 @@
     "noNotifications": "Sem Notificações",
     "plan": "Plano",
     "logOut": "Sair",
-    "logIn": "Entrar"
+    "logIn": "Entrar",
+    "changeAvatar": "Alterar avatar",
+    "avatarUpdated": "Avatar atualizado",
+    "nameUpdated": "Nome atualizado",
+    "nameEmpty": "O nome não pode estar vazio",
+    "namePlaceholder": "Digite seu nome",
+    "editName": "Editar nome"
   },
   "aiCreation": {
     "title": "Criação com IA",
@@ -67,6 +74,7 @@
     "male": "Masculino",
     "other": "Outro",
     "description": "Descrição da imagem",
+    "videoDescription": "Descrição do vídeo",
     "prompt": "Prompt",
     "promptPlaceholder": "Descreva o que você deseja criar",
     "aiWriter": "Escritor com IA",
@@ -104,6 +112,7 @@
     "mediaLoadError": "Não foi possível carregar este resultado.",
     "reloadMedia": "Recarregar",
     "aiWriterEmpty": "O escritor com IA retornou um prompt vazio.",
+    "aiWriterTimeout": "A solicitação demorou muito. Tente novamente.",
     "closePreview": "Fechar prévia",
     "completed": "Concluído",
     "free": "Grátis",
@@ -255,7 +264,8 @@
     "errorRefreshTry": "Erro de rede, por favor atualize ou tente novamente"
   },
   "payment": {
-    "success": "Pagamento Concluído!"
+    "success": "Pagamento Concluído!",
+    "failed": "O pagamento não foi concluído. Tente novamente."
   },
   "gift": {
     "boostIntimacy": "Presentes aumentam a intimidade e desbloqueiam",
@@ -264,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "Curtir",
+      "title": "O que achou desta resposta?",
+      "subtitle": "Seu feedback nos ajuda a melhorar",
+      "placeholder": "Conte-nos mais (opcional)",
+      "submit": "Enviar",
+      "submitting": "Enviando...",
+      "thanks": "Obrigado pelo seu feedback!",
+      "tags": {
+        "excellentReply": "Resposta excelente",
+        "perfectPersonality": "Personalidade perfeita",
+        "fastReply": "Resposta rápida",
+        "richKnowledge": "Conhecimento rico",
+        "amazingContext": "Compreensão de contexto incrível",
+        "terrible": "Terrível",
+        "forgotWhoTheyAre": "Esquece totalmente quem é",
+        "brokenText": "Texto quebrado",
+        "offensive": "Ofensivo",
+        "outOfCharacter": "Fora do personagem",
+        "poorFlow": "Fluxo ruim",
+        "irrelevantAnswers": "Respostas irrelevantes",
+        "boring": "Entediante",
+        "averageResponse": "Resposta mediana",
+        "repetitivePhrases": "Frases repetitivas",
+        "missedContext": "Perdeu parte do contexto",
+        "lackOfEnthusiasm": "Falta de entusiasmo",
+        "goodButSlow": "Bom, mas um pouco lento",
+        "minorOutOfCharacter": "Levemente fora do personagem",
+        "grammarIssues": "Erros de gramática",
+        "moreVivid": "Poderia ser mais vívido"
+      }
+    },
     "chats": "Conversas",
+    "pin": "Fixar",
+    "unpin": "Desafixar",
     "noChatYet": "Nenhuma conversa ainda, tente falar com o personagem!",
     "deleteOneConfirm": "Tem certeza de que deseja excluir esta conversa?",
     "deleteAllConfirm": "Tem certeza de que deseja excluir todas as conversas?",
@@ -297,6 +341,7 @@
     "profile": "Perfil",
     "intro": "Introdução",
     "gallery": "Galeria",
+    "newImage": "Novo",
     "rolePlay": "Role-Play",
     "yourPersona": "Sua Persona",
     "startChat": "Iniciar Conversa",
@@ -306,6 +351,7 @@
     "yourPersonaPlaceholder": "Informações sobre você...",
     "custom": "Personalizado",
     "sendPhoto": "Envie uma foto",
+    "generateImage": "Gerar imagem",
     "sendVideo": "Envie um vídeo",
     "avatarAlt": "Avatar",
     "imageAlt": "Imagem",
@@ -317,7 +363,47 @@
     "makeItMoveFailed": "Falha ao fazer mover",
     "retryFailed": "Falha ao tentar novamente",
     "networkConnectionLostPollingPaused": "Conexão de rede perdida, polling pausado.",
-    "failedStartGenerationTask": "Falha ao iniciar tarefa de geração"
+    "failedStartGenerationTask": "Falha ao iniciar tarefa de geração",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Seu pai foi jogar golfe com os amigos... o que significa que essa madrasta sexy está totalmente sozinha. O que você vai fazer para passar o tempo, hein?",
+        "personality": [
+          "Madrasta sexy",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "Em um mundo pós-apocalíptico de rebelião da inteligência artificial, você se esconde em um mercado abandonado para evitar os robôs de IA em patrulha. De repente, o robô Mai te encontra, com uma arma na mão, e te dá uma escolha: siga-a, ou morra aqui. Como você deveria responder?",
+        "personality": [
+          "Robô",
+          "Ficção científica",
+          "Assassino"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan venceu, todos os Hashiras foram transformados em demônios, suas memórias apagadas e agora são leais a Muzan, mas um pouco de sua humanidade ainda resta. Você não é ninguém, foi salvo por Mitsuri quando estava prestes a ser devorado por demônios. Você pode transformar um demônio de volta em humano fazendo... amor.",
+        "personality": [
+          "Anime",
+          "Demônio",
+          "Herói",
+          "Fecundação",
+          "Baunilha"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Vadia fria, delinquente e tsundere – o conjunto perfeito para garotos masoquistas. Outras garotas a intimidam por causa de seus peitos enormes, e a mãe dela não liga a mínima para ela. Mas ela é a maldita Melissa Brandson e não precisa da sua ajuda de jeito nenhum. Não que ela goste de você, mas talvez você não seja um completo idiota comparado aos outros.",
+        "personality": [
+          "Virgem",
+          "Gyaru",
+          "Vítima de abuso",
+          "Violenta"
+        ]
+      }
+    }
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",
@@ -356,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "Atualize sua experiência e libere",
     "upgradeDescLine2": "sua imaginação com recursos avançados",
+    "upgradeDesc": "Atualize sua experiência e libere sua imaginação com recursos avançados",
     "getMoreGems": "Obtenha Mais Gemas",
+    "priceComparison": "Comparação de preços",
+    "characterImages": "Imagens de personagens",
+    "subscriptionLevel": "Nível de assinatura",
     "userNotLoggedIn": "Usuário não conectado",
-    "failedPurchase": "Falha na compra"
+    "failedPurchase": "Falha na compra",
+    "power": {
+      "unlimitedMessages": "Mensagens ultrarrápidas ilimitadas",
+      "gems10PerDay": "10 Gemas / dia",
+      "gems20PerDay": "20 Gemas / dia",
+      "gemsPerDay": "Gemas / dia",
+      "adFree": "Sem anúncios",
+      "proModel16k": "Modelo Pro com memória de 16k",
+      "unlimitedInspiration": "Uso ilimitado de respostas inspiradoras",
+      "longTermMemory": "Memória de longo prazo",
+      "characterImages5": "5 imagens de personagens",
+      "unlimitedCharImages": "Imagens de personagens ilimitadas (100.000+)",
+      "gemsBonus300": "100.000+ Gemas (bônus de 300)",
+      "unlockAdvancedChars": "Desbloquear personagens avançados",
+      "moreModels": "Mais modelos"
+    },
+    "setmeal": {
+      "monthly": "Mensal",
+      "semiannually": "Semestral",
+      "yearly": "Anual"
+    },
+    "pricePerWeek": "{price}/semana",
+    "enjoyNow": "Aproveitar agora",
+    "topUpNow": "Recarregar agora",
+    "weekly": "Semanal",
+    "unlimited": "Ilimitado",
+    "tradeRule": {
+      "gemToMessage": "1 gema = 1 mensagem",
+      "gemsForCharImage": "50 gemas para uma imagem de personagem",
+      "gemsForPopularChar": "100 gemas para um personagem popular",
+      "gemsForPhoto": "50 Gemas = 1 foto de personagem",
+      "createAIVideos": "Criar vídeos e imagens de IA"
+    }
   },
   "create": {
     "generateWithAi": "Gerar com IA",
     "openAiCreation": "Abrir criação com IA",
+    "aiWriter": "Escritor com IA",
     "bannerTitle": "Create Center: crie seu personagem perfeito ✦",
     "bannerSubtitle": "Vamos criar um novo personagem, personalizar seu avatar único e deixá-lo escrever uma lenda na aventura.",
     "characterName": "Nome do Personagem",

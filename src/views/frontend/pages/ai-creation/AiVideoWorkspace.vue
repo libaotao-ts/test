@@ -109,7 +109,7 @@
 
               <!-- Video Description / AI Writer -->
               <div class="form-section">
-                <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.description') }}</label>
+                <label class="section-label" for="ai-video-prompt">{{ t('aiCreation.videoDescription') }}</label>
                 <AiPromptEditor
                   ref="promptEditor"
                   v-model="prompt"
@@ -400,7 +400,8 @@ const writePrompt = async() => {
     prompt.value = generatedPrompt.slice(0, 1500)
   } catch (error) {
     prompt.value = originalPrompt
-    ElMessage.error(error?.message || t('aiCreation.configError'))
+    const isTimeout = error?.code === 'ECONNABORTED' && error?.message?.includes('timeout')
+    ElMessage.error(isTimeout ? t('aiCreation.aiWriterTimeout') : (error?.message || t('aiCreation.configError')))
   } finally {
     aiWriterLoading.value = false
   }
@@ -924,4 +925,28 @@ button:focus-visible {
     align-items: center;
   }
 }
+	// 视口高度较小时，优先压缩控件面板空间，避免遮挡右侧的生成进度和动画
+	@media (max-height: 750px) {
+	  .controls-scroll-content {
+	    padding: 14px;
+	  }
+
+	  .form-section {
+	    margin: 12px 0 0;
+	  }
+
+	  .pane-heading {
+	    h1 { font-size: 20px; }
+	  }
+
+	  .generate-button {
+	    margin-top: 14px;
+	  }
+	}
+
+	@media (max-height: 600px) {
+	  .controls-pane {
+	    max-height: 55dvh;
+	  }
+	}
 </style>

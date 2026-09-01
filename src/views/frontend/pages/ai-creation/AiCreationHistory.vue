@@ -62,7 +62,7 @@
               >
                 <img
                   v-if="card.mediaType === MEDIA_TYPE.IMAGE && card.resultUrl"
-                  :key="getMediaIdentity(card)"
+                  :key="'img-' + getMediaIdentity(card)"
                   :src="card.resultUrl"
                   :data-media-identity="getMediaIdentity(card)"
                   :alt="t('aiCreation.generatedImage')"
@@ -72,7 +72,7 @@
                 />
                 <video
                   v-else-if="card.mediaType === MEDIA_TYPE.VIDEO && card.resultUrl"
-                  :key="getMediaIdentity(card)"
+                  :key="'video-' + getMediaIdentity(card)"
                   :ref="element => setHistoryVideoRef(element, card.clientId)"
                   :src="card.resultUrl"
                   :data-media-identity="getMediaIdentity(card)"
@@ -501,6 +501,7 @@ const reloadCardMedia = card => {
 // 卡片点击只记录选中项，不进入全屏，也不会启动视频播放。
 const selectCard = card => {
   selectedCardId.value = card.clientId
+  openPreview(card)
 }
 
 // 右上角预览按钮打开全屏前，先停止卡片内播放，避免两个播放器声音重叠。

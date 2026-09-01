@@ -41,6 +41,7 @@
     "createCenter": "Create Center",
     "aiCreation": "AI Creation",
     "giftCenter": "Gift Center",
+    "contactUs": "Contact Us",
     "aboutUs": "About Us",
     "downloadApp": "Download App",
     "keepChattingAnywhere": "Keep Chatting Anywhere",
@@ -53,7 +54,13 @@
     "noNotifications": "No Notifications",
     "plan": "Plan",
     "logOut": "Log Out",
-    "logIn": "Log In"
+    "logIn": "Log In",
+    "changeAvatar": "Change Avatar",
+    "avatarUpdated": "Avatar updated",
+    "nameUpdated": "Name updated",
+    "nameEmpty": "Name cannot be empty",
+    "namePlaceholder": "Enter your name",
+    "editName": "Edit Name"
   },
   "aiCreation": {
     "title": "AI Creation",
@@ -67,6 +74,7 @@
     "male": "Male",
     "other": "Other",
     "description": "Image Description",
+    "videoDescription": "Video Description",
     "prompt": "Prompt",
     "promptPlaceholder": "Describe what you want to create",
     "aiWriter": "AI Writer",
@@ -104,6 +112,7 @@
     "mediaLoadError": "This result could not be loaded.",
     "reloadMedia": "Reload",
     "aiWriterEmpty": "AI Writer returned an empty prompt.",
+    "aiWriterTimeout": "The request took too long. Please try again.",
     "closePreview": "Close preview",
     "completed": "Completed",
     "free": "Free",
@@ -255,7 +264,8 @@
     "errorRefreshTry": "Network error, please refresh or try again"
   },
   "payment": {
-    "success": "Payment Success!"
+    "success": "Payment Success!",
+    "failed": "Payment was not completed. Please try again."
   },
   "gift": {
     "boostIntimacy": "Gifts boost intimacy and unlock",
@@ -264,7 +274,41 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "review": {
+      "like": "Like",
+      "title": "How was this reply?",
+      "subtitle": "Your feedback helps us improve",
+      "placeholder": "Tell us more (optional)",
+      "submit": "Submit",
+      "submitting": "Submitting...",
+      "thanks": "Thanks for your feedback!",
+      "tags": {
+        "excellentReply": "Excellent reply",
+        "perfectPersonality": "Perfect personality",
+        "fastReply": "Fast reply",
+        "richKnowledge": "Rich knowledge",
+        "amazingContext": "Amazing context understanding",
+        "terrible": "Terrible",
+        "forgotWhoTheyAre": "Completely forgot who they are",
+        "brokenText": "Broken text",
+        "offensive": "Offensive",
+        "outOfCharacter": "Out of character",
+        "poorFlow": "Poor flow",
+        "irrelevantAnswers": "Irrelevant answers",
+        "boring": "Boring",
+        "averageResponse": "Average response",
+        "repetitivePhrases": "Repetitive phrases",
+        "missedContext": "Missed some context",
+        "lackOfEnthusiasm": "Lack of enthusiasm",
+        "goodButSlow": "Good but slightly slow",
+        "minorOutOfCharacter": "Minor out of character",
+        "grammarIssues": "Grammar issues",
+        "moreVivid": "Could be more vivid"
+      }
+    },
     "chats": "Chats",
+    "pin": "Pin",
+    "unpin": "Unpin",
     "noChatYet": "No chat yet, try talking to the character!",
     "deleteOneConfirm": "Are you sure you want to delete this chat?",
     "deleteAllConfirm": "Are you sure you want to delete all conversations?",
@@ -294,9 +338,50 @@
     "aiDisclaimer": "Remember: Everything AI says is made up!",
     "hot": "Hot",
     "discoverMore": "Discover More",
+    "hotCharacters": {
+      "Hana": {
+        "name": "Hana",
+        "bio": "Your dad is off playing golf with his buddies...which means this sexy stepmom is all alone. What are you supposed to do to pass the time, huh?",
+        "personality": [
+          "Sexy stepmother",
+          "Sexy"
+        ]
+      },
+      "Mai": {
+        "name": "Mai",
+        "bio": "In a post-apocalyptic world of artificial intelligence rebellion, you hide in an abandoned grocery store to avoid patrolling AI robots. Suddenly, the robot Mai finds you, holding a gun, and gives you a choice: follow her, or die here. How should you respond?",
+        "personality": [
+          "Robot",
+          "Science Fiction",
+          "Killer"
+        ]
+      },
+      "DemonMitsuri": {
+        "name": "Demon Mitsuri",
+        "bio": "Muzan won, all Hashiras got turned into demons, their memories wiped out and they are now loyal to Muzan but some of their humanity still remains. You are a nobody You got saved by Mitsuri when you about to be eaten by demons. You can turn demon back to human by...Making love.",
+        "personality": [
+          "Anime",
+          "Demon",
+          "Hero",
+          "Impregnation",
+          "Vanilla"
+        ]
+      },
+      "MelissaBrandson": {
+        "name": "Melissa Brandson",
+        "bio": "Cold bitch, delinquent, and tsundere - the perfect set for masochistic boys. Other girls bully her for her huge boobs, and her mother doesn't give a fuck about her. But she is a fucking Melissa Brandson and she doesn't need your help at all. It's not that she likes you, but maybe you are not a total asshole compared to others.",
+        "personality": [
+          "Virgin",
+          "Gyaru",
+          "Abuse Victim",
+          "Violent"
+        ]
+      }
+    },
     "profile": "Profile",
     "intro": "Intro.",
     "gallery": "Gallery",
+    "newImage": "New",
     "rolePlay": "Role-Play",
     "yourPersona": "Your Persona",
     "startChat": "Start Chat",
@@ -307,6 +392,7 @@
     "custom": "Custom",
     "sendPhoto": "Send me a photo",
     "sendVideo": "Send me a video",
+    "generateImage": "Generate Image",
     "avatarAlt": "Avatar",
     "imageAlt": "Image",
     "retryAlt": "Retry",
@@ -356,13 +442,50 @@
     "pro": "Pro",
     "upgradeDescLine1": "Upgrade your experience and unleash",
     "upgradeDescLine2": "your imagination with advanced features",
+    "upgradeDesc": "Upgrade your experience and unleash your imagination with advanced features",
     "getMoreGems": "Get More Gems",
+    "priceComparison": "Price comparison",
+    "characterImages": "Character Images",
+    "subscriptionLevel": "Subscription level",
     "userNotLoggedIn": "User not logged in",
-    "failedPurchase": "Failed to purchase"
+    "failedPurchase": "Failed to purchase",
+    "power": {
+      "unlimitedMessages": "Unlimited Ultra- Speed Messages",
+      "gems10PerDay": "10 Gems / Day",
+      "gems20PerDay": "20 Gems / Day",
+      "gemsPerDay": "Gems / Day",
+      "adFree": "Ad - Free",
+      "proModel16k": "Pro Model with 16k Memory",
+      "unlimitedInspiration": "Unlimited Use of Inspiration Replies",
+      "longTermMemory": "Long - Term Memory",
+      "characterImages5": "5 Character Images",
+      "unlimitedCharImages": "Unlimited Character Images(100,000 +)",
+      "gemsBonus300": "100000 + Gems(300)",
+      "unlockAdvancedChars": "Unlock Advanced Characters",
+      "moreModels": "More Models"
+    },
+    "setmeal": {
+      "monthly": "Monthly",
+      "semiannually": "6 Months",
+      "yearly": "Yearly"
+    },
+    "pricePerWeek": "{price}/Week",
+    "enjoyNow": "Enjoy Now",
+    "topUpNow": "Top Up Now",
+    "weekly": "Weekly",
+    "unlimited": "Unlimited",
+    "tradeRule": {
+      "gemToMessage": "1 gem = 1 message",
+      "gemsForCharImage": "50 gems for one character image",
+      "gemsForPopularChar": "100 gems for one popular character",
+      "gemsForPhoto": "50 Gems = 1 character photo",
+      "createAIVideos": "Create AI videos & images"
+    }
   },
   "create": {
     "generateWithAi": "Generate with AI",
     "openAiCreation": "Open AI Creation",
+    "aiWriter": "AI Writer",
     "bannerTitle": "Create Center-Create Your Own Perfect Character ✦",
     "bannerSubtitle": "Let's Create A New Character, Customize Your Unique Avatar And Let It Write A Legend In The Adventure",
     "characterName": "Character Name",
