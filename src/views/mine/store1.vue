@@ -91,7 +91,17 @@
         <div class="moreGems">
           <div class="gems-title">{{ t('store.getMoreGems') }}</div>
           <div class="gems-grid">
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 0 }" @click="handleGemClick(0)">
+            <WelcomeGiftCard
+              v-if="welcomeGiftOffer"
+              :product-label="t('newUserOffers.welcomeGift')"
+              :price-label="welcomeGiftOffer.priceLabel"
+              :gems-amount="welcomeGiftOffer.gemsAmount"
+              :gems-unit="t('gems.gemsUnit')"
+              :original-gems-amount="welcomeGiftOffer.originalGemsAmount"
+              :action-label="t('newUserOffers.claimGift')"
+              @select="handleWelcomeGiftClick"
+            />
+            <div v-else class="gem-card" :class="{ selected: !isBelow && selectedGem === 0 }" @click="handleGemClick(0)">
               <div class="gem-tag">
                 <span class="gem-tag-text">+100</span>
                 <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
@@ -183,16 +193,28 @@ import TopMessage from '@/components/mine/top-message.vue'
 import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
-import { getStoreSetting } from '@/utils/api'
+import { getNewUserEntitlements, getStoreSetting } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
-import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
+import { ga4BeginCheckout, ga4DiscardPendingPurchase, ga4ViewItemList } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
+import {
+  NEW_USER_PAYMENT_CALLBACK_KEY,
+  clearPendingNewUserPayment,
+  createPendingNewUserPayment,
+  readNewUserOfferPurchase,
+  readNewUserPaymentCallback,
+  readPendingNewUserPayment,
+  savePendingNewUserPayment,
+  setPendingPaymentTarget
+} from '@/utils/newUserPaymentContext.mjs'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import SubscribeSetmealNoticeBoard from '@/views/mine/store/SubscribeSetmealNoticeBoard.vue'
+import WelcomeGiftCard from '@/views/NewUserOffers/components/WelcomeGiftCard.vue'
+import { resolveWelcomeGiftOffer } from '@/views/mine/store/welcomeGiftOffer.mjs'
 import { useMainStore } from '@/store/main'
 import { ElLoading, ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { Check, Close } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -220,7 +242,15 @@ const planSetmealMap = {
 }
 
 const mainStore = useMainStore()
-const user = mainStore.user
+// mainStore.user 会在登录和支付回跳后被整体替换，必须保留 computed 才能跟随账号变化。
+const user = computed(() => mainStore.user)
+const welcomeGiftOffer = ref(null)
+// 序号用于丢弃慢请求；其余标记负责 KeepAlive 首次激活和支付窗口生命周期。
+let storeRequestSequence = 0
+let hasHandledInitialActivation = false
+let isMounted = false
+let isWelcomeGiftPaymentPending = false
+let paymentWindowCloseTimer = null
 
 // Responsive layout
 const layoutMode = ref('desktop') // 'desktop' | 'tablet' | 'stacked' | 'mobile'
@@ -275,7 +305,7 @@ const handleEnjoyNowClick = async () => {
   const setmeal = config.PREMIUM_SETMEAL.list.find((item) => item.name === setmealName)
   if (!setmeal?.interact_data?.setmealId) return
 
-  if (!user?.user_id) {
+  if (!user.value?.user_id) {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
   }
@@ -304,7 +334,7 @@ const handleEnjoyNowClick = async () => {
     })
 
     const payUrl = await createPayUrl({
-      user: user,
+      user: user.value,
       productId: setmeal.interact_data.setmealId,
       scene: 'subscription'
     })
@@ -326,7 +356,7 @@ const handleGemClick = async (index) => {
   const gemSetmeal = config.GEM_SETMEAL.list[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
-  if (!user?.user_id) {
+  if (!user.value?.user_id) {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
   }
@@ -355,7 +385,7 @@ const handleGemClick = async (index) => {
     })
 
     const payUrl = await createPayUrl({
-      user: user,
+      user: user.value,
       productId: gemSetmeal.interact_data.setmealId,
       scene: 'gems'
     })
@@ -383,7 +413,146 @@ const handleGemClick = async (index) => {
   }
 }
 
+// Welcome Gift 必须使用远程 sum1 SKU 和独立回调上下文，不能复用普通 item1 点击入口。
+const handleWelcomeGiftClick = async() => {
+  if (isWelcomeGiftPaymentPending) return
+
+  const offer = welcomeGiftOffer.value
+  const currentUser = user.value
+  if (!offer?.productId) return
+
+  if (!currentUser?.user_id) {
+    ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
+    return
+  }
+
+  isWelcomeGiftPaymentPending = true
+  let pendingPayment = null
+  let pendingPaymentWindow = null
+  let didNavigateToPayment = false
+
+  const Loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const paymentMethod = getCurrentPaymentMethod()
+    const attemptId = globalThis.crypto?.randomUUID?.()
+      ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+
+    pendingPayment = createPendingNewUserPayment({
+      attemptId,
+      userId: currentUser.user_id,
+      productId: offer.productId,
+      offerId: 'sum1',
+      source: 'store',
+      paymentMethod
+    })
+    // 必须先写入再打开窗口，新的支付页才能继承本次 sessionStorage 快照。
+    savePendingNewUserPayment(sessionStorage, pendingPayment)
+
+    logEvent('click_buy_gems', {
+      product: offer.productId,
+      offer_id: 'sum1',
+      payment_method: paymentMethod
+    })
+    ga4BeginCheckout({
+      itemId: offer.productId,
+      itemName: t('newUserOffers.welcomeGift'),
+      category: 'gems',
+      priceStr: offer.priceLabel,
+      paymentMethod
+    })
+
+    pendingPaymentWindow = openPendingPaymentWindow(pendingPayment.windowName)
+    if (!pendingPaymentWindow) {
+      // 弹窗被拦截时改为当前页支付，并给当前窗口写入同一名字供回跳校验。
+      pendingPayment = setPendingPaymentTarget(pendingPayment, 'same-window')
+      window.name = pendingPayment.windowName
+      savePendingNewUserPayment(sessionStorage, pendingPayment)
+    }
+
+    const payUrl = await createPayUrl({
+      user: currentUser,
+      productId: offer.productId,
+      scene: 'gems'
+    })
+
+    // 这里只代表订单和支付 URL 创建成功；购买成功必须等待 /home 回调校验。
+    logEvent('create_payment_success', {
+      scene: 'gems',
+      product: offer.productId,
+      offer_id: 'sum1',
+      payment_method: paymentMethod
+    })
+
+    navigateToPayment(payUrl, pendingPaymentWindow)
+    didNavigateToPayment = true
+
+    if (pendingPaymentWindow) {
+      // 支付页被手动关闭时原窗口收不到回调，轮询 closed 用于解除重复点击锁并清理 GA4 pending。
+      paymentWindowCloseTimer = window.setInterval(() => {
+        if (!pendingPaymentWindow.closed) return
+
+        window.clearInterval(paymentWindowCloseTimer)
+        paymentWindowCloseTimer = null
+        const activePending = readPendingNewUserPayment(sessionStorage)
+        if (activePending?.attemptId === pendingPayment.attemptId) {
+          clearPendingNewUserPayment(sessionStorage)
+          ga4DiscardPendingPurchase()
+          isWelcomeGiftPaymentPending = false
+        }
+      }, 500)
+    }
+  } catch (err) {
+    // 创建订单或跳转失败时同步清理两套 pending，避免下次普通回调误消费旧数据。
+    clearPendingNewUserPayment(sessionStorage)
+    ga4DiscardPendingPurchase()
+    if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
+      pendingPaymentWindow.close()
+    }
+    console.error('failed to purchase welcome gift', err)
+    logEvent('gems_purchase_error', {
+      product: offer.productId,
+      offer_id: 'sum1',
+      payment_method: getCurrentPaymentMethod(),
+      error_message: err?.message || 'unknown_error'
+    })
+    ElMessage({ showClose: true, message: err?.message || t('store.failedPurchase'), type: 'error' })
+  } finally {
+    if (!didNavigateToPayment) {
+      isWelcomeGiftPaymentPending = false
+    }
+    Loading.close()
+  }
+}
+
+// 支付回调通常发生在子窗口；通过同源 storage 事件让仍停留在商店的窗口刷新资格。
+const handleNewUserPaymentStorage = (event) => {
+  if (event.key !== NEW_USER_PAYMENT_CALLBACK_KEY) return
+
+  const callback = readNewUserPaymentCallback(event.newValue)
+  const pending = readPendingNewUserPayment(sessionStorage)
+  if (!callback?.attemptId || callback.attemptId !== pending?.attemptId) return
+
+  clearPendingNewUserPayment(sessionStorage)
+  ga4DiscardPendingPurchase()
+  isWelcomeGiftPaymentPending = false
+  if (paymentWindowCloseTimer) {
+    window.clearInterval(paymentWindowCloseTimer)
+    paymentWindowCloseTimer = null
+  }
+  if (callback.valid && callback.outcome === 'success') {
+    welcomeGiftOffer.value = null
+  }
+  void storeSetting()
+}
+
 onMounted(async() => {
+  isMounted = true
   makeSetmealHasPowerItems()
   await storeSetting()
   logEvent('view_store_page', {
@@ -393,10 +562,35 @@ onMounted(async() => {
   ga4ViewItemList('store', 'Store')
   updateLayout()
   window.addEventListener('resize', updateLayout)
+  window.addEventListener('storage', handleNewUserPaymentStorage)
+})
+
+onActivated(() => {
+  // KeepAlive 组件首次挂载也会触发 activated，首次由 onMounted 统一加载。
+  if (!hasHandledInitialActivation) {
+    hasHandledInitialActivation = true
+    return
+  }
+
+  void storeSetting()
+})
+
+watch(() => user.value?.user_id, (currentUserId, previousUserId) => {
+  // 换号后必须重新请求该账号的配置和资格，旧账号的 Welcome Gift 不能继续显示。
+  if (!isMounted || currentUserId === previousUserId) return
+  void storeSetting()
 })
 
 onUnmounted(() => {
+  // 组件真正销毁时使在途请求失效，并释放支付轮询和全局事件监听。
+  isMounted = false
+  storeRequestSequence += 1
+  if (paymentWindowCloseTimer) {
+    window.clearInterval(paymentWindowCloseTimer)
+    paymentWindowCloseTimer = null
+  }
   window.removeEventListener('resize', updateLayout)
+  window.removeEventListener('storage', handleNewUserPaymentStorage)
 })
 
 const goBack = () => {
@@ -431,38 +625,91 @@ const parsePaymentMethod = (remoteConfig) => {
   }
 }
 
-// 获取购买配置项
-const storeSetting = async() => {
-  try {
-    const res = await getStoreSetting()
+const getCurrentStoreUserId = () => {
+  // 初始化期间 Pinia 可能尚未注入用户，才回退到 Web 工程约定的 currentUserId。
+  const activeUserId = String(user.value?.user_id ?? '').trim()
+  if (activeUserId) return activeUserId
+  return String(localStorage.getItem('currentUserId') ?? '').trim()
+}
 
-    Object.keys(config).forEach((key) => {
-      if (res[key]) {
-        const newVal = res[key].list ?? res[key]
-        const oldVal = config[key].list
-        if (!deepEqual(newVal, oldVal)) {
-          config[key].list = newVal
-        }
+const getNewUserPurchaseConfigs = (remoteConfig) => {
+  // 兼容后端直接返回数组和沿用通用 remote-config { list } 包装的两种形态。
+  const rawConfigs = remoteConfig?.new_user_purchase_config
+  if (Array.isArray(rawConfigs)) return rawConfigs
+  return Array.isArray(rawConfigs?.list) ? rawConfigs.list : []
+}
+
+const applyStoreSetting = (remoteConfig) => {
+  if (!remoteConfig || typeof remoteConfig !== 'object') return
+
+  Object.keys(config).forEach((key) => {
+    if (remoteConfig[key]) {
+      const newVal = remoteConfig[key].list ?? remoteConfig[key]
+      const oldVal = config[key].list
+      if (!deepEqual(newVal, oldVal)) {
+        config[key].list = newVal
       }
-    })
+    }
+  })
 
-    parsePaymentMethod(res)
-    makeSetmealHasPowerItems()
-    // if (Array.isArray(res.store.subscription) && res.store.subscription.length) {
-    //   console.log("订阅套餐数据：", res.store.subscription)
-    // }
+  parsePaymentMethod(remoteConfig)
+  makeSetmealHasPowerItems()
+}
 
-    // if (
-    //   res.store.purchase
-    //   && Array.isArray(res.store.purchase)
-    //   && res.store.purchase.length) {
-    //   const sortedPurchase = res.store.purchase.sort((a, b) => a.bonus - b.bonus)
-    //   coinsArr.value = sortedPurchase
-    //   console.log("宝石套餐数据：", sortedPurchase)
-    // }
-  } catch (error) {
-    console.error('get store 请求失败:', error)
+// 配置和资格必须属于同一账号；任一请求失败都保留普通 item1。
+const storeSetting = async() => {
+  const requestSequence = ++storeRequestSequence
+  const requestedUserId = getCurrentStoreUserId()
+  welcomeGiftOffer.value = null
+
+  const remoteConfigRequest = getStoreSetting(
+    requestedUserId ? { userId: requestedUserId } : undefined
+  )
+  const entitlementsRequest = requestedUserId
+    ? getNewUserEntitlements({ userId: requestedUserId })
+    : Promise.resolve(null)
+
+  const [remoteConfigResult, entitlementsResult] = await Promise.allSettled([
+    remoteConfigRequest,
+    entitlementsRequest
+  ])
+
+  // 请求期间如果换号或又触发了新刷新，旧结果不得覆盖当前账号。
+  if (
+    requestSequence !== storeRequestSequence
+    || getCurrentStoreUserId() !== requestedUserId
+  ) return
+
+  if (remoteConfigResult.status === 'fulfilled') {
+    applyStoreSetting(remoteConfigResult.value)
+  } else {
+    console.error('get store 请求失败:', remoteConfigResult.reason)
   }
+
+  if (entitlementsResult.status === 'rejected') {
+    console.warn('[NewUserOffers] 获取购买资格失败:', entitlementsResult.reason)
+  }
+
+  const activeUserId = String(user.value?.user_id ?? '').trim()
+  if (
+    !requestedUserId
+    || activeUserId !== requestedUserId
+    || remoteConfigResult.status !== 'fulfilled'
+    || entitlementsResult.status !== 'fulfilled'
+  ) return
+
+  try {
+    // 成功回调后的本地记录仅用于等待后端资格同步期间隐藏卡片，并按账号隔离。
+    if (readNewUserOfferPurchase(localStorage, requestedUserId, 'sum1')) return
+  } catch {
+    // localStorage 不可用时仍以远端资格为准。
+  }
+
+  welcomeGiftOffer.value = resolveWelcomeGiftOffer(
+    getNewUserPurchaseConfigs(remoteConfigResult.value),
+    entitlementsResult.value,
+    config.GEM_SETMEAL.list[0]?.data?.gemCount
+  )
 }
 // 由于套餐数据和权益数据是分开的（结构类似数据库中的关联表，目的是降低数据的深度和复杂度）。
 // 所以需要将权益数据添加到套餐数据中

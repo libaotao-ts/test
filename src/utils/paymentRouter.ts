@@ -81,12 +81,12 @@ export const createPayUrl = async(params: PaymentRequest) => {
   return handler(params)
 }
 
-// Try to open a blank tab during user gesture, then navigate it after async payUrl is ready.
-// If blocked by browser popup policy, caller should fallback to current window navigation.
-export const openPendingPaymentWindow = () => {
+// 必须在用户点击的同步调用栈里先打开空白页，再等待异步创建订单，避免被浏览器拦截。
+// 新用户购买包可传唯一 windowName，支付回跳时用它确认仍处于本次打开的窗口。
+export const openPendingPaymentWindow = (windowName = '_blank') => {
   if (typeof window === 'undefined') return null
 
-  const paymentWindow = window.open('', '_blank')
+  const paymentWindow = window.open('', windowName)
   if (!paymentWindow) return null
 
   try {

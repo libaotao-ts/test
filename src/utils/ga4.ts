@@ -110,6 +110,13 @@ export const ga4FlushPurchaseCancel = () => {
   } catch (_) { /* corrupted storage — skip */ }
 }
 
+export const ga4DiscardPendingPurchase = () => {
+  // 回调校验失败或支付窗口直接关闭时必须丢弃，避免下次无关支付误复用这次 begin_checkout。
+  try {
+    sessionStorage.removeItem('pending_ga4_purchase')
+  } catch { /* sessionStorage unavailable */ }
+}
+
 /**
  * GA4 standard: login
  * method: 'Google' | 'Apple' | …
