@@ -13,6 +13,21 @@ const ONLY_PAY_SUCCESS_STATUS = '2'
 const ONLY_PAY_FAIL_STATUS = '1'
 const ONLY_PAY_CANCEL_STATUS = '3'
 
+// 新用户商品视觉验收页只用于本地开发，生产构建不注册该路由。
+const developmentRoutes = process.env.NODE_ENV !== 'production'
+  ? [
+    {
+      path: '/:lang?/new-user-offers-preview',
+      name: 'new-user-offers-preview',
+      component: () => import('@/views/NewUserOffers/Preview.vue'),
+      meta: {
+        keepAlive: false,
+        transientBackOrigin: true
+      }
+    }
+  ]
+  : []
+
 const routes = [
   {
     path: '/',
@@ -284,6 +299,7 @@ const routes = [
       }
     ]
   },
+  ...developmentRoutes,
   {
     path: '/:lang(en|ar|de|fr|hi|ja|zh-Hant|es|pt-BR|it|ru)',
     redirect: to => {

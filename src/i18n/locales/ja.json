@@ -581,6 +581,13 @@
     "reviewPendingWait": "キャラクターは審査中です",
     "reviewRejectedCreateNew": "拒否されました。新しいキャラクターを作成してください"
   },
+  "newUserOffers": {
+    "welcomeGift": "ウェルカムギフト",
+    "claimGift": "ギフトを受け取る",
+    "onlyPrice": "わずか",
+    "gems": "ジェム",
+    "exclusiveToNewUsers": "新規ユーザー限定"
+  },
   "ageGate": {
     "title": "18歳以上ですか？",
     "description": "このサイトにはAI生成のロールプレイコンテンツが含まれており、ロマンチック、親密、または成人向けのトピックが含まれる場合があります。続行するには18歳以上である必要があります。年齢を確認してください。",

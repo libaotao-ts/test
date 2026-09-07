@@ -581,6 +581,13 @@
     "reviewPendingWait": "This character is under review, please wait for the review to pass before chatting.",
     "reviewRejectedCreateNew": "This character has been rejected, please create a new character."
   },
+  "newUserOffers": {
+    "welcomeGift": "Welcome Gift",
+    "claimGift": "Claim Gift",
+    "onlyPrice": "Only",
+    "gems": "Gems",
+    "exclusiveToNewUsers": "Exclusive to New Users"
+  },
   "ageGate": {
     "title": "Are You 18 or Older?",
     "description": "This site contains AI-generated role-play content, which may include romantic, intimate, or adult-oriented topics. You must be 18 or older to continue. Please confirm your age.",

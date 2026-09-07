@@ -581,6 +581,13 @@
     "reviewPendingWait": "Questo personaggio è in fase di revisione, attendi l'approvazione prima di chattare.",
     "reviewRejectedCreateNew": "Questo personaggio è stato rifiutato, crea un nuovo personaggio."
   },
+  "newUserOffers": {
+    "welcomeGift": "Regalo di benvenuto",
+    "claimGift": "Riscatta il regalo",
+    "onlyPrice": "Solo",
+    "gems": "Gemme",
+    "exclusiveToNewUsers": "Esclusivo per i nuovi utenti"
+  },
   "ageGate": {
     "title": "Hai 18 anni o più?",
     "description": "Questo sito contiene contenuti di gioco di ruolo generati dall'IA, che possono includere argomenti romantici, intimi o per adulti. Devi avere almeno 18 anni per continuare. Per favore conferma la tua età.",
