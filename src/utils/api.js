@@ -96,9 +96,16 @@ export const getTaskReward = (params) => {
   })
 }
 
-// 获取购买项配置
-export const getStoreSetting = () => {
-  return http.post('/v3/ai/remoteconfig')
+// 商城配置仍走原 Remote Config；新用户场景传 userId，确保配置与当前账号资格同一次刷新关联。
+export const getStoreSetting = (params) => {
+  return http.post('/v3/ai/remoteconfig', params)
+}
+
+// 商品是否展示不能只信 Remote Config，还要由该账号的 entitlement 确认首购资格。
+export const getNewUserEntitlements = (params) => {
+  return http.get('/v3/ai/entitlements', {
+    ...params
+  })
 }
 
 // 解锁图片或角色
