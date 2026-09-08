@@ -2,7 +2,7 @@
 
 > 创建日期：2026-09-08
 >
-> 当前状态：顺序调整——用户确认先做弹窗接口（主计划阶段 B，已于 2026-09-08 完成落地）；本任务复用其产出，阶段 A 待用户确认后开工。
+> 当前状态：阶段 B（benefits 挂载）已完成并通过验证，等待用户真实环境联调确认；联调通过后分批提交。
 >
 > 执行方式：一步一步实施；每个阶段完成后先由用户确认，再进入下一阶段。
 >
@@ -11,6 +11,15 @@
 > 关联文档：`docs/check-in-ios-to-web-migration-plan.md`（签到弹窗主计划）。本任务将其"阶段 B 接口"提前落地，弹窗自身的接口接入与入口挂载仍归主计划阶段 B/C。
 
 ## 0. 当前检查点
+
+- 2026-09-08 阶段 A 已落地：新增 `src/views/CheckIn/CheckInCard.vue` 纯展示组件（props: rewards/day/isReceive/subscriptionReward/hasFullBenefits/claiming；emits: claim/getMore）；卡片配色与签到弹窗的商城色系决策保持一致（奶油格 `#FFFAEE`、青色高亮 `#48E1F9`、第 7 天 `#798DF7→#B1C3FF`、订阅条奶油粉渐变保暗红皇冠、Claim 青描边幽灵按钮、Get More 蓝紫→青渐变描边），卡片容器保持 iOS 深色 `#161616` 并加面板紫描边；宝石图复用商城素材与 `_s.webp` 灰色态。
+- i18n：11 语言 `checkIn.*` 增补 4 个 key（`claim`/`getMore`/`pro`/`dayLabel`），译文逐条搬自 iOS 全句 key（Claim/Get More/PRO/day_label）；注入后回读校验 11 个 JSON 全部合法。
+- 预览页新增卡片三状态预览（Check-In card / Card claimed / Card subscriber），静态 props + 深色模拟容器；`isCheckInPreview` 已排除 card 前缀避免与弹窗预览互相触发。
+- 已真实验证：定向 ESLint 0 error、`npm run build` 通过。**未验证**：浏览器视觉确认（待用户）、benefits 面板内真实宽度。
+- 下一步：用户确认视觉后进入阶段 B（卡片挂载 benefits.vue 顶部 + useCheckIn 接线 + 领取后刷新）。
+
+- 2026-09-08 阶段 B 已落地（用户视觉确认后）：`benefits.vue` 内容区顶部（每日任务上方）挂载卡片，`v-if="user"` 未登录不渲染；复用 `useCheckIn` 控制器并新增 `trackPlace` 选项区分埋点来源（卡片为 `gift_center`，弹窗保持 `check_in_popup`）；卡片 Claim 成功后 `fetchTaskData()` 同步任务列表与头部余额；Get More 关闭面板并跳 `/store`（与面板内现有任务行为一致）。
+- 已真实验证：`npm run build` 通过；定向 ESLint 新增问题为零（benefits.vue 的 1 error 2 warning 经 HEAD 版本对照证实为 `resolveTaskIcon` require 与 catch 预存问题，未清理）。**未验证**：真实环境联调（卡片状态读取/领取/跳转/与弹窗状态互通，待用户实测）。
 
 - 2026-09-08 用户确认移植方向与三项决策：
   - 7 天奖励数值 v1 用本地默认 `[5,10,15,20,25,30,50]`（与弹窗 props 默认值一致；Web 无 iOS 式全局 config store，remote config 后续再扩）。
