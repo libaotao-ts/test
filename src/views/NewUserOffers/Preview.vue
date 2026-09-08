@@ -22,6 +22,9 @@
         <button type="button" @click="openPreview('check-in')">Check-In</button>
         <button type="button" @click="openPreview('check-in-claimed')">Check-In claimed</button>
         <button type="button" @click="openPreview('check-in-subscriber')">Check-In subscriber</button>
+        <button type="button" @click="openPreview('check-in-card')">Check-In card</button>
+        <button type="button" @click="openPreview('check-in-card-claimed')">Card claimed</button>
+        <button type="button" @click="openPreview('check-in-card-subscriber')">Card subscriber</button>
         <RouterLink :to="homeRoute">Return home</RouterLink>
       </div>
 
@@ -94,6 +97,15 @@
       @checkin="handleCheckInEvent"
       @claim-more="handleClaimMoreEvent"
     />
+
+    <!-- 签到卡片预览：深色容器模拟 GiftCenter 面板环境 -->
+    <div v-if="isPreviewVisible && isCheckInCardPreview" class="card-preview-host">
+      <CheckInCard
+        v-bind="checkInCardProps"
+        @claim="handleCardClaimEvent"
+        @get-more="handleCardGetMoreEvent"
+      />
+    </div>
   </main>
 </template>
 
@@ -103,6 +115,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { router } from '@/router'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
+import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '../CheckIn/useCheckIn'
 import GemPassPopup from './components/GemPassPopup.vue'
 import GemRewardPopup from './components/GemRewardPopup.vue'
@@ -121,6 +134,9 @@ type PreviewKind =
   | 'check-in'
   | 'check-in-claimed'
   | 'check-in-subscriber'
+  | 'check-in-card'
+  | 'check-in-card-claimed'
+  | 'check-in-card-subscriber'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -138,7 +154,10 @@ const previewNames: Record<PreviewKind, string> = {
   'welcome-card': 'Web store card',
   'check-in': 'Daily Check-In',
   'check-in-claimed': 'Daily Check-In (claimed)',
-  'check-in-subscriber': 'Daily Check-In (subscriber)'
+  'check-in-subscriber': 'Daily Check-In (subscriber)',
+  'check-in-card': 'Check-In card',
+  'check-in-card-claimed': 'Check-In card (claimed)',
+  'check-in-card-subscriber': 'Check-In card (subscriber)'
 }
 
 const isInlinePreview = computed(() => (
@@ -146,7 +165,10 @@ const isInlinePreview = computed(() => (
   || activePreview.value === 'welcome-card'
 ))
 
-const isCheckInPreview = computed(() => activePreview.value.startsWith('check-in'))
+const isCheckInCardPreview = computed(() => activePreview.value.startsWith('check-in-card'))
+const isCheckInPreview = computed(() => (
+  activePreview.value.startsWith('check-in') && !isCheckInCardPreview.value
+))
 
 const homeRoute = computed(() => ({
   name: 'home',
@@ -240,6 +262,25 @@ const checkInProps = computed(() => {
   }
 })
 
+// 卡片预览为纯视觉静态状态；真实接口由弹窗 live 入口与后续 GiftCenter 挂载承担。
+const checkInCardProps = computed(() => {
+  if (activePreview.value === 'check-in-card-claimed') {
+    return { day: 3, isReceive: true, subscriptionReward: 200, hasFullBenefits: false }
+  }
+  if (activePreview.value === 'check-in-card-subscriber') {
+    return { day: 5, isReceive: false, subscriptionReward: 200, hasFullBenefits: true }
+  }
+  return { day: 3, isReceive: false, subscriptionReward: 200, hasFullBenefits: false }
+})
+
+const handleCardClaimEvent = () => {
+  lastEvent.value = `${previewNames[activePreview.value]} emitted claim. No check-in request was made.`
+}
+
+const handleCardGetMoreEvent = () => {
+  lastEvent.value = `${previewNames[activePreview.value]} emitted getMore. No subscription flow was opened.`
+}
+
 // 预览操作只记录组件事件，状态文案用于人工确认“没有发起订单”。
 const openPreview = (kind: PreviewKind) => {
   activePreview.value = kind
@@ -283,6 +324,15 @@ const handleClaimMoreEvent = () => {
 </script>
 
 <style scoped>
+.card-preview-host {
+  max-width: 420px;
+  margin: 24px auto 0;
+  padding: 20px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: linear-gradient(to bottom, #332940, #0e031d);
+}
+
 .offer-preview-page {
   min-height: 100vh;
   box-sizing: border-box;
