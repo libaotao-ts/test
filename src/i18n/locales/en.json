@@ -601,6 +601,10 @@
     "action": "Check In",
     "claimMore": "Claim More",
     "claimed": "Claimed",
+    "claim": "Claim",
+    "getMore": "Get More",
+    "pro": "PRO",
+    "dayLabel": "Day {count}",
     "rewardsOnlyToday": "Rewards only available today",
     "success": "Check-in successful",
     "retryLater": "Please try again later."

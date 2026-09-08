@@ -601,6 +601,10 @@
     "action": "Einchecken",
     "claimMore": "Mehr beanspruchen",
     "claimed": "Erhalten",
+    "claim": "Beanspruchen",
+    "getMore": "Mehr bekommen",
+    "pro": "PRO",
+    "dayLabel": "Tag {count}",
     "rewardsOnlyToday": "Belohnungen nur heute verfügbar",
     "success": "Check-in erfolgreich",
     "retryLater": "Bitte versuche es später erneut."

@@ -601,6 +601,10 @@
     "action": "Accedi",
     "claimMore": "Riscatta altro",
     "claimed": "Riscattato",
+    "claim": "Richiedi",
+    "getMore": "Ottieni di più",
+    "pro": "PRO",
+    "dayLabel": "Giorno {count}",
     "rewardsOnlyToday": "Premi disponibili solo oggi",
     "success": "Check-in riuscito",
     "retryLater": "Riprova più tardi."

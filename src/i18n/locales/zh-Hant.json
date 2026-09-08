@@ -601,6 +601,10 @@
     "action": "簽到",
     "claimMore": "領取更多",
     "claimed": "已領取",
+    "claim": "領取",
+    "getMore": "獲取更多",
+    "pro": "高級版",
+    "dayLabel": "第{count}天",
     "rewardsOnlyToday": "獎勵僅今日有效",
     "success": "簽到成功",
     "retryLater": "請稍後再試。"

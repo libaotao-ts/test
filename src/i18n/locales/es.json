@@ -601,6 +601,10 @@
     "action": "Registrarse",
     "claimMore": "Reclamar más",
     "claimed": "Reclamado",
+    "claim": "Reclamar",
+    "getMore": "Obtener más",
+    "pro": "PRO",
+    "dayLabel": "Día {count}",
     "rewardsOnlyToday": "Recompensas disponibles solo hoy",
     "success": "Check-in exitoso",
     "retryLater": "Por favor, inténtalo más tarde."

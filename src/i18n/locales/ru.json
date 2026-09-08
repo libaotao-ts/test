@@ -601,6 +601,10 @@
     "action": "Отметиться",
     "claimMore": "Получить ещё",
     "claimed": "Получено",
+    "claim": "Заявить",
+    "getMore": "Получить больше",
+    "pro": "PRO",
+    "dayLabel": "День {count}",
     "rewardsOnlyToday": "Награды только сегодня",
     "success": "Регистрация выполнена",
     "retryLater": "Попробуйте позже"

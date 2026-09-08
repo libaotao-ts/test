@@ -601,6 +601,10 @@
     "action": "चेक इन",
     "claimMore": "और क्लेम करें",
     "claimed": "प्राप्त किया",
+    "claim": "दावा करें",
+    "getMore": "और पाएं",
+    "pro": "प्रो",
+    "dayLabel": "दिन {count}",
     "rewardsOnlyToday": "पुरस्कार केवल आज उपलब्ध",
     "success": "चेक-इन सफल",
     "retryLater": "कृपया बाद में फिर से प्रयास करें।"

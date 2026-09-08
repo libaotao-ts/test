@@ -601,6 +601,10 @@
     "action": "Pointage",
     "claimMore": "Réclamer plus",
     "claimed": "Réclamé",
+    "claim": "Réclamer",
+    "getMore": "Obtenir plus",
+    "pro": "PRO",
+    "dayLabel": "Jour {count}",
     "rewardsOnlyToday": "Récompenses disponibles aujourd'hui seulement",
     "success": "Check-in réussi",
     "retryLater": "Veuillez réessayer plus tard."

@@ -601,6 +601,10 @@
     "action": "Fazer check-in",
     "claimMore": "Resgatar mais",
     "claimed": "Resgatado",
+    "claim": "Reclamar",
+    "getMore": "Obter mais",
+    "pro": "PRO",
+    "dayLabel": "Dia {count}",
     "rewardsOnlyToday": "Prêmios disponíveis apenas hoje",
     "success": "Check-in bem-sucedido",
     "retryLater": "Tente novamente mais tarde."

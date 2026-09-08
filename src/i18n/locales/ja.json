@@ -601,6 +601,10 @@
     "action": "チェックイン",
     "claimMore": "さらに受け取る",
     "claimed": "受け取り済み",
+    "claim": "請求する",
+    "getMore": "もっと獲得",
+    "pro": "プロ版",
+    "dayLabel": "{count}日",
     "rewardsOnlyToday": "報酬は本日限定",
     "success": "チェックイン完了",
     "retryLater": "後ほど再試行してください。"
