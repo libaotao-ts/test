@@ -24,7 +24,9 @@ export const DEFAULT_CHECKIN_REWARDS = [5, 10, 15, 20, 25, 30, 50]
 const getToday = () => new Date().toISOString().slice(0, 10)
 const getStorageKey = (userId: string) => `checkin_state_${userId}`
 
-export function useCheckIn() {
+export function useCheckIn(options: { trackPlace?: string } = {}) {
+  // 弹窗与 GiftCenter 卡片共用控制器；place 区分领取埋点来源。
+  const trackPlace = options.trackPlace ?? 'check_in_popup'
   const mainStore = useMainStore()
   const { user } = storeToRefs(mainStore)
   const { t } = useI18n()
@@ -110,7 +112,7 @@ export function useCheckIn() {
       // 余额以 Web store 的用户刷新方式为准（响应内 gems 不直接写入）。
       // main store 为 JS 定义，TS 推断不出 actions 类型；updateUser 见 store/main/index.js。
       void (mainStore as unknown as { updateUser: () => Promise<void> }).updateUser()
-      logEvent('daily_sign_click', { place: 'check_in_popup' })
+      logEvent('daily_sign_click', { place: trackPlace })
       ElMessage.success(t('checkIn.success'))
     } catch (error) {
       console.error('[useCheckIn] claimDailyReward failed', error)
