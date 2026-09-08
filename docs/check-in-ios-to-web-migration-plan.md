@@ -10,6 +10,12 @@
 
 ## 0. 当前检查点
 
+- 2026-09-08 顺序调整：用户确认先做弹窗接口（本阶段 B），任务中心卡片（`check-in-card-giftcenter-migration-plan.md`）顺延并复用本阶段产出。
+- 阶段 C 入口已落地（3C 触发链除外，仍待主计划 2B）：`App.vue` 全局挂载弹窗（同 SubscribePopup 模式，`setStore.showCheckIn`）；每日首次进首页自动弹一次（`checkin_popup_shown_{userId}_{date}` 标记，已领取不弹、状态未知不弹、登录/订阅/福利中心开着不打扰且不计已展示）；`useCheckIn.fetchCheckinState` 改为返回状态可信度布尔；Claim More 关闭弹窗并 `router.push('/store')`；`daily_sign_show` 埋点（place: home_auto）。
+- 已真实验证：定向 ESLint 0 error（App.vue 残留 1 个预存 `getSkus` unused 警告，非本次引入，未清理）、`npm run build` 通过。**未验证**：真实环境入口联调（自动弹出时机、领取、跳转，待用户实测）。
+- 阶段 B 已落地：`api.js` 新增 `getDailyReward`/`claimDailyReward`；新增 `src/utils/subscriptionBenefits.ts`（iOS 逻辑零改动，后缀匹配兼容 Web product）；新增 `src/views/CheckIn/useCheckIn.ts` 状态控制器（当天缓存 `checkin_state_{userId}`、fetch/claim 双序号、账号切换重置、ElLoading/ElMessage、`mainStore.updateUser()` 刷新余额、`daily_sign_click` 埋点）；预览页 `check-in` 入口接真实接口用于联调，claimed/subscriber 保持静态视觉预览。
+- 已真实验证：定向 ESLint 0 error 0 warning、`npm run build` 通过。**未验证**：真实账号 `dailyReward` 联调（需登录态，待用户在 dev 预览页实测 `{day, isReceive}` 读取与领取）。
+- 提交注意：`api.js` 同时含有 Welcome Gift 任务的未提交改动（`getStoreSetting` 签名与注释），提交本任务时需按 hunk 精确拆分，只提交 dailyReward 两个封装。
 - 2026-09-08 阶段 A 视觉调整：Hero 按 iOS CSS 关系控制，和 290 单位主容器同宽（`width: 100%`），保留 iOS 的右移 13 单位；白色 Check-In 面板同为 290 单位、`margin-top: -106`。Web 的 Bootstrap 会继承 1.5 行高，因此标题与副标题显式设为 1.2，避免副标题贴住面板。第 7 天与其余格子统一为 83 单位高，奖励条底边对齐；标题保留相对 Hero 左侧 18 单位的锚点，按钮宽度统一为 260 单位。
 - Web 尺寸使用组件独立 `--checkin-unit`：手机面板 290px；宽度 ≥540px 且高度 ≥640px 时 348px；宽度 ≥1024px 且高度 ≥760px 时 406px。低高度窗口保留紧凑尺寸与滚动。
 - RTL 标题固定物理左对齐，避免落在背景右上角的透明缺口；正文与网格保留语言方向。
