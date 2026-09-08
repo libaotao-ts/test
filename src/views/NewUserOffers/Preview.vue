@@ -101,7 +101,9 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { router } from '@/router'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
+import { useCheckIn } from '../CheckIn/useCheckIn'
 import GemPassPopup from './components/GemPassPopup.vue'
 import GemRewardPopup from './components/GemRewardPopup.vue'
 import WelcomeGiftBanner from './components/WelcomeGiftBanner.vue'
@@ -218,7 +220,9 @@ const welcomeCardProps = computed(() => ({
   actionLabel: t('newUserOffers.claimGift')
 }))
 
-// 签到预览覆盖三种状态：未签到（非订阅，皇冠宣传加成）、已签到、订阅用户（加成生效且无 Claim More）。
+// 签到预览：claimed/subscriber 用静态状态看视觉；check-in 接真实接口用于联调（本页仅非生产注册）。
+const liveCheckIn = useCheckIn()
+
 const checkInProps = computed(() => {
   if (activePreview.value === 'check-in-claimed') {
     return { day: 3, isReceive: true, subscriptionReward: 200, hasFullBenefits: false }
@@ -226,7 +230,14 @@ const checkInProps = computed(() => {
   if (activePreview.value === 'check-in-subscriber') {
     return { day: 5, isReceive: false, subscriptionReward: 200, hasFullBenefits: true }
   }
-  return { day: 3, isReceive: false, subscriptionReward: 200, hasFullBenefits: false }
+  return {
+    rewards: liveCheckIn.rewards.value,
+    day: liveCheckIn.checkinState.value.day,
+    isReceive: liveCheckIn.checkinState.value.isReceive,
+    subscriptionReward: liveCheckIn.subscriptionReward.value,
+    hasFullBenefits: liveCheckIn.hasFullBenefits.value,
+    checkingIn: liveCheckIn.claiming.value
+  }
 })
 
 // 预览操作只记录组件事件，状态文案用于人工确认“没有发起订单”。
@@ -252,10 +263,21 @@ const handleInlineSelect = () => {
 }
 
 const handleCheckInEvent = () => {
+  if (activePreview.value === 'check-in') {
+    void liveCheckIn.claimCheckIn()
+    lastEvent.value = `${previewNames[activePreview.value]} emitted checkin. Real claim request sent (dev preview).`
+    return
+  }
   lastEvent.value = `${previewNames[activePreview.value]} emitted checkin. No check-in request was made.`
 }
 
 const handleClaimMoreEvent = () => {
+  // live 入口与生产行为一致（App.vue）：关闭并跳转 /store；静态预览仍只记录事件。
+  if (activePreview.value === 'check-in') {
+    router.push('/store')
+    lastEvent.value = `${previewNames[activePreview.value]} emitted claimMore. Navigated to /store (dev preview).`
+    return
+  }
   lastEvent.value = `${previewNames[activePreview.value]} emitted claimMore. No subscription flow was opened.`
 }
 </script>
