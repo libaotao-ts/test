@@ -4,12 +4,16 @@ import ClaimBox from '@/views/mine/message/claim-box.vue'
 import Benefits from './components/mine/benefits.vue'
 // import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
 import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
+import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
+import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
+import { router } from '@/router'
+import { logEvent } from '@/utils/logger'
 // import gemsDialog from './components/mine/gems-dialog.vue'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeMount, watch } from 'vue'
+import { onBeforeMount, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import './global.css'
@@ -57,6 +61,47 @@ watch(
   },
   { immediate: true }
 )
+
+// === 每日签到弹窗入口（对齐 iOS 启动流程）===
+const checkIn = useCheckIn()
+
+const checkInProps = computed(() => ({
+  rewards: checkIn.rewards.value,
+  day: checkIn.checkinState.value.day,
+  isReceive: checkIn.checkinState.value.isReceive,
+  subscriptionReward: checkIn.subscriptionReward.value,
+  hasFullBenefits: checkIn.hasFullBenefits.value,
+  checkingIn: checkIn.claiming.value
+}))
+
+// 每日首次进首页自动弹一次：已展示过/今日已领取/状态未知均不弹；不打扰其他进行中的弹窗。
+const maybeShowCheckIn = async(userId) => {
+  const today = new Date().toISOString().slice(0, 10)
+  const shownKey = `checkin_popup_shown_${userId}_${today}`
+  if (localStorage.getItem(shownKey) === 'true') return
+  if (setStore.showLogin || setStore.showGemsDialog || setStore.showBenefits) return
+  const stateReady = await checkIn.fetchCheckinState(userId)
+  if (!stateReady) return
+  // 等待接口期间换号时，旧账号流程不能给新账号挂载弹窗。
+  if (user.value?.user_id !== userId) return
+  if (checkIn.checkinState.value.isReceive) return
+  setStore.showCheckIn = true
+  localStorage.setItem(shownKey, 'true')
+  logEvent('daily_sign_show', { place: 'home_auto' })
+}
+
+watch(
+  () => [route.name, user.value?.user_id],
+  ([name, userId]) => {
+    if (name === 'home' && userId) void maybeShowCheckIn(userId)
+  },
+  { immediate: true }
+)
+
+const handleCheckInClaimMore = () => {
+  setStore.showCheckIn = false
+  router.push('/store')
+}
 
 // const loginFn = () => {
 //     const url = window.location.href;
@@ -123,6 +168,15 @@ const getSkus = async() => {
 
     <!-- Benefits Center -->
     <Benefits v-if="setStore.showBenefits"></Benefits>
+
+    <!-- Daily Check-In Popup -->
+    <CheckInPopup
+      v-if="setStore.showCheckIn"
+      v-bind="checkInProps"
+      @close="setStore.showCheckIn = false"
+      @checkin="checkIn.claimCheckIn"
+      @claim-more="handleCheckInClaimMore"
+    />
 
     <!-- Login -->
     <LoginPage v-show="setStore.showLogin"></LoginPage>
