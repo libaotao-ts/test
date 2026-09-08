@@ -19,6 +19,9 @@
         <button type="button" @click="openPreview('welcome-card')">
           Web store card
         </button>
+        <button type="button" @click="openPreview('check-in')">Check-In</button>
+        <button type="button" @click="openPreview('check-in-claimed')">Check-In claimed</button>
+        <button type="button" @click="openPreview('check-in-subscriber')">Check-In subscriber</button>
         <RouterLink :to="homeRoute">Return home</RouterLink>
       </div>
 
@@ -83,6 +86,14 @@
       @close="handleClose"
       @action="handleAction"
     />
+
+    <CheckInPopup
+      v-if="isPreviewVisible && isCheckInPreview"
+      v-bind="checkInProps"
+      @close="handleClose"
+      @checkin="handleCheckInEvent"
+      @claim-more="handleClaimMoreEvent"
+    />
   </main>
 </template>
 
@@ -90,6 +101,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
 import GemPassPopup from './components/GemPassPopup.vue'
 import GemRewardPopup from './components/GemRewardPopup.vue'
 import WelcomeGiftBanner from './components/WelcomeGiftBanner.vue'
@@ -104,6 +116,9 @@ type PreviewKind =
   | 'weekly-pro'
   | 'welcome-banner'
   | 'welcome-card'
+  | 'check-in'
+  | 'check-in-claimed'
+  | 'check-in-subscriber'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -118,13 +133,18 @@ const previewNames: Record<PreviewKind, string> = {
   'gem-reward': 'Gem reward',
   'weekly-pro': 'Weekly Pro',
   'welcome-banner': 'Web home banner',
-  'welcome-card': 'Web store card'
+  'welcome-card': 'Web store card',
+  'check-in': 'Daily Check-In',
+  'check-in-claimed': 'Daily Check-In (claimed)',
+  'check-in-subscriber': 'Daily Check-In (subscriber)'
 }
 
 const isInlinePreview = computed(() => (
   activePreview.value === 'welcome-banner'
   || activePreview.value === 'welcome-card'
 ))
+
+const isCheckInPreview = computed(() => activePreview.value.startsWith('check-in'))
 
 const homeRoute = computed(() => ({
   name: 'home',
@@ -198,6 +218,17 @@ const welcomeCardProps = computed(() => ({
   actionLabel: t('newUserOffers.claimGift')
 }))
 
+// 签到预览覆盖三种状态：未签到（非订阅，皇冠宣传加成）、已签到、订阅用户（加成生效且无 Claim More）。
+const checkInProps = computed(() => {
+  if (activePreview.value === 'check-in-claimed') {
+    return { day: 3, isReceive: true, subscriptionReward: 200, hasFullBenefits: false }
+  }
+  if (activePreview.value === 'check-in-subscriber') {
+    return { day: 5, isReceive: false, subscriptionReward: 200, hasFullBenefits: true }
+  }
+  return { day: 3, isReceive: false, subscriptionReward: 200, hasFullBenefits: false }
+})
+
 // 预览操作只记录组件事件，状态文案用于人工确认“没有发起订单”。
 const openPreview = (kind: PreviewKind) => {
   activePreview.value = kind
@@ -218,6 +249,14 @@ const handleAction = () => {
 
 const handleInlineSelect = () => {
   lastEvent.value = `${previewNames[activePreview.value]} emitted select. No payment request was made.`
+}
+
+const handleCheckInEvent = () => {
+  lastEvent.value = `${previewNames[activePreview.value]} emitted checkin. No check-in request was made.`
+}
+
+const handleClaimMoreEvent = () => {
+  lastEvent.value = `${previewNames[activePreview.value]} emitted claimMore. No subscription flow was opened.`
 }
 </script>
 
