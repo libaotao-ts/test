@@ -593,5 +593,16 @@
     "description": "Questo sito contiene contenuti di gioco di ruolo generati dall'IA, che possono includere argomenti romantici, intimi o per adulti. Devi avere almeno 18 anni per continuare. Per favore conferma la tua età.",
     "confirm": "Conferma e Continua",
     "leave": "Ho meno di 18 anni, lascia questo sito"
+  },
+  "checkIn": {
+    "title": "Check-in giornaliero",
+    "subtitle": "Più check-in, più premi",
+    "day": "GIORNO",
+    "action": "Accedi",
+    "claimMore": "Riscatta altro",
+    "claimed": "Riscattato",
+    "rewardsOnlyToday": "Premi disponibili solo oggi",
+    "success": "Check-in riuscito",
+    "retryLater": "Riprova più tardi."
   }
 }

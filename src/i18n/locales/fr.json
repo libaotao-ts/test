@@ -593,5 +593,16 @@
     "description": "Ce site contient du contenu de jeu de rôle généré par IA, qui peut inclure des sujets romantiques, intimes ou orientés adultes. Vous devez avoir 18 ans ou plus pour continuer. Veuillez confirmer votre âge.",
     "confirm": "Confirmer et Continuer",
     "leave": "J'ai moins de 18 ans, quitter ce site"
+  },
+  "checkIn": {
+    "title": "Pointage quotidien",
+    "subtitle": "Plus de pointages, plus de récompenses",
+    "day": "JOUR",
+    "action": "Pointage",
+    "claimMore": "Réclamer plus",
+    "claimed": "Réclamé",
+    "rewardsOnlyToday": "Récompenses disponibles aujourd'hui seulement",
+    "success": "Check-in réussi",
+    "retryLater": "Veuillez réessayer plus tard."
   }
 }

@@ -593,5 +593,16 @@
     "description": "Diese Website enthält KI-generierte Rollenspielinhalte, die romantische, intime oder erwachsengerichtete Themen umfassen können. Du musst 18 Jahre oder älter sein, um fortzufahren. Bitte bestätige dein Alter.",
     "confirm": "Bestätigen & Weiter",
     "leave": "Ich bin unter 18, diese Website verlassen"
+  },
+  "checkIn": {
+    "title": "Tägliches Einchecken",
+    "subtitle": "Mehr Einchecken, mehr Belohnungen",
+    "day": "TAG",
+    "action": "Einchecken",
+    "claimMore": "Mehr beanspruchen",
+    "claimed": "Erhalten",
+    "rewardsOnlyToday": "Belohnungen nur heute verfügbar",
+    "success": "Check-in erfolgreich",
+    "retryLater": "Bitte versuche es später erneut."
   }
 }

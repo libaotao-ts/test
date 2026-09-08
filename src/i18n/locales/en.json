@@ -593,5 +593,16 @@
     "description": "This site contains AI-generated role-play content, which may include romantic, intimate, or adult-oriented topics. You must be 18 or older to continue. Please confirm your age.",
     "confirm": "Confirm & Continue",
     "leave": "I Am Under 18, Leave this Site"
+  },
+  "checkIn": {
+    "title": "Daily Check In",
+    "subtitle": "More Check-Ins, More",
+    "day": "DAY",
+    "action": "Check In",
+    "claimMore": "Claim More",
+    "claimed": "Claimed",
+    "rewardsOnlyToday": "Rewards only available today",
+    "success": "Check-in successful",
+    "retryLater": "Please try again later."
   }
 }

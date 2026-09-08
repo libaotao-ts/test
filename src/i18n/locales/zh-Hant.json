@@ -481,7 +481,7 @@
       "gemsPerDay": "寶石",
       "adFree": "無廣告",
       "proModel16k": "更多模型 & 無廣告",
-     "unlimitedInspiration": "無限使用靈感回覆",
+      "unlimitedInspiration": "無限使用靈感回覆",
       "longTermMemory": "長期記憶",
       "characterImages5": "5 張角色圖片",
       "unlimitedCharImages": "無限角色圖片（10 萬張以上）",
@@ -593,5 +593,16 @@
     "description": "本網站包含AI生成的角色扮演內容，可能包括浪漫、親密或成人導向的主題。您必須年滿18歲才能繼續。請確認您的年齡。",
     "confirm": "確認並繼續",
     "leave": "我未滿18歲，離開此網站"
+  },
+  "checkIn": {
+    "title": "每日簽到",
+    "subtitle": "簽到越多，獎勵越多",
+    "day": "天",
+    "action": "簽到",
+    "claimMore": "領取更多",
+    "claimed": "已領取",
+    "rewardsOnlyToday": "獎勵僅今日有效",
+    "success": "簽到成功",
+    "retryLater": "請稍後再試。"
   }
 }
