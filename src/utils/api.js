@@ -96,6 +96,20 @@ export const getTaskReward = (params) => {
   })
 }
 
+// 每日签到状态：GET 返回 { day, isReceive }；与 iOS dailySign 同端点。
+export const getDailyReward = (params) => {
+  return http.get('/v3/ai/dailyReward', {
+    ...params
+  })
+}
+
+// 每日签到领取：POST { userId, day }，响应含最新 gems；与 iOS receiveDailySign 同端点。
+export const claimDailyReward = (params) => {
+  return http.post('/v3/ai/dailyReward', {
+    ...params
+  })
+}
+
 // 商城配置仍走原 Remote Config；新用户场景传 userId，确保配置与当前账号资格同一次刷新关联。
 export const getStoreSetting = (params) => {
   return http.post('/v3/ai/remoteconfig', params)
