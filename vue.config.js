@@ -51,6 +51,9 @@ module.exports = defineConfig({
   chainWebpack: (config) => {
     config.devtool(process.env.NODE_ENV === 'production' ? false : 'source-map')
 
+    // 项目手动接入了 ts-loader；同时补齐模块解析扩展，支持无后缀导入 TS 文件。
+    config.resolve.extensions.add('.ts')
+
     // 禁用console
     if (process.env.NODE_ENV === 'production') {
       config.optimization.minimizer('terser').tap(args => {
