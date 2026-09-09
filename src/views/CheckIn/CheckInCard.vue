@@ -247,7 +247,8 @@ const displayedBonusReward = computed(() => props.subscriptionReward)
   object-fit: contain;
 }
 
-/* === 订阅奖励 / 已领取勾选：商城 enjoy-btn 同款奶油→浅粉，保住暗红皇冠素材 === */
+/* === 订阅奖励 / 已领取勾选：浅粉渐变与弹窗一致（粉色色标移入元素范围），
+   与奶油格子底保持区分，保住暗红皇冠素材 === */
 .subscription-reward {
   position: relative;
   width: 100%;
@@ -257,7 +258,7 @@ const displayedBonusReward = computed(() => props.subscriptionReward)
   align-items: center;
   justify-content: center;
   gap: 2px;
-  background: linear-gradient(125deg, #F5BDF1 -43%, #FEFBF2 30%);
+  background: linear-gradient(125deg, #F5BDF1 0%, #FBE4F5 100%);
   color: #94383A;
 }
 

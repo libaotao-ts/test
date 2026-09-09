@@ -460,8 +460,9 @@ const claimMoreReward = computed(() => currentBaseReward.value + props.subscript
   bottom: calc(var(--checkin-unit) * 1);
   width: auto;
   height: calc(var(--checkin-unit) * 25);
-  /* 商城 enjoy-btn 同款奶油→浅粉渐变；暖底保住暗红皇冠素材不打架。 */
-  background: linear-gradient(125deg, #F5BDF1 -43%, #FEFBF2 30%);
+  /* 商城 enjoy-btn 同款浅粉渐变，但粉色色标移入元素范围（0% 起），
+     与奶油格子底 #FFFAEE 保持可区分；暖底保住暗红皇冠素材不打架。 */
+  background: linear-gradient(125deg, #F5BDF1 0%, #FBE4F5 100%);
   border-radius: calc(var(--checkin-unit) * 6);
   display: flex;
   align-items: center;

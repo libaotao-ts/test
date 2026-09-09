@@ -10,6 +10,8 @@
 
 ## 0. 当前检查点
 
+- 2026-09-09 真实账号联调发现（新注册测试号实测 + 对照实验）：`POST /v3/ai/dailyReward` 领取时**加钻逻辑按 `x-bundle-id` 分流**——`com.aismart.talk` 与 `com.aismart.talk.android` 领取 day1 正常 +5（响应 gems 即为新总数），`com.aismart.webchat` 与无 header 请求只翻转 `isReceive` 状态、不加钻。交叉实验（webchat+1.3.0 / talk+1.10.6）已隔离确认决定因素仅为 `x-bundle-id`，与 `x-app-version` 无关。前端无 bug（响应 gems 不直接写入、靠 `updateUser()` 刷新的设计在后端修复后自然正常）。GET 状态读取不区分 bundle 正常。此为后端必须适配的新增阻塞项，复现请求包见主计划书附录 A。
+- 2026-09-09 视觉微调（用户预览确认）：订阅奖励条渐变粉色色标从元素外（-43%）移入元素范围，`linear-gradient(125deg, #F5BDF1 0%, #FBE4F5 100%)`，解决与奶油格子底 `#FFFAEE` 区分度不足的问题；`CheckInCard.vue` 同一渐变同步调整。定向 ESLint 0 error、`npm run build`、`git diff --check` 均通过。改动未提交。
 - 2026-09-08 顺序调整：用户确认先做弹窗接口（本阶段 B），任务中心卡片（`check-in-card-giftcenter-migration-plan.md`）顺延并复用本阶段产出。
 - 阶段 C 入口已落地（3C 触发链除外，仍待主计划 2B）：`App.vue` 全局挂载弹窗（同 SubscribePopup 模式，`setStore.showCheckIn`）；每日首次进首页自动弹一次（`checkin_popup_shown_{userId}_{date}` 标记，已领取不弹、状态未知不弹、登录/订阅/福利中心开着不打扰且不计已展示）；`useCheckIn.fetchCheckinState` 改为返回状态可信度布尔；Claim More 关闭弹窗并 `router.push('/store')`；`daily_sign_show` 埋点（place: home_auto）。
 - 已真实验证：定向 ESLint 0 error（App.vue 残留 1 个预存 `getSkus` unused 警告，非本次引入，未清理）、`npm run build` 通过。**未验证**：真实环境入口联调（自动弹出时机、领取、跳转，待用户实测）。
