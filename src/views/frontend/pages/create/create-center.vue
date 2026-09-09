@@ -126,6 +126,8 @@
             </div>
           </div>
           </div>
+          <div class="create-photo-group">
+            <div>AI</div> 
           <button
             type="button"
             class="create-select-item generate-with-ai"
@@ -136,6 +138,7 @@
             <strong>{{ t('create.generateWithAi') }}</strong>
             <small>{{ t('create.openAiCreation') }}</small>
           </button>
+          </div>
         </div>
 
         <!-- 角色标签 -->
@@ -212,7 +215,7 @@
             :autosize="{ minRows: 5 }"
             :placeholder="$t('create.introPlaceholder')"
           />
-          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite(0)">
+          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
@@ -230,7 +233,7 @@
             :autosize="{ minRows: 3, maxRows: 8 }"
             :placeholder="$t('create.backgroundPlaceholder')"
           />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(5)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
@@ -248,7 +251,7 @@
             :autosize="{ minRows: 3, maxRows: 8 }"
             :placeholder="$t('create.dialoguePlaceholder')"
           />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(6)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
@@ -268,7 +271,7 @@
             :autosize="{ minRows: 3 }"
             :placeholder="$t('create.openingPlaceholder')"
           />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(2)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
@@ -891,25 +894,40 @@ const removeTag = (data) => {
   }
 }
 
+// 各字段对应的后端 type：简介/开场白 = 3，背景故事 = 5，对话风格 = 6
+const AI_WRITE_FIELD_TYPE = {
+  intro: '3',
+  greeting: '3',
+  background: '5',
+  dialogue: '6'
+}
+
 // 点击AI生成文字
-const clickAiWrite = (type) => {
-  const data = {
-    type: type + '',
-    text: ''
-  }
-  if (type === 0) {
-    data.text = intro.value
-  } else if (type === 1) {
-    data.text = personality.value
-  } else if (type === 2) {
-    data.text = greeting.value
-  } else if (type === 5) {
-    data.text = background.value
-  } else if (type === 6) {
-    data.text = dialogue.value
+const clickAiWrite = (field) => {
+  // 组装 character 参数，后端统一用 create-text 接口接收
+  const character = {
+    name: name.value || '',
+    gender: gender.value || '',
+    age: age.value || '',
+    bio: intro.value || '',
+    greeting: greeting.value || '',
+    personality: Array.isArray(tags.value) ? tags.value : [],
+    background: background.value || '',
+    voice_description: dialogue.value || ''
   }
 
-  if (!data.text.trim()) {
+  // 只有当所有参数都为空时才弹出警告
+  const hasAnyDetail = Boolean(
+    character.name.trim() ||
+    character.gender.trim() ||
+    character.age.trim() ||
+    character.bio.trim() ||
+    character.greeting.trim() ||
+    character.background.trim() ||
+    character.voice_description.trim() ||
+    character.personality.length
+  )
+  if (!hasAnyDetail) {
     action({
       title: t('common.warning'),
       message: t('create.aiWriteNeedDetails'),
@@ -919,19 +937,35 @@ const clickAiWrite = (type) => {
     return
   }
 
-  // 后端只认 text，将角色名与性别拼进 text 作为上下文，避免 AI 重新编造名字或性别
-  const contextParts = []
-  if (name.value.trim()) {
-    contextParts.push(`Character name: ${name.value.trim()}`)
-  }
-  if (gender.value) {
-    contextParts.push(`Gender: ${gender.value}`)
-  }
-  if (contextParts.length) {
-    data.text = `${contextParts.join('. ')}. ${data.text}`
-  }
+  aiWrite({
+    field,
+    type: AI_WRITE_FIELD_TYPE[field] || '',
+    character
+  })
+}
 
-  aiWrite(data)
+// 从后端返回中提取生成文本：可能是纯字符串，也可能是 { code, data, text, ... } 之类的对象
+const extractAiText = (res, field) => {
+  if (typeof res === 'string') return res
+  if (res && typeof res === 'object') {
+    const fieldKeys = {
+      intro: ['bio', 'intro'],
+      greeting: ['greeting'],
+      background: ['background', 'backstory'],
+      dialogue: ['dialogue', 'dialogueStyle', 'voice_description']
+    }
+    // 先尝试字段对应的 key
+    for (const key of fieldKeys[field] || []) {
+      const val = res[key]
+      if (typeof val === 'string' && val.trim()) return val
+    }
+    // 再尝试通用 key
+    for (const key of ['text', 'content', 'result', 'data', 'message']) {
+      const val = res[key]
+      if (typeof val === 'string' && val.trim()) return val
+    }
+  }
+  return ''
 }
 
 // ai生成文字
@@ -952,7 +986,7 @@ const aiWrite = async(data) => {
     const res = await getAiText(
       {
         type: data.type,
-        text: data.text
+        character: data.character
       },
       {
         timeout: 30000,
@@ -963,36 +997,59 @@ const aiWrite = async(data) => {
     )
     clearTimeout(timeoutId)
     console.log('get 响应:', res)
-    if (res) {
-      if (res === 'Generation failed, please try again.') {
-        action({
-          title: t('create.sorry'),
-          message: t('create.generationFailedTryAgain'),
-          type: 'fail',
-          confirmText: t('common.ok')
-        })
-        return
-      }
-
-      if (data.type === '0') {
-        intro.value = res
-      } else if (data.type === '1') {
-        personality.value = res
-      } else if (data.type === '2') {
-        greeting.value = res
-      } else if (data.type === '5') {
-        background.value = res
-      } else if (data.type === '6') {
-        console.log(res)
-        dialogue.value = res
-      }
-    } else {
+    if (!res) {
+      loading.close()
       action({
         title: t('create.aiWriteErrorTitle'),
         message: t('create.aiWriteFailedNeedDetails'),
         type: 'fail',
         confirmText: t('common.ok')
       })
+      return
+    }
+    if (res === 'Generation failed, please try again.') {
+      loading.close()
+      action({
+        title: t('create.sorry'),
+        message: t('create.generationFailedTryAgain'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    // 对象响应且 code 非 200 时视为失败，避免把错误信息当作生成文本
+    if (res && typeof res === 'object' && res.code !== undefined && Number(res.code) !== 200) {
+      loading.close()
+      action({
+        title: t('create.sorry'),
+        message: t('create.generationFailedTryAgain'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    const text = extractAiText(res, data.field)
+    if (!text) {
+      loading.close()
+      action({
+        title: t('create.aiWriteErrorTitle'),
+        message: t('create.aiWriteFailedNeedDetails'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    if (data.field === 'intro') {
+      intro.value = text
+    } else if (data.field === 'greeting') {
+      greeting.value = text
+    } else if (data.field === 'background') {
+      background.value = text
+    } else if (data.field === 'dialogue') {
+      dialogue.value = text
     }
     loading.close()
   } catch (error) {

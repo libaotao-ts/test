@@ -195,22 +195,22 @@
                   <div
                     ref="likeBtnRef"
                     class="re-like pointer"
-                    :class="{ active: showReview }"
-                    @click="toggleReview"
+                    :class="{ active: likeState === 'like' }"
+                    @click="toggleLike"
                   >
-                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showReview ? '#ff4d4f' : 'none'" :stroke="showReview ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="likeState === 'like' ? '#ff4d4f' : 'none'" :stroke="likeState === 'like' ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                     </svg>
                   </div>
                   <div
                     ref="dislikeBtnRef"
                     class="re-like re-dislike pointer"
-                    :class="{ active: showDislike }"
+                    :class="{ active: likeState === 'dislike' }"
                     @click="toggleDislike"
                   >
-                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showDislike ? '#ff4d4f' : 'none'" :stroke="showDislike ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="likeState === 'dislike' ? '#ff4d4f' : 'none'" :stroke="likeState === 'dislike' ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                      <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="showDislike ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="likeState === 'dislike' ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                   </div>
                   <div
@@ -948,8 +948,46 @@ const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
+
+// 点赞/点踩状态持久化：按 characterId 记录最新消息是点赞、点踩还是无状态
+const LIKE_STORAGE_KEY = 'chat_message_like_state'
+const likeState = ref('') // 'like' | 'dislike' | ''
 const showReview = ref(false) // 消息评价面板显示状态
 const showDislike = ref(false) // 不满意/打分评价面板显示状态
+
+const readAllLikeStates = () => {
+  try {
+    return JSON.parse(localStorage.getItem(LIKE_STORAGE_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+const readLikeState = (characterId) => {
+  if (!characterId) return ''
+  const state = readAllLikeStates()[characterId]
+  return state === 'like' || state === 'dislike' ? state : ''
+}
+
+const writeLikeState = (characterId, state) => {
+  if (!characterId) return
+  const all = readAllLikeStates()
+  if (state) {
+    all[characterId] = state
+  } else {
+    delete all[characterId]
+  }
+  localStorage.setItem(LIKE_STORAGE_KEY, JSON.stringify(all))
+}
+
+// 切换角色时同步读取该角色最新消息的点赞/点踩状态
+watch(
+  () => character.value?.uuid,
+  (uuid) => {
+    likeState.value = readLikeState(uuid)
+  },
+  { immediate: true }
+)
 
 const modelShow = ref(false) // 模型选择弹窗显示状态
 const inputRef = ref(null) // 输入框引用
@@ -1983,11 +2021,11 @@ const retryTask = async(item, toVideo = false, cover = '') => {
 
 // ai生成图片任务
 const aiCreate = async(item, isImage = true) => {
-  if (isImage && !user.value?.email) {
-    setStore.showLogin = true
-    ElMessage.warning(t('store.userNotLoggedIn'))
-    return
-  }
+  // if (isImage && !user.value?.email) {
+  //   setStore.showLogin = true
+  //   ElMessage.warning(t('store.userNotLoggedIn'))
+  //   return
+  // }
 
   console.log('input -----> item', item)
   const params = {
@@ -2123,15 +2161,32 @@ onClickOutside(target, () => {GiftShow.value = false})
 onClickOutside(target2, () => {aiGenerate.value = false})
 onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 
-// 消息评价面板开关
-const toggleReview = () => {
+// 点赞切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
+const toggleLike = () => {
+  const characterId = character.value?.uuid
+  const next = likeState.value === 'like' ? '' : 'like'
+  likeState.value = next
+  writeLikeState(characterId, next)
   showDislike.value = false
-  showReview.value = !showReview.value
+  showReview.value = next === 'like'
 }
+// 点踩切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
 const toggleDislike = () => {
+  const characterId = character.value?.uuid
+  const next = likeState.value === 'dislike' ? '' : 'dislike'
+  likeState.value = next
+  writeLikeState(characterId, next)
   showReview.value = false
-  showDislike.value = !showDislike.value
+  showDislike.value = next === 'dislike'
 }
+
+// 评价弹窗点击外部关闭
+const reviewRef = useTemplateRef('reviewRef')
+const likeBtnRef = useTemplateRef('likeBtnRef')
+const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
+const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
+onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
+onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
 
 // 根据当前回复生成一张图片（消耗 50 gems）
 const clickGenerateImage = async() => {
@@ -2187,13 +2242,6 @@ const clickGenerateImage = async() => {
     mainStore.updateUser()
   }
 }
-const reviewRef = useTemplateRef('reviewRef')
-const likeBtnRef = useTemplateRef('likeBtnRef')
-const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
-const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
-onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
-onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
-
 // 切换聊天语言
 // 更换语言功能已注释
 // const showLanguageModal = ref(false)
