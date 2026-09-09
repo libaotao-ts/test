@@ -2,7 +2,7 @@
 
 > 创建日期：2026-09-01
 >
-> 当前状态：阶段 1 视觉已收口；阶段 2A 已完成正式 `/store` 接入；阶段 2B 已完成 `sum1` 待支付上下文、商品/账号/窗口回调校验和成功后的本地已购记录与资格刷新。仍未点击商品、未创建真实订单，真实回跳与到账需测试账号联调。
+> 当前状态：阶段 1 视觉已收口；阶段 2A 已完成正式 `/store` 接入，商品数据采用与存量一致的远程配置优先、本地写死兜底（兼容远程配置后台的下划线前缀字段）；阶段 2B 已完成 `sum1` 待支付上下文、商品/账号/窗口回调校验和成功后的本地已购记录与资格刷新。仍未点击商品、未创建真实订单，真实回跳与到账需测试账号联调。
 >
 > 执行方式：一步一步实施；每个视觉或业务阶段完成后，先由用户确认，再进入下一阶段
 >
@@ -49,7 +49,11 @@
 - 支付弹窗被浏览器拦截时会切换到同窗口模式并继续校验窗口名；新窗口手动关闭会解除重复点击锁；支付回调通过 `localStorage` 通知原商店窗口刷新，避免旧窗口继续显示首购卡。
 - 有效成功回调才会按账号写入本地 `sum1` 已购记录、发送已有购买成功事件，并立即及延时刷新用户与 `/v3/ai/entitlements`；失败、取消或校验失败只清理 pending，不写已购记录。
 - 阶段 2B 纯函数测试与阶段 2A resolver 合计 18/18 通过，定向 ESLint 0 error，生产构建通过，`git diff --check` 通过。未使用真实 SKU/测试账号，未创建订单，也未验证第三方回调是否实际携带商品或账号字段。
+- 阶段 2A 最终采用与存量宝石档一致的"远程配置优先、前端写死兜底"：远程 `new_user_purchase_config` 已下发 sum1（$0.99/300），但字段名带下划线前缀（`_productId` 等，iOS 同格式），resolver 兼容两种形态；远程缺失或字段残缺时回退本地常量 `com.aismart.webchat.sum1`/$0.99/300；远程显式 `is_purchasable=false` 视为关停不兜底。是否展示先由 `/v3/ai/entitlements` 的 `can_buy_first_pack` 与本地已购记录决定。
+- 方案 B 已通过 9 条 `welcomeGiftOffer` 测试 + 10 条 2B 测试、改动文件定向 ESLint（0 error）、生产构建和 `git diff --check`。
+- 后端联调依赖：支付侧配置 `com.aismart.webchat.sum1` SKU；`/v3/ai/entitlements` 返回 `can_buy_first_pack` 并提供具备首购资格的测试账号；支付联调需 https 页面环境（whop 拒绝 http 回跳地址，本地用 cloudflared `--protocol http2` 隧道）。
 - 当前下一步：由测试账号完成 `sum1` 测试环境支付回跳、后端 entitlements/宝石到账和多窗口联调；实测通过并由用户确认后再进入阶段 3A。
+- 2026-09-09 联调实测（dev）：`GET /v3/ai/entitlements` 按 `x-bundle-id` 分流——`com.aismart.talk` 正常返回 `can_buy_first_pack` 等字段，Web bundle（`com.aismart.webchat`）对全新注册账号返回空对象 `{}`，后端尚未为 Web 做资格计算，为新增硬阻塞项。同次实测：remoteconfig 对 Web bundle 正常下发 `new_user_purchase_config`（sum1/sum2/sum3 全量、下划线前缀字段与 resolver 兼容逻辑吻合）；`dailyReward` 状态读取不区分 bundle、字段契约与前端一致，但**领取加钻同样按 bundle 分流（Web 不加钻，详见签到计划与附录 A）**。另发现 `/v2/util/setUser`（删用户/加金币）dev/prod 均在线且无鉴权，可用于联调重置测试账号，但需提醒后端为 prod 加鉴权或下线。
 
 ## 1. 总目标
 
@@ -71,7 +75,7 @@
 
 - 不把 iOS 的 `customIap.pay()`、Capacitor 插件、Ionic 生命周期或移动端 popup store 原样复制到 Web。
 - 不在阶段 1 接真实 SKU、购买资格、支付跳转、购买回调、触发阶梯或业务埋点。
-- 不使用本地兜底价格或模拟 SKU 代表真实可购商品。
+- 不使用模拟 SKU 或未经后端确认的占位价格冒充真实可购商品；前端写死的数值必须与支付侧配置一致。
 - 不修改后端字段、接口 method、请求结构或返回结构。
 - 不重构 Web 现有商店、登录、支付路由或全局状态。
 - 不新增依赖，除非后续出现不可替代需求并得到用户确认。
@@ -219,28 +223,26 @@ Web 工程是 Vue 3 + Vue CLI 5 + Webpack。保持项目现有 Composition API�
 ### 6.1 开始条件
 
 - 阶段 1 视觉已经由用户确认。
-- 后端确认 Web bundle 下发 `new_user_purchase_config`。
-- 测试账号能够访问 `/v3/ai/entitlements`，并有 Web 可用的真实商品 ID。
+- 支付侧已配置 Web 真实商品 `com.aismart.webchat.sum1`。
+- 测试账号能够访问 `/v3/ai/entitlements` 且具备首购资格。
 - 明确 Web 支付成功回调能够识别商品和付款账号。
 
 ### 6.2 配置与资格契约
 
-Web 端只能在以下条件同时满足时展示或购买商品：
+Web 端新用户商品与存量宝石档保持同一惯例：**远程配置优先、前端写死兜底**。
 
-1. `new_user_purchase_config` 中找到对应 `sum1`、`sum2` 或 `sum3`。
-2. `is_purchasable === true`。
-3. `productId` 是非空的 Web 可用真实商品 ID。
-4. `/v3/ai/entitlements` 返回对应资格为 true。
-5. 当前账号没有本地或远端已购记录冲突。
+- 远程 `new_user_purchase_config` 中的 `sum1` 完整可售（SKU、价格、宝石数齐备且 `is_purchasable === true`）时使用远程值；缺失或字段残缺时回退本地常量 `com.aismart.webchat.sum1` / $0.99 / 300 Gems。
+- 配置后台当前下发的字段名带下划线前缀（`_productId`、`_price`、`_gem_count`、`_is_purchasable`），前端两种形态都兼容；后台日后修正为不带前缀时无需发版。
+- 远程显式 `is_purchasable === false` 视为关停，不兜底展示。
+- 展示或购买还需 `/v3/ai/entitlements` 返回 `can_buy_first_pack === true`，且当前账号没有本地或远端已购记录冲突。
+- 支付侧下单时仍应校验首购资格，防止绕过前端直接构造请求。
 
 主要字段：
 
 | 来源 | 字段 |
 | --- | --- |
-| Remote Config | `id`、`productId`、`price`、`is_purchasable` |
-| Welcome Gift | `gem_count` |
-| Gem Pass | `gem_immediate`、`gem_daily`、`gem_daily_days` |
-| Weekly Pro | `daily_chat_count`、`features[].content`、`features[].img` |
+| Remote Config（兼容 `_` 前缀） | `id`、`productId`、`price`、`gem_count`、`is_purchasable` |
+| Welcome Gift（本地兜底） | `com.aismart.webchat.sum1`、$0.99、300 Gems |
 | Entitlements | `can_buy_first_pack`、`can_buy_habit_card`、`can_buy_trial_week`、`habit_card_expires_date_ms` |
 
 `sum2/habit_card` 必须继续被建模为 Gem Pass，而不是订阅；只有 `sum3/trial_week/weekly/monthly/semiannually/yearly` 才属于订阅身份。
@@ -264,7 +266,7 @@ iOS 的 `pay()` 可以在当前调用链返回购买结果；Web 当前通过创
 
 ### 6.5 阶段 2A/2B 边界
 
-- 阶段 2A（已实施）：正式 `/store` 读取 `new_user_purchase_config` 和 entitlements，合格时替换第一档，点击以真实 Web `sum1` SKU 创建宝石支付 URL。
+- 阶段 2A（已实施，远程优先+本地兜底）：正式 `/store` 读取 entitlements 和远程 `new_user_purchase_config`（兼容下划线前缀），合格时以远程或本地兜底的 `sum1` 商品（`com.aismart.webchat.sum1`，$0.99/300 Gems）替换第一档，点击创建宝石支付 URL。
 - 阶段 2B（代码已实施，待真实联调）：在跳转前保存待支付的账号/商品上下文，回调时校验状态、商品、账号、有效期和窗口，成功后再写本地已购记录并刷新用户与资格。
 
 ### 6.6 阶段 2 验收标准
@@ -285,6 +287,8 @@ iOS 的 `pay()` 可以在当前调用链返回购买结果；Web 当前通过创
 1. 首购成功回调后 5 秒推荐 7-Day Gem Pass。
 2. 宝石不足且关闭购买入口后，根据资格推进 Welcome Gift → Gem Pass → Weekly Pro。
 3. 次日签到成功领取并关闭签到反馈后，根据购买历史触发 Gem Pass 或 Weekly Pro。
+
+   > 前置依赖：Web 端签到功能迁移，见 `docs/check-in-ios-to-web-migration-plan.md`（2026-09-07 产品已确认移植，v1 每日首页自动弹一次，任务中心卡片后续补）。
 4. 当日消息达到远程 `daily_chat_count`（默认 20）后尝试触发 Weekly Pro。
 
 ### 7.2 核心规则
@@ -356,7 +360,7 @@ iOS 的 `pay()` 可以在当前调用链返回购买结果；Web 当前通过创
 | --- | --- |
 | 直接复制 iOS 组件导致 Pinia/IAP/Capacitor import 失败 | 阶段 1 只保留 props、emits、模板和样式 |
 | Web 创建订单后误报购买成功 | 成功状态统一在支付回调确认 |
-| iOS SKU 在 Web 不可用 | 要求 Remote Config 下发 Web 真实 `productId` |
+| iOS SKU 在 Web 不可用 | 支付侧配置 Web 真实 SKU `com.aismart.webchat.sum1`，前后端约定一致 |
 | `sum2` 被错误当成订阅 | 单独建模 Gem Pass 与订阅身份 |
 | 首页没有同构 `fine_treasures` 卡位 | 先用独立横幅预览，阶段 1D 后确认位置 |
 | Web 用户键与 iOS 不同导致串号 | 统一使用当前 Web store 用户 ID，并按账号分桶本地状态 |
@@ -377,8 +381,9 @@ iOS 的 `pay()` 可以在当前调用链返回购买结果；Web 当前通过创
 
 以下问题不阻塞阶段 1A，但进入对应阶段前必须确认：
 
-- Web 后端是否对 `com.aismart.webchat` 下发 `new_user_purchase_config`。
-- `sum1`、`sum2`、`sum3` 的 Web 真实商品 ID 和支付类型。
+- ~~Web 后端是否对 `com.aismart.webchat` 下发 `new_user_purchase_config`~~（已确认 dev/prod 均下发；字段名带 `_` 前缀，前端已兼容，后台修正字段名后无需发版）。
+- ~~`sum1`、`sum2`、`sum3` 的 Web 真实商品 ID 和支付类型~~（远程配置已下发：`sum1`/`sum2`/`sum3` 对应 `com.aismart.webchat.sum1/2/3`；`sum1` 另有本地兜底 $0.99/300 Gems）。
+- 支付侧是否已配置 `com.aismart.webchat.sum1`，下单时是否二次校验首购资格。
 - Web 支付回调能否返回或关联原商品 ID、账号和订单状态。
 - 首页 Welcome Gift 最终放在独立横幅还是其他运营卡位。
 - 18 个业务事件在 Web 应只走 `logEvent`，还是同时进入 GA4/其他 Analytics。
@@ -397,3 +402,48 @@ iOS 的 `pay()` 可以在当前调用链返回购买结果；Web 当前通过创
 7. 等用户确认后进入下一子阶段。
 
 当前已授权并实施的子阶段为：**阶段 2B：`sum1` 支付回调的商品、账号、有效期和多窗口校验**。下一步是测试账号真实支付回跳与到账联调；未完成该外部验收前，不进入阶段 3A。
+
+## 附录 A：后端联调请求包（2026-09-09 实测，可直接转发）
+
+> 决定因素已隔离为 `x-bundle-id` 一个请求头（`x-app-version` 交叉实验证明无关）。当前 `com.aismart.talk` 与 `com.aismart.talk.android` 均正常，唯独 `com.aismart.webchat` 未接入相同逻辑。前端 header 发送侧无需改动（Web 全量请求已统一携带 `x-bundle-id: com.aismart.webchat`）。
+
+### A1. 签到加钻（`POST /v3/ai/dailyReward`）
+
+```bash
+# 复现（Web bundle，不加钻）：状态 isReceive 正常翻转为 true，但响应 gems 不变
+curl -X POST http://devs.aiplus2.com:8800/v3/ai/dailyReward \
+  -H "Content-Type: application/json" \
+  -H "x-bundle-id: com.aismart.webchat" \
+  -d '{"userId":"<新账号>","day":1}'
+
+# 对照（iOS/Android bundle，正常）：响应 gems = 原值 + 5（即新总数）
+curl -X POST http://devs.aiplus2.com:8800/v3/ai/dailyReward \
+  -H "Content-Type: application/json" \
+  -H "x-bundle-id: com.aismart.talk" \
+  -d '{"userId":"<新账号>","day":1}'
+```
+
+期望：`com.aismart.webchat` 与现有 bundle 走同一加钻逻辑（含订阅加成、Gem Pass 加成口径）。
+
+### A2. 新用户资格（`GET /v3/ai/entitlements`）
+
+```bash
+# Web bundle：返回 {}（空对象）
+curl "http://devs.aiplus2.com:8800/v3/ai/entitlements?userId=<新账号>" \
+  -H "x-bundle-id: com.aismart.webchat"
+
+# iOS bundle：正常返回资格字段
+curl "http://devs.aiplus2.com:8800/v3/ai/entitlements?userId=<新账号>" \
+  -H "x-bundle-id: com.aismart.talk"
+# → {"can_buy_first_pack":true,"can_buy_habit_card":true,
+#    "habit_card_expires_date_ms":null,"can_buy_trial_week":true}
+```
+
+期望：`com.aismart.webchat` 返回相同字段结构；前端仅在 `can_buy_first_pack === true` 时展示首购卡。
+
+### A3. 其余待确认项
+
+1. whop 配置 `com.aismart.webchat.sum1` SKU（$0.99 / 300 Gems；remoteconfig `new_user_purchase_config` 已对 Web bundle 下发 sum1/sum2/sum3 全量，支付侧需同步）。
+2. Web 支付回调 URL 需能带回商品 ID 与付款账号标识（前端 2B 校验链依赖）。
+3. 支付侧下单时应二次校验首购资格，防止绕过前端直接构造请求。
+4. 安全项：`/v2/util/setUser`（删用户/加金币）在 prod 无鉴权暴露，建议加内部鉴权或下线；dev 保留可供联调重置测试账号。

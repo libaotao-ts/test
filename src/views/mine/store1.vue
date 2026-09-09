@@ -413,7 +413,7 @@ const handleGemClick = async (index) => {
   }
 }
 
-// Welcome Gift 必须使用远程 sum1 SKU 和独立回调上下文，不能复用普通 item1 点击入口。
+// Welcome Gift 使用远程配置（本地兜底）的 sum1 SKU 和独立回调上下文，不能复用普通 item1 点击入口。
 const handleWelcomeGiftClick = async() => {
   if (isWelcomeGiftPaymentPending) return
 
@@ -662,9 +662,7 @@ const storeSetting = async() => {
   const requestedUserId = getCurrentStoreUserId()
   welcomeGiftOffer.value = null
 
-  const remoteConfigRequest = getStoreSetting(
-    requestedUserId ? { userId: requestedUserId } : undefined
-  )
+  const remoteConfigRequest = getStoreSetting()
   const entitlementsRequest = requestedUserId
     ? getNewUserEntitlements({ userId: requestedUserId })
     : Promise.resolve(null)
@@ -694,7 +692,6 @@ const storeSetting = async() => {
   if (
     !requestedUserId
     || activeUserId !== requestedUserId
-    || remoteConfigResult.status !== 'fulfilled'
     || entitlementsResult.status !== 'fulfilled'
   ) return
 
@@ -705,8 +702,12 @@ const storeSetting = async() => {
     // localStorage 不可用时仍以远端资格为准。
   }
 
+  // 首购卡先由后端资格决定；商品数据与存量宝石档一致，远程配置优先、本地写死兜底，
+  // 远程请求失败时传 null 让 resolver 直接使用本地兜底。
   welcomeGiftOffer.value = resolveWelcomeGiftOffer(
-    getNewUserPurchaseConfigs(remoteConfigResult.value),
+    getNewUserPurchaseConfigs(
+      remoteConfigResult.status === 'fulfilled' ? remoteConfigResult.value : null
+    ),
     entitlementsResult.value,
     config.GEM_SETMEAL.list[0]?.data?.gemCount
   )
