@@ -10,7 +10,7 @@
         @showSideMenu="isShowSide = true"
       ></TopMessage>
 
-      <!-- 头部 -->
+      <!-- 头部 创建角色的区域位于页面顶部-->
       <div class="header" @click="router.push('/create-center')">
         <div class="create-bg">
           <div class="banner-copy">
@@ -26,7 +26,7 @@
           </div>
         </div>
       </div>
-      <!-- clone区域 -->
+      <!-- 我的创作+clone区域 -->
       <Creation @clone="clickClone"></Creation>
     </div>
 

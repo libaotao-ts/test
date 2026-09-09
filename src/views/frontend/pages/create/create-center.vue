@@ -1,4 +1,5 @@
 <template>
+  <!-- 真正的创建和修改oc人物信息的区域 -->
   <div class="create-center">
     <!-- 侧边栏 -->
     <side-menu class="sidebar-menu"></side-menu>
@@ -57,6 +58,34 @@
           </div>
         </div>
 
+        <!-- 角色年龄 -->
+        <div class="create-title">
+          <div class="create-text">{{ $t('create.characterAge') }}</div>
+          <img src="@/assets/pic/star.png" alt="" />
+        </div>
+        <div class="create-input">
+          <input
+            type="number"
+            :placeholder="$t('create.agePlaceholder')"
+            class="form-control"
+            min="1"
+            max="150"
+            v-model="age"
+          />
+        </div>
+
+        <!-- 图片生成文字 -->
+        <button
+          type="button"
+          class="image-to-text-btn pointer"
+          data-testid="image-to-text"
+          @click="openImageToText"
+        >
+          <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+          <strong>{{ t('create.imageToText') }}</strong>
+          <small>{{ t('create.imageToTextHint') }}</small>
+        </button>
+
         <!-- 角色图片 -->
         <div class="create-title">
           <div class="create-text">{{ $t('create.characterPhoto') }}</div>
@@ -69,9 +98,11 @@
           {{ $t('create.uploadPolicyTips') }}
         </div>
         <div class="create-photo" :class="[isBleow ? 'create-photo-mobel' : '']">
+         <div class="create-photo-group">
+          <div>cover</div>
           <div
             class="create-select-item pointer"
-            @click="uploadImg"
+            @click="onPhotoClick('cover')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
             <div class="cover-img" v-if="cover"><img :src="cover" alt="" /></div>
@@ -80,9 +111,12 @@
               <div class="default-photo-text">{{ $t('create.setCoverImage') }}</div>
             </div>
           </div>
+         </div>
+         <div class="create-photo-group">
+          <div>avatar</div>
           <div
             class="create-select-item pointer"
-            @click="uploadImg"
+            @click="onPhotoClick('avatar')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
             <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" /></div>
@@ -90,6 +124,7 @@
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
             </div>
+          </div>
           </div>
           <button
             type="button"
@@ -121,6 +156,17 @@
             </div>
           </div>
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
+          <div class="create-tags-input">
+            <input
+              v-model="manualTag"
+              type="text"
+              class="tags-manual-input"
+              maxlength="30"
+              :placeholder="$t('create.tagsInputPlaceholder')"
+              @keyup.enter="addManualTag"
+            />
+            <div class="tags-manual-add pointer" @click="addManualTag">{{ $t('create.addTag') }}</div>
+          </div>
           <div class="create-tags-container" v-if="showTags">
             <div class="select-tags-title">
               {{ $t('create.selectTagsTitle', { count: tags.length, max: 10 }) }}
@@ -171,24 +217,38 @@
           </div>
         </div>
 
-        <!-- 角色性格 -->
+        <!-- 背景故事 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.personality') }}</div>
+          <div class="create-text">{{ $t('create.background') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-info" style="margin-bottom: 15px">
-          {{ $t('create.personalityGuide') }}
         </div>
 
         <div class="create-aiwrite" @click.stop="focusTextarea($event)">
           <el-input
-            v-model="personality"
+            v-model="background"
             type="textarea"
             :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.personalityPlaceholder')"
+            :placeholder="$t('create.backgroundPlaceholder')"
           />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(5)">
+            <span>{{ $t('create.aiWriter') }}</span>
+          </div>
+        </div>
+
+        <!-- 对话风格 -->
+        <div class="create-title">
+          <div class="create-text">{{ $t('create.dialogue') }}</div>
+          <img src="@/assets/pic/star.png" alt="" />
+        </div>
+
+        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+          <el-input
+            v-model="dialogue"
+            type="textarea"
+            :autosize="{ minRows: 3, maxRows: 8 }"
+            :placeholder="$t('create.dialoguePlaceholder')"
+          />
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(6)">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
@@ -250,7 +310,7 @@
 
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">{{ $t('create.create') }}</div>
+          <div class="create-submit-btn pointer" @click="submit">{{ isEdit ? $t('common.save') : $t('create.create') }}</div>
           <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
         </div>
       </div>
@@ -261,6 +321,25 @@
     @confirm="imgConfirm"
     :imgUrl="imgUrl"
   ></ImgCorpper>
+  <!-- 更换图片：裁剪 / 上传 -->
+  <el-dialog
+    v-model="showPhotoAction"
+    width="320px"
+    append-to-body
+    class="photo-action-dialog"
+    :show-close="true"
+  >
+    <div class="photo-action-list">
+      <div class="photo-action-item pointer" @click="chooseCrop">
+        <el-icon><Crop /></el-icon>
+        <span>{{ $t('create.cropImage') }}</span>
+      </div>
+      <div class="photo-action-item pointer" @click="chooseUpload">
+        <el-icon><Upload /></el-icon>
+        <span>{{ $t('create.uploadImage') }}</span>
+      </div>
+    </div>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -269,7 +348,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
@@ -287,7 +366,7 @@ const store = useCharacterInfo()
 const mainStore = useMainStore()
 const draftStore = useCreateCharacterDraftStore()
 const { user } = storeToRefs(mainStore)
-const { cloneData } = storeToRefs(store)
+const { cloneData, curClone } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t } = useI18n()
@@ -302,34 +381,49 @@ const safeBack = () => {
 
 const name = ref('')
 const gender = ref('')
+const age = ref('')
 const imgUrl = ref('')
+//用来存图片地址
 const avatar = ref('')
 const cover = ref('')
+
 const intro = ref('')
 const personality = ref('')
+const background = ref('')
+const dialogue = ref('')
 const greeting = ref('')
 const tags = ref([])
+const manualTag = ref('')
 const isPublic = ref(true)
 const tagsArr = ref([])
 const showTags = ref(false)
 const isExpanded = ref(true)
 const dialogVisibleCorpper = ref(false)
-const originFile = ref(null)
 const coverUrl = ref('')
 const avatarUrl = ref('')
+const isEdit = ref(false)
+// 当前操作的图片框：cover 封面 / avatar 头像
+const activePhotoType = ref('')
+// 是否显示「裁剪 / 上传」选择弹窗
+const showPhotoAction = ref(false)
 
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
   gender.value = draft.gender || ''
+  age.value = draft.age ?? ''
   avatar.value = draft.avatar || ''
   cover.value = draft.cover || ''
   intro.value = draft.intro || ''
   personality.value = draft.personality || ''
+  background.value = draft.background || ''
+  dialogue.value = draft.dialogue || ''
   greeting.value = draft.greeting || ''
   tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
   isPublic.value = typeof draft.isPublic === 'boolean' ? draft.isPublic : true
   coverUrl.value = draft.coverUrl || ''
   avatarUrl.value = draft.avatarUrl || ''
+  // 编辑态下进入 AI 生成后返回，凭草稿里的 uuid 还原编辑态，避免退回成“新建”
+  isEdit.value = Boolean(draft.uuid)
 
   if (selectedGeneration?.url) {
     cover.value = selectedGeneration.url
@@ -339,45 +433,163 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   }
 }
 
+// 用角色数据回填表单
+const fillFromCharacter = (data) => {
+  name.value = data.name || data.theme || ''
+  gender.value = data.gender || ''
+  age.value = data.age ?? ''
+  avatar.value = data.avatar || ''
+  cover.value = data.cover || ''
+  intro.value = data.bio || ''
+  tags.value = Array.isArray(data.personality) ? [...data.personality] : []
+  personality.value = data.description || ''
+  background.value = data.background || ''
+  dialogue.value = data.voice_description || ''
+  greeting.value = data.greeting || ''
+  avatarUrl.value = data.avatar || ''
+  coverUrl.value = data.cover || ''
+}
+
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
+  } else if (route.query.action === 'edit' && curClone.value) {
+    isEdit.value = true
+    fillFromCharacter(curClone.value)
   } else if (route.query.action === 'clone' && cloneData.value) {
-    name.value = cloneData.value.name || cloneData.value.theme
-    gender.value = cloneData.value.gender
-    avatar.value = cloneData.value.avatar
-    cover.value = cloneData.value.cover
-    intro.value = cloneData.value.bio || ''
-    tags.value = cloneData.value.personality
-    personality.value = cloneData.value.description || ''
-    greeting.value = cloneData.value.greeting || ''
-    avatarUrl.value = cloneData.value.avatar
-    coverUrl.value = cloneData.value.cover
+    fillFromCharacter(cloneData.value)
   }
 })
 
-const openAiCreation = () => {
-  const token = draftStore.saveDraft(user.value?.user_id || '', {
+// 使用 AI 生成角色照片：先创建生图任务，再轮询任务状态，成功后回填为封面/头像
+const openAiCreation = async() => {
+  if (!user.value?.user_id) {
+    action({
+      title: t('common.warning'),
+      message: t('store.userNotLoggedIn'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  const ageValue = age.value === '' ? undefined : Number(age.value)
+  const payload = {
+    userId: user.value.user_id,
+    character: isEdit.value ? curClone.value?.uuid || '' : '',
+    cover: coverUrl.value || cover.value || '',
+    type: 'oc_image',
+    promptInputType: 'default',
+    promptInputIds: [],
     name: name.value,
+    age: ageValue,
     gender: gender.value,
-    avatar: avatar.value,
-    cover: cover.value,
     intro: intro.value,
-    personality: personality.value,
+    bio: intro.value,
     greeting: greeting.value,
-    tags: [...tags.value],
-    isPublic: isPublic.value,
-    coverUrl: coverUrl.value,
-    avatarUrl: avatarUrl.value
+    backstory: background.value,
+    background: background.value,
+    dialogueStyle: dialogue.value,
+    voice_description: dialogue.value,
+    tags: tags.value,
+    personality: personality.value,
+    description: personality.value
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
-  router.push({
-    name: 'ai-creation-image',
-    params: { lang: route.params.lang },
-    query: { source: 'create-center', draftToken: token }
-  })
+
+  try {
+    const res = await createRawImageTask(payload)
+    console.log('生成角色照片 创建任务响应:', res)
+    const taskId = res?.taskId
+    if (!taskId) {
+      loading.close()
+      action({
+        title: t('common.error'),
+        message: res?.message || t('create.generatePhotoFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+    await pollCharacterPhoto(taskId, loading)
+  } catch (error) {
+    loading.close()
+    console.log('生成角色照片 创建任务错误:', error)
+    action({
+      title: t('common.error'),
+      message: t('create.generatePhotoFailed'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  }
+}
+
+// 轮询生图任务状态，成功后把返回图片设置为封面与头像
+const pollCharacterPhoto = async(taskId, loading) => {
+  const POLL_INTERVAL = 3000
+  const MAX_DURATION = 5 * 60 * 1000
+  const startTime = Date.now()
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  for (;;) {
+    if (Date.now() - startTime > MAX_DURATION) {
+      loading.close()
+      action({
+        title: t('common.error'),
+        message: t('create.generatePhotoFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    await wait(POLL_INTERVAL)
+
+    try {
+      const status = await getRawTaskStatus(taskId)
+      console.log('生成角色照片 任务状态:', status)
+      const code = Number(status?.code)
+      if (code === 200) {
+        const url = status?.image || status?.url || status?.video || ''
+        if (url) {
+          cover.value = url
+          avatar.value = url
+          coverUrl.value = url
+          avatarUrl.value = url
+        }
+        loading.close()
+        action({
+          title: t('common.success'),
+          message: t('create.generatePhotoSuccess'),
+          type: 'success',
+          confirmText: t('common.ok')
+        })
+        return
+      } else if (code === 500 || code === 404) {
+        loading.close()
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
+      // 其它状态（排队/处理中）继续轮询
+    } catch (error) {
+      console.log('生成角色照片 轮询错误:', error)
+      // 单次轮询失败不中断，继续尝试直到超时
+    }
+  }
 }
 
 const toggleIcon = () => (isExpanded.value = !isExpanded.value)
@@ -389,7 +601,8 @@ const { open, files } = useFileDialog({
 
 watch(files, (value) => {
   if (!value.length) return
-  if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
+  const file = value[0]
+  if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
     action({
       title: t('common.warning'),
       message: t('create.imageFormatInvalid'),
@@ -399,7 +612,7 @@ watch(files, (value) => {
     return
   }
 
-  if (value[0].size > 5 * 1025 * 1024) {
+  if (file.size > 5 * 1025 * 1024) {
     action({
       title: t('common.warning'),
       message: t('create.imageSizeTooLarge'),
@@ -407,19 +620,163 @@ watch(files, (value) => {
       confirmText: t('common.ok')
     })
     return
-  } else {
-    originFile.value = value[0]
-    const reader = new FileReader()
-    reader.readAsDataURL(value[0])
-    reader.onload = () => {
-      imgUrl.value = reader.result
-      dialogVisibleCorpper.value = true
-    }
+  }
+
+  // 选择本地图后进入裁剪框
+  const reader = new FileReader()
+  reader.readAsDataURL(file)
+  reader.onload = () => {
+    imgUrl.value = reader.result
+    dialogVisibleCorpper.value = true
   }
 })
 
+// 点击图片框：弹出「裁剪 / 上传」选择
+const onPhotoClick = (type) => {
+  activePhotoType.value = type
+  showPhotoAction.value = true
+}
+
+// 裁剪：直接裁剪当前已有的图片（不重新选本地图）
+const chooseCrop = () => {
+  showPhotoAction.value = false
+  const current = activePhotoType.value === 'cover' ? cover.value : avatar.value
+  if (!current) {
+    action({
+      title: t('common.warning'),
+      message: t('create.noImageToCrop'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+  imgUrl.value = current
+  dialogVisibleCorpper.value = true
+}
+
+// 上传：选择本地图片后裁剪
+const chooseUpload = () => {
+  showPhotoAction.value = false
+  uploadImg()
+}
+
 const uploadImg = () => {
   open()
+}
+
+// ---------- 图片生成文字 ----------
+// 独立文件选择器，避免与封面/头像的裁剪流程共用 files 触发冲突
+const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileDialog({
+  multiple: false,
+  accept: 'image/png, image/jpeg'
+})
+
+const openImageToText = () => {
+  openTextFile()
+}
+
+watch(textFiles, (value) => {
+  if (!value.length) return
+  const file = value[0]
+  if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageFormatInvalid'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetTextFiles()
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageSizeTooLarge'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetTextFiles()
+    return
+  }
+  generateTextFromImage(file)
+})
+
+// 将后端返回的角色字段回填到表单
+const fillFromGeneratedText = (data) => {
+  if (!data) return
+  if (data.name) name.value = data.name
+  if (data.age !== undefined && data.age !== null && data.age !== '') age.value = String(data.age)
+  if (data.gender) gender.value = normalizeGender(data.gender)
+  if (Array.isArray(data.tags)) tags.value = data.tags.map(item => String(item)).filter(Boolean)
+  else if (typeof data.tags === 'string' && data.tags) tags.value = data.tags.split(',').map(item => item.trim()).filter(Boolean)
+  if (data.bio) intro.value = data.bio
+  if (data.describe) personality.value = data.describe
+  if (data.background) background.value = data.background
+  if (data.dialogue) dialogue.value = data.dialogue
+  if (data.greeting) greeting.value = data.greeting
+  // 生成图片同时作为封面/头像
+  if (data.url) {
+    cover.value = data.url
+    avatar.value = data.url
+    coverUrl.value = data.url
+    avatarUrl.value = data.url
+  }
+}
+
+const normalizeGender = (value) => {
+  const v = String(value || '').toLowerCase()
+  if (['male', 'man', '男', 'm'].includes(v)) return 'male'
+  if (['female', 'woman', '女', 'f'].includes(v)) return 'female'
+  if (['non-binary', 'nonbinary', 'other', '其他'].includes(v)) return 'non-binary'
+  return 'male'
+}
+
+const generateTextFromImage = async(file) => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  const formData = new FormData()
+  formData.append('image', file)
+  formData.append('userId', user.value?.user_id || '')
+  formData.append('detect', 'true')
+  formData.append('generate_character_card', 'true')
+
+  try {
+    const res = await uploadImageGenerateText(formData)
+    console.log('图片生成文字 响应:', res)
+    if (res) {
+      fillFromGeneratedText(res)
+      action({
+        title: t('common.success'),
+        message: t('create.imageToTextSuccess'),
+        type: 'success',
+        confirmText: t('common.ok')
+      })
+    } else {
+      action({
+        title: t('common.error'),
+        message: t('create.imageToTextFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+    }
+    loading.close()
+  } catch (error) {
+    console.log('图片生成文字 错误:', error)
+    loading.close()
+    action({
+      title: t('common.error'),
+      message: t('create.imageToTextFailed'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  } finally {
+    resetTextFiles()
+  }
 }
 
 const imgConfirm = async(data) => {
@@ -435,29 +792,21 @@ const imgConfirm = async(data) => {
     const formData = new FormData()
     formData.append('image', file)
 
-    const coverFile = new FormData()
-    coverFile.append('image', originFile.value)
-
     try {
       const res = await uploadImage(formData)
       if (res.url) {
-        avatarUrl.value = res.url
-      }
-
-      const res2 = await uploadImage(coverFile)
-      if (res2.url) {
-        coverUrl.value = res2.url
-      }
-
-      if (imgUrl.value) {
-        cover.value = imgUrl.value
-      }
-
-      if (data) {
-        avatar.value = data
+        // 裁剪结果只更新当前操作的图片框
+        if (activePhotoType.value === 'cover') {
+          coverUrl.value = res.url
+          cover.value = data
+        } else {
+          avatarUrl.value = res.url
+          avatar.value = data
+        }
       }
       loading.close()
       dialogVisibleCorpper.value = false
+      activePhotoType.value = ''
     } catch (error) {
       dialogVisibleCorpper.value = false
       console.log('uploadImage 错误:', error)
@@ -486,6 +835,27 @@ const focusTextarea = (event) => {
 const clickAddTags = () => {
   showTags.value = true
   isExpanded.value = true
+}
+
+// 手动输入添加标签
+const addManualTag = () => {
+  const val = manualTag.value.trim()
+  if (!val) return
+  if (tags.value.includes(val)) {
+    manualTag.value = ''
+    return
+  }
+  if (tags.value.length >= 10) {
+    action({
+      title: t('common.warning'),
+      message: t('create.tagLimitReached'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+  tags.value.push(val)
+  manualTag.value = ''
 }
 
 // 获取tags列表
@@ -533,6 +903,10 @@ const clickAiWrite = (type) => {
     data.text = personality.value
   } else if (type === 2) {
     data.text = greeting.value
+  } else if (type === 5) {
+    data.text = background.value
+  } else if (type === 6) {
+    data.text = dialogue.value
   }
 
   if (!data.text.trim()) {
@@ -606,6 +980,11 @@ const aiWrite = async(data) => {
         personality.value = res
       } else if (data.type === '2') {
         greeting.value = res
+      } else if (data.type === '5') {
+        background.value = res
+      } else if (data.type === '6') {
+        console.log(res)
+        dialogue.value = res
       }
     } else {
       action({
@@ -681,26 +1060,6 @@ const submit = async() => {
     return
   }
 
-  if (!personality.value.trim()) {
-    action({
-      title: t('common.warning'),
-      message: t('create.needCharacterPersonality'),
-      type: 'warn',
-      confirmText: t('common.ok')
-    })
-    return
-  }
-
-  if (personality.value.trim().length < 10) {
-    action({
-      title: t('common.warning'),
-      message: t('create.needPersonalityMin10'),
-      type: 'warn',
-      confirmText: t('common.ok')
-    })
-    return
-  }
-
   if (!greeting.value.trim()) {
     action({
       title: t('common.warning'),
@@ -711,14 +1070,19 @@ const submit = async() => {
     return
   }
 
+  const ageValue = age.value === '' ? undefined : Number(age.value)
+
   const obj = {
     userId: user.value.user_id,
     name: name.value,
+    age: ageValue,
     gender: gender.value,
     avatar: avatarUrl.value,
     cover: coverUrl.value,
     intro: intro.value,
     personality: personality.value,
+    background: background.value,
+    voice_description: dialogue.value,
     greeting: greeting.value,
     tags: tags.value,
     is_public: isPublic.value
@@ -732,21 +1096,40 @@ const submit = async() => {
   })
 
   try {
-    const res = await addOcCharacter(obj)
-    if (res.uuid) {
+    const res = isEdit.value
+      ? await updateOcCharacter({
+        uuid: curClone.value.uuid,
+        userId: user.value.user_id,
+        name: name.value,
+        age: ageValue,
+        gender: gender.value,
+        avatar: avatarUrl.value,
+        cover: coverUrl.value,
+        intro: intro.value,
+        personality: personality.value,
+        background: background.value,
+        voice_description: dialogue.value,
+        greeting: greeting.value,
+        tags: tags.value,
+        is_public: isPublic.value
+      })
+      : await addOcCharacter(obj)
+    if (res.uuid || isEdit.value) {
       draftStore.clearDraft(user.value?.user_id || '')
       const result = action({
         title: t('common.success'),
-        message: t('create.createSuccess'),
+        message: isEdit.value ? t('create.editSuccess') : t('create.createSuccess'),
         type: 'success',
         confirmText: t('common.ok')
       })
-      localStorage.setItem('character', JSON.stringify(res))
+      if (!isEdit.value) {
+        localStorage.setItem('character', JSON.stringify(res))
+      }
       if (result) {
         router.push({
           path: '/create',
           query: {
-            action: 'create'
+            action: isEdit.value ? 'edit' : 'create'
           }
         })
       }
@@ -781,6 +1164,14 @@ const cancle = async() => {
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
+  }
+
+
+  .create-photo-group{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
   .create-center {
@@ -947,7 +1338,7 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-right: 26px;
+            // margin-right: 26px;
 
             .cover-img {
               width: 100%;
@@ -1038,6 +1429,41 @@ const cancle = async() => {
           justify-content: space-between;
         }
 
+        .image-to-text-btn {
+          width: 100%;
+          height: 72px;
+          margin-top: 20px;
+          border-radius: 16px;
+          border-style: solid;
+          border-color: rgba(183, 143, 255, 0.7);
+          background:
+            radial-gradient(circle at 25% 20%, rgba(244, 198, 128, 0.2), transparent 44%),
+            linear-gradient(145deg, #4f337b, #291d48 72%);
+          color: #ffffff;
+          font: inherit;
+          text-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+
+          .generate-with-ai-icon {
+            color: #f4c680;
+            font-size: 28px;
+            line-height: 1;
+            text-shadow: 0 0 24px rgba(194, 147, 255, 0.65);
+          }
+
+          strong {
+            font-size: 17px;
+          }
+
+          small {
+            color: #cdbfe2;
+            font-size: 13px;
+          }
+        }
+
         .create-tags {
           width: 100%;
           height: auto;
@@ -1088,6 +1514,45 @@ const cancle = async() => {
             color: #fff;
             margin-top: 20px;
             margin-bottom: 10px;
+          }
+
+          .create-tags-input {
+            width: 100%;
+            height: 50px;
+            background-color: #362d42;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            overflow: hidden;
+
+            .tags-manual-input {
+              flex: 1;
+              height: 100%;
+              border: none;
+              background: transparent;
+              color: #fff;
+              padding: 0 15px;
+              font-size: 14px;
+
+              &::placeholder {
+                color: #b3a6bf;
+              }
+            }
+
+            .tags-manual-add {
+              height: 100%;
+              display: flex;
+              align-items: center;
+              padding: 0 20px;
+              color: #fff;
+              background-color: #665096;
+              font-size: 14px;
+
+              &:hover {
+                background-color: #826efe;
+              }
+            }
           }
 
           .create-tags-container {
@@ -1354,6 +1819,35 @@ const cancle = async() => {
           right: 0;
         }
       }
+    }
+  }
+
+  // 更换图片选择弹窗
+  .photo-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px;
+  }
+
+  .photo-action-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background-color: #f5f4f7;
+    color: #333;
+    font-size: 16px;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: #e9e5f7;
+    }
+
+    .el-icon {
+      font-size: 20px;
+      color: #826efe;
     }
   }
 </style>

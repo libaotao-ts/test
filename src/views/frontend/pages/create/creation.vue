@@ -1,4 +1,5 @@
 <template>
+  <!-- 我的创作+复制自的部分 -->
   <div class="creation" v-loading="loading">
     <!-- my creation -->
     <div class="tit">{{ $t('create.myCreation') }}</div>
@@ -9,16 +10,23 @@
       ref="userCreationRef"
     >
       <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
-        <img class="pic" v-lazyload="item.cover" alt="" />
+        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
           <div class="used-box">{{ checkStatus(item.review_status) }}</div>
         </div>
-        <div class="edit-box" @click.stop="clickDelete(item)">
-          <el-icon>
-            <Delete />
-          </el-icon>
+        <div class="card-btns">
+          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+            <el-icon>
+              <EditPen />
+            </el-icon>
+          </div>
+          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+            <el-icon>
+              <Delete />
+            </el-icon>
+          </div>
         </div>
       </div>
       <div class="loading-img" v-if="userLoading">
@@ -47,7 +55,7 @@
       v-if="ocArr.length"
     >
       <div @click="clickClone(item)" class="item pointer" v-for="item in ocArr" :key="item.uuid">
-        <img class="pic" v-lazyload="item.cover" alt="" />
+        <img class="pic" v-lazyload="item.avatar || item.cover" alt="" />
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
@@ -65,7 +73,7 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, userChat, userCreateOc } from '@/utils/api'
+import { createOc, deleteOcCharacter, queryCharacter, userChat, userCreateOc } from '@/utils/api'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -202,6 +210,11 @@ onActivated(() => {
     localStorage.removeItem('character')
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
+  } else if (route.query.action === 'edit') {
+    if (user.value) {
+      queryOCUser(1)
+    }
+    router.replace({ path: route.path })
   }
   checkShowMore()
 })
@@ -329,6 +342,40 @@ const clickDelete = async(data) => {
   })
   if (result) {
     await deleteOC(data.uuid)
+  }
+}
+
+// 点击编辑
+const clickEdit = (data) => {
+  store.curClone = data
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'edit'
+    }
+  })
+}
+
+// 记录已刷新过图片的角色，避免重复请求
+const refreshImgIds = new Set()
+// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新
+const handleImgError = async(item) => {
+  const characterId = item?.uuid
+  if (!characterId || !user.value?.user_id || refreshImgIds.has(characterId)) return
+  refreshImgIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      if (info.cover) item.cover = info.cover
+      if (info.avatar) item.avatar = info.avatar
+    }
+  } catch (error) {
+    console.error('refresh creation image url failed:', error)
   }
 }
 
@@ -499,17 +546,24 @@ const createNewChatData = async(character, loading) => {
           }
         }
 
-        .edit-box {
+        .card-btns {
           position: absolute;
           top: 6px;
           right: 6px;
-          border-radius: 50%;
-          width: 24px;
-          height: 24px;
+          z-index: 10;
           display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: rgba(0, 0, 0, 1);
+          gap: 6px;
+
+          .edit-box {
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 1);
+            color: #fff;
+          }
         }
       }
 

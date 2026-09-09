@@ -35,11 +35,11 @@
       </div>
 
       <!-- 聊天主要内容区域 -->
-      <div class="chat-content-main" ref="mainScroll">
+      <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll">
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
           <img
-            :src="character.cover || character.avatar"
+            :src="character.avatar || character.cover"
             class="pointer"
             :alt="$t('chat.avatarAlt')"
             @click="gotoRole"
@@ -73,7 +73,7 @@
         <!-- 初始接收消息 -->
         <div class="chat-receive-message">
           <div class="chat-message-avatar">
-            <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
+            <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
           <div class="chat-message-box">
             <!-- 消息文本内容 -->
@@ -115,7 +115,7 @@
           <!-- 接收的消息 -->
           <div class="chat-receive-message" v-if="!item.type">
             <div class="chat-message-avatar">
-              <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
+              <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
             <div class="chat-message-box">
               <div v-if="item.message" class="chat-message-text">
@@ -2363,6 +2363,12 @@ const PhotoClick = (img, Index) => {
         overflow-y: scroll;
         overflow-x: hidden;
         overscroll-behavior: contain;
+
+        background-size: cover;       // 让图片覆盖整个容器，保持比例裁剪
+        background-position: center;  // 居中显示
+        background-repeat: no-repeat; // 不要平铺
+        // 如果图片加载失败，可以设置一个备选背景色
+        background-color: #1a1a2e;    // 或者你喜欢的深色
 
         /* 隐藏滚动条但保持可滚动 */
         scrollbar-width: none; /* Firefox */

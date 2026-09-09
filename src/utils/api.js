@@ -174,6 +174,12 @@ export const uploadImage = (params) => {
   return http.post('/v3/ai/create-upload-image', params)
 }
 
+// 上传图片并识别生成角色信息（图片生成文字）
+// 传 image、userId、detect、generate_character_card 时返回角色字段
+export const uploadImageGenerateText = (params) => {
+  return http.post('/v3/ai/create-upload-image', params)
+}
+
 // 更新用户信息（头像、昵称），数据格式为 form-data
 export const updateUserInfo = (params) => {
   return http.post('/v3/ai/updateUserinfo', params)
@@ -189,6 +195,13 @@ export const addOcCharacter = (params) => {
 // 删除角色
 export const deleteOcCharacter = (params) => {
   return http.post('/v3/ai/delete-character', {
+    ...params
+  })
+}
+
+// 更新用户创建的OC角色
+export const updateOcCharacter = (params) => {
+  return http.post('/v3/ai/update-character', {
     ...params
   })
 }

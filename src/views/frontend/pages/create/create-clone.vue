@@ -1,4 +1,5 @@
 <template>
+  <!-- 点击复制于区域的图片第一个弹出这个 -->
   <div class="create-clone" :class="[isBelow ? 'create-clone-below' : '']">
     <!-- 侧边栏 -->
     <side-menu class="sidebar-menu"></side-menu>
@@ -212,7 +213,7 @@ const clickClone = (data, arr) => {
 }
 
 
-// 创建oc数据
+// 创建oc数据跳转到create-center创作中心页
 const clickCreate = () => {
   store.setCloneData(curClone.value)
   router.push({
