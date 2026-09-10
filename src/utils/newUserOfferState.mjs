@@ -8,6 +8,7 @@ export const NEW_USER_OFFER_PURCHASES_KEY = 'new_user_offer_purchases_v1'
 const STORAGE_VERSION = 1
 
 export const NEW_USER_OFFER_IDS = ['sum2', 'sum3']
+export const DEFAULT_HIGH_FREQUENCY_MESSAGE_THRESHOLD = 20
 
 const WEB_PRODUCT_ID_PREFIX = 'com.aismart.webchat.'
 
@@ -183,6 +184,16 @@ export const isNewUserOfferConfigEnabled = (configs, id) => {
   if (!config) return false
   if (readOfferConfigField(config, 'is_purchasable') !== true) return false
   return isWebOfferProductId(readOfferConfigField(config, 'productId'), id)
+}
+
+// 高频阈值跟随 sum3 Remote Config；非法、缺失配置与 iOS 一致回退 20。
+export const getHighFrequencyMessageThreshold = (
+  configs,
+  fallback = DEFAULT_HIGH_FREQUENCY_MESSAGE_THRESHOLD
+) => {
+  const config = findNewUserOfferConfig(configs, 'sum3')
+  const parsed = Number(readOfferConfigField(config, 'daily_chat_count'))
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
 }
 
 // ==================== 快照聚合 ====================

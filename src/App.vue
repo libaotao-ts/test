@@ -19,7 +19,7 @@ import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeMount, computed, watch } from 'vue'
+import { onBeforeMount, computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import './global.css'
@@ -71,6 +71,7 @@ watch(
 // === 每日签到弹窗入口（对齐 iOS 启动流程）===
 const checkIn = useCheckIn()
 const newUserOffers = useNewUserOffers()
+const claimedCheckInUserId = ref('')
 
 // === 阶段 3B：宝石不足阶梯 ===
 // Web 的 showGemsDialog 所有开启点都是宝石不足场景，弹窗由开到关时尝试 sum2→sum3 阶梯推荐；
@@ -106,6 +107,24 @@ const checkInProps = computed(() => ({
   checkingIn: checkIn.claiming.value
 }))
 
+// 阶段 3D：只有当前签到弹窗内的真实领取成功才做标记；先关闭签到层，再尝试次日 Weekly Pro。
+const handleCheckInClaim = async() => {
+  const userId = String(user.value?.user_id ?? '').trim()
+  const claimed = await checkIn.claimCheckIn()
+  if (!claimed || !setStore.showCheckIn) return
+  if (String(user.value?.user_id ?? '').trim() !== userId) return
+  claimedCheckInUserId.value = userId
+}
+
+const handleCheckInClose = () => {
+  const claimedUserId = claimedCheckInUserId.value
+  claimedCheckInUserId.value = ''
+  setStore.showCheckIn = false
+  if (!claimedUserId || String(user.value?.user_id ?? '').trim() !== claimedUserId) return
+  if (isSubscriptionProduct(user.value?.product)) return
+  void newUserOffers.presentNextDayCheckInOffer({ source: 'next-day-checkin' })
+}
+
 // 每日首次进首页自动弹一次：已展示过/今日已领取/状态未知均不弹；不打扰其他进行中的弹窗。
 const maybeShowCheckIn = async(userId) => {
   const today = new Date().toISOString().slice(0, 10)
@@ -123,6 +142,7 @@ const maybeShowCheckIn = async(userId) => {
   // 等待接口期间换号时，旧账号流程不能给新账号挂载弹窗。
   if (user.value?.user_id !== userId) return
   if (checkIn.checkinState.value.isReceive) return
+  claimedCheckInUserId.value = ''
   setStore.showCheckIn = true
   localStorage.setItem(shownKey, 'true')
   logEvent('daily_sign_show', { place: 'home_auto' })
@@ -211,8 +231,8 @@ const getSkus = async() => {
     <CheckInPopup
       v-if="setStore.showCheckIn"
       v-bind="checkInProps"
-      @close="setStore.showCheckIn = false"
-      @checkin="checkIn.claimCheckIn"
+      @close="handleCheckInClose"
+      @checkin="handleCheckInClaim"
       @claim-more="handleCheckInClaimMore"
     />
 

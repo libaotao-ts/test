@@ -611,7 +611,7 @@ import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userC
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
-import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
+import { markGemsInsufficientStoreEntry, notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
@@ -1240,7 +1240,7 @@ const sendMessage = () => {
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(trimmedMessage)
+  chatMessage(trimmedMessage, { countAsUserMessage: true })
   message.value = ''
   // 发送后清除当前对话的草稿
   delete draftMessages[chat.value.init?.conversation]
@@ -1426,8 +1426,9 @@ const dateFormate = (date) => {
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-const chatMessage = async(message) => {
+const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
   if (messageLoading.value) return
+  const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
   messageLoading.value = true
   scrollToBottom()
   const curConversationId = chat.value.init.conversation
@@ -1475,6 +1476,13 @@ const chatMessage = async(message) => {
         characterStore.updateLastMessage({ err: true }, chat.value.init.conversation)
         return
       }
+    }
+
+    // 对齐 iOS：只累计后端正常完成的标准用户消息；锁定内容计数，但取消本次高频推荐。
+    if (countAsUserMessage && messageUserId && !res.action) {
+      void notifyUserMessageSent(messageUserId, {
+        suppressOffer: Boolean(res.masked) || res.paid === false
+      })
     }
 
     console.log('user chat res:', res)
@@ -1550,7 +1558,7 @@ const sendIdea = (data) => {
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(data)
+  chatMessage(data, { countAsUserMessage: true })
   // 用户点击灵感选项后立刻关闭灵感回复
   inspirationAutoReply.value.data = []
   message.value = ''

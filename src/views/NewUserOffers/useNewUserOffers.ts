@@ -20,6 +20,8 @@ import {
   NEW_USER_OFFER_PURCHASES_KEY,
   buildNewUserOfferSnapshot,
   findNewUserOfferConfig,
+  getHighFrequencyMessageThreshold,
+  incrementTodayMessageCount,
   markNewUserOfferClosed,
   persistNewUserOfferPurchase,
   readOfferConfigField,
@@ -52,7 +54,10 @@ const gemRewardVisible = ref(false)
 const gemRewardData = ref<{ instantGems: number; dailyGems: number; days: number } | null>(null)
 
 let presentationSequence = 0
+let highFrequencyCancellationSequence = 0
 let paymentWindowCloseTimer: number | null = null
+const highFrequencyThresholdByUser = new Map<string, number>()
+const activeHighFrequencyUserIds = new Set<string>()
 
 const asText = (value: unknown, fallback = '') => {
   const normalized = String(value ?? '').trim()
@@ -97,6 +102,12 @@ const dismissOffer = (recordClose: boolean) => {
   activeOfferConfig.value = null
   activeOfferUserId.value = ''
   activeOfferSource.value = ''
+}
+
+// 火辣/锁定内容仍计入当天对话数，但必须撤销更早消息留下的在途或已展示高频推荐。
+const cancelHighFrequencyOffer = () => {
+  highFrequencyCancellationSequence += 1
+  if (activeOfferSource.value === 'high-frequency') dismissOffer(false)
 }
 
 // 阶段 3C：Gem Pass 有效支付回调后展示到账反馈；数值以支付时 pending 快照为准（与展示时配置一致）。
@@ -195,18 +206,23 @@ const presentNewUserOffer = async(
   return true
 }
 
-// 阶段 3B：宝石不足弹窗关闭后的阶梯推荐（sum2→sum3，判定逻辑在 resolveNewUserOffer）。
-const presentGemsInsufficientOffer = async(options: PresentOfferOptions) => {
+// 各业务触发共用配置、资格、账号与弹窗互斥门控，仅由纯函数决定本次商品。
+const presentOfferForTrigger = async(
+  trigger: 'gems-insufficient' | 'next-day-checkin' | 'high-frequency',
+  options: PresentOfferOptions
+) => {
   if (activeOfferId.value || hasBlockingPopup()) return false
 
   const userId = getCurrentUserId()
   if (!userId) return false
+  const highFrequencySequence = highFrequencyCancellationSequence
 
   const context = await fetchOfferContext(userId)
   if (!context) return false
+  if (trigger === 'high-frequency' && highFrequencySequence !== highFrequencyCancellationSequence) return false
   if (activeOfferId.value || hasBlockingPopup()) return false
 
-  const offerId = resolveNewUserOffer('gems-insufficient', context.snapshot)
+  const offerId = resolveNewUserOffer(trigger, context.snapshot)
   if (!offerId) return false
   const config = findNewUserOfferConfig(context.configs, offerId)
   if (!config) return false
@@ -216,6 +232,60 @@ const presentGemsInsufficientOffer = async(options: PresentOfferOptions) => {
   activeOfferUserId.value = userId
   activeOfferSource.value = asText(options.source, 'unknown')
   return true
+}
+
+// 阶段 3B：宝石不足弹窗关闭后的阶梯推荐（sum2→sum3）。
+const presentGemsInsufficientOffer = (options: PresentOfferOptions) => (
+  presentOfferForTrigger('gems-insufficient', options)
+)
+
+// 阶段 3D：签到真实领取成功并关闭弹窗后，仅向符合“次日”条件的账号推荐 Weekly Pro。
+const presentNextDayCheckInOffer = (options: PresentOfferOptions) => (
+  presentOfferForTrigger('next-day-checkin', options)
+)
+
+const readHighFrequencyThreshold = async(userId: string) => {
+  const cached = highFrequencyThresholdByUser.get(userId)
+  if (cached) return cached
+
+  try {
+    const remoteConfig = await getStoreSetting()
+    if (getCurrentUserId() !== userId) return null
+    const threshold = getHighFrequencyMessageThreshold(getPurchaseConfigs(remoteConfig))
+    highFrequencyThresholdByUser.set(userId, threshold)
+    return threshold
+  } catch (error) {
+    console.warn('[NewUserOffers] 高频消息阈值读取失败，本次使用默认值', error)
+    return getHighFrequencyMessageThreshold([])
+  }
+}
+
+// 阶段 3E：只由后端正常完成的用户消息调用；计数按账号和本地自然日隔离。
+export const notifyUserMessageSent = async(
+  messageUserId: string,
+  options: { suppressOffer?: boolean } = {}
+) => {
+  const userId = asText(messageUserId)
+  if (!userId || getCurrentUserId() !== userId) return false
+
+  const messageCount = incrementTodayMessageCount(localStorage, userId)
+  if (options.suppressOffer) {
+    cancelHighFrequencyOffer()
+    return false
+  }
+
+  const cancellationSequence = highFrequencyCancellationSequence
+  const threshold = await readHighFrequencyThreshold(userId)
+  if (!threshold || getCurrentUserId() !== userId) return false
+  if (cancellationSequence !== highFrequencyCancellationSequence) return false
+  if (messageCount < threshold || activeHighFrequencyUserIds.has(userId)) return false
+
+  activeHighFrequencyUserIds.add(userId)
+  try {
+    return await presentOfferForTrigger('high-frequency', { source: 'high-frequency' })
+  } finally {
+    activeHighFrequencyUserIds.delete(userId)
+  }
 }
 
 const closeActiveOffer = () => {
@@ -479,6 +549,7 @@ export const useNewUserOffers = () => {
     closeActiveOffer,
     purchaseActiveOffer,
     presentNewUserOffer,
-    presentGemsInsufficientOffer
+    presentGemsInsufficientOffer,
+    presentNextDayCheckInOffer
   }
 }

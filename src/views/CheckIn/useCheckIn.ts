@@ -88,10 +88,10 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
     return false
   }
 
-  const claimCheckIn = async() => {
-    if (checkinState.value.isReceive || claiming.value) return
+  const claimCheckIn = async(): Promise<boolean> => {
+    if (checkinState.value.isReceive || claiming.value) return false
     const userId = getActiveUserId()
-    if (!isActiveUser(userId)) return
+    if (!isActiveUser(userId)) return false
     const sequence = ++claimSequence
     const day = Math.max(1, Number(checkinState.value.day || 1))
     claiming.value = true
@@ -104,7 +104,7 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
 
     try {
       await claimDailyReward({ userId, day })
-      if (sequence !== claimSequence || !isActiveUser(userId)) return
+      if (sequence !== claimSequence || !isActiveUser(userId)) return false
 
       const newState: CheckInState = { date: getToday(), day, isReceive: true }
       checkinState.value = newState
@@ -114,10 +114,13 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
       void (mainStore as unknown as { updateUser: () => Promise<void> }).updateUser()
       logEvent('daily_sign_click', { place: trackPlace })
       ElMessage.success(t('checkIn.success'))
+      return true
     } catch (error) {
       console.error('[useCheckIn] claimDailyReward failed', error)
-      if (sequence !== claimSequence || !isActiveUser(userId)) return
-      ElMessage.error(t('checkIn.retryLater'))
+      if (sequence === claimSequence && isActiveUser(userId)) {
+        ElMessage.error(t('checkIn.retryLater'))
+      }
+      return false
     } finally {
       loading.close()
       if (sequence === claimSequence) claiming.value = false

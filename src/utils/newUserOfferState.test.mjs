@@ -6,6 +6,7 @@ import {
   NEW_USER_OFFER_PURCHASES_KEY,
   buildNewUserOfferSnapshot,
   findNewUserOfferConfig,
+  getHighFrequencyMessageThreshold,
   getLocalDateKey,
   getNewUserOfferPurchase,
   getTodayMessageCount,
@@ -131,6 +132,15 @@ describe('远程配置解析（下划线前缀兼容）', () => {
     assert.equal(isNewUserOfferConfigEnabled([{ _id: 'sum2', _productId: 'com.aismart.talk.sum2', _is_purchasable: true }], 'sum2'), false)
     // 触发链无本地兜底：配置缺失即不可用
     assert.equal(isNewUserOfferConfigEnabled([], 'sum2'), false)
+  })
+
+  test('高频消息阈值读取 sum3 配置，缺失或非法时回退 20', () => {
+    assert.equal(getHighFrequencyMessageThreshold([
+      { _id: 'sum3', _productId: 'com.aismart.webchat.sum3', _daily_chat_count: 6 }
+    ]), 6)
+    assert.equal(getHighFrequencyMessageThreshold([{ id: 'sum3', daily_chat_count: '8' }]), 8)
+    assert.equal(getHighFrequencyMessageThreshold([{ id: 'sum3', daily_chat_count: 0 }]), 20)
+    assert.equal(getHighFrequencyMessageThreshold([], 12), 12)
   })
 })
 

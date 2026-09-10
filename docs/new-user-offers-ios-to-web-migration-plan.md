@@ -10,11 +10,13 @@
 
 ## 0. 当前检查点
 
-- 2026-09-10 实际 Weekly Pro 弹窗多语言与对齐修复（未提交）：实际 presenter 原先会用 Remote Config 的英文 `features[].content` 覆盖本地 i18n，因此预览页为繁中、真实弹窗三条权益仍为英文。现改为权益标题/详情始终使用当前 locale，Remote Config 仅提供即时 Gems 数值与图标文件名；同时修正平板/桌面媒体查询，图标容器保持整栏宽度、固定尺寸只作用于图片，并移除负向水平位移，使三枚图标在各自权益格内居中；CTA 文案改用按钮自身 flex 水平/垂直居中，长语言紧凑模式不再通过百分比 `top` 上移。Gem Pass 与到账反馈正式 props 已确认使用同一套 locale key。验证：状态+支付测试 28/28、触碰组件定向 ESLint、11 份 locale JSON 校验和生产构建通过；Chrome 繁中桌面预览已显示「無限訊息 / 無限回覆 / 100 寶石（即時）」，三枚图标相对各自卡片中心偏差均为 0px。**待用户验收**：俄语 CTA 居中、修复后带真实 Remote Config 的 Weekly Pro 业务触发，以及下一次 Gem Pass sandbox 回调后的到账反馈多语言。
-- 2026-09-09 阶段 3C 已落地（未提交）：Gem Pass 有效支付回调 → 到账反馈（GemRewardPopup，仅作购买收据，关闭即结束）。**产品决策（用户当日拍板）：iOS「5 秒后推 Weekly Pro」不移植**——该设计是 sum1 首购包存续期间的产物；状态模块的 `gem-pass-purchase-success` 触发器分支与用例同步移除。实现：pending 支付上下文携带 reward 数值快照（同窗口回跳后模块态丢失，从 sessionStorage 快照恢复）；双入口展示——同窗口模式由路由回调直接 `presentGemReward`（`pending.target === 'same-window'`），弹窗模式由原页面 storage 事件展示，避免双弹；到账反馈参与弹窗互斥（hasBlockingPopup + 签到自动弹抑制）。新增 i18n 插值 key `newUserOffers.rewardTitle/rewardDescription`（11 语言，搬自 iOS 同名全句 key）。验证：28/28 测试、ESLint 0 error 0 warning（触碰文件）、构建通过。**未验证**：真实支付回调后的到账反馈（待用户实测，需 whop sandbox）。
-- 2026-09-09 阶段 3B 覆盖补全（未提交）：用户实测发现聊天/送礼等场景在「后端 action 非 gems 型」时**直接跳 `/store`** 而非开 Gems 弹窗（既有分叉逻辑），关闭监听覆盖不到。处理：保留直跳行为不动（商店页即购买入口），新增 `markGemsInsufficientStoreEntry` 标记 + App.vue 路由离开监听（离开 `store` 且带标记时触发 `presentGemsInsufficientOffer`，source 为 `gems-insufficient-store`）。插桩 11 处直跳分支：chat-content ×5（发消息 subscribe/store 分支、图片重试、生成任务、发照片）、Gift ×1、右栏解锁全部照片 ×2、role-info 解锁 ×2、unlock-photo ×2。验证：28/28 测试、构建通过、定向 ESLint 新增问题为零（Gift 的 `if(true)` 报错为预存代码）。**未验证**：真实环境直跳→离开商店→弹阶梯（待用户实测）。
-- 2026-09-09 阶段 3B 已落地（未提交）：`useNewUserOffers.ts` 新增 `presentGemsInsufficientOffer`（与 presenter 共享 `fetchOfferContext` 拉取/门控，阶梯判定走 `resolveNewUserOffer('gems-insufficient')`）；App.vue 监听 `showGemsDialog` 由开到关触发（该弹窗所有开启点均为宝石不足场景，关闭时刻收口）；已订阅用户（`isSubscriptionProduct`，含 Weekly Pro）跳过阶梯。验证：28/28 测试、ESLint 0 error（App.vue 1 条 getSkus 预存 warning）、构建通过；App.vue 保持全文件 CRLF（diff --check 的 trailing whitespace 为 \r 既有风格噪声）。**未验证**：真实环境宝石不足 → 关窗 → 阶梯弹出（待用户实测）。注意：本实现按「关闭时刻」触发，不区分 chat/photo/image/video 具体场景，场景维度在阶段 4 埋点接入时在开启点补采集。
-- 2026-09-09 接管修补（接 GPT 收口，未提交）：两弹窗新增 13 个 `newUserOffers.*` key（gemPassTitleLead/gemPassTitleMain/total/claimNow/claimDaily/useNow/getNow/unlimited/messages/replies/instant/weeklyPro/perWeek），译文逐条搬自 iOS 同名全句 key；预览页 gem-pass/weekly-pro 改用 locale key；清理 presenter 中未使用的 mainStore。原实现还会用远程 `features[].content` 覆盖 Weekly Pro 本地文案，该实际弹窗缺口已在 2026-09-10 修正。验证：状态+支付单测 28/28、定向 ESLint 0 error 0 warning、11 个 locale JSON（各 15 key）全部合法、生产构建通过。遗留：埋点事件名待产品确认（暂用 `new_user_offer_click`，阶段 4 需对齐 iOS 事件合同）。
+- 2026-09-10 阶段 3E 已接线：对齐 iOS 的标准消息成功口径，普通输入和灵感消息仅在 `userChat` 正常完成且无 `action` 时，按账号、本地自然日累计；重新生成/继续生成不重复计数。阈值读取 `sum3.daily_chat_count` / `_daily_chat_count`，非法或缺失回退 20；达到阈值后调用统一 `high-frequency` presenter，仅推荐 Weekly Pro。火辣/付费锁定内容仍计入对话数，但会取消更早消息遗留的在途或已展示高频推荐；并发触发按账号去重，换号、旧请求、其他弹窗占用和当天已关闭均不会误弹。验证：状态+支付测试 29/29、生产构建和 diff check 通过；触碰业务模块定向 ESLint 无新增问题（聊天页仍有 5 个预存 error、13 个预存 warning）。**待用户验收**：按 Remote Config 阈值连续发送成功后弹 Weekly Pro，以及锁定内容、弹窗占用、换号和关闭后不重复弹。
+- 2026-09-10 阶段 3D 已接线：`claimCheckIn()` 返回真实领取结果；App 仅在当前签到弹窗仍打开、账号未变化且领取成功时记录账号，用户关闭签到弹窗后清除标记并调用 `presentNextDayCheckInOffer`。Presenter 复用现有配置/资格/账号/弹窗互斥门控，以 `resolveNewUserOffer('next-day-checkin')` 决定是否展示 Weekly Pro；同日购买 Gem Pass、当天已关闭 Weekly Pro、接口失败、领取前关闭、领取中提前关闭、换号和已订阅用户均不触发。验证：状态+支付测试 29/29、定向 ESLint、生产构建和 diff check 通过。**待用户验收**：真实账号“签到领取成功 → 关闭签到弹窗 → Weekly Pro”链路。
+- 2026-09-10 实际 Weekly Pro 弹窗多语言与对齐修复：实际 presenter 原先会用 Remote Config 的英文 `features[].content` 覆盖本地 i18n，因此预览页为繁中、真实弹窗三条权益仍为英文。现改为权益标题/详情始终使用当前 locale，Remote Config 仅提供即时 Gems 数值与图标文件名；同时修正平板/桌面媒体查询，图标容器保持整栏宽度、固定尺寸只作用于图片，并移除负向水平位移，使三枚图标在各自权益格内居中；CTA 文案改用按钮自身 flex 水平/垂直居中，长语言紧凑模式不再通过百分比 `top` 上移。Gem Pass 与到账反馈正式 props 已确认使用同一套 locale key。验证：状态+支付测试 28/28、触碰组件定向 ESLint、11 份 locale JSON 校验和生产构建通过；Chrome 繁中桌面预览已显示「無限訊息 / 無限回覆 / 100 寶石（即時）」，三枚图标相对各自卡片中心偏差均为 0px。**待用户验收**：俄语 CTA 居中、修复后带真实 Remote Config 的 Weekly Pro 业务触发，以及下一次 Gem Pass sandbox 回调后的到账反馈多语言。
+- 2026-09-09 阶段 3C 已落地：Gem Pass 有效支付回调 → 到账反馈（GemRewardPopup，仅作购买收据，关闭即结束）。**产品决策（用户当日拍板）：iOS「5 秒后推 Weekly Pro」不移植**——该设计是 sum1 首购包存续期间的产物；状态模块的 `gem-pass-purchase-success` 触发器分支与用例同步移除。实现：pending 支付上下文携带 reward 数值快照（同窗口回跳后模块态丢失，从 sessionStorage 快照恢复）；双入口展示——同窗口模式由路由回调直接 `presentGemReward`（`pending.target === 'same-window'`），弹窗模式由原页面 storage 事件展示，避免双弹；到账反馈参与弹窗互斥（hasBlockingPopup + 签到自动弹抑制）。新增 i18n 插值 key `newUserOffers.rewardTitle/rewardDescription`（11 语言，搬自 iOS 同名全句 key）。验证：28/28 测试、ESLint 0 error 0 warning（触碰文件）、构建通过。**未验证**：真实支付回调后的到账反馈（待用户实测，需 whop sandbox）。
+- 2026-09-09 阶段 3B 覆盖补全：用户实测发现聊天/送礼等场景在「后端 action 非 gems 型」时**直接跳 `/store`** 而非开 Gems 弹窗（既有分叉逻辑），关闭监听覆盖不到。处理：保留直跳行为不动（商店页即购买入口），新增 `markGemsInsufficientStoreEntry` 标记 + App.vue 路由离开监听（离开 `store` 且带标记时触发 `presentGemsInsufficientOffer`，source 为 `gems-insufficient-store`）。插桩 11 处直跳分支：chat-content ×5（发消息 subscribe/store 分支、图片重试、生成任务、发照片）、Gift ×1、右栏解锁全部照片 ×2、role-info 解锁 ×2、unlock-photo ×2。验证：28/28 测试、构建通过、定向 ESLint 新增问题为零（Gift 的 `if(true)` 报错为预存代码）。**未验证**：真实环境直跳→离开商店→弹阶梯（待用户实测）。
+- 2026-09-09 阶段 3B 已落地：`useNewUserOffers.ts` 新增 `presentGemsInsufficientOffer`（与 presenter 共享 `fetchOfferContext` 拉取/门控，阶梯判定走 `resolveNewUserOffer('gems-insufficient')`）；App.vue 监听 `showGemsDialog` 由开到关触发（该弹窗所有开启点均为宝石不足场景，关闭时刻收口）；已订阅用户（`isSubscriptionProduct`，含 Weekly Pro）跳过阶梯。验证：28/28 测试、ESLint 0 error（App.vue 1 条 getSkus 预存 warning）、构建通过；App.vue 保持全文件 CRLF（diff --check 的 trailing whitespace 为 \r 既有风格噪声）。**未验证**：真实环境宝石不足 → 关窗 → 阶梯弹出（待用户实测）。本实现按「关闭时刻」统一触发，不区分 chat/photo/image/video 具体场景。
+- 2026-09-09 接管修补（接 GPT 收口）：两弹窗新增 13 个 `newUserOffers.*` key（gemPassTitleLead/gemPassTitleMain/total/claimNow/claimDaily/useNow/getNow/unlimited/messages/replies/instant/weeklyPro/perWeek），译文逐条搬自 iOS 同名全句 key；预览页 gem-pass/weekly-pro 改用 locale key；清理 presenter 中未使用的 mainStore。原实现还会用远程 `features[].content` 覆盖 Weekly Pro 本地文案，该实际弹窗缺口已在 2026-09-10 修正。验证：状态+支付单测 28/28、定向 ESLint 0 error 0 warning、11 个 locale JSON（各 15 key）全部合法、生产构建通过。
 - 阶段 1 视觉已完成：Web 已有 `GemPassPopup.vue`、`GemRewardPopup.vue`、`WeeklyProPopup.vue`，支持手机、平板、桌面与长文案布局。
 - 开发预览页只在非生产环境注册，保留 Gem Pass、到账反馈、Weekly Pro 和签到相关预览；生产构建不暴露该路由。
 - Web 请求统一携带 `x-bundle-id: com.aismart.webchat`，不伪装 iOS bundle。
@@ -26,7 +28,7 @@
 - 每日签到已完成真实首页联调：每日弹出、领取、状态同步、账号隔离和基础奖励到账均正常。
 - 阶段 3 状态地基已完成：`src/utils/newUserOfferState.mjs` 负责远程配置解析、资格快照、本地已购记录、当日关闭记录、每日消息计数和 `sum2 → sum3` 触发判定。
 - 2026-09-09 范围收口：已下线商品的组件、素材、商城入口、支付上下文、预览内容和专属多语言字段均已移除；保留双商品共用文案，并恢复仍服务 Gem Pass、Weekly Pro 与签到的非生产预览路由。状态单测 20/20、11 个 locale JSON 解析、定向 ESLint 和生产构建均通过。
-- 当前下一步：阶段 3A，建立 Web 全局商品弹窗 presenter，以及 `sum2/sum3` 支付 pending、回调识别、账号隔离和跨窗口通知；本阶段不接宝石不足、签到或消息计数触发器。
+- 当前下一步：用户统一验收阶段 3D/3E，完成后收口阶段 1～3。
 
 ## 1. 目标与商品定义
 
@@ -124,7 +126,7 @@ x-bundle-id: com.aismart.webchat
 - 首次符合资格时展示 Gem Pass。
 - 当日主动关闭 Gem Pass 或已经购买 Gem Pass 后，下一次不足展示 Weekly Pro。
 - 已订阅用户直接进入 Top-Up Pack，不进入新用户商品阶梯。
-- 场景保留 `chat`、`photo`、`image`、`video`，供后续埋点使用。
+- 场景保留 `chat`、`photo`、`image`、`video` 来源区分。
 
 #### 3C：Gem Pass 购买后的到账反馈
 
@@ -144,28 +146,12 @@ x-bundle-id: com.aismart.webchat
 
 每个子阶段单独实现、验证和暂停确认，避免多个触发源同时接入后无法定位问题。
 
-### 阶段 4：业务埋点
-
-- 仅保留 Gem Pass 与 Weekly Pro 的 show、click、purchase-success 事件。
-- show 只在组件真实挂载后发送；click 使用真实 Product ID 与触发来源。
-- purchase-success 只在支付回调校验与账号校验通过后发送。
-- 创建订单、支付失败、取消、窗口关闭或账号切换不得发送成功事件。
-- 先确认 Web 使用 `logEvent`、GA4 或双通道的最终口径，再固化事件表。
-
-### 阶段 5：完整回归与交付
-
-- 桌面、平板和手机核心流程回归。
-- 覆盖账号切换、重复点击、旧回调、多窗口、跨天和弹窗互斥。
-- 完成定向测试、lint、生产构建、`git diff --check` 和最终 diff review。
-- Web 构建通过不替代真实支付、到账、持续权益或数据平台验证。
-
 ## 5. 触发判定规则
 
 | 触发源 | 条件 | 结果 |
 | --- | --- | --- |
 | 宝石不足 | Gem Pass 可购且当天未关闭 | Gem Pass |
 | 宝石不足 | Gem Pass 已购或当天已关闭，Weekly Pro 可购 | Weekly Pro |
-| Gem Pass 支付成功 | Weekly Pro 仍可购 | 到账反馈关闭 5 秒后 Weekly Pro |
 | 次日签到 | Gem Pass 在今天之前购买，Weekly Pro 可购且当天未关闭 | Weekly Pro |
 | 高频消息 | 达到远程阈值，Weekly Pro 可购且当天未关闭 | Weekly Pro |
 
@@ -177,10 +163,9 @@ x-bundle-id: com.aismart.webchat
 | --- | --- | --- | --- |
 | 3A | 状态、pending、回调与账号隔离单测；lint；build | 弹窗 CTA、重复点击、失败/取消/关窗、回跳 | 已有 sandbox 账号继续回归 |
 | 3B | 阶梯纯函数与关闭记录测试 | 各不足场景、会员分流、弹窗互斥 | 特定会员状态账号 |
-| 3C | 5 秒任务、换号取消测试 | 到账反馈、延时推荐 | Gem Pass 可购账号 |
+| 3C | 支付回调的账号、商品、窗口与有效期校验 | 到账反馈展示、关闭即结束 | Gem Pass sandbox 回调 |
 | 3D | 日期边界与账号隔离测试 | 签到领取后触发 | 跨日或可重置账号 |
 | 3E | 消息阈值、去重和抑制测试 | 连续消息、弹窗占用 | 配置阈值账号 |
-| 4/5 | 事件参数、完整 lint/build/diff review | 桌面/移动回归 | Analytics 接收证明 |
 
 每次完成前固定执行：
 
@@ -212,4 +197,4 @@ x-bundle-id: com.aismart.webchat
 4. 运行对应验证并检查最终 diff。
 5. 更新检查点，明确真实验证、静态验证和剩余外部验证。
 
-当前授权阶段：**3A：全局 presenter 与 Web 支付上下文**。
+当前授权阶段：**3D/3E 已接线，等待用户统一验收后收口阶段 1～3**。
