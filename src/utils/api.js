@@ -115,7 +115,7 @@ export const getStoreSetting = () => {
   return http.post('/v3/ai/remoteconfig')
 }
 
-// 新用户首购商品是否展示由该账号的 entitlement 首购资格决定，商品数据本身为前端写死。
+// 新用户商品购买资格（sum2 Gem Pass / sum3 Weekly Pro）：是否可购由后端 entitlement 收口。
 export const getNewUserEntitlements = (params) => {
   return http.get('/v3/ai/entitlements', {
     ...params

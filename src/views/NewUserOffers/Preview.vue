@@ -9,16 +9,9 @@
       </p>
 
       <div class="preview-actions">
-        <button type="button" @click="openPreview('welcome')">Welcome Gift</button>
         <button type="button" @click="openPreview('gem-pass')">7-Day Gem Pass</button>
         <button type="button" @click="openPreview('gem-reward')">Gem reward</button>
         <button type="button" @click="openPreview('weekly-pro')">Weekly Pro</button>
-        <button type="button" @click="openPreview('welcome-banner')">
-          Web home banner
-        </button>
-        <button type="button" @click="openPreview('welcome-card')">
-          Web store card
-        </button>
         <button type="button" @click="openPreview('check-in')">Check-In</button>
         <button type="button" @click="openPreview('check-in-claimed')">Check-In claimed</button>
         <button type="button" @click="openPreview('check-in-subscriber')">Check-In subscriber</button>
@@ -30,45 +23,6 @@
 
       <p class="preview-status" aria-live="polite">{{ lastEvent }}</p>
     </section>
-
-    <section
-      v-if="isPreviewVisible && isInlinePreview"
-      class="inline-preview"
-      :aria-label="`${previewNames[activePreview]} preview`"
-    >
-      <div class="inline-preview__header">
-        <div>
-          <p>Web context preview</p>
-          <h2>{{ previewNames[activePreview] }}</h2>
-        </div>
-        <span>Localized store contract</span>
-      </div>
-      <div
-        :class="[
-          'inline-preview__canvas',
-          { 'inline-preview__canvas--store': activePreview === 'welcome-card' }
-        ]"
-      >
-        <WelcomeGiftBanner
-          v-if="activePreview === 'welcome-banner'"
-          v-bind="welcomeBannerProps"
-          @select="handleInlineSelect"
-        />
-        <div v-else class="inline-preview__store-card">
-          <WelcomeGiftCard
-            v-bind="welcomeCardProps"
-            @select="handleInlineSelect"
-          />
-        </div>
-      </div>
-    </section>
-
-    <WelcomeGiftPopup
-      v-if="isPreviewVisible && activePreview === 'welcome'"
-      v-bind="welcomeProps"
-      @close="handleClose"
-      @action="handleAction"
-    />
 
     <GemPassPopup
       v-if="isPreviewVisible && activePreview === 'gem-pass'"
@@ -112,25 +66,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { router } from '@/router'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '../CheckIn/useCheckIn'
 import GemPassPopup from './components/GemPassPopup.vue'
 import GemRewardPopup from './components/GemRewardPopup.vue'
-import WelcomeGiftBanner from './components/WelcomeGiftBanner.vue'
-import WelcomeGiftCard from './components/WelcomeGiftCard.vue'
-import WelcomeGiftPopup from './components/WelcomeGiftPopup.vue'
 import WeeklyProPopup from './components/WeeklyProPopup.vue'
 
 type PreviewKind =
-  | 'welcome'
   | 'gem-pass'
   | 'gem-reward'
   | 'weekly-pro'
-  | 'welcome-banner'
-  | 'welcome-card'
   | 'check-in'
   | 'check-in-claimed'
   | 'check-in-subscriber'
@@ -139,19 +86,15 @@ type PreviewKind =
   | 'check-in-card-subscriber'
 
 const route = useRoute()
-const { t } = useI18n()
 const isPreviewVisible = ref(true)
-const activePreview = ref<PreviewKind>('welcome-banner')
-const lastEvent = ref('The localized Web home banner preview opened automatically.')
+const activePreview = ref<PreviewKind>('gem-pass')
+const lastEvent = ref('The localized 7-Day Gem Pass preview opened automatically.')
 
 // 该页面只验证 props、响应式样式和 emits，不读取资格，也绝不能接真实支付函数。
 const previewNames: Record<PreviewKind, string> = {
-  welcome: 'Welcome Gift',
   'gem-pass': '7-Day Gem Pass',
   'gem-reward': 'Gem reward',
   'weekly-pro': 'Weekly Pro',
-  'welcome-banner': 'Web home banner',
-  'welcome-card': 'Web store card',
   'check-in': 'Daily Check-In',
   'check-in-claimed': 'Daily Check-In (claimed)',
   'check-in-subscriber': 'Daily Check-In (subscriber)',
@@ -159,11 +102,6 @@ const previewNames: Record<PreviewKind, string> = {
   'check-in-card-claimed': 'Check-In card (claimed)',
   'check-in-card-subscriber': 'Check-In card (subscriber)'
 }
-
-const isInlinePreview = computed(() => (
-  activePreview.value === 'welcome-banner'
-  || activePreview.value === 'welcome-card'
-))
 
 const isCheckInCardPreview = computed(() => activePreview.value.startsWith('check-in-card'))
 const isCheckInPreview = computed(() => (
@@ -173,16 +111,6 @@ const isCheckInPreview = computed(() => (
 const homeRoute = computed(() => ({
   name: 'home',
   params: route.params.lang ? { lang: route.params.lang } : {}
-}))
-
-const welcomeProps = computed(() => ({
-  title: 'Welcome Gift',
-  priceLabel: 'Only $0.99',
-  gemsAmount: '300',
-  gemsUnit: 'Gems',
-  message: 'Top up your gems and keep chatting!',
-  actionLabel: 'Claim Gift',
-  closeLabel: 'Close Welcome Gift preview'
 }))
 
 const gemPassProps = computed(() => ({
@@ -222,24 +150,6 @@ const weeklyProProps = computed(() => ({
   newUserLabel: 'Exclusive to New Users',
   actionLabel: 'Get Now',
   closeLabel: 'Close Weekly Pro preview'
-}))
-
-const welcomeBannerProps = computed(() => ({
-  eyebrow: t('newUserOffers.exclusiveToNewUsers'),
-  title: t('newUserOffers.welcomeGift'),
-  priceLabel: `${t('newUserOffers.onlyPrice')} $0.99`,
-  gemsAmount: '300',
-  gemsUnit: t('newUserOffers.gems'),
-  actionLabel: t('newUserOffers.claimGift')
-}))
-
-const welcomeCardProps = computed(() => ({
-  productLabel: t('newUserOffers.welcomeGift'),
-  priceLabel: '$0.99',
-  gemsAmount: '300',
-  gemsUnit: t('gems.gemsUnit'),
-  originalGemsAmount: '100',
-  actionLabel: t('newUserOffers.claimGift')
 }))
 
 // 签到预览：claimed/subscriber 用静态状态看视觉；check-in 接真实接口用于联调（本页仅非生产注册）。
@@ -297,10 +207,6 @@ const handleClose = () => {
 const handleAction = () => {
   isPreviewVisible.value = false
   lastEvent.value = `${previewNames[activePreview.value]} emitted its CTA event. No payment request was made.`
-}
-
-const handleInlineSelect = () => {
-  lastEvent.value = `${previewNames[activePreview.value]} emitted select. No payment request was made.`
 }
 
 const handleCheckInEvent = () => {
@@ -418,63 +324,6 @@ const handleClaimMoreEvent = () => {
   color: #d9c8ef;
 }
 
-.inline-preview {
-  width: min(1080px, 100%);
-  box-sizing: border-box;
-  margin: 30px auto 0;
-}
-
-.inline-preview__header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 14px;
-}
-
-.inline-preview__header p,
-.inline-preview__header h2 {
-  margin: 0;
-}
-
-.inline-preview__header p {
-  color: #c7b0dc;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.inline-preview__header h2 {
-  margin-top: 4px;
-  font-size: 22px;
-}
-
-.inline-preview__header > span {
-  color: rgba(255, 255, 255, 0.58);
-  font-size: 13px;
-}
-
-.inline-preview__canvas {
-  box-sizing: border-box;
-  padding: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  background: #1d1d29;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.24);
-}
-
-.inline-preview__canvas--store {
-  display: flex;
-  justify-content: center;
-  background:
-    radial-gradient(circle at top, rgba(117, 64, 170, 0.16), transparent 54%),
-    #1d1d29;
-}
-
-.inline-preview__store-card {
-  width: min(240px, 100%);
-}
-
 @media (max-width: 539px) {
   .offer-preview-page {
     padding: 48px 16px;
@@ -488,25 +337,6 @@ const handleClaimMoreEvent = () => {
   .preview-actions {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .inline-preview {
-    margin-top: 22px;
-  }
-
-  .inline-preview__header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .inline-preview__canvas {
-    padding: 12px;
-    border-radius: 18px;
-  }
-
-  .inline-preview__store-card {
-    width: min(170px, 100%);
   }
 }
 </style>

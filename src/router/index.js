@@ -5,36 +5,13 @@ import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, S
 import { getDocumentDirection } from '@/i18n/documentLanguage'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
-import { getNewUserEntitlements } from '@/utils/api'
-import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
-import {
-  clearPendingNewUserPayment,
-  persistNewUserOfferPurchase,
-  publishNewUserPaymentCallback,
-  readPendingNewUserPayment,
-  resolveNewUserPaymentCallback
-} from '@/utils/newUserPaymentContext.mjs'
+import { ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
 const ONLY_PAY_FAIL_STATUS = '1'
 const ONLY_PAY_CANCEL_STATUS = '3'
-
-// 新用户商品视觉验收页只用于本地开发，生产构建不注册该路由。
-const developmentRoutes = process.env.NODE_ENV !== 'production'
-  ? [
-    {
-      path: '/:lang?/new-user-offers-preview',
-      name: 'new-user-offers-preview',
-      component: () => import('@/views/NewUserOffers/Preview.vue'),
-      meta: {
-        keepAlive: false,
-        transientBackOrigin: true
-      }
-    }
-  ]
-  : []
 
 const routes = [
   {
@@ -56,134 +33,6 @@ const routes = [
       const isCheckoutSuccess = checkoutStatus === 'success'
       // 旧版 onlypay 回调：status=2
       const isLegacySuccess = status == ONLY_PAY_SUCCESS_STATUS
-
-      // 普通商品继续沿用原回调；只有存在 sum1 pending 时才进入下面的严格校验分支。
-      const pendingNewUserPayment = readPendingNewUserPayment(sessionStorage)
-      const storeUserId = String(mainStore.user?.user_id ?? '').trim()
-      const storedUserId = String(localStorage.getItem('currentUserId') ?? '').trim()
-      // Pinia 与 localStorage 在登录切换瞬间不一致时按串号处理，不能任选一个继续确认购买。
-      const currentUserId = storeUserId && storedUserId && storeUserId !== storedUserId
-        ? ''
-        : storeUserId || storedUserId
-      const newUserPaymentCallback = resolveNewUserPaymentCallback({
-        searchParams: url.searchParams,
-        pending: pendingNewUserPayment,
-        currentUserId,
-        windowName: window.name
-      })
-
-      if (newUserPaymentCallback.kind === 'new-user-offer') {
-        const callbackStatus = isCheckoutCallback ? checkoutStatus : status
-        clearPendingNewUserPayment(sessionStorage)
-
-        try {
-          // 回调页与原商店页可能是两个窗口，写 localStorage 触发原窗口的 storage 事件。
-          publishNewUserPaymentCallback(localStorage, {
-            attemptId: pendingNewUserPayment.attemptId,
-            outcome: newUserPaymentCallback.outcome,
-            valid: newUserPaymentCallback.valid
-          })
-        } catch {
-          // localStorage 不可用时，当前回调页仍继续完成本窗口内的安全校验。
-        }
-
-        const newUrl = new URL(window.location.href)
-        newUrl.search = ''
-        window.history.replaceState({}, '', newUrl.toString())
-
-        if (!newUserPaymentCallback.valid) {
-          // 无效回调不得降级走原来的“只看 status=2”成功逻辑。
-          ga4DiscardPendingPurchase()
-          console.warn('[NewUserOffers] 支付回调校验失败:', newUserPaymentCallback.reason)
-        } else if (newUserPaymentCallback.outcome === 'success') {
-          const { userId, productId, offerId, source, paymentMethod } = pendingNewUserPayment
-          try {
-            // 本地记录负责立即隐藏卡片，不能替代后端订单、到账或 entitlement 证明。
-            persistNewUserOfferPurchase(localStorage, {
-              userId,
-              productId,
-              offerId
-            })
-          } catch {
-            // 本地记录失败不能伪造购买失败，后端资格仍会在下次进入商店时重新校验。
-          }
-
-          logEvent('purchase_success', {
-            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
-            status: callbackStatus,
-            product: productId,
-            offer_id: offerId,
-            entry: source,
-            payment_method: paymentMethod,
-            payment_id: url.searchParams.get('payment_id') || '',
-            receipt_id: url.searchParams.get('receipt_id') || ''
-          })
-          ga4FlushPurchase()
-
-          // 支付平台回跳可能早于后端 webhook，立即刷新一次并在 3 秒后补偿刷新。
-          const refreshPurchaseState = () => Promise.allSettled([
-            mainStore.user ? mainStore.updateUser() : mainStore.initUser(),
-            getNewUserEntitlements({ userId })
-          ])
-          void refreshPurchaseState()
-
-          setTimeout(async() => {
-            try {
-              if (action) {
-                action({
-                  title: i18n.global.t('common.success'),
-                  message: i18n.global.t('payment.success'),
-                  type: 'success',
-                  confirmText: i18n.global.t('common.ok'),
-                  visible: true
-                })
-              }
-              await refreshPurchaseState()
-            } catch (error) {
-              console.log('Action dialog not available:', error)
-            }
-          }, 3000)
-        } else if (newUserPaymentCallback.outcome === 'failure') {
-          // 失败与取消只消费本次 pending，不写已购状态，也不推进后续商品阶梯。
-          logEvent('purchase_fail', {
-            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
-            status: callbackStatus,
-            product: pendingNewUserPayment.productId,
-            offer_id: pendingNewUserPayment.offerId
-          })
-          ga4FlushPurchaseFail()
-        } else if (newUserPaymentCallback.outcome === 'cancel') {
-          logEvent('purchase_cancel', {
-            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
-            status: callbackStatus,
-            product: pendingNewUserPayment.productId,
-            offer_id: pendingNewUserPayment.offerId
-          })
-          ga4FlushPurchaseCancel()
-        }
-
-        if (
-          !newUserPaymentCallback.valid
-          || newUserPaymentCallback.outcome === 'failure'
-          || newUserPaymentCallback.outcome === 'cancel'
-        ) {
-          const isCancel = newUserPaymentCallback.valid
-            && newUserPaymentCallback.outcome === 'cancel'
-          setTimeout(() => {
-            if (!action) return
-            action({
-              title: i18n.global.t(isCancel ? 'common.cancel' : 'common.fail'),
-              message: i18n.global.t(isCancel ? 'payment.cancel' : 'payment.fail'),
-              type: isCancel ? 'warn' : 'fail',
-              confirmText: i18n.global.t('common.ok'),
-              visible: true
-            })
-          }, 3000)
-        }
-
-        next()
-        return
-      }
 
       if (isCheckoutSuccess || isLegacySuccess) {
         logEvent('purchase_success', {
@@ -435,7 +284,6 @@ const routes = [
       }
     ]
   },
-  ...developmentRoutes,
   {
     path: '/:lang(en|ar|de|fr|hi|ja|zh-Hant|es|pt-BR|it|ru)',
     redirect: to => {
