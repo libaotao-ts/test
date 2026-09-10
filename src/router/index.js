@@ -8,6 +8,7 @@ import { logEvent } from '@/utils/logger'
 import { getNewUserEntitlements } from '@/utils/api'
 import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
+import { presentGemReward } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import {
   clearPendingOfferPayment,
   publishOfferPaymentCallback,
@@ -99,6 +100,11 @@ const routes = [
         } else if (offerPaymentCallback.outcome === 'success') {
           const { userId, productId, offerId, source, paymentMethod } = pendingOfferPayment
           persistNewUserOfferPurchase(localStorage, { userId, productId, offerId })
+          // 阶段 3C：同窗口支付模式下当前页即用户页面，直接展示 Gem Pass 到账反馈；
+          // 弹窗模式由 storage 事件在原页面展示，避免回调子窗口与原页面双弹。
+          if (offerId === 'sum2' && pendingOfferPayment.target === 'same-window') {
+            presentGemReward(pendingOfferPayment)
+          }
           logEvent('purchase_success', {
             source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
             status: callbackStatus,

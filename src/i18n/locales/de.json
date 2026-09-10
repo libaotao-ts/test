@@ -596,7 +596,9 @@
     "replies": "Antworten",
     "instant": "(Sofort)",
     "weeklyPro": "Wochen-Pro",
-    "perWeek": "/ Woche"
+    "perWeek": "/ Woche",
+    "rewardTitle": "Erhalte {count} Edelsteine!",
+    "rewardDescription": "Du kannst außerdem {dailyGems} Edelsteine täglich für {days} Tage erhalten!"
   },
   "ageGate": {
     "title": "Bist du 18 oder älter?",

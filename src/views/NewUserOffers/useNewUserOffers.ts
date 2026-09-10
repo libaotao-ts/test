@@ -47,6 +47,10 @@ const activeOfferUserId = ref('')
 const activeOfferSource = ref('')
 const purchasing = ref(false)
 
+// 阶段 3C：Gem Pass 到账反馈
+const gemRewardVisible = ref(false)
+const gemRewardData = ref<{ instantGems: number; dailyGems: number; days: number } | null>(null)
+
 let presentationSequence = 0
 let paymentWindowCloseTimer: number | null = null
 
@@ -95,6 +99,30 @@ const dismissOffer = (recordClose: boolean) => {
   activeOfferSource.value = ''
 }
 
+// 阶段 3C：Gem Pass 有效支付回调后展示到账反馈；数值以支付时 pending 快照为准（与展示时配置一致）。
+// 两条入口：同窗口模式由路由回调直接调用；弹窗模式由原页面 storage 事件调用。
+export const presentGemReward = (pending: {
+  userId?: unknown
+  reward?: { instantGems?: unknown; dailyGems?: unknown; days?: unknown } | null
+}) => {
+  const userId = asText(pending?.userId)
+  if (!userId || getCurrentUserId() !== userId) return
+  const reward = pending?.reward
+  if (!reward || !Number.isInteger(reward.instantGems)) return
+  gemRewardData.value = {
+    instantGems: reward.instantGems as number,
+    dailyGems: Number.isInteger(reward.dailyGems) ? reward.dailyGems as number : 60,
+    days: Number.isInteger(reward.days) ? reward.days as number : 7
+  }
+  gemRewardVisible.value = true
+}
+
+// 到账反馈仅作购买收据，关闭即结束（产品决策 2026-09-09：移除原 iOS「5 秒后推 Weekly Pro」设计，
+// 该设计是 sum1 首购包存续期间的产物，不随阶梯迁移）。
+const closeGemReward = () => {
+  gemRewardVisible.value = false
+}
+
 const hasBlockingPopup = () => {
   const settings = settingStore()
   return settings.showLogin
@@ -102,6 +130,7 @@ const hasBlockingPopup = () => {
     || settings.showGemsDialog
     || settings.showBenefits
     || settings.showGetGems
+    || gemRewardVisible.value
 }
 
 // 阶段 3A 只提供统一 presenter；业务触发源在后续子阶段逐个调用。
@@ -213,7 +242,18 @@ const purchaseActiveOffer = async() => {
     productId,
     offerId,
     source: activeOfferSource.value,
-    paymentMethod: getCurrentPaymentMethod()
+    paymentMethod: getCurrentPaymentMethod(),
+    // Gem Pass 的到账数值随 pending 快照携带，供支付回调后展示到账反馈（阶段 3C）。
+    reward: offerId === 'sum2'
+      ? {
+        instantGems: asInteger(
+          readOfferConfigField(config, 'gem_immediate') ?? readOfferConfigField(config, 'gem_count'),
+          200
+        ),
+        dailyGems: asInteger(readOfferConfigField(config, 'gem_daily'), 60),
+        days: asInteger(readOfferConfigField(config, 'gem_daily_days'), 7)
+      }
+      : null
   })
   let paymentWindow: Window | null = null
   let didNavigate = false
@@ -306,6 +346,8 @@ const handlePaymentStorage = (event: StorageEvent) => {
     offerId: pending.offerId,
     productId: pending.productId
   })
+  // 阶段 3C：Gem Pass 成功后在原页面展示到账反馈（弹窗模式）。
+  if (pending.offerId === 'sum2') presentGemReward(pending)
   dismissOffer(false)
   const mainStore = useMainStore()
   void Promise.allSettled([
@@ -317,56 +359,34 @@ const handlePaymentStorage = (event: StorageEvent) => {
 export const useNewUserOffers = () => {
   const mainStore = useMainStore()
 
-  // Weekly Pro 权益：本地化默认值 + 远程 features 按位覆盖（对齐 iOS WeeklyProPopup）。
-  // 远程只下发文件名（可能带下划线前缀）；未知文件名回退对应本地权益图标。
+  // Weekly Pro 权益文案由当前 locale 决定；远程配置只提供业务数值和图标。
+  // 后端 features.content 目前是英文，直接展示会覆盖 Web 已完成的多语言。
   const featureIconMap: Record<string, string> = {
     'message_pro.png': messageIcon,
     'inspiration_pro.png': inspirationIcon,
     'checkin_popup_gems.png': gemIcon
   }
 
-  const splitFeatureContent = (content: string, fallback: { title: string; detail: string }) => {
-    const normalizedContent = content.replace(/\s+/gu, ' ').trim()
-    const parentheticalMatch = normalizedContent.match(/^(.*?)([（(][^（）()]*[）)])$/u)
-    if (parentheticalMatch?.[1]) {
-      return { title: parentheticalMatch[1].trim(), detail: parentheticalMatch[2] }
-    }
-    // 日语、中文等文案可能没有空格；若整句包含默认标题和详情，按既有语义拆开，避免重复补详情。
-    if (
-      !normalizedContent.includes(' ')
-      && normalizedContent.includes(fallback.title)
-      && normalizedContent.includes(fallback.detail)
-    ) {
-      return { title: fallback.title, detail: fallback.detail }
-    }
-    const spacedMatch = normalizedContent.match(/^(.*)\s+(\S+)$/u)
-    if (spacedMatch?.[1]) {
-      return { title: spacedMatch[1], detail: spacedMatch[2] }
-    }
-    // 无可靠分隔符时整句最多显示两行，不再额外拼接 fallback 造成内容重复。
-    return { title: normalizedContent || fallback.title, detail: '' }
-  }
-
   const weeklyProBenefits = computed(() => {
     const t = i18n.global.t
+    const immediateGems = asInteger(
+      readOfferConfigField(activeOfferConfig.value, 'gem_immediate')
+        ?? readOfferConfigField(activeOfferConfig.value, 'gem_count'),
+      100
+    )
     const defaults = [
       { key: 'messages', icon: messageIcon, title: t('newUserOffers.unlimited'), detail: t('newUserOffers.messages') },
       { key: 'replies', icon: inspirationIcon, title: t('newUserOffers.unlimited'), detail: t('newUserOffers.replies') },
-      { key: 'gems', icon: gemIcon, title: `100 ${t('newUserOffers.gems')}`, detail: t('newUserOffers.instant') }
+      { key: 'gems', icon: gemIcon, title: `${immediateGems} ${t('newUserOffers.gems')}`, detail: t('newUserOffers.instant') }
     ]
     const features = activeOfferConfig.value?.features
     const remoteFeatures = Array.isArray(features) ? features : []
     return defaults.map((fallback, index) => {
       const remoteFeature = remoteFeatures[index]
       if (!remoteFeature || typeof remoteFeature !== 'object') return fallback
-      const content = asText(
-        readOfferConfigField(remoteFeature, 'content'),
-        `${fallback.title} ${fallback.detail}`
-      )
       const iconFileName = asText(readOfferConfigField(remoteFeature, 'img')).split('/').pop() || ''
       return {
-        key: fallback.key,
-        ...splitFeatureContent(content, fallback),
+        ...fallback,
         icon: featureIconMap[iconFileName] || fallback.icon
       }
     })
@@ -407,12 +427,30 @@ export const useNewUserOffers = () => {
     }
   })
 
+  // 阶段 3C 到账反馈：数值来自支付时 pending 快照；文案走 newUserOffers 插值 key。
+  const gemRewardProps = computed(() => {
+    const t = i18n.global.t
+    const data = gemRewardData.value
+    const instantGems = data?.instantGems ?? 200
+    const dailyGems = data?.dailyGems ?? 60
+    const days = data?.days ?? 7
+    return {
+      instantGems,
+      dailyGems,
+      days,
+      rewardTitle: t('newUserOffers.rewardTitle', { count: instantGems }),
+      rewardDescription: t('newUserOffers.rewardDescription', { dailyGems, days }),
+      closeLabel: t('common.close')
+    }
+  })
+
   watch(
     () => mainStore.user?.user_id,
     (nextUserId, previousUserId) => {
       if (nextUserId === previousUserId) return
       presentationSequence += 1
       clearPaymentWindowTimer()
+      gemRewardVisible.value = false
       const pending = readPendingOfferPayment(sessionStorage)
       if (pending && pending.userId !== asText(nextUserId)) {
         clearPendingOfferPayment(sessionStorage)
@@ -435,6 +473,9 @@ export const useNewUserOffers = () => {
     purchasing,
     gemPassProps,
     weeklyProProps,
+    gemRewardVisible,
+    gemRewardProps,
+    closeGemReward,
     closeActiveOffer,
     purchaseActiveOffer,
     presentNewUserOffer,

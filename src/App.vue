@@ -11,6 +11,7 @@ import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewU
 import GemPassPopup from '@/views/NewUserOffers/components/GemPassPopup.vue'
 import WeeklyProPopup from '@/views/NewUserOffers/components/WeeklyProPopup.vue'
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
+import GemRewardPopup from '@/views/NewUserOffers/components/GemRewardPopup.vue'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
 // import gemsDialog from './components/mine/gems-dialog.vue'
@@ -115,6 +116,7 @@ const maybeShowCheckIn = async(userId) => {
     || setStore.showGemsDialog
     || setStore.showBenefits
     || newUserOffers.activeOfferId.value
+    || newUserOffers.gemRewardVisible.value
   ) return
   const stateReady = await checkIn.fetchCheckinState(userId)
   if (!stateReady) return
@@ -226,6 +228,13 @@ const getSkus = async() => {
       v-bind="newUserOffers.weeklyProProps.value"
       @close="newUserOffers.closeActiveOffer"
       @action="newUserOffers.purchaseActiveOffer"
+    />
+
+    <!-- Gem Pass 到账反馈（阶段 3C）：仅作购买收据，关闭即结束 -->
+    <GemRewardPopup
+      v-if="newUserOffers.gemRewardVisible.value"
+      v-bind="newUserOffers.gemRewardProps.value"
+      @close="newUserOffers.closeGemReward"
     />
 
     <!-- Login -->

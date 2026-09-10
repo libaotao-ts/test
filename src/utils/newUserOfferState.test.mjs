@@ -208,14 +208,6 @@ describe('触发阶梯判定（sum2→sum3）', () => {
     assert.equal(resolveNewUserOffer('gems-insufficient', noneBuyable, TODAY), null)
   })
 
-  test('gem-pass-purchase-success：只推 sum3，不看当天关闭', () => {
-    assert.equal(resolveNewUserOffer('gem-pass-purchase-success', makeSnapshot(), TODAY), 'sum3')
-    const closedSum3 = makeSnapshot({ closedToday: { sum2: false, sum3: true } })
-    assert.equal(resolveNewUserOffer('gem-pass-purchase-success', closedSum3, TODAY), 'sum3')
-    const sum3Bought = makeSnapshot({ canBuy: { sum2: false, sum3: false } })
-    assert.equal(resolveNewUserOffer('gem-pass-purchase-success', sum3Bought, TODAY), null)
-  })
-
   test('next-day-checkin：昨天购 sum2 推 sum3；今天购不推；当天关闭不弹', () => {
     const boughtYesterday = makeSnapshot({
       canBuy: { sum2: false, sum3: true },

@@ -596,7 +596,9 @@
     "replies": "Respostas",
     "instant": "(Instantâneo)",
     "weeklyPro": "Pro semanal",
-    "perWeek": "/ Semana"
+    "perWeek": "/ Semana",
+    "rewardTitle": "Receba {count} gemas!",
+    "rewardDescription": "Você também pode resgatar {dailyGems} gemas por dia durante {days} dias!"
   },
   "ageGate": {
     "title": "Você tem 18 anos ou mais?",

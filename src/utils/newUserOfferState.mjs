@@ -230,7 +230,6 @@ export const buildNewUserOfferSnapshot = ({
 
 export const NEW_USER_OFFER_TRIGGERS = [
   'gems-insufficient',
-  'gem-pass-purchase-success',
   'next-day-checkin',
   'high-frequency'
 ]
@@ -249,10 +248,9 @@ const isPurchasedBeforeToday = (snapshot, id, now) => {
  * 触发链阶梯判定（Gem Pass → Weekly Pro）：
  * - gems-insufficient：先推 sum2；「当天关闭 sum2」或「已购 sum2」后推 sum3；
  *   进入周卡阶段后当天后续不足继续推周卡（本链不抑制 sum3 的当天关闭）。
- * - gem-pass-purchase-success：Gem Pass 购买成功后，付款意愿正热，
- *   直接推 Weekly Pro，不看当天关闭记录。
  * - next-day-checkin：昨天及更早购买 sum2 才推 sum3；当天关闭过不再弹。
  * - high-frequency：只推周卡；当天已关闭不再弹。
+ * （产品决策 2026-09-09：购买后 5 秒推荐不移植，该设计是 sum1 首购包存续期间的产物。）
  */
 export const resolveNewUserOffer = (trigger, snapshot, now = new Date()) => {
   if (!snapshot) return null
@@ -264,10 +262,6 @@ export const resolveNewUserOffer = (trigger, snapshot, now = new Date()) => {
     if (canShow('sum2') && !closedToday('sum2')) return 'sum2'
     if (canShow('sum3') && (closedToday('sum2') || purchased('sum2'))) return 'sum3'
     return null
-  }
-
-  if (trigger === 'gem-pass-purchase-success') {
-    return canShow('sum3') ? 'sum3' : null
   }
 
   if (trigger === 'next-day-checkin') {

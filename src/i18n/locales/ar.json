@@ -596,7 +596,9 @@
     "replies": "الردود",
     "instant": "(فوري)",
     "weeklyPro": "برو الأسبوعي",
-    "perWeek": "/ أسبوع"
+    "perWeek": "/ أسبوع",
+    "rewardTitle": "احصل على {count} جوهرة!",
+    "rewardDescription": "يمكنك أيضًا الحصول على {dailyGems} جوهرة يوميًا لمدة {days} أيام!"
   },
   "ageGate": {
     "title": "هل عمرك 18 عامًا أو أكثر؟",

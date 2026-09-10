@@ -596,7 +596,9 @@
     "replies": "回覆",
     "instant": "(即時)",
     "weeklyPro": "每週 Pro",
-    "perWeek": "/ 週"
+    "perWeek": "/ 週",
+    "rewardTitle": "領取 {count} 顆寶石！",
+    "rewardDescription": "在這 {days} 天內，每天還可領取 {dailyGems} 顆寶石！"
   },
   "ageGate": {
     "title": "您是否年滿18歲？",

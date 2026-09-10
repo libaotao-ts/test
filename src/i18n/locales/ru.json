@@ -596,7 +596,9 @@
     "replies": "Ответы",
     "instant": "(Мгновенно)",
     "weeklyPro": "Недельный Pro",
-    "perWeek": "/ Неделя"
+    "perWeek": "/ Неделя",
+    "rewardTitle": "Получите {count} камней!",
+    "rewardDescription": "Вы также можете получать по {dailyGems} камней каждый день в течение {days} дней!"
   },
   "ageGate": {
     "title": "Вам 18 лет или больше?",

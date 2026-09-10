@@ -18,6 +18,38 @@ const createPending = (offerId = 'sum2') => createPendingOfferPayment({
   createdAt: 1_000
 })
 
+test('pending 携带 Gem Pass 到账数值快照，非法值归一为 null', () => {
+  const pending = createPendingOfferPayment({
+    attemptId: 'attempt-reward',
+    userId: 'user-1',
+    productId: 'com.aismart.webchat.sum2',
+    offerId: 'sum2',
+    source: 'gems-insufficient',
+    paymentMethod: 'whop',
+    reward: { instantGems: 200, dailyGems: 60, days: 7 },
+    createdAt: 1_000
+  })
+  assert.deepEqual(pending.reward, { instantGems: 200, dailyGems: 60, days: 7 })
+  // sessionStorage 往返后字段保持（同窗口回跳恢复的依赖路径）
+  const restored = JSON.parse(JSON.stringify(pending))
+  assert.deepEqual(restored.reward, { instantGems: 200, dailyGems: 60, days: 7 })
+
+  const withoutReward = createPending('sum3')
+  assert.equal(withoutReward.reward, null)
+
+  const invalidReward = createPendingOfferPayment({
+    attemptId: 'attempt-bad',
+    userId: 'user-1',
+    productId: 'com.aismart.webchat.sum2',
+    offerId: 'sum2',
+    source: 'test',
+    paymentMethod: 'whop',
+    reward: { instantGems: 'abc' },
+    createdAt: 1_000
+  })
+  assert.deepEqual(invalidReward.reward, { instantGems: null, dailyGems: null, days: null })
+})
+
 test('接受 sum2 与 sum3 在命名窗口中的成功回调', () => {
   for (const offerId of ['sum2', 'sum3']) {
     const pending = createPending(offerId)

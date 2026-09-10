@@ -596,7 +596,9 @@
     "replies": "Replies",
     "instant": "(Instant)",
     "weeklyPro": "Weekly Pro",
-    "perWeek": "/ Week"
+    "perWeek": "/ Week",
+    "rewardTitle": "Receive {count} gems!",
+    "rewardDescription": "You can also claim {dailyGems} gems every day for these {days} days!"
   },
   "ageGate": {
     "title": "Are You 18 or Older?",

@@ -2,7 +2,7 @@
 
 > 创建日期：2026-09-01
 >
-> 最后更新：2026-09-09
+> 最后更新：2026-09-10
 >
 > 当前范围：7-Day Gem Pass（`sum2`）与 Weekly Pro（`sum3`）
 >
@@ -10,9 +10,11 @@
 
 ## 0. 当前检查点
 
+- 2026-09-10 实际 Weekly Pro 弹窗多语言与对齐修复（未提交）：实际 presenter 原先会用 Remote Config 的英文 `features[].content` 覆盖本地 i18n，因此预览页为繁中、真实弹窗三条权益仍为英文。现改为权益标题/详情始终使用当前 locale，Remote Config 仅提供即时 Gems 数值与图标文件名；同时修正平板/桌面媒体查询，图标容器保持整栏宽度、固定尺寸只作用于图片，并移除负向水平位移，使三枚图标在各自权益格内居中；CTA 文案改用按钮自身 flex 水平/垂直居中，长语言紧凑模式不再通过百分比 `top` 上移。Gem Pass 与到账反馈正式 props 已确认使用同一套 locale key。验证：状态+支付测试 28/28、触碰组件定向 ESLint、11 份 locale JSON 校验和生产构建通过；Chrome 繁中桌面预览已显示「無限訊息 / 無限回覆 / 100 寶石（即時）」，三枚图标相对各自卡片中心偏差均为 0px。**待用户验收**：俄语 CTA 居中、修复后带真实 Remote Config 的 Weekly Pro 业务触发，以及下一次 Gem Pass sandbox 回调后的到账反馈多语言。
+- 2026-09-09 阶段 3C 已落地（未提交）：Gem Pass 有效支付回调 → 到账反馈（GemRewardPopup，仅作购买收据，关闭即结束）。**产品决策（用户当日拍板）：iOS「5 秒后推 Weekly Pro」不移植**——该设计是 sum1 首购包存续期间的产物；状态模块的 `gem-pass-purchase-success` 触发器分支与用例同步移除。实现：pending 支付上下文携带 reward 数值快照（同窗口回跳后模块态丢失，从 sessionStorage 快照恢复）；双入口展示——同窗口模式由路由回调直接 `presentGemReward`（`pending.target === 'same-window'`），弹窗模式由原页面 storage 事件展示，避免双弹；到账反馈参与弹窗互斥（hasBlockingPopup + 签到自动弹抑制）。新增 i18n 插值 key `newUserOffers.rewardTitle/rewardDescription`（11 语言，搬自 iOS 同名全句 key）。验证：28/28 测试、ESLint 0 error 0 warning（触碰文件）、构建通过。**未验证**：真实支付回调后的到账反馈（待用户实测，需 whop sandbox）。
 - 2026-09-09 阶段 3B 覆盖补全（未提交）：用户实测发现聊天/送礼等场景在「后端 action 非 gems 型」时**直接跳 `/store`** 而非开 Gems 弹窗（既有分叉逻辑），关闭监听覆盖不到。处理：保留直跳行为不动（商店页即购买入口），新增 `markGemsInsufficientStoreEntry` 标记 + App.vue 路由离开监听（离开 `store` 且带标记时触发 `presentGemsInsufficientOffer`，source 为 `gems-insufficient-store`）。插桩 11 处直跳分支：chat-content ×5（发消息 subscribe/store 分支、图片重试、生成任务、发照片）、Gift ×1、右栏解锁全部照片 ×2、role-info 解锁 ×2、unlock-photo ×2。验证：28/28 测试、构建通过、定向 ESLint 新增问题为零（Gift 的 `if(true)` 报错为预存代码）。**未验证**：真实环境直跳→离开商店→弹阶梯（待用户实测）。
 - 2026-09-09 阶段 3B 已落地（未提交）：`useNewUserOffers.ts` 新增 `presentGemsInsufficientOffer`（与 presenter 共享 `fetchOfferContext` 拉取/门控，阶梯判定走 `resolveNewUserOffer('gems-insufficient')`）；App.vue 监听 `showGemsDialog` 由开到关触发（该弹窗所有开启点均为宝石不足场景，关闭时刻收口）；已订阅用户（`isSubscriptionProduct`，含 Weekly Pro）跳过阶梯。验证：28/28 测试、ESLint 0 error（App.vue 1 条 getSkus 预存 warning）、构建通过；App.vue 保持全文件 CRLF（diff --check 的 trailing whitespace 为 \r 既有风格噪声）。**未验证**：真实环境宝石不足 → 关窗 → 阶梯弹出（待用户实测）。注意：本实现按「关闭时刻」触发，不区分 chat/photo/image/video 具体场景，场景维度在阶段 4 埋点接入时在开启点补采集。
-- 2026-09-09 接管修补（接 GPT 收口，未提交）：两弹窗文案全量本地化——新增 13 个 `newUserOffers.*` key（gemPassTitleLead/gemPassTitleMain/total/claimNow/claimDaily/useNow/getNow/unlimited/messages/replies/instant/weeklyPro/perWeek），译文逐条搬自 iOS 同名全句 key；WeeklyPro 权益接远程 `features` 按位覆盖（内容拆分 + 图标文件名映射，兼容 `_img` 下划线前缀，对齐 iOS WeeklyProPopup）；预览页 gem-pass/weekly-pro 改用 locale key；清理 presenter 中未使用的 mainStore。验证：状态+支付单测 28/28、定向 ESLint 0 error 0 warning、11 个 locale JSON（各 15 key）全部合法、生产构建通过。遗留：埋点事件名待产品确认（暂用 `new_user_offer_click`，阶段 4 需对齐 iOS 事件合同）；3B～3E 触发源未接。
+- 2026-09-09 接管修补（接 GPT 收口，未提交）：两弹窗新增 13 个 `newUserOffers.*` key（gemPassTitleLead/gemPassTitleMain/total/claimNow/claimDaily/useNow/getNow/unlimited/messages/replies/instant/weeklyPro/perWeek），译文逐条搬自 iOS 同名全句 key；预览页 gem-pass/weekly-pro 改用 locale key；清理 presenter 中未使用的 mainStore。原实现还会用远程 `features[].content` 覆盖 Weekly Pro 本地文案，该实际弹窗缺口已在 2026-09-10 修正。验证：状态+支付单测 28/28、定向 ESLint 0 error 0 warning、11 个 locale JSON（各 15 key）全部合法、生产构建通过。遗留：埋点事件名待产品确认（暂用 `new_user_offer_click`，阶段 4 需对齐 iOS 事件合同）。
 - 阶段 1 视觉已完成：Web 已有 `GemPassPopup.vue`、`GemRewardPopup.vue`、`WeeklyProPopup.vue`，支持手机、平板、桌面与长文案布局。
 - 开发预览页只在非生产环境注册，保留 Gem Pass、到账反馈、Weekly Pro 和签到相关预览；生产构建不暴露该路由。
 - Web 请求统一携带 `x-bundle-id: com.aismart.webchat`，不伪装 iOS bundle。
@@ -124,11 +126,10 @@ x-bundle-id: com.aismart.webchat
 - 已订阅用户直接进入 Top-Up Pack，不进入新用户商品阶梯。
 - 场景保留 `chat`、`photo`、`image`、`video`，供后续埋点使用。
 
-#### 3C：Gem Pass 购买后的推荐
+#### 3C：Gem Pass 购买后的到账反馈
 
-- Gem Pass 有效支付回调后先展示 200 Gems 到账反馈。
-- 到账反馈关闭后等待 5 秒，再按最新 Weekly Pro 资格尝试展示。
-- 延时期间换号、退出登录、出现其他全局弹窗或 Weekly Pro 已不可购时取消展示。
+- Gem Pass 有效支付回调后展示 200 Gems 到账反馈（GemRewardPopup，仅作购买收据）。
+- 产品决策（2026-09-09）：iOS「到账反馈关闭后 5 秒推 Weekly Pro」的设计不移植——该设计是 sum1 首购包存续期间的产物；到账反馈关闭即结束，不串联其他商品。
 
 #### 3D：次日签到触发
 

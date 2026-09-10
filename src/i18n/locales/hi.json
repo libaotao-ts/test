@@ -596,7 +596,9 @@
     "replies": "जवाब",
     "instant": "(तुरंत)",
     "weeklyPro": "वीकली प्रो",
-    "perWeek": "/ सप्ताह"
+    "perWeek": "/ सप्ताह",
+    "rewardTitle": "{count} जेम्स प्राप्त करें!",
+    "rewardDescription": "आप {days} दिनों तक हर दिन {dailyGems} जेम्स भी प्राप्त कर सकते हैं!"
   },
   "ageGate": {
     "title": "क्या आपकी उम्र 18 या उससे अधिक है?",

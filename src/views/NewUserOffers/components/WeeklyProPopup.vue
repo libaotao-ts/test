@@ -382,10 +382,6 @@ const usesExtraCompactChrome = computed(() => (
   object-fit: contain;
 }
 
-.weekly-benefits article:nth-child(2) .weekly-benefit__icon img {
-  transform: translateX(clamp(-1.1px, -0.27vw, -1px));
-}
-
 .weekly-benefits article:nth-child(3) .weekly-benefit__icon {
   top: clamp(7px, 1.87vw, 7.75px);
   height: clamp(35px, 9.33vw, 38.6px);
@@ -394,7 +390,6 @@ const usesExtraCompactChrome = computed(() => (
 .weekly-benefits article:nth-child(3) .weekly-benefit__icon img {
   width: clamp(31px, 8.27vw, 34.25px);
   height: clamp(35px, 9.33vw, 38.6px);
-  transform: translateX(clamp(-2.75px, -0.67vw, -2.5px));
 }
 
 .weekly-benefit__copy {
@@ -441,9 +436,12 @@ const usesExtraCompactChrome = computed(() => (
   right: 4.81%;
   bottom: 6.27%;
   left: 4.81%;
+  display: flex;
   height: 14.11%;
   min-height: 0;
   box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: clamp(8px, 2.13vw, 8.8px);
@@ -454,13 +452,10 @@ const usesExtraCompactChrome = computed(() => (
 }
 
 .weekly-card__action-text {
-  position: absolute;
-  top: 28%;
-  left: 0;
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: clamp(18px, 4.8vw, 19.9px);
+  padding: 0 8px;
   color: #3c250e;
   font-size: clamp(16px, 4.27vw, 17.7px);
   font-weight: 590;
@@ -510,8 +505,6 @@ const usesExtraCompactChrome = computed(() => (
 }
 
 .weekly-card--compact-copy .weekly-card__action-text {
-  top: 20%;
-  padding: 0 8px;
   font-size: clamp(12px, 3.2vw, 13.3px);
   line-height: 1.15;
   white-space: normal;
@@ -531,7 +524,6 @@ const usesExtraCompactChrome = computed(() => (
 }
 
 .weekly-card--extra-compact-copy .weekly-card__action-text {
-  top: 15%;
   font-size: clamp(10px, 2.67vw, 11px);
   line-height: 1.1;
 }
@@ -569,7 +561,11 @@ const usesExtraCompactChrome = computed(() => (
     font-size: 11.5px;
   }
 
-  .weekly-benefit__icon,
+  .weekly-benefit__icon {
+    width: 100%;
+    height: 28px;
+  }
+
   .weekly-benefit__icon img {
     width: 28px;
     height: 28px;
@@ -667,7 +663,11 @@ const usesExtraCompactChrome = computed(() => (
     top: 14px;
   }
 
-  .weekly-benefit__icon,
+  .weekly-benefit__icon {
+    width: 100%;
+    height: 31px;
+  }
+
   .weekly-benefit__icon img {
     width: 31px;
     height: 31px;

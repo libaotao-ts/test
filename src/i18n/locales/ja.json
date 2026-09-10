@@ -596,7 +596,9 @@
     "replies": "返信",
     "instant": "(即時)",
     "weeklyPro": "ウィークリープロ",
-    "perWeek": "/ 週"
+    "perWeek": "/ 週",
+    "rewardTitle": "{count}ジェムを受け取ろう！",
+    "rewardDescription": "{days}日間、毎日{dailyGems}ジェムを受け取ることもできます！"
   },
   "ageGate": {
     "title": "18歳以上ですか？",

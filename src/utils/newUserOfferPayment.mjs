@@ -58,6 +58,7 @@ export const createPendingOfferPayment = ({
   offerId,
   source,
   paymentMethod,
+  reward = null,
   createdAt = Date.now()
 }) => {
   const normalizedAttemptId = asText(attemptId)
@@ -69,6 +70,14 @@ export const createPendingOfferPayment = ({
     offerId: asText(offerId),
     source: asText(source),
     paymentMethod: asText(paymentMethod),
+    // Gem Pass 到账反馈数值随 pending 走：同窗口支付回跳后页面已重载，模块态丢失，只能从快照恢复。
+    reward: reward && typeof reward === 'object'
+      ? {
+        instantGems: Number.isInteger(reward.instantGems) ? reward.instantGems : null,
+        dailyGems: Number.isInteger(reward.dailyGems) ? reward.dailyGems : null,
+        days: Number.isInteger(reward.days) ? reward.days : null
+      }
+      : null,
     createdAt,
     target: 'popup',
     windowName: `new-user-offer-payment-${normalizedAttemptId}`
