@@ -306,6 +306,11 @@
         "moreVivid": "Could be more vivid"
       }
     },
+    "copy": "Copy",
+    "recall": "Recall",
+    "recallTitle": "Recall message?",
+    "recallMessage": "This will delete this message and all messages after it.",
+    "copySuccess": "Copied",
     "chats": "Chats",
     "pin": "Pin",
     "unpin": "Unpin",

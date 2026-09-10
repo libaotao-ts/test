@@ -588,15 +588,15 @@ const showValidationError = errorKey => {
 }
 
 /**
- * 生图入口：登录校验 -> 表单校验 -> 创建任务 -> 选中新任务 -> 滚动到任务卡。
+ * 生图入口：登录校验(现在不用校验) -> 表单校验 -> 创建任务 -> 选中新任务 -> 滚动到任务卡。
  * taskManager.startGeneration 内部负责 taskId 轮询，当前方法只编排页面交互。
  */
 const generateImage = async() => {
-  if (!user.value?.email) {
-    setStore.showLogin = true
-    ElMessage.warning(t('store.userNotLoggedIn'))
-    return
-  }
+  // if (!user.value?.email) {
+  //   setStore.showLogin = true
+  //   ElMessage.warning(t('store.userNotLoggedIn'))
+  //   return
+  // }
 
   const validationError = validateAiImageForm({
     prompt: prompt.value,

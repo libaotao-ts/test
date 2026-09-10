@@ -106,7 +106,7 @@
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
             <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
-            <div class="chat-send-message" v-html="formatText(item.content)"></div>
+            <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event)"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
               <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
@@ -237,6 +237,19 @@
             </div>
           </div>
         </template>
+
+        <!-- 用户消息操作弹窗（复制 / 撤回） -->
+        <Teleport to="body">
+          <div
+            v-if="msgAction"
+            ref="msgActionRef"
+            class="msg-action-popup"
+            :style="{ left: msgAction.x - 55 + 'px', top: msgAction.y + 'px' }"
+          >
+            <div class="msg-action-item pointer" @click="copyMessage">{{ $t('chat.copy') }}</div>
+            <div class="msg-action-item msg-action-recall pointer" @click="recallMessage">{{ $t('chat.recall') }}</div>
+          </div>
+        </Teleport>
 
         <div class="chat-message-loading-box" v-if="messageLoading">
           <img
@@ -584,7 +597,7 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat,
+import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
@@ -948,6 +961,7 @@ const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
+const msgAction = ref(null) // 用户消息操作弹窗状态：{ index, x, y } 或 null
 
 // 点赞/点踩状态持久化：按 characterId 记录最新消息是点赞、点踩还是无状态
 const LIKE_STORAGE_KEY = 'chat_message_like_state'
@@ -1466,6 +1480,7 @@ const chatMessage = async(message) => {
     const res = await userChat(params)
     // 聊天路由跳转
     if (res.action) {
+      console.log('user chat action:', res.action)
       const url = new URL(res.action)
       const params = new URLSearchParams(url.search)
       const type = params.get('type')
@@ -1493,9 +1508,14 @@ const chatMessage = async(message) => {
       ts: new Date().getTime(),
       ...res
     }, curConversationId)
+    // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
+    // 让用户在外面的会话列表里能看到最新回复的摘要。
     characterStore.updateChat({ ...res.message }, curConversationId)
+    // 把当前会话移到列表第一位
     characterStore.moveConversationToFirst(curConversationId)
     scrollToBottom()
+    // 重新拉取用户数据（可能是扣减对话次数、刷新积分余额、更新会员状态等）。
+    // 结合你之前项目里有付费逻辑，这行大概率是对话结束后扣费或刷新剩余额度。
     mainStore.updateUser()
     // } else {
     //   // 未付费，处理付费提示
@@ -1529,6 +1549,141 @@ const chatMessage = async(message) => {
     messageLoading.value = false
   }
 }
+
+// 继续 / 重新生成 AI 回复（区别于普通聊天 chatMessage，使用 continue / regenerate 标记）
+// @param {'continue'|'regenerate'} flag
+const chatAction = async(flag) => {
+  if (messageLoading.value) return
+  messageLoading.value = true
+  scrollToBottom()
+  const curConversationId = chat.value.init.conversation
+
+  const params = {
+    userId: user.value.user_id,
+    conversation: chat.value.init.conversation,
+    model: model.value
+  }
+  if (flag === 'continue') {
+    params.continue = true
+  } else {
+    params.regenerate = true
+  }
+
+  try {
+    const res = await userChat(params)
+    // 聊天路由跳转（订阅 / 钻石不足）
+    if (res.action) {
+      const url = new URL(res.action)
+      const type = new URLSearchParams(url.search).get('type')
+      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
+        router.push('/store')
+      } else if (type == 'store') {
+        router.push('/store')
+      } else {
+        setStore.showGemsDialog = true
+      }
+      if (_.isEmpty(res?.message)) {
+        characterStore.updateLastMessage({ err: true }, curConversationId)
+        return
+      }
+    }
+
+    characterStore.addMessage({
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      ts: new Date().getTime(),
+      ...res
+    }, curConversationId)
+    characterStore.updateChat({ ...res.message }, curConversationId)
+    characterStore.moveConversationToFirst(curConversationId)
+    scrollToBottom()
+    mainStore.updateUser()
+  } catch (error) {
+    console.error('chat 请求失败:', error)
+    characterStore.updateLastMessage({ err: true }, curConversationId)
+  } finally {
+    messageLoading.value = false
+  }
+}
+
+// 打开用户消息操作弹窗（复制 / 撤回）
+const openMsgAction = (index, event) => {
+  console.log('openMsgAction index:', index, 'event:', event, 'clientX:', event.clientX, 'clientY:', event.clientY)
+  msgAction.value = {
+    index,
+    x: event.clientX || 0,
+    y: event.clientY || 0
+  }
+}
+
+// 关闭用户消息操作弹窗
+const closeMsgAction = () => {
+  msgAction.value = null
+}
+
+// 复制用户消息内容
+const copyMessage = async() => {
+  const index = msgAction.value?.index
+  closeMsgAction()
+  if (index === undefined || index === null) return
+  const content = chat.value.messages[index]?.content || ''
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(content)
+    } else {
+      // 兜底方案
+      const textarea = document.createElement('textarea')
+      textarea.value = content
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    console.error('复制失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  }
+}
+
+// 撤回：删除当前用户消息及其之后的所有消息（用户消息和角色消息）
+const recallMessage = async() => {
+  const index = msgAction.value?.index
+  closeMsgAction()
+  if (index === undefined || index === null) return
+
+  const confirmed = await action({
+    title: t('chat.recallTitle'),
+    message: t('chat.recallMessage'),
+    type: 'warn',
+    confirmText: t('chat.recall')
+  })
+  if (!confirmed) return
+
+  const conversationId = chat.value.init.conversation
+  // 用户消息的 id 存在其后 AI 回复消息的顶层 id（与 message 同级），而非 message.id
+  const aiReply = chat.value.messages[index + 1]
+  const messageId = aiReply?.id || ''
+
+  // 删除本地：当前消息及其之后的所有消息
+  characterStore.updateCharacterMessage(
+    chat.value.messages.slice(0, index),
+    conversationId
+  )
+
+  // 调用删除接口
+  if (messageId) {
+    try {
+      await deleteMessages({ conversationId, messageId })
+    } catch (error) {
+      console.error('删除消息失败:', error)
+    }
+  }
+}
+
+const msgActionRef = useTemplateRef('msgActionRef')
+onClickOutside(msgActionRef, closeMsgAction)
 
 /**
    * 输入框回车发送消息
@@ -1661,10 +1816,10 @@ const clickGenerateMessage = async() => {
   //有钻石且有消息才能重新生成
   if (chat.value.messages.length && !messageLoading.value && user.value.gems > 0) {
     if (chat.value.messages.at(-1).type === CONVERSATION_MESSAGE_TYPE.USER) {
-      // 最后一条是用户消息，直接重新发送
-      chatMessage(chat.value.messages.at(-1).content)
+      // 最后一条是用户消息，直接重新生成
+      chatAction('regenerate')
     } else {
-      // 最后一条是AI消息，找到对应的用户消息，删除AI消息后用用户消息重新生成
+      // 最后一条是AI消息，找到对应的用户消息，删除AI消息后重新生成
       const lastUserMessage = [...chat.value.messages].reverse().find(
         msg => msg.type === CONVERSATION_MESSAGE_TYPE.USER
       )
@@ -1673,7 +1828,7 @@ const clickGenerateMessage = async() => {
         if (lastUserMessage.giftImg) {
           sendGift(lastUserMessage.giftId)
         } else {
-          chatMessage(lastUserMessage.content)
+          chatAction('regenerate')
         }
       }
     }
@@ -1697,7 +1852,7 @@ const clickContinueMessage = async() => {
       if (lastUserMessage.giftImg) {
         sendGift(lastUserMessage.giftId)
       } else {
-        chatMessage(lastUserMessage.content)
+        chatAction('continue')
       }
     }
   } else {
@@ -1771,6 +1926,7 @@ const formatText = (str) => {
 
 //发送消息new
 const handleSendMessage = (e) => {
+  // console.log("123",characterStore.chat.messages)
   if (isMobel) e.preventDefault()
   sendMessage()
   // inputRef.value.focus();
@@ -3596,6 +3752,37 @@ const PhotoClick = (img, Index) => {
   @media (max-width: 480px) {
     .el-overlay-dialog {
       top: 0 !important;
+    }
+  }
+
+  // 用户消息操作弹窗（teleport 到 body，需全局样式）
+  .msg-action-popup {
+    position: fixed;
+    z-index: 9999;
+    min-width: 110px;
+    background: #080808;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(123, 3, 188, 0.4);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .msg-action-item {
+      padding: 8px 14px;
+      border-radius: 8px;
+      color: #ebebeb;
+      font-size: 14px;
+      white-space: nowrap;
+      text-align: center;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      &.msg-action-recall {
+        color: #ff6b6b;
+      }
     }
   }
 </style>

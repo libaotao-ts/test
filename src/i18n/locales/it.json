@@ -306,6 +306,11 @@
         "moreVivid": "Potrebbe essere più vivido"
       }
     },
+    "copy": "Copia",
+    "recall": "Ritira",
+    "recallTitle": "Ritirare il messaggio?",
+    "recallMessage": "Questo eliminerà questo messaggio e tutti i messaggi successivi.",
+    "copySuccess": "Copiato",
     "chats": "Chat",
     "pin": "Fissa",
     "unpin": "Rimuovi",

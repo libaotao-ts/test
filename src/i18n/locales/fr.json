@@ -306,6 +306,11 @@
         "moreVivid": "Pourrait être plus vivant"
       }
     },
+    "copy": "Copier",
+    "recall": "Retirer",
+    "recallTitle": "Retirer le message ?",
+    "recallMessage": "Cela supprimera ce message et tous les messages suivants.",
+    "copySuccess": "Copié",
     "chats": "Discussions",
     "pin": "Épingler",
     "unpin": "Désépingler",

@@ -22,6 +22,7 @@ const service = axios.create({
 
 const commonHeaders = () => {
     return {
+    // 'x-user-id': String(localStorage.getItem('currentUserId') || ''),
     'x-uuid': getUuid(),
     'x-client-time': new Date().getTime(),
     'x-build-type': process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug',

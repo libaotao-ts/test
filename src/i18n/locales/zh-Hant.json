@@ -306,6 +306,11 @@
         "moreVivid": "可以更生動"
       }
     },
+    "copy": "複製",
+    "recall": "撤回",
+    "recallTitle": "撤回訊息？",
+    "recallMessage": "這將刪除此訊息及其之後的所有訊息。",
+    "copySuccess": "已複製",
     "chats": "聊天",
     "pin": "置頂",
     "unpin": "取消置頂",
@@ -456,7 +461,7 @@
       "gemsPerDay": "每日寶石",
       "adFree": "無廣告",
       "proModel16k": "專業版模型（16k 記憶體）",
-     "unlimitedInspiration": "無限使用靈感回覆",
+      "unlimitedInspiration": "無限使用靈感回覆",
       "longTermMemory": "長期記憶",
       "characterImages5": "5 張角色圖片",
       "unlimitedCharImages": "無限角色圖片（10 萬張以上）",

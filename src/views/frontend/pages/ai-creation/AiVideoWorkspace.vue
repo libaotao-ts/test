@@ -412,11 +412,11 @@ const writePrompt = async() => {
  * 轮询和重试由 taskManager 负责，isSubmitting 只保护本次页面提交不被连点。
  */
 const generateVideo = async() => {
-  if (!user.value?.email) {
-    setStore.showLogin = true
-    ElMessage.warning(t('store.userNotLoggedIn'))
-    return
-  }
+  // if (!user.value?.email) {
+  //   setStore.showLogin = true
+  //   ElMessage.warning(t('store.userNotLoggedIn'))
+  //   return
+  // }
 
   const validationError = validateAiVideoForm({
     referenceUrls: referenceUrls.value,

@@ -306,6 +306,11 @@
         "moreVivid": "Könnte lebendiger sein"
       }
     },
+    "copy": "Kopieren",
+    "recall": "Zurückrufen",
+    "recallTitle": "Nachricht zurückrufen?",
+    "recallMessage": "Dadurch werden diese Nachricht und alle nachfolgenden Nachrichten gelöscht.",
+    "copySuccess": "Kopiert",
     "chats": "Chats",
     "pin": "Anheften",
     "unpin": "Lösen",

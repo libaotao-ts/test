@@ -56,6 +56,13 @@ export const messageReview = (params) => {
   })
 }
 
+// 删除消息（撤回）：删除指定用户消息及其之后的所有消息
+export const deleteMessages = (params) => {
+  return http.delete('/v3/ai/deleteMessages', {
+    ...params
+  })
+}
+
 // 获取模型列表
 export const getModel = () => {
   return http.get('/v3/ai/models')
