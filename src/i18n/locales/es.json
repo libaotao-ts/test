@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "Rechazado, crea uno nuevo"
   },
   "newUserOffers": {
-    "welcomeGift": "Regalo de bienvenida",
-    "claimGift": "Reclamar regalo",
-    "onlyPrice": "Solo",
     "gems": "Gemas",
-    "exclusiveToNewUsers": "Exclusivo para nuevos usuarios"
+    "exclusiveToNewUsers": "Exclusivo para nuevos usuarios",
+    "gemPassTitleLead": "7 DÍAS",
+    "gemPassTitleMain": "PASE DE GEMAS",
+    "total": "Total",
+    "claimNow": "Reclamar ahora",
+    "claimDaily": "Reclamar a diario",
+    "useNow": "Usar ahora",
+    "getNow": "Obtener ahora",
+    "unlimited": "Ilim.",
+    "messages": "Mensajes",
+    "replies": "Respuestas",
+    "instant": "(Al instante)",
+    "weeklyPro": "Pro semanal",
+    "perWeek": "/ Semana"
   },
   "ageGate": {
     "title": "¿Tienes 18 años o más?",

@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "تم رفض هذه الشخصية، يرجى إنشاء شخصية جديدة."
   },
   "newUserOffers": {
-    "welcomeGift": "هدية الترحيب",
-    "claimGift": "احصل على الهدية",
-    "onlyPrice": "فقط",
     "gems": "جرامات",
-    "exclusiveToNewUsers": "حصري للمستخدمين الجدد"
+    "exclusiveToNewUsers": "حصري للمستخدمين الجدد",
+    "gemPassTitleLead": "7 أيام",
+    "gemPassTitleMain": "بطاقة الجواهر",
+    "total": "الإجمالي",
+    "claimNow": "احصل عليها الآن",
+    "claimDaily": "احصل عليها يوميًا",
+    "useNow": "استخدم الآن",
+    "getNow": "احصل عليه الآن",
+    "unlimited": "غير محدود",
+    "messages": "رسائل",
+    "replies": "الردود",
+    "instant": "(فوري)",
+    "weeklyPro": "برو الأسبوعي",
+    "perWeek": "/ أسبوع"
   },
   "ageGate": {
     "title": "هل عمرك 18 عامًا أو أكثر؟",

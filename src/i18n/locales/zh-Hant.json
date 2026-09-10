@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建"
   },
   "newUserOffers": {
-    "welcomeGift": "歡迎禮包",
-    "claimGift": "領取禮物",
-    "onlyPrice": "僅需",
     "gems": "寶石",
-    "exclusiveToNewUsers": "新用戶專享"
+    "exclusiveToNewUsers": "新用戶專享",
+    "gemPassTitleLead": "7 天",
+    "gemPassTitleMain": "寶石卡",
+    "total": "總計",
+    "claimNow": "立即領取",
+    "claimDaily": "每日領取",
+    "useNow": "立即使用",
+    "getNow": "立即獲取",
+    "unlimited": "無限",
+    "messages": "訊息",
+    "replies": "回覆",
+    "instant": "(即時)",
+    "weeklyPro": "每週 Pro",
+    "perWeek": "/ 週"
   },
   "ageGate": {
     "title": "您是否年滿18歲？",

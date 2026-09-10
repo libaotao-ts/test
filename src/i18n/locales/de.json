@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter."
   },
   "newUserOffers": {
-    "welcomeGift": "Willkommensgeschenk",
-    "claimGift": "Geschenk sichern",
-    "onlyPrice": "Nur",
     "gems": "Edelsteine",
-    "exclusiveToNewUsers": "Exklusiv für neue Nutzer"
+    "exclusiveToNewUsers": "Exklusiv für neue Nutzer",
+    "gemPassTitleLead": "7-TAGE",
+    "gemPassTitleMain": "EDELSTEINPASS",
+    "total": "Gesamt",
+    "claimNow": "Jetzt sichern",
+    "claimDaily": "Täglich sichern",
+    "useNow": "Jetzt nutzen",
+    "getNow": "Jetzt holen",
+    "unlimited": "Unbegrenzt",
+    "messages": "Nachrichten",
+    "replies": "Antworten",
+    "instant": "(Sofort)",
+    "weeklyPro": "Wochen-Pro",
+    "perWeek": "/ Woche"
   },
   "ageGate": {
     "title": "Bist du 18 oder älter?",

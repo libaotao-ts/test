@@ -10,6 +10,8 @@ module.exports = defineConfig({
   publicPath: '/',
   devServer: {
     historyApiFallback: true,
+    // 支付联调需经 cloudflared https 隧道访问（whop 拒绝 http 回跳），仅本地开发放开 Host 校验。
+    allowedHosts: 'all',
   },
   css: {
     extract: false,

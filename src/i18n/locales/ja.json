@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "拒否されました。新しいキャラクターを作成してください"
   },
   "newUserOffers": {
-    "welcomeGift": "ウェルカムギフト",
-    "claimGift": "ギフトを受け取る",
-    "onlyPrice": "わずか",
     "gems": "ジェム",
-    "exclusiveToNewUsers": "新規ユーザー限定"
+    "exclusiveToNewUsers": "新規ユーザー限定",
+    "gemPassTitleLead": "7日間",
+    "gemPassTitleMain": "ジェムパス",
+    "total": "合計",
+    "claimNow": "今すぐ受け取る",
+    "claimDaily": "毎日受け取る",
+    "useNow": "今すぐ使う",
+    "getNow": "今すぐ入手",
+    "unlimited": "無制限",
+    "messages": "メッセージ",
+    "replies": "返信",
+    "instant": "(即時)",
+    "weeklyPro": "ウィークリープロ",
+    "perWeek": "/ 週"
   },
   "ageGate": {
     "title": "18歳以上ですか？",

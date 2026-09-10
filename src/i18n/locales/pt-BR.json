@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "Este personagem foi rejeitado, crie um novo personagem."
   },
   "newUserOffers": {
-    "welcomeGift": "Presente de boas-vindas",
-    "claimGift": "Resgatar presente",
-    "onlyPrice": "Apenas",
     "gems": "Joias",
-    "exclusiveToNewUsers": "Exclusivo para novos usuários"
+    "exclusiveToNewUsers": "Exclusivo para novos usuários",
+    "gemPassTitleLead": "7 DIAS",
+    "gemPassTitleMain": "PASSE DE GEMAS",
+    "total": "Total",
+    "claimNow": "Resgatar agora",
+    "claimDaily": "Resgatar diariamente",
+    "useNow": "Usar agora",
+    "getNow": "Obter agora",
+    "unlimited": "Ilimitado",
+    "messages": "Mensagens",
+    "replies": "Respostas",
+    "instant": "(Instantâneo)",
+    "weeklyPro": "Pro semanal",
+    "perWeek": "/ Semana"
   },
   "ageGate": {
     "title": "Você tem 18 anos ou mais?",

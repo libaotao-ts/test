@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "यह पात्र अस्वीकृत हो गया है, कृपया नया बनाएँ।"
   },
   "newUserOffers": {
-    "welcomeGift": "स्वागत उपहार",
-    "claimGift": "उपहार प्राप्त करें",
-    "onlyPrice": "केवल",
     "gems": "जेम्स",
-    "exclusiveToNewUsers": "केवल नए उपयोगकर्ताओं के लिए"
+    "exclusiveToNewUsers": "केवल नए उपयोगकर्ताओं के लिए",
+    "gemPassTitleLead": "7-दिन",
+    "gemPassTitleMain": "जेम पास",
+    "total": "कुल",
+    "claimNow": "अभी प्राप्त करें",
+    "claimDaily": "रोज़ प्राप्त करें",
+    "useNow": "अभी उपयोग करें",
+    "getNow": "अभी पाएं",
+    "unlimited": "असीमित",
+    "messages": "संदेश",
+    "replies": "जवाब",
+    "instant": "(तुरंत)",
+    "weeklyPro": "वीकली प्रो",
+    "perWeek": "/ सप्ताह"
   },
   "ageGate": {
     "title": "क्या आपकी उम्र 18 या उससे अधिक है?",

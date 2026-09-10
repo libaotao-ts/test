@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "This character has been rejected, please create a new character."
   },
   "newUserOffers": {
-    "welcomeGift": "Welcome Gift",
-    "claimGift": "Claim Gift",
-    "onlyPrice": "Only",
     "gems": "Gems",
-    "exclusiveToNewUsers": "Exclusive to New Users"
+    "exclusiveToNewUsers": "Exclusive to New Users",
+    "gemPassTitleLead": "7-DAY",
+    "gemPassTitleMain": "GEM PASS",
+    "total": "Total",
+    "claimNow": "Claim Now",
+    "claimDaily": "Claim Daily",
+    "useNow": "Use Now",
+    "getNow": "Get Now",
+    "unlimited": "Unlimited",
+    "messages": "Messages",
+    "replies": "Replies",
+    "instant": "(Instant)",
+    "weeklyPro": "Weekly Pro",
+    "perWeek": "/ Week"
   },
   "ageGate": {
     "title": "Are You 18 or Older?",

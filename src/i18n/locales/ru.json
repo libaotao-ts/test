@@ -582,11 +582,21 @@
     "reviewRejectedCreateNew": "Отклонено, создайте нового персонажа"
   },
   "newUserOffers": {
-    "welcomeGift": "Приветственный подарок",
-    "claimGift": "Получить подарок",
-    "onlyPrice": "Всего",
     "gems": "Камни",
-    "exclusiveToNewUsers": "Только для новых пользователей"
+    "exclusiveToNewUsers": "Только для новых пользователей",
+    "gemPassTitleLead": "7 ДНЕЙ",
+    "gemPassTitleMain": "ПРОПУСК КАМНЕЙ",
+    "total": "Итого",
+    "claimNow": "Получить сейчас",
+    "claimDaily": "Получать ежедневно",
+    "useNow": "Использовать",
+    "getNow": "Получить",
+    "unlimited": "Безлимит",
+    "messages": "Сообщения",
+    "replies": "Ответы",
+    "instant": "(Мгновенно)",
+    "weeklyPro": "Недельный Pro",
+    "perWeek": "/ Неделя"
   },
   "ageGate": {
     "title": "Вам 18 лет или больше?",

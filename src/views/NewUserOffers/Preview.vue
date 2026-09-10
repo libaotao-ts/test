@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { router } from '@/router'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
@@ -86,6 +87,7 @@ type PreviewKind =
   | 'check-in-card-subscriber'
 
 const route = useRoute()
+const { t } = useI18n()
 const isPreviewVisible = ref(true)
 const activePreview = ref<PreviewKind>('gem-pass')
 const lastEvent = ref('The localized 7-Day Gem Pass preview opened automatically.')
@@ -114,18 +116,18 @@ const homeRoute = computed(() => ({
 }))
 
 const gemPassProps = computed(() => ({
-  titleLead: '7-DAY',
-  titleMain: 'GEM PASS',
-  ribbonLabel: 'Exclusive to New Users',
+  titleLead: t('newUserOffers.gemPassTitleLead'),
+  titleMain: t('newUserOffers.gemPassTitleMain'),
+  ribbonLabel: t('newUserOffers.exclusiveToNewUsers'),
   priceLabel: '$1.99',
-  totalLabel: 'Total',
-  gemsUnit: 'Gems',
+  totalLabel: t('newUserOffers.total'),
+  gemsUnit: t('newUserOffers.gems'),
   instantGems: 200,
   dailyGems: 60,
   days: 7,
-  claimNowLabel: 'Claim Now',
-  claimDailyLabel: 'Claim Daily',
-  actionLabel: 'Use Now',
+  claimNowLabel: t('newUserOffers.claimNow'),
+  claimDailyLabel: t('newUserOffers.claimDaily'),
+  actionLabel: t('newUserOffers.useNow'),
   closeLabel: 'Close 7-Day Gem Pass preview'
 }))
 
@@ -139,16 +141,16 @@ const gemRewardProps = computed(() => ({
 }))
 
 const weeklyProProps = computed(() => ({
-  title: 'Weekly Pro',
+  title: t('newUserOffers.weeklyPro'),
   priceLabel: '$2.99',
-  periodLabel: '/ Week',
+  periodLabel: t('newUserOffers.perWeek'),
   benefits: [
-    { key: 'messages', title: 'Unlimited', detail: 'Messages' },
-    { key: 'replies', title: 'Unlimited', detail: 'Replies' },
-    { key: 'gems', title: '100 Gems', detail: '(Instant)' }
+    { key: 'messages', title: t('newUserOffers.unlimited'), detail: t('newUserOffers.messages') },
+    { key: 'replies', title: t('newUserOffers.unlimited'), detail: t('newUserOffers.replies') },
+    { key: 'gems', title: `100 ${t('newUserOffers.gems')}`, detail: t('newUserOffers.instant') }
   ],
-  newUserLabel: 'Exclusive to New Users',
-  actionLabel: 'Get Now',
+  newUserLabel: t('newUserOffers.exclusiveToNewUsers'),
+  actionLabel: t('newUserOffers.getNow'),
   closeLabel: 'Close Weekly Pro preview'
 }))
 

@@ -6,6 +6,10 @@ import Benefits from './components/mine/benefits.vue'
 import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
+import { isSubscriptionProduct } from '@/utils/subscriptionBenefits.ts'
+import GemPassPopup from '@/views/NewUserOffers/components/GemPassPopup.vue'
+import WeeklyProPopup from '@/views/NewUserOffers/components/WeeklyProPopup.vue'
+import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
 // import gemsDialog from './components/mine/gems-dialog.vue'
@@ -64,6 +68,20 @@ watch(
 
 // === 每日签到弹窗入口（对齐 iOS 启动流程）===
 const checkIn = useCheckIn()
+const newUserOffers = useNewUserOffers()
+
+// === 阶段 3B：宝石不足阶梯 ===
+// Web 的 showGemsDialog 所有开启点都是宝石不足场景，弹窗由开到关时尝试 sum2→sum3 阶梯推荐；
+// 已订阅用户（含 Weekly Pro）已在 Top-Up 入口，不进入新用户商品阶梯。
+watch(
+  () => setStore.showGemsDialog,
+  (isOpen, wasOpen) => {
+    if (isOpen || !wasOpen) return
+    if (!user.value?.user_id) return
+    if (isSubscriptionProduct(user.value?.product)) return
+    void newUserOffers.presentGemsInsufficientOffer({ source: 'gems-insufficient' })
+  }
+)
 
 const checkInProps = computed(() => ({
   rewards: checkIn.rewards.value,
@@ -79,7 +97,12 @@ const maybeShowCheckIn = async(userId) => {
   const today = new Date().toISOString().slice(0, 10)
   const shownKey = `checkin_popup_shown_${userId}_${today}`
   if (localStorage.getItem(shownKey) === 'true') return
-  if (setStore.showLogin || setStore.showGemsDialog || setStore.showBenefits) return
+  if (
+    setStore.showLogin
+    || setStore.showGemsDialog
+    || setStore.showBenefits
+    || newUserOffers.activeOfferId.value
+  ) return
   const stateReady = await checkIn.fetchCheckinState(userId)
   if (!stateReady) return
   // 等待接口期间换号时，旧账号流程不能给新账号挂载弹窗。
@@ -176,6 +199,20 @@ const getSkus = async() => {
       @close="setStore.showCheckIn = false"
       @checkin="checkIn.claimCheckIn"
       @claim-more="handleCheckInClaimMore"
+    />
+
+    <!-- New User Offer presenter：业务触发源在阶段 3B～3E 逐项接入。 -->
+    <GemPassPopup
+      v-if="newUserOffers.activeOfferId.value === 'sum2'"
+      v-bind="newUserOffers.gemPassProps.value"
+      @close="newUserOffers.closeActiveOffer"
+      @action="newUserOffers.purchaseActiveOffer"
+    />
+    <WeeklyProPopup
+      v-if="newUserOffers.activeOfferId.value === 'sum3'"
+      v-bind="newUserOffers.weeklyProProps.value"
+      @close="newUserOffers.closeActiveOffer"
+      @action="newUserOffers.purchaseActiveOffer"
     />
 
     <!-- Login -->
