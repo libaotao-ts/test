@@ -5,8 +5,8 @@
       <div class="hero">
         <img :src="backgroundArt" class="hero-bg" alt="" />
         <div class="title-wrap">
-          <div class="title">{{ t('checkIn.title') }}</div>
-          <div class="subtitle">{{ t('checkIn.subtitle') }}</div>
+          <div class="title" :class="{ 'title--compact': isCompactTitle }">{{ titleText }}</div>
+          <div class="subtitle" :class="{ 'subtitle--compact': isCompactSubtitle }">{{ subtitleText }}</div>
         </div>
       </div>
 
@@ -42,7 +42,7 @@
               :class="{ 'subscription-reward--pro': hasActiveCheckinBonus }"
             >
               <img v-if="!hasActiveCheckinBonus" :src="crownIcon" class="crown-icon" alt="" />
-              <span>+{{ subscriptionReward }}</span>
+              <span>+{{ displayedBonusReward }}</span>
             </div>
           </div>
 
@@ -73,7 +73,7 @@
               :class="{ 'subscription-reward--pro': hasActiveCheckinBonus }"
             >
               <img v-if="!hasActiveCheckinBonus" :src="crownIcon" class="crown-icon" alt="" />
-              <span>+{{ subscriptionReward }}</span>
+              <span>+{{ displayedBonusReward }}</span>
             </div>
           </div>
         </div>
@@ -138,6 +138,7 @@ const props = withDefaults(defineProps<{
   day?: number
   isReceive?: boolean
   subscriptionReward?: number
+  habitCardReward?: number
   hasFullBenefits?: boolean
   checkingIn?: boolean
 }>(), {
@@ -145,6 +146,7 @@ const props = withDefaults(defineProps<{
   day: 0,
   isReceive: false,
   subscriptionReward: 200,
+  habitCardReward: 0,
   hasFullBenefits: false,
   checkingIn: false
 })
@@ -156,6 +158,11 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const titleText = computed(() => t('checkIn.title'))
+const subtitleText = computed(() => t('checkIn.subtitle'))
+// Hero 的可用文字区固定；长语言缩小一级，极端文案再由省略号兜底。
+const isCompactTitle = computed(() => Array.from(titleText.value).length > 16)
+const isCompactSubtitle = computed(() => Array.from(subtitleText.value).length > 24)
 
 const rewards = computed(() => (
   // 远程配置可能下发残缺数组，不足 7 天时用默认值补齐对应天。
@@ -183,7 +190,13 @@ const isToday = (i: number) => {
 }
 
 // 订阅加成仅为前端展示，实际到账以后端签到响应为准。
-const hasActiveCheckinBonus = computed(() => props.hasFullBenefits && props.subscriptionReward > 0)
+const activeCheckinBonus = computed(() => (
+  (props.hasFullBenefits ? props.subscriptionReward : 0) + props.habitCardReward
+))
+const hasActiveCheckinBonus = computed(() => activeCheckinBonus.value > 0)
+const displayedBonusReward = computed(() => (
+  hasActiveCheckinBonus.value ? activeCheckinBonus.value : props.subscriptionReward
+))
 
 const currentBaseReward = computed(() => {
   const day = Math.min(7, Math.max(1, Number(props.day || 1)))
@@ -191,10 +204,12 @@ const currentBaseReward = computed(() => {
 })
 
 const checkInReward = computed(() => (
-  currentBaseReward.value + (hasActiveCheckinBonus.value ? props.subscriptionReward : 0)
+  currentBaseReward.value + activeCheckinBonus.value
 ))
 
-const claimMoreReward = computed(() => currentBaseReward.value + props.subscriptionReward)
+const claimMoreReward = computed(() => (
+  currentBaseReward.value + props.subscriptionReward + props.habitCardReward
+))
 </script>
 
 <style scoped>
@@ -247,7 +262,21 @@ const claimMoreReward = computed(() => currentBaseReward.value + props.subscript
   /* 背景右上角有镂空，RTL 文案也固定左对齐，避免落到深色遮罩上。 */
   text-align: left;
   width: calc(100% - var(--checkin-unit) * 82);
+  max-width: calc(100% - var(--checkin-unit) * 82);
   min-width: 0;
+  overflow: hidden;
+}
+
+.title,
+.subtitle {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .title {
@@ -256,9 +285,10 @@ const claimMoreReward = computed(() => currentBaseReward.value + props.subscript
   font-size: calc(var(--checkin-unit) * 17);
   line-height: 1.2;
   color: #000000;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.title--compact {
+  font-size: calc(var(--checkin-unit) * 15);
 }
 
 .subtitle {
@@ -267,9 +297,10 @@ const claimMoreReward = computed(() => currentBaseReward.value + props.subscript
   font-size: calc(var(--checkin-unit) * 11);
   line-height: 1.2;
   color: #595959;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.subtitle--compact {
+  font-size: calc(var(--checkin-unit) * 10);
 }
 
 /* === 白色面板 === */

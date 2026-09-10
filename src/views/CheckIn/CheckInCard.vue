@@ -74,6 +74,7 @@ const props = withDefaults(defineProps<{
   day?: number
   isReceive?: boolean
   subscriptionReward?: number
+  habitCardReward?: number
   hasFullBenefits?: boolean
   claiming?: boolean
 }>(), {
@@ -81,6 +82,7 @@ const props = withDefaults(defineProps<{
   day: 0,
   isReceive: false,
   subscriptionReward: 200,
+  habitCardReward: 0,
   hasFullBenefits: false,
   claiming: false
 })
@@ -119,8 +121,13 @@ const isToday = (i: number) => {
 }
 
 // 订阅加成仅为前端展示，实际到账以后端签到响应为准。
-const hasActiveCheckinBonus = computed(() => props.hasFullBenefits && props.subscriptionReward > 0)
-const displayedBonusReward = computed(() => props.subscriptionReward)
+const activeCheckinBonus = computed(() => (
+  (props.hasFullBenefits ? props.subscriptionReward : 0) + props.habitCardReward
+))
+const hasActiveCheckinBonus = computed(() => activeCheckinBonus.value > 0)
+const displayedBonusReward = computed(() => (
+  hasActiveCheckinBonus.value ? activeCheckinBonus.value : props.subscriptionReward
+))
 </script>
 
 <style scoped>

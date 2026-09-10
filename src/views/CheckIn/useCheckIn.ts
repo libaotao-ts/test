@@ -11,6 +11,10 @@ import {
   hasFullSubscriptionBenefits
 } from '@/utils/subscriptionBenefits'
 import { logEvent } from '@/utils/logger'
+import {
+  ensureNewUserOfferBenefits,
+  useHabitCardDailyGemReward
+} from '@/views/NewUserOffers/newUserOfferBenefits'
 
 interface CheckInState {
   date?: string
@@ -43,6 +47,7 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
   const rewards = computed(() => DEFAULT_CHECKIN_REWARDS)
   const hasFullBenefits = computed(() => hasFullSubscriptionBenefits(user.value?.product))
   const subscriptionReward = computed(() => getSubscriptionDailyGemReward(user.value?.product))
+  const habitCardReward = useHabitCardDailyGemReward()
 
   // 返回值表示状态是否可信（缓存命中或接口成功）；入口据此决定已领取不弹、未知也不弹。
   const fetchCheckinState = async(userId: string): Promise<boolean> => {
@@ -50,6 +55,9 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
     if (!isActiveUser(userId)) return false
 
     const today = getToday()
+
+    // 即使签到状态命中当天缓存，也要刷新/复用权益缓存，保证 Gem Pass 加成立即可见。
+    void ensureNewUserOfferBenefits(userId)
 
     // 当天缓存命中直接使用，不调用接口。
     const cached = localStorage.getItem(getStorageKey(userId))
@@ -145,6 +153,7 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
     claiming,
     rewards,
     subscriptionReward,
+    habitCardReward,
     hasFullBenefits,
     fetchCheckinState,
     claimCheckIn

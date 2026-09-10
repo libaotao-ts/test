@@ -6,6 +6,7 @@ import {
   NEW_USER_OFFER_PURCHASES_KEY,
   buildNewUserOfferSnapshot,
   findNewUserOfferConfig,
+  getHabitCardDailyGemReward,
   getHighFrequencyMessageThreshold,
   getLocalDateKey,
   getNewUserOfferPurchase,
@@ -141,6 +142,14 @@ describe('远程配置解析（下划线前缀兼容）', () => {
     assert.equal(getHighFrequencyMessageThreshold([{ id: 'sum3', daily_chat_count: '8' }]), 8)
     assert.equal(getHighFrequencyMessageThreshold([{ id: 'sum3', daily_chat_count: 0 }]), 20)
     assert.equal(getHighFrequencyMessageThreshold([], 12), 12)
+  })
+
+  test('Gem Pass 只在有效期内按 sum2 配置提供每日签到加成', () => {
+    const now = Date.parse('2026-09-10T00:00:00.000Z')
+    assert.equal(getHabitCardDailyGemReward({ expiresAtMs: now + 1000, gemDaily: 80 }, now), 80)
+    assert.equal(getHabitCardDailyGemReward({ expiresAtMs: now + 1000, gemDaily: undefined }, now), 60)
+    assert.equal(getHabitCardDailyGemReward({ expiresAtMs: now, gemDaily: 80 }, now), 0)
+    assert.equal(getHabitCardDailyGemReward({ expiresAtMs: null, gemDaily: 80 }, now), 0)
   })
 })
 

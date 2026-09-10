@@ -5,9 +5,9 @@ import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, S
 import { getDocumentDirection } from '@/i18n/documentLanguage'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
-import { getNewUserEntitlements } from '@/utils/api'
 import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
+import { refreshNewUserOfferBenefits } from '@/views/NewUserOffers/newUserOfferBenefits.ts'
 import { presentGemReward } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import {
   clearPendingOfferPayment,
@@ -119,7 +119,7 @@ const routes = [
 
           const refreshPurchaseState = () => Promise.allSettled([
             mainStore.user ? mainStore.updateUser() : mainStore.initUser(),
-            getNewUserEntitlements({ userId })
+            refreshNewUserOfferBenefits(userId)
           ])
           void refreshPurchaseState()
 

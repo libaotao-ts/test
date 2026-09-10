@@ -6,6 +6,7 @@ import { settingStore } from '@/store/notPresist'
 import { getNewUserEntitlements, getStoreSetting } from '@/utils/api'
 import { ga4BeginCheckout, ga4DiscardPendingPurchase } from '@/utils/ga4'
 import { logEvent } from '@/utils/logger'
+import { refreshNewUserOfferBenefits } from '@/views/NewUserOffers/newUserOfferBenefits'
 import gemIcon from '@/assets/images/new-user-offers/checkin_popup_gems.png'
 import inspirationIcon from '@/assets/images/new-user-offers/inspiration_pro.png'
 import messageIcon from '@/assets/images/new-user-offers/message_pro.png'
@@ -422,7 +423,7 @@ const handlePaymentStorage = (event: StorageEvent) => {
   const mainStore = useMainStore()
   void Promise.allSettled([
     mainStore.updateUser(),
-    getNewUserEntitlements({ userId: pending.userId })
+    refreshNewUserOfferBenefits(pending.userId)
   ])
 }
 

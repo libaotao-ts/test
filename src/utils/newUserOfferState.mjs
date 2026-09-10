@@ -196,6 +196,20 @@ export const getHighFrequencyMessageThreshold = (
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
 }
 
+// Gem Pass 只在后端返回的有效期内提供每日签到加成；数值跟随 sum2 远程配置。
+// 本函数只负责前端展示，真实到账仍由 dailyReward 后端收口。
+export const getHabitCardDailyGemReward = ({ expiresAtMs, gemDaily } = {}, nowMs = Date.now(), fallback = 60) => {
+  const expiresAt = Number(expiresAtMs)
+  if (!Number.isFinite(expiresAt) || expiresAt <= nowMs) return 0
+
+  const normalized = typeof gemDaily === 'string' ? gemDaily.trim() : gemDaily
+  if (normalized === '') return fallback
+  const configuredReward = Number(normalized)
+  return Number.isInteger(configuredReward) && configuredReward >= 0
+    ? configuredReward
+    : fallback
+}
+
 // ==================== 快照聚合 ====================
 
 const ENTITLEMENT_FIELD = {

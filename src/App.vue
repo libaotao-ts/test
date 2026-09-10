@@ -103,6 +103,7 @@ const checkInProps = computed(() => ({
   day: checkIn.checkinState.value.day,
   isReceive: checkIn.checkinState.value.isReceive,
   subscriptionReward: checkIn.subscriptionReward.value,
+  habitCardReward: checkIn.habitCardReward.value,
   hasFullBenefits: checkIn.hasFullBenefits.value,
   checkingIn: checkIn.claiming.value
 }))
