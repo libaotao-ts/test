@@ -2,6 +2,7 @@ import { useAiCreationStore } from '@/store/aiCreation'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { createAiGenerationTask, getAiGenerationTaskStatus } from '@/utils/api'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { inject, watch } from 'vue'
 import { createAiGenerationTasks } from './aiGenerationTaskManager'
 
@@ -17,6 +18,7 @@ export const useAiGenerationTasks = () => {
     getTaskStatus: getAiGenerationTaskStatus,
     refreshUser: () => mainStore.updateUser(),
     settings,
+    openGemsPurchase: openGemsInsufficientPurchase,
     observeGemsDialog: callback => watch(() => settings.showGemsDialog, callback)
   })
 }

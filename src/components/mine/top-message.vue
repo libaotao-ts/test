@@ -69,9 +69,21 @@ const logOut = async() => {
   setStore.showLogin = false
 }
 
+const PRODUCT_PLAN_I18N_KEYS: Record<string, string> = {
+  sum3: 'newUserOffers.weeklyPro',
+  trial_week: 'newUserOffers.weeklyPro',
+  weekly: 'newUserOffers.weeklyPro',
+  monthly: 'store.setmeal.monthly',
+  semiannually: 'store.setmeal.semiannually',
+  yearly: 'store.setmeal.yearly'
+}
+
 const productUser = computed(() => {
-  const str = user.value?.product.split('.').pop()
-  return str[0].toUpperCase() + str.slice(1)
+  const productId = String(user.value?.product || '').trim().toLowerCase().split('.').pop() || ''
+  const planI18nKey = PRODUCT_PLAN_I18N_KEYS[productId]
+  if (planI18nKey) return t(planI18nKey)
+
+  return productId ? productId[0].toUpperCase() + productId.slice(1) : ''
 })
 
 const openLanguageDialog = () => {

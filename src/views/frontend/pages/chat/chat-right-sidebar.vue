@@ -210,8 +210,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
-import { parseActionParams } from '@/utils/global'
-import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -417,15 +416,8 @@ const clickUnlockAll = async() => {
         mainStore.queryUserHistory()
       }
     } else {
-      const obj = parseActionParams(res.action)
-      if (obj.action === 'action' && obj.type === 'gems') {
-        loading.close()
-        setStore.showGemsDialog = true
-      } else {
-        markGemsInsufficientStoreEntry()
-        router.push('/store')
-        scrollTo(0, 20000)
-      }
+      loading.close()
+      openGemsInsufficientPurchase()
     }
 
     console.log(res)
@@ -549,13 +541,7 @@ const makeItMove = async(photo) => {
 
     const action = err?.response?.data?.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        setStore.showGemsDialog = true
-      } else {
-        markGemsInsufficientStoreEntry()
-        router.push('/store')
-      }
+      openGemsInsufficientPurchase()
     } else {
       ElMessage.error(t('chat.makeItMoveFailed'))
     }

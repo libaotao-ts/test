@@ -47,7 +47,8 @@ export const createAiGenerationTasks = ({
   schedule = callback => setTimeout(callback, 3000),
   cancel = timeoutId => clearTimeout(timeoutId),
   isDocumentHidden = () => document.hidden,
-  observeGemsDialog = () => undefined
+  observeGemsDialog = () => undefined,
+  openGemsPurchase = () => { settings.showGemsDialog = true }
 }) => {
   const pollers = new Map()
   let openedGemDialogForGeneration = false
@@ -194,7 +195,7 @@ export const createAiGenerationTasks = ({
       if (error?.response?.status === 403) {
         openedGemDialogForGeneration = true
         void refreshUser()
-        settings.showGemsDialog = true
+        openGemsPurchase()
       }
     }
     return clientId

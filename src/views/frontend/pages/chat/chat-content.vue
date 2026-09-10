@@ -611,7 +611,9 @@ import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userC
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
-import { markGemsInsufficientStoreEntry, notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
+import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
+import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
@@ -1455,21 +1457,7 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
     const res = await userChat(params)
     // 聊天路由跳转
     if (res.action) {
-      const url = new URL(res.action)
-      const params = new URLSearchParams(url.search)
-      const type = params.get('type')
-      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-        // 跳订阅
-        markGemsInsufficientStoreEntry()
-        router.push('/store')
-      } else {
-        if (type == 'store') {
-          markGemsInsufficientStoreEntry()
-          router.push('/store')
-        } else {
-          setStore.showGemsDialog = true
-        }
-      }
+      openGemsInsufficientPurchase()
 
       // action弹窗显示
       if (_.isEmpty(res?.message)) {
@@ -1545,7 +1533,7 @@ const handleKeyup = (e) => {
 const sendIdea = (data) => {
   if (user.value.remains_message <= 0 && user.value.gems <= 0) {
     console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
+    openGemsInsufficientPurchase()
     return
   }
 
@@ -1677,7 +1665,7 @@ const clickGenerateMessage = async() => {
     }
   } else {
     console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
+    openGemsInsufficientPurchase()
     return
   }
 }
@@ -1700,7 +1688,7 @@ const clickContinueMessage = async() => {
     }
   } else {
     console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
+    openGemsInsufficientPurchase()
     return
   }
 }
@@ -1732,8 +1720,8 @@ const changeModel = (data) => {
   if (data.paid) {
     // 模型已付费，直接切换
     characterStore.model = data.client_id
-  } else if (user.value.product) {
-    // 用户有产品权限，可以切换
+  } else if (hasFullSubscriptionBenefits(user.value?.product)) {
+    // 与 iOS 一致：周卡只包含有限权益，不能解锁付费模型切换。
     characterStore.model = data.client_id
   } else {
     // 跳转到商店购买
@@ -1998,13 +1986,7 @@ const retryTask = async(item, toVideo = false, cover = '') => {
     // chat.value.messages[msgIndex].hasLoaded = true;
     const action = err.response.data.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        setStore.showGemsDialog = true
-      } else {
-        markGemsInsufficientStoreEntry()
-        router.push('/store')
-      }
+      openGemsInsufficientPurchase()
     }
     ElMessage.error(toVideo ? t('chat.makeItMoveFailed') : t('chat.retryFailed'))
     if (toVideo) {
@@ -2064,12 +2046,8 @@ const aiCreate = async(item, isImage = true) => {
   } catch (err) {
     const action = err.response.data.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      markGemsInsufficientStoreEntry()
-      return router.push('/store')
+      openGemsInsufficientPurchase()
+      return
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {
@@ -2219,12 +2197,8 @@ const clickGenerateImage = async() => {
   } catch (err) {
     const action = err?.response?.data?.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      markGemsInsufficientStoreEntry()
-      return router.push('/store')
+      openGemsInsufficientPurchase()
+      return
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {

@@ -30,14 +30,12 @@ import { useMainStore } from '@/store/main'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getImageInfo, quarySku, unlock } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
-import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { defineEmits, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 
-const router = useRouter()
 const emit = defineEmits(['changeUnlockFlag', 'unlocked'])
 const mainStore = useMainStore()
 const chatStore = useChatStore()
@@ -96,17 +94,7 @@ const unlockPoC = async() => {
           settingStore.unlockPhotoDialogModel.showFlag = false
         } else {
           // 金币不足，检查 unlock 返回的 action
-          const unlockObj = parseActionParams(unlockRes.action)
-          console.log('unlock action obj:', unlockObj)
-          if (unlockObj.action === 'gems' || unlockObj.type === 'gems') {
-            settingStore.showGemsDialog = true
-          } else if (unlockObj.action === 'store' || unlockObj.type === 'store') {
-            markGemsInsufficientStoreEntry()
-            router.push('/store')
-          } else {
-            // 默认弹出金币购买对话框
-            settingStore.showGemsDialog = true
-          }
+          openGemsInsufficientPurchase()
         }
       }
 
@@ -125,31 +113,30 @@ const unlockPoC = async() => {
             emit('changeUnlockFlag', false, unlockRes)
           } else {
             // 金币不足，弹窗购买金币
-            settingStore.showGemsDialog = true
+            openGemsInsufficientPurchase()
           }
         }
 
         if (obj2.action === 'gems') {
-          settingStore.showGemsDialog = true
+          openGemsInsufficientPurchase()
         }
 
         if (obj2.action === 'store') {
-          markGemsInsufficientStoreEntry()
-          router.push('/store')
+          openGemsInsufficientPurchase()
         }
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'gems') {
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'store') {
         // 金币不足，弹出购买金币界面
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'alert') {

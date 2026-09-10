@@ -102,14 +102,10 @@ import SimpleLoading from "@/components/SimpleLoading.vue"
 import SimpleCover from "@/components/SimpleCover.vue"
 import GiftSendEffect from "./GiftSendEffect.vue"
 import { useMainStore } from '@/store/main/index.js'
-import { router } from '@/router/index'
-import { parseActionParams } from '@/utils/global'
-import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
-import { settingStore } from '@/store/notPresist'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { useI18n } from 'vue-i18n'
 
 // 初始化
-const setStore = settingStore()
 const props = defineProps({
   avatar: {
     type: String,
@@ -235,12 +231,8 @@ const sendGift = async() => {
     // isCoverShow.value=false;
     const action = err.response.data.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      markGemsInsufficientStoreEntry()
-      return router.push('/store')
+      openGemsInsufficientPurchase()
+      return
     }
   }
   //日志记录
