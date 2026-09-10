@@ -611,6 +611,7 @@ import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userC
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
+import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
@@ -1458,9 +1459,11 @@ const chatMessage = async(message) => {
       const type = params.get('type')
       if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
         // 跳订阅
+        markGemsInsufficientStoreEntry()
         router.push('/store')
       } else {
         if (type == 'store') {
+          markGemsInsufficientStoreEntry()
           router.push('/store')
         } else {
           setStore.showGemsDialog = true
@@ -1991,6 +1994,7 @@ const retryTask = async(item, toVideo = false, cover = '') => {
       if (obj.action == 'gems' || obj.type == 'gems') {
         setStore.showGemsDialog = true
       } else {
+        markGemsInsufficientStoreEntry()
         router.push('/store')
       }
     }
@@ -2056,6 +2060,7 @@ const aiCreate = async(item, isImage = true) => {
       if (obj.action == 'gems' || obj.type == 'gems') {
         return setStore.showGemsDialog = true
       }
+      markGemsInsufficientStoreEntry()
       return router.push('/store')
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
@@ -2210,6 +2215,7 @@ const clickGenerateImage = async() => {
       if (obj.action == 'gems' || obj.type == 'gems') {
         return setStore.showGemsDialog = true
       }
+      markGemsInsufficientStoreEntry()
       return router.push('/store')
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))

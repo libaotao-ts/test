@@ -7,6 +7,7 @@ import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
 import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits.ts'
+import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import GemPassPopup from '@/views/NewUserOffers/components/GemPassPopup.vue'
 import WeeklyProPopup from '@/views/NewUserOffers/components/WeeklyProPopup.vue'
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
@@ -80,6 +81,18 @@ watch(
     if (!user.value?.user_id) return
     if (isSubscriptionProduct(user.value?.product)) return
     void newUserOffers.presentGemsInsufficientOffer({ source: 'gems-insufficient' })
+  }
+)
+
+// 宝石不足直跳 /store 的分支把商店页视为购买入口：离开商店页时尝试阶梯推荐（对齐 iOS「关闭购买入口后推进」）。
+watch(
+  () => router.currentRoute.value.name,
+  (name, prevName) => {
+    if (prevName !== 'store' || name === 'store') return
+    if (!consumeGemsInsufficientStoreEntry()) return
+    if (!user.value?.user_id) return
+    if (isSubscriptionProduct(user.value?.product)) return
+    void newUserOffers.presentGemsInsufficientOffer({ source: 'gems-insufficient-store' })
   }
 )
 

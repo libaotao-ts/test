@@ -105,6 +105,17 @@ const hasBlockingPopup = () => {
 }
 
 // 阶段 3A 只提供统一 presenter；业务触发源在后续子阶段逐个调用。
+// 宝石不足直跳 /store 的分支把商店页视为购买入口：跳转前标记，离开商店页时尝试阶梯推荐。
+let gemsEntryViaStore = false
+export const markGemsInsufficientStoreEntry = () => {
+  gemsEntryViaStore = true
+}
+export const consumeGemsInsufficientStoreEntry = () => {
+  const marked = gemsEntryViaStore
+  gemsEntryViaStore = false
+  return marked
+}
+
 // 拉取远程配置 + 资格并聚合快照；请求期间换号或出现新展示时丢弃旧结果。
 const fetchOfferContext = async(userId: string) => {
   const sequence = ++presentationSequence

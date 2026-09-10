@@ -211,6 +211,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -421,6 +422,7 @@ const clickUnlockAll = async() => {
         loading.close()
         setStore.showGemsDialog = true
       } else {
+        markGemsInsufficientStoreEntry()
         router.push('/store')
         scrollTo(0, 20000)
       }
@@ -551,6 +553,7 @@ const makeItMove = async(photo) => {
       if (obj.action == 'gems' || obj.type == 'gems') {
         setStore.showGemsDialog = true
       } else {
+        markGemsInsufficientStoreEntry()
         router.push('/store')
       }
     } else {

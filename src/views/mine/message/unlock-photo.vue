@@ -30,6 +30,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getImageInfo, quarySku, unlock } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { defineEmits, inject } from 'vue'
@@ -100,6 +101,7 @@ const unlockPoC = async() => {
           if (unlockObj.action === 'gems' || unlockObj.type === 'gems') {
             settingStore.showGemsDialog = true
           } else if (unlockObj.action === 'store' || unlockObj.type === 'store') {
+            markGemsInsufficientStoreEntry()
             router.push('/store')
           } else {
             // 默认弹出金币购买对话框
@@ -132,6 +134,7 @@ const unlockPoC = async() => {
         }
 
         if (obj2.action === 'store') {
+          markGemsInsufficientStoreEntry()
           router.push('/store')
         }
       }

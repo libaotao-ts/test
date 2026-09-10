@@ -104,6 +104,7 @@ import GiftSendEffect from "./GiftSendEffect.vue"
 import { useMainStore } from '@/store/main/index.js'
 import { router } from '@/router/index'
 import { parseActionParams } from '@/utils/global'
+import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
 import { settingStore } from '@/store/notPresist'
 import { useI18n } from 'vue-i18n'
 
@@ -238,6 +239,7 @@ const sendGift = async() => {
       if (obj.action == 'gems' || obj.type == 'gems') {
         return setStore.showGemsDialog = true
       }
+      markGemsInsufficientStoreEntry()
       return router.push('/store')
     }
   }
