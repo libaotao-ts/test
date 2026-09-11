@@ -26,6 +26,7 @@
       </div> -->
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
+      <!-- 显示右边栏中角色信息按钮 -->
       <div
         class="left-btn pointer"
         @click="openChatRightSidebar"
@@ -263,6 +264,7 @@
           </div>
         </div>
 
+
         <div class="show-right-btn pointer"
         v-if="setStore.showChatRight"
         @click="setStore.showChatRight = false">
@@ -488,6 +490,7 @@
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
+     
       <div
         class="right-btn pointer"
         @click="setStore.showChatGroup = true"
@@ -536,6 +539,7 @@
     <div
       class="right-sidebar right_sidebar_profile right-side-contact"
       id="middle1"
+      ref="rightSidebarRef"
       v-if="character.uuid && setStore.showChatRight"
       :class="[
         {
@@ -702,6 +706,7 @@ const handleAvatarError = async() => {
 }
 
 const openChatRightSidebar = () => {
+  console.log('openChatRightSidebar called')
   // 直接打开，使用已预请求的 runtime 角色信息
   setStore.showChatRight = true
 }
@@ -2317,6 +2322,12 @@ const target3 = useTemplateRef('inspireRef')
 onClickOutside(target, () => {GiftShow.value = false})
 onClickOutside(target2, () => {aiGenerate.value = false})
 onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
+
+// 点击右侧边栏外部关闭右侧边栏
+const rightSidebarRef = useTemplateRef('rightSidebarRef')
+onClickOutside(rightSidebarRef, () => {
+  if (setStore.showChatRight) setStore.showChatRight = false
+})
 
 // 点赞切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
 const toggleLike = () => {

@@ -199,6 +199,19 @@ const characterInfoHook = defineStore('info', {
         target.info.photos = data
       }
     },
+    // 从角色相簿删除一张照片（按 sku 匹配，用户生成照片无 sku 时按 large 匹配）
+    removePhoto(photo: any, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target && Array.isArray(target.info?.photos)) {
+        target.info.photos = target.info.photos.filter((p: any) => {
+          if (photo?.sku !== null && photo?.sku !== undefined) {
+            return p.sku !== photo.sku
+          }
+          return p.large !== photo.large
+        })
+      }
+    },
     updateCharacterInfo(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init.conversation === id)

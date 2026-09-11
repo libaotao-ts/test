@@ -53,6 +53,16 @@
           </a>
           <a
             class="nav-item nav-link"
+            :class="{ active: activeTab === 'video' }"
+            @click="activeTab = 'video'"
+            id="nav-video-tab"
+            data-bs-toggle="tab"
+            href="#video-tab"
+          >
+            {{ $t('chat.video') }}
+          </a>
+          <a
+            class="nav-item nav-link"
             :class="{ active: activeTab === 'role' }"
             @click="activeTab = 'role'"
             id="nav-profile-tab2"
@@ -88,7 +98,7 @@
               <div
                 @click="clickPhoto(i, true, index)"
                 class="item pointer"
-                v-for="(i, index) in (displayCharacter.photos || [])"
+                v-for="(i, index) in galleryItems"
                 :key="i.sku || ('gen-' + index)"
               >
                 <div class="mask" v-if="!i.large">
@@ -96,12 +106,31 @@
                 </div>
                 <img v-lazyload="i.large" alt="" v-if="i.large" />
                 <img v-lazyload="i.blur" alt="" v-else />
-                <!-- Make it Move button - only on unlocked images -->
-                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                <!-- Make it Move button - only on unlocked character photos -->
+                <div v-if="i.large && !i.generated" class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
                   <span>{{ $t('chat.makeItMove') }}</span>
                 </div>
+                <!-- 删除按钮 -->
+                <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- video 影片 -->
+        <div class="tab-pane fade" :class="{ active: activeTab === 'video' }" id="video-tab">
+          <div class="video-container">
+            <div
+              class="item"
+              v-for="(v, index) in generatedVideos"
+              :key="'video-' + index"
+            >
+              <video :src="v.url" controls></video>
+              <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
+            </div>
+            <div class="video-empty" v-if="!generatedVideos.length">
+              {{ $t('chat.noVideo') }}
             </div>
           </div>
         </div>
@@ -241,6 +270,60 @@ const props = defineProps({
   }
 })
 const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
+
+// 当前角色的聊天记录（用于提取聊天中生成的图片/视频）
+const currentChat = computed(() => {
+  return chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid) || null
+})
+
+// 聊天中生成的图片（taskImg）
+const generatedPhotos = computed(() => {
+  const messages = currentChat.value?.messages || []
+  return messages
+    .filter(m => m.taskImg && m.progress === 100 && !m.error)
+    .map(m => ({ url: m.taskImg, taskId: m.taskId }))
+})
+
+// 聊天中生成的视频（taskVideo）
+const generatedVideos = computed(() => {
+  const messages = currentChat.value?.messages || []
+  return messages
+    .filter(m => m.taskVideo && m.progress === 100 && !m.error)
+    .map(m => ({ url: m.taskVideo, taskId: m.taskId }))
+})
+
+// 相簿展示：角色照片 + 聊天中生成的图片
+const galleryItems = computed(() => {
+  const photos = (displayCharacter.value.photos || []).map(p => ({ ...p }))
+  const generated = generatedPhotos.value.map(g => ({ large: g.url, generated: true, taskId: g.taskId }))
+  return [...photos, ...generated]
+})
+
+// 删除聊天中生成的照片/视频（本地移除对应消息）
+const deleteGenerated = (item) => {
+  const chat = currentChat.value
+  if (!chat || !item?.taskId) return
+  const index = chat.messages.findIndex(m => m.taskId === item.taskId)
+  if (index !== -1) {
+    store.removeMessageByIndex(index, chat.init.conversation)
+  }
+}
+
+// 删除角色相簿照片（本地移除，store 同步到 runtime 展示）
+const deletePhoto = (item) => {
+  const chat = currentChat.value
+  if (!chat) return
+  store.removePhoto(item, chat.init.conversation)
+}
+
+// 删除相簿里的某一项（角色照片或生成的照片）
+const deleteGalleryItem = (item) => {
+  if (item.generated) {
+    deleteGenerated(item)
+  } else {
+    deletePhoto(item)
+  }
+}
 const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
@@ -312,7 +395,7 @@ watch(
 const clickPhoto = (data, isAll = false, Index = 0) => {
   if (data.large) {
     if (isAll) {
-      lightImg.value = (displayCharacter.value.photos || []).map((item) => item.large).filter((img) => img)
+      lightImg.value = galleryItems.value.map((item) => item.large).filter((img) => img)
       photoIndex.value = Index
     } else {
       lightImg.value = [data.large]
@@ -698,6 +781,22 @@ const handleClick = myClickHandler
         margin: 20px 0;
       }
 
+      .delete-btn {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-size: 16px;
+        line-height: 22px;
+        text-align: center;
+        z-index: 20;
+        user-select: none;
+      }
+
       #gallary-image {
         .gallary-image {
           .gallary-container {
@@ -771,6 +870,41 @@ const handleClick = myClickHandler
                 }
               }
             }
+          }
+        }
+      }
+
+      #video-tab {
+        .video-container {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          grid-auto-rows: 200px;
+          gap: 16px;
+          margin-top: 20px;
+          padding-bottom: 50px;
+
+          .item {
+            width: 150px;
+            height: 200px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 16px;
+
+            video {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+              background: #000;
+            }
+          }
+
+          .video-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #88898f;
+            font-size: 13px;
+            padding: 40px 0;
           }
         }
       }
