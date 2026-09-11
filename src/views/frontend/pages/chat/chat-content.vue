@@ -1081,6 +1081,7 @@ onMounted(async() => {
   scrollToBottom()
 })
 
+
 // 组件激活时滚动到底部和预请求角色信息
 onActivated(() => {
   isPageActive.value = true
@@ -1675,7 +1676,7 @@ const recallMessage = async() => {
   // 调用删除接口
   if (messageId) {
     try {
-      await deleteMessages({ conversationId, messageId })
+      await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
     } catch (error) {
       console.error('删除消息失败:', error)
     }

@@ -7,9 +7,9 @@ import { cloneDeep } from 'lodash-es'
 // @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
-    chatArr: [], // 聊天对话历史数组
+    chatArr: [], // 所有聊天会话历史数组
     pinnedConversationIds: [] as string[], // 置顶对话ID数组
-    curConversationId: '' as string, // 当前对话ID
+    curConversationId: '' as string, // 当前正在看那个对话ID
     inspirationAutoReply: {
       data: []
     }, // 灵感回复
