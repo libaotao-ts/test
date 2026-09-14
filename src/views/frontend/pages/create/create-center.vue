@@ -76,6 +76,7 @@
 
         <!-- 图片生成文字 -->
         <button
+          v-if="!isEdit"
           type="button"
           class="image-to-text-btn pointer"
           data-testid="image-to-text"
@@ -129,6 +130,7 @@
           <div class="create-photo-group">
             <div>AI</div> 
           <button
+            v-if="!isEdit"
             type="button"
             class="create-select-item generate-with-ai"
             data-testid="generate-with-ai"
