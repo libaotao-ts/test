@@ -40,6 +40,17 @@
       <!-- 选择标签 -->
       <nav class="functional-tabs">
         <div class="nav nav-tabs" id="nav-tab">
+           <a
+            class="nav-item nav-link"
+            :class="{ active: activeTab === 'persona' }"
+            @click="activeTab = 'persona'"
+            id="nav-profile-tab3"
+            data-bs-toggle="tab"
+            href="#your-persona"
+          >
+            {{ $t('chat.yourPersona') }}
+          </a>
+          <div class="nav-create-role pointer" :title="$t('persona.goCreate')" @click="goCreatePersona">+</div>
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'gallary' }"
@@ -72,16 +83,7 @@
           >
             {{ $t('chat.rolePlay') }}
           </a>
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'persona' }"
-            @click="activeTab = 'persona'"
-            id="nav-profile-tab3"
-            data-bs-toggle="tab"
-            href="#your-persona"
-          >
-            {{ $t('chat.yourPersona') }}
-          </a>
+         
         </div>
       </nav>
       <!-- 标签内容 -->
@@ -170,46 +172,30 @@
           </div>
         </div>
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
-          <div class="persona-tips">
-            {{ $t('chat.personaTips') }}
-          </div>
-          <div class="setName">
-            <input type="text" class="set-input" v-model.trim="name" :placeholder="$t('chat.yourNickname')" maxlength="18" />
-            <span class="char-count">{{ name.length }}/18</span>
-          </div>
-          <div class="gender">
-            <div class="tit">{{ $t('chat.yourGender') }}</div>
-            <div class="gender-group">
-              <div class="gender-item pointer" @click="gender = 'male'">
-                <div class="gender-doat" :class="gender === 'male' ? 'active' : ''"></div>
-                <div class="gender-name">{{ $t('create.male') }}</div>
-                <img src="@/assets/pic/male.png" alt="" />
-              </div>
-              <div class="gender-item pointer" @click="gender = 'female'">
-                <div class="gender-doat" :class="gender === 'female' ? 'active' : ''"></div>
-                <div class="gender-name">{{ $t('create.female') }}</div>
-                <img src="@/assets/pic/female.png" alt="" />
-              </div>
-              <div class="gender-item pointer" @click="gender = 'non-binary'">
-                <div class="gender-doat" :class="gender === 'non-binary' ? 'active' : ''"></div>
-                <div class="gender-name">{{ $t('create.nonBinary') }}</div>
-                <img src="@/assets/pic/non-binary.png" alt="" />
-              </div>
+          <!-- 没有人设：创建人设 -->
+          <div v-if="!hasPersona" class="persona-empty">
+            <div class="empty-icon">✦</div>
+            <div class="empty-text">{{ $t('persona.noPersona') }}</div>
+            <div class="create-persona-btn pointer" @click="goCreatePersona">
+              {{ $t('persona.goCreate') }}
             </div>
           </div>
-          <div class="persona">
-            <div class="tit">{{ $t('chat.yourPersona') }}</div>
-            <div class="persona-input-wrap">
-              <textarea
-                class="set-input"
-                :placeholder="$t('chat.yourPersonaPlaceholder')"
-                v-model="persona"
-                maxlength="300"
-              ></textarea>
-              <span class="char-count textarea-count">{{ persona.length }}/300</span>
+
+          <!-- 有人设：显示当前使用的人设 -->
+          <div v-else-if="currentPersona" class="persona-current">
+            <div class="persona-avatar">
+              <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
             </div>
+            <div class="persona-name">{{ currentPersona.name }}</div>
+            <div class="persona-bio" v-if="currentPersona.bio">{{ currentPersona.bio }}</div>
+            <div
+              class="persona-tags"
+              v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
+            >
+              <div class="tag" v-for="(tag, idx) in currentPersona.personality" :key="idx">{{ tag }}</div>
+            </div>
+            <div class="edit-persona-btn pointer" @click="goEditPersona">{{ $t('persona.edit') }}</div>
           </div>
-          <div class="save pointer" @click="clickSave">{{ $t('common.save') }}</div>
         </div>
       </div>
     </div>
@@ -238,7 +224,7 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
+import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -331,10 +317,37 @@ const isUnlockAllBtn = ref(false)
 const rightNav1 = ref()
 const activeTab = ref('gallary')
 
-// 角色信息
-const name = ref('')
-const gender = ref('')
-const persona = ref('')
+// 我的人设列表
+const personaList = ref([])
+const hasPersona = computed(() => personaList.value.length > 0)
+// 当前使用的人设：is_default 优先，否则取第一个
+const currentPersona = computed(() => {
+  const list = personaList.value
+  if (!list.length) return null
+  return list.find((p) => p.is_default) || list[0]
+})
+
+const fetchPersonaList = async() => {
+  if (!user.value?.user_id) return
+  try {
+    const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
+    personaList.value = res?.data || []
+  } catch (error) {
+    console.error('获取人设列表失败:', error)
+  }
+}
+
+// 去创建人设
+const goCreatePersona = () => {
+  router.push({ path: '/create-center', query: { action: 'persona' } })
+}
+
+// 编辑当前人设
+const goEditPersona = () => {
+  if (!currentPersona.value) return
+  store.curClone = currentPersona.value
+  router.push({ path: '/create-center', query: { action: 'edit' } })
+}
 
 const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
 watch(
@@ -349,11 +362,7 @@ watch(
 )
 onMounted(() => {
   console.log('displayCharacter.value', displayCharacter.value)
-  if (displayCharacter.value.user_role) {
-    name.value = displayCharacter.value.user_role?.name || ''
-    gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
-    persona.value = displayCharacter.value.user_role?.persona || ''
-  }
+  fetchPersonaList()
   checkUnlock()
   if (!displayCharacter.value.uuid) {
     handleClick()
@@ -368,11 +377,7 @@ onMounted(() => {
 })
 
 onActivated(() => {
-  if (displayCharacter.value.user_role) {
-    name.value = displayCharacter.value.user_role?.name || ''
-    gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
-    persona.value = displayCharacter.value.user_role?.persona || ''
-  }
+  fetchPersonaList()
 })
 
 // 监听 photos 变化更新解锁按钮状态（不触发 bootstrap.Tab，避免 fade transition 导致图片重载）
@@ -381,11 +386,6 @@ watch(
   (newVal) => {
     if (newVal?.length) {
       checkUnlock()
-      if (displayCharacter.value.user_role) {
-        name.value = displayCharacter.value.user_role?.name || ''
-        gender.value = genderToLowerCase(displayCharacter.value.user_role?.gender || '')
-        persona.value = displayCharacter.value.user_role?.persona || ''
-      }
     }
   },
   { deep: true }
@@ -454,15 +454,6 @@ const genderImg = (data) => {
   return genderIconMap[str] || defaultGenderIcon
 }
 
-// 小写gender
-const genderToLowerCase = (data) => {
-  if (data) {
-    return data.toLowerCase()
-  } else {
-    return ''
-  }
-}
-
 // 解锁全部图片
 const clickUnlockAll = async() => {
   const skuList = (displayCharacter.value.photos || [])
@@ -527,33 +518,6 @@ const checkUnlock = () => {
     isUnlockAllBtn.value = true
   } else {
     isUnlockAllBtn.value = false
-  }
-}
-
-// 保存角色信息
-const clickSave = async() => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await updateCharacter({
-      character: displayCharacter.value.uuid,
-      userId: user.value?.user_id,
-      info: {
-        name: name.value,
-        gender: gender.value,
-        persona: persona.value
-      }
-    })
-    store.updateCharacterInfo(res)
-    console.log("[Response]: ", res)
-    loading.close()
-  } catch {
-    loading.close()
   }
 }
 
@@ -762,6 +726,21 @@ const handleClick = myClickHandler
 
         .nav-item:hover {
           border-radius: 10px;
+        }
+
+        .nav-create-role {
+          flex-shrink: 0;
+          width: 26px;
+          height: 26px;
+          margin: 3px 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: rgba(130, 110, 254, 0.25);
+          color: #fff;
+          font-size: 18px;
+          line-height: 1;
         }
       }
     }
@@ -1030,136 +1009,111 @@ const handleClick = myClickHandler
       #your-persona {
         padding-bottom: 60px;
 
-        .persona-tips {
-          width: 292px;
-          color: #666666;
-          font-size: 12px;
-          margin: 15px 0;
-        }
-
-        .setName {
-          width: 292px;
-          height: 40px;
-          border-radius: 20px;
-          padding: 0 16px;
-          background: var(--tab_select_color, #5f576b);
-          color: #8e888f;
-          margin-top: 10px;
-          position: relative;
+        .persona-empty {
+          width: 100%;
           display: flex;
+          flex-direction: column;
           align-items: center;
+          padding: 40px 0;
 
-          input {
-            color: white;
-            width: 100%;
-            height: 100%;
-            line-height: 40px;
-            padding-right: 44px;
+          .empty-icon {
+            font-size: 48px;
+            color: #826efe;
+            line-height: 1;
           }
 
-          .char-count {
-            position: absolute;
-            right: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #8e888f;
-            font-size: 12px;
-            pointer-events: none;
+          .empty-text {
+            margin-top: 14px;
+            color: #a79fc0;
+            font-size: 14px;
+            text-align: center;
+            padding: 0 12px;
+          }
+
+          .create-persona-btn {
+            margin-top: 20px;
+            width: 220px;
+            height: 42px;
+            line-height: 42px;
+            border-radius: 21px;
+            background: linear-gradient(to right, #9d74fe, #814fff);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
           }
         }
 
-        .gender {
-          margin-bottom: 20px;
-          width: 292px;
+        .persona-current {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 20px 0 40px;
 
-          .tit {
-            line-height: 20px;
-            color: white;
-            font-weight: 700;
-            font-size: 16px;
-            margin: 10px 0;
+          .persona-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
           }
 
-          .gender-group {
-            width: 100%;
+          .persona-name {
+            margin-top: 14px;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+          }
+
+          .persona-bio {
+            margin-top: 10px;
+            color: #a79fc0;
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.5;
+            padding: 0 12px;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            overflow: hidden;
+          }
+
+          .persona-tags {
+            margin-top: 12px;
             display: flex;
             flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
 
-            .gender-item {
-              display: flex;
-              align-items: center;
-              margin-bottom: 10px;
-              margin-right: 20px;
-
-              .gender-doat {
-                width: 16px;
-                height: 16px;
-                border: 1px solid #fff;
-                border-radius: 50%;
-              }
-
-              .active {
-                background-color: #fff;
-              }
-
-              .gender-name {
-                color: #fff;
-                margin: 0 10px;
-                font-weight: 500;
-              }
-
-              img {
-                max-width: 20px;
-                max-height: 20px;
-              }
-            }
-          }
-        }
-
-        .persona {
-          .tit {
-            line-height: 20px;
-            color: white;
-            font-weight: 700;
-            font-size: 16px;
-            margin-bottom: 10px;
-          }
-
-          .persona-input-wrap {
-            position: relative;
-
-            textarea {
-              width: 292px;
-              height: 105px;
-              border-radius: 8px;
-              background: #5f576b;
-              padding: 10px;
-              padding-bottom: 22px;
-              overflow: auto;
-              margin-bottom: 12px;
-              color: #fff;
-            }
-
-            .textarea-count {
-              position: absolute;
-              right: 10px;
-              bottom: 22px;
-              color: #8e888f;
+            .tag {
+              padding: 4px 12px;
+              border-radius: 100px;
+              background: rgba(130, 110, 254, 0.2);
+              color: #c9b8ff;
               font-size: 12px;
-              pointer-events: none;
             }
           }
-        }
 
-        .save {
-          width: 290px;
-          height: 39px;
-          line-height: 39px;
-          border-radius: 8px;
-          background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
-          font-weight: 700;
-          font-size: 18px;
-          text-align: center;
+          .edit-persona-btn {
+            margin-top: 20px;
+            width: 220px;
+            height: 42px;
+            line-height: 42px;
+            border-radius: 21px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            font-size: 15px;
+            text-align: center;
+          }
         }
       }
     }

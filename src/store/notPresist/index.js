@@ -11,6 +11,9 @@ const settingStoreHook = defineStore('not-persist', {
     showLogin: false,
     showGemsDialog: false,
     showGetGems: false,
+    showPersonaCreate: false,
+    personaDialogMode: 'persona', // 'persona' | 'nickname'
+    personaDialogSource: 'first-open', // 'first-open' | 'chat'
     rewardGemsCount: 0,
     appDev: '', // app1: PC  app2: 手机, app3: 平板，
     unlockPhotoDialogModel: {

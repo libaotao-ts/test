@@ -35,6 +35,15 @@
     "finish": "Fertig",
     "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut"
   },
+  "persona": {
+    "createTitle": "Erstelle deine Persona",
+    "createDesc": "Erstelle deine erste Persona, um zu chatten",
+    "goCreate": "Erstellen",
+    "nicknameTitle": "Lege deinen Spitznamen fest",
+    "nicknamePlaceholder": "Spitzname eingeben",
+    "noPersona": "Du hast noch keine Persona erstellt",
+    "edit": "Bearbeiten"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "Entdecken",
@@ -566,6 +575,7 @@
     "tips": "Tipps",
     "cancelWillDiscard": "Die nach dem Abbrechen eingegebenen Informationen werden nicht gespeichert. Möchtest du fortfahren?",
     "myCreation": "Meine Kreationen",
+    "myPersona": "Meine Personas",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
     "wantCompanionPrefix": "Möchtest du deinen eigenen KI-Begleiter?",

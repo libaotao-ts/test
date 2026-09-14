@@ -35,6 +35,15 @@
     "finish": "إنهاء",
     "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا"
   },
+  "persona": {
+    "createTitle": "أنشئ شخصيتك",
+    "createDesc": "أنشئ شخصيتك الأولى لبدء الدردشة",
+    "goCreate": "إنشاء",
+    "nicknameTitle": "حدد لقبك",
+    "nicknamePlaceholder": "أدخل لقبك",
+    "noPersona": "لم تنشئ شخصيتك بعد",
+    "edit": "تعديل"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "استكشاف",
@@ -566,6 +575,7 @@
     "tips": "نصائح",
     "cancelWillDiscard": "لن يتم حفظ المعلومات التي تم إدخالها بعد الإلغاء. هل تريد المتابعة؟",
     "myCreation": "إنشآتي",
+    "myPersona": "شخصيتي",
     "showMore": "عرض المزيد",
     "showLess": "عرض أقل",
     "wantCompanionPrefix": "هل تريد رفيق AI خاص بك؟",

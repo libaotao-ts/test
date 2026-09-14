@@ -35,6 +35,15 @@
     "finish": "完成",
     "unexpectedErrorTryLater": "發生未知錯誤，請稍後再試"
   },
+  "persona": {
+    "createTitle": "創建你的人設",
+    "createDesc": "創建你的第一個人設，開始聊天吧",
+    "goCreate": "去創建",
+    "nicknameTitle": "填寫你的暱稱",
+    "nicknamePlaceholder": "請輸入暱稱",
+    "noPersona": "你還沒有創建人設",
+    "edit": "編輯"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "探索",
@@ -566,6 +575,7 @@
     "tips": "提示",
     "cancelWillDiscard": "取消後資料將不會保存，確定繼續嗎？",
     "myCreation": "我的創作",
+    "myPersona": "我的人設",
     "showMore": "顯示更多",
     "showLess": "顯示更少",
     "wantCompanionPrefix": "想擁有你的 AI 夥伴嗎？",

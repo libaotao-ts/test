@@ -35,6 +35,15 @@
     "finish": "Terminer",
     "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard"
   },
+  "persona": {
+    "createTitle": "Créez votre persona",
+    "createDesc": "Créez votre premier persona pour commencer à discuter",
+    "goCreate": "Créer",
+    "nicknameTitle": "Définissez votre pseudo",
+    "nicknamePlaceholder": "Entrez votre pseudo",
+    "noPersona": "Vous n'avez pas encore créé de persona",
+    "edit": "Modifier"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "Explorer",
@@ -566,6 +575,7 @@
     "tips": "Conseils",
     "cancelWillDiscard": "Les informations saisies seront perdues après l'annulation. Voulez-vous continuer ?",
     "myCreation": "Mes créations",
+    "myPersona": "Mes personas",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
     "wantCompanionPrefix": "Vous voulez votre propre compagnon IA ?",

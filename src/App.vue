@@ -7,17 +7,71 @@ import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
 // import gemsDialog from './components/mine/gems-dialog.vue'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
-import { getSku } from '@/utils/api'
+import { getSku, setUserNickname } from '@/utils/api'
+import { ensurePersona } from '@/utils/persona'
 import { storeToRefs } from 'pinia'
 import { onBeforeMount, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
+import PersonaCreateDialog from './components/mine/persona-create-dialog.vue'
 import './global.css'
 import { settingStore } from './store/notPresist'
 const route = useRoute()
+const router = useRouter()
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
+
+// 首次打开：检查是否创建过人设，未创建则弹窗引导创建人设或填写昵称
+const checkPersona = async(userId) => {
+  // 初次打开：本地已有昵称则不再弹创建人设弹窗
+  if (localStorage.getItem('nikeName') && localStorage.getItem('currentUserId')) {
+    return
+  }
+  await ensurePersona(userId, 'first-open')
+}
+
+// 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
+const handlePersonaClose = () => {
+  if (setStore.personaDialogSource === 'chat') {
+    setStore.showPersonaCreate = false
+  } else {
+    setStore.personaDialogMode = 'nickname'
+  }
+}
+
+// 去创建人设 → 跳转 OC 创建页
+const handlePersonaCreate = () => {
+  setStore.showPersonaCreate = false
+  router.push({ path: '/create-center', query: { action: 'persona' } })
+}
+
+// 提交昵称 → 调接口 + 存本地
+const handleNicknameSubmit = async(name) => {
+  const userId = user.value?.user_id
+  if (!userId || !name?.trim()) return
+  try {
+    const res = await setUserNickname({
+      userId,
+      isGlobal: true,
+      info: { name: name.trim() }
+    })
+    localStorage.setItem('nikeName', res?.name || name.trim())
+    localStorage.setItem('currentUserId', String(userId))
+    setStore.showPersonaCreate = false
+  } catch (error) {
+    console.error('设置昵称失败:', error)
+  }
+}
+
+// 用户登录/初始化后检查一次
+watch(
+  () => user.value?.user_id,
+  (userId) => {
+    if (userId) checkPersona(userId)
+  },
+  { immediate: true }
+)
 
 // show claim
 // function showClaimFn() {
@@ -132,6 +186,15 @@ const getSkus = async() => {
 
     <!-- Get Gems Dialog -->
     <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
+
+    <!-- 创建人设 / 填写昵称弹窗 -->
+    <PersonaCreateDialog
+      :visible="setStore.showPersonaCreate"
+      :mode="setStore.personaDialogMode"
+      @close="handlePersonaClose"
+      @create="handlePersonaCreate"
+      @submit="handleNicknameSubmit"
+    />
   </div>
 </template>
 

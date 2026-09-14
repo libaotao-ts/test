@@ -35,6 +35,15 @@
     "finish": "Готово",
     "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже"
   },
+  "persona": {
+    "createTitle": "Создайте свою персону",
+    "createDesc": "Создайте свою первую персону, чтобы начать общение",
+    "goCreate": "Создать",
+    "nicknameTitle": "Укажите ваш ник",
+    "nicknamePlaceholder": "Введите ваш ник",
+    "noPersona": "Вы ещё не создали свою персону",
+    "edit": "Редактировать"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "Обзор",
@@ -566,6 +575,7 @@
     "tips": "Советы",
     "cancelWillDiscard": "Данные будут потеряны. Продолжить?",
     "myCreation": "Мои создания",
+    "myPersona": "Мои персоны",
     "showMore": "Показать больше",
     "showLess": "Показать меньше",
     "wantCompanionPrefix": "Хотите своего AI-компаньона?",

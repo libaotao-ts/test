@@ -42,6 +42,20 @@ export const queryCharacter = (params) => {
   })
 }
 
+// 获取人设列表（type=3 为人设）
+export const getCharacterCollection = (params) => {
+  return http.get('/v3/ai/characterCollection', {
+    ...params
+  })
+}
+
+// 设置全局用户昵称（isGlobal: true）
+export const setUserNickname = (params) => {
+  return http.post('/v3/ai/characterInfo', {
+    ...params
+  })
+}
+
 // 用户与角色对话
 export const userChat = (params) => {
   return http.post('/v3/ai/chat', {

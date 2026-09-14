@@ -35,6 +35,15 @@
     "finish": "完了",
     "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください"
   },
+  "persona": {
+    "createTitle": "あなたのペルソナを作成",
+    "createDesc": "チャットを始めるために最初のペルソナを作成しましょう",
+    "goCreate": "作成する",
+    "nicknameTitle": "ニックネームを設定",
+    "nicknamePlaceholder": "ニックネームを入力",
+    "noPersona": "まだペルソナを作成していません",
+    "edit": "編集"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "探索",
@@ -566,6 +575,7 @@
     "tips": "ヒント",
     "cancelWillDiscard": "入力内容は破棄されます。続行しますか？",
     "myCreation": "マイクリエーション",
+    "myPersona": "マイペルソナ",
     "showMore": "もっと見る",
     "showLess": "折りたたむ",
     "wantCompanionPrefix": "自分だけのAIコンパニオンが欲しいですか？",

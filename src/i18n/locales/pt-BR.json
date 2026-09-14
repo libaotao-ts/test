@@ -35,6 +35,15 @@
     "finish": "Finalizar",
     "unexpectedErrorTryLater": "Ocorreu um erro inesperado, tente novamente mais tarde"
   },
+  "persona": {
+    "createTitle": "Crie sua persona",
+    "createDesc": "Crie sua primeira persona para começar a conversar",
+    "goCreate": "Criar",
+    "nicknameTitle": "Defina seu apelido",
+    "nicknamePlaceholder": "Digite seu apelido",
+    "noPersona": "Você ainda não criou sua persona",
+    "edit": "Editar"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "Explorar",
@@ -566,6 +575,7 @@
     "tips": "Dicas",
     "cancelWillDiscard": "As informações preenchidas após cancelar não serão salvas. Deseja continuar?",
     "myCreation": "Minhas Criações",
+    "myPersona": "Minhas personas",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
     "wantCompanionPrefix": "Quer seu próprio companheiro AI?",

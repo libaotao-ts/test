@@ -240,43 +240,45 @@
           </div>
         </div>
 
-        <!-- 对话风格 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.dialogue') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="dialogue"
-            type="textarea"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.dialoguePlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
-            <span>{{ $t('create.aiWriter') }}</span>
+        <!-- 对话风格（人设模式下隐藏） -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.dialogue') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
           </div>
-        </div>
 
-        <!-- 开场语 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.opening') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-info" style="margin-bottom: 15px">
-          {{ $t('create.openingGuide') }}
-        </div>
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="greeting"
-            type="textarea"
-            :autosize="{ minRows: 3 }"
-            :placeholder="$t('create.openingPlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
-            <span>{{ $t('create.aiWriter') }}</span>
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="dialogue"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.dialoguePlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div>
           </div>
-        </div>
+
+          <!-- 开场语 -->
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.opening') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-info" style="margin-bottom: 15px">
+            {{ $t('create.openingGuide') }}
+          </div>
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="greeting"
+              type="textarea"
+              :autosize="{ minRows: 3 }"
+              :placeholder="$t('create.openingPlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div>
+          </div>
+        </template>
 
         <!-- 角色可见性 -->
         <div class="create-title">
@@ -359,7 +361,7 @@ import { safeBackNavigate } from '@/utils/navigation-back'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -407,6 +409,10 @@ const dialogVisibleCorpper = ref(false)
 const coverUrl = ref('')
 const avatarUrl = ref('')
 const isEdit = ref(false)
+// 是否为人设（profile）：创建人设 / 编辑人设
+const isPersona = computed(() => {
+  return route.query.action === 'persona' || curClone.value?.entity_type === 'profile'
+})
 // 当前操作的图片框：cover 封面 / avatar 头像
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗
@@ -455,6 +461,8 @@ const fillFromCharacter = (data) => {
   coverUrl.value = data.cover || ''
 }
 
+
+// 用来判断传递到创作页中的数据是oc编辑还是oc创作还是人物创作
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
@@ -462,9 +470,11 @@ onMounted(() => {
   if (returnContext?.draft) {
     restoreDraft(returnContext)
   } else if (route.query.action === 'edit' && curClone.value) {
+    //编辑oc角色
     isEdit.value = true
     fillFromCharacter(curClone.value)
   } else if (route.query.action === 'clone' && cloneData.value) {
+    //克隆所有角色（不止是oc的还有探索中的）
     fillFromCharacter(cloneData.value)
   }
 })
@@ -1145,6 +1155,12 @@ const submit = async() => {
     greeting: greeting.value,
     tags: tags.value,
     is_public: isPublic.value
+  }
+
+  // 人设：标记 entity_type 与默认标记
+  if (isPersona.value) {
+    obj.entity_type = 'profile'
+    obj.set_default = true
   }
 
   const loading = ElLoading.service({

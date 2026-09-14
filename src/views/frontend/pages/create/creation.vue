@@ -6,10 +6,10 @@
     <div
       class="creation-container"
       :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-      v-if="ocUserArr.length"
+      v-if="ocList.length"
       ref="userCreationRef"
     >
-      <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
+      <div @click="goChat(item)" class="item pointer" v-for="item in ocList" :key="item.uuid">
         <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
@@ -36,7 +36,7 @@
     </div>
     <div class="show_more" v-show="showMoreBtn" @click="expandList">{{ $t('create.showMore') }}</div>
     <div class="show_less" v-show="isExpanded" @click="collapseList">{{ $t('create.showLess') }}</div>
-    <div class="creation-default" v-if="!ocUserArr.length">
+    <div class="creation-default" v-if="!ocList.length">
       <div class="default-img">
         <img src="@/assets/pic/creat-default.png" alt="" />
       </div>
@@ -44,6 +44,34 @@
         {{ $t('create.wantCompanionPrefix') }}
         <span class="pointer" @click="clickCreate">{{ $t('create.create') }}</span>
         {{ $t('create.firstCharacterSuffix') }}
+      </div>
+    </div>
+
+    <!-- 我的人设 -->
+    <div class="persona-head">
+      <div class="tit">{{ $t('create.myPersona') }}</div>
+      <div class="create-persona-btn pointer" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
+    </div>
+    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" v-if="personaList.length">
+      <div @click="clickEdit(item)" class="item pointer" v-for="item in personaList" :key="item.uuid">
+        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
+        <div class="mask"></div>
+        <div class="item-info">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+          <div class="used-box">{{ checkStatus(item.review_status) }}</div>
+        </div>
+        <div class="card-btns">
+          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+            <el-icon>
+              <EditPen />
+            </el-icon>
+          </div>
+          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+            <el-icon>
+              <Delete />
+            </el-icon>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -77,7 +105,7 @@ import { createOc, deleteOcCharacter, queryCharacter, userChat, userCreateOc } f
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -93,6 +121,10 @@ const isBelow = useMediaQuery('(max-width: 500px)')
 const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
+// 我的创作（仅 OC，不含人设）
+const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
+// 我的人设（entity_type === 'profile'）
+const personaList = computed(() => ocUserArr.value.filter((item) => item.entity_type === 'profile'))
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -333,6 +365,11 @@ const clickCreate = () => {
   router.push('/create-center')
 }
 
+// 去创建人设
+const goCreatePersona = () => {
+  router.push({ path: '/create-center', query: { action: 'persona' } })
+}
+
 // 点击删除
 const clickDelete = async(data) => {
   const result = await action({
@@ -464,6 +501,28 @@ const createNewChatData = async(character, loading) => {
       color: white;
       margin-top: 10px;
       margin-bottom: 10px;
+    }
+
+    .persona-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .tit {
+        margin: 0;
+      }
+
+      .create-persona-btn {
+        flex-shrink: 0;
+        padding: 5px 14px;
+        border-radius: 100px;
+        background: rgba(130, 110, 254, 0.25);
+        border: 1px solid rgba(130, 110, 254, 0.5);
+        color: #c9b8ff;
+        font-size: 13px;
+        font-weight: 500;
+      }
     }
 
     .creation-container {

@@ -35,6 +35,15 @@
     "finish": "समाप्त करें",
     "unexpectedErrorTryLater": "अप्रत्याशित त्रुटि हुई, कृपया बाद में पुनः प्रयास करें"
   },
+  "persona": {
+    "createTitle": "अपना पर्सोना बनाएं",
+    "createDesc": "चैट शुरू करने के लिए अपना पहला पर्सोना बनाएं",
+    "goCreate": "बनाएं",
+    "nicknameTitle": "अपना उपनाम सेट करें",
+    "nicknamePlaceholder": "अपना उपनाम दर्ज करें",
+    "noPersona": "आपने अभी तक अपना पर्सोना नहीं बनाया है",
+    "edit": "संपादित करें"
+  },
   "menu": {
     "appName": "SoulTalk",
     "explore": "खोजें",
@@ -566,6 +575,7 @@
     "tips": "सुझाव",
     "cancelWillDiscard": "रद्द करने पर डेटा सहेजा नहीं जाएगा, क्या आप जारी रखना चाहते हैं?",
     "myCreation": "मेरी रचनाएँ",
+    "myPersona": "मेरा पर्सोना",
     "showMore": "और दिखाएँ",
     "showLess": "कम दिखाएँ",
     "wantCompanionPrefix": "अपना AI साथी चाहते हैं?",
