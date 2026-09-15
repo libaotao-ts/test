@@ -117,8 +117,12 @@
 <script setup>
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
 import { defineEmits, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -129,6 +133,8 @@ const isBelow = useMediaQuery('(max-width: 767px)')
 const isShowSide = ref(false)
 const router = useRouter()
 const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
 const { t } = useI18n()
 const emit = defineEmits(['back', 'clone'])
 const route = useRoute()
@@ -214,15 +220,40 @@ const clickClone = (data, arr) => {
 
 
 // 创建oc数据跳转到create-center创作中心页
-const clickCreate = () => {
-  store.setCloneData(curClone.value)
-  router.push({
-    path: '/create-center',
-    query: {
-      action: 'clone'
-    }
+const clickCreate = async() => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
-  emit('back')
+  try {
+    // 重新拉取模板最新数据，拿到新的签名 URL（旧的签名 URL 可能已过期）
+    let freshData = curClone.value
+    try {
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [curClone.value?.uuid]
+      })
+      const info = Array.isArray(res) ? res[0] : null
+      if (info?.uuid) {
+        freshData = { ...curClone.value, ...info }
+      }
+    } catch (error) {
+      console.warn('重新拉取模板数据失败，使用原数据:', error)
+    }
+
+    store.setCloneData(freshData)
+    router.push({
+      path: '/create-center',
+      query: {
+        action: 'clone'
+      }
+    })
+    emit('back')
+  } finally {
+    loading.close()
+  }
 }
 
 

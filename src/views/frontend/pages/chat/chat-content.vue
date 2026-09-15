@@ -36,6 +36,7 @@
       </div>
 
       <!-- 聊天主要内容区域 -->
+      <!-- <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll"></div> -->
       <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll">
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">

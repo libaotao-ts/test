@@ -114,7 +114,7 @@
                   <span>{{ $t('chat.makeItMove') }}</span>
                 </div>
                 <!-- 删除按钮 -->
-                <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div>
+                <!-- <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div> -->
               </div>
             </div>
           </div>
@@ -129,7 +129,7 @@
               :key="'video-' + index"
             >
               <video :src="v.url" controls></video>
-              <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
+              <!-- <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div> -->
             </div>
             <div class="video-empty" v-if="!generatedVideos.length">
               {{ $t('chat.noVideo') }}

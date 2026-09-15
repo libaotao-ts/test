@@ -99,7 +99,7 @@
           {{ $t('create.uploadPolicyTips') }}
         </div>
         <div class="create-photo" :class="[isBleow ? 'create-photo-mobel' : '']">
-         <div class="create-photo-group">
+         <!-- <div class="create-photo-group">
           <div>cover</div>
           <div
             class="create-select-item pointer"
@@ -112,9 +112,9 @@
               <div class="default-photo-text">{{ $t('create.setCoverImage') }}</div>
             </div>
           </div>
-         </div>
+         </div> -->
          <div class="create-photo-group">
-          <div>avatar</div>
+          <!-- <div>avatar</div> -->
           <div
             class="create-select-item pointer"
             @click="onPhotoClick('avatar')"
@@ -128,7 +128,7 @@
           </div>
           </div>
           <div class="create-photo-group">
-            <div>AI</div> 
+            <!-- <div>AI</div>  -->
           <button
             v-if="!isEdit"
             type="button"
@@ -656,6 +656,7 @@ const onPhotoClick = (type) => {
 const chooseCrop = () => {
   showPhotoAction.value = false
   const current = activePhotoType.value === 'cover' ? cover.value : avatar.value
+  console.log('裁剪当前图片:', current)
   if (!current) {
     action({
       title: t('common.warning'),

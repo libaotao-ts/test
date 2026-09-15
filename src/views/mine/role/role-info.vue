@@ -111,14 +111,14 @@
                       >
                         {{ $t('chat.rolePlay') }}
                       </a>
-                      <a
+                      <!-- <a
                         class="nav-item nav-link"
                         id="nav-profile-tab3"
                         data-bs-toggle="tab"
                         href="#your-persona"
                       >
                         {{ $t('chat.yourPersona') }}
-                      </a>
+                      </a> -->
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
@@ -153,7 +153,7 @@
                             <span>{{ $t('chat.makeItMove') }}</span>
                           </div>
                           <!-- 删除按钮 -->
-                          <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div>
+                          <!-- <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div> -->
                         </div>
                       </div>
                     </div>
@@ -163,7 +163,7 @@
                       <div class="video-container">
                         <div class="item" v-for="(v, index) in generatedVideos" :key="'video-' + index">
                           <video :src="v.url" controls></video>
-                          <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
+                          <!-- <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div> -->
                         </div>
                         <div class="video-empty" v-if="!generatedVideos.length">{{ $t('chat.noVideo') }}</div>
                       </div>
@@ -216,7 +216,7 @@
                     </div>
 
                     <!-- your persona页面 -->
-                    <div class="tab-pane fade" id="your-persona">
+                    <!-- <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">
                         {{ t('chat.personaTips') }}
                       </div>
@@ -272,7 +272,7 @@
                         </div>
                       </div>
                       <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
-                    </div>
+                    </div> -->
                   </div>
                 </div>
               </div>
