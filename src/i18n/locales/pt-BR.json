@@ -42,7 +42,13 @@
     "nicknameTitle": "Defina seu apelido",
     "nicknamePlaceholder": "Digite seu apelido",
     "noPersona": "Você ainda não criou sua persona",
-    "edit": "Editar"
+    "edit": "Editar",
+    "switchTitle": "Trocar persona",
+    "switchConfirm": "Trocar para esta persona?",
+    "switchSuccess": "Trocado com sucesso",
+    "showMore": "Mostrar mais",
+    "showLess": "Mostrar menos",
+    "switchedTo": "Você trocou para {name}"
   },
   "menu": {
     "appName": "SoulTalk",

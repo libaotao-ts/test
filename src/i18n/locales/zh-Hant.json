@@ -42,7 +42,13 @@
     "nicknameTitle": "填寫你的暱稱",
     "nicknamePlaceholder": "請輸入暱稱",
     "noPersona": "你還沒有創建人設",
-    "edit": "編輯"
+    "edit": "編輯",
+    "switchTitle": "切換人設",
+    "switchConfirm": "確定切換到這個人設嗎？",
+    "switchSuccess": "切換成功",
+    "showMore": "展開更多",
+    "showLess": "收起",
+    "switchedTo": "你已切換至 {name}"
   },
   "menu": {
     "appName": "SoulTalk",

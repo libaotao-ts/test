@@ -50,7 +50,7 @@
           >
             {{ $t('chat.yourPersona') }}
           </a>
-          <div class="nav-create-role pointer" :title="$t('persona.goCreate')" @click="goCreatePersona">+</div>
+
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'gallary' }"
@@ -181,7 +181,7 @@
             </div>
           </div>
 
-          <!-- 有人设：显示当前使用的人设 -->
+          <!-- 有人设：显示当前使用的人设 + 其他人设 -->
           <div v-else-if="currentPersona" class="persona-current">
             <div class="persona-avatar">
               <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
@@ -195,6 +195,29 @@
               <div class="tag" v-for="(tag, idx) in currentPersona.personality" :key="idx">{{ tag }}</div>
             </div>
             <div class="edit-persona-btn pointer" @click="goEditPersona">{{ $t('persona.edit') }}</div>
+            <div class="edit-persona-btn pointer" :title="$t('persona.goCreate')" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
+            <!-- 其他人设（点击切换） -->
+            <div class="persona-others" v-if="otherPersonas.length">
+              <div class="others-title">{{ $t('persona.switchTitle') }}</div>
+              <div class="others-list">
+                <div
+                  class="other-item pointer"
+                  v-for="p in visibleOtherPersonas"
+                  :key="p.uuid"
+                  @click="switchPersona(p)"
+                  :title="p.name"
+                >
+                  <img :src="p.avatar || p.cover" alt="" />
+                </div>
+              </div>
+              <div
+                class="others-toggle pointer"
+                v-if="otherPersonas.length > 6"
+                @click="showAllPersonas = !showAllPersonas"
+              >
+                {{ showAllPersonas ? $t('persona.showLess') : $t('persona.showMore') }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -224,7 +247,7 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, userChat } from '@/utils/api'
+import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -234,7 +257,7 @@ import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
-import { ElLoading, ElMessage } from 'element-plus'
+import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
@@ -320,11 +343,28 @@ const activeTab = ref('gallary')
 // 我的人设列表
 const personaList = ref([])
 const hasPersona = computed(() => personaList.value.length > 0)
-// 当前使用的人设：is_default 优先，否则取第一个
+// 当前使用的人设 id（本地记录，切换后更新）
+const currentPersonaId = ref('')
+// 当前使用的人设：本地记录优先，其次 is_default，否则第一个
 const currentPersona = computed(() => {
   const list = personaList.value
   if (!list.length) return null
-  return list.find((p) => p.is_default) || list[0]
+  return list.find((p) => p.uuid === currentPersonaId.value)
+    || list.find((p) => p.is_default)
+    || list[0]
+})
+// 其他可切换的人设
+const otherPersonas = computed(() => {
+  const cur = currentPersona.value
+  return personaList.value.filter((p) => p.uuid !== cur?.uuid)
+})
+// 是否展开全部人设（过多时下拉展示）
+const showAllPersonas = ref(false)
+// 展示的其他人设（超过 6 个时收起）
+const visibleOtherPersonas = computed(() => {
+  const others = otherPersonas.value
+  if (showAllPersonas.value || others.length <= 6) return others
+  return others.slice(0, 6)
 })
 
 const fetchPersonaList = async() => {
@@ -332,6 +372,16 @@ const fetchPersonaList = async() => {
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
     personaList.value = res?.data || []
+    // 首次加载：优先本地记录的当前人设，其次 is_default，最后第一个
+    if (!currentPersonaId.value) {
+      const localId = localStorage.getItem('personaCurrentId')
+      if (localId && personaList.value.some((p) => p.uuid === localId)) {
+        currentPersonaId.value = localId
+      } else {
+        const cur = personaList.value.find((p) => p.is_default) || personaList.value[0]
+        currentPersonaId.value = cur?.uuid || ''
+      }
+    }
   } catch (error) {
     console.error('获取人设列表失败:', error)
   }
@@ -347,6 +397,47 @@ const goEditPersona = () => {
   if (!currentPersona.value) return
   store.curClone = currentPersona.value
   router.push({ path: '/create-center', query: { action: 'edit' } })
+}
+
+// 切换人设
+const switchPersona = async(persona) => {
+  if (!persona || persona.uuid === currentPersona.value?.uuid) return
+  const conversationId = store.chat?.init?.conversation
+  if (!conversationId) return
+
+  // 切换提示
+  try {
+    await ElMessageBox.confirm(t('persona.switchConfirm'), t('persona.switchTitle'), {
+      confirmButtonText: t('common.ok'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch {
+    return // 用户取消
+  }
+
+  try {
+    const res = await switchChatProfile({
+      profileId: persona.uuid,
+      conversationId
+    })
+    if (res?.success) {
+      const notice = t('persona.switchedTo', { name: persona.name })
+      // 切换后立即更新当前人设（详细展示），并持久化，重开侧边栏仍保持
+      currentPersonaId.value = persona.uuid
+      localStorage.setItem('personaCurrentId', persona.uuid)
+      // 在聊天对话中插入系统提示
+      store.addMessage({
+        content: notice,
+        ts: new Date().getTime(),
+        notice: true
+      }, conversationId)
+      ElMessage.success(notice)
+      await fetchPersonaList()
+    }
+  } catch (error) {
+    console.error('切换人设失败:', error)
+  }
 }
 
 const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
@@ -732,7 +823,7 @@ const handleClick = myClickHandler
           flex-shrink: 0;
           width: 26px;
           height: 26px;
-          margin: 3px 2px;
+          margin: 5px 0px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1103,7 +1194,7 @@ const handleClick = myClickHandler
           }
 
           .edit-persona-btn {
-            margin-top: 20px;
+            margin-top: 10px;
             width: 220px;
             height: 42px;
             line-height: 42px;
@@ -1113,6 +1204,52 @@ const handleClick = myClickHandler
             color: #fff;
             font-size: 15px;
             text-align: center;
+          }
+
+          .persona-others {
+            width: 100%;
+            margin-top: 24px;
+
+            .others-title {
+              text-align: center;
+              color: #a79fc0;
+              font-size: 13px;
+              margin-bottom: 12px;
+            }
+
+            .others-list {
+              display: flex;
+              flex-wrap: wrap;
+              justify-content: center;
+              gap: 10px;
+
+              .other-item {
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
+                overflow: hidden;
+                border: 2px solid rgba(255, 255, 255, 0.15);
+                transition: border-color 0.2s;
+
+                &:hover {
+                  border-color: #826efe;
+                }
+
+                img {
+                  width: 100%;
+                  height: 100%;
+                  object-fit: cover;
+                }
+              }
+            }
+
+            .others-toggle {
+              margin-top: 12px;
+              text-align: center;
+              color: #826efe;
+              font-size: 13px;
+              cursor: pointer;
+            }
           }
         }
       }

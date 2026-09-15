@@ -56,6 +56,13 @@ export const setUserNickname = (params) => {
   })
 }
 
+// 切换会话使用的人设
+export const switchChatProfile = (params) => {
+  return http.post('/v3/ai/switchChatProfile', {
+    ...params
+  })
+}
+
 // 用户与角色对话
 export const userChat = (params) => {
   return http.post('/v3/ai/chat', {

@@ -42,7 +42,13 @@
     "nicknameTitle": "ニックネームを設定",
     "nicknamePlaceholder": "ニックネームを入力",
     "noPersona": "まだペルソナを作成していません",
-    "edit": "編集"
+    "edit": "編集",
+    "switchTitle": "ペルソナを切り替え",
+    "switchConfirm": "このペルソナに切り替えますか？",
+    "switchSuccess": "切り替えました",
+    "showMore": "もっと見る",
+    "showLess": "閉じる",
+    "switchedTo": "{name} に切り替えました"
   },
   "menu": {
     "appName": "SoulTalk",

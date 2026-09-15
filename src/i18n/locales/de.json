@@ -42,7 +42,13 @@
     "nicknameTitle": "Lege deinen Spitznamen fest",
     "nicknamePlaceholder": "Spitzname eingeben",
     "noPersona": "Du hast noch keine Persona erstellt",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "switchTitle": "Persona wechseln",
+    "switchConfirm": "Zu dieser Persona wechseln?",
+    "switchSuccess": "Erfolgreich gewechselt",
+    "showMore": "Mehr anzeigen",
+    "showLess": "Weniger anzeigen",
+    "switchedTo": "Du hast zu {name} gewechselt"
   },
   "menu": {
     "appName": "SoulTalk",

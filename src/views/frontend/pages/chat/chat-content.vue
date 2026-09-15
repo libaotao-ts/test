@@ -104,6 +104,8 @@
           <div class="chat-message-ts" v-if="item.ts && item.type">
             {{ dateFormate(item.ts) }}
           </div>
+          <!-- 系统提示（切换人设等） -->
+          <div class="chat-system-notice" v-if="item.notice">{{ item.content }}</div>
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
             <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
@@ -114,7 +116,7 @@
               <img :src="item.giftImg" />
           </div>
           <!-- 接收的消息 -->
-          <div class="chat-receive-message" v-if="!item.type">
+          <div class="chat-receive-message" v-if="!item.type && !item.notice">
             <div class="chat-message-avatar">
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
@@ -2872,6 +2874,18 @@ const PhotoClick = (img, Index) => {
           color: #9f9f9f;
           font-size: 12px;
           margin-bottom: 20px;
+        }
+
+        .chat-system-notice {
+          text-align: center;
+          color: #b3a6bf;
+          font-size: 13px;
+          margin: 16px auto;
+          padding: 6px 16px;
+          width: fit-content;
+          max-width: 80%;
+          border-radius: 100px;
+          background: rgba(130, 110, 254, 0.15);
         }
 
         .user_msg {

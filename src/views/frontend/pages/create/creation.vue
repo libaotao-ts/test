@@ -58,7 +58,7 @@
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
-          <div class="used-box">{{ checkStatus(item.review_status) }}</div>
+          <!-- <div class="used-box">{{ checkStatus(item.review_status) }}</div> -->
         </div>
         <div class="card-btns">
           <div class="edit-box pointer" @click.stop="clickEdit(item)">
@@ -101,7 +101,7 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, queryCharacter, userChat, userCreateOc } from '@/utils/api'
+import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, userChat, userCreateOc } from '@/utils/api'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -121,10 +121,9 @@ const isBelow = useMediaQuery('(max-width: 500px)')
 const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
-// 我的创作（仅 OC，不含人设）
+const personaList = ref([]) // 我的人设（单独从 characterCollection 获取）
+// 我的创作（仅 OC，过滤掉人设 entity_type === 'profile'）
 const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
-// 我的人设（entity_type === 'profile'）
-const personaList = computed(() => ocUserArr.value.filter((item) => item.entity_type === 'profile'))
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -154,7 +153,7 @@ const checkShowMore = () => {
     const containerHeight = el.offsetHeight
     // 如果内容高度大于一行，则显示按钮
     // showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
-    showMoreBtn.value = ocUserArr.value.length > 7
+    showMoreBtn.value = ocList.value.length > 7
     // console.log('input--> showMoreBtn.value',ocUserArr.value.length, showMoreBtn.value,isExpanded.value)
     // 如果未展开，限制高度
     if (!isExpanded.value && showMoreBtn.value) {
@@ -215,11 +214,13 @@ onMounted(async() => {
   if (user.value) {
     queryOCUser(1)
     queryOC(1)
+    fetchPersonaList()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
         queryOCUser(1)
         queryOC(1)
+        fetchPersonaList()
       }
     })
   }
@@ -237,6 +238,7 @@ onMounted(async() => {
 })
 
 onActivated(() => {
+  fetchPersonaList()
   if (route.query.action === 'create') {
     ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
     localStorage.removeItem('character')
@@ -311,6 +313,17 @@ const queryOCUser = async(page = 1) => {
   } finally {
     userLoading.value = false
     loading.value = false
+  }
+}
+
+// 获取我的人设列表
+const fetchPersonaList = async() => {
+  if (!user.value?.user_id) return
+  try {
+    const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
+    personaList.value = res?.data || []
+  } catch (error) {
+    console.error('获取人设列表失败:', error)
   }
 }
 

@@ -42,7 +42,13 @@
     "nicknameTitle": "حدد لقبك",
     "nicknamePlaceholder": "أدخل لقبك",
     "noPersona": "لم تنشئ شخصيتك بعد",
-    "edit": "تعديل"
+    "edit": "تعديل",
+    "switchTitle": "تبديل الشخصية",
+    "switchConfirm": "هل تريد التبديل إلى هذه الشخصية؟",
+    "switchSuccess": "تم التبديل بنجاح",
+    "showMore": "عرض المزيد",
+    "showLess": "عرض أقل",
+    "switchedTo": "لقد قمت بالتبديل إلى {name}"
   },
   "menu": {
     "appName": "SoulTalk",

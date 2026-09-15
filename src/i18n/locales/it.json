@@ -42,7 +42,13 @@
     "nicknameTitle": "Imposta il tuo nickname",
     "nicknamePlaceholder": "Inserisci il tuo nickname",
     "noPersona": "Non hai ancora creato la tua persona",
-    "edit": "Modifica"
+    "edit": "Modifica",
+    "switchTitle": "Cambia persona",
+    "switchConfirm": "Passare a questa persona?",
+    "switchSuccess": "Cambio riuscito",
+    "showMore": "Mostra di più",
+    "showLess": "Mostra meno",
+    "switchedTo": "Sei passato a {name}"
   },
   "menu": {
     "appName": "SoulTalk",

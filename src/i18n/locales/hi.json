@@ -42,7 +42,13 @@
     "nicknameTitle": "अपना उपनाम सेट करें",
     "nicknamePlaceholder": "अपना उपनाम दर्ज करें",
     "noPersona": "आपने अभी तक अपना पर्सोना नहीं बनाया है",
-    "edit": "संपादित करें"
+    "edit": "संपादित करें",
+    "switchTitle": "पर्सोना बदलें",
+    "switchConfirm": "इस पर्सोना पर स्विच करें?",
+    "switchSuccess": "सफलतापूर्वक बदला गया",
+    "showMore": "अधिक दिखाएं",
+    "showLess": "कम दिखाएं",
+    "switchedTo": "आपने {name} पर स्विच कर लिया है"
   },
   "menu": {
     "appName": "SoulTalk",

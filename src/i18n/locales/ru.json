@@ -42,7 +42,13 @@
     "nicknameTitle": "Укажите ваш ник",
     "nicknamePlaceholder": "Введите ваш ник",
     "noPersona": "Вы ещё не создали свою персону",
-    "edit": "Редактировать"
+    "edit": "Редактировать",
+    "switchTitle": "Сменить персону",
+    "switchConfirm": "Переключиться на эту персону?",
+    "switchSuccess": "Успешно переключено",
+    "showMore": "Показать больше",
+    "showLess": "Показать меньше",
+    "switchedTo": "Вы переключились на {name}"
   },
   "menu": {
     "appName": "SoulTalk",
