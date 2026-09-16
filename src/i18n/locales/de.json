@@ -593,6 +593,9 @@
     "goChat": "Zum Chat",
     "rejected": "Abgelehnt",
     "reviewPendingWait": "Dieser Charakter wird überprüft. Bitte warte, bis die Überprüfung abgeschlossen ist, bevor du chattest.",
-    "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter."
+    "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter.",
+    "noCorsImageTitle": "Bild erneut hochladen",
+    "noCorsImageMessage": "Dieses Bild kann nicht direkt zugeschnitten werden. Bitte lade es zuerst herunter und wähle dann das heruntergeladene Bild aus.",
+    "downloadAndReselect": "Herunterladen & neu wählen"
   }
 }

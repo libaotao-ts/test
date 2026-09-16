@@ -652,8 +652,39 @@ const onPhotoClick = (type) => {
   showPhotoAction.value = true
 }
 
+// 将图片下载为本地 data URL（仅对开了 CORS 的图片有效，如 img4ai）
+const downloadImageToLocal = async(url) => {
+  try {
+    const res = await fetch(url)
+    if (!res.ok) {
+      console.warn('下载图片失败，状态码:', res.status, url)
+      return url
+    }
+    const blob = await res.blob()
+    const dataUrl = await blobToDataUrl(blob)
+    if (dataUrl) {
+      console.log('图片已转为 data URL 用于裁剪')
+      return dataUrl
+    }
+    return URL.createObjectURL(blob)
+  } catch (error) {
+    console.error('下载图片到本地失败:', error, url)
+    return url
+  }
+}
+
+// Blob 转 data URL（base64），vue-cropper 对 data URL 支持更稳
+const blobToDataUrl = (blob) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => resolve('')
+    reader.readAsDataURL(blob)
+  })
+}
+
 // 裁剪：直接裁剪当前已有的图片（不重新选本地图）
-const chooseCrop = () => {
+const chooseCrop = async() => {
   showPhotoAction.value = false
   const current = activePhotoType.value === 'cover' ? cover.value : avatar.value
   console.log('裁剪当前图片:', current)
@@ -666,8 +697,33 @@ const chooseCrop = () => {
     })
     return
   }
-  imgUrl.value = current
+  // icdn1.emarachat.ai 未开 CORS，无法下载，需先引导用户手动下载后重新选择
+  if (current.includes('icdn1.emarachat.ai')) {
+    handleNoCorsCrop(current)
+    return
+  }
+  // 跨域图片（如 img4ai，开了 CORS）：先 fetch 转成 blob URL，避免 vue-cropper 的 canvas 被污染
+  if (/^https?:\/\//.test(current) && !current.startsWith(window.location.origin)) {
+    imgUrl.value = await downloadImageToLocal(current)
+  } else {
+    imgUrl.value = current
+  }
   dialogVisibleCorpper.value = true
+}
+
+// 处理无 CORS 图片：提示下载到本地，再引导用户重新选择后裁剪
+const handleNoCorsCrop = async(url) => {
+  const confirmed = await action({
+    title: t('create.noCorsImageTitle'),
+    message: t('create.noCorsImageMessage'),
+    type: 'warn',
+    confirmText: t('create.downloadAndReselect')
+  })
+  if (!confirmed) return
+  // 下载图片（新窗口打开，用户保存到本地）
+  window.open(url, '_blank')
+  // 引导用户重新选择下载的图片
+  uploadImg()
 }
 
 // 上传：选择本地图片后裁剪

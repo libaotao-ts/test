@@ -593,6 +593,9 @@
     "goChat": "Ir al chat",
     "rejected": "Rechazado",
     "reviewPendingWait": "En revisión, espera aprobación",
-    "reviewRejectedCreateNew": "Rechazado, crea uno nuevo"
+    "reviewRejectedCreateNew": "Rechazado, crea uno nuevo",
+    "noCorsImageTitle": "Volver a subir imagen",
+    "noCorsImageMessage": "Esta imagen no se puede recortar directamente. Descárgala primero y luego selecciona la imagen descargada.",
+    "downloadAndReselect": "Descargar y volver a seleccionar"
   }
 }

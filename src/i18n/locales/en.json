@@ -593,6 +593,9 @@
     "goChat": "Go Chat",
     "rejected": "Rejected",
     "reviewPendingWait": "This character is under review, please wait for the review to pass before chatting.",
-    "reviewRejectedCreateNew": "This character has been rejected, please create a new character."
+    "reviewRejectedCreateNew": "This character has been rejected, please create a new character.",
+    "noCorsImageTitle": "Re-upload image",
+    "noCorsImageMessage": "This image can't be cropped directly. Please download it first, then select the downloaded image to crop.",
+    "downloadAndReselect": "Download & re-select"
   }
 }

@@ -593,6 +593,9 @@
     "goChat": "Aller discuter",
     "rejected": "Rejeté",
     "reviewPendingWait": "Ce personnage est en cours de révision, veuillez attendre l'approbation avant de discuter.",
-    "reviewRejectedCreateNew": "Ce personnage a été rejeté, veuillez créer un nouveau personnage."
+    "reviewRejectedCreateNew": "Ce personnage a été rejeté, veuillez créer un nouveau personnage.",
+    "noCorsImageTitle": "Re-téléverser l'image",
+    "noCorsImageMessage": "Cette image ne peut pas être recadrée directement. Téléchargez-la d'abord, puis sélectionnez l'image téléchargée.",
+    "downloadAndReselect": "Télécharger et re-sélectionner"
   }
 }

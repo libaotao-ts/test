@@ -593,6 +593,9 @@
     "goChat": "チャットへ",
     "rejected": "拒否済み",
     "reviewPendingWait": "キャラクターは審査中です",
-    "reviewRejectedCreateNew": "拒否されました。新しいキャラクターを作成してください"
+    "reviewRejectedCreateNew": "拒否されました。新しいキャラクターを作成してください",
+    "noCorsImageTitle": "画像を再アップロード",
+    "noCorsImageMessage": "この画像は直接トリミングできません。まずダウンロードし、ダウンロードした画像を選択してください。",
+    "downloadAndReselect": "ダウンロードして再選択"
   }
 }

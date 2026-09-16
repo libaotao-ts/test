@@ -593,6 +593,9 @@
     "goChat": "Vai alla chat",
     "rejected": "Rifiutato",
     "reviewPendingWait": "Questo personaggio è in fase di revisione, attendi l'approvazione prima di chattare.",
-    "reviewRejectedCreateNew": "Questo personaggio è stato rifiutato, crea un nuovo personaggio."
+    "reviewRejectedCreateNew": "Questo personaggio è stato rifiutato, crea un nuovo personaggio.",
+    "noCorsImageTitle": "Ricaricare immagine",
+    "noCorsImageMessage": "Questa immagine non può essere ritagliata direttamente. Scaricala prima, poi seleziona l'immagine scaricata.",
+    "downloadAndReselect": "Scarica e riseleziona"
   }
 }

@@ -593,6 +593,9 @@
     "goChat": "去聊天",
     "rejected": "已拒絕",
     "reviewPendingWait": "角色審核中，請等待通過後再聊天",
-    "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建"
+    "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建",
+    "noCorsImageTitle": "請重新上傳圖片",
+    "noCorsImageMessage": "這張圖片無法直接裁剪，請先下載圖片，再重新選擇下載的圖片進行裁剪。",
+    "downloadAndReselect": "下載並重新選擇"
   }
 }
