@@ -33,7 +33,9 @@
     "clear": "Cancella",
     "confirm": "Conferma",
     "finish": "Fine",
-    "unexpectedErrorTryLater": "Si è verificato un errore imprevisto, riprova più tardi"
+    "unexpectedErrorTryLater": "Si è verificato un errore imprevisto, riprova più tardi",
+    "like": "Mi piace",
+    "favorite": "Preferito"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "Profilo",
     "intro": "Intro.",
     "gallery": "Galleria",
+    "myImages": "Immagini",
+    "myVideos": "Video",
     "newImage": "Nuovo",
     "rolePlay": "Role-play",
     "yourPersona": "La tua persona",

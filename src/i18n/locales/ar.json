@@ -33,7 +33,9 @@
     "clear": "مسح",
     "confirm": "تأكيد",
     "finish": "إنهاء",
-    "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا"
+    "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا",
+    "like": "إعجاب",
+    "favorite": "إضافة إلى المفضلة"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "الملف الشخصي",
     "intro": "مقدمة",
     "gallery": "المعرض",
+    "myImages": "الصور",
+    "myVideos": "مقاطع الفيديو",
     "newImage": "جديد",
     "rolePlay": "تمثيل الأدوار",
     "yourPersona": "شخصيتك",

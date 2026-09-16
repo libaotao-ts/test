@@ -33,7 +33,9 @@
     "clear": "清除",
     "confirm": "確認",
     "finish": "完成",
-    "unexpectedErrorTryLater": "發生未知錯誤，請稍後再試"
+    "unexpectedErrorTryLater": "發生未知錯誤，請稍後再試",
+    "like": "點讚",
+    "favorite": "收藏"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "個人資料",
     "intro": "介紹",
     "gallery": "相簿",
+    "myImages": "圖片",
+    "myVideos": "影片",
     "newImage": "新增",
     "rolePlay": "角色扮演",
     "yourPersona": "你的角色設定",

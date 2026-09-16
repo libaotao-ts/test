@@ -33,7 +33,9 @@
     "clear": "Löschen",
     "confirm": "Bestätigen",
     "finish": "Fertig",
-    "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut"
+    "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut",
+    "like": "Gefällt mir",
+    "favorite": "Favorit"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "Profil",
     "intro": "Einführung",
     "gallery": "Galerie",
+    "myImages": "Bilder",
+    "myVideos": "Videos",
     "newImage": "Neu",
     "rolePlay": "Rollenspiel",
     "yourPersona": "Deine Persona",

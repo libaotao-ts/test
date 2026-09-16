@@ -33,7 +33,9 @@
     "clear": "Clear",
     "confirm": "Confirm",
     "finish": "Finish",
-    "unexpectedErrorTryLater": "An unexpected error happened, please try again later"
+    "unexpectedErrorTryLater": "An unexpected error happened, please try again later",
+    "like": "Like",
+    "favorite": "Favorite"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -406,6 +408,8 @@
     "profile": "Profile",
     "intro": "Intro.",
     "gallery": "Gallery",
+    "myImages": "Images",
+    "myVideos": "Videos",
     "newImage": "New",
     "rolePlay": "Role-Play",
     "yourPersona": "Your Persona",

@@ -51,7 +51,22 @@
               <div class="role-profile">
                 <img :src="roleCharacter.avatar" alt="" v-if="roleCharacter.avatar" />
                 <img :src="roleCharacter.cover" alt="" v-else />
-                <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
+                <!-- 角色名 + 点赞/收藏按钮组：数量与状态取自角色详情接口的 stats / is_like / is_favorite -->
+                <div class="role-name-row">
+                  <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
+                  <CharacterNameActions
+                    variant="plain"
+                    size="md"
+                    :liked="Boolean(roleCharacter.is_like)"
+                    :favorited="Boolean(roleCharacter.is_favorite)"
+                    :like-count="roleCharacter.stats?.likes ?? 0"
+                    :favorite-count="roleCharacter.stats?.favorites ?? 0"
+                    :disabled="isInteractionPending"
+                    :like-label="$t('common.like')"
+                    :favorite-label="$t('common.favorite')"
+                    @change="handleNameActionChange"
+                  />
+                </div>
               </div>
               <!-- 操作按钮组：靠右并排，避免 chat / clone 同时显示时重叠。 -->
               <div class="action-btns">
@@ -86,28 +101,52 @@
                 <div class="nav">
                   <nav>
                     <div class="nav nav-tabs" id="nav-tab">
+                      <!-- 官方画廊：展示角色自带的官方图片 -->
                       <a
-                        class="nav-item nav-link active"
+                        class="nav-item nav-link"
+                        :class="{ active: activeTab === 'gallary' }"
                         id="nav-home-tab"
-                        data-bs-toggle="tab"
                         href="#gallary-image"
+                        @click.prevent="switchTab('gallary')"
                       >
                         {{ $t('chat.gallery') }}
                       </a>
+                      <!-- 我的图片：展示当前用户自己上传/生成的图片 -->
                       <a
                         class="nav-item nav-link"
+                        :class="{ active: activeTab === 'my-image' }"
+                        id="nav-my-image-tab"
+                        href="#my-image"
+                        @click.prevent="switchTab('my-image')"
+                      >
+                        {{ $t('chat.myImages') }}
+                      </a>
+                      <!-- 我的视频：展示当前用户自己上传/生成的视频 -->
+                      <a
+                        class="nav-item nav-link"
+                        :class="{ active: activeTab === 'my-video' }"
+                        id="nav-my-video-tab"
+                        href="#my-video"
+                        @click.prevent="switchTab('my-video')"
+                      >
+                        {{ $t('chat.myVideos') }}
+                      </a>
+                      <a
+                        class="nav-item nav-link"
+                        :class="{ active: activeTab === 'role-play' }"
                         id="nav-profile-tab2"
-                        data-bs-toggle="tab"
                         href="#role-play"
                         v-if="roleCharacter.role_play"
+                        @click.prevent="switchTab('role-play')"
                       >
                         {{ $t('chat.rolePlay') }}
                       </a>
                       <a
                         class="nav-item nav-link"
+                        :class="{ active: activeTab === 'persona' }"
                         id="nav-profile-tab3"
-                        data-bs-toggle="tab"
                         href="#your-persona"
+                        @click.prevent="switchTab('persona')"
                       >
                         {{ $t('chat.yourPersona') }}
                       </a>
@@ -115,19 +154,16 @@
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
 
-                    <!-- gallery页面 -->
-                    <div class="tab-pane fade show active" id="gallary-image">
+                    <!-- gallery页面：仅展示官方自带的图片 -->
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'gallary' }"
+                      id="gallary-image"
+                    >
                       <div class="unlock pointer" v-if="isUnlockAllBtn">
                         <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
                       </div>
-                      <div class="gallary-image">
-                        <!-- 新增图片入口卡片 -->
-                        <div class="item pointer add-image-card" @click="router.push({ name: 'ai-creation-image' })">
-                          <div class="add-image-inner">
-                            <span class="add-icon">+</span>
-                            <span class="add-text">{{ $t('chat.newImage') }}</span>
-                          </div>
-                        </div>
+                      <div class="media-grid">
                         <div
                           @click="clickPhoto(i, true, index)"
                           class="item pointer"
@@ -148,8 +184,140 @@
                       </div>
                     </div>
 
+                    <!-- 我的图片：展示当前用户自己上传/生成的图片 -->
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'my-image' }"
+                      id="my-image"
+                    >
+                      <div class="my-media">
+                        <div
+                          class="my-media-state"
+                          v-if="isMyMediaLoading && !myImageCards.length"
+                        >
+                          {{ $t('common.loading') }}
+                        </div>
+                        <div
+                          class="my-media-state is-error"
+                          v-else-if="isMyMediaError && !myImageCards.length"
+                        >
+                          <p>{{ $t('common.unexpectedErrorTryLater') }}</p>
+                          <div class="my-media-retry pointer" @click="loadMyMediaFirstPage">
+                            {{ $t('aiCreation.retry') }}
+                          </div>
+                        </div>
+                        <div
+                          class="my-media-state"
+                          v-else-if="!myImageCards.length"
+                        >
+                          {{ $t('aiCreation.emptyHistory') }}
+                        </div>
+                        <div class="media-grid">
+                          <!-- 新增图片入口卡片：直达 AI 图片创作 -->
+                          <div class="item pointer add-image-card" @click="goCreateImage">
+                            <div class="add-image-inner">
+                              <span class="add-icon">+</span>
+                              <span class="add-text">{{ $t('chat.newImage') }}</span>
+                            </div>
+                          </div>
+                          <div
+                            class="item pointer"
+                            v-for="(card, index) in myImageCards"
+                            :key="card.clientId"
+                            @click="openMyImage(index)"
+                          >
+                            <img v-lazyload="card.resultUrl" alt="" />
+                          </div>
+                        </div>
+                        <div class="my-media-more" v-if="myImageCards.length">
+                          <div
+                            class="my-media-more-btn pointer"
+                            v-if="myMediaHasMore"
+                            @click="loadMoreMyMedia"
+                          >
+                            {{
+                              myMediaLoadingMore
+                                ? $t('common.loading')
+                                : $t(myMediaLoadMoreError ? 'aiCreation.retry' : 'aiCreation.loadMore')
+                            }}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 我的视频：展示当前用户自己上传/生成的视频 -->
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'my-video' }"
+                      id="my-video"
+                    >
+                      <div class="my-media">
+                        <div
+                          class="my-media-state"
+                          v-if="isMyMediaLoading && !myVideoCards.length"
+                        >
+                          {{ $t('common.loading') }}
+                        </div>
+                        <div
+                          class="my-media-state is-error"
+                          v-else-if="isMyMediaError && !myVideoCards.length"
+                        >
+                          <p>{{ $t('common.unexpectedErrorTryLater') }}</p>
+                          <div class="my-media-retry pointer" @click="loadMyMediaFirstPage">
+                            {{ $t('aiCreation.retry') }}
+                          </div>
+                        </div>
+                        <div
+                          class="my-media-state"
+                          v-else-if="!myVideoCards.length"
+                        >
+                          {{ $t('aiCreation.emptyHistory') }}
+                        </div>
+                        <div class="media-grid" v-if="myVideoCards.length">
+                          <div
+                            class="item pointer"
+                            v-for="card in myVideoCards"
+                            :key="card.clientId"
+                            @click="openMyVideo(card)"
+                          >
+                            <img v-if="card.posterUrl" v-lazyload="card.posterUrl" alt="" />
+                            <video
+                              v-else
+                              :src="card.resultUrl"
+                              muted
+                              playsinline
+                              preload="metadata"
+                              @loadedmetadata="showMyVideoCover"
+                            ></video>
+                            <div class="video-play-badge" aria-hidden="true">
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z"></path>
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="my-media-more" v-if="myVideoCards.length">
+                          <div
+                            class="my-media-more-btn pointer"
+                            v-if="myMediaHasMore"
+                            @click="loadMoreMyMedia"
+                          >
+                            {{
+                              myMediaLoadingMore
+                                ? $t('common.loading')
+                                : $t(myMediaLoadMoreError ? 'aiCreation.retry' : 'aiCreation.loadMore')
+                            }}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
                     <!-- roleplay页面 -->
-                    <div class="tab-pane fade" id="role-play">
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'role-play' }"
+                      id="role-play"
+                    >
                       <div class="role-play">
                         <!-- item -->
                         <div
@@ -195,7 +363,11 @@
                     </div>
 
                     <!-- your persona页面 -->
-                    <div class="tab-pane fade" id="your-persona">
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'persona' }"
+                      id="your-persona"
+                    >
                       <div class="persona-tips">
                         {{ t('chat.personaTips') }}
                       </div>
@@ -273,6 +445,14 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
+  <!-- 我的视频：复用历史记录页的全屏预览，保证视频播放与提示词复用体验一致 -->
+  <GenerationPreview
+    :task="myVideoPreviewTask"
+    :open="Boolean(myVideoPreviewTask)"
+    @close="myVideoPreviewTask = null"
+    @use-prompt="reuseMyVideoPrompt"
+  />
+
   <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
 </template>
 
@@ -283,14 +463,24 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, getAiCreationHistory } from '@/utils/api'
+import { useAiCreationStore } from '@/store/aiCreation'
+import {
+  MEDIA_TYPE,
+  getCreateCenterFlowQuery,
+  mergeLocalAndRemoteHistoryCards,
+  normalizeCompletedTaskHistoryCard
+} from '@/utils/aiCreation/aiCreationModels'
+import { createAiCreationHistoryController } from '@/utils/aiCreation/aiCreationHistoryController'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -299,6 +489,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
+import { submitCharacterInteraction } from '@/shared/characterInteraction'
 
 useSetFontSize()
 
@@ -307,6 +498,7 @@ const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
+const aiStore = useAiCreationStore()
 const { t } = useI18n()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
@@ -317,6 +509,21 @@ const visible = ref(false)
 const lightImg = ref(null)
 const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
+
+// 角色主页的标签页：官方画廊 / 我的图片 / 我的视频 / 角色扮演 / 你的设定
+const activeTab = ref('gallary')
+
+// “我的图片 / 我的视频” 数据：当前用户自己上传或生成的媒体。
+const myMediaItems = ref([])
+const myMediaState = ref('idle') // idle | loading | success | empty | error
+const myMediaHasMore = ref(false)
+const myMediaLoadingMore = ref(false)
+const myMediaLoadMoreError = ref(false)
+const hasRequestedMyMedia = ref(false)
+const myVideoPreviewTask = ref(null)
+
+// 点赞 / 收藏请求进行中：按钮置灰，避免连点重复提交
+const isInteractionPending = ref(false)
 
 // 角色信息
 const name = ref('')
@@ -406,6 +613,154 @@ onMounted(async() => {
     router.push('/')
   }
 })
+
+// ---------- 我的图片 / 我的视频 ----------
+const isMyMediaLoading = computed(() => myMediaState.value === 'loading')
+const isMyMediaError = computed(() => myMediaState.value === 'error')
+
+// 服务端历史可能晚于任务完成写入，因此本地已完成任务按同一套卡片结构合并去重。
+const myMediaCards = computed(() => {
+  const activeUserId = String(user.value?.user_id || 'guest')
+  const localCards = aiStore.activeUserId === activeUserId
+    ? [...aiStore.tasks]
+      .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
+      .map(normalizeCompletedTaskHistoryCard)
+      .filter(Boolean)
+    : []
+  return mergeLocalAndRemoteHistoryCards(localCards, myMediaItems.value)
+})
+
+const myImageCards = computed(() =>
+  myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.IMAGE)
+)
+const myVideoCards = computed(() =>
+  myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.VIDEO)
+)
+
+// 分页竞态与取消由 Controller 统一处理，组件只把快照同步到响应式数据。
+const myMediaController = createAiCreationHistoryController({
+  requestHistory: getAiCreationHistory,
+  initialUserId: String(user.value?.user_id || ''),
+  onStateChange: state => {
+    myMediaItems.value = state.items
+    myMediaState.value = state.pageState
+    myMediaHasMore.value = state.hasMore
+    myMediaLoadingMore.value = state.isLoadingMore
+    myMediaLoadMoreError.value = state.loadMoreError
+  }
+})
+
+const loadMyMediaFirstPage = async() => {
+  hasRequestedMyMedia.value = true
+  await myMediaController.loadFirstPage(user.value?.user_id || '')
+}
+
+const loadMoreMyMedia = async() => {
+  if (myMediaLoadingMore.value || !myMediaHasMore.value) return
+  await myMediaController.loadMore()
+}
+
+// 登录状态变化后重新按新用户拉取，避免展示上一个账号的媒体。
+watch(
+  () => String(user.value?.user_id || ''),
+  () => {
+    if (hasRequestedMyMedia.value) void loadMyMediaFirstPage()
+  }
+)
+
+// 懒加载：只有首次切到“我的图片 / 我的视频”时才请求用户媒体历史。
+const switchTab = tab => {
+  activeTab.value = tab
+  if (tab === 'my-image' || tab === 'my-video') {
+    aiStore.hydrateForUser(user.value?.user_id)
+    if (!hasRequestedMyMedia.value) void loadMyMediaFirstPage()
+  }
+}
+
+const goCreateImage = () => {
+  router.push({ name: 'ai-creation-image' })
+}
+
+const openMyImage = (index) => {
+  // 保留卡片与索引的对应关系，避免个别无地址的卡片导致灯箱错位。
+  const availableItems = myImageCards.value
+    .map((card, cardIndex) => ({ url: card.resultUrl, cardIndex }))
+    .filter(item => Boolean(item.url))
+  const target = availableItems.find(item => item.cardIndex === index)
+  if (!target) return
+  lightImg.value = availableItems.map(item => item.url)
+  photoIndex.value = availableItems.indexOf(target)
+  visible.value = true
+}
+
+const openMyVideo = (card) => {
+  if (!card?.resultUrl) return
+  myVideoPreviewTask.value = card
+}
+
+// 无封面时轻微 seek 到视频开头，让卡片尽量显示真实首帧而不是黑底
+const showMyVideoCover = (event) => {
+  const video = event.currentTarget
+  if (!video || video.dataset.coverReady === '1') return
+  video.dataset.coverReady = '1'
+  try {
+    video.currentTime = 0.1
+  } catch {
+    video.currentTime = 0
+  }
+}
+
+// 全屏预览里复用提示词：写入创作中心后跳转到对应工作区
+const reuseMyVideoPrompt = async(prompt) => {
+  const task = myVideoPreviewTask.value
+  if (!task || !prompt) return
+  aiStore.queuePromptReuse(task.mediaType, prompt)
+  myVideoPreviewTask.value = null
+  await router.push({
+    name: task.mediaType === MEDIA_TYPE.VIDEO ? 'ai-creation-video' : 'ai-creation-image',
+    params: { lang: route.params.lang },
+    query: getCreateCenterFlowQuery(route.query)
+  })
+}
+
+// 点赞 / 收藏：组件已做本地乐观更新，这里负责提交接口；失败时把父级数据回滚（组件会跟着 props 同步）
+const handleNameActionChange = async({ type, active, count }) => {
+  const character = roleCharacter.value
+  if (!character || isInteractionPending.value) return
+
+  const isLike = type === 'like'
+  const previous = {
+    is_like: Boolean(character.is_like),
+    is_favorite: Boolean(character.is_favorite),
+    likes: character.stats?.likes ?? 0,
+    favorites: character.stats?.favorites ?? 0
+  }
+
+  character.stats = {
+    ...(character.stats || {}),
+    ...(isLike ? { likes: count } : { favorites: count })
+  }
+  if (isLike) character.is_like = active
+  else character.is_favorite = active
+
+  isInteractionPending.value = true
+  const { ok } = await submitCharacterInteraction({
+    type,
+    active,
+    characterId: character.uuid
+  })
+  isInteractionPending.value = false
+
+  if (ok) return
+
+  character.is_like = previous.is_like
+  character.is_favorite = previous.is_favorite
+  character.stats = {
+    ...(character.stats || {}),
+    likes: previous.likes,
+    favorites: previous.favorites
+  }
+}
 
 const clickPhoto = (data, isAll = false, index = 0) => {
   if (data.large) {
@@ -811,7 +1166,9 @@ const makeItMove = async(photo) => {
             }
 
             > .role-profile {
-              width: 200px;
+              // 留出名字 + 点赞/收藏数量的横向空间（原来 200px 会被数字挤掉名字）
+              width: 320px;
+              max-width: 100%;
               border-radius: 50%;
               margin: 0 auto;
               display: flex;
@@ -823,6 +1180,16 @@ const makeItMove = async(photo) => {
                 height: 108px;
                 border-radius: 50%;
                 object-fit: cover;
+              }
+
+              // 角色名在上、点赞/收藏按钮在下并居中：长名字不会挤压按钮，两种名字长度下排版一致
+              .role-name-row {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                margin-top: 6px;
               }
 
               p {
@@ -919,26 +1286,42 @@ const makeItMove = async(photo) => {
                 .nav-tabs {
                   margin: 0 auto;
                   padding: 0 16px;
-                  width: 400px;
-                  height: 36px;
+                  width: auto;
+                  max-width: 100%;
+                  height: auto;
+                  min-height: 36px;
                   padding: 0;
                   display: flex;
+                  flex-wrap: wrap;
+                  justify-content: center;
+                  gap: 10px;
 
                   > a {
-                    height: 100%;
+                    height: 36px;
                     padding: 0 10px;
                     line-height: 36px;
                     border-radius: 4px;
                     background: #ffffff45;
                     font-size: 20px;
                     color: white;
-                    margin-right: 15px;
+                    margin-right: 0;
                     border: none;
+                    white-space: nowrap;
                   }
 
                   .active {
                     background: #826efe;
                     color: white;
+                  }
+
+                  // 五个入口在窄屏下更紧凑，避免标签换行过多
+                  @media (max-width: 768px) {
+                    gap: 8px;
+
+                    > a {
+                      padding: 0 8px;
+                      font-size: 16px;
+                    }
                   }
                 }
               }
@@ -948,7 +1331,10 @@ const makeItMove = async(photo) => {
                 flex-wrap: wrap;
                 justify-content: center;
 
-                #gallary-image {
+                // 官方画廊、我的图片、我的视频共用同一套网格样式
+                #gallary-image,
+                #my-image,
+                #my-video {
                   width: 100%;
 
                   .unlock {
@@ -965,7 +1351,35 @@ const makeItMove = async(photo) => {
                     }
                   }
 
-                  .gallary-image {
+                  // 加载 / 失败 / 空数据提示
+                  .my-media-state {
+                    padding: 24px 0 0 0;
+                    text-align: center;
+                    font-size: 16px;
+                    color: rgba(255, 255, 255, 0.65);
+
+                    p {
+                      margin: 0 0 12px 0;
+                    }
+                  }
+
+                  .my-media-retry,
+                  .my-media-more-btn {
+                    display: inline-block;
+                    padding: 0 20px;
+                    border-radius: 100px;
+                    background: #826efe;
+                    color: white;
+                    font-size: 15px;
+                    line-height: 32px;
+                  }
+
+                  .my-media-more {
+                    padding-bottom: 40px;
+                    text-align: center;
+                  }
+
+                  .media-grid {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     grid-gap: 20px;
@@ -1009,11 +1423,37 @@ const makeItMove = async(photo) => {
                       border-radius: 16px;
                       position: relative;
                       overflow: hidden;
+                      background: rgba(255, 255, 255, 0.06);
 
-                      > img {
+                      > img,
+                      > video {
                         width: 100%;
                         height: 100%;
                         object-fit: cover;
+                        display: block;
+                      }
+
+                      // 我的视频：封面上的播放标识
+                      .video-play-badge {
+                        width: 48px;
+                        height: 48px;
+                        position: absolute;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 50%;
+                        background: rgba(0, 0, 0, 0.5);
+                        backdrop-filter: blur(11px);
+                        color: white;
+                        z-index: 10;
+
+                        svg {
+                          width: 24px;
+                          height: 24px;
+                        }
                       }
 
                       .mask {

@@ -16,7 +16,22 @@
         <img src="@/assets/pic/lock-icon.png" alt="" />
       </div>
       <div class="item-info">
-        <div class="title" :title="item.name">{{ item.name }}</div>
+        <!-- 角色名 + 点赞/收藏按钮组：按钮只做布局样式，@click.stop 避免触发整卡跳转 -->
+        <div class="title-row">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+          <CharacterNameActions
+            variant="overlay"
+            size="sm"
+            :liked="getInteraction(item).liked"
+            :favorited="getInteraction(item).favorited"
+            :like-count="getInteraction(item).likes"
+            :favorite-count="getInteraction(item).favorites"
+            :disabled="Boolean(pendingInteractionIds[item.uuid])"
+            :like-label="$t('common.like')"
+            :favorite-label="$t('common.favorite')"
+            @change="(payload) => handleNameActionChange(item, payload)"
+          />
+        </div>
         <div class="tags">
           <template v-for="(i, index) in item.personality">
             <div v-if="index < 2" :key="index">
@@ -46,7 +61,9 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
+import { defineEmits, defineProps, onMounted, reactive, ref, watch } from 'vue'
+import CharacterNameActions from '@/components/CharacterNameActions.vue'
+import { submitCharacterInteraction } from '@/shared/characterInteraction'
 
 const store = useCharacterInfo()
 const mainStore = useMainStore()
@@ -57,6 +74,53 @@ const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
+
+// 每个角色一份点赞/收藏的本地状态（列表接口暂不返回，接口补上后会自动带上初始值）
+const interactionMap = reactive({})
+const pendingInteractionIds = reactive({})
+
+const getInteraction = (item) => {
+  const key = item?.uuid
+  if (!key) return { liked: false, favorited: false, likes: 0, favorites: 0 }
+  // 渲染阶段只读取，不写入 map，避免渲染过程中改状态
+  return interactionMap[key] || {
+    liked: Boolean(item.is_like),
+    favorited: Boolean(item.is_favorite),
+    likes: item.stats?.likes ?? 0,
+    favorites: item.stats?.favorites ?? 0
+  }
+}
+
+// 点赞/收藏：先本地乐观更新，再提交接口；失败回滚该角色的状态
+const handleNameActionChange = async(item, { type, active, count }) => {
+  const key = item?.uuid
+  if (!key || pendingInteractionIds[key]) return
+
+  // 交互时才把该角色的状态落到 map，后续渲染直接复用
+  if (!interactionMap[key]) {
+    interactionMap[key] = {
+      liked: Boolean(item.is_like),
+      favorited: Boolean(item.is_favorite),
+      likes: item.stats?.likes ?? 0,
+      favorites: item.stats?.favorites ?? 0
+    }
+  }
+  const state = interactionMap[key]
+  const previous = { ...state }
+  if (type === 'like') {
+    state.liked = active
+    state.likes = count
+  } else {
+    state.favorited = active
+    state.favorites = count
+  }
+
+  pendingInteractionIds[key] = true
+  const { ok } = await submitCharacterInteraction({ type, active, characterId: key })
+  delete pendingInteractionIds[key]
+
+  if (!ok) Object.assign(state, previous)
+}
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({
@@ -239,6 +303,15 @@ const isPaid = (item) => {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+
+        .title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
           padding: 0 12px;
         }
 

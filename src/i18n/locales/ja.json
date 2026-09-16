@@ -33,7 +33,9 @@
     "clear": "クリア",
     "confirm": "確認",
     "finish": "完了",
-    "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください"
+    "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください",
+    "like": "いいね",
+    "favorite": "お気に入り"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "プロフィール",
     "intro": "紹介",
     "gallery": "ギャラリー",
+    "myImages": "画像",
+    "myVideos": "動画",
     "newImage": "新規",
     "rolePlay": "ロールプレイ",
     "yourPersona": "あなたのペルソナ",

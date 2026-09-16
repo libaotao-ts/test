@@ -15,7 +15,22 @@
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
         <div class="item-info">
-            <div class="title" :title="item.name">{{ item.name }}</div>
+            <!-- 角色名 + 点赞/收藏按钮组：按钮只做布局样式，@click.stop 避免触发整卡跳转 -->
+            <div class="title-row">
+                <div class="title" :title="item.name">{{ item.name }}</div>
+                <CharacterNameActions
+                    variant="overlay"
+                    size="sm"
+                    :liked="interaction.liked"
+                    :favorited="interaction.favorited"
+                    :like-count="interaction.likes"
+                    :favorite-count="interaction.favorites"
+                    :disabled="isInteractionPending"
+                    :like-label="t('common.like')"
+                    :favorite-label="t('common.favorite')"
+                    @change="handleNameActionChange"
+                />
+            </div>
             <div class="tags">
             <template v-for="(i, index) in displayTags" :key="index">
                 <div v-if="index < 2">
@@ -29,17 +44,28 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CharacterNameActions from '@/components/CharacterNameActions.vue'
+import { submitCharacterInteraction } from '@/shared/characterInteraction'
+
+const { t } = useI18n()
 
 const props = defineProps({
   item: {
-    type: Object as () => {
-                        thumbnail_cover?: string;
+        type: Object as () => {
+            uuid?: string;
+            thumbnail_cover?: string;
             webp_cover?: string;
             cover?: string;
             name: string;
             personality: string[];
-            bio?: string
+            bio?: string;
+            like_count?: number;
+            favorite_count?: number;
+            is_like?: boolean;
+            is_favorite?: boolean;
+            stats?: { likes?: number; favorites?: number };
         },
     required: true
   },
@@ -48,6 +74,39 @@ const props = defineProps({
     required: true
   }
 })
+
+// 列表接口暂不返回点赞/收藏状态，卡片先用组件内状态维护；接口补上字段后自动生效
+const interaction = reactive({
+  liked: Boolean(props.item.is_like),
+  favorited: Boolean(props.item.is_favorite),
+  likes: props.item.stats?.likes ?? 0,
+  favorites: props.item.stats?.favorites ?? 0
+})
+const isInteractionPending = ref(false)
+
+// 点赞/收藏：先本地乐观更新，再提交接口；失败把卡片状态回滚
+const handleNameActionChange = async({ type, active, count }) => {
+  if (isInteractionPending.value) return
+
+  const previous = { ...interaction }
+  if (type === 'like') {
+    interaction.liked = active
+    interaction.likes = count
+  } else {
+    interaction.favorited = active
+    interaction.favorites = count
+  }
+
+  isInteractionPending.value = true
+  const { ok } = await submitCharacterInteraction({
+    type,
+    active,
+    characterId: props.item.uuid
+  })
+  isInteractionPending.value = false
+
+  if (!ok) Object.assign(interaction, previous)
+}
 
 const preferWebp = ref(false)
 const cardRef = ref<HTMLElement | null>(null)
@@ -215,6 +274,15 @@ const notPaid = (item: any) => {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         padding: 0 12px;
     }
 
@@ -250,6 +318,7 @@ const notPaid = (item: any) => {
         font-size: 14px;
         color: rgba(255, 255, 255, 0.75);
         line-height: 1.5;
+        line-clamp: 3;
         -webkit-line-clamp: 3;
         // backdrop-filter: blur(8px);
         // background-color: rgba(0, 0, 0, 0.4);

@@ -33,7 +33,9 @@
     "clear": "Effacer",
     "confirm": "Confirmer",
     "finish": "Terminer",
-    "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard"
+    "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard",
+    "like": "J'aime",
+    "favorite": "Favori"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "Profil",
     "intro": "Intro.",
     "gallery": "Galerie",
+    "myImages": "Images",
+    "myVideos": "Vidéos",
     "newImage": "Nouveau",
     "rolePlay": "Jeu de rôle",
     "yourPersona": "Votre persona",

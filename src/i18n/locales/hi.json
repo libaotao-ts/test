@@ -33,7 +33,9 @@
     "clear": "साफ़ करें",
     "confirm": "पुष्टि करें",
     "finish": "समाप्त करें",
-    "unexpectedErrorTryLater": "अप्रत्याशित त्रुटि हुई, कृपया बाद में पुनः प्रयास करें"
+    "unexpectedErrorTryLater": "अप्रत्याशित त्रुटि हुई, कृपया बाद में पुनः प्रयास करें",
+    "like": "पसंद",
+    "favorite": "पसंदीदा"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "प्रोफ़ाइल",
     "intro": "परिचय",
     "gallery": "गैलरी",
+    "myImages": "छवियाँ",
+    "myVideos": "वीडियो",
     "newImage": "नया",
     "rolePlay": "रोल-प्ले",
     "yourPersona": "आपकी पर्सोना",

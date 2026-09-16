@@ -33,7 +33,9 @@
     "clear": "Очистить",
     "confirm": "Подтвердить",
     "finish": "Готово",
-    "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже"
+    "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже",
+    "like": "Нравится",
+    "favorite": "В избранное"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -366,6 +368,8 @@
     "profile": "Профиль",
     "intro": "Описание",
     "gallery": "Галерея",
+    "myImages": "Изображения",
+    "myVideos": "Видео",
     "newImage": "Новое",
     "rolePlay": "Ролевые игры",
     "yourPersona": "Ваша персона",

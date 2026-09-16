@@ -376,3 +376,31 @@ export const trackEvent = async(event) => {
   })
   return http.post('/v3/ai/events', [event])
 }
+
+//点赞
+export const handleLike = async(params) => {
+  return http.post('/v3/ai/like', {
+    ...params
+  })
+}
+
+//收藏
+export const handleCollect = async(params) => {
+  return http.post('/v3/ai/favorite', {
+    ...params
+  })
+}
+
+//取消点赞
+export const handleUnlike = async(params) => {
+  return http.post('/v3/ai/unlike', {
+    ...params
+  })
+}
+
+//取消收藏
+export const handleUncollect = async(params) => {
+  return http.post('/v3/ai/unfavorite', {
+    ...params
+  })
+}
