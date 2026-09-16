@@ -384,6 +384,22 @@ const fetchPersonaList = async() => {
     }
   } catch (error) {
     console.error('获取人设列表失败:', error)
+
+    // 1. 兜底空数组，防止模板报错
+    personaList.value = []
+    
+    // 2. 用户提示
+    if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+      ElMessage.error('网络连接异常，请检查网络后重试')
+    } else if (error.response) {
+      // 有响应但状态码异常
+      ElMessage.error(error.response.data?.message || '获取人设列表失败')
+    } else {
+      ElMessage.error('获取人设列表失败，请稍后重试')
+    }
+
+  }finally {
+    
   }
 }
 

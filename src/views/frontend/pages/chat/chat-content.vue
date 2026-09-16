@@ -577,7 +577,7 @@
     :visible="visible"
     :index="index"
     :imgs="imgs"
-    @hide="visible = false"
+    @hide="handleHide"
     @on-prev="handlePrev"
     @on-next="handleNext"
     @mousedown.capture="handleMouseDown"
@@ -635,6 +635,14 @@ importImage('send.png').then((res) => {
 importImage('send2.png').then((res) => {
   send2Img = res
 })
+
+
+// 判断预览图片后关闭预览时维持侧边栏的状态
+const handleHide = () => {
+  visible.value = false
+  setStore.showChatRight = true
+}
+
 
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
@@ -2196,11 +2204,11 @@ const aiCreate = async(item, isImage = true) => {
   const params = {
     id: item.id,
     userId: user.value.user_id,
+    character: character.value.uuid,
+    gender: character.value.gender,
     image: character.value.cover
   }
   if (isImage) {
-    params.character = character.value.uuid,
-    params.gender = character.value.gender,
     params.type = "album"
   } else {
     params.type = "video"
@@ -2329,6 +2337,8 @@ onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
 onClickOutside(rightSidebarRef, () => {
+  // 图片预览 / 解锁照片等弹窗打开时不关闭侧边栏
+  if (visible.value || setStore.unlockPhotoDialogModel.showFlag) return
   if (setStore.showChatRight) setStore.showChatRight = false
 })
 

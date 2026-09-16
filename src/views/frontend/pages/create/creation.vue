@@ -108,7 +108,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-
+import { ElMessage } from 'element-plus'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
@@ -392,6 +392,9 @@ const clickDelete = async(data) => {
   })
   if (result) {
     await deleteOC(data.uuid)
+  }else {
+    // ElMessage.error(t('create.deleteCharacterCancel'))
+       console.log('delete canceled')
   }
 }
 
