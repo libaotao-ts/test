@@ -51,7 +51,6 @@
               <div class="role-profile">
                 <img :src="roleCharacter.avatar" alt="" v-if="roleCharacter.avatar" />
                 <img :src="roleCharacter.cover" alt="" v-else />
-                <!-- 角色名 + 点赞/收藏按钮组：数量与状态取自角色详情接口的 stats / is_like / is_favorite -->
                 <div class="role-name-row">
                   <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
                   <CharacterNameActions
@@ -68,9 +67,7 @@
                   />
                 </div>
               </div>
-              <!-- 操作按钮组：靠右并排，避免 chat / clone 同时显示时重叠。 -->
               <div class="action-btns">
-                <!-- 克隆：仅当查看的是当前正在聊天的角色时，作为附加操作展示。 -->
                 <div
                   class="clone-btn pointer"
                   @click="clickClone"
@@ -78,8 +75,6 @@
                 >
                   {{ t('role.clone') }}
                 </div>
-                <!-- 进入聊天：始终展示，作为角色主页最核心的转化入口。
-                     无论是站内跳转还是从 SEO/分享链接直接进入，用户都能直接开始聊天。 -->
                 <div
                   class="chat-btn pointer"
                   @click="clickChat"
@@ -101,7 +96,6 @@
                 <div class="nav">
                   <nav>
                     <div class="nav nav-tabs" id="nav-tab">
-                      <!-- 官方画廊：展示角色自带的官方图片 -->
                       <a
                         class="nav-item nav-link"
                         :class="{ active: activeTab === 'gallary' }"
@@ -111,7 +105,6 @@
                       >
                         {{ $t('chat.gallery') }}
                       </a>
-                      <!-- 我的图片：展示当前用户自己上传/生成的图片 -->
                       <a
                         class="nav-item nav-link"
                         :class="{ active: activeTab === 'my-image' }"
@@ -121,7 +114,6 @@
                       >
                         {{ $t('chat.myImages') }}
                       </a>
-                      <!-- 我的视频：展示当前用户自己上传/生成的视频 -->
                       <a
                         class="nav-item nav-link"
                         :class="{ active: activeTab === 'my-video' }"
@@ -154,7 +146,6 @@
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
 
-                    <!-- gallery页面：仅展示官方自带的图片 -->
                     <div
                       class="tab-pane fade show"
                       :class="{ active: activeTab === 'gallary' }"
@@ -175,7 +166,6 @@
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
-                          <!-- 让他动起来按钮 - 仅在已解锁图片上显示 -->
                           <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
                             <img src="@/assets/pic/move_img.png" alt="">
                             <span>{{ $t('chat.makeItMove') }}</span>
@@ -184,7 +174,6 @@
                       </div>
                     </div>
 
-                    <!-- 我的图片：展示当前用户自己上传/生成的图片 -->
                     <div
                       class="tab-pane fade show"
                       :class="{ active: activeTab === 'my-image' }"
@@ -213,7 +202,6 @@
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
                         <div class="media-grid">
-                          <!-- 新增图片入口卡片：直达 AI 图片创作 -->
                           <div class="item pointer add-image-card" @click="goCreateImage">
                             <div class="add-image-inner">
                               <span class="add-icon">+</span>
@@ -245,7 +233,6 @@
                       </div>
                     </div>
 
-                    <!-- 我的视频：展示当前用户自己上传/生成的视频 -->
                     <div
                       class="tab-pane fade show"
                       :class="{ active: activeTab === 'my-video' }"
@@ -312,14 +299,12 @@
                       </div>
                     </div>
 
-                    <!-- roleplay页面 -->
                     <div
                       class="tab-pane fade show"
                       :class="{ active: activeTab === 'role-play' }"
                       id="role-play"
                     >
                       <div class="role-play">
-                        <!-- item -->
                         <div
                           class="role-play-item"
                           v-for="i in roleCharacter.role_play"
@@ -330,7 +315,6 @@
                             <div class="item-box-left">
                               <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
                             </div>
-                            <!-- 描述 -->
                             <div class="item-box-right">
                               <div class="role-play-item-name">
                                 {{ i.name || i.theme }}
@@ -362,7 +346,6 @@
                       </div>
                     </div>
 
-                    <!-- your persona页面 -->
                     <div
                       class="tab-pane fade show"
                       :class="{ active: activeTab === 'persona' }"
