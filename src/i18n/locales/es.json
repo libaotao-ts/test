@@ -425,7 +425,9 @@
           "Violenta"
         ]
       }
-    }
+    },
+    "official": "Oficial",
+    "noImage": "Aún no hay imágenes"
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",

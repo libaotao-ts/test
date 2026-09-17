@@ -355,7 +355,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
@@ -1248,6 +1248,22 @@ const submit = async() => {
       : await addOcCharacter(obj)
     if (res.uuid || isEdit.value) {
       draftStore.clearDraft(user.value?.user_id || '')
+
+      // 创建人设成功且用户还没有昵称时，把人设名设置为昵称
+      if (isPersona.value && !isEdit.value && !localStorage.getItem('nikeName')) {
+        try {
+          const nickRes = await setUserNickname({
+            userId: user.value.user_id,
+            isGlobal: true,
+            info: { name: name.value.trim() }
+          })
+          localStorage.setItem('nikeName', nickRes?.name || name.value.trim())
+          localStorage.setItem('currentUserId', String(user.value.user_id))
+        } catch (error) {
+          console.error('设置昵称失败:', error)
+        }
+      }
+
       const result = action({
         title: t('common.success'),
         message: isEdit.value ? t('create.editSuccess') : t('create.createSuccess'),

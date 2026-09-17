@@ -425,7 +425,9 @@
           "Violenta"
         ]
       }
-    }
+    },
+    "official": "Oficial",
+    "noImage": "Ainda não há imagens"
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",

@@ -53,6 +53,17 @@
 
           <a
             class="nav-item nav-link"
+            :class="{ active: activeTab === 'official' }"
+            @click="activeTab = 'official'"
+            id="nav-official-tab"
+            data-bs-toggle="tab"
+            href="#official-tab"
+          >
+            {{ $t('chat.official') }}
+          </a>
+
+          <a
+            class="nav-item nav-link"
             :class="{ active: activeTab === 'gallary' }"
             @click="activeTab = 'gallary'"
             id="nav-home-tab"
@@ -88,11 +99,11 @@
       </nav>
       <!-- 标签内容 -->
       <div class="tab-content pt-0" id="nav-tabContent">
-        <!-- gallery -->
+        <!-- 官方 -->
         <div
           class="tab-pane fade show"
-          :class="{ active: activeTab === 'gallary' }"
-          id="gallary-image"
+          :class="{ active: activeTab === 'official' }"
+          id="official-tab"
         >
           <div class="gallary-image">
             <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
@@ -100,38 +111,62 @@
               <div
                 @click="clickPhoto(i, true, index)"
                 class="item pointer"
-                v-for="(i, index) in galleryItems"
-                :key="i.sku || ('gen-' + index)"
+                v-for="(i, index) in officialPhotos"
+                :key="i.sku"
               >
                 <div class="mask" v-if="!i.large">
                   <img src="@/assets/pic/unlockimg.png" alt="" />
                 </div>
                 <img v-lazyload="i.large" alt="" v-if="i.large" />
                 <img v-lazyload="i.blur" alt="" v-else />
-                <!-- Make it Move button - only on unlocked character photos -->
-                <div v-if="i.large && !i.generated" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                <!-- Make it Move button - only on unlocked photos -->
+                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
                   <span>{{ $t('chat.makeItMove') }}</span>
                 </div>
-                <!-- 删除按钮 -->
-                <!-- <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div> -->
               </div>
             </div>
           </div>
         </div>
 
-        <!-- video 影片 -->
+        <!-- 相簿（聊天生成的图片） -->
+        <div
+          class="tab-pane fade"
+          :class="{ active: activeTab === 'gallary' }"
+          id="gallary-image"
+        >
+          <div class="gallary-image">
+            <div class="gallary-container">
+              <div
+                @click="clickGalleryImage(i, index)"
+                class="item pointer"
+                v-for="(i, index) in galleryImages"
+                :key="i.task_id || ('gallery-' + index)"
+              >
+                <img v-lazyload="i.large" alt="" />
+                <div class="make-it-move pointer" @click.stop="makeItMove(i)">
+                  <img src="@/assets/pic/move_img.png" alt="">
+                  <span>{{ $t('chat.makeItMove') }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="video-empty" v-if="!galleryImages.length">
+              {{ $t('chat.noImage') }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 影片（聊天生成的视频） -->
         <div class="tab-pane fade" :class="{ active: activeTab === 'video' }" id="video-tab">
           <div class="video-container">
             <div
               class="item"
-              v-for="(v, index) in generatedVideos"
-              :key="'video-' + index"
+              v-for="(v, index) in galleryVideos"
+              :key="v.task_id || ('video-' + index)"
             >
-              <video :src="v.url" controls></video>
-              <!-- <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div> -->
+              <video :src="v.video" controls></video>
             </div>
-            <div class="video-empty" v-if="!generatedVideos.length">
+            <div class="video-empty" v-if="!galleryVideos.length">
               {{ $t('chat.noVideo') }}
             </div>
           </div>
@@ -280,57 +315,27 @@ const props = defineProps({
 })
 const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
 
-// 当前角色的聊天记录（用于提取聊天中生成的图片/视频）
-const currentChat = computed(() => {
-  return chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid) || null
-})
+// 官方照片 / 聊天生成图片 / 聊天生成视频（来自 characterGroups 接口）
+const officialPhotos = ref([])
+const galleryImages = ref([])
+const galleryVideos = ref([])
 
-// 聊天中生成的图片（taskImg）
-const generatedPhotos = computed(() => {
-  const messages = currentChat.value?.messages || []
-  return messages
-    .filter(m => m.taskImg && m.progress === 100 && !m.error)
-    .map(m => ({ url: m.taskImg, taskId: m.taskId }))
-})
-
-// 聊天中生成的视频（taskVideo）
-const generatedVideos = computed(() => {
-  const messages = currentChat.value?.messages || []
-  return messages
-    .filter(m => m.taskVideo && m.progress === 100 && !m.error)
-    .map(m => ({ url: m.taskVideo, taskId: m.taskId }))
-})
-
-// 相簿展示：角色照片 + 聊天中生成的图片
-const galleryItems = computed(() => {
-  const photos = (displayCharacter.value.photos || []).map(p => ({ ...p }))
-  const generated = generatedPhotos.value.map(g => ({ large: g.url, generated: true, taskId: g.taskId }))
-  return [...photos, ...generated]
-})
-
-// 删除聊天中生成的照片/视频（本地移除对应消息）
-const deleteGenerated = (item) => {
-  const chat = currentChat.value
-  if (!chat || !item?.taskId) return
-  const index = chat.messages.findIndex(m => m.taskId === item.taskId)
-  if (index !== -1) {
-    store.removeMessageByIndex(index, chat.init.conversation)
-  }
-}
-
-// 删除角色相簿照片（本地移除，store 同步到 runtime 展示）
-const deletePhoto = (item) => {
-  const chat = currentChat.value
-  if (!chat) return
-  store.removePhoto(item, chat.init.conversation)
-}
-
-// 删除相簿里的某一项（角色照片或生成的照片）
-const deleteGalleryItem = (item) => {
-  if (item.generated) {
-    deleteGenerated(item)
-  } else {
-    deletePhoto(item)
+// 拉取当前角色的官方照片、聊天生成图片、聊天生成视频
+const fetchCharacterMedia = async() => {
+  const characterId = displayCharacter.value?.uuid
+  if (!characterId || !user.value?.user_id) return
+  try {
+    const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
+    const info = Array.isArray(res) ? res[0] : null
+    console.log('fetchCharacterMedia111', characterId, info,res)
+    if (info) {
+      officialPhotos.value = Array.isArray(info.photos) ? info.photos : []
+      galleryImages.value = Array.isArray(info.gallery) ? info.gallery : []
+      galleryVideos.value = Array.isArray(info.videos) ? info.videos : []
+      checkUnlock()
+    }
+  } catch (error) {
+    console.error('获取角色媒体失败:', error)
   }
 }
 const visible = ref(false)
@@ -470,7 +475,7 @@ watch(
 onMounted(() => {
   console.log('displayCharacter.value', displayCharacter.value)
   fetchPersonaList()
-  checkUnlock()
+  fetchCharacterMedia()
   if (!displayCharacter.value.uuid) {
     handleClick()
   }
@@ -485,24 +490,34 @@ onMounted(() => {
 
 onActivated(() => {
   fetchPersonaList()
+  fetchCharacterMedia()
 })
 
-// 监听 photos 变化更新解锁按钮状态（不触发 bootstrap.Tab，避免 fade transition 导致图片重载）
+// 切换角色时重新拉取官方照片/生成图片/生成视频
 watch(
-  () => displayCharacter.value.photos,
-  (newVal) => {
-    if (newVal?.length) {
-      checkUnlock()
-    }
-  },
-  { deep: true }
+  () => displayCharacter.value.uuid,
+  (uuid) => {
+    if (uuid) fetchCharacterMedia()
+  }
 )
+//专门写一个监听来判断setStore.unlockPhotoDialogModel.showFlag的变化，来刷新相册
+watch(
+  () => setStore.unlockPhotoDialogModel.showFlag,
+  (newVal, oldVal) => {
+    // newVal: 变化后的值, oldVal: 变化前的值
+    if (oldVal === true && newVal === false) {
+      console.log('解锁弹窗关闭了，刷新相册')
+      fetchCharacterMedia()
+    }
+  }
+)
+
 
 //图片点击
 const clickPhoto = (data, isAll = false, Index = 0) => {
   if (data.large) {
     if (isAll) {
-      lightImg.value = galleryItems.value.map((item) => item.large).filter((img) => img)
+      lightImg.value = officialPhotos.value.map((item) => item.large).filter((img) => img)
       photoIndex.value = Index
     } else {
       lightImg.value = [data.large]
@@ -516,6 +531,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
     setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
     setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
+//  fetchCharacterMedia() // 点击图片后刷新官方照片列表，确保解锁状态同步
 
   logEvent('click_photo', {
     characterId: displayCharacter.value.uuid
@@ -546,6 +562,13 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
 //   emit('lockFn', false)
 // }
 
+// 点击聊天生成的图片（相簿）预览
+const clickGalleryImage = (item, index) => {
+  lightImg.value = galleryImages.value.map((g) => g.large).filter(Boolean)
+  photoIndex.value = index
+  emit('PhotoClick', lightImg.value, photoIndex.value)
+}
+
 const gotoRole = () => {
   router.push('/character/' + displayCharacter.value.uuid)
 }
@@ -563,7 +586,7 @@ const genderImg = (data) => {
 
 // 解锁全部图片
 const clickUnlockAll = async() => {
-  const skuList = (displayCharacter.value.photos || [])
+  const skuList = officialPhotos.value
     .filter((item) => item.large === null)
     .map((item) => item.sku)
 
@@ -595,6 +618,8 @@ const clickUnlockAll = async() => {
         })
         mainStore.updateUser()
         mainStore.queryUserHistory()
+        // 刷新本地官方照片列表
+        fetchCharacterMedia()
       }
     } else {
       const obj = parseActionParams(res.action)
@@ -620,7 +645,7 @@ const clickUnlockAll = async() => {
 
 // 判断是否还有需要解锁的图片
 const checkUnlock = () => {
-  const hasLargeNull = (displayCharacter.value.photos || []).some((photo) => photo?.large === null)
+  const hasLargeNull = officialPhotos.value.some((photo) => photo?.large === null)
   if (hasLargeNull) {
     isUnlockAllBtn.value = true
   } else {
@@ -883,6 +908,7 @@ const handleClick = myClickHandler
         user-select: none;
       }
 
+      #official-tab,
       #gallary-image {
         .gallary-image {
           .gallary-container {

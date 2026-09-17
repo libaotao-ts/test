@@ -425,7 +425,9 @@
           "Violente"
         ]
       }
-    }
+    },
+    "official": "Officiel",
+    "noImage": "Pas encore d'images"
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",

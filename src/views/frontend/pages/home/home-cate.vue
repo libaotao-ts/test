@@ -1,6 +1,6 @@
 <template>
   <div class="home-cate">
-    <div class="tit" v-if="!isBelow">{{ $t('home.category') }}</div>
+    <div class="tit" v-if="!isBelow">{{ t('home.category') }}</div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
       <div class="nav-scroll" ref="navScroll">
@@ -113,7 +113,7 @@
             <div v-if="hasMore === undefined">{{ hasMore }}</div>
             <!-- 空白占位符 -->
             <img src="@/assets/pic/loading.svg" alt="" v-else-if="hasMore" />
-            <div class="loaded-msg" v-else>{{ $t('home.noMoreData') }}</div>
+            <div class="loaded-msg" v-else>{{ t('home.noMoreData') }}</div>
           </div>
         </template>
       </Sentinel>
@@ -149,7 +149,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import scrollCard from './scrollCard.vue'
-
+// import $t from '@/i18n'
 import { logEvent  } from '@/utils/logger'
 
 useSetFontSize()
@@ -157,7 +157,7 @@ useSetFontSize()
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const { chatArr } = storeToRefs(characterStore)
-const { user, skuList } = storeToRefs(mainStore)
+const { user, skuList} = storeToRefs(mainStore)
 const settingStore = useSettingStore()
 const { t } = useI18n()
 

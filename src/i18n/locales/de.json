@@ -425,7 +425,9 @@
           "Gewalttätig"
         ]
       }
-    }
+    },
+    "official": "Offiziell",
+    "noImage": "Noch keine Bilder"
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",

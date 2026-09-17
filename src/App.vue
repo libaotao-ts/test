@@ -8,7 +8,6 @@ import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
-import { ensurePersona } from '@/utils/persona'
 import { storeToRefs } from 'pinia'
 import { onBeforeMount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -21,15 +20,6 @@ const router = useRouter()
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
-
-// 首次打开：检查是否创建过人设，未创建则弹窗引导创建人设或填写昵称
-const checkPersona = async(userId) => {
-  // 初次打开：本地已有昵称则不再弹创建人设弹窗
-  if (localStorage.getItem('nikeName') && localStorage.getItem('currentUserId')) {
-    return
-  }
-  await ensurePersona(userId, 'first-open')
-}
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
 const handlePersonaClose = () => {
@@ -63,15 +53,6 @@ const handleNicknameSubmit = async(name) => {
     console.error('设置昵称失败:', error)
   }
 }
-
-// 用户登录/初始化后检查一次
-watch(
-  () => user.value?.user_id,
-  (userId) => {
-    if (userId) checkPersona(userId)
-  },
-  { immediate: true }
-)
 
 // show claim
 // function showClaimFn() {

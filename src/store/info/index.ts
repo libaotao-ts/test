@@ -180,6 +180,7 @@ const characterInfoHook = defineStore('info', {
     unlockChatPhoto(data: any) {
       // 从this.chatArr中找到sku对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
+      // console.log('unlockChatPhoto', data, target)
       if (target) {
         const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
         if (index != -1) {
