@@ -3,10 +3,10 @@ import i18n from '@/i18n'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import {
-  favoriteCharacter,
-  likeCharacter,
-  unfavoriteCharacter,
-  unlikeCharacter
+  favorite,
+  like,
+  unfavorite,
+  unlike
 } from '@/utils/api'
 
 /**
@@ -30,8 +30,8 @@ export const submitCharacterInteraction = async({ type, active, characterId }) =
   if (!characterId) return { ok: false, reason: 'missing_character' }
 
   const request = type === 'favorite'
-    ? (active ? favoriteCharacter : unfavoriteCharacter)
-    : (active ? likeCharacter : unlikeCharacter)
+    ? (active ? favorite : unfavorite)
+    : (active ? like : unlike)
 
   try {
     const res = await request({ userId, characterId })

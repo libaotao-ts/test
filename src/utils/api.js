@@ -378,28 +378,28 @@ export const trackEvent = async(event) => {
 }
 
 //点赞
-export const handleLike = async(params) => {
+export const like = async(params) => {
   return http.post('/v3/ai/like', {
     ...params
   })
 }
 
 //收藏
-export const handleCollect = async(params) => {
+export const favorite = async(params) => {
   return http.post('/v3/ai/favorite', {
     ...params
   })
 }
 
 //取消点赞
-export const handleUnlike = async(params) => {
+export const unlike = async(params) => {
   return http.post('/v3/ai/unlike', {
     ...params
   })
 }
 
 //取消收藏
-export const handleUncollect = async(params) => {
+export const unfavorite = async(params) => {
   return http.post('/v3/ai/unfavorite', {
     ...params
   })
