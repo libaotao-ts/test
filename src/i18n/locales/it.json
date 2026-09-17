@@ -211,6 +211,8 @@
   "role": {
     "home": "Home",
     "clone": "Clona",
+    "editThisCharacter": "Modifica questo personaggio",
+    "createNewCharacter": "Crea un nuovo personaggio",
     "prologue": "Prologo",
     "aiCharactersForYou": "Personaggi AI per te~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "Privato: solo tu puoi chattare",
     "visibilityGuide": "Chi può parlare con loro? Non utilizzare direttamente personaggi pubblici di altri creatori. Se il creatore originale lo richiede, renderemo il tuo personaggio privato o bannato. Se imposti il tuo personaggio come pubblico, segui le linee guida sopra indicate.",
     "create": "Crea",
+    "update": "Aggiorna",
     "cancel": "Annulla",
     "imageFormatInvalid": "Il formato immagine deve essere png o jpeg",
     "imageSizeTooLarge": "La dimensione dell'immagine deve essere inferiore a 5MB",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "Inserisci la personalità del personaggio",
     "needCharacterGreeting": "Inserisci il saluto del personaggio",
     "createSuccess": "Personaggio creato con successo",
+    "updateSuccess": "Personaggio aggiornato con successo",
+    "editCopySuccess": "Salvato come tuo personaggio",
+    "updateFailedTryAgain": "Aggiornamento del personaggio non riuscito, riprova",
     "createFailedTryAgain": "Creazione del personaggio fallita, riprova",
     "tips": "Suggerimenti",
     "cancelWillDiscard": "Le informazioni inserite dopo l'annullamento non verranno salvate. Vuoi continuare?",

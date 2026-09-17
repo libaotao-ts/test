@@ -69,6 +69,13 @@
               </div>
               <div class="action-btns">
                 <div
+                  class="create-btn pointer"
+                  @click="openCreateDialog"
+                  v-if="route.params.characterId === character.uuid"
+                >
+                  {{ t('create.create') }}
+                </div>
+                <div
                   class="clone-btn pointer"
                   @click="clickClone"
                   v-if="route.params.characterId === character.uuid"
@@ -437,6 +444,34 @@
   />
 
   <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
+
+  <transition name="create-dialog-fade">
+    <div
+      v-if="showCreateDialog"
+      class="create-dialog-mask"
+      @click.self="closeCreateDialog"
+    >
+      <div class="create-dialog" role="dialog" aria-modal="true">
+        <div class="create-dialog-options">
+          <button type="button" class="create-dialog-btn is-edit pointer" @click="clickEditCharacter">
+            {{ t('role.editThisCharacter') }}
+          </button>
+          <button type="button" class="create-dialog-btn is-create pointer" @click="clickCreateCharacter">
+            {{ t('role.createNewCharacter') }}
+          </button>
+        </div>
+        <div class="create-dialog-footer">
+          <button
+            type="button"
+            class="create-dialog-cancel pointer"
+            @click="closeCreateDialog"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </transition>
 </template>
 
 <script setup>
@@ -446,7 +481,7 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, getAiCreationHistory } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, getAiCreationHistory, generateImage, generateVideo} from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
 import {
   MEDIA_TYPE,
@@ -493,29 +528,26 @@ const lightImg = ref(null)
 const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
 
-// 角色主页的标签页：官方画廊 / 我的图片 / 我的视频 / 角色扮演 / 你的设定
 const activeTab = ref('gallary')
 
-// “我的图片 / 我的视频” 数据：当前用户自己上传或生成的媒体。
 const myMediaItems = ref([])
-const myMediaState = ref('idle') // idle | loading | success | empty | error
+const myMediaState = ref('idle')
 const myMediaHasMore = ref(false)
 const myMediaLoadingMore = ref(false)
 const myMediaLoadMoreError = ref(false)
 const hasRequestedMyMedia = ref(false)
 const myVideoPreviewTask = ref(null)
 
-// 点赞 / 收藏请求进行中：按钮置灰，避免连点重复提交
 const isInteractionPending = ref(false)
 
-// 角色信息
+const showCreateDialog = ref(false)
+const openCreateDialog = () => { showCreateDialog.value = true }
+const closeCreateDialog = () => { showCreateDialog.value = false }
+
 const name = ref('')
 const gender = ref('')
 const persona = ref('')
 
-// const handleClick = myClickHandler
-// const handlePrev = (oldIndex, newIndex) => { }
-// const handleNext = (oldIndex, newIndex) => { }
 
 const fontSize = ref(16)
 const setFontSize = () => {
@@ -597,7 +629,6 @@ onMounted(async() => {
   }
 })
 
-// ---------- 我的图片 / 我的视频 ----------
 const isMyMediaLoading = computed(() => myMediaState.value === 'loading')
 const isMyMediaError = computed(() => myMediaState.value === 'error')
 
@@ -966,6 +997,61 @@ const makeItMove = async(photo) => {
     }
   }
 }
+
+const clickEditCharacter = () => {
+  const target = roleCharacter.value
+  const isMine = Boolean(target?.user_id) && String(target.user_id) === String(user.value?.user_id || '')
+
+  closeCreateDialog()
+  store.setCloneData(target)
+  router.push({
+    name: 'create-center',
+    query: {
+      action: 'edit',
+      characterId: target?.uuid,
+      owned: isMine ? '1' : '0'
+    }
+  })
+}
+const clickCreateCharacter = () => {
+  if (!user.value?.user_id) {
+    closeCreateDialog()
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  closeCreateDialog()
+  // 清掉「克隆 / 编辑此角色」残留的预填数据，保证是空白新建而不是别人的副本
+  store.setCloneData(null)
+  router.push({
+    name: 'create-center',
+    query: {
+      action: 'create',
+      // owned=1 告诉创作中心这次新建的角色归属当前登录用户
+      owned: '1'
+    }
+  })
+}
+
+const getImage = async () => {
+    const res = await generateImage({
+      userId: "c9fc835c-1603-488c-bea1-ed8bd49a957e"
+    })
+    console.log(res)
+}
+
+const getVideo = async () => {
+  const res = await generateVideo({
+    userId: "c9fc835c-1603-488c-bea1-ed8bd49a957e",
+    page: 1,
+    type: "video"
+  })
+  console.log(res)
+}
+getImage()
+getVideo()
+
 </script>
 
 <style lang="scss" scoped>
@@ -1222,6 +1308,47 @@ const makeItMove = async(photo) => {
 
             .clone-btn:hover {
               background-color: rgba(0, 0, 0, 0.2);
+            }
+
+            // 创建：与克隆同尺寸的次级按钮，用半透明底和克隆的白描边区分开
+            .create-btn {
+              min-width: 80px;
+              height: 36px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 0 18px;
+              border: none;
+              border-radius: 18px;
+              font-size: 18px;
+              white-space: nowrap;
+              color: #fff;
+              background: rgba(255, 255, 255, 0.16);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              transition: background-color 0.2s ease;
+            }
+
+            .create-btn:hover {
+              background-color: rgba(255, 255, 255, 0.28);
+            }
+
+            // 三个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
+            @media (max-width: 768px) {
+              .action-btns {
+                right: 12px;
+                gap: 8px;
+
+                .create-btn,
+                .clone-btn,
+                .chat-btn {
+                  min-width: 64px;
+                  height: 32px;
+                  padding: 0 12px;
+                  font-size: 15px;
+                  border-radius: 16px;
+                }
+              }
             }
 
             > .info-desc {
@@ -1786,5 +1913,133 @@ const makeItMove = async(photo) => {
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 999;
     transform: all 0.5s;
+  }
+
+  // ---------- 创建入口弹窗：编辑此角色 / 创建新角色 / 取消 ----------
+  .create-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .create-dialog {
+    width: 320px;
+    max-width: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    background: #20182e;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .create-dialog-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .create-dialog-btn {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    // 编辑此角色：次级按钮，半透明底
+    &.is-edit {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    &.is-edit:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    // 创建新角色：主操作，用主题紫和上面拉开层级
+    &.is-create {
+      background: linear-gradient(135deg, #826efe, #a48bff);
+    }
+
+    &.is-create:hover {
+      opacity: 0.9;
+    }
+  }
+
+  // 取消单独一行，加一条分隔线弱化处理
+  .create-dialog-footer {
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .create-dialog-cancel {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: #bba9d8;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .create-dialog {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+    }
+
+    .create-dialog-btn {
+      min-height: 48px;
+      font-size: 15px;
+    }
+
+    .create-dialog-cancel {
+      min-height: 42px;
+      font-size: 14px;
+    }
+  }
+
+  // 弹窗淡入淡出
+  .create-dialog-fade-enter-active,
+  .create-dialog-fade-leave-active {
+    transition: opacity 0.2s ease;
+  }
+
+  .create-dialog-fade-enter-from,
+  .create-dialog-fade-leave-to {
+    opacity: 0;
   }
 </style>

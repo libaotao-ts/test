@@ -66,6 +66,7 @@
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { createOc, deleteOcCharacter, userChat, userCreateOc } from '@/utils/api'
+import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -202,6 +203,9 @@ onActivated(() => {
     localStorage.removeItem('character')
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
+  } else {
+    sessionStorage.removeItem(CREATE_CENTER_LIST_STALE_KEY)
+    queryOCUser(1)
   }
   checkShowMore()
 })

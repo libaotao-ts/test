@@ -214,6 +214,13 @@ export const addOcCharacter = (params) => {
   })
 }
 
+// 更新角色（创作中心「编辑此角色」保存）
+export const updateOcCharacter = (params) => {
+  return http.post('/v3/ai/update-character', {
+    ...params
+  })
+}
+
 // 删除角色
 export const deleteOcCharacter = (params) => {
   return http.post('/v3/ai/delete-character', {
@@ -401,6 +408,27 @@ export const unlike = async(params) => {
 //取消收藏
 export const unfavorite = async(params) => {
   return http.post('/v3/ai/unfavorite', {
+    ...params
+  })
+}
+
+//渲染点赞和收藏状态
+export const getCharacterCollection = async(params) => {
+  return http.post('/v3/ai/characterCollection', {
+    ...params
+  })
+}
+
+//生成图片
+export const generateImage = async(params) => {
+  return http.get('/v3/ai/quickGenerateimageTemplates', {
+    ...params
+  })
+}
+
+//生成影片
+export const generateVideo = async(params) => {
+  return http.get('/v3/ai/createdTemplates', {
     ...params
   })
 }

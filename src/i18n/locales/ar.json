@@ -211,6 +211,8 @@
   "role": {
     "home": "الرئيسية",
     "clone": "استنساخ",
+    "editThisCharacter": "تعديل هذه الشخصية",
+    "createNewCharacter": "إنشاء شخصية جديدة",
     "prologue": "مقدمة",
     "aiCharactersForYou": "شخصيات AI من أجلك~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "خاص: يمكن فقط لك الدردشة",
     "visibilityGuide": "من يمكنه التحدث معهم؟ لا تستخدم شخصيات عامة من منشئين آخرين مباشرة. إذا طلب المنشئ الأصلي، سنجعل شخصيتك خاصة أو محظورة. إذا جعلت شخصيتك عامة، يرجى اتباع الإرشادات أعلاه.",
     "create": "إنشاء",
+    "update": "تحديث",
     "cancel": "إلغاء",
     "imageFormatInvalid": "يجب أن يكون تنسيق الصورة png أو jpeg",
     "imageSizeTooLarge": "يجب أن يكون حجم الصورة أقل من 5 ميغابايت",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "يرجى إدخال شخصية الشخصية",
     "needCharacterGreeting": "يرجى إدخال تحية الشخصية",
     "createSuccess": "تم إنشاء الشخصية بنجاح",
+    "updateSuccess": "تم تحديث الشخصية بنجاح",
+    "editCopySuccess": "تم الحفظ كشخصية خاصة بك",
+    "updateFailedTryAgain": "فشل تحديث الشخصية، يرجى المحاولة مرة أخرى",
     "createFailedTryAgain": "فشل إنشاء الشخصية، يرجى المحاولة مرة أخرى",
     "tips": "نصائح",
     "cancelWillDiscard": "لن يتم حفظ المعلومات التي تم إدخالها بعد الإلغاء. هل تريد المتابعة؟",

@@ -211,6 +211,8 @@
   "role": {
     "home": "Inicio",
     "clone": "Clonar",
+    "editThisCharacter": "Editar este personaje",
+    "createNewCharacter": "Crear personaje nuevo",
     "prologue": "Prólogo",
     "aiCharactersForYou": "Personajes AI Para Ti~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "Privado: solo tú puedes chatear",
     "visibilityGuide": "Con quién puede interactuar el personaje",
     "create": "Crear",
+    "update": "Actualizar",
     "cancel": "Cancelar",
     "imageFormatInvalid": "El formato debe ser png o jpeg",
     "imageSizeTooLarge": "La imagen debe ser menor de 5MB",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "Introduce la personalidad",
     "needCharacterGreeting": "Introduce el saludo",
     "createSuccess": "Personaje creado con éxito",
+    "updateSuccess": "Personaje actualizado correctamente",
+    "editCopySuccess": "Guardado como tu propio personaje",
+    "updateFailedTryAgain": "No se pudo actualizar el personaje, inténtalo de nuevo",
     "createFailedTryAgain": "Error al crear personaje",
     "tips": "Consejos",
     "cancelWillDiscard": "Se perderán los datos si cancelas. ¿Continuar?",

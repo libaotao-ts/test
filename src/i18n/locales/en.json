@@ -211,6 +211,8 @@
   "role": {
     "home": "Home",
     "clone": "Clone",
+    "editThisCharacter": "Edit this character",
+    "createNewCharacter": "Create new character",
     "prologue": "Prologue",
     "aiCharactersForYou": "AI Characters For You~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "Private: Only you can chat",
     "visibilityGuide": "Who can talk to them? Please do not use other creators' public characters directly. If the original creator requests, we will make your character private or banned. If you set your character to public, please follow the guidelines above.",
     "create": "Create",
+    "update": "Update",
     "cancel": "Cancel",
     "imageFormatInvalid": "Image format should be png or jpeg",
     "imageSizeTooLarge": "Image size should be less than 5MB",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "Please enter the character personality",
     "needCharacterGreeting": "Please enter the character greeting",
     "createSuccess": "Character created successfully",
+    "updateSuccess": "Character updated successfully",
+    "editCopySuccess": "Saved as your own character",
+    "updateFailedTryAgain": "Failed to update character, please try again",
     "createFailedTryAgain": "Character creation failed, please try again",
     "tips": "Tips",
     "cancelWillDiscard": "The information filled in after cancellation will not be saved. Do you want to continue?",

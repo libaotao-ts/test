@@ -9,13 +9,11 @@
                     fetchpriority="low"
                     alt=""
                 />
-        <!-- <img class="pic" v-lazyload="item.cover" alt=""> -->
         <div class="mask"></div>
         <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
         <div class="item-info">
-            <!-- 角色名 + 点赞/收藏按钮组：按钮只做布局样式，@click.stop 避免触发整卡跳转 -->
             <div class="title-row">
                 <div class="title" :title="item.name">{{ item.name }}</div>
                 <CharacterNameActions
@@ -75,7 +73,6 @@ const props = defineProps({
   }
 })
 
-// 列表接口暂不返回点赞/收藏状态，卡片先用组件内状态维护；接口补上字段后自动生效
 const interaction = reactive({
   liked: Boolean(props.item.is_like),
   favorited: Boolean(props.item.is_favorite),
@@ -84,7 +81,6 @@ const interaction = reactive({
 })
 const isInteractionPending = ref(false)
 
-// 点赞/收藏：先本地乐观更新，再提交接口；失败把卡片状态回滚
 const handleNameActionChange = async({ type, active, count }) => {
   if (isInteractionPending.value) return
 
@@ -144,10 +140,8 @@ onMounted(() => {
   const rtt = typeof connection?.rtt === 'number' ? connection.rtt : undefined
   const saveDataEnabled = Boolean(connection?.saveData)
 
-  // Prefer low bandwidth usage for users who explicitly enabled data saver.
   if (saveDataEnabled) return
 
-  // Use link quality (Mbps + RTT) instead of network generation labels.
   let delay = 900
   if ((downlink !== undefined && downlink < 1.5) || (rtt !== undefined && rtt > 320)) {
     delay = 1600

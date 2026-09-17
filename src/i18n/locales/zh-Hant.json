@@ -211,6 +211,8 @@
   "role": {
     "home": "首頁",
     "clone": "複製",
+    "editThisCharacter": "編輯此角色",
+    "createNewCharacter": "建立新角色",
     "prologue": "序章",
     "aiCharactersForYou": "為你推薦的 AI 角色～"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "私密：僅自己可聊天",
     "visibilityGuide": "誰可以與此角色聊天",
     "create": "建立",
+    "update": "更新",
     "cancel": "取消",
     "imageFormatInvalid": "圖片格式必須為 png 或 jpeg",
     "imageSizeTooLarge": "圖片大小必須小於 5MB",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "請輸入角色性格",
     "needCharacterGreeting": "請輸入角色問候語",
     "createSuccess": "角色建立成功",
+    "updateSuccess": "角色更新成功",
+    "editCopySuccess": "已另存為你的角色",
+    "updateFailedTryAgain": "角色更新失敗，請重試",
     "createFailedTryAgain": "建立失敗，請重試",
     "tips": "提示",
     "cancelWillDiscard": "取消後資料將不會保存，確定繼續嗎？",

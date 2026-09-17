@@ -1,11 +1,4 @@
 <template>
-  <!--
-    角色名字旁的「点赞 / 收藏」按钮组。
-    - 高亮态：liked / favorited 作为初始值，点击后组件内自己切换
-    - 数量：likeCount / favoriteCount（传 null 则退化为纯图标圆形按钮，不显示数字）
-    - 点击：本地即时更新「高亮 + 数字」，并把结果抛给父级（change / update:xxx）
-    - 接口：组件内不发请求，父级监听事件调用接口即可；失败时用 props 回滚
-  -->
   <div class="character-name-actions" :class="[`is-${variant}`, `is-${size}`]">
     <button
       type="button"
@@ -46,23 +39,18 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getCharacterCollection } from '@/utils/api'
 
 const props = defineProps({
-  // 已点赞 / 已收藏：作为初始状态，父级也可用它回填接口数据
   liked: { type: Boolean, default: false },
   favorited: { type: Boolean, default: false },
-  // 数量：数字或数字字符串；传 null / undefined / '' 时不显示数字（只显示圆形图标按钮）
   likeCount: { type: [Number, String], default: null },
   favoriteCount: { type: [Number, String], default: null },
-  // 数量为 0 时是否隐藏数字（后端数据未接入时可以打开，避免整页都是 0）
   hideZeroCount: { type: Boolean, default: false },
-  // 接接口期间可以置灰按钮，避免重复请求
   disabled: { type: Boolean, default: false },
-  // overlay：压在图片/卡片上使用（深色毛玻璃底）；plain：页面纯色背景上使用
   variant: { type: String, default: 'overlay' },
-  // 按钮尺寸：sm 用于列表卡片，md 用于详情页
   size: { type: String, default: 'md' },
   likeLabel: { type: String, default: '' },
   favoriteLabel: { type: String, default: '' }
@@ -79,11 +67,9 @@ const emit = defineEmits([
 ])
 const { t } = useI18n()
 
-// 未传文案时回落到通用 i18n 文案，保证无障碍朗读和 hover 提示不为空
 const likeText = computed(() => props.likeLabel || t('common.like'))
 const favoriteText = computed(() => props.favoriteLabel || t('common.favorite'))
 
-// 数量归一化：空值视为「不展示数字」，其余统一成非负整数
 const normalizeCount = value => {
   if (value === null || value === undefined || value === '') return null
   const count = Number(value)
@@ -91,7 +77,6 @@ const normalizeCount = value => {
   return Math.floor(count)
 }
 
-// 大数缩写：999 → 999，1250 → 1.3k，12000 → 12k，1200000 → 1.2m
 const formatCount = count => {
   if (count < 1000) return String(count)
   if (count < 1000000) {
@@ -101,47 +86,34 @@ const formatCount = count => {
   return `${Math.round((count / 1000000) * 10) / 10}m`
 }
 
-// ---------- 交互状态 ----------
-// 以 props 作为初始值，点击后由组件自己维护（本地即时响应），同时把新状态抛给父级。
-// 父级要做「接口持久化」时，监听 change / update:xxx 即可；不接接口时点按也有完整的视觉反馈。
-const isLiked = ref(Boolean(props.liked))
-const isFavorited = ref(Boolean(props.favorited))
-const likeCountValue = ref(normalizeCount(props.likeCount))
-const favoriteCountValue = ref(normalizeCount(props.favoriteCount))
+const isLiked = computed(() => Boolean(props.liked))
+const isFavorited = computed(() => Boolean(props.favorited))
+const likeCountValue = computed(() => normalizeCount(props.likeCount))
+const favoriteCountValue = computed(() => normalizeCount(props.favoriteCount))
 
-// 接口数据晚于组件挂载返回时，用父级最新值覆盖本地状态
-watch(() => props.liked, value => { isLiked.value = Boolean(value) })
-watch(() => props.favorited, value => { isFavorited.value = Boolean(value) })
-watch(() => props.likeCount, value => { likeCountValue.value = normalizeCount(value) })
-watch(() => props.favoriteCount, value => { favoriteCountValue.value = normalizeCount(value) })
-
-// 数字按 +1 / -1 变化，最低到 0；本身不展示数字（null）时保持不展示
-const changeCount = (countRef, delta) => {
-  if (countRef.value === null) return
-  countRef.value = Math.max(0, countRef.value + delta)
-}
+const nextCount = (count, active) =>
+  count === null ? null : Math.max(0, count + (active ? 1 : -1))
 
 const toggleLike = () => {
   if (props.disabled) return
-  isLiked.value = !isLiked.value
-  changeCount(likeCountValue, isLiked.value ? 1 : -1)
-  emit('update:liked', isLiked.value)
-  emit('update:likeCount', likeCountValue.value)
-  emit('toggle-like', isLiked.value)
-  emit('change', { type: 'like', active: isLiked.value, count: likeCountValue.value })
+  const active = !isLiked.value
+  const count = nextCount(likeCountValue.value, active)
+  emit('update:liked', active)
+  emit('update:likeCount', count)
+  emit('toggle-like', active)
+  emit('change', { type: 'like', active, count })
 }
 
 const toggleFavorite = () => {
   if (props.disabled) return
-  isFavorited.value = !isFavorited.value
-  changeCount(favoriteCountValue, isFavorited.value ? 1 : -1)
-  emit('update:favorited', isFavorited.value)
-  emit('update:favoriteCount', favoriteCountValue.value)
-  emit('toggle-favorite', isFavorited.value)
-  emit('change', { type: 'favorite', active: isFavorited.value, count: favoriteCountValue.value })
+  const active = !isFavorited.value
+  const count = nextCount(favoriteCountValue.value, active)
+  emit('update:favorited', active)
+  emit('update:favoriteCount', count)
+  emit('toggle-favorite', active)
+  emit('change', { type: 'favorite', active, count })
 }
 
-// ---------- 展示 ----------
 const showLikeCount = computed(() => likeCountValue.value !== null &&
   !(props.hideZeroCount && likeCountValue.value === 0))
 const showFavoriteCount = computed(() => favoriteCountValue.value !== null &&
@@ -150,9 +122,9 @@ const showFavoriteCount = computed(() => favoriteCountValue.value !== null &&
 const likeCountText = computed(() => (likeCountValue.value === null ? '' : formatCount(likeCountValue.value)))
 const favoriteCountText = computed(() => (favoriteCountValue.value === null ? '' : formatCount(favoriteCountValue.value)))
 
-// 无障碍：有数字时把数字一起读出来，例如「Like, 1.2k」
 const buildLabel = (label, countText, visible) =>
   visible && countText ? `${label}, ${countText}` : label
+
 </script>
 
 <style scoped lang="scss">
@@ -161,7 +133,7 @@ const buildLabel = (label, countText, visible) =>
   align-items: center;
   flex: none;
   gap: 8px;
-  line-height: 0; // 避免撑高父级文字行高
+  line-height: 0;
 
   .name-action-btn {
     width: 28px;
@@ -184,7 +156,6 @@ const buildLabel = (label, countText, visible) =>
       height: 16px;
       flex: none;
       display: block;
-      // 默认空心态，选中后再填充
       fill: none;
       stroke: currentColor;
       stroke-width: 1.8;
@@ -192,7 +163,6 @@ const buildLabel = (label, countText, visible) =>
       stroke-linejoin: round;
     }
 
-    // 带数量时改为竖向排列：图标在上、数字在下
     &.is-with-count {
       flex-direction: column;
       justify-content: center;
@@ -214,7 +184,6 @@ const buildLabel = (label, countText, visible) =>
       transform: scale(0.92);
     }
 
-    // 点击激活时图标轻微弹一下，配合数字变化给出反馈
     &.active svg {
       animation: character-name-action-pop 0.32s ease;
     }
@@ -229,7 +198,6 @@ const buildLabel = (label, countText, visible) =>
       outline-offset: 2px;
     }
 
-    // 点赞高亮：粉色实心
     &.is-like.active {
       background: rgba(255, 77, 109, 0.18);
       color: #ff4d6d;
@@ -239,7 +207,6 @@ const buildLabel = (label, countText, visible) =>
       }
     }
 
-    // 收藏高亮：主题金色实心
     &.is-favorite.active {
       background: rgba(244, 198, 128, 0.18);
       color: #f4c680;
@@ -250,7 +217,6 @@ const buildLabel = (label, countText, visible) =>
     }
   }
 
-  // 数量文字：等宽数字避免数字变化时按钮宽度跳动
   .name-action-count {
     font-size: 12px;
     font-weight: 600;
@@ -261,7 +227,6 @@ const buildLabel = (label, countText, visible) =>
     opacity: 0.92;
   }
 
-  // 页面纯色背景上的轻量样式
   &.is-plain {
     gap: 10px;
 
@@ -302,7 +267,6 @@ const buildLabel = (label, countText, visible) =>
     }
   }
 
-  // 列表卡片上的紧凑尺寸
   &.is-sm {
     gap: 6px;
 
@@ -343,7 +307,6 @@ const buildLabel = (label, countText, visible) =>
     }
   }
 
-  // 窄屏下首页/搜索是多列小卡片，数字和内边距再压缩一档
   @media (max-width: 767px) {
     &.is-sm {
       .name-action-btn.is-with-count {
@@ -359,7 +322,6 @@ const buildLabel = (label, countText, visible) =>
   }
 }
 
-// 激活时的弹一下动画（名字带前缀避免与其他组件的 keyframes 冲突）
 @keyframes character-name-action-pop {
   0% {
     transform: scale(1);

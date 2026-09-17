@@ -211,6 +211,8 @@
   "role": {
     "home": "Startseite",
     "clone": "Klonen",
+    "editThisCharacter": "Diesen Charakter bearbeiten",
+    "createNewCharacter": "Neuen Charakter erstellen",
     "prologue": "Prolog",
     "aiCharactersForYou": "KI-Charaktere für dich~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "Privat: Nur du kannst chatten",
     "visibilityGuide": "Wer kann mit ihnen sprechen? Bitte verwende keine öffentlichen Charaktere anderer Ersteller direkt. Falls der ursprüngliche Ersteller es verlangt, werden wir deinen Charakter privat machen oder sperren. Wenn du deinen Charakter öffentlich machst, befolge bitte die oben genannten Richtlinien.",
     "create": "Erstellen",
+    "update": "Aktualisieren",
     "cancel": "Abbrechen",
     "imageFormatInvalid": "Das Bildformat muss png oder jpeg sein",
     "imageSizeTooLarge": "Die Bildgröße muss kleiner als 5 MB sein",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "Bitte gib die Persönlichkeit des Charakters ein",
     "needCharacterGreeting": "Bitte gib die Begrüßung des Charakters ein",
     "createSuccess": "Charakter erfolgreich erstellt",
+    "updateSuccess": "Charakter erfolgreich aktualisiert",
+    "editCopySuccess": "Als eigener Charakter gespeichert",
+    "updateFailedTryAgain": "Charakter konnte nicht aktualisiert werden, bitte erneut versuchen",
     "createFailedTryAgain": "Charaktererstellung fehlgeschlagen, bitte versuche es erneut",
     "tips": "Tipps",
     "cancelWillDiscard": "Die nach dem Abbrechen eingegebenen Informationen werden nicht gespeichert. Möchtest du fortfahren?",

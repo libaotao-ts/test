@@ -248,9 +248,10 @@
           </div>
         </div>
 
-        <!-- 创建按钮 -->
         <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">{{ $t('create.create') }}</div>
+          <div class="create-submit-btn pointer" @click="submit">
+            {{ isEditMode ? $t('create.update') : $t('create.create') }}
+          </div>
           <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
         </div>
       </div>
@@ -269,13 +270,13 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
+import { addOcCharacter, getAiText, getTags, updateOcCharacter, uploadImage } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -318,6 +319,11 @@ const originFile = ref(null)
 const coverUrl = ref('')
 const avatarUrl = ref('')
 
+const editingCharacterId = computed(() =>
+  route.query.action === 'edit' ? String(route.query.characterId || cloneData.value?.uuid || '') : ''
+)
+const isEditMode = computed(() => Boolean(editingCharacterId.value))
+
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
   gender.value = draft.gender || ''
@@ -339,23 +345,32 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   }
 }
 
+const fillFormFromCharacter = (character) => {
+  if (!character) return
+
+  name.value = character.name || character.theme || ''
+  gender.value = character.gender || ''
+  avatar.value = character.avatar || ''
+  cover.value = character.cover || ''
+  intro.value = character.bio || ''
+  tags.value = Array.isArray(character.personality) ? [...character.personality] : []
+  personality.value = character.description || ''
+  greeting.value = character.greeting || ''
+  avatarUrl.value = character.avatar || ''
+  coverUrl.value = character.cover || ''
+}
+
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
-  } else if (route.query.action === 'clone' && cloneData.value) {
-    name.value = cloneData.value.name || cloneData.value.theme
-    gender.value = cloneData.value.gender
-    avatar.value = cloneData.value.avatar
-    cover.value = cloneData.value.cover
-    intro.value = cloneData.value.bio || ''
-    tags.value = cloneData.value.personality
-    personality.value = cloneData.value.description || ''
-    greeting.value = cloneData.value.greeting || ''
-    avatarUrl.value = cloneData.value.avatar
-    coverUrl.value = cloneData.value.cover
+  } else if (
+    (route.query.action === 'clone' || route.query.action === 'edit') &&
+    cloneData.value
+  ) {
+    fillFormFromCharacter(cloneData.value)
   }
 })
 
@@ -732,28 +747,45 @@ const submit = async() => {
   })
 
   try {
-    const res = await addOcCharacter(obj)
-    if (res.uuid) {
+    // 编辑：带上 uuid 调更新接口；新建：走创建接口
+    const editingId = editingCharacterId.value
+    const res = editingId
+      ? await updateOcCharacter({ ...obj, uuid: editingId })
+      : await addOcCharacter(obj)
+    const isSuccess = editingId ? Boolean(res?.success) : Boolean(res?.uuid)
+
+    if (isSuccess) {
       draftStore.clearDraft(user.value?.user_id || '')
       const result = action({
         title: t('common.success'),
-        message: t('create.createSuccess'),
+        message: editingId ? t('create.updateSuccess') : t('create.createSuccess'),
         type: 'success',
         confirmText: t('common.ok')
       })
-      localStorage.setItem('character', JSON.stringify(res))
       if (result) {
-        router.push({
-          path: '/create',
-          query: {
-            action: 'create'
-          }
-        })
+        if (editingId) {
+          // 更新成功后回到角色详情页看结果（详情页会重新拉一次接口）
+          router.push({
+            name: 'character',
+            params: {
+              lang: route.params.lang,
+              characterId: editingId
+            }
+          })
+        } else {
+          localStorage.setItem('character', JSON.stringify(res))
+          router.push({
+            path: '/create',
+            query: {
+              action: 'create'
+            }
+          })
+        }
       }
     } else {
       action({
         title: t('common.error'),
-        message: t('create.createFailedTryAgain'),
+        message: editingId ? t('create.updateFailedTryAgain') : t('create.createFailedTryAgain'),
         type: 'fail',
         confirmText: t('common.ok')
       })

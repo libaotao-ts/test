@@ -211,6 +211,8 @@
   "role": {
     "home": "Главная",
     "clone": "Клон",
+    "editThisCharacter": "Редактировать этого персонажа",
+    "createNewCharacter": "Создать нового персонажа",
     "prologue": "Пролог",
     "aiCharactersForYou": "AI-персонажи для вас~"
   },
@@ -548,6 +550,7 @@
     "visibilityPrivate": "Приватный: только вы",
     "visibilityGuide": "Кто может общаться с персонажем",
     "create": "Создать",
+    "update": "Обновить",
     "cancel": "Отмена",
     "imageFormatInvalid": "Неверный формат изображения",
     "imageSizeTooLarge": "Размер изображения слишком большой",
@@ -568,6 +571,9 @@
     "needCharacterPersonality": "Введите характер персонажа",
     "needCharacterGreeting": "Введите приветствие",
     "createSuccess": "Персонаж создан успешно",
+    "updateSuccess": "Персонаж успешно обновлён",
+    "editCopySuccess": "Сохранено как ваш персонаж",
+    "updateFailedTryAgain": "Не удалось обновить персонажа, попробуйте ещё раз",
     "createFailedTryAgain": "Ошибка создания персонажа",
     "tips": "Советы",
     "cancelWillDiscard": "Данные будут потеряны. Продолжить?",
