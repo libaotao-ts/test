@@ -2,12 +2,7 @@ import { ElMessage } from 'element-plus'
 import i18n from '@/i18n'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
-import {
-  favorite,
-  like,
-  unfavorite,
-  unlike
-} from '@/utils/api'
+import { favorite, like, unfavorite, unlike } from '@/utils/api'
 
 /**
  * 提交角色的点赞 / 收藏切换请求。

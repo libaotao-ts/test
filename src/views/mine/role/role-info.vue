@@ -189,30 +189,26 @@
                       <div class="my-media">
                         <div
                           class="my-media-state"
-                          v-if="isMyMediaLoading && !myImageCards.length"
-                        >
-                          {{ $t('common.loading') }}
-                        </div>
-                        <div
-                          class="my-media-state is-error"
-                          v-else-if="isMyMediaError && !myImageCards.length"
-                        >
-                          <p>{{ $t('common.unexpectedErrorTryLater') }}</p>
-                          <div class="my-media-retry pointer" @click="loadMyMediaFirstPage">
-                            {{ $t('aiCreation.retry') }}
-                          </div>
-                        </div>
-                        <div
-                          class="my-media-state"
-                          v-else-if="!myImageCards.length"
+                          v-if="!myImageCards.length"
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
                         <div class="media-grid">
-                          <div class="item pointer add-image-card" @click="goCreateImage">
+                          <div class="item pointer add-image-card" @click="openGenerateMediaDialog('image')">
                             <div class="add-image-inner">
                               <span class="add-icon">+</span>
                               <span class="add-text">{{ $t('chat.newImage') }}</span>
+                            </div>
+                          </div>
+                          <!-- 生成中：进度贴在卡片上，弹框已经关掉 -->
+                          <div
+                            v-if="pendingMedia && pendingMedia.mediaType === 'image'"
+                            class="item pending-media"
+                          >
+                            <img v-if="pendingMedia.poster" :src="pendingMedia.poster" alt="" />
+                            <div class="pending-media-mask">
+                              <span class="pending-media-spinner"></span>
+                              <span class="pending-media-text">{{ generateProgress }}%</span>
                             </div>
                           </div>
                           <div
@@ -222,19 +218,6 @@
                             @click="openMyImage(index)"
                           >
                             <img v-lazyload="card.resultUrl" alt="" />
-                          </div>
-                        </div>
-                        <div class="my-media-more" v-if="myImageCards.length">
-                          <div
-                            class="my-media-more-btn pointer"
-                            v-if="myMediaHasMore"
-                            @click="loadMoreMyMedia"
-                          >
-                            {{
-                              myMediaLoadingMore
-                                ? $t('common.loading')
-                                : $t(myMediaLoadMoreError ? 'aiCreation.retry' : 'aiCreation.loadMore')
-                            }}
                           </div>
                         </div>
                       </div>
@@ -248,26 +231,27 @@
                       <div class="my-media">
                         <div
                           class="my-media-state"
-                          v-if="isMyMediaLoading && !myVideoCards.length"
-                        >
-                          {{ $t('common.loading') }}
-                        </div>
-                        <div
-                          class="my-media-state is-error"
-                          v-else-if="isMyMediaError && !myVideoCards.length"
-                        >
-                          <p>{{ $t('common.unexpectedErrorTryLater') }}</p>
-                          <div class="my-media-retry pointer" @click="loadMyMediaFirstPage">
-                            {{ $t('aiCreation.retry') }}
-                          </div>
-                        </div>
-                        <div
-                          class="my-media-state"
-                          v-else-if="!myVideoCards.length"
+                          v-if="!myVideoCards.length"
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
-                        <div class="media-grid" v-if="myVideoCards.length">
+                        <div class="media-grid">
+                          <div class="item pointer add-image-card" @click="openGenerateMediaDialog('video')">
+                            <div class="add-image-inner">
+                              <span class="add-icon">+</span>
+                              <span class="add-text">{{ $t('chat.newImage') }}</span>
+                            </div>
+                          </div>
+                          <div
+                            v-if="pendingMedia && pendingMedia.mediaType === 'video'"
+                            class="item pending-media"
+                          >
+                            <img v-if="pendingMedia.poster" :src="pendingMedia.poster" alt="" />
+                            <div class="pending-media-mask">
+                              <span class="pending-media-spinner"></span>
+                              <span class="pending-media-text">{{ generateProgress }}%</span>
+                            </div>
+                          </div>
                           <div
                             class="item pointer"
                             v-for="card in myVideoCards"
@@ -288,19 +272,6 @@
                                 <path d="M8 5v14l11-7z"></path>
                               </svg>
                             </div>
-                          </div>
-                        </div>
-                        <div class="my-media-more" v-if="myVideoCards.length">
-                          <div
-                            class="my-media-more-btn pointer"
-                            v-if="myMediaHasMore"
-                            @click="loadMoreMyMedia"
-                          >
-                            {{
-                              myMediaLoadingMore
-                                ? $t('common.loading')
-                                : $t(myMediaLoadMoreError ? 'aiCreation.retry' : 'aiCreation.loadMore')
-                            }}
                           </div>
                         </div>
                       </div>
@@ -445,6 +416,17 @@
 
   <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
 
+  <!-- Images / Videos 里的 + New：生图 / 生视频弹窗 -->
+  <GenerateMediaDialog
+    :open="showGenerateMediaDialog"
+    :media-type="generateMediaType"
+    :gender="roleCharacter?.gender || ''"
+    :generating="isGeneratingMedia"
+    @close="showGenerateMediaDialog = false"
+    @generate="handleGenerateMedia"
+    @custom="goAiCreation"
+  />
+
   <transition name="create-dialog-fade">
     <div
       v-if="showCreateDialog"
@@ -481,20 +463,19 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, getAiCreationHistory, generateImage, generateVideo} from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, generateCharacterImage, getRawTaskStatus, getCharacterCollection } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
 import {
   MEDIA_TYPE,
   getCreateCenterFlowQuery,
-  mergeLocalAndRemoteHistoryCards,
-  normalizeCompletedTaskHistoryCard
+  normalizeHistoryCard
 } from '@/utils/aiCreation/aiCreationModels'
-import { createAiCreationHistoryController } from '@/utils/aiCreation/aiCreationHistoryController'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import GenerateMediaDialog from './components/GenerateMediaDialog.vue'
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -530,12 +511,6 @@ const isUnlockAllBtn = ref(false)
 
 const activeTab = ref('gallary')
 
-const myMediaItems = ref([])
-const myMediaState = ref('idle')
-const myMediaHasMore = ref(false)
-const myMediaLoadingMore = ref(false)
-const myMediaLoadMoreError = ref(false)
-const hasRequestedMyMedia = ref(false)
 const myVideoPreviewTask = ref(null)
 
 const isInteractionPending = ref(false)
@@ -543,6 +518,147 @@ const isInteractionPending = ref(false)
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
 const closeCreateDialog = () => { showCreateDialog.value = false }
+
+// Images / Videos 里的 + New：只负责开关弹窗和默认 tab，生成流程由 handleGenerateMedia 承接
+const showGenerateMediaDialog = ref(false)
+const generateMediaType = ref('image')
+
+const openGenerateMediaDialog = (type) => {
+  generateMediaType.value = type
+  showGenerateMediaDialog.value = true
+}
+
+// 弹框里的「自定义」：模板快选放不下的自定义风格，直接去 AI Creation 的生图 / 生视频工作区
+const goAiCreation = (mediaType = 'image') => {
+  showGenerateMediaDialog.value = false
+  router.push({
+    name: mediaType === 'video' ? 'ai-creation-video' : 'ai-creation-image',
+    params: { lang: route.params.lang }
+  })
+}
+
+// 生成期间禁用按钮并展示进度，避免连点重复扣钻
+const isGeneratingMedia = ref(false)
+const generateProgress = ref(0)
+// 生成中的卡片（弹框关闭后进度显示在列表卡片上）
+const pendingMedia = ref(null)
+// 生成结果只归属当前角色：按「用户 + 角色」写在本地，不进入用户级创作历史
+const generatedMediaEntries = ref([])
+
+let isRolePageActive = true
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// 与聊天页保持同一套轮询节奏：4s 起，×1.5 递增，上限 20s，总时长 5 分钟
+const GENERATE_POLLING = {
+  INITIAL_INTERVAL: 4000,
+  MULTIPLIER: 1.5,
+  MAX_INTERVAL: 20000,
+  MAX_DURATION: 5 * 60 * 1000,
+  TIMEOUT: 5000
+}
+
+const fetchGeneratedResult = async(taskId) => {
+  const startedAt = Date.now()
+  let interval = GENERATE_POLLING.INITIAL_INTERVAL
+
+  while (isRolePageActive && Date.now() - startedAt < GENERATE_POLLING.MAX_DURATION) {
+    await wait(interval)
+    interval = Math.min(interval * GENERATE_POLLING.MULTIPLIER, GENERATE_POLLING.MAX_INTERVAL)
+    if (!isRolePageActive) break
+
+    let status = null
+    try {
+      status = await Promise.race([
+        getRawTaskStatus(taskId),
+        wait(GENERATE_POLLING.TIMEOUT).then(() => Promise.reject(new Error('polling timeout')))
+      ])
+    } catch {
+      // 单次轮询失败不中断任务，交给下一轮
+      continue
+    }
+
+    const resultUrl = status?.video || status?.image || status?.url || ''
+    // TODO(联调后删除)：确认轮询返回的 code / progress / 结果地址
+    console.log('[生成测试] 轮询状态:', status)
+    if (Number(status?.code) === 200 && resultUrl) return resultUrl
+    if (Number(status?.code) === 500 || Number(status?.code) === 404) throw new Error('generation failed')
+
+    const progress = Number(status?.progress) || 0
+    if (progress > generateProgress.value) generateProgress.value = Math.min(progress, 99)
+  }
+
+  throw new Error('generation timeout')
+}
+
+const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
+  if (isGeneratingMedia.value) return
+
+  // if (!user.value?.email) {
+  //   setStore.showLogin = true
+  //   ElMessage.warning(t('store.userNotLoggedIn'))
+  //   return
+  // }
+
+  const cost = Number(item?.gems) || 0
+  if ((user.value?.gems ?? 0) < cost) {
+    openGemsInsufficientPurchase()
+    return
+  }
+
+  const isVideo = mediaType === 'video'
+  // 关掉弹框并切到对应 tab，进度交给列表里的生成中卡片
+  showGenerateMediaDialog.value = false
+  switchTab(isVideo ? 'my-video' : 'my-image')
+  pendingMedia.value = { mediaType: isVideo ? 'video' : 'image', poster: poster || '' }
+  isGeneratingMedia.value = true
+  generateProgress.value = 0
+
+  try {
+    const task = await generateCharacterImage({
+      id: item?.id ?? -1,
+      userId: user.value?.user_id,
+      image: roleCharacter.value?.cover || poster || '',
+      character: roleCharacter.value?.uuid,
+      gender: roleCharacter.value?.gender,
+      type: isVideo ? 'video' : 'album'
+    })
+    const taskId = task?.taskId
+    // TODO(联调后删除)：确认建任务是否真的返回 taskId
+    console.log('[生成测试] createGenerateImageTask 返回:', task)
+    if (!taskId) throw new Error('missing taskId')
+
+    const resultUrl = await fetchGeneratedResult(taskId)
+    // 只写当前角色的本地记录，用户级创作历史那边不参与展示
+    const entry = {
+      taskId,
+      mediaType: isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
+      resultUrl,
+      posterUrl: poster || '',
+      prompt: String(item?.prompt || '')
+    }
+    generatedMediaEntries.value = [
+      entry,
+      ...generatedMediaEntries.value.filter(item => item.taskId !== taskId)
+    ]
+    persistMediaEntries(generatedMediaEntries.value)
+  } catch (err) {
+    // TODO(联调后删除)：把服务端真实原因打出来，避免只看到弹窗却不知道错在哪
+    console.warn('[生成测试] 生成失败:', err?.response?.data || err)
+    if (err?.response?.data?.action) {
+      openGemsInsufficientPurchase()
+    } else if (isRolePageActive) {
+      // 页面已经切走时不再提示失败，回来时历史接口会补上结果
+      ElMessage.error(t('chat.failedStartGenerationTask'))
+    }
+  } finally {
+    isGeneratingMedia.value = false
+    generateProgress.value = 0
+    pendingMedia.value = null
+    // 扣费以服务端为准，结束前刷新余额，避免本地自行加减钻石
+    mainStore.updateUser()
+  }
+}
 
 const name = ref('')
 const gender = ref('')
@@ -570,6 +686,7 @@ const goBackToChat = () => {
 // }
 
 onUnmounted(() => {
+  isRolePageActive = false
   document.documentElement.style.fontSize = fontSize.value + 'px'
 })
 
@@ -629,20 +746,49 @@ onMounted(async() => {
   }
 })
 
-const isMyMediaLoading = computed(() => myMediaState.value === 'loading')
-const isMyMediaError = computed(() => myMediaState.value === 'error')
+// 每个角色一份本地记录，切角色/切账号各自读自己的那份
+const mediaStorageKey = () =>
+  `char-media:${user.value?.user_id || 'guest'}:${route.params.characterId || ''}`
 
-// 服务端历史可能晚于任务完成写入，因此本地已完成任务按同一套卡片结构合并去重。
-const myMediaCards = computed(() => {
-  const activeUserId = String(user.value?.user_id || 'guest')
-  const localCards = aiStore.activeUserId === activeUserId
-    ? [...aiStore.tasks]
-      .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
-      .map(normalizeCompletedTaskHistoryCard)
-      .filter(Boolean)
-    : []
-  return mergeLocalAndRemoteHistoryCards(localCards, myMediaItems.value)
-})
+const readMediaEntries = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(mediaStorageKey()) || '[]')
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+const persistMediaEntries = entries => {
+  try {
+    localStorage.setItem(mediaStorageKey(), JSON.stringify(entries.slice(0, 60)))
+  } catch {
+    // 无痕模式等写不进去时忽略，本次会话仍然正常展示
+  }
+}
+
+const loadMediaEntries = () => {
+  generatedMediaEntries.value = readMediaEntries()
+}
+
+watch(
+  () => mediaStorageKey(),
+  loadMediaEntries,
+  { immediate: true }
+)
+
+const myMediaCards = computed(() =>
+  generatedMediaEntries.value
+    .map(entry => normalizeHistoryCard({
+      task_id: entry.taskId,
+      type: entry.mediaType,
+      image: entry.mediaType === MEDIA_TYPE.IMAGE ? entry.resultUrl : '',
+      video: entry.mediaType === MEDIA_TYPE.VIDEO ? entry.resultUrl : '',
+      cover: entry.posterUrl,
+      prompt: entry.prompt
+    }))
+    .filter(Boolean)
+)
 
 const myImageCards = computed(() =>
   myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.IMAGE)
@@ -651,48 +797,11 @@ const myVideoCards = computed(() =>
   myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.VIDEO)
 )
 
-// 分页竞态与取消由 Controller 统一处理，组件只把快照同步到响应式数据。
-const myMediaController = createAiCreationHistoryController({
-  requestHistory: getAiCreationHistory,
-  initialUserId: String(user.value?.user_id || ''),
-  onStateChange: state => {
-    myMediaItems.value = state.items
-    myMediaState.value = state.pageState
-    myMediaHasMore.value = state.hasMore
-    myMediaLoadingMore.value = state.isLoadingMore
-    myMediaLoadMoreError.value = state.loadMoreError
-  }
-})
-
-const loadMyMediaFirstPage = async() => {
-  hasRequestedMyMedia.value = true
-  await myMediaController.loadFirstPage(user.value?.user_id || '')
-}
-
-const loadMoreMyMedia = async() => {
-  if (myMediaLoadingMore.value || !myMediaHasMore.value) return
-  await myMediaController.loadMore()
-}
-
-// 登录状态变化后重新按新用户拉取，避免展示上一个账号的媒体。
-watch(
-  () => String(user.value?.user_id || ''),
-  () => {
-    if (hasRequestedMyMedia.value) void loadMyMediaFirstPage()
-  }
-)
-
-// 懒加载：只有首次切到“我的图片 / 我的视频”时才请求用户媒体历史。
 const switchTab = tab => {
   activeTab.value = tab
   if (tab === 'my-image' || tab === 'my-video') {
     aiStore.hydrateForUser(user.value?.user_id)
-    if (!hasRequestedMyMedia.value) void loadMyMediaFirstPage()
   }
-}
-
-const goCreateImage = () => {
-  router.push({ name: 'ai-creation-image' })
 }
 
 const openMyImage = (index) => {
@@ -998,18 +1107,23 @@ const makeItMove = async(photo) => {
   }
 }
 
+const isMyCharacter = computed(() =>
+  Boolean(roleCharacter.value?.user_id) &&
+  String(roleCharacter.value.user_id) === String(user.value?.user_id || '')
+)
+
 const clickEditCharacter = () => {
   const target = roleCharacter.value
-  const isMine = Boolean(target?.user_id) && String(target.user_id) === String(user.value?.user_id || '')
+  const isMine = isMyCharacter.value
 
   closeCreateDialog()
+  // 两种模式都先缓存角色数据，创作中心用它预填表单
   store.setCloneData(target)
   router.push({
     name: 'create-center',
     query: {
-      action: 'edit',
-      characterId: target?.uuid,
-      owned: isMine ? '1' : '0'
+      action: isMine ? 'edit' : 'clone',
+      characterId: target?.uuid
     }
   })
 }
@@ -1022,35 +1136,15 @@ const clickCreateCharacter = () => {
   }
 
   closeCreateDialog()
-  // 清掉「克隆 / 编辑此角色」残留的预填数据，保证是空白新建而不是别人的副本
   store.setCloneData(null)
   router.push({
     name: 'create-center',
     query: {
       action: 'create',
-      // owned=1 告诉创作中心这次新建的角色归属当前登录用户
       owned: '1'
     }
   })
 }
-
-const getImage = async () => {
-    const res = await generateImage({
-      userId: "c9fc835c-1603-488c-bea1-ed8bd49a957e"
-    })
-    console.log(res)
-}
-
-const getVideo = async () => {
-  const res = await generateVideo({
-    userId: "c9fc835c-1603-488c-bea1-ed8bd49a957e",
-    page: 1,
-    type: "video"
-  })
-  console.log(res)
-}
-getImage()
-getVideo()
 
 </script>
 
@@ -1473,22 +1567,6 @@ getVideo()
                     }
                   }
 
-                  .my-media-retry,
-                  .my-media-more-btn {
-                    display: inline-block;
-                    padding: 0 20px;
-                    border-radius: 100px;
-                    background: #826efe;
-                    color: white;
-                    font-size: 15px;
-                    line-height: 32px;
-                  }
-
-                  .my-media-more {
-                    padding-bottom: 40px;
-                    text-align: center;
-                  }
-
                   .media-grid {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
@@ -1541,6 +1619,36 @@ getVideo()
                         height: 100%;
                         object-fit: cover;
                         display: block;
+                      }
+
+                      // 生成中：封面 + 蒙层 + 转圈 + 进度
+                      &.pending-media .pending-media-mask {
+                        position: absolute;
+                        inset: 0;
+                        z-index: 10;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 10px;
+                        background: rgba(12, 8, 20, 0.6);
+                        backdrop-filter: blur(2px);
+                        -webkit-backdrop-filter: blur(2px);
+                        color: #fff;
+                      }
+
+                      .pending-media-spinner {
+                        width: 34px;
+                        height: 34px;
+                        border: 3px solid rgba(255, 255, 255, 0.25);
+                        border-top-color: #ffcc66;
+                        border-radius: 50%;
+                        animation: pending-media-spin 0.8s linear infinite;
+                      }
+
+                      .pending-media-text {
+                        font-size: 14px;
+                        font-weight: 600;
                       }
 
                       // 我的视频：封面上的播放标识
@@ -2041,5 +2149,12 @@ getVideo()
   .create-dialog-fade-enter-from,
   .create-dialog-fade-leave-to {
     opacity: 0;
+  }
+
+  // 生成中卡片的转圈
+  @keyframes pending-media-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

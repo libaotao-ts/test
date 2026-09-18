@@ -412,23 +412,30 @@ export const unfavorite = async(params) => {
   })
 }
 
-//渲染点赞和收藏状态
-export const getCharacterCollection = async(params) => {
-  return http.post('/v3/ai/characterCollection', {
-    ...params
-  })
-}
-
-//生成图片
+//获取角色主页图片
 export const generateImage = async(params) => {
   return http.get('/v3/ai/quickGenerateimageTemplates', {
     ...params
   })
 }
 
-//生成影片
+//获取角色主页视频
 export const generateVideo = async(params) => {
   return http.get('/v3/ai/createdTemplates', {
+    ...params
+  })
+}
+
+//生成角色主页图片和视频
+export const generateCharacterImage = async(params) => {
+  return http.post('/v3/ai/createGenerateImageTask', {
+    ...params
+  })
+}
+
+//聊天页面单条消息撤回
+export const recallMessage = async(params) => {
+  return http.delete('/v3/ai/deleteMessages', {
     ...params
   })
 }
