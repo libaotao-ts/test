@@ -427,7 +427,12 @@
       }
     },
     "official": "Officiel",
-    "noImage": "Pas encore d'images"
+    "noImage": "Pas encore d'images",
+    "download": "Télécharger",
+    "downloadConfirm": "Télécharger ce média ?",
+    "deleteMediaConfirm": "Supprimer ce média ?",
+    "deleteSuccess": "Supprimé avec succès",
+    "deleteFailed": "Échec de la suppression"
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",

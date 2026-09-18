@@ -427,7 +427,12 @@
       }
     },
     "official": "官方",
-    "noImage": "還沒有圖片"
+    "noImage": "還沒有圖片",
+    "download": "下載",
+    "downloadConfirm": "確定要下載嗎？",
+    "deleteMediaConfirm": "確定要刪除嗎？",
+    "deleteSuccess": "刪除成功",
+    "deleteFailed": "刪除失敗"
   },
   "home": {
     "bannerTitle": "與未來朋友的相遇從這裡開始",

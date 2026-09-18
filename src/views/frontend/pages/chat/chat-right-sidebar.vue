@@ -119,6 +119,8 @@
                 </div>
                 <img v-lazyload="i.large" alt="" v-if="i.large" />
                 <img v-lazyload="i.blur" alt="" v-else />
+                <!-- 下载按钮（官方只能下载） -->
+                <!-- <div class="download-btn pointer" style="right:10px" @click.stop="downloadMedia(i.large || i.blur)">↓</div> -->
                 <!-- Make it Move button - only on unlocked photos -->
                 <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
@@ -143,6 +145,9 @@
                 v-for="(i, index) in galleryImages"
                 :key="i.task_id || ('gallery-' + index)"
               >
+                <!-- 下载 / 删除按钮 -->
+                <!-- <div class="download-btn pointer" @click.stop="downloadMedia(i.large)">↓</div> -->
+                <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
                 <img v-lazyload="i.large" alt="" />
                 <div class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
@@ -164,6 +169,9 @@
               v-for="(v, index) in galleryVideos"
               :key="v.task_id || ('video-' + index)"
             >
+              <!-- 下载 / 删除视频 -->
+              <!-- <div class="download-btn pointer" @click.stop="downloadMedia(v.video)">↓</div> -->
+              <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
               <video :src="v.video" controls></video>
             </div>
             <div class="video-empty" v-if="!galleryVideos.length">
@@ -207,8 +215,14 @@
           </div>
         </div>
         <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
+          <!-- 加载中：什么都不显示或显示骨架屏/loading -->
+            <div v-if="!isPersonaLoaded" class="persona-loading">
+              <el-icon class="generating-spin"><Loading /></el-icon>
+              <span>{{ $t('common.loading') }}</span>
+            </div>
+
           <!-- 没有人设：创建人设 -->
-          <div v-if="!hasPersona" class="persona-empty">
+          <div v-else-if="!hasPersona" class="persona-empty">
             <div class="empty-icon">✦</div>
             <div class="empty-text">{{ $t('persona.noPersona') }}</div>
             <div class="create-persona-btn pointer" @click="goCreatePersona">
@@ -282,7 +296,7 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
+import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -299,6 +313,8 @@ import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+
+const isPersonaLoaded = ref(false) 
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -320,6 +336,116 @@ const officialPhotos = ref([])
 const galleryImages = ref([])
 const galleryVideos = ref([])
 
+
+// 暂时无用的
+// const deleteGalleryItem = (item) => {
+//   console.log('c123',item)
+//   if (item.generated) {
+//     deleteGenerated(item)
+//   } else {
+//     deletePhoto(item)
+//   }
+// }
+
+// 下载到本地（带确认框；media.soultalk.cc 开了 CORS，可直接 fetch 下载）
+// const downloadMedia = async(url) => {
+//   if (!url) return
+//   try {
+//     await ElMessageBox.confirm(t('chat.downloadConfirm'), t('chat.download'), {
+//       confirmButtonText: t('common.ok'),
+//       cancelButtonText: t('common.cancel'),
+//       type: 'warning'
+//     })
+//     setStore.showChatRight = true
+//   } catch {
+//     return // 用户取消
+//   }
+
+//   const filename = (url.split('?')[0].split('/').pop()) || 'download'
+//   try {
+//     const res = await fetch(url)
+//     if (!res.ok) throw new Error(`status ${res.status}`)
+//     const blob = await res.blob()
+//     const blobUrl = URL.createObjectURL(blob)
+//     const a = document.createElement('a')
+//     a.href = blobUrl
+//     a.download = filename
+//     document.body.appendChild(a)
+//     a.click()
+//     document.body.removeChild(a)
+//     URL.revokeObjectURL(blobUrl)
+//   } catch (error) {
+//     console.error('下载失败，降级为新窗口打开:', error)
+//     window.open(url, '_blank')
+//   } finally {
+//     setStore.showChatRight = true
+//   }
+// }
+
+// 同步删除聊天记录中对应的图片/视频消息（优先按 taskId 匹配，其次按图片/视频地址匹配）
+const removeChatMedia = (item) => {
+  if (!item) return
+  const chat = chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid)
+  if (!chat) return
+  const taskId = item.task_id
+  const mediaUrl = item.large || item.video
+  const idx = chat.messages.findIndex(m =>
+    (taskId && m.taskId === taskId) ||
+    (mediaUrl && (m.taskImg === mediaUrl || m.taskVideo === mediaUrl))
+  )
+  if (idx !== -1) {
+    store.removeMessageByIndex(idx, chat.init.conversation)
+  }
+}
+
+// 删除 AI 生成的图片/视频（带确认框 + 调接口 + 本地移除）
+// @param {'image'|'video'} type
+const deleteMedia = async(item, type) => {
+  try {
+    await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
+      confirmButtonText: t('common.ok'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch {
+    return // 用户取消
+  }
+
+  // 本地先移除，页面即时更新
+  if (type === 'video') {
+    galleryVideos.value = galleryVideos.value.filter(v => v.task_id !== item.task_id)
+  } else {
+    galleryImages.value = galleryImages.value.filter(g => g.task_id !== item.task_id)
+  }
+  // 同步删除聊天页面中对应的图片/视频消息
+  removeChatMedia(item)
+
+  // 调用后端删除接口
+  try {
+    const res = await deleteAIGenMedia({
+      task_id: item.task_id,
+      user_id: user.value?.user_id
+    })
+    if (res?.success) {
+      ElMessage.success(t('chat.deleteSuccess'))
+    } else {
+      ElMessage.error(t('chat.deleteFailed'))
+      // 接口失败则重新拉取列表，恢复正常数据
+      fetchCharacterMedia()
+    }
+  } catch (error) {
+    console.error('删除媒体失败:', error)
+    ElMessage.error(t('chat.deleteFailed'))
+    fetchCharacterMedia()
+  }
+}
+
+// 删除聊天生成的视频
+const deleteGenerated = (item) => deleteMedia(item, 'video')
+
+// 删除聊天生成的照片
+const deletePhoto = (item) => deleteMedia(item, 'image')
+
 // 拉取当前角色的官方照片、聊天生成图片、聊天生成视频
 const fetchCharacterMedia = async() => {
   const characterId = displayCharacter.value?.uuid
@@ -338,6 +464,21 @@ const fetchCharacterMedia = async() => {
     console.error('获取角色媒体失败:', error)
   }
 }
+
+// 当前聊天中已生成完成的图片/视频数量（用于监听生成完成，实时刷新相簿与影片）
+const completedMediaCount = computed(() => {
+  const chat = chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid)
+  const messages = chat?.messages || []
+  return messages.filter(m => (m.taskImg || m.taskVideo) && m.progress === 100 && !m.error).length
+})
+
+// 生成完成数量增加时刷新（服务端可能尚未同步，延迟再刷一次兜底）
+watch(completedMediaCount, (newVal, oldVal) => {
+  if (newVal > (oldVal || 0)) {
+    fetchCharacterMedia()
+    setTimeout(() => fetchCharacterMedia(), 3000)
+  }
+})
 const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
@@ -374,6 +515,7 @@ const visibleOtherPersonas = computed(() => {
 
 const fetchPersonaList = async() => {
   if (!user.value?.user_id) return
+  isPersonaLoaded.value = false
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
     personaList.value = res?.data || []
@@ -404,7 +546,7 @@ const fetchPersonaList = async() => {
     }
 
   }finally {
-    
+    isPersonaLoaded.value = true
   }
 }
 
@@ -744,6 +886,28 @@ const handleClick = myClickHandler
 </script>
 
 <style lang="scss" scoped>
+
+.persona-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #999;
+  font-size: 14px;
+  gap: 12px;
+}
+
+.persona-loading .generating-spin {
+  font-size: 28px;
+  animation: rotate 1.5s linear infinite;
+  color: var(--primary-color, #409eff); /* 跟你的主题色走 */
+}
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
   .sidebar-body {
     padding: 0;
     width: 322px;
@@ -902,6 +1066,22 @@ const handleClick = myClickHandler
         background: rgba(0, 0, 0, 0.65);
         color: #fff;
         font-size: 16px;
+        line-height: 22px;
+        text-align: center;
+        z-index: 20;
+        user-select: none;
+      }
+
+      .download-btn {
+        position: absolute;
+        top: 6px;
+        right: 34px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        font-size: 14px;
         line-height: 22px;
         text-align: center;
         z-index: 20;

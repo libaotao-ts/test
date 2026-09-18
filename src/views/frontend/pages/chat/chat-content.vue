@@ -2339,6 +2339,8 @@ const rightSidebarRef = useTemplateRef('rightSidebarRef')
 onClickOutside(rightSidebarRef, () => {
   // 图片预览 / 解锁照片等弹窗打开时不关闭侧边栏
   if (visible.value || setStore.unlockPhotoDialogModel.showFlag) return
+  // 确认弹窗（ElMessageBox）/ 加载遮罩打开时不关闭侧边栏
+  if (document.querySelector('.overlay-message-box')) return
   if (setStore.showChatRight) setStore.showChatRight = false
 })
 

@@ -227,6 +227,13 @@ export const deleteOcCharacter = (params) => {
   })
 }
 
+// 删除 AI 生成的图片/视频
+export const deleteAIGenMedia = (params) => {
+  return http.post('/v3/ai/deleteAIGenMedia', {
+    ...params
+  })
+}
+
 // 更新用户创建的OC角色
 export const updateOcCharacter = (params) => {
   return http.post('/v3/ai/update-character', {
@@ -380,6 +387,7 @@ export const cryptoPay = async(userId, product) => {
 
 export const trackEvent = async(event) => {
   // add user-agent and timezone info to event
+  console.log('trackEvent111', event)
   Object.keys(event).forEach(key => {
     if (event[key] === null) {
       event[key] = {}

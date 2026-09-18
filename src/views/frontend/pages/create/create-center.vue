@@ -748,7 +748,7 @@ const openImageToText = () => {
 }
 
 watch(textFiles, (value) => {
-  if (!value.length) return
+  if (!value || !value.length) return
   const file = value[0]
   if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
     action({
@@ -1291,6 +1291,12 @@ const submit = async() => {
     }
     loading.close()
   } catch (error) {
+    action({
+      title: t('common.error'),
+      message: t('create.createFailedTryAgain'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
     console.log('get 错误:', error)
     loading.close()
   }

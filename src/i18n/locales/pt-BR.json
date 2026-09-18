@@ -427,7 +427,12 @@
       }
     },
     "official": "Oficial",
-    "noImage": "Ainda não há imagens"
+    "noImage": "Ainda não há imagens",
+    "download": "Baixar",
+    "downloadConfirm": "Baixar esta mídia?",
+    "deleteMediaConfirm": "Excluir esta mídia?",
+    "deleteSuccess": "Excluído com sucesso",
+    "deleteFailed": "Falha ao excluir"
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",

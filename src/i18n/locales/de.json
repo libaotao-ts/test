@@ -427,7 +427,12 @@
       }
     },
     "official": "Offiziell",
-    "noImage": "Noch keine Bilder"
+    "noImage": "Noch keine Bilder",
+    "download": "Herunterladen",
+    "downloadConfirm": "Dieses Medium herunterladen?",
+    "deleteMediaConfirm": "Dieses Medium löschen?",
+    "deleteSuccess": "Erfolgreich gelöscht",
+    "deleteFailed": "Löschen fehlgeschlagen"
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",

@@ -427,7 +427,12 @@
       }
     },
     "official": "رسمي",
-    "noImage": "لا توجد صور بعد"
+    "noImage": "لا توجد صور بعد",
+    "download": "تنزيل",
+    "downloadConfirm": "هل تريد تنزيل هذا الوسيط؟",
+    "deleteMediaConfirm": "هل تريد حذف هذا الوسيط؟",
+    "deleteSuccess": "تم الحذف بنجاح",
+    "deleteFailed": "فشل الحذف"
   },
   "home": {
     "bannerTitle": "بدء لقاء أصدقاء المستقبل يبدأ هنا",

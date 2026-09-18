@@ -427,7 +427,12 @@
       }
     },
     "official": "Oficial",
-    "noImage": "Aún no hay imágenes"
+    "noImage": "Aún no hay imágenes",
+    "download": "Descargar",
+    "downloadConfirm": "¿Descargar este medio?",
+    "deleteMediaConfirm": "¿Eliminar este medio?",
+    "deleteSuccess": "Eliminado correctamente",
+    "deleteFailed": "Error al eliminar"
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",

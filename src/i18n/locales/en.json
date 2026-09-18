@@ -427,7 +427,12 @@
     "networkConnectionLostPollingPaused": "Network connection lost, polling paused.",
     "failedStartGenerationTask": "Failed to start generation task",
     "official": "Official",
-    "noImage": "No images yet"
+    "noImage": "No images yet",
+    "download": "Download",
+    "downloadConfirm": "Download this media?",
+    "deleteMediaConfirm": "Delete this media?",
+    "deleteSuccess": "Deleted successfully",
+    "deleteFailed": "Delete failed"
   },
   "home": {
     "bannerTitle": "Meeting Future Friends Starts Here",

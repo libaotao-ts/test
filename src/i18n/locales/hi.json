@@ -427,7 +427,12 @@
       }
     },
     "official": "आधिकारिक",
-    "noImage": "अभी कोई छवि नहीं"
+    "noImage": "अभी कोई छवि नहीं",
+    "download": "डाउनलोड",
+    "downloadConfirm": "यह मीडिया डाउनलोड करें?",
+    "deleteMediaConfirm": "यह मीडिया हटाएं?",
+    "deleteSuccess": "सफलतापूर्वक हटाया गया",
+    "deleteFailed": "हटाना विफल"
   },
   "home": {
     "bannerTitle": "भविष्य के दोस्तों से मिलना यहीं से शुरू होता है",

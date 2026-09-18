@@ -427,7 +427,12 @@
       }
     },
     "official": "公式",
-    "noImage": "まだ画像はありません"
+    "noImage": "まだ画像はありません",
+    "download": "ダウンロード",
+    "downloadConfirm": "このメディアをダウンロードしますか？",
+    "deleteMediaConfirm": "このメディアを削除しますか？",
+    "deleteSuccess": "削除しました",
+    "deleteFailed": "削除に失敗しました"
   },
   "home": {
     "bannerTitle": "未来の友達との出会いはここから始まる",
