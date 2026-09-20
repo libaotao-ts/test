@@ -350,6 +350,8 @@
     "changeLanguage": "تغيير اللغة",
     "info": "معلومات",
     "sendGift": "إرسال",
+    "recall": "سحب",
+    "recallFailed": "فشل سحب الرسالة",
     "getPro": "احصل على Pro",
     "makeItMove": "اجعلها تتحرك",
     "generationFailed": "فشل التوليد",

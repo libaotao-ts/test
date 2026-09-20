@@ -350,6 +350,8 @@
     "changeLanguage": "Сменить язык",
     "info": "Информация.",
     "sendGift": "Отправить",
+    "recall": "Отозвать",
+    "recallFailed": "Не удалось отозвать сообщение",
     "getPro": "Получить Pro",
     "makeItMove": "Анимировать",
     "generationFailed": "Генерация не удалась",

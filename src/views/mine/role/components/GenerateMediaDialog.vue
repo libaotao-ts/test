@@ -3,10 +3,10 @@
     <div
       v-if="open"
       class="generate-media-mask"
-      @click.self="emit('close')"
+      @pointerdown="onMaskPointerDown"
+      @click.self="onMaskClick"
     >
       <div class="generate-media-sheet" role="dialog" aria-modal="true">
-        <!-- 顶部：图片 / 视频 切换 -->
         <div class="sheet-head">
           <div class="sheet-tabs" role="tablist">
             <button
@@ -42,9 +42,7 @@
           </button>
         </div>
 
-        <!-- 上：选中项的大图预览 -->
         <div class="sheet-preview">
-          <!-- 视频直接播视频；:key 保证切换缩略图时重建元素，自动从头播放 -->
           <video
             v-if="activeType === 'video' && selectedVideoUrl"
             :key="selectedVideoUrl"
@@ -62,7 +60,6 @@
           </div>
         </div>
 
-        <!-- 查看更多 / 收起 -->
         <div
           class="sheet-more"
           :class="{ 'is-expanded': expanded }"
@@ -77,9 +74,7 @@
           </svg>
         </div>
 
-        <!-- 下：缩略图列表，首项是自定义 -->
-        <div class="sheet-thumbs" :class="{ 'is-expanded': expanded }">
-          <!-- 自定义：弹框只做模板快选，自定义风格 / 提示词交给 AI Creation 工作区 -->
+        <div ref="thumbsRef" class="sheet-thumbs" :class="{ 'is-expanded': expanded, 'is-dragging': isDragging }" @pointerdown="onDragStart">
           <button
             type="button"
             class="thumb is-custom"
@@ -97,14 +92,13 @@
             type="button"
             class="thumb"
             :class="{ 'is-selected': index === selectedIndex }"
-            @click="selectedIndex = index"
+            @click="selectThumb(index)"
           >
-            <img :src="itemCover(item)" alt="" />
+            <img :src="itemCover(item)" alt="" draggable="false" />
             <span v-if="item.title" class="thumb-name">{{ item.title }}</span>
           </button>
         </div>
 
-        <!-- 底部：生成按钮 + 宝石价格 -->
         <div class="sheet-footer">
           <button
             type="button"
@@ -127,33 +121,28 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { generateImage, generateVideo } from '@/utils/api'
 import { useMainStore } from '@/store/main'
 
 const props = defineProps({
-  // 弹窗开关，由父组件控制
   open: {
     type: Boolean,
     default: false
   },
-  // 打开时默认选中的类型：image / video
   mediaType: {
     type: String,
     default: 'image'
   },
-  // 缩略图数据：[{ id, url, name }]，name 为空时不显示文字
   items: {
     type: Array,
     default: () => []
   },
-  // 生成中：按钮置灰，避免重复提交
   generating: {
     type: Boolean,
     default: false
   },
-  // 角色性别：用于过滤模板的性别版本（female / male / 其他）
   gender: {
     type: String,
     default: ''
@@ -169,10 +158,15 @@ const emit = defineEmits(['close', 'generate', 'custom'])
 
 const { t } = useI18n()
 
-// 以下都是纯展示状态：切换 tab、选中缩略图、展开更多
 const activeType = ref(props.mediaType)
 const selectedIndex = ref(0)
 const expanded = ref(false)
+
+const thumbsRef = ref(null)
+const isDragging = ref(false)
+let dragState = null
+let dragEndedAt = 0
+let pressedOnMask = false
 
 watch(
   () => props.mediaType,
@@ -185,7 +179,6 @@ watch(
 const readList = res => (Array.isArray(res) ? res : res?.data || [])
 const itemCover = item => item?.static_cover || item?.cover || ''
 
-// 模板 gender：0 女 / 1 男 / 2 双人 / 无标记
 const GENDER_BY_VALUE = { female: 0, male: 1 }
 
 const matchesGender = item => {
@@ -202,19 +195,26 @@ const currentList = computed(() =>
 )
 const selectedItem = computed(() => currentList.value[selectedIndex.value] || null)
 const selectedUrl = computed(() => itemCover(selectedItem.value))
-// 视频模板的 cover 才是视频地址，static_cover 只是封面
 const selectedVideoUrl = computed(() =>
   activeType.value === 'video' ? selectedItem.value?.cover || '' : ''
 )
 const selectedGems = computed(() => Number(selectedItem.value?.gems) || 0)
 
 // 自定义风格：跳到 AI Creation 对应工作区，钻石校验、建任务、轮询都由那边承接
-const selectCustom = () => emit('custom', activeType.value)
+const selectCustom = () => {
+  // 拖动结束浏览器仍会补一次 click，用时间窗忽略，避免滑动变成选中
+  if (Date.now() - dragEndedAt < 200) return
+  emit('custom', activeType.value)
+}
+
+const selectThumb = index => {
+  if (Date.now() - dragEndedAt < 200) return
+  selectedIndex.value = index
+}
 
 // 只把选中的模板抛给父组件，钻石校验、建任务、轮询都在角色页完成
 const emitGenerate = () => {
   if (props.generating || !selectedItem.value) return
-  // poster 已处理过视频封面（视频模板的 cover 是视频地址，封面在 static_cover）
   emit('generate', {
     item: selectedItem.value,
     mediaType: activeType.value,
@@ -276,10 +276,52 @@ watch(
   },
   { immediate: true }
 )
+
+//拖拽逻辑：move/up 挂到 window，避免用 setPointerCapture 把 click 改派到容器上
+const onDragMove = (e) => {
+  const el = thumbsRef.value
+  if (!dragState || !el) return
+  const dx = e.clientX - dragState.x
+  const dy = e.clientY - dragState.y
+  if (!dragState.moved && Math.hypot(dx, dy) > 5) dragState.moved = true
+  if (el.scrollWidth > el.clientWidth) el.scrollLeft = dragState.left - dx
+  if (el.scrollHeight > el.clientHeight) el.scrollTop = dragState.top - dy
+}
+
+const stopDrag = () => {
+  window.removeEventListener('pointermove', onDragMove)
+  window.removeEventListener('pointerup', stopDrag)
+  window.removeEventListener('pointercancel', stopDrag)
+  if (dragState?.moved) dragEndedAt = Date.now()
+  dragState = null
+  isDragging.value = false
+}
+
+const onDragStart = (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return
+  const el = thumbsRef.value
+  if (!el) return
+  dragState = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false }
+  isDragging.value = true
+  window.addEventListener('pointermove', onDragMove)
+  window.addEventListener('pointerup', stopDrag)
+  window.addEventListener('pointercancel', stopDrag)
+}
+
+const onMaskPointerDown = (e) => {
+  pressedOnMask = e.target === e.currentTarget
+}
+
+const onMaskClick = () => {
+  if(!pressedOnMask) return
+  pressedOnMask = false
+  emit('close')
+}
+
+onUnmounted(stopDrag)
 </script>
 
 <style scoped lang="scss">
-// 从 + New 进入的生成弹窗：上方大图预览，下方缩略图 + 生成按钮
 .generate-media-mask {
   position: fixed;
   inset: 0;
@@ -300,7 +342,6 @@ watch(
 .generate-media-sheet {
   position: relative;
   width: 100%;
-  // 移动端铺满底部：固定高度，中间的预览区才能吃掉剩余空间
   height: 92vh;
   display: flex;
   flex-direction: column;
@@ -310,7 +351,6 @@ watch(
   background: #20182e;
   box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.45);
 
-  // 大图铺满弹框后，压一层渐变保证上面和下面的文字可读
   &::after {
     content: '';
     position: absolute;
@@ -336,7 +376,6 @@ watch(
   }
 }
 
-// ---------- 顶部 tab ----------
 .sheet-head {
   position: relative;
   z-index: 2;
@@ -405,7 +444,6 @@ watch(
   }
 }
 
-// ---------- 大图预览 ----------
 .sheet-preview {
   flex: 1 1 auto;
   min-height: 0;
@@ -437,7 +475,6 @@ watch(
   text-align: center;
 }
 
-// ---------- 查看更多 ----------
 .sheet-more {
   position: relative;
   z-index: 2;
@@ -464,7 +501,6 @@ watch(
   }
 }
 
-// ---------- 缩略图列表 ----------
 .sheet-thumbs {
   position: relative;
   z-index: 2;
@@ -474,11 +510,16 @@ watch(
   padding: 4px 16px 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  // Firefox
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
 
-  // Chrome / Safari / Edge：横向由 height 控制，展开后的纵向由 width 控制
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
   &::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -501,7 +542,6 @@ watch(
     background: transparent;
   }
 
-  // 展开后换行铺开，超过两行以内滚动
   &.is-expanded {
     flex-wrap: wrap;
     max-height: 224px;
@@ -549,7 +589,6 @@ watch(
   text-overflow: ellipsis;
 }
 
-// 首项：自定义
 .thumb.is-custom {
   display: flex;
   align-items: center;
@@ -588,7 +627,6 @@ watch(
   color: #ffb0d8;
 }
 
-// ---------- 底部生成按钮 ----------
 .sheet-footer {
   position: relative;
   z-index: 2;
@@ -640,7 +678,6 @@ watch(
   }
 }
 
-// ---------- 淡入淡出 ----------
 .generate-media-fade-enter-active,
 .generate-media-fade-leave-active {
   transition: opacity 0.2s ease;

@@ -248,6 +248,8 @@ const visibleItems = computed(() => {
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
   const completedItems = !isWaitingForFirstPage && aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
+      // 角色主页的生成任务由角色页自己消费，不出现在用户级创作历史里
+      .filter(task => !task.requestSnapshot?.character)
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)
       .filter(Boolean)

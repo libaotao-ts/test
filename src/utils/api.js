@@ -157,6 +157,13 @@ export const getSearchData = (params) => {
   })
 }
 
+// 热门搜索标签
+export const getHotSearchTags = (params) => {
+  return http.get('/v3/ai/hotsearch', {
+    ...params
+  })
+}
+
 // 搜索建议
 export const getSearchSuggest = (params) => {
   return http.get('/v3/ai/suggestions', {
@@ -435,7 +442,8 @@ export const generateCharacterImage = async(params) => {
 
 //聊天页面单条消息撤回
 export const recallMessage = async(params) => {
-  return http.delete('/v3/ai/deleteMessages', {
+  return http.delete('/v3/ai/deleteMessages', null, {
     ...params
   })
 }
+

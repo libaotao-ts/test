@@ -350,6 +350,8 @@
     "changeLanguage": "Changer de langue",
     "info": "Info.",
     "sendGift": "Envoyer",
+    "recall": "Annuler l'envoi",
+    "recallFailed": "Échec de l'annulation du message",
     "getPro": "Obtenir Pro",
     "makeItMove": "Anime-le",
     "generationFailed": "Échec de génération",

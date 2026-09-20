@@ -201,8 +201,8 @@ export const createAiGenerationTasks = ({
     return clientId
   }
 
-  const startGeneration = async request => {
-    const mediaType = request?.type
+  // 角色页等旧调用方的请求体里 type 是后端参数（album / video），媒体类型需要显式传入。
+  const startGeneration = async(request, mediaType = request?.type) => {
     if (!mediaType) throw new TypeError('AI generation request must include type')
     if (countActiveTasks(aiStore.tasks, mediaType) >= getConcurrencyLimit(mediaType)) {
       throw new Error('AI generation concurrency limit reached')

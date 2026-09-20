@@ -350,6 +350,8 @@
     "changeLanguage": "更改語言",
     "info": "資訊",
     "sendGift": "送出",
+    "recall": "撤回",
+    "recallFailed": "撤回訊息失敗",
     "getPro": "升級 Pro",
     "makeItMove": "讓它動起來",
     "generationFailed": "生成失敗",

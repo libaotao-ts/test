@@ -106,7 +106,11 @@
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
             <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
-            <div class="chat-send-message" v-html="formatText(item.content)"></div>
+            <div class="chat-send-message" v-html="formatText(item.content)" @click.stop="toggleRecallMenu(index)"></div>
+            <!-- 撤回操作小框 -->
+            <div class="recall-box" v-if="recallIndex === index">
+              <div class="recall-item pointer" @click.stop="handleRecallMessage(item, index)">{{ $t('chat.recall') }}</div>
+            </div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
               <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
@@ -281,6 +285,13 @@
             :key="item"
             @click="sendIdea(item)"
           >
+            <!-- 点图标只填入输入框，点整条消息直接发送 -->
+            <span class="idea-edit pointer" @click.stop="fillIdea(item)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </span>
             {{ item }}
           </div>
         </div>
@@ -608,7 +619,8 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat,
-  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
+  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus,
+  recallMessage } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
@@ -1055,6 +1067,8 @@ onMounted(async() => {
   await mainStore.$hydrate()
   // await modelList()
   scrollToBottom()
+  // 点击聊天区域之外的地方收起撤回小框
+  document.addEventListener('click', closeRecallMenu)
 })
 
 // 组件激活时滚动到底部和预请求角色信息
@@ -1072,6 +1086,7 @@ onDeactivated(() => {
 
 onUnmounted(() => {
   isPageActive.value = false
+  document.removeEventListener('click', closeRecallMenu)
 })
 
 watch(
@@ -1474,6 +1489,11 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
     }
 
     console.log('user chat res:', res)
+    // 把服务端返回的 id 回填到本次发送的用户消息上（撤回单条消息时需要用它）
+    const lastMessage = chat.value.messages[chat.value.messages.length - 1]
+    if (lastMessage?.type === CONVERSATION_MESSAGE_TYPE.USER && res.id && lastMessage.id !== res.id) {
+      characterStore.updateLastMessage({ id: res.id }, curConversationId)
+    }
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -1527,31 +1547,32 @@ const handleKeyup = (e) => {
 }
 
 /**
-   * 发送灵感建议
+   * 点击灵感建议的编辑图标：只填入输入框，由用户决定是否修改或发送
+   * @param {string} data - 灵感内容
+   */
+const fillIdea = (data) => {
+  if (!data) return
+  message.value = String(data)
+  // 收起灵感面板，把编辑权交给用户
+  inspirationAutoReply.value.data = []
+  nextTick(() => {
+    const input = inputRef.value
+    if (!input) return
+    input.focus()
+    const end = message.value.length
+    input.setSelectionRange?.(end, end)
+  })
+}
+
+/**
+   * 点击灵感建议整条消息：直接发送
    * @param {string} data - 灵感内容
    */
 const sendIdea = (data) => {
-  if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-    console.warn('user gems is not enough')
-    openGemsInsufficientPurchase()
-    return
-  }
-
-  // console.log("sendIdea data:", data)
-  characterStore.addMessage({
-    content: data,
-    ts: new Date().getTime(),
-    type: 1
-  })
-  if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
-    tryShowDownloadBanner()
-  }
-  chatMessage(data, { countAsUserMessage: true })
-  // 用户点击灵感选项后立刻关闭灵感回复
-  inspirationAutoReply.value.data = []
-  message.value = ''
-  // 发送后清除当前对话的草稿
-  delete draftMessages[chat.value.init?.conversation]
+  if (!data) return
+  message.value = String(data)
+  // 复用正常发送链路：扣费校验、建消息、清空灵感面板都由 sendMessage 负责
+  sendMessage()
 }
 
 /**
@@ -2226,6 +2247,50 @@ const retrySend = (item, index) => {
   characterStore.removeMessageByIndex(index, chat.value.init.conversation)
   sendMessage()
 }
+
+// 撤回小框当前展开的消息下标，-1 表示未展开
+const recallIndex = ref(-1)
+
+// 点击自己发送的消息，切换撤回小框的显示
+const toggleRecallMenu = (index) => {
+  recallIndex.value = recallIndex.value === index ? -1 : index
+}
+
+// 关闭撤回小框
+const closeRecallMenu = () => {
+  recallIndex.value = -1
+}
+
+// 撤回自己发送的单条消息，连同紧随其后的 AI 回复
+const handleRecallMessage = async(item, index) => {
+  closeRecallMenu()
+  const conversationId = chat.value.init?.conversation
+  const reply = chat.value.messages[index + 1]
+  // 用户消息需要服务端 id 才能撤回，缺失时不再发请求，避免后端返回无意义的 400
+  if (!item.id) {
+    console.warn('撤回失败：这条消息没有 id', item)
+    ElMessage.error(t('chat.recallFailed'))
+    return
+  }
+
+  // 索引从大到小排列，先删 AI 回复再删用户消息，避免 splice 后索引错位
+  const targets = [{ messageId: item.id, message: item, at: index }]
+  if (reply?.type === CONVERSATION_MESSAGE_TYPE.AI && reply.message?.id) {
+    targets.unshift({ messageId: reply.message.id, message: reply, at: index + 1 })
+  }
+  // 先移除本地消息，不等网络往返，失败时再回滚
+  targets.forEach(({ at }) => characterStore.removeMessageByIndex(at, conversationId))
+
+  await Promise.all(
+    targets.map(({ messageId, message, at }) =>
+      recallMessage({ conversationId, messageId }).catch((error) => {
+        console.warn('撤回失败:', error)
+        chat.value.messages.splice(at, 0, message)
+        if (messageId === item.id) ElMessage.error(t('chat.recallFailed'))
+      })
+    )
+  )
+}
 //右侧边栏图片点击
 const PhotoClick = (img, Index) => {
   imgs.value = img
@@ -2678,6 +2743,7 @@ const PhotoClick = (img, Index) => {
         .user_msg {
           display: flex;
           align-items: center;
+          position: relative;
           margin-left: auto;
           margin-right: 3%;
           width: auto;
@@ -2692,6 +2758,33 @@ const PhotoClick = (img, Index) => {
             padding: 10px;
             background-color: rgba(255, 255, 255, 0.2);
             border-radius: 8px;
+            cursor: pointer;
+          }
+          .recall-box {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            z-index: 10;
+            min-width: 92px;
+            padding: 6px 0;
+            background-color: #3b3148;
+            border-radius: 8px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            &:dir(rtl) {
+              right: auto;
+              left: 0;
+            }
+            .recall-item {
+              padding: 8px 18px;
+              font-size: 14px;
+              line-height: 1;
+              color: #ffffff;
+              text-align: center;
+              white-space: nowrap;
+              &:hover {
+                background-color: rgba(255, 255, 255, 0.08);
+              }
+            }
           }
           .msg_err {
             color: red;
@@ -2815,6 +2908,28 @@ const PhotoClick = (img, Index) => {
             &:dir(rtl) {
               padding-left: 10px;
               padding-right: 20px;
+            }
+
+            .idea-edit {
+              flex: none;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 22px;
+              height: 22px;
+              margin-inline-end: 8px;
+              border-radius: 50%;
+              color: #cbb2ff;
+
+              &:hover {
+                color: #fff;
+                background-color: rgba(255, 255, 255, 0.12);
+              }
+
+              svg {
+                width: 14px;
+                height: 14px;
+              }
             }
           }
 

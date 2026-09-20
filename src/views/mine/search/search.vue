@@ -92,7 +92,7 @@ export default {
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { getSearchData } from '@/utils/api'
+import { getHotSearchTags, getSearchData } from '@/utils/api'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -150,6 +150,14 @@ const initSearchData = async() => {
   } finally {
     loading.value = false
   }
+}
+
+// 刷新获取热门标签
+const getHotTags = async () => {
+  const res = await getHotSearchTags({
+    userId: user.value?.user_id
+  })
+  hotArr.value = Array.isArray(res)? res : []
 }
 
 // 点击搜索Tags

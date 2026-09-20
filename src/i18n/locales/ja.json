@@ -350,6 +350,8 @@
     "changeLanguage": "言語を変更",
     "info": "情報",
     "sendGift": "送信",
+    "recall": "取り消す",
+    "recallFailed": "メッセージの取り消しに失敗しました",
     "getPro": "Proに加入",
     "makeItMove": "動かす",
     "generationFailed": "生成に失敗しました",

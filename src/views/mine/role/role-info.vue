@@ -140,15 +140,6 @@
                       >
                         {{ $t('chat.rolePlay') }}
                       </a>
-                      <a
-                        class="nav-item nav-link"
-                        :class="{ active: activeTab === 'persona' }"
-                        id="nav-profile-tab3"
-                        href="#your-persona"
-                        @click.prevent="switchTab('persona')"
-                      >
-                        {{ $t('chat.yourPersona') }}
-                      </a>
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
@@ -202,13 +193,13 @@
                           </div>
                           <!-- 生成中：进度贴在卡片上，弹框已经关掉 -->
                           <div
-                            v-if="pendingMedia && pendingMedia.mediaType === 'image'"
+                            v-if="pendingImageTask"
                             class="item pending-media"
                           >
-                            <img v-if="pendingMedia.poster" :src="pendingMedia.poster" alt="" />
+                            <img v-if="pendingImageTask.posterUrl" :src="pendingImageTask.posterUrl" alt="" />
                             <div class="pending-media-mask">
                               <span class="pending-media-spinner"></span>
-                              <span class="pending-media-text">{{ generateProgress }}%</span>
+                              <span class="pending-media-text">{{ pendingImageTask.progress || 0 }}%</span>
                             </div>
                           </div>
                           <div
@@ -243,13 +234,13 @@
                             </div>
                           </div>
                           <div
-                            v-if="pendingMedia && pendingMedia.mediaType === 'video'"
+                            v-if="pendingVideoTask"
                             class="item pending-media"
                           >
-                            <img v-if="pendingMedia.poster" :src="pendingMedia.poster" alt="" />
+                            <img v-if="pendingVideoTask.posterUrl" :src="pendingVideoTask.posterUrl" alt="" />
                             <div class="pending-media-mask">
                               <span class="pending-media-spinner"></span>
-                              <span class="pending-media-text">{{ generateProgress }}%</span>
+                              <span class="pending-media-text">{{ pendingVideoTask.progress || 0 }}%</span>
                             </div>
                           </div>
                           <div
@@ -324,67 +315,6 @@
                       </div>
                     </div>
 
-                    <div
-                      class="tab-pane fade show"
-                      :class="{ active: activeTab === 'persona' }"
-                      id="your-persona"
-                    >
-                      <div class="persona-tips">
-                        {{ t('chat.personaTips') }}
-                      </div>
-                      <div class="setName">
-                        <input
-                          type="text"
-                          class="set-input"
-                          v-model.trim="name"
-                          :placeholder="t('chat.yourNickname')"
-                          maxlength="18"
-                        />
-                        <span class="char-count">{{ name.length }}/18</span>
-                      </div>
-                      <div class="gender">
-                        <div class="tit">{{ t('chat.yourGender') }}</div>
-                        <div class="gender-group">
-                          <div class="gender-item pointer" @click="gender = 'male'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'male' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.male') }}</div>
-                            <img src="@/assets/pic/male.png" alt="" />
-                          </div>
-                          <div class="gender-item pointer" @click="gender = 'female'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'female' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.female') }}</div>
-                            <img src="@/assets/pic/female.png" alt="" />
-                          </div>
-                          <div class="gender-item pointer" @click="gender = 'non-binary'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'non-binary' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.nonBinary') }}</div>
-                            <img src="@/assets/pic/non-binary.png" alt="" />
-                          </div>
-                        </div>
-                      </div>
-                      <div class="persona">
-                        <div class="tit">{{ t('chat.yourPersona') }}</div>
-                        <div class="persona-input-wrap">
-                          <textarea
-                            class="set-input"
-                            :placeholder="t('chat.yourPersonaPlaceholder')"
-                            v-model="persona"
-                            maxlength="300"
-                          ></textarea>
-                          <span class="char-count textarea-count">{{ persona.length }}/300</span>
-                        </div>
-                      </div>
-                      <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -421,7 +351,7 @@
     :open="showGenerateMediaDialog"
     :media-type="generateMediaType"
     :gender="roleCharacter?.gender || ''"
-    :generating="isGeneratingMedia"
+    :generating="hasActiveMediaTask"
     @close="showGenerateMediaDialog = false"
     @generate="handleGenerateMedia"
     @custom="goAiCreation"
@@ -463,13 +393,15 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat, generateCharacterImage, getRawTaskStatus, getCharacterCollection } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, createRawImageTask, userChat, getCharacterCollection } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
 import {
   MEDIA_TYPE,
+  TASK_STATUS,
   getCreateCenterFlowQuery,
   normalizeHistoryCard
 } from '@/utils/aiCreation/aiCreationModels'
+import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
@@ -498,9 +430,17 @@ const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const aiStore = useAiCreationStore()
+const taskManager = useAiGenerationTasks()
 const { t } = useI18n()
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
+
+// 用户身份变化时切换任务作用域，恢复/暂停轮询由任务管理器统一处理
+watch(
+  () => mainStore.user?.user_id,
+  userId => taskManager.handleUserChange(userId),
+  { immediate: true }
+)
 
 const roleCharacter = ref(null)
 const isLoadingRole = ref(true)
@@ -537,68 +477,72 @@ const goAiCreation = (mediaType = 'image') => {
   })
 }
 
-// 生成期间禁用按钮并展示进度，避免连点重复扣钻
-const isGeneratingMedia = ref(false)
-const generateProgress = ref(0)
-// 生成中的卡片（弹框关闭后进度显示在列表卡片上）
-const pendingMedia = ref(null)
 // 生成结果只归属当前角色：按「用户 + 角色」写在本地，不进入用户级创作历史
 const generatedMediaEntries = ref([])
 
-let isRolePageActive = true
+// 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
+const roleMediaTasks = computed(() => {
+  const uuid = roleCharacter.value?.uuid
+  return uuid ? aiStore.tasks.filter(task => task.requestSnapshot?.character === uuid) : []
+})
+const activeMediaTasks = computed(() =>
+  roleMediaTasks.value.filter(task =>
+    [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+  )
+)
+// 生成期间禁用弹窗按钮，避免连点重复扣钻
+const hasActiveMediaTask = computed(() => activeMediaTasks.value.length > 0)
+const pendingImageTask = computed(
+  () => activeMediaTasks.value.find(task => task.mediaType === MEDIA_TYPE.IMAGE)
+)
+const pendingVideoTask = computed(
+  () => activeMediaTasks.value.find(task => task.mediaType === MEDIA_TYPE.VIDEO)
+)
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+// 任务结束后落地到角色本地记录，并从共享 store 摘掉，避免出现在用户级创作历史里
+const settleRoleMediaTasks = () => {
+  const finished = roleMediaTasks.value.filter(task =>
+    [TASK_STATUS.COMPLETED, TASK_STATUS.FAILED, TASK_STATUS.POLLING_INTERRUPTED].includes(task.status)
+  )
+  if (!finished.length) return
 
-// 与聊天页保持同一套轮询节奏：4s 起，×1.5 递增，上限 20s，总时长 5 分钟
-const GENERATE_POLLING = {
-  INITIAL_INTERVAL: 4000,
-  MULTIPLIER: 1.5,
-  MAX_INTERVAL: 20000,
-  MAX_DURATION: 5 * 60 * 1000,
-  TIMEOUT: 5000
-}
-
-const fetchGeneratedResult = async(taskId) => {
-  const startedAt = Date.now()
-  let interval = GENERATE_POLLING.INITIAL_INTERVAL
-
-  while (isRolePageActive && Date.now() - startedAt < GENERATE_POLLING.MAX_DURATION) {
-    await wait(interval)
-    interval = Math.min(interval * GENERATE_POLLING.MULTIPLIER, GENERATE_POLLING.MAX_INTERVAL)
-    if (!isRolePageActive) break
-
-    let status = null
-    try {
-      status = await Promise.race([
-        getRawTaskStatus(taskId),
-        wait(GENERATE_POLLING.TIMEOUT).then(() => Promise.reject(new Error('polling timeout')))
-      ])
-    } catch {
-      // 单次轮询失败不中断任务，交给下一轮
-      continue
-    }
-
-    const resultUrl = status?.video || status?.image || status?.url || ''
-    // TODO(联调后删除)：确认轮询返回的 code / progress / 结果地址
-    console.log('[生成测试] 轮询状态:', status)
-    if (Number(status?.code) === 200 && resultUrl) return resultUrl
-    if (Number(status?.code) === 500 || Number(status?.code) === 404) throw new Error('generation failed')
-
-    const progress = Number(status?.progress) || 0
-    if (progress > generateProgress.value) generateProgress.value = Math.min(progress, 99)
+  const entries = finished
+    .filter(task => task.status === TASK_STATUS.COMPLETED && task.resultUrl)
+    .map(task => ({
+      taskId: task.taskId,
+      mediaType: task.mediaType,
+      resultUrl: task.resultUrl,
+      posterUrl: task.posterUrl || task.requestSnapshot?.image || '',
+      prompt: String(task.requestSnapshot?.prompt || '')
+    }))
+  if (entries.length) {
+    const taskIds = new Set(entries.map(entry => entry.taskId))
+    generatedMediaEntries.value = [
+      ...entries,
+      ...generatedMediaEntries.value.filter(entry => !taskIds.has(entry.taskId))
+    ]
+    persistMediaEntries(generatedMediaEntries.value)
+  }
+  // submit_error 已由宝石不足的引导弹窗兜住，不再重复提示
+  if (finished.some(task =>
+    task.status !== TASK_STATUS.COMPLETED && task.errorKind !== 'submit_error'
+  )) {
+    ElMessage.error(t('chat.failedStartGenerationTask'))
   }
 
-  throw new Error('generation timeout')
+  const finishedClientIds = new Set(finished.map(task => task.clientId))
+  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
+  aiStore.persist()
 }
 
-const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
-  if (isGeneratingMedia.value) return
+watch(
+  () => roleMediaTasks.value.map(task => `${task.clientId}:${task.status}:${task.resultUrl}`),
+  settleRoleMediaTasks,
+  { immediate: true }
+)
 
-  // if (!user.value?.email) {
-  //   setStore.showLogin = true
-  //   ElMessage.warning(t('store.userNotLoggedIn'))
-  //   return
-  // }
+const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
+  if (hasActiveMediaTask.value) return
 
   const cost = Number(item?.gems) || 0
   if ((user.value?.gems ?? 0) < cost) {
@@ -610,60 +554,29 @@ const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
   // 关掉弹框并切到对应 tab，进度交给列表里的生成中卡片
   showGenerateMediaDialog.value = false
   switchTab(isVideo ? 'my-video' : 'my-image')
-  pendingMedia.value = { mediaType: isVideo ? 'video' : 'image', poster: poster || '' }
-  isGeneratingMedia.value = true
-  generateProgress.value = 0
 
   try {
-    const task = await generateCharacterImage({
+    const clientId = await taskManager.startGeneration({
       id: item?.id ?? -1,
       userId: user.value?.user_id,
       image: roleCharacter.value?.cover || poster || '',
       character: roleCharacter.value?.uuid,
       gender: roleCharacter.value?.gender,
       type: isVideo ? 'video' : 'album'
-    })
-    const taskId = task?.taskId
-    // TODO(联调后删除)：确认建任务是否真的返回 taskId
-    console.log('[生成测试] createGenerateImageTask 返回:', task)
-    if (!taskId) throw new Error('missing taskId')
+    }, isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE)
 
-    const resultUrl = await fetchGeneratedResult(taskId)
-    // 只写当前角色的本地记录，用户级创作历史那边不参与展示
-    const entry = {
-      taskId,
-      mediaType: isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
-      resultUrl,
-      posterUrl: poster || '',
-      prompt: String(item?.prompt || '')
+    // 模板提示词只给卡片上的「复用提示词」用，不进请求体
+    const task = aiStore.tasks.find(entry => entry.clientId === clientId)
+    if (task && item?.prompt) {
+      aiStore.patchTask(clientId, {
+        requestSnapshot: { ...task.requestSnapshot, prompt: String(item.prompt) }
+      })
     }
-    generatedMediaEntries.value = [
-      entry,
-      ...generatedMediaEntries.value.filter(item => item.taskId !== taskId)
-    ]
-    persistMediaEntries(generatedMediaEntries.value)
-  } catch (err) {
-    // TODO(联调后删除)：把服务端真实原因打出来，避免只看到弹窗却不知道错在哪
-    console.warn('[生成测试] 生成失败:', err?.response?.data || err)
-    if (err?.response?.data?.action) {
-      openGemsInsufficientPurchase()
-    } else if (isRolePageActive) {
-      // 页面已经切走时不再提示失败，回来时历史接口会补上结果
-      ElMessage.error(t('chat.failedStartGenerationTask'))
-    }
-  } finally {
-    isGeneratingMedia.value = false
-    generateProgress.value = 0
-    pendingMedia.value = null
-    // 扣费以服务端为准，结束前刷新余额，避免本地自行加减钻石
-    mainStore.updateUser()
+  } catch (error) {
+    console.error('[role-info] 生成失败:', error)
+    ElMessage.error(t('chat.failedStartGenerationTask'))
   }
 }
-
-const name = ref('')
-const gender = ref('')
-const persona = ref('')
-
 
 const fontSize = ref(16)
 const setFontSize = () => {
@@ -686,22 +599,17 @@ const goBackToChat = () => {
 // }
 
 onUnmounted(() => {
-  isRolePageActive = false
+  document.removeEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  // 只停本页定时器，任务留在 store 里，回到页面时 resumePendingPolling 续查
+  taskManager.pauseAllPolling()
   document.documentElement.style.fontSize = fontSize.value + 'px'
 })
-
-const syncRolePersona = (targetCharacter) => {
-  checkUnlock()
-  name.value = targetCharacter?.user_role?.name || ''
-  gender.value = genderToLowerCase(targetCharacter?.user_role?.gender)
-  persona.value = targetCharacter?.user_role?.persona || ''
-}
 
 const fetchRoleCharacter = async() => {
   // 优先使用聊天页传递的预请求角色信息
   if (store.pendingCharacterForRole?.uuid === route.params.characterId) {
     roleCharacter.value = store.pendingCharacterForRole
-    syncRolePersona(roleCharacter.value)
+    checkUnlock()
     // 清空待传递信息，避免重复使用
     store.pendingCharacterForRole = null
     return true
@@ -724,7 +632,7 @@ const fetchRoleCharacter = async() => {
           roleCharacter.value.photos = [...missingPhotos, ...roleCharacter.value.photos]
         }
       }
-      syncRolePersona(roleCharacter.value)
+      checkUnlock()
       return true
     }
   } catch (err) {
@@ -736,6 +644,8 @@ const fetchRoleCharacter = async() => {
 
 onMounted(async() => {
   setFontSize()
+  taskManager.resumePendingPolling()
+  document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
 
   const loaded = await fetchRoleCharacter()
 
@@ -799,9 +709,6 @@ const myVideoCards = computed(() =>
 
 const switchTab = tab => {
   activeTab.value = tab
-  if (tab === 'my-image' || tab === 'my-video') {
-    aiStore.hydrateForUser(user.value?.user_id)
-  }
 }
 
 const openMyImage = (index) => {
@@ -965,43 +872,6 @@ const handleUnlockFlagChange = async(flag) => {
     // 弹窗关闭（无论是否成功解锁），重新获取角色数据以刷新图片状态
     await fetchRoleCharacter()
     checkUnlock()
-  }
-}
-
-// 小写gender
-const genderToLowerCase = (data) => {
-  if (data) {
-    return data.toLowerCase()
-  } else {
-    return ''
-  }
-}
-
-// 保存角色信息
-const clickSave = async() => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await updateCharacter({
-      character: roleCharacter.value.uuid,
-      userId: user.value?.user_id,
-      info: {
-        name: name.value,
-        gender: gender.value,
-        persona: persona.value
-      }
-    })
-    store.updateCharacterInfo(res)
-    console.log(res)
-    loading.close()
-  } catch (error) {
-    loading.close()
-    console.log(error)
   }
 }
 
@@ -1853,146 +1723,6 @@ const clickCreateCharacter = () => {
                   }
                 }
 
-                #your-persona {
-                  padding-top: 20px;
-                  padding-bottom: 80px;
-
-                  .persona-tips {
-                    width: 100%;
-                    color: #ccc;
-                    font-size: 12px;
-                    margin: 15px 0;
-                  }
-
-                  .setName {
-                    width: 100%;
-                    height: 40px;
-                    border-radius: 20px;
-                    padding: 0 16px;
-                    background: var(--tab_select_color, #5f576b);
-                    color: #8e888f;
-                    margin-top: 10px;
-                    margin-bottom: 10px;
-                    position: relative;
-                    display: flex;
-                    align-items: center;
-
-                    input {
-                      color: white;
-                      width: 100%;
-                      height: 100%;
-                      line-height: 40px;
-                      padding-right: 44px;
-                    }
-
-                    .char-count {
-                      position: absolute;
-                      right: 16px;
-                      top: 50%;
-                      transform: translateY(-50%);
-                      color: #8e888f;
-                      font-size: 12px;
-                      pointer-events: none;
-                    }
-                  }
-
-                  .gender {
-                    margin-bottom: 20px;
-                    width: 100%;
-
-                    .tit {
-                      line-height: 20px;
-                      color: white;
-                      font-weight: 700;
-                      font-size: 16px;
-                      margin: 10px 0;
-                    }
-
-                    .gender-group {
-                      width: 100%;
-                      display: flex;
-                      flex-wrap: wrap;
-
-                      .gender-item {
-                        display: flex;
-                        align-items: center;
-                        margin-bottom: 10px;
-                        margin-right: 20px;
-
-                        .gender-doat {
-                          width: 16px;
-                          height: 16px;
-                          border: 1px solid #fff;
-                          border-radius: 50%;
-                        }
-
-                        .active {
-                          background-color: #fff;
-                        }
-
-                        .gender-name {
-                          color: #fff;
-                          margin: 0 10px;
-                          font-weight: 500;
-                        }
-
-                        img {
-                          max-width: 20px;
-                          max-height: 20px;
-                        }
-                      }
-                    }
-                  }
-
-                  .persona {
-                    .tit {
-                      line-height: 20px;
-                      color: white;
-                      font-weight: 700;
-                      font-size: 16px;
-                      margin-bottom: 10px;
-                    }
-
-                    .persona-input-wrap {
-                      position: relative;
-
-                      textarea {
-                        width: 100%;
-                        height: 105px;
-                        border-radius: 8px;
-                        background: #5f576b;
-                        padding: 10px;
-                        padding-bottom: 22px;
-                        overflow: auto;
-                        margin-bottom: 12px;
-                        color: #fff;
-                      }
-
-                      .textarea-count {
-                        position: absolute;
-                        right: 10px;
-                        bottom: 22px;
-                        color: #8e888f;
-                        font-size: 12px;
-                        pointer-events: none;
-                      }
-                    }
-                  }
-
-                  .save {
-                    width: 60%;
-                    height: 39px;
-                    line-height: 39px;
-                    border-radius: 8px;
-                    background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
-                    font-weight: 700;
-                    font-size: 18px;
-                    text-align: center;
-                    margin-top: 30px;
-                    margin-left: auto;
-                    margin-right: auto;
-                  }
-                }
               }
             }
           }

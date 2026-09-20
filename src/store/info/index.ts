@@ -262,7 +262,7 @@ const characterInfoHook = defineStore('info', {
       }
     }
   },
-  persist: true
+  // persist: true
 })
 
 // 导出 store 类型

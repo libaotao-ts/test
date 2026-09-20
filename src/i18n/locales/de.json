@@ -350,6 +350,8 @@
     "changeLanguage": "Sprache ändern",
     "info": "Info.",
     "sendGift": "Senden",
+    "recall": "Zurückrufen",
+    "recallFailed": "Nachricht konnte nicht zurückgerufen werden",
     "getPro": "Pro holen",
     "makeItMove": "Zum Leben erwecken",
     "generationFailed": "Generierung fehlgeschlagen",

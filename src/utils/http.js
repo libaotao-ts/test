@@ -130,10 +130,10 @@ const http = {
         .catch((error) => reject(error))
     })
   },
-  delete: (url, params) => {
+  delete: (url, params, data) => {
     return new Promise((resolve, reject) => {
       service
-        .delete(url, { params })
+        .delete(url, { params, data })
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })

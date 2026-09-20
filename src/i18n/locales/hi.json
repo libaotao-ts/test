@@ -350,6 +350,8 @@
     "changeLanguage": "भाषा बदलें",
     "info": "जानकारी",
     "sendGift": "भेजें",
+    "recall": "वापस लें",
+    "recallFailed": "संदेश वापस लेने में विफल",
     "getPro": "प्रो प्राप्त करें",
     "makeItMove": "इसे चलाएँ",
     "generationFailed": "जनरेशन विफल",
