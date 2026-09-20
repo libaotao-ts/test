@@ -1,5 +1,5 @@
 <template>
-  <!-- 我的创作+复制自的部分 -->
+  <!-- 我的创作+我的人设+复制自的部分 -->
   <div class="creation" v-loading="loading">
     <!-- my creation -->
     <div class="tit">{{ $t('create.myCreation') }}</div>
@@ -50,15 +50,34 @@
     <!-- 我的人设 -->
     <div class="persona-head">
       <div class="tit">{{ $t('create.myPersona') }}</div>
-      <div class="create-persona-btn pointer" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
     </div>
-    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" v-if="personaList.length">
-      <div @click="clickEdit(item)" class="item pointer" v-for="item in personaList" :key="item.uuid">
+    <div class="creation-container" :class="[isBelow ? 'minlist' : '']">
+      <!-- 新增人设卡片（第一个位置） -->
+      <div class="item pointer add-persona-card" @click="goCreatePersona">
+        <div class="add-persona-inner">
+          <span class="add-icon">+</span>
+          <span class="add-text">{{ $t('create.add') }}</span>
+        </div>
+      </div>
+      <div @click="clickEdit(item)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
         <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
-          <!-- <div class="used-box">{{ checkStatus(item.review_status) }}</div> -->
+          <!-- 默认人设标记 / 设为默认人设按钮 -->
+          <div
+            v-if="item.is_default"
+            class="default-badge"
+          >
+            {{ $t('persona.isDefault') }}
+          </div>
+          <div
+            v-else
+            class="set-default-btn pointer"
+            @click.stop="setDefaultPersona(item)"
+          >
+            {{ $t('persona.setDefault') }}
+          </div>
         </div>
         <div class="card-btns">
           <div class="edit-box pointer" @click.stop="clickEdit(item)">
@@ -66,7 +85,7 @@
               <EditPen />
             </el-icon>
           </div>
-          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item)">
             <el-icon>
               <Delete />
             </el-icon>
@@ -101,7 +120,7 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, userChat, userCreateOc } from '@/utils/api'
+import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat, userCreateOc } from '@/utils/api'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -122,6 +141,16 @@ const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
 const personaList = ref([]) // 我的人设（单独从 characterCollection 获取）
+// 默认人设排在最前（紧跟「新增」卡片之后）
+const sortedPersonaList = computed(() => {
+  const list = personaList.value
+  const defaultIx = list.findIndex((p) => p.is_default)
+  if (defaultIx <= 0) return list
+  const sorted = [...list]
+  const [defaultPersona] = sorted.splice(defaultIx, 1)
+  sorted.unshift(defaultPersona)
+  return sorted
+})
 // 我的创作（仅 OC，过滤掉人设 entity_type === 'profile'）
 const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
 const targetRef = ref(null)
@@ -383,8 +412,74 @@ const goCreatePersona = () => {
   router.push({ path: '/create-center', query: { action: 'persona' } })
 }
 
+// 设为默认人设（默认人设全局只有一个，设置后其余人设自动取消默认）
+const setDefaultPersona = async(item) => {
+  if (!item || item.is_default) return
+  const confirmed = await action({
+    title: t('persona.setDefault'),
+    message: t('persona.setDefaultConfirm', { name: item.name }),
+    type: 'warn',
+    confirmText: t('common.ok')
+  })
+  if (!confirmed) return
+
+  try {
+    const res = await updateOcCharacter({
+      uuid: item.uuid,
+      userId: user.value?.user_id,
+      entity_type: 'profile',
+      set_default: true
+    })
+    if (!res?.success) {
+      ElMessage.error(t('persona.setDefaultFailed'))
+      return
+    }
+    // 本地同步：仅该项为默认
+    personaList.value = personaList.value.map((p) => ({
+      ...p,
+      is_default: p.uuid === item.uuid
+    }))
+    ElMessage.success(t('persona.setDefaultSuccess'))
+  } catch (error) {
+    console.error('设为默认人设失败:', error)
+    ElMessage.error(t('persona.setDefaultFailed'))
+  }
+}
+
+// 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+const clearPersonaFromConversations = (personaUuid) => {
+  try {
+    const map = JSON.parse(localStorage.getItem('personaCurrentIdMap') || '{}')
+    if (!map || typeof map !== 'object') return
+    let changed = false
+    Object.keys(map).forEach((conversationId) => {
+      if (map[conversationId] === personaUuid) {
+        delete map[conversationId]
+        changed = true
+      }
+    })
+    if (changed) {
+      localStorage.setItem('personaCurrentIdMap', JSON.stringify(map))
+    }
+  } catch (error) {
+    console.error('清理会话人设记录失败:', error)
+  }
+}
+
 // 点击删除
 const clickDelete = async(data) => {
+  // 默认人设不可删除
+  if (data?.is_default) {
+    action({
+      title: t('common.warning'),
+      message: t('persona.cannotDeleteDefault'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  try{
   const result = await action({
     title: t('common.delete'),
     type: 'confuse',
@@ -392,10 +487,17 @@ const clickDelete = async(data) => {
   })
   if (result) {
     await deleteOC(data.uuid)
+    // 删除后清理各会话的记录，使这些会话回落到默认人设
+    clearPersonaFromConversations(data.uuid)
+    personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
   }else {
     // ElMessage.error(t('create.deleteCharacterCancel'))
        console.log('delete canceled')
   }
+   } catch (error) {
+    console.error('delete character failed:', error)
+    ElMessage.error(t('create.deleteCharacterFailed') || '删除失败，请重试')
+   }
 }
 
 // 点击编辑
@@ -411,10 +513,12 @@ const clickEdit = (data) => {
 
 // 记录已刷新过图片的角色，避免重复请求
 const refreshImgIds = new Set()
-// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新
+// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新 
+// 现在如果图片加载失败，只拉取一次，避免频繁请求
 const handleImgError = async(item) => {
   const characterId = item?.uuid
   if (!characterId || !user.value?.user_id || refreshImgIds.has(characterId)) return
+  
   refreshImgIds.add(characterId)
 
   try {
@@ -427,10 +531,15 @@ const handleImgError = async(item) => {
       if (info.cover) item.cover = info.cover
       if (info.avatar) item.avatar = info.avatar
     }
-  } catch (error) {
+    refreshImgIds.delete(characterId)
+  } catch (error) { 
+    refreshImgIds.delete(characterId)
+    ElMessage.error(t('create.refreshCreationImageFailed') || '刷新创作图片失败，请重试')
     console.error('refresh creation image url failed:', error)
   }
 }
+
+
 
 // 判断审核状态
 const checkStatus = (status) => {
@@ -528,16 +637,68 @@ const createNewChatData = async(character, loading) => {
       .tit {
         margin: 0;
       }
+    }
 
-      .create-persona-btn {
-        flex-shrink: 0;
-        padding: 5px 14px;
-        border-radius: 100px;
-        background: rgba(130, 110, 254, 0.25);
-        border: 1px solid rgba(130, 110, 254, 0.5);
-        color: #c9b8ff;
-        font-size: 13px;
-        font-weight: 500;
+    .add-persona-card {
+      border: 2px dashed rgba(255, 255, 255, 0.35) !important;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.55) !important;
+      }
+
+      .add-persona-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+
+        .add-icon {
+          font-size: 56px;
+          font-weight: 300;
+          color: rgba(255, 255, 255, 0.65);
+          line-height: 1;
+        }
+
+        .add-text {
+          font-size: 18px;
+          color: rgba(255, 255, 255, 0.6);
+        }
+      }
+    }
+
+    // 默认人设标记 / 设为默认人设按钮（覆盖在卡片信息区）
+    .default-badge {
+      width: fit-content;
+      margin: 12px auto 0;
+      padding: 4px 14px;
+      border-radius: 100px;
+      background: linear-gradient(to right, #9d74fe, #814fff);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .set-default-btn {
+      width: fit-content;
+      margin: 12px auto 0;
+      padding: 4px 14px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #e6e0f5;
+      font-size: 12px;
+      text-align: center;
+
+      &:hover {
+        background: rgba(130, 110, 254, 0.35);
+        border-color: #826efe;
+        color: #fff;
       }
     }
 

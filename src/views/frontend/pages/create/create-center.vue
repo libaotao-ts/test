@@ -125,6 +125,11 @@
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
             </div>
+            <!-- AI 生图中：只在该图片框内显示加载，不阻塞其它操作 -->
+            <div class="photo-generating" v-if="photoGenerating">
+              <img src="@/assets/pic/loading2.svg" alt="" />
+              <span>{{ $t('create.generatingPhoto') }}</span>
+            </div>
           </div>
           </div>
           <div class="create-photo-group">
@@ -315,6 +320,22 @@
           </div>
         </div>
 
+        <!-- 设为默认人设（仅创建人设时可选） -->
+        <template v-if="isPersona && !isEdit">
+          <div class="create-title">
+            <div class="create-text">{{ $t('persona.setDefault') }}</div>
+          </div>
+          <div class="create-default-switch">
+            <div class="switch-box" :class="{ active: isDefaultPersona }" @click="isDefaultPersona = !isDefaultPersona">
+              <div class="switch-dot"></div>
+            </div>
+            <div class="switch-label">{{ $t('persona.setDefaultLabel') }}</div>
+          </div>
+          <div class="create-visibility-info">
+            {{ $t('persona.setDefaultGuide') }}
+          </div>
+        </template>
+
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
           <div class="create-submit-btn pointer" @click="submit">{{ isEdit ? $t('common.save') : $t('create.create') }}</div>
@@ -417,6 +438,10 @@ const isPersona = computed(() => {
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗
 const showPhotoAction = ref(false)
+// AI 生图中（只在该图片框内显示加载，不阻塞其它操作）
+const photoGenerating = ref(false)
+// 创建人设时是否设为默认人设
+const isDefaultPersona = ref(false)
 
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
@@ -514,19 +539,14 @@ const openAiCreation = async() => {
     description: personality.value
   }
 
-  const loading = ElLoading.service({
-    lock: true,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
+  photoGenerating.value = true
 
   try {
     const res = await createRawImageTask(payload)
     console.log('生成角色照片 创建任务响应:', res)
     const taskId = res?.taskId
     if (!taskId) {
-      loading.close()
+      photoGenerating.value = false
       action({
         title: t('common.error'),
         message: res?.message || t('create.generatePhotoFailed'),
@@ -535,9 +555,9 @@ const openAiCreation = async() => {
       })
       return
     }
-    await pollCharacterPhoto(taskId, loading)
+    await pollCharacterPhoto(taskId)
   } catch (error) {
-    loading.close()
+    photoGenerating.value = false
     console.log('生成角色照片 创建任务错误:', error)
     action({
       title: t('common.error'),
@@ -549,7 +569,7 @@ const openAiCreation = async() => {
 }
 
 // 轮询生图任务状态，成功后把返回图片设置为封面与头像
-const pollCharacterPhoto = async(taskId, loading) => {
+const pollCharacterPhoto = async(taskId) => {
   const POLL_INTERVAL = 3000
   const MAX_DURATION = 5 * 60 * 1000
   const startTime = Date.now()
@@ -557,7 +577,7 @@ const pollCharacterPhoto = async(taskId, loading) => {
 
   for (;;) {
     if (Date.now() - startTime > MAX_DURATION) {
-      loading.close()
+      photoGenerating.value = false
       action({
         title: t('common.error'),
         message: t('create.generatePhotoFailed'),
@@ -581,7 +601,7 @@ const pollCharacterPhoto = async(taskId, loading) => {
           coverUrl.value = url
           avatarUrl.value = url
         }
-        loading.close()
+        photoGenerating.value = false
         action({
           title: t('common.success'),
           message: t('create.generatePhotoSuccess'),
@@ -590,7 +610,7 @@ const pollCharacterPhoto = async(taskId, loading) => {
         })
         return
       } else if (code === 500 || code === 404) {
-        loading.close()
+        photoGenerating.value = false
         action({
           title: t('common.error'),
           message: t('create.generatePhotoFailed'),
@@ -648,29 +668,49 @@ watch(files, (value) => {
 
 // 点击图片框：弹出「裁剪 / 上传」选择
 const onPhotoClick = (type) => {
+  // AI 生图中，屏蔽图片框点击，避免弹出裁剪/上传弹窗
+  if (photoGenerating.value) return
   activePhotoType.value = type
   showPhotoAction.value = true
 }
 
-// 将图片下载为本地 data URL（仅对开了 CORS 的图片有效，如 img4ai）
-const downloadImageToLocal = async(url) => {
-  try {
-    const res = await fetch(url)
-    if (!res.ok) {
-      console.warn('下载图片失败，状态码:', res.status, url)
-      return url
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本
+const withCacheBust = (url, attempt) => {
+  if (attempt === 0) return url
+  // 带签名的 URL 不能追加参数，否则签名失效
+  if (/[?&](sig|exp|signature|token)=/i.test(url)) return url
+  return url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`
+}
+
+// 将图片下载为本地 data URL
+// 部分 CDN（如 media.soultalk.cc）首次请求可能返回不带 CORS 头的缓存副本，
+// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''
+const downloadImageToLocal = async(url, retries = 3) => {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const res = await fetch(withCacheBust(url, attempt))
+      if (!res.ok) {
+        console.warn('下载图片失败，状态码:', res.status, url)
+      } else {
+        const blob = await res.blob()
+        const dataUrl = await blobToDataUrl(blob)
+        if (dataUrl) {
+          console.log('图片已转为 data URL 用于裁剪')
+          return dataUrl
+        }
+        const objectUrl = URL.createObjectURL(blob)
+        console.log('图片已转为 blob URL 用于裁剪')
+        return objectUrl
+      }
+    } catch (error) {
+      console.warn(`下载图片失败（第 ${attempt + 1} 次）:`, url, error?.message)
     }
-    const blob = await res.blob()
-    const dataUrl = await blobToDataUrl(blob)
-    if (dataUrl) {
-      console.log('图片已转为 data URL 用于裁剪')
-      return dataUrl
-    }
-    return URL.createObjectURL(blob)
-  } catch (error) {
-    console.error('下载图片到本地失败:', error, url)
-    return url
+    // 指数退避后重试
+    if (attempt < retries - 1) await sleep(500 * (attempt + 1))
   }
+  return ''
 }
 
 // Blob 转 data URL（base64），vue-cropper 对 data URL 支持更稳
@@ -702,9 +742,23 @@ const chooseCrop = async() => {
     handleNoCorsCrop(current)
     return
   }
-  // 跨域图片（如 img4ai，开了 CORS）：先 fetch 转成 blob URL，避免 vue-cropper 的 canvas 被污染
-  if (/^https?:\/\//.test(current) && !current.startsWith(window.location.origin)) {
-    imgUrl.value = await downloadImageToLocal(current)
+  const isCrossOrigin = /^https?:\/\//.test(current) && !current.startsWith(window.location.origin)
+  if (isCrossOrigin) {
+    // 跨域图片：先 fetch 转成本地 data URL，避免 vue-cropper 的 canvas 被污染导致空白
+    const loading = ElLoading.service({
+      lock: true,
+      text: t('common.loading'),
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+    const localUrl = await downloadImageToLocal(current)
+    loading.close()
+    if (!localUrl) {
+      // 多次重试仍失败（CORS 未生效）：引导用户手动下载后重新选择
+      handleNoCorsCrop(current)
+      return
+    }
+    imgUrl.value = localUrl
   } else {
     imgUrl.value = current
   }
@@ -1217,7 +1271,7 @@ const submit = async() => {
   // 人设：标记 entity_type 与默认标记
   if (isPersona.value) {
     obj.entity_type = 'profile'
-    obj.set_default = true
+    obj.set_default = isDefaultPersona.value
   }
 
   const loading = ElLoading.service({
@@ -1492,6 +1546,7 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
             // margin-right: 26px;
 
             .cover-img {
@@ -1539,6 +1594,32 @@ const cancle = async() => {
                 color: #b3a6bf;
                 margin-top: 20px;
                 text-align: center;
+              }
+            }
+
+            .photo-generating {
+              position: absolute;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 100%;
+              border-radius: 20px;
+              background: rgba(0, 0, 0, 0.6);
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 12px;
+              z-index: 5;
+
+              img {
+                width: 40px;
+                height: 40px;
+              }
+
+              span {
+                color: #fff;
+                font-size: 14px;
               }
             }
           }
@@ -1824,6 +1905,46 @@ const cancle = async() => {
             font-size: 14px;
             color: #b3a6bf;
             margin-top: 30px;
+          }
+        }
+
+        .create-default-switch {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 10px;
+
+          .switch-box {
+            width: 46px;
+            height: 26px;
+            border-radius: 13px;
+            background: #5f576b;
+            position: relative;
+            transition: background 0.2s ease;
+
+            .switch-dot {
+              position: absolute;
+              top: 3px;
+              left: 3px;
+              width: 20px;
+              height: 20px;
+              border-radius: 50%;
+              background: #fff;
+              transition: transform 0.2s ease;
+            }
+
+            &.active {
+              background: linear-gradient(to right, #9d74fe, #814fff);
+
+              .switch-dot {
+                transform: translateX(20px);
+              }
+            }
+          }
+
+          .switch-label {
+            color: #fff;
+            font-size: 14px;
           }
         }
 

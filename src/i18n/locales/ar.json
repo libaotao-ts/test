@@ -48,7 +48,15 @@
     "switchSuccess": "تم التبديل بنجاح",
     "showMore": "عرض المزيد",
     "showLess": "عرض أقل",
-    "switchedTo": "لقد قمت بالتبديل إلى {name}"
+    "switchedTo": "لقد قمت بالتبديل إلى {name}",
+    "isDefault": "افتراضي",
+    "setDefault": "تعيين كافتراضي",
+    "setDefaultLabel": "تعيين كشخصية افتراضية",
+    "setDefaultGuide": "ستستخدم المحادثات الجديدة والمحادثات التي لم تبدّل الشخصية هذه الشخصية الافتراضية.",
+    "setDefaultConfirm": "هل تريد تعيين \"{name}\" كشخصية افتراضية؟",
+    "setDefaultSuccess": "تم تحديث الشخصية الافتراضية",
+    "setDefaultFailed": "فشل تعيين الشخصية الافتراضية",
+    "cannotDeleteDefault": "لا يمكن حذف الشخصية الافتراضية. عيّن شخصية أخرى كافتراضية أولاً."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "هل تريد تنزيل هذا الوسيط؟",
     "deleteMediaConfirm": "هل تريد حذف هذا الوسيط؟",
     "deleteSuccess": "تم الحذف بنجاح",
-    "deleteFailed": "فشل الحذف"
+    "deleteFailed": "فشل الحذف",
+    "chatPersona": "شخصية الدردشة"
   },
   "home": {
     "bannerTitle": "بدء لقاء أصدقاء المستقبل يبدأ هنا",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "تم رفض هذه الشخصية، يرجى إنشاء شخصية جديدة.",
     "noCorsImageTitle": "أعد رفع الصورة",
     "noCorsImageMessage": "لا يمكن قص هذه الصورة مباشرة. يرجى تنزيلها أولاً ثم اختيار الصورة التي تم تنزيلها للقص.",
-    "downloadAndReselect": "تنزيل وإعادة اختيار"
+    "downloadAndReselect": "تنزيل وإعادة اختيار",
+    "add": "إضافة",
+    "generatingPhoto": "جارٍ الإنشاء..."
   }
 }

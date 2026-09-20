@@ -1010,6 +1010,12 @@ const writeLikeState = (characterId, state) => {
   localStorage.setItem(LIKE_STORAGE_KEY, JSON.stringify(all))
 }
 
+// 清除当前角色的点赞/点踩标红状态（新一轮对话开始时调用）
+const resetLikeState = () => {
+  likeState.value = ''
+  writeLikeState(character.value?.uuid, '')
+}
+
 // 切换角色时同步读取该角色最新消息的点赞/点踩状态
 watch(
   () => character.value?.uuid,
@@ -1472,6 +1478,8 @@ const dateFormate = (date) => {
 const chatMessage = async(message) => {
   if (messageLoading.value) return
   messageLoading.value = true
+  // 新一轮对话开始：清除上一条回复的点赞/点踩标红
+  resetLikeState()
   scrollToBottom()
   const curConversationId = chat.value.init.conversation
 
@@ -1572,6 +1580,8 @@ const chatMessage = async(message) => {
 const chatAction = async(flag) => {
   if (messageLoading.value) return
   messageLoading.value = true
+  // 新一轮回复：清除上一条回复的点赞/点踩标红
+  resetLikeState()
   scrollToBottom()
   const curConversationId = chat.value.init.conversation
 
@@ -2339,8 +2349,8 @@ const rightSidebarRef = useTemplateRef('rightSidebarRef')
 onClickOutside(rightSidebarRef, () => {
   // 图片预览 / 解锁照片等弹窗打开时不关闭侧边栏
   if (visible.value || setStore.unlockPhotoDialogModel.showFlag) return
-  // 确认弹窗（ElMessageBox）/ 加载遮罩打开时不关闭侧边栏
-  if (document.querySelector('.overlay-message-box')) return
+  // 确认弹窗（ElMessageBox）打开时不关闭侧边栏
+  if (setStore.sidebarDialogOpen || document.querySelector('.el-overlay-message-box')) return
   if (setStore.showChatRight) setStore.showChatRight = false
 })
 

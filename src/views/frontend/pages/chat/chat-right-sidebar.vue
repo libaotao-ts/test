@@ -48,7 +48,7 @@
             data-bs-toggle="tab"
             href="#your-persona"
           >
-            {{ $t('chat.yourPersona') }}
+            {{ $t('chat.chatPersona') }}
           </a>
 
           <a
@@ -401,15 +401,22 @@ const removeChatMedia = (item) => {
 // 删除 AI 生成的图片/视频（带确认框 + 调接口 + 本地移除）
 // @param {'image'|'video'} type
 const deleteMedia = async(item, type) => {
+  // 标记确认框已打开，避免 chat-content 的点击外部逻辑把侧边栏收起
+  setStore.sidebarDialogOpen = true
+  let confirmed = false
   try {
     await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
       confirmButtonText: t('common.ok'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
+    confirmed = true
   } catch {
-    return // 用户取消
+    confirmed = false // 用户取消
+  } finally {
+    setStore.sidebarDialogOpen = false
   }
+  if (!confirmed) return
 
   // 本地先移除，页面即时更新
   if (type === 'video') {
@@ -489,9 +496,47 @@ const activeTab = ref('gallary')
 // 我的人设列表
 const personaList = ref([])
 const hasPersona = computed(() => personaList.value.length > 0)
-// 当前使用的人设 id（本地记录，切换后更新）
+// 当前会话 id
+const currentConversationId = computed(() => store.chat?.init?.conversation || '')
+// 当前使用的人设 id（按会话存本地，切换人设时更新）
 const currentPersonaId = ref('')
-// 当前使用的人设：本地记录优先，其次 is_default，否则第一个
+// 每个会话当前使用的人设：{ [conversationId]: personaUuid }
+const PERSONA_MAP_KEY = 'personaCurrentIdMap'
+
+const readPersonaMap = () => {
+  try {
+    const map = JSON.parse(localStorage.getItem(PERSONA_MAP_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+
+const writePersonaByConversation = (conversationId, personaId) => {
+  if (!conversationId) return
+  const map = readPersonaMap()
+  if (personaId) {
+    map[conversationId] = personaId
+  } else {
+    delete map[conversationId]
+  }
+  localStorage.setItem(PERSONA_MAP_KEY, JSON.stringify(map))
+}
+
+// 读取当前会话的人设 id
+const restorePersonaByConversation = () => {
+  const conversationId = currentConversationId.value
+  if (!conversationId) {
+    currentPersonaId.value = ''
+    return
+  }
+  const map = readPersonaMap()
+  const saved = map[conversationId]
+  // 只有该人设仍在列表里才采用
+  currentPersonaId.value = (saved && personaList.value.some(p => p.uuid === saved)) ? saved : ''
+}
+
+// 当前使用的人设：会话记录优先，其次 is_default，否则第一个
 const currentPersona = computed(() => {
   const list = personaList.value
   if (!list.length) return null
@@ -519,16 +564,8 @@ const fetchPersonaList = async() => {
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
     personaList.value = res?.data || []
-    // 首次加载：优先本地记录的当前人设，其次 is_default，最后第一个
-    if (!currentPersonaId.value) {
-      const localId = localStorage.getItem('personaCurrentId')
-      if (localId && personaList.value.some((p) => p.uuid === localId)) {
-        currentPersonaId.value = localId
-      } else {
-        const cur = personaList.value.find((p) => p.is_default) || personaList.value[0]
-        currentPersonaId.value = cur?.uuid || ''
-      }
-    }
+    // 加载列表后，按当前会话恢复该会话使用的人设
+    restorePersonaByConversation()
   } catch (error) {
     console.error('获取人设列表失败:', error)
 
@@ -586,9 +623,9 @@ const switchPersona = async(persona) => {
     })
     if (res?.success) {
       const notice = t('persona.switchedTo', { name: persona.name })
-      // 切换后立即更新当前人设（详细展示），并持久化，重开侧边栏仍保持
+      // 切换后立即更新当前人设（详细展示），并按会话持久化
       currentPersonaId.value = persona.uuid
-      localStorage.setItem('personaCurrentId', persona.uuid)
+      writePersonaByConversation(conversationId, persona.uuid)
       // 在聊天对话中插入系统提示
       store.addMessage({
         content: notice,
@@ -634,6 +671,15 @@ onActivated(() => {
   fetchPersonaList()
   fetchCharacterMedia()
 })
+
+// 切换会话时，显示该会话对应的人设
+watch(
+  () => currentConversationId.value,
+  () => {
+    restorePersonaByConversation()
+    showAllPersonas.value = false
+  }
+)
 
 // 切换角色时重新拉取官方照片/生成图片/生成视频
 watch(

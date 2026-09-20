@@ -48,7 +48,15 @@
     "switchSuccess": "Changement réussi",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
-    "switchedTo": "Vous êtes passé à {name}"
+    "switchedTo": "Vous êtes passé à {name}",
+    "isDefault": "Par défaut",
+    "setDefault": "Par défaut",
+    "setDefaultLabel": "Définir comme persona par défaut",
+    "setDefaultGuide": "Les nouvelles discussions et celles sans persona changée utiliseront ce persona par défaut.",
+    "setDefaultConfirm": "Définir « {name} » comme persona par défaut ?",
+    "setDefaultSuccess": "Persona par défaut mis à jour",
+    "setDefaultFailed": "Échec de la définition du persona par défaut",
+    "cannotDeleteDefault": "Le persona par défaut ne peut pas être supprimé. Définissez-en un autre par défaut."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "Télécharger ce média ?",
     "deleteMediaConfirm": "Supprimer ce média ?",
     "deleteSuccess": "Supprimé avec succès",
-    "deleteFailed": "Échec de la suppression"
+    "deleteFailed": "Échec de la suppression",
+    "chatPersona": "Persona de discussion"
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "Ce personnage a été rejeté, veuillez créer un nouveau personnage.",
     "noCorsImageTitle": "Re-téléverser l'image",
     "noCorsImageMessage": "Cette image ne peut pas être recadrée directement. Téléchargez-la d'abord, puis sélectionnez l'image téléchargée.",
-    "downloadAndReselect": "Télécharger et re-sélectionner"
+    "downloadAndReselect": "Télécharger et re-sélectionner",
+    "add": "Ajouter",
+    "generatingPhoto": "Génération..."
   }
 }

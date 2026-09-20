@@ -48,7 +48,15 @@
     "switchSuccess": "सफलतापूर्वक बदला गया",
     "showMore": "अधिक दिखाएं",
     "showLess": "कम दिखाएं",
-    "switchedTo": "आपने {name} पर स्विच कर लिया है"
+    "switchedTo": "आपने {name} पर स्विच कर लिया है",
+    "isDefault": "डिफ़ॉल्ट",
+    "setDefault": "डिफ़ॉल्ट बनाएं",
+    "setDefaultLabel": "डिफ़ॉल्ट पर्सोना बनाएं",
+    "setDefaultGuide": "नई चैट और जिन चैट में पर्सोना नहीं बदला गया, वे इस डिफ़ॉल्ट पर्सोना का उपयोग करेंगी।",
+    "setDefaultConfirm": "\"{name}\" को डिफ़ॉल्ट पर्सोना बनाएं?",
+    "setDefaultSuccess": "डिफ़ॉल्ट पर्सोना अपडेट हो गया",
+    "setDefaultFailed": "डिफ़ॉल्ट पर्सोना सेट करने में विफल",
+    "cannotDeleteDefault": "डिफ़ॉल्ट पर्सोना हटाया नहीं जा सकता। पहले किसी अन्य को डिफ़ॉल्ट बनाएं।"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "यह मीडिया डाउनलोड करें?",
     "deleteMediaConfirm": "यह मीडिया हटाएं?",
     "deleteSuccess": "सफलतापूर्वक हटाया गया",
-    "deleteFailed": "हटाना विफल"
+    "deleteFailed": "हटाना विफल",
+    "chatPersona": "चैट पर्सोना"
   },
   "home": {
     "bannerTitle": "भविष्य के दोस्तों से मिलना यहीं से शुरू होता है",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "यह पात्र अस्वीकृत हो गया है, कृपया नया बनाएँ।",
     "noCorsImageTitle": "छवि फिर से अपलोड करें",
     "noCorsImageMessage": "यह छवि सीधे क्रॉप नहीं की जा सकती। कृपया पहले इसे डाउनलोड करें, फिर डाउनलोड की गई छवि चुनें।",
-    "downloadAndReselect": "डाउनलोड करें और फिर से चुनें"
+    "downloadAndReselect": "डाउनलोड करें और फिर से चुनें",
+    "add": "जोड़ें",
+    "generatingPhoto": "बना रहे हैं..."
   }
 }

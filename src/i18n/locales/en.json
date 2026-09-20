@@ -48,7 +48,15 @@
     "switchSuccess": "Switched successfully",
     "showMore": "Show more",
     "showLess": "Show less",
-    "switchedTo": "You have switched to {name}"
+    "switchedTo": "You have switched to {name}",
+    "isDefault": "Default",
+    "setDefault": "Set as default",
+    "setDefaultLabel": "Set as default persona",
+    "setDefaultGuide": "New chats and chats that have not switched persona will use this default persona.",
+    "setDefaultConfirm": "Set \"{name}\" as the default persona?",
+    "setDefaultSuccess": "Default persona updated",
+    "setDefaultFailed": "Failed to set default persona",
+    "cannotDeleteDefault": "The default persona cannot be deleted. Set another persona as default first."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "Download this media?",
     "deleteMediaConfirm": "Delete this media?",
     "deleteSuccess": "Deleted successfully",
-    "deleteFailed": "Delete failed"
+    "deleteFailed": "Delete failed",
+    "chatPersona": "Chat Persona"
   },
   "home": {
     "bannerTitle": "Meeting Future Friends Starts Here",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "This character has been rejected, please create a new character.",
     "noCorsImageTitle": "Re-upload image",
     "noCorsImageMessage": "This image can't be cropped directly. Please download it first, then select the downloaded image to crop.",
-    "downloadAndReselect": "Download & re-select"
+    "downloadAndReselect": "Download & re-select",
+    "add": "Add",
+    "generatingPhoto": "Generating..."
   }
 }

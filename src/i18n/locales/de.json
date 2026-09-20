@@ -48,7 +48,15 @@
     "switchSuccess": "Erfolgreich gewechselt",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
-    "switchedTo": "Du hast zu {name} gewechselt"
+    "switchedTo": "Du hast zu {name} gewechselt",
+    "isDefault": "Standard",
+    "setDefault": "Als Standard",
+    "setDefaultLabel": "Als Standard-Persona festlegen",
+    "setDefaultGuide": "Neue Chats und Chats ohne gewechselte Persona verwenden diese Standard-Persona.",
+    "setDefaultConfirm": "\"{name}\" als Standard-Persona festlegen?",
+    "setDefaultSuccess": "Standard-Persona aktualisiert",
+    "setDefaultFailed": "Standard-Persona konnte nicht festgelegt werden",
+    "cannotDeleteDefault": "Die Standard-Persona kann nicht gelöscht werden. Legen Sie zuerst eine andere als Standard fest."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "Dieses Medium herunterladen?",
     "deleteMediaConfirm": "Dieses Medium löschen?",
     "deleteSuccess": "Erfolgreich gelöscht",
-    "deleteFailed": "Löschen fehlgeschlagen"
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "chatPersona": "Chat-Persona"
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "Dieser Charakter wurde abgelehnt. Bitte erstelle einen neuen Charakter.",
     "noCorsImageTitle": "Bild erneut hochladen",
     "noCorsImageMessage": "Dieses Bild kann nicht direkt zugeschnitten werden. Bitte lade es zuerst herunter und wähle dann das heruntergeladene Bild aus.",
-    "downloadAndReselect": "Herunterladen & neu wählen"
+    "downloadAndReselect": "Herunterladen & neu wählen",
+    "add": "Hinzufügen",
+    "generatingPhoto": "Wird generiert..."
   }
 }

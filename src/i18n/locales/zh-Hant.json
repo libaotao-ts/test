@@ -48,7 +48,15 @@
     "switchSuccess": "切換成功",
     "showMore": "展開更多",
     "showLess": "收起",
-    "switchedTo": "你已切換至 {name}"
+    "switchedTo": "你已切換至 {name}",
+    "isDefault": "預設人設",
+    "setDefault": "設為預設",
+    "setDefaultLabel": "設為預設人設",
+    "setDefaultGuide": "新建的聊天以及未切換過人設的聊天都會使用這個預設人設。",
+    "setDefaultConfirm": "確定要將「{name}」設為預設人設嗎？",
+    "setDefaultSuccess": "已更新預設人設",
+    "setDefaultFailed": "設定預設人設失敗",
+    "cannotDeleteDefault": "預設人設不可刪除，請先將其他人設設為預設。"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "確定要下載嗎？",
     "deleteMediaConfirm": "確定要刪除嗎？",
     "deleteSuccess": "刪除成功",
-    "deleteFailed": "刪除失敗"
+    "deleteFailed": "刪除失敗",
+    "chatPersona": "聊天人設"
   },
   "home": {
     "bannerTitle": "與未來朋友的相遇從這裡開始",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "該角色已被拒絕，請重新創建",
     "noCorsImageTitle": "請重新上傳圖片",
     "noCorsImageMessage": "這張圖片無法直接裁剪，請先下載圖片，再重新選擇下載的圖片進行裁剪。",
-    "downloadAndReselect": "下載並重新選擇"
+    "downloadAndReselect": "下載並重新選擇",
+    "add": "新增",
+    "generatingPhoto": "生成中..."
   }
 }

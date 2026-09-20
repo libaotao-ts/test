@@ -341,6 +341,7 @@ export const getCharacterGiftsList = async(gender) => {
   return http.get(`/v3/ai/gifts`, {
     gender
   })
+
 }
 
 // 判断用户是否有足够的砖石送出礼物

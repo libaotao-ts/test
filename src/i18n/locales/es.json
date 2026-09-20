@@ -48,7 +48,15 @@
     "switchSuccess": "Cambiado correctamente",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos",
-    "switchedTo": "Has cambiado a {name}"
+    "switchedTo": "Has cambiado a {name}",
+    "isDefault": "Predeterminada",
+    "setDefault": "Predeterminada",
+    "setDefaultLabel": "Establecer como persona predeterminada",
+    "setDefaultGuide": "Los chats nuevos y los que no han cambiado de persona usarán esta persona predeterminada.",
+    "setDefaultConfirm": "¿Establecer \"{name}\" como persona predeterminada?",
+    "setDefaultSuccess": "Persona predeterminada actualizada",
+    "setDefaultFailed": "No se pudo establecer la persona predeterminada",
+    "cannotDeleteDefault": "La persona predeterminada no se puede eliminar. Establece otra como predeterminada primero."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "¿Descargar este medio?",
     "deleteMediaConfirm": "¿Eliminar este medio?",
     "deleteSuccess": "Eliminado correctamente",
-    "deleteFailed": "Error al eliminar"
+    "deleteFailed": "Error al eliminar",
+    "chatPersona": "Personaje de chat"
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "Rechazado, crea uno nuevo",
     "noCorsImageTitle": "Volver a subir imagen",
     "noCorsImageMessage": "Esta imagen no se puede recortar directamente. Descárgala primero y luego selecciona la imagen descargada.",
-    "downloadAndReselect": "Descargar y volver a seleccionar"
+    "downloadAndReselect": "Descargar y volver a seleccionar",
+    "add": "Añadir",
+    "generatingPhoto": "Generando..."
   }
 }

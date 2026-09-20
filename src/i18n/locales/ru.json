@@ -48,7 +48,15 @@
     "switchSuccess": "Успешно переключено",
     "showMore": "Показать больше",
     "showLess": "Показать меньше",
-    "switchedTo": "Вы переключились на {name}"
+    "switchedTo": "Вы переключились на {name}",
+    "isDefault": "По умолчанию",
+    "setDefault": "По умолчанию",
+    "setDefaultLabel": "Сделать персоной по умолчанию",
+    "setDefaultGuide": "Новые чаты и чаты без смены персоны будут использовать эту персону по умолчанию.",
+    "setDefaultConfirm": "Сделать «{name}» персоной по умолчанию?",
+    "setDefaultSuccess": "Персона по умолчанию обновлена",
+    "setDefaultFailed": "Не удалось задать персону по умолчанию",
+    "cannotDeleteDefault": "Персону по умолчанию нельзя удалить. Сначала назначьте другую."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "Скачать этот медиафайл?",
     "deleteMediaConfirm": "Удалить этот медиафайл?",
     "deleteSuccess": "Успешно удалено",
-    "deleteFailed": "Не удалось удалить"
+    "deleteFailed": "Не удалось удалить",
+    "chatPersona": "Персона чата"
   },
   "home": {
     "bannerTitle": "Знакомство с будущими друзьями начинается здесь",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "Отклонено, создайте нового персонажа",
     "noCorsImageTitle": "Загрузить изображение заново",
     "noCorsImageMessage": "Это изображение нельзя обрезать напрямую. Сначала скачайте его, затем выберите скачанное изображение.",
-    "downloadAndReselect": "Скачать и выбрать заново"
+    "downloadAndReselect": "Скачать и выбрать заново",
+    "add": "Добавить",
+    "generatingPhoto": "Генерация..."
   }
 }

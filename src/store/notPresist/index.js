@@ -14,6 +14,7 @@ const settingStoreHook = defineStore('not-persist', {
     showPersonaCreate: false,
     personaDialogMode: 'persona', // 'persona' | 'nickname'
     personaDialogSource: 'first-open', // 'first-open' | 'chat'
+    sidebarDialogOpen: false, // 侧边栏内弹出的确认框是否打开（打开时不自动收起侧边栏）
     rewardGemsCount: 0,
     appDev: '', // app1: PC  app2: 手机, app3: 平板，
     unlockPhotoDialogModel: {

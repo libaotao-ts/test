@@ -48,7 +48,15 @@
     "switchSuccess": "Trocado com sucesso",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
-    "switchedTo": "Você trocou para {name}"
+    "switchedTo": "Você trocou para {name}",
+    "isDefault": "Padrão",
+    "setDefault": "Definir padrão",
+    "setDefaultLabel": "Definir como persona padrão",
+    "setDefaultGuide": "Novas conversas e conversas que não trocaram de persona usarão esta persona padrão.",
+    "setDefaultConfirm": "Definir \"{name}\" como persona padrão?",
+    "setDefaultSuccess": "Persona padrão atualizada",
+    "setDefaultFailed": "Falha ao definir a persona padrão",
+    "cannotDeleteDefault": "A persona padrão não pode ser excluída. Defina outra como padrão primeiro."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "Baixar esta mídia?",
     "deleteMediaConfirm": "Excluir esta mídia?",
     "deleteSuccess": "Excluído com sucesso",
-    "deleteFailed": "Falha ao excluir"
+    "deleteFailed": "Falha ao excluir",
+    "chatPersona": "Persona de chat"
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "Este personagem foi rejeitado, crie um novo personagem.",
     "noCorsImageTitle": "Reenviar imagem",
     "noCorsImageMessage": "Esta imagem não pode ser cortada diretamente. Baixe-a primeiro e depois selecione a imagem baixada.",
-    "downloadAndReselect": "Baixar e selecionar novamente"
+    "downloadAndReselect": "Baixar e selecionar novamente",
+    "add": "Adicionar",
+    "generatingPhoto": "Gerando..."
   }
 }

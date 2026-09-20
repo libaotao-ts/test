@@ -48,7 +48,15 @@
     "switchSuccess": "切り替えました",
     "showMore": "もっと見る",
     "showLess": "閉じる",
-    "switchedTo": "{name} に切り替えました"
+    "switchedTo": "{name} に切り替えました",
+    "isDefault": "デフォルト",
+    "setDefault": "デフォルトに設定",
+    "setDefaultLabel": "デフォルトペルソナに設定",
+    "setDefaultGuide": "新しいチャットと、ペルソナを切り替えていないチャットはこのデフォルトペルソナを使用します。",
+    "setDefaultConfirm": "「{name}」をデフォルトペルソナに設定しますか？",
+    "setDefaultSuccess": "デフォルトペルソナを更新しました",
+    "setDefaultFailed": "デフォルトペルソナの設定に失敗しました",
+    "cannotDeleteDefault": "デフォルトペルソナは削除できません。先に別のペルソナをデフォルトに設定してください。"
   },
   "menu": {
     "appName": "SoulTalk",
@@ -432,7 +440,8 @@
     "downloadConfirm": "このメディアをダウンロードしますか？",
     "deleteMediaConfirm": "このメディアを削除しますか？",
     "deleteSuccess": "削除しました",
-    "deleteFailed": "削除に失敗しました"
+    "deleteFailed": "削除に失敗しました",
+    "chatPersona": "チャットペルソナ"
   },
   "home": {
     "bannerTitle": "未来の友達との出会いはここから始まる",
@@ -603,6 +612,8 @@
     "reviewRejectedCreateNew": "拒否されました。新しいキャラクターを作成してください",
     "noCorsImageTitle": "画像を再アップロード",
     "noCorsImageMessage": "この画像は直接トリミングできません。まずダウンロードし、ダウンロードした画像を選択してください。",
-    "downloadAndReselect": "ダウンロードして再選択"
+    "downloadAndReselect": "ダウンロードして再選択",
+    "add": "追加",
+    "generatingPhoto": "生成中..."
   }
 }
