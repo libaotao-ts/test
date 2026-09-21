@@ -110,7 +110,7 @@
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
             <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
-            <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event)"></div>
+            <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event, 'user')"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
               <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
@@ -122,7 +122,11 @@
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
             <div class="chat-message-box">
-              <div v-if="item.message" class="chat-message-text">
+              <div
+                v-if="item.message"
+                class="chat-message-text pointer"
+                @click="openMsgAction(index, $event, 'ai')"
+              >
                 <p
                   v-for="i in splitText(item.message.content)"
                   :key="i.text"
@@ -131,7 +135,7 @@
                   {{ i.text }}
                 </p>
                 <!-- 消息模糊mask遮罩层 -->
-                <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
+                <div v-if="item.masked" class="masked pointer" @click.stop="router.push('/store')">
                   <div class="get_pro">
                     {{ $t('chat.getPro') }}
                   </div>
@@ -242,7 +246,7 @@
           </div>
         </template>
 
-        <!-- 用户消息操作弹窗（复制 / 撤回） -->
+        <!-- 消息操作弹窗：用户消息（复制 / 撤回）、角色消息（仅复制） -->
         <Teleport to="body">
           <div
             v-if="msgAction"
@@ -251,7 +255,13 @@
             :style="{ left: msgAction.x - 55 + 'px', top: msgAction.y + 'px' }"
           >
             <div class="msg-action-item pointer" @click="copyMessage">{{ $t('chat.copy') }}</div>
-            <div class="msg-action-item msg-action-recall pointer" @click="recallMessage">{{ $t('chat.recall') }}</div>
+            <div
+              v-if="msgAction.role !== 'ai'"
+              class="msg-action-item msg-action-recall pointer"
+              @click="recallMessage"
+            >
+              {{ $t('chat.recall') }}
+            </div>
           </div>
         </Teleport>
 
@@ -600,6 +610,8 @@
 <script setup>
 // 导入状态管理
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -764,6 +776,19 @@ const renderCompletedState = (taskId, videoUrl, isImage) => {
         fetchRuntimeCharacterInfo(uuid, 1)
         setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
       }
+      // 补录进 AI 创作历史（聊天页 / 侧边栏 / 角色主页的生成都汇聚到这里）
+      saveMediaToAiCreationHistory({
+        taskId,
+        url: videoUrl,
+        payload: {
+          userId: user.value?.user_id || '',
+          character: character.value?.uuid || '',
+          conversation: chat.value?.init?.conversation || '',
+          source: 'chat'
+        },
+        mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
+        userId: user.value?.user_id || ''
+      })
     }
     chat.value.messages[msgIndex].progress = 100
     // 可以清除 error 状态
@@ -977,7 +1002,7 @@ const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
-const msgAction = ref(null) // 用户消息操作弹窗状态：{ index, x, y } 或 null
+const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
 
 // 点赞/点踩状态持久化：按 characterId 记录最新消息是点赞、点踩还是无状态
 const LIKE_STORAGE_KEY = 'chat_message_like_state'
@@ -1633,10 +1658,11 @@ const chatAction = async(flag) => {
 }
 
 // 打开用户消息操作弹窗（复制 / 撤回）
-const openMsgAction = (index, event) => {
+const openMsgAction = (index, event, role = 'user') => {
   console.log('openMsgAction index:', index, 'event:', event, 'clientX:', event.clientX, 'clientY:', event.clientY)
   msgAction.value = {
     index,
+    role, // 'user' 用户消息（可复制 + 撤回） / 'ai' 角色消息（仅可复制）
     x: event.clientX || 0,
     y: event.clientY || 0
   }
@@ -1647,12 +1673,15 @@ const closeMsgAction = () => {
   msgAction.value = null
 }
 
-// 复制用户消息内容
+// 复制消息内容（用户消息取 content，角色消息取 message.content）
 const copyMessage = async() => {
   const index = msgAction.value?.index
+  const role = msgAction.value?.role
   closeMsgAction()
   if (index === undefined || index === null) return
-  const content = chat.value.messages[index]?.content || ''
+  const item = chat.value.messages[index]
+  const content = role === 'ai' ? (item?.message?.content || '') : (item?.content || '')
+  if (!content) return
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(content)

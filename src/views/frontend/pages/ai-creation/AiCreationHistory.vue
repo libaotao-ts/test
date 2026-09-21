@@ -242,11 +242,11 @@ let pendingPlayback = null
 
 // ---------- 本地任务与服务端历史合并 ----------
 const visibleItems = computed(() => {
-  // 首屏顺序未确定时不先渲染本地排序结果，避免接口返回后同一批卡片按服务端顺序换位。
-  const isWaitingForFirstPage = pageState.value === 'loading' && !items.value.length
   // 服务端历史可能晚于任务完成写入；完整任务 ID 优先，缺少 ID 时才按精确 URL 去重。
+  // 本地已完成任务必须立即展示（例如刚在 Create Center 生成完），
+  // 因此不等首屏接口返回；重复项由 mergeLocalAndRemoteHistoryCards 按 taskId/URL 去重。
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
-  const completedItems = !isWaitingForFirstPage && aiStore.activeUserId === activeUserId.value
+  const completedItems = aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)

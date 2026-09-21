@@ -372,7 +372,11 @@ const deleteOC = async(uuid) => {
 
     if (res.success) {
       ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid)
-      // queryOCUser()
+      // 同步移除聊天页中该角色对应的会话
+      const chat = chatArr.value.find((c) => c.info?.uuid === uuid)
+      if (chat?.init?.conversation) {
+        store.removeChat(chat.init.conversation)
+      }
     }
 
     console.log('get 响应:', res)

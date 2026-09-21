@@ -71,8 +71,8 @@
             <!-- 第四列: Month -->
             <div class="table-column month-column" :class="{ active: selectedPlan === 'month' }" @click="selectedPlan = 'month'">
               <div class="table-cell month-cell plan-name-cell">{{ t('store.setmeal.monthly') }}</div>
-              <div class="table-cell month-cell" v-if="!isBelow">$2.75/{{ t('store.weekly') }}</div>
-              <div class="table-cell month-cell" v-else>$2.75<br/>{{ t('store.weekly') }}</div>
+              <div class="table-cell month-cell" v-if="!isBelow">$2.31/{{ t('store.weekly') }}</div>
+              <div class="table-cell month-cell" v-else>$2.31<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell month-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell month-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
               <div class="table-cell month-cell">10</div>
@@ -212,7 +212,7 @@ const selectedPlan = ref('yearly')
 const planPrices = {
   yearly: '$39.99',
   semi: '$29.99',
-  month: '$10.99'
+  month: '$9.99'
 }
 const planSetmealMap = {
   yearly: 'YearSetmeal',
@@ -735,12 +735,12 @@ const handleTaskCenterClick = () => {
         }
 
         .labels-column {
-          flex: 1.5;
+          flex: 1.3;
           justify-content: center;
         }
 
         .yearly-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -748,7 +748,7 @@ const handleTaskCenterClick = () => {
         }
 
         .semi-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -756,7 +756,7 @@ const handleTaskCenterClick = () => {
         }
 
         .month-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -791,6 +791,11 @@ const handleTaskCenterClick = () => {
           white-space: nowrap;
           line-height: 1.15;
           color: #ffffff !important;
+          // 兜底：任何语言下都不允许方案名溢出到相邻列
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          overflow-wrap: break-word;
         }
 
         .yearly-column .plan-name-cell {
@@ -1467,17 +1472,26 @@ const handleTaskCenterClick = () => {
       overflow-wrap: break-word !important;
     }
 
+    // 俄语 / 法语方案名较长：允许换行并缩小字号，避免溢出到相邻列
     .lang-ru .yearly-column .plan-name-cell,
     .lang-ru .semi-column .plan-name-cell,
-    .lang-ru .month-column .plan-name-cell {
-      font-size: clamp(14px, 1.5vw, 24px) !important;
-      white-space: nowrap !important;
+    .lang-ru .month-column .plan-name-cell,
+    .lang-fr .yearly-column .plan-name-cell,
+    .lang-fr .semi-column .plan-name-cell,
+    .lang-fr .month-column .plan-name-cell {
+      font-size: clamp(11px, 1.15vw, 18px) !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      line-height: 1.2 !important;
     }
 
     .lang-ru .yearly-column .table-cell,
     .lang-ru .semi-column .table-cell,
     .lang-ru .month-column .table-cell {
-      white-space: nowrap !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
 
     // Russian: allow price cells to wrap
@@ -1517,17 +1531,50 @@ const handleTaskCenterClick = () => {
       overflow-wrap: break-word !important;
     }
 
-    // Italian: keep yearly/semi/monthly columns nowrap
+    // Italian: allow plan columns to wrap
     .lang-it .yearly-column .table-cell,
     .lang-it .semi-column .table-cell,
     .lang-it .month-column .table-cell {
-      white-space: nowrap !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
 
     // Italian: allow price cells in plan columns to wrap
     .lang-it .yearly-column .table-cell:nth-child(2),
     .lang-it .semi-column .table-cell:nth-child(2),
     .lang-it .month-column .table-cell:nth-child(2) {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+  }
+
+  /**
+   * 多语言统一兜底：所有语言下表格文本一律允许换行，杜绝任何语言出现文本溢出列宽。
+   * 放在最后 + 选择器权重与各语言覆盖规则持平，靠顺序生效。
+   */
+  .comparison-table {
+    .table-column .table-cell,
+    .table-column .plan-name-cell,
+    .labels-column .label-cell {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      min-width: 0 !important;
+      hyphens: auto;
+    }
+
+    // 方案名（Yearly / Semestriel / Ежегодно 等）字号自适应，长文案自动换行
+    .table-column .plan-name-cell {
+      font-size: clamp(12px, 1.25vw, 20px) !important;
+      line-height: 1.25 !important;
+      padding-left: 2px !important;
+      padding-right: 2px !important;
+    }
+
+    // 价格单元格（如 $0.77/Hebdomadaire）同样允许换行
+    .table-column .table-cell:nth-child(2) {
       white-space: normal !important;
       word-break: break-word !important;
       overflow-wrap: break-word !important;

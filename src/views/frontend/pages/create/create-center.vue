@@ -376,6 +376,8 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
@@ -555,7 +557,7 @@ const openAiCreation = async() => {
       })
       return
     }
-    await pollCharacterPhoto(taskId)
+    await pollCharacterPhoto(taskId, payload)
   } catch (error) {
     photoGenerating.value = false
     console.log('生成角色照片 创建任务错误:', error)
@@ -568,8 +570,19 @@ const openAiCreation = async() => {
   }
 }
 
+// 把创建中心生成的图片写入 AI 创作历史（本地完成任务记录，历史页会与远端历史合并展示）
+const saveToAiCreationHistory = (taskId, url, payload) => {
+  saveMediaToAiCreationHistory({
+    taskId,
+    url,
+    payload,
+    mediaType: MEDIA_TYPE.IMAGE,
+    userId: user.value?.user_id || ''
+  })
+}
+
 // 轮询生图任务状态，成功后把返回图片设置为封面与头像
-const pollCharacterPhoto = async(taskId) => {
+const pollCharacterPhoto = async(taskId, payload) => {
   const POLL_INTERVAL = 3000
   const MAX_DURATION = 5 * 60 * 1000
   const startTime = Date.now()
@@ -600,6 +613,8 @@ const pollCharacterPhoto = async(taskId) => {
           avatar.value = url
           coverUrl.value = url
           avatarUrl.value = url
+          // 同步写入 AI 创作历史记录（本地完成任务，历史页会合并展示）
+          saveToAiCreationHistory(taskId, url, payload)
         }
         photoGenerating.value = false
         action({
