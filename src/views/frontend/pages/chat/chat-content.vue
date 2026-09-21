@@ -252,7 +252,13 @@
             v-if="msgAction"
             ref="msgActionRef"
             class="msg-action-popup"
-            :style="{ left: msgAction.x - 55 + 'px', top: msgAction.y + 'px' }"
+            :style="{
+              left: msgAction.x + 'px',
+              top: msgAction.y + 'px',
+              transform: msgAction.showBelow
+                ? 'translate(-50%, 8px)'
+                : 'translate(-50%, calc(-100% - 8px))'
+            }"
           >
             <div class="msg-action-item pointer" @click="copyMessage">{{ $t('chat.copy') }}</div>
             <div
@@ -1657,14 +1663,30 @@ const chatAction = async(flag) => {
   }
 }
 
-// 打开用户消息操作弹窗（复制 / 撤回）
+// 打开消息操作弹窗（复制 / 撤回），固定在触发消息的正上方，不遮挡消息本身
 const openMsgAction = (index, event, role = 'user') => {
-  console.log('openMsgAction index:', index, 'event:', event, 'clientX:', event.clientX, 'clientY:', event.clientY)
+  const rect = event?.currentTarget?.getBoundingClientRect?.()
+  if (!rect) return
+
+  // 弹窗最小宽度 110px，水平方向留出半个宽度做居中夹取，避免贴边溢出
+  const halfWidth = 60
+  const centerX = rect.left + rect.width / 2
+  const clampedX = Math.min(
+    Math.max(centerX, halfWidth),
+    Math.max(window.innerWidth - halfWidth, halfWidth)
+  )
+
+  // 上方空间不足时改为显示在消息下方
+  const POPUP_ESTIMATED_HEIGHT = 96
+  const showBelow = rect.top < POPUP_ESTIMATED_HEIGHT + 12
+  const anchorY = showBelow ? rect.bottom : rect.top
+
   msgAction.value = {
     index,
     role, // 'user' 用户消息（可复制 + 撤回） / 'ai' 角色消息（仅可复制）
-    x: event.clientX || 0,
-    y: event.clientY || 0
+    x: clampedX,
+    y: anchorY,
+    showBelow
   }
 }
 
