@@ -730,12 +730,27 @@ const createNewChatData = async(character, loading) => {
         border: 1px solid var(--, #3b3148);
         position: relative;
         overflow: hidden;
+        transition: transform 0.3s ease;
 
         .pic {
           width: 100%;
           height: 100%;
           object-fit: cover;
           object-position: center;
+          transition: transform 0.35s ease;
+        }
+
+        // 悬浮：卡片轻微放大，卡片内的图片放大并顺时针旋转 10°
+        // （与探索页 scrollCard 保持一致）
+        @media (hover: hover) {
+          &:hover {
+            transform: scale(1.05);
+            z-index: 2;
+
+            .pic {
+              transform: scale(1.08) rotate(10deg);
+            }
+          }
         }
 
         .mask {

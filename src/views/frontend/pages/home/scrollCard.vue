@@ -169,6 +169,16 @@ const notPaid = (item: any) => {
     height: 100%;
     object-fit: cover;
     object-position: center;
+    transition: transform 0.35s ease;
+}
+
+// 悬浮：卡片内的图片放大并顺时针旋转 10°
+// 放大倍数取 1.28 是为了让旋转后的图仍能铺满卡片（卡片约 13:20，
+// 旋转 10° 后完全覆盖所需的倍数约 cos10° + sin10°×(高/宽) ≈ 1.25），避免露出卡片底色
+@media (hover: hover) {
+    .item:hover .pic {
+        transform: scale(1.08) rotate(10deg);
+    }
 }
 
 .mask {

@@ -767,6 +767,15 @@ window.addEventListener('scroll', () => {
           overflow: hidden;
           content-visibility: auto; //预加载
           contain-intrinsic-size: 320px;
+          transition: transform 0.3s ease;
+
+          // 悬浮：整张卡片轻微放大（卡片自身放大，内层图片的放大+旋转见 scrollCard）
+          @media (hover: hover) {
+            &:hover {
+              transform: scale(1.05);
+              z-index: 2;
+            }
+          }
         }
         .item:nth-child(n+8){
           content-visibility: none;
