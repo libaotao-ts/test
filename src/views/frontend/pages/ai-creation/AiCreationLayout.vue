@@ -195,6 +195,12 @@ watch(
 )
 
 onBeforeRouteLeave(to => {
+  // 离开 AI Creation（子页面之间切换不算）时，撤回角色主页「自定义」带进来的参考图。
+  // 热更新后内存里的旧 store 可能没有该 action，缺了只跳过清理，不能阻断跳转。
+  if (!String(to?.name || '').startsWith('ai-creation')) {
+    aiStore.clearReusedReference?.()
+  }
+
   // 只有真正返回 Create Center 时才标记 returning，普通离开 AI Creation 不消费草稿。
   if (
     to.name === 'create-center' &&

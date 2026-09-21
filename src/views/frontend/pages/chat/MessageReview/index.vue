@@ -35,12 +35,16 @@
       </div>
     </div>
 
-    <textarea
-      v-model="content"
-      class="review-input"
-      rows="3"
-      :placeholder="t('chat.review.placeholder')"
-    ></textarea>
+    <div class="review-input-wrap">
+      <textarea
+        v-model="content"
+        class="review-input"
+        rows="3"
+        maxlength="300"
+        :placeholder="t('chat.review.placeholder')"
+      ></textarea>
+      <span class="review-input-count">{{ content.length }}/300</span>
+    </div>
 
     <button class="review-submit pointer" :disabled="!hasRating || submitting" @click="submit">
       {{ submitting ? t('chat.review.submitting') : t('chat.review.submit') }}
@@ -238,19 +242,34 @@ const submit = async() => {
       }
     }
 
-    .review-input {
-      width: 100%;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 10px;
-      background: #2a2a35;
-      color: #fff;
-      font-size: 14px;
-      padding: 10px 12px;
-      resize: none;
-      outline: none;
+    .review-input-wrap {
+      position: relative;
 
-      &::placeholder {
+      .review-input {
+        width: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        background: #2a2a35;
+        color: #fff;
+        font-size: 14px;
+        padding: 10px 12px;
+        // 给右下角字数留出位置
+        padding-bottom: 22px;
+        resize: none;
+        outline: none;
+
+        &::placeholder {
+          color: #777;
+        }
+      }
+
+      .review-input-count {
+        position: absolute;
+        right: 12px;
+        bottom: 8px;
         color: #777;
+        font-size: 12px;
+        pointer-events: none;
       }
     }
 

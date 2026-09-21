@@ -136,6 +136,11 @@ const handleAvatarError = async(item) => {
 }
 
 const goHome = () => {
+  // 手机端浮层模式下，返回箭头只收起列表，不离开聊天页
+  if (isMobel.value && setStore.mobileChatGroupOpen) {
+    setStore.mobileChatGroupOpen = false
+    return
+  }
   const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
   const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
   router.replace(`/${normalizedLang}/home`)
@@ -185,7 +190,11 @@ const dateFormate = (date) => {
 
 const clickChat = (item) => {
   if (isMobel.value) {
-    router.push('/chat')
+    // 浮层模式：仅切换当前会话，不应在点击项时直接收起列表；
+    // 只有用户主动点返回/关闭按钮时，才关闭该浮层。
+    if (!setStore.mobileChatGroupOpen) {
+      router.push('/chat')
+    }
     characterStore.searchChangeChat(item.init.conversation)
     return
   }
@@ -483,7 +492,8 @@ const clickClear = async() => {
   .chat-group-mobile {
     position: absolute;
     width: 90vw;
-    z-index: 10;
+    // 浮层要盖住聊天页里的悬浮按钮（它们的 z-index 是 30）
+    z-index: 200;
   }
 
   @media (max-width: 767px) {

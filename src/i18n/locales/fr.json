@@ -397,6 +397,8 @@
     "retryFailed": "Nouvelle tentative échouée",
     "networkConnectionLostPollingPaused": "Connexion réseau perdue, interrogation suspendue.",
     "failedStartGenerationTask": "Échec du démarrage de la tâche de génération",
+    "deleteMediaConfirm": "Voulez-vous vraiment supprimer ceci ?",
+    "deleteMediaFailed": "Échec de la suppression",
     "hotCharacters": {
       "Hana": {
         "name": "Hana",

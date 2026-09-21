@@ -164,7 +164,7 @@
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
-                          <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                          <div v-if="i.large" class="make-it-move pointer" @click.stop="goMakeItMove(i.large)">
                             <img src="@/assets/pic/move_img.png" alt="">
                             <span>{{ $t('chat.makeItMove') }}</span>
                           </div>
@@ -180,7 +180,7 @@
                       <div class="my-media">
                         <div
                           class="my-media-state"
-                          v-if="!myImageCards.length"
+                          v-if="!myImageCards.length && !pendingImageTasks.length"
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
@@ -191,15 +191,16 @@
                               <span class="add-text">{{ $t('chat.newImage') }}</span>
                             </div>
                           </div>
-                          <!-- 生成中：进度贴在卡片上，弹框已经关掉 -->
+                          <!-- 生成中：进度贴在卡片上，弹框已经关掉；可同时存在多张 -->
                           <div
-                            v-if="pendingImageTask"
+                            v-for="task in pendingImageTasks"
+                            :key="task.clientId"
                             class="item pending-media"
                           >
-                            <img v-if="pendingImageTask.posterUrl" :src="pendingImageTask.posterUrl" alt="" />
+                            <img v-if="task.posterUrl" :src="task.posterUrl" alt="" />
                             <div class="pending-media-mask">
                               <span class="pending-media-spinner"></span>
-                              <span class="pending-media-text">{{ pendingImageTask.progress || 0 }}%</span>
+                              <span class="pending-media-text">{{ task.progress || 0 }}%</span>
                             </div>
                           </div>
                           <div
@@ -209,6 +210,26 @@
                             @click="openMyImage(index)"
                           >
                             <img v-lazyload="card.resultUrl" alt="" />
+                            <div
+                              v-if="card.resultUrl"
+                              class="make-it-move pointer"
+                              @click.stop="goMakeItMove(card.resultUrl)"
+                            >
+                              <img src="@/assets/pic/move_img.png" alt="" />
+                              <span>{{ $t('chat.makeItMove') }}</span>
+                            </div>
+                            <button
+                              v-if="card.taskId"
+                              type="button"
+                              class="media-delete pointer"
+                              :aria-label="$t('common.delete')"
+                              :disabled="isDeletingMedia(card)"
+                              @click.stop="deleteMyMedia(card)"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h16M9.5 7V4.8h5V7M6.4 7l.9 12.2h9.4L17.6 7M10.2 10.6v5.4M13.8 10.6v5.4" />
+                              </svg>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -222,7 +243,7 @@
                       <div class="my-media">
                         <div
                           class="my-media-state"
-                          v-if="!myVideoCards.length"
+                          v-if="!myVideoCards.length && !pendingVideoTasks.length"
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
@@ -234,13 +255,14 @@
                             </div>
                           </div>
                           <div
-                            v-if="pendingVideoTask"
+                            v-for="task in pendingVideoTasks"
+                            :key="task.clientId"
                             class="item pending-media"
                           >
-                            <img v-if="pendingVideoTask.posterUrl" :src="pendingVideoTask.posterUrl" alt="" />
+                            <img v-if="task.posterUrl" :src="task.posterUrl" alt="" />
                             <div class="pending-media-mask">
                               <span class="pending-media-spinner"></span>
-                              <span class="pending-media-text">{{ pendingVideoTask.progress || 0 }}%</span>
+                              <span class="pending-media-text">{{ task.progress || 0 }}%</span>
                             </div>
                           </div>
                           <div
@@ -263,6 +285,18 @@
                                 <path d="M8 5v14l11-7z"></path>
                               </svg>
                             </div>
+                            <button
+                              v-if="card.taskId"
+                              type="button"
+                              class="media-delete pointer"
+                              :aria-label="$t('common.delete')"
+                              :disabled="isDeletingMedia(card)"
+                              @click.stop="deleteMyMedia(card)"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h16M9.5 7V4.8h5V7M6.4 7l.9 12.2h9.4L17.6 7M10.2 10.6v5.4M13.8 10.6v5.4" />
+                              </svg>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -351,7 +385,6 @@
     :open="showGenerateMediaDialog"
     :media-type="generateMediaType"
     :gender="roleCharacter?.gender || ''"
-    :generating="hasActiveMediaTask"
     @close="showGenerateMediaDialog = false"
     @generate="handleGenerateMedia"
     @custom="goAiCreation"
@@ -393,7 +426,12 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, createRawImageTask, userChat, getCharacterCollection } from '@/utils/api'
+import {
+  queryCharacter,
+  unlockAllPhoto,
+  getCharacterCollection,
+  deleteGenerateMedia
+} from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
 import {
   MEDIA_TYPE,
@@ -403,7 +441,6 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
-import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
@@ -411,7 +448,7 @@ import GenerateMediaDialog from './components/GenerateMediaDialog.vue'
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -432,6 +469,8 @@ const setStore = settingStore()
 const aiStore = useAiCreationStore()
 const taskManager = useAiGenerationTasks()
 const { t } = useI18n()
+// 全局 action 弹窗，用于删除生成记录等二次确认
+const action = inject('actionDialog')
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 
@@ -462,17 +501,26 @@ const closeCreateDialog = () => { showCreateDialog.value = false }
 // Images / Videos 里的 + New：只负责开关弹窗和默认 tab，生成流程由 handleGenerateMedia 承接
 const showGenerateMediaDialog = ref(false)
 const generateMediaType = ref('image')
+// 弹窗一次打开只提交一次：关闭有退场动画，双击的第二次点击仍会落在按钮上
+const mediaGenerateHandled = ref(false)
 
 const openGenerateMediaDialog = (type) => {
   generateMediaType.value = type
+  mediaGenerateHandled.value = false
   showGenerateMediaDialog.value = true
 }
 
 // 弹框里的「自定义」：模板快选放不下的自定义风格，直接去 AI Creation 的生图 / 生视频工作区
+// 顺带把角色主页的图片写进对应工作区的参考图槽位，进去就能看到；离开 AI Creation 时由布局撤回
 const goAiCreation = (mediaType = 'image') => {
   showGenerateMediaDialog.value = false
+  const isVideo = mediaType === 'video'
+  aiStore.queueReferenceReuse?.(
+    isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
+    roleCharacter.value?.cover || roleCharacter.value?.avatar || ''
+  )
   router.push({
-    name: mediaType === 'video' ? 'ai-creation-video' : 'ai-creation-image',
+    name: isVideo ? 'ai-creation-video' : 'ai-creation-image',
     params: { lang: route.params.lang }
   })
 }
@@ -490,15 +538,13 @@ const activeMediaTasks = computed(() =>
     [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
   )
 )
-// 生成期间禁用弹窗按钮，避免连点重复扣钻
-const hasActiveMediaTask = computed(() => activeMediaTasks.value.length > 0)
-const pendingImageTask = computed(
-  () => activeMediaTasks.value.find(task => task.mediaType === MEDIA_TYPE.IMAGE)
+// 生成期间不再锁死入口：同一个角色可同时跑多个任务，列表按任务逐张显示进度
+const pendingImageTasks = computed(() =>
+  activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.IMAGE)
 )
-const pendingVideoTask = computed(
-  () => activeMediaTasks.value.find(task => task.mediaType === MEDIA_TYPE.VIDEO)
+const pendingVideoTasks = computed(() =>
+  activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.VIDEO)
 )
-
 // 任务结束后落地到角色本地记录，并从共享 store 摘掉，避免出现在用户级创作历史里
 const settleRoleMediaTasks = () => {
   const finished = roleMediaTasks.value.filter(task =>
@@ -542,10 +588,15 @@ watch(
 )
 
 const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
-  if (hasActiveMediaTask.value) return
+  if (mediaGenerateHandled.value) return
+  mediaGenerateHandled.value = true
+
+  const taskMediaType = mediaType === 'video' ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE
 
   const cost = Number(item?.gems) || 0
   if ((user.value?.gems ?? 0) < cost) {
+    // 没真正发起任务时解开锁，用户充值后还能在同一个弹窗里再点生成
+    mediaGenerateHandled.value = false
     openGemsInsufficientPurchase()
     return
   }
@@ -563,7 +614,7 @@ const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
       character: roleCharacter.value?.uuid,
       gender: roleCharacter.value?.gender,
       type: isVideo ? 'video' : 'album'
-    }, isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE)
+    }, taskMediaType, { enforceConcurrencyLimit: false })
 
     // 模板提示词只给卡片上的「复用提示词」用，不进请求体
     const task = aiStore.tasks.find(entry => entry.clientId === clientId)
@@ -574,6 +625,7 @@ const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
     }
   } catch (error) {
     console.error('[role-info] 生成失败:', error)
+    mediaGenerateHandled.value = false
     ElMessage.error(t('chat.failedStartGenerationTask'))
   }
 }
@@ -726,6 +778,53 @@ const openMyImage = (index) => {
 const openMyVideo = (card) => {
   if (!card?.resultUrl) return
   myVideoPreviewTask.value = card
+}
+
+// 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
+const deletingMediaTaskIds = ref([])
+
+const isDeletingMedia = card => {
+  const taskId = String(card?.taskId || '')
+  return Boolean(taskId) && deletingMediaTaskIds.value.includes(taskId)
+}
+
+const deleteMyMedia = async(card) => {
+  const taskId = String(card?.taskId || '').trim()
+  if (!taskId || isDeletingMedia(card)) return
+
+  // 二次确认复用全局 action 弹窗（与删除角色 / 删除会话同一套），点关闭或蒙层视为取消
+  if (action) {
+    const confirmed = await action({
+      title: t('common.delete'),
+      message: t('chat.deleteMediaConfirm'),
+      type: 'warn',
+      confirmText: t('common.delete')
+    })
+    if (!confirmed) return
+  }
+
+  deletingMediaTaskIds.value = [...deletingMediaTaskIds.value, taskId]
+  try {
+    await deleteGenerateMedia({
+      task_id: taskId,
+      user_id: user.value?.user_id
+    })
+
+    generatedMediaEntries.value = generatedMediaEntries.value.filter(
+      entry => String(entry.taskId || '') !== taskId
+    )
+    persistMediaEntries(generatedMediaEntries.value)
+
+    // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
+    if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
+      myVideoPreviewTask.value = null
+    }
+  } catch (error) {
+    console.error('[role-info] 删除生成记录失败:', error)
+    ElMessage.error(t('chat.deleteMediaFailed'))
+  } finally {
+    deletingMediaTaskIds.value = deletingMediaTaskIds.value.filter(id => id !== taskId)
+  }
 }
 
 // 无封面时轻微 seek 到视频开头，让卡片尽量显示真实首帧而不是黑底
@@ -900,81 +999,22 @@ const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
 }
 
-// 让他动起来 - 从图片生成视频
-const makeItMove = async(photo) => {
+// make it move：带上当前图片跳到 AI Creation 的生视频工作区，建任务与扣费都由那边统一处理
+const goMakeItMove = (imageUrl) => {
   if (!user.value?.user_id) {
     setStore.showLogin = true
     ElMessage.warning(t('store.userNotLoggedIn'))
     return
   }
 
-  const loading = ElLoading.service({
-    lock: true,
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
+  const url = String(imageUrl || '')
+  if (!url) return
+
+  aiStore.queueReferenceReuse?.(MEDIA_TYPE.VIDEO, url)
+  router.push({
+    name: 'ai-creation-video',
+    params: { lang: route.params.lang }
   })
-
-  try {
-    // 确保有对话会话
-    let conversationId = store.chat?.init?.conversation
-    if (!conversationId || store.character?.uuid !== roleCharacter.value.uuid) {
-      const initChatRes = await userChat({
-        userId: user.value.user_id,
-        character: roleCharacter.value.uuid
-      })
-      conversationId = initChatRes.conversation
-
-      // 设置当前角色的聊天信息
-      if (store.character?.uuid !== roleCharacter.value.uuid) {
-        store.character = { ...roleCharacter.value }
-      }
-      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
-        store.addChat({
-          info: roleCharacter.value,
-          init: initChatRes,
-          messages: [],
-          ts: new Date()
-        })
-        store.changeChat(conversationId, false)
-      }
-    }
-
-    // 创建视频任务
-    const res = await createRawImageTask({
-      id: -1,
-      userId: user.value.user_id,
-      character: roleCharacter.value.uuid,
-      gender: roleCharacter.value.gender,
-      image: photo.large,
-      type: 'video'
-    })
-
-    // 添加任务消息到聊天
-    store.addMessage({
-      ts: new Date().getTime(),
-      type: CONVERSATION_MESSAGE_TYPE.AI,
-      taskId: res.taskId,
-      taskImg: res.default_image,
-      progress: 0,
-      rawId: res.taskId,
-      isImage: false
-    })
-
-    loading.close()
-
-    // 跳转到聊天页面
-    router.push('/chat')
-  } catch (err) {
-    loading.close()
-    console.error('make it move failed:', err)
-
-    const action = err?.response?.data?.action
-    if (action) {
-      openGemsInsufficientPurchase()
-    } else {
-      ElMessage.error(t('chat.makeItMoveFailed'))
-    }
-  }
 }
 
 const isMyCharacter = computed(() =>
@@ -1519,6 +1559,43 @@ const clickCreateCharacter = () => {
                       .pending-media-text {
                         font-size: 14px;
                         font-weight: 600;
+                      }
+
+                      // 删除生成的图片 / 视频：卡片右上角的小图标
+                      .media-delete {
+                        position: absolute;
+                        top: 8px;
+                        right: 8px;
+                        z-index: 12;
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0;
+                        border: none;
+                        border-radius: 50%;
+                        background: rgba(12, 8, 20, 0.62);
+                        backdrop-filter: blur(6px);
+                        -webkit-backdrop-filter: blur(6px);
+                        color: rgba(255, 255, 255, 0.88);
+                        cursor: pointer;
+                        transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+
+                        svg {
+                          width: 16px;
+                          height: 16px;
+                        }
+
+                        &:hover {
+                          background: rgba(226, 74, 74, 0.92);
+                          color: #fff;
+                        }
+
+                        &:disabled {
+                          opacity: 0.55;
+                          cursor: default;
+                        }
                       }
 
                       // 我的视频：封面上的播放标识

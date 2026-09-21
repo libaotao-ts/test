@@ -397,6 +397,8 @@
     "retryFailed": "Повтор не удался",
     "networkConnectionLostPollingPaused": "Соединение потеряно, опрос приостановлен.",
     "failedStartGenerationTask": "Не удалось запустить задачу генерации",
+    "deleteMediaConfirm": "Вы уверены, что хотите это удалить?",
+    "deleteMediaFailed": "Не удалось удалить",
     "hotCharacters": {
       "Hana": {
         "name": "Хана",

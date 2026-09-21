@@ -28,13 +28,16 @@
     <!-- Report Description -->
     <div class="report-section">
       <label class="report-label">{{ t('chat.report.descriptionLabel') }}</label>
-      <textarea
-        v-model="description"
-        class="report-textarea"
-        rows="4"
-        maxlength="300"
-        :placeholder="t('chat.report.descriptionPlaceholder')"
-      ></textarea>
+      <div class="report-textarea-wrap">
+        <textarea
+          v-model="description"
+          class="report-textarea"
+          rows="4"
+          maxlength="300"
+          :placeholder="t('chat.report.descriptionPlaceholder')"
+        ></textarea>
+        <span class="report-textarea-count">{{ description.length }}/300</span>
+      </div>
     </div>
 
     <!-- Your Email -->
@@ -221,6 +224,24 @@ const submit = async () => {
 
     &::placeholder {
       color: #777;
+    }
+  }
+
+  .report-textarea-wrap {
+    position: relative;
+
+    .report-textarea {
+      // 给右下角字数留出位置
+      padding-bottom: 22px;
+    }
+
+    .report-textarea-count {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      color: #777;
+      font-size: 12px;
+      pointer-events: none;
     }
   }
 

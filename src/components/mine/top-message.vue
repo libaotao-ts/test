@@ -78,13 +78,16 @@ const PRODUCT_PLAN_I18N_KEYS: Record<string, string> = {
   yearly: 'store.setmeal.yearly'
 }
 
-const productUser = computed(() => {
-  const productId = String(user.value?.product || '').trim().toLowerCase().split('.').pop() || ''
-  const planI18nKey = PRODUCT_PLAN_I18N_KEYS[productId]
-  if (planI18nKey) return t(planI18nKey)
-
-  return productId ? productId[0].toUpperCase() + productId.slice(1) : ''
-})
+// 订阅产品 ID（如 com.aismart.webchat.monthly → monthly）
+const productId = computed(() =>
+  String(user.value?.product || '').trim().toLowerCase().split('.').pop() || ''
+)
+// 计划名的多语言 key：翻译放到模板里做，切换语言时会跟着一起重新渲染
+const productPlanKey = computed(() => PRODUCT_PLAN_I18N_KEYS[productId.value] || '')
+// 没有对应 key 的产品回退成产品名（无法翻译）
+const productPlanFallback = computed(() =>
+  productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
+)
 
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
@@ -314,7 +317,7 @@ const avatarConfirm = async(data) => {
               <span>{{ t('chat.getPro') }}</span>
             </div>
             <div v-else class="pro pointer" @click="router.push('/store')">
-              {{ productUser }} {{ t('menu.plan') }}
+              {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
             </div>
           </div>
         </div>

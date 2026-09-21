@@ -103,7 +103,7 @@
           <button
             type="button"
             class="generate-btn"
-            :disabled="generating || !selectedItem"
+            :disabled="!selectedItem"
             @click="emitGenerate"
           >
             <span class="generate-btn-text">
@@ -138,10 +138,6 @@ const props = defineProps({
   items: {
     type: Array,
     default: () => []
-  },
-  generating: {
-    type: Boolean,
-    default: false
   },
   gender: {
     type: String,
@@ -214,7 +210,7 @@ const selectThumb = index => {
 
 // 只把选中的模板抛给父组件，钻石校验、建任务、轮询都在角色页完成
 const emitGenerate = () => {
-  if (props.generating || !selectedItem.value) return
+  if (!selectedItem.value) return
   emit('generate', {
     item: selectedItem.value,
     mediaType: activeType.value,

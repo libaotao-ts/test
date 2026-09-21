@@ -397,6 +397,8 @@
     "retryFailed": "Nuovo tentativo fallito",
     "networkConnectionLostPollingPaused": "Connessione di rete persa, polling in pausa.",
     "failedStartGenerationTask": "Impossibile avviare l'attività di generazione",
+    "deleteMediaConfirm": "Vuoi davvero eliminarlo?",
+    "deleteMediaFailed": "Impossibile eliminare",
     "hotCharacters": {
       "Hana": {
         "name": "Hana",

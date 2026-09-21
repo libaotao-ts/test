@@ -10,10 +10,12 @@ import {
   createAiCreationPersistedState,
   createAiCreationUserState,
   normalizeConfigMediaType,
+  normalizeReferenceReuse,
   normalizeReferenceUploads,
   normalizeTaskRecord,
   patchAiCreationTasks
 } from './state'
+import { TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 
 const TASK_SCOPE = 'tasks'
 const TEMP_CACHE_KEY = 'ai_creation_temp_cache'
@@ -123,6 +125,7 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       this.tasks = persisted.tasks
       this.selectedTaskId = persisted.selectedTaskId
       this.referenceUploads = persisted.referenceUploads
+      this.pendingReferenceReuse = persisted.pendingReferenceReuse
       writeUserSession(stored, TASK_SCOPE, this.activeUserId, persisted)
     },
 
@@ -149,6 +152,40 @@ const aiCreationStoreHook = defineStore('ai-creation', {
         [configMediaType]: urls
       })
       this.persist()
+    },
+
+    /**
+     * 角色主页「自定义」带过来的参考图：立刻写进工作区槽位展示，同时记住来源，
+     * 等离开 AI Creation 时用 clearReusedReference 撤回（用户手动改过就不撤回）。
+     */
+    queueReferenceReuse(mediaType, url) {
+      const reused = normalizeReferenceReuse({ mediaType, url })
+      this.pendingReferenceReuse = reused
+      if (!reused) {
+        this.persist()
+        return ''
+      }
+      this.setReferenceUploads(reused.mediaType, [reused.url])
+      return reused.url
+    },
+
+    // 仅清理本次自动带入且未被用户替换 / 删除的那张参考图，其余情况只丢掉标记。
+    clearReusedReference() {
+      const pending = normalizeReferenceReuse(this.pendingReferenceReuse)
+      // 生成中的任务还在用这张参考图，先保留；等任务结束后再次离开 AI Creation 时再撤回
+      const hasActiveTask = this.tasks.some(task =>
+        [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+      )
+      if (hasActiveTask) return
+
+      this.pendingReferenceReuse = null
+      this.persist()
+      if (!pending) return
+      const current = Array.isArray(this.referenceUploads?.[pending.mediaType])
+        ? this.referenceUploads[pending.mediaType]
+        : []
+      if (current.length !== 1 || current[0] !== pending.url) return
+      this.setReferenceUploads(pending.mediaType, [])
     },
 
     // History 首屏只做当前用户运行时缓存；切换用户时由 createAiCreationUserState 自动清空。

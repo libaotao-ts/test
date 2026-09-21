@@ -440,6 +440,13 @@ export const generateCharacterImage = async(params) => {
   })
 }
 
+//删除角色主页生成的图片或者视频
+export const deleteGenerateMedia = async(params) => {
+  return http.post('/v3/ai/deleteAIGenMedia', {
+    ...params
+  })
+}
+
 //聊天页面单条消息撤回
 export const recallMessage = async(params) => {
   return http.delete('/v3/ai/deleteMessages', null, {

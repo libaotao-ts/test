@@ -397,6 +397,8 @@
     "retryFailed": "Erneuter Versuch fehlgeschlagen",
     "networkConnectionLostPollingPaused": "Netzwerkverbindung verloren, Abfrage pausiert.",
     "failedStartGenerationTask": "Generierungsaufgabe konnte nicht gestartet werden",
+    "deleteMediaConfirm": "Möchten Sie das wirklich löschen?",
+    "deleteMediaFailed": "Löschen fehlgeschlagen",
     "hotCharacters": {
       "Hana": {
         "name": "Hana",

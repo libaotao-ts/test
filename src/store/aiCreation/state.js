@@ -36,7 +36,9 @@ const emptyTaskState = () => ({
   historyFirstPageCache: { loaded: false, items: [], hasMore: true },
   tasks: [],
   selectedTaskId: '',
-  pendingPromptReuse: null
+  pendingPromptReuse: null,
+  // 角色主页「自定义」自动带入工作区的参考图，离开 AI Creation 后需要撤回
+  pendingReferenceReuse: null
 })
 
 export const normalizeConfigMediaType = mediaType => ({
@@ -102,6 +104,15 @@ export const normalizeReferenceUploads = referenceUploads =>
     })
   )
 
+// 自动带入的参考图只认远程 http(s) 地址，非法值直接丢弃，避免污染工作区状态。
+export const normalizeReferenceReuse = value => {
+  const mediaType = normalizeConfigMediaType(value?.mediaType)
+  const [url] = mediaType
+    ? normalizeReferenceUploads({ [mediaType]: [value?.url] })[mediaType]
+    : []
+  return mediaType && url ? { mediaType, url } : null
+}
+
 // 活跃任务全部保留；每种媒体只缓存最近的终态任务作为服务端历史尚未同步时的兜底。
 export const pruneAiCreationTasksForSession = tasks => {
   const normalizedTasks = normalizeTaskRecords(tasks)
@@ -140,7 +151,9 @@ export const createAiCreationPersistedState = state => {
   return {
     tasks,
     selectedTaskId,
-    referenceUploads: normalizeReferenceUploads(state?.referenceUploads)
+    referenceUploads: normalizeReferenceUploads(state?.referenceUploads),
+    // 标记需要跨刷新保留，否则刷新后再离开 AI Creation 就撤不回带进来的参考图。
+    pendingReferenceReuse: normalizeReferenceReuse(state?.pendingReferenceReuse)
   }
 }
 

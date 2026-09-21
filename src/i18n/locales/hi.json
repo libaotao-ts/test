@@ -397,6 +397,8 @@
     "retryFailed": "पुनः प्रयास विफल",
     "networkConnectionLostPollingPaused": "नेटवर्क कनेक्शन खो गया, पोलिंग रोक दी गई।",
     "failedStartGenerationTask": "जनरेशन कार्य शुरू करने में विफल",
+    "deleteMediaConfirm": "क्या आप वाकई इसे हटाना चाहते हैं?",
+    "deleteMediaFailed": "हटाने में विफल",
     "hotCharacters": {
       "Hana": {
         "name": "हाना",

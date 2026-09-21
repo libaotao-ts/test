@@ -436,7 +436,9 @@
     "makeItMoveFailed": "Make it move failed",
     "retryFailed": "Retry failed",
     "networkConnectionLostPollingPaused": "Network connection lost, polling paused.",
-    "failedStartGenerationTask": "Failed to start generation task"
+    "failedStartGenerationTask": "Failed to start generation task",
+    "deleteMediaConfirm": "Are you sure you want to delete this?",
+    "deleteMediaFailed": "Failed to delete"
   },
   "home": {
     "bannerTitle": "Meeting Future Friends Starts Here",

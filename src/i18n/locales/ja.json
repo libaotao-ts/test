@@ -397,6 +397,8 @@
     "retryFailed": "再試行に失敗しました",
     "networkConnectionLostPollingPaused": "ネットワーク接続が失われ、ポーリングは一時停止中です。",
     "failedStartGenerationTask": "生成タスクの開始に失敗しました",
+    "deleteMediaConfirm": "削除してもよろしいですか？",
+    "deleteMediaFailed": "削除に失敗しました",
     "hotCharacters": {
       "Hana": {
         "name": "ハナ",

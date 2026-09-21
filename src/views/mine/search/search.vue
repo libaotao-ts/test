@@ -152,14 +152,6 @@ const initSearchData = async() => {
   }
 }
 
-// 刷新获取热门标签
-const getHotTags = async () => {
-  const res = await getHotSearchTags({
-    userId: user.value?.user_id
-  })
-  hotArr.value = Array.isArray(res)? res : []
-}
-
 // 点击搜索Tags
 const clickSearchText = (data) => {
   searchText.value = data

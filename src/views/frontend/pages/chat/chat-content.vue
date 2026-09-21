@@ -3,17 +3,17 @@
   <div class="chat-content-container" v-bind="attrs">
     <!-- 聊天内容框 - 当选中角色时显示 -->
     <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
-      <!-- 右侧显示/隐藏聊天群组的按钮 -->
+      <!-- 会话列表按钮：桌面端在侧栏隐藏时显示，手机端常显（以浮层形式打开） -->
       <div
         class="right-btn pointer"
-        @click="setStore.showChatGroup = true"
-        v-if="!isMobel && !setStore.showChatGroup"
+        @click="openChatGroup"
+        v-if="showChatGroupBtn"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
 
-      <!-- 小屏返回 -->
-      <div v-if="isMobel" class="back-btn">
+      <!-- 小屏返回：右侧栏展开时隐藏，避免和侧栏面板叠在一起 -->
+      <div v-if="isMobel && !setStore.showChatRight" class="back-btn">
         <img src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       </div>
 
@@ -511,8 +511,8 @@
     <div class="chat-default" v-else>
       <div
         class="right-btn pointer"
-        @click="setStore.showChatGroup = true"
-        v-if="!setStore.showChatGroup"
+        @click="openChatGroup"
+        v-if="showChatGroupBtn"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
@@ -614,6 +614,7 @@
 <script setup>
 // 导入状态管理
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -732,6 +733,20 @@ const openChatRightSidebar = () => {
   setStore.showChatRight = true
 }
 
+// 打开会话列表：桌面端展开常驻侧栏，手机端以浮层形式打开（不离开聊天页）
+const openChatGroup = () => {
+  if (isMobel.value) {
+    setStore.mobileChatGroupOpen = true
+    return
+  }
+  setStore.showChatGroup = true
+}
+
+// 会话列表按钮：桌面端侧栏隐藏时显示；手机端常显，但右侧栏展开时隐藏，避免和右侧栏叠在一起
+const showChatGroupBtn = computed(() =>
+  isMobel.value ? !setStore.showChatRight : !setStore.showChatGroup
+)
+
 const handleMouseDown = (e) => {
   // button == 2 代表鼠标右键
   if (e.button === 2) {
@@ -758,14 +773,43 @@ const updatePreviewItemError = (taskId) => {
   }
 }
 
+// 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）
+const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt }) => {
+  const userId = String(user.value?.user_id || '')
+  const characterId = String(character.value?.uuid || '')
+  if (!userId || !characterId || !taskId || !resultUrl) return
+
+  const storageKey = `char-media:${userId}:${characterId}`
+  try {
+    const cached = JSON.parse(localStorage.getItem(storageKey) || '[]')
+    const entries = Array.isArray(cached) ? cached : []
+    if (entries.some(entry => entry.taskId === taskId)) return
+
+    const entry = {
+      taskId,
+      mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
+      resultUrl,
+      // 聊天页生成的作品统一用当前角色封面当封面，避免视频卡片显示黑帧
+      posterUrl: String(character.value?.cover || posterUrl || ''),
+      prompt: String(prompt || '')
+    }
+    localStorage.setItem(storageKey, JSON.stringify([entry, ...entries].slice(0, 60)))
+  } catch (error) {
+    console.warn('[chat] 同步角色媒体失败:', error)
+  }
+}
+
 // 渲染完成状态 (更新图片链接)
 const renderCompletedState = (taskId, videoUrl, isImage) => {
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
   if (msgIndex !== -1) {
+    const message = chat.value.messages[msgIndex]
+    // 结果图会覆盖 taskImg，先留住生成中的封面
+    const posterUrl = message.taskImg || ''
     if (videoUrl) {
       const key = isImage ? 'taskImg' : 'taskVideo'
-      chat.value.messages[msgIndex].taskImg = ''
-      chat.value.messages[msgIndex][key] = videoUrl
+      message.taskImg = ''
+      message[key] = videoUrl
       // chat.value.messages[msgIndex].hasLoaded = false;
       // 生成完成：以服务端 gallery 为准刷新。轮询返回的是短时效签名 URL，
       // 直接写入 gallery 会过期导致 403；服务端可能尚未同步新图，延迟再刷一次兜底。
@@ -775,10 +819,15 @@ const renderCompletedState = (taskId, videoUrl, isImage) => {
         setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
       }
     }
-    chat.value.messages[msgIndex].progress = 100
+    message.progress = 100
     // 可以清除 error 状态
-    chat.value.messages[msgIndex].error = false
+    message.error = false
     characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+
+    // 聊天页生成的图片/视频（模板按钮、情景生图、make it move）都同步到角色主页对应列表，最新的排在最前
+    if (videoUrl) {
+      appendRoleMediaEntry({ taskId, isImage, resultUrl: videoUrl, posterUrl, prompt: message.prompt })
+    }
   }
 }
 
@@ -1312,6 +1361,8 @@ const regenerateInspirationAuReply = async() => {
    * 切换灵感建议显示状态
    */
 const clickIdea = async() => {
+  // AI 回复中不允许再拉取灵感建议，避免出现"可以连续发送"的入口
+  if (messageLoading.value) return
   aiGenerate.value = false
   clearOtherPopup()
 
@@ -1569,7 +1620,8 @@ const fillIdea = (data) => {
    * @param {string} data - 灵感内容
    */
 const sendIdea = (data) => {
-  if (!data) return
+  // AI 回复中不允许再发送，避免先把内容写进输入框造成"已经发出去了"的错觉
+  if (!data || messageLoading.value) return
   message.value = String(data)
   // 复用正常发送链路：扣费校验、建消息、清空灵感面板都由 sendMessage 负责
   sendMessage()
@@ -2052,6 +2104,7 @@ const aiCreate = async(item, isImage = true) => {
 
     characterStore.addMessage({
       templateId: item.id,
+      prompt: item?.prompt || '',
       ts: new Date().getTime(),
       type: CONVERSATION_MESSAGE_TYPE.AI,
       taskId: res.taskId,
@@ -2113,6 +2166,8 @@ const hasSentGift = (gift) => {
 }
 //发送礼物消息
 const sendGiftMessage = async(gift) => {
+  // AI 回复中不允许再发送礼物，避免列表里插入一条实际没发出去的消息
+  if (messageLoading.value) return
   console.log("giftMessage:", gift.image, gift.name, gift.count, gift.id)
   //加入聊天历史
   characterStore.addMessage({
@@ -2399,6 +2454,19 @@ const PhotoClick = (img, Index) => {
         img {
           max-width: 100%;
           max-height: 100%;
+        }
+      }
+
+      // 手机端会话列表是浮层，按钮挪到右上角，避开左上角的返回键
+      @media (max-width: 767px) {
+        .right-btn {
+          left: auto;
+          right: 52px;
+
+          &:dir(rtl) {
+            right: auto;
+            left: 52px;
+          }
         }
       }
 

@@ -397,6 +397,8 @@
     "retryFailed": "فشل إعادة المحاولة",
     "networkConnectionLostPollingPaused": "انقطع الاتصال بالشبكة، تم إيقاف التحقق المؤقت.",
     "failedStartGenerationTask": "فشل بدء مهمة التوليد",
+    "deleteMediaConfirm": "هل أنت متأكد من حذف هذا؟",
+    "deleteMediaFailed": "فشل الحذف",
     "hotCharacters": {
       "Hana": {
         "name": "هانا",
