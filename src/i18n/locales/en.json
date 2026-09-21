@@ -614,6 +614,8 @@
     "noCorsImageMessage": "This image can't be cropped directly. Please download it first, then select the downloaded image to crop.",
     "downloadAndReselect": "Download & re-select",
     "add": "Add",
-    "generatingPhoto": "Generating..."
+    "generatingPhoto": "Generating...",
+    "retryGenerate": "Retry",
+    "reuploadBeforeCreate": "The image copied from this template expires. Please download it and upload it again before creating."
   }
 }

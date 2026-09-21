@@ -364,6 +364,8 @@ const deleteOC = async(uuid) => {
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
+  // 注意：此处不吞掉异常。后端删除失败时必须让调用方感知到，
+  // 否则外层仍会继续清理本地人设数据，造成前后端不一致。
   try {
     const res = await deleteOcCharacter({
       userId: user.value?.user_id,
@@ -380,7 +382,6 @@ const deleteOC = async(uuid) => {
     }
 
     console.log('get 响应:', res)
-  } catch (error) {
   } finally {
     loading.close()
   }
@@ -408,12 +409,13 @@ const clickClone = (data) => {
 
 // 点击创建
 const clickCreate = () => {
-  router.push('/create-center')
+  // returnTo：让创建页的返回按钮回到当前页面，而不是被历史兜底逻辑带到别处
+  router.push({ path: '/create-center', query: { returnTo: route.fullPath } })
 }
 
 // 去创建人设
 const goCreatePersona = () => {
-  router.push({ path: '/create-center', query: { action: 'persona' } })
+  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
 }
 
 // 设为默认人设（默认人设全局只有一个，设置后其余人设自动取消默认）
@@ -510,7 +512,8 @@ const clickEdit = (data) => {
   router.push({
     path: '/create-center',
     query: {
-      action: 'edit'
+      action: 'edit',
+      returnTo: route.fullPath
     }
   })
 }

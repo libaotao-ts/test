@@ -614,6 +614,8 @@
     "noCorsImageMessage": "Dieses Bild kann nicht direkt zugeschnitten werden. Bitte lade es zuerst herunter und wähle dann das heruntergeladene Bild aus.",
     "downloadAndReselect": "Herunterladen & neu wählen",
     "add": "Hinzufügen",
-    "generatingPhoto": "Wird generiert..."
+    "generatingPhoto": "Wird generiert...",
+    "retryGenerate": "Erneut versuchen",
+    "reuploadBeforeCreate": "Das aus dieser Vorlage kopierte Bild läuft ab. Bitte lade es herunter und lade es vor dem Erstellen erneut hoch."
   }
 }

@@ -244,10 +244,13 @@ const clickCreate = async() => {
     }
 
     store.setCloneData(freshData)
+    // 透传来源页，保证创建页的返回按钮回到最初进入的位置
+    const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : route.fullPath
     router.push({
       path: '/create-center',
       query: {
-        action: 'clone'
+        action: 'clone',
+        returnTo
       }
     })
     emit('back')

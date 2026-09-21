@@ -121,7 +121,7 @@
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
             <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" @error="handleMediaError" /></div>
-            <div class="default-photo" v-else>
+            <div class="default-photo" v-else-if="!photoGenerating && !photoFailed">
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
             </div>
@@ -129,6 +129,11 @@
             <div class="photo-generating" v-if="photoGenerating">
               <img src="@/assets/pic/loading2.svg" alt="" />
               <span>{{ $t('create.generatingPhoto') }}</span>
+            </div>
+            <!-- AI 生图失败：停止轮询，等待用户手动重试 -->
+            <div class="photo-generating photo-retry" v-else-if="photoFailed" @click.stop="retryCharacterPhoto">
+              <div class="retry-icon">↻</div>
+              <span>{{ $t('create.retryGenerate') }}</span>
             </div>
           </div>
           </div>
@@ -376,16 +381,17 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
-import { base64ToFile } from '@/utils/global'
+import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -395,6 +401,7 @@ const isBleow = useMediaQuery('(max-width: 767px)')
 const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
+const setStore = settingStore()
 const draftStore = useCreateCharacterDraftStore()
 const { user } = storeToRefs(mainStore)
 const { cloneData, curClone } = storeToRefs(store)
@@ -433,9 +440,14 @@ const dialogVisibleCorpper = ref(false)
 const coverUrl = ref('')
 const avatarUrl = ref('')
 const isEdit = ref(false)
-// 是否为人设（profile）：创建人设 / 编辑人设
+// 是否为人设（profile）：仅认本次路由意图，避免持久化的 curClone 残留影响新建 OC
+// - ?action=persona：创建人设
+// - ?action=edit 且被编辑对象是人设：编辑人设
 const isPersona = computed(() => {
-  return route.query.action === 'persona' || curClone.value?.entity_type === 'profile'
+  const action = route.query.action
+  if (action === 'persona') return true
+  if (action === 'edit') return curClone.value?.entity_type === 'profile'
+  return false
 })
 // 当前操作的图片框：cover 封面 / avatar 头像
 const activePhotoType = ref('')
@@ -443,6 +455,13 @@ const activePhotoType = ref('')
 const showPhotoAction = ref(false)
 // AI 生图中（只在该图片框内显示加载，不阻塞其它操作）
 const photoGenerating = ref(false)
+// AI 生图失败，等待用户手动重试（失败后不再自动请求接口）
+const photoFailed = ref(false)
+// 组件是否已卸载：卸载后轮询立即退出，避免继续发请求或弹出不属于当前页面的弹窗
+let isUnmounted = false
+onUnmounted(() => {
+  isUnmounted = true
+})
 // 创建人设时是否设为默认人设
 const isDefaultPersona = ref(false)
 
@@ -504,6 +523,9 @@ onMounted(() => {
   } else if (route.query.action === 'clone' && cloneData.value) {
     //克隆所有角色（不止是oc的还有探索中的）
     fillFromCharacter(cloneData.value)
+    // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
+    const expiring = findExpiringImage()
+    if (expiring) promptReuploadExpiringImage(expiring)
   }
 })
 
@@ -543,6 +565,7 @@ const openAiCreation = async() => {
   }
 
   photoGenerating.value = true
+  photoFailed.value = false
 
   try {
     const res = await createRawImageTask(payload)
@@ -550,6 +573,7 @@ const openAiCreation = async() => {
     const taskId = res?.taskId
     if (!taskId) {
       photoGenerating.value = false
+      photoFailed.value = true
       action({
         title: t('common.error'),
         message: res?.message || t('create.generatePhotoFailed'),
@@ -561,7 +585,10 @@ const openAiCreation = async() => {
     await pollCharacterPhoto(taskId, payload)
   } catch (error) {
     photoGenerating.value = false
+    photoFailed.value = true
     console.log('生成角色照片 创建任务错误:', error)
+    // 钻石不足 / 需要订阅：后端会带回路由，直接跳转，不再弹通用失败弹窗
+    if (handleGenerateActionError(error)) return
     action({
       title: t('common.error'),
       message: t('create.generatePhotoFailed'),
@@ -569,6 +596,28 @@ const openAiCreation = async() => {
       confirmText: t('common.ok')
     })
   }
+}
+
+// 生成失败后由用户手动重试
+const retryCharacterPhoto = () => {
+  if (photoGenerating.value) return
+  openAiCreation()
+}
+
+// 生成接口返回 action（钻石不足 / 需要订阅）时，按后端给的路由跳转
+// 例：403 { code: 403, message: 'Insufficient gems balance.', action: 'aichat://store?type=store' }
+// 返回 true 表示已处理（调用方不要再弹通用失败弹窗）
+const handleGenerateActionError = (error) => {
+  const actionUrl = error?.response?.data?.action
+  if (!actionUrl) return false
+
+  const obj = parseActionParams(actionUrl)
+  if (obj.action === 'gems' || obj.type === 'gems') {
+    setStore.showGemsDialog = true
+  } else {
+    router.push('/store')
+  }
+  return true
 }
 
 // 签名图片（icdn1）过期时会加载失败，此时重新请求角色数据换取新地址
@@ -619,12 +668,19 @@ const saveToAiCreationHistory = (taskId, url, payload) => {
 const pollCharacterPhoto = async(taskId, payload) => {
   const POLL_INTERVAL = 3000
   const MAX_DURATION = 5 * 60 * 1000
+  // 连续失败达到该次数即停止轮询，避免一直请求接口
+  const MAX_CONSECUTIVE_ERRORS = 3
+  let consecutiveErrors = 0
   const startTime = Date.now()
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
   for (;;) {
+    // 组件已卸载，立即退出轮询
+    if (isUnmounted) return
+
     if (Date.now() - startTime > MAX_DURATION) {
       photoGenerating.value = false
+      photoFailed.value = true
       action({
         title: t('common.error'),
         message: t('create.generatePhotoFailed'),
@@ -636,8 +692,14 @@ const pollCharacterPhoto = async(taskId, payload) => {
 
     await wait(POLL_INTERVAL)
 
+    // 等待期间组件可能已卸载，此时不再发起请求
+    if (isUnmounted) return
+
     try {
-      const status = await getRawTaskStatus(taskId)
+      // silent：轮询失败由本函数统一处理，不要弹全局错误弹窗
+      const status = await getRawTaskStatus(taskId, { silent: true })
+      // 请求期间组件可能已卸载，不再处理结果，避免弹出不属于当前页面的弹窗
+      if (isUnmounted) return
       console.log('生成角色照片 任务状态:', status)
       const code = Number(status?.code)
       if (code === 200) {
@@ -651,6 +713,7 @@ const pollCharacterPhoto = async(taskId, payload) => {
           saveToAiCreationHistory(taskId, url, payload)
         }
         photoGenerating.value = false
+        photoFailed.value = false
         action({
           title: t('common.success'),
           message: t('create.generatePhotoSuccess'),
@@ -659,7 +722,11 @@ const pollCharacterPhoto = async(taskId, payload) => {
         })
         return
       } else if (code === 500 || code === 404) {
+        // 任务明确失败：停止轮询，改为等待用户手动重试
         photoGenerating.value = false
+        photoFailed.value = true
+        // 接口正常返回但带 action（钻石不足等）时同样按路由跳转
+        if (handleGenerateActionError({ response: { data: status } })) return
         action({
           title: t('common.error'),
           message: t('create.generatePhotoFailed'),
@@ -668,10 +735,42 @@ const pollCharacterPhoto = async(taskId, payload) => {
         })
         return
       }
-      // 其它状态（排队/处理中）继续轮询
+      // 其它状态（排队/处理中）继续轮询，成功一次即清零错误计数
+      consecutiveErrors = 0
     } catch (error) {
-      console.log('生成角色照片 轮询错误:', error)
-      // 单次轮询失败不中断，继续尝试直到超时
+      // 组件已卸载时不再处理错误，避免弹出不属于当前页面的弹窗
+      if (isUnmounted) return
+      const status = Number(error?.response?.status)
+      // 服务端明确报错（4xx / 5xx，例如 500）：属于终态失败，立即停止轮询并显示重试
+      if (Number.isFinite(status) && status >= 400) {
+        console.log('生成角色照片 轮询失败，状态码:', status)
+        photoGenerating.value = false
+        photoFailed.value = true
+        // 钻石不足 / 需要订阅：按后端 action 路由跳转
+        if (handleGenerateActionError(error)) return
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
+
+      // 无响应的网络抖动：累计到上限再停，避免一直请求接口
+      consecutiveErrors += 1
+      console.log(`生成角色照片 轮询错误（连续第 ${consecutiveErrors} 次）:`, error)
+      if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+        photoGenerating.value = false
+        photoFailed.value = true
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
     }
   }
 }
@@ -717,8 +816,8 @@ watch(files, (value) => {
 
 // 点击图片框：弹出「裁剪 / 上传」选择
 const onPhotoClick = (type) => {
-  // AI 生图中，屏蔽图片框点击，避免弹出裁剪/上传弹窗
-  if (photoGenerating.value) return
+  // AI 生图中 / 生图失败待重试时，屏蔽图片框点击，避免弹出裁剪/上传弹窗
+  if (photoGenerating.value || photoFailed.value) return
   activePhotoType.value = type
   showPhotoAction.value = true
 }
@@ -814,20 +913,37 @@ const chooseCrop = async() => {
   dialogVisibleCorpper.value = true
 }
 
-// 处理无 CORS 图片：提示下载到本地，再引导用户重新选择后裁剪
-const handleNoCorsCrop = async(url) => {
+// 处理带签名的临时图片（icdn1）：不支持跨域且会过期，无法直接裁剪/持久化，
+// 引导用户先下载图片保存到本地，再重新选择该图片上传，换成一个不过期的地址
+const promptReuploadExpiringImage = async({ url, type, message } = {}) => {
+  if (!url) return
+  if (type) activePhotoType.value = type
+
   const confirmed = await action({
     title: t('create.noCorsImageTitle'),
-    message: t('create.noCorsImageMessage'),
+    message: message || t('create.noCorsImageMessage'),
     type: 'warn',
     confirmText: t('create.downloadAndReselect')
   })
   if (!confirmed) return
-  // 下载图片（新窗口打开，用户保存到本地）
+
+  // 新窗口打开图片，用户右键另存到本地
   window.open(url, '_blank')
-  // 引导用户重新选择下载的图片
+  // 再引导用户选择刚下载的图片 → 裁剪 → 上传替换
   uploadImg()
 }
+
+// 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
+const findExpiringImage = () => {
+  const coverSrc = coverUrl.value || cover.value
+  if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
+  const avatarSrc = avatarUrl.value || avatar.value
+  if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
+  return null
+}
+
+// 兼容原调用点
+const handleNoCorsCrop = (url) => promptReuploadExpiringImage({ url, type: activePhotoType.value })
 
 // 上传：选择本地图片后裁剪
 const chooseUpload = () => {
@@ -974,9 +1090,18 @@ const imgConfirm = async(data) => {
         if (activePhotoType.value === 'cover') {
           coverUrl.value = res.url
           cover.value = data
+          // 「复制自」模板的封面与头像通常是同一张会过期的图，一并替换成一个地址
+          if (isExpiringMediaUrl(avatarUrl.value || avatar.value)) {
+            avatarUrl.value = res.url
+            avatar.value = data
+          }
         } else {
           avatarUrl.value = res.url
           avatar.value = data
+          if (isExpiringMediaUrl(coverUrl.value || cover.value)) {
+            coverUrl.value = res.url
+            cover.value = data
+          }
         }
       }
       loading.close()
@@ -1295,6 +1420,16 @@ const submit = async() => {
       message: t('create.needCharacterGreeting'),
       type: 'warn',
       confirmText: t('common.ok')
+    })
+    return
+  }
+
+  // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
+  const expiringImage = findExpiringImage()
+  if (expiringImage) {
+    promptReuploadExpiringImage({
+      ...expiringImage,
+      message: t('create.reuploadBeforeCreate')
     })
     return
   }
@@ -1669,6 +1804,31 @@ const cancle = async() => {
               span {
                 color: #fff;
                 font-size: 14px;
+              }
+            }
+
+            // 生图失败：显示重试入口（不透明底，避免与下层文字重叠）
+            .photo-retry {
+              background: rgba(0, 0, 0, 0.85);
+              cursor: pointer;
+
+              .retry-icon {
+                font-size: 40px;
+                line-height: 1;
+                color: #826efe;
+              }
+
+              span {
+                color: #c9b8ff;
+                font-weight: 600;
+              }
+
+              &:hover {
+                background: rgba(0, 0, 0, 0.92);
+
+                .retry-icon {
+                  color: #9d74fe;
+                }
               }
             }
           }
@@ -2114,11 +2274,52 @@ const cancle = async() => {
             .create-center-box {
               .create-photo {
                 justify-content: space-between;
+                gap: 12px;
 
-                .create-select-item {
-                  width: calc(50% - 12px);
-                  flex-basis: calc(50% - 12px);
+                // 宽度基准放在 group 上：之前写在 create-select-item 上，
+                // 而 group 是 auto 宽度，百分比无参照导致被挤成细条
+                .create-photo-group {
+                  flex: 1 1 calc(50% - 6px);
+                  min-width: 0;
+                }
+
+                .create-select-item,
+                .create-select-item.create-photo-bleow {
+                  width: 100%;
+                  flex-basis: auto;
+                  height: auto;
+                  aspect-ratio: 1 / 1; // 移动端保持正方形
                   margin-right: 0;
+                  padding: 8px;
+                }
+
+                // 「使用AI生成」按钮文字较多，移动端整体缩小，避免竖排换行
+                .generate-with-ai {
+                  gap: 6px;
+
+                  .generate-with-ai-icon {
+                    font-size: 30px;
+                  }
+
+                  strong {
+                    font-size: 14px;
+                  }
+
+                  small {
+                    font-size: 11px;
+                  }
+                }
+
+                .default-photo {
+                  .upload-icon img {
+                    width: 36px;
+                    height: 36px;
+                  }
+
+                  .default-photo-text {
+                    margin-top: 10px;
+                    font-size: 12px;
+                  }
                 }
               }
 

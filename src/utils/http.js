@@ -95,6 +95,10 @@ service.interceptors.response.use(
     if (!error.response) {
       return Promise.reject(error)
     }
+    // 轮询等调用可传 { silent: true } 关闭全局错误弹窗，由调用方自行处理失败
+    if (originalRequest?.silent) {
+      return Promise.reject(error)
+    }
     await dialogService({
       title: i18n.global.t('network.somethingWrong'),
       message: i18n.global.t('network.errorRefreshTry'),
@@ -107,10 +111,11 @@ service.interceptors.response.use(
 )
 
 const http = {
-  get: (url, params) => {
+  // 可选 config 支持 { silent: true } 等透传参数（如轮询时关闭全局错误弹窗）
+  get: (url, params, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .get(url, { params })
+        .get(url, { params, ...config })
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })

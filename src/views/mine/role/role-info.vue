@@ -634,7 +634,9 @@ const clickClone = () => {
   router.push({
     path: '/create-center',
     query: {
-      action: 'clone'
+      action: 'clone',
+      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
+      returnTo: route.fullPath
     }
   })
 }

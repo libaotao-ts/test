@@ -297,11 +297,11 @@ export const createRawImageTask = (params) => {
     ...params
   })
 }
-// 获取任务状态
-export const getRawTaskStatus = (taskId) => {
+// 获取任务状态（config 可传 { silent: true } 关闭全局错误弹窗，用于轮询）
+export const getRawTaskStatus = (taskId, config = {}) => {
   return http.get('/v3/ai/getGenerateImageTaskStatus', {
     taskId
-  })
+  }, config)
 }
 
 export const getAiImageCreationConfig = (params = {}) => {

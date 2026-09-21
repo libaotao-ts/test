@@ -614,6 +614,8 @@
     "noCorsImageMessage": "這張圖片無法直接裁剪，請先下載圖片，再重新選擇下載的圖片進行裁剪。",
     "downloadAndReselect": "下載並重新選擇",
     "add": "新增",
-    "generatingPhoto": "生成中..."
+    "generatingPhoto": "生成中...",
+    "retryGenerate": "重試",
+    "reuploadBeforeCreate": "「複製自」的圖片帶有有效期限，請先下載圖片並重新上傳後才能創建。"
   }
 }

@@ -614,6 +614,8 @@
     "noCorsImageMessage": "この画像は直接トリミングできません。まずダウンロードし、ダウンロードした画像を選択してください。",
     "downloadAndReselect": "ダウンロードして再選択",
     "add": "追加",
-    "generatingPhoto": "生成中..."
+    "generatingPhoto": "生成中...",
+    "retryGenerate": "再試行",
+    "reuploadBeforeCreate": "このテンプレートからコピーした画像は有効期限があります。作成前にダウンロードして再度アップロードしてください。"
   }
 }

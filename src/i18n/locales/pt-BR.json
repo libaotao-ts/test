@@ -614,6 +614,8 @@
     "noCorsImageMessage": "Esta imagem não pode ser cortada diretamente. Baixe-a primeiro e depois selecione a imagem baixada.",
     "downloadAndReselect": "Baixar e selecionar novamente",
     "add": "Adicionar",
-    "generatingPhoto": "Gerando..."
+    "generatingPhoto": "Gerando...",
+    "retryGenerate": "Tentar novamente",
+    "reuploadBeforeCreate": "A imagem copiada deste modelo expira. Baixe e envie novamente antes de criar."
   }
 }

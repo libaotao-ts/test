@@ -11,7 +11,7 @@
       ></TopMessage>
 
       <!-- 头部 创建角色的区域位于页面顶部-->
-      <div class="header" @click="router.push('/create-center')">
+      <div class="header" @click="goCreateCenter">
         <div class="create-bg">
           <div class="banner-copy">
             <h2 class="banner-title">
@@ -38,20 +38,28 @@ import TopMessage from '@/components/mine/top-message.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Creation from './creation.vue'
 
 useSetFontSize()
 
 const router = useRouter()
+const route = useRoute()
 const store = useCharacterInfo()
 const isShowSide = ref(false)
+
+// 进入创建页时带上来源，保证返回按钮能回到当前页面
+const goCreateCenter = () => {
+  router.push({ path: '/create-center', query: { returnTo: route.fullPath } })
+}
 
 const clickClone = (data, arr) => {
   store.curClone = data
   store.ocArr = arr
   router.push({
-    path: '/create-clone'
+    path: '/create-clone',
+    // 带上来源，后续 create-clone → create-center 一路透传，返回时能回到本页
+    query: { returnTo: route.fullPath }
   })
 }
 </script>

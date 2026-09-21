@@ -614,6 +614,8 @@
     "noCorsImageMessage": "Questa immagine non può essere ritagliata direttamente. Scaricala prima, poi seleziona l'immagine scaricata.",
     "downloadAndReselect": "Scarica e riseleziona",
     "add": "Aggiungi",
-    "generatingPhoto": "Generazione..."
+    "generatingPhoto": "Generazione...",
+    "retryGenerate": "Riprova",
+    "reuploadBeforeCreate": "L'immagine copiata da questo modello scade. Scaricala e ricaricala prima di creare."
   }
 }

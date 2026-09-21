@@ -614,6 +614,8 @@
     "noCorsImageMessage": "Esta imagen no se puede recortar directamente. Descárgala primero y luego selecciona la imagen descargada.",
     "downloadAndReselect": "Descargar y volver a seleccionar",
     "add": "Añadir",
-    "generatingPhoto": "Generando..."
+    "generatingPhoto": "Generando...",
+    "retryGenerate": "Reintentar",
+    "reuploadBeforeCreate": "La imagen copiada de esta plantilla caduca. Descárgala y vuelve a subirla antes de crear."
   }
 }

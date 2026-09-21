@@ -614,6 +614,8 @@
     "noCorsImageMessage": "Cette image ne peut pas être recadrée directement. Téléchargez-la d'abord, puis sélectionnez l'image téléchargée.",
     "downloadAndReselect": "Télécharger et re-sélectionner",
     "add": "Ajouter",
-    "generatingPhoto": "Génération..."
+    "generatingPhoto": "Génération...",
+    "retryGenerate": "Réessayer",
+    "reuploadBeforeCreate": "L'image copiée depuis ce modèle expire. Téléchargez-la et importez-la à nouveau avant de créer."
   }
 }

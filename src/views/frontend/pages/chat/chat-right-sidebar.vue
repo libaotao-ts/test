@@ -600,14 +600,15 @@ const fetchPersonaList = async() => {
 
 // 去创建人设
 const goCreatePersona = () => {
-  router.push({ path: '/create-center', query: { action: 'persona' } })
+  // returnTo：创建页的返回按钮回到聊天页，而不是被历史兜底逻辑带到别处
+  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
 }
 
 // 编辑当前人设
 const goEditPersona = () => {
   if (!currentPersona.value) return
   store.curClone = currentPersona.value
-  router.push({ path: '/create-center', query: { action: 'edit' } })
+  router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
 }
 
 // 切换人设
@@ -617,6 +618,8 @@ const switchPersona = async(persona) => {
   if (!conversationId) return
 
   // 切换提示
+  // 标记确认框已打开，避免 chat-content 的点击外部逻辑把侧边栏收起（与 deleteMedia 保持一致）
+  setStore.sidebarDialogOpen = true
   try {
     await ElMessageBox.confirm(t('persona.switchConfirm'), t('persona.switchTitle'), {
       confirmButtonText: t('common.ok'),
@@ -625,6 +628,8 @@ const switchPersona = async(persona) => {
     })
   } catch {
     return // 用户取消
+  } finally {
+    setStore.sidebarDialogOpen = false
   }
 
   try {
