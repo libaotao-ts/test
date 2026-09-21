@@ -94,7 +94,7 @@
               @click="clickImage(chat.init.image)"
               v-if="chat.init.image"
             >
-              <img :src="chat.init.image" :alt="$t('chat.imageAlt')" />
+              <img :src="chat.init.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
             </div>
           </div>
         </div>
@@ -147,7 +147,7 @@
                 @click="clickImage(item.image, item.paid, item)"
                 v-if="item.image"
               >
-                <img :src="item.image" :alt="$t('chat.imageAlt')" />
+                <img :src="item.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
                 <!-- 未付费时显示锁定图标 -->
                 <div class="img-lock" v-if="!item.paid">
                   <el-icon size="26">
@@ -158,7 +158,7 @@
               <!-- ai任务部分 -->
               <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
                 <div v-if="item?.taskImg" style="position: relative;height: 100%;">
-                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
+                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" @error="handleMediaError" alt="">
                   <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
                     <img src="@/assets/pic/move_img.png" alt="">
                     <span>{{ $t('chat.makeItMove') }}</span>
@@ -618,6 +618,7 @@
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
+import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -707,12 +708,14 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
   return null
 }
 
-// 头像加载失败（403 过期）时才刷新 URL 并更新持久化存储
-const avatarRefreshedIds = new Set()
-const handleAvatarError = async() => {
-  const characterId = character.value.uuid
-  if (!characterId || !user.value?.user_id || avatarRefreshedIds.has(characterId)) return
-  avatarRefreshedIds.add(characterId)
+// 签名图片（icdn1）过期时会加载失败，此时重新请求接口换取新地址
+const mediaRefreshGuard = createMediaRefreshGuard()
+
+const refreshCharacterMediaUrls = async() => {
+  const characterId = character.value?.uuid
+  if (!characterId || !user.value?.user_id) return null
+  // 同一角色只刷新一次，避免多个 <img> 同时报错时并发重复请求
+  if (!mediaRefreshGuard.shouldRefresh(characterId)) return null
 
   try {
     const res = await queryCharacter({
@@ -720,19 +723,71 @@ const handleAvatarError = async() => {
       characterId: [characterId]
     })
     const info = Array.isArray(res) ? res[0] : null
-    if (info?.uuid) {
-      // 仅在图片加载失败时才更新持久化存储中的 URL
-      characterStore.updateCharacterImages({
-        avatar: info.avatar,
-        cover: info.cover
-      }, characterId)
-      // 同时更新右侧边栏的实时数据
-      runtimeCharacterInfo.value = info
-    }
+    if (!info?.uuid) return null
+
+    // 仅在图片加载失败时才更新持久化存储中的 URL
+    characterStore.updateCharacterImages({
+      avatar: info.avatar,
+      cover: info.cover
+    }, characterId)
+    // 同时更新右侧边栏的实时数据
+    runtimeCharacterInfo.value = info
+    return info
   } catch (error) {
-    console.error('refresh avatar url failed:', error)
+    console.error('refresh character media url failed:', error)
+    return null
   }
 }
+
+// 用新数据把聊天里已过期的图片地址重新映射（按 sku / taskId 精确匹配）
+const remapChatMediaUrls = (info) => {
+  if (!info) return
+  const photos = Array.isArray(info.photos) ? info.photos : []
+  const gallery = Array.isArray(info.gallery) ? info.gallery : []
+
+  // 会话初始图片
+  const initSku = chat.value?.init?.sku
+  if (chat.value?.init?.image && initSku) {
+    const hit = photos.find(p => p.sku === initSku)
+    if (hit?.large && hit.large !== chat.value.init.image) {
+      chat.value.init.image = hit.large
+    }
+  }
+
+  const messages = chat.value?.messages || []
+  let changed = false
+  messages.forEach(m => {
+    // 相册/解锁图片：按 sku 匹配
+    if (m.image && m.sku) {
+      const hit = photos.find(p => p.sku === m.sku)
+      if (hit?.large && hit.large !== m.image) {
+        m.image = hit.large
+        changed = true
+      }
+    }
+    // 生成图片：按 taskId 匹配
+    if (m.taskImg && m.taskId) {
+      const hit = gallery.find(g => g.task_id === m.taskId)
+      if (hit?.large && hit.large !== m.taskImg) {
+        m.taskImg = hit.large
+        changed = true
+      }
+    }
+  })
+  if (changed) {
+    characterStore.updateCharacterMessage(messages, chat.value.init.conversation)
+  }
+}
+
+// 图片加载失败回调：签名过期的图片重新请求换取新地址
+const handleMediaError = async(event) => {
+  const failedUrl = getFailedImageUrl(event)
+  if (failedUrl && !isExpiringMediaUrl(failedUrl)) return
+  const info = await refreshCharacterMediaUrls()
+  remapChatMediaUrls(info)
+}
+
+const handleAvatarError = handleMediaError
 
 const openChatRightSidebar = () => {
   console.log('openChatRightSidebar called')

@@ -106,7 +106,7 @@
             @click="onPhotoClick('cover')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
-            <div class="cover-img" v-if="cover"><img :src="cover" alt="" /></div>
+            <div class="cover-img" v-if="cover"><img :src="cover" alt="" @error="handleMediaError" /></div>
             <div class="default-photo" v-else>
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setCoverImage') }}</div>
@@ -120,7 +120,7 @@
             @click="onPhotoClick('avatar')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
-            <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" /></div>
+            <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" @error="handleMediaError" /></div>
             <div class="default-photo" v-else>
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
@@ -378,9 +378,10 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
-import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
@@ -567,6 +568,39 @@ const openAiCreation = async() => {
       type: 'fail',
       confirmText: t('common.ok')
     })
+  }
+}
+
+// 签名图片（icdn1）过期时会加载失败，此时重新请求角色数据换取新地址
+const mediaRefreshGuard = createMediaRefreshGuard()
+const handleMediaError = async(event) => {
+  const failedUrl = getFailedImageUrl(event)
+  if (failedUrl && !isExpiringMediaUrl(failedUrl)) return
+
+  const characterId = curClone.value?.uuid || cloneData.value?.uuid
+  if (!characterId || !user.value?.user_id) return
+  if (!mediaRefreshGuard.shouldRefresh(characterId)) return
+
+  try {
+    const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
+    const info = Array.isArray(res) ? res[0] : null
+    if (!info?.uuid) return
+
+    // 用新签名地址替换当前预览（保持未过期的一侧不变）
+    if (info.avatar && info.avatar !== avatar.value) {
+      avatar.value = info.avatar
+      avatarUrl.value = info.avatar
+    }
+    if (info.cover && info.cover !== cover.value) {
+      cover.value = info.cover
+      coverUrl.value = info.cover
+    }
+    // 同步刷新克隆重数据，避免继续用过期地址
+    if (cloneData.value?.uuid === characterId) {
+      store.setCloneData({ ...cloneData.value, avatar: info.avatar, cover: info.cover })
+    }
+  } catch (error) {
+    console.error('refresh create-center media url failed:', error)
   }
 }
 

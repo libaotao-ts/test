@@ -5,7 +5,7 @@
     <div class="mt-0 right_sidebar_logo">
       <!-- 顶部大图 -->
       <figure class="avatar avatar-xl">
-        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" />
+        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" @error="handleMediaError" />
       </figure>
 
       <!-- 具体信息 -->
@@ -117,8 +117,8 @@
                 <div class="mask" v-if="!i.large">
                   <img src="@/assets/pic/unlockimg.png" alt="" />
                 </div>
-                <img v-lazyload="i.large" alt="" v-if="i.large" />
-                <img v-lazyload="i.blur" alt="" v-else />
+                <img v-lazyload="i.large" alt="" v-if="i.large" @error="handleMediaError" />
+                <img v-lazyload="i.blur" alt="" v-else @error="handleMediaError" />
                 <!-- 下载按钮（官方只能下载） -->
                 <!-- <div class="download-btn pointer" style="right:10px" @click.stop="downloadMedia(i.large || i.blur)">↓</div> -->
                 <!-- Make it Move button - only on unlocked photos -->
@@ -148,7 +148,7 @@
                 <!-- 下载 / 删除按钮 -->
                 <!-- <div class="download-btn pointer" @click.stop="downloadMedia(i.large)">↓</div> -->
                 <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
-                <img v-lazyload="i.large" alt="" />
+                <img v-lazyload="i.large" alt="" @error="handleMediaError" />
                 <div class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
                   <span>{{ $t('chat.makeItMove') }}</span>
@@ -297,6 +297,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
+import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -452,6 +453,16 @@ const deleteGenerated = (item) => deleteMedia(item, 'video')
 
 // 删除聊天生成的照片
 const deletePhoto = (item) => deleteMedia(item, 'image')
+
+// 签名图片（icdn1）过期时会加载失败，此时重新拉取角色媒体换取新地址
+const mediaRefreshGuard = createMediaRefreshGuard()
+const handleMediaError = async(event) => {
+  const failedUrl = getFailedImageUrl(event)
+  if (failedUrl && !isExpiringMediaUrl(failedUrl)) return
+  const characterId = displayCharacter.value?.uuid
+  if (!mediaRefreshGuard.shouldRefresh(characterId)) return
+  await fetchCharacterMedia()
+}
 
 // 拉取当前角色的官方照片、聊天生成图片、聊天生成视频
 const fetchCharacterMedia = async() => {
@@ -685,6 +696,8 @@ watch(
 watch(
   () => displayCharacter.value.uuid,
   (uuid) => {
+    // 切换角色后允许对新角色重新做一次过期图片刷新
+    mediaRefreshGuard.reset()
     if (uuid) fetchCharacterMedia()
   }
 )
