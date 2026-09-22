@@ -196,7 +196,13 @@ const currentCharaterArrary = computed(() => {
 onBeforeMount(async() => {
   const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
   // console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
-  prefetchImage(dynamicImage.default || dynamicImage)
+  // 这张图 425KB，且只在解锁弹窗里用到；放到页面空闲时段再预取，避免和首屏 LCP 图抢带宽
+  const prefetchWhenIdle = () => prefetchImage(dynamicImage.default || dynamicImage)
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(prefetchWhenIdle, { timeout: 4000 })
+  } else {
+    setTimeout(prefetchWhenIdle, 2000)
+  }
 })
 
 onMounted(async() => {

@@ -14,7 +14,10 @@ module.exports = defineConfig({
     allowedHosts: 'all',
   },
   css: {
-    extract: false,
+    // 生产构建提取独立 CSS：原先（extract:false）CSS 全部被塞进 app.js（element-plus/bootstrap/app.css 约 840KB），
+    // 首屏必须下载并执行完 JS 才能得到样式；提取后样式与 JS 并行下载，也不再拖慢 JS 解析。
+    // 开发环境保持默认的 style-loader，避免影响 CSS HMR。
+    extract: process.env.NODE_ENV === 'production',
   },
   productionSourceMap: false,
   configureWebpack: {

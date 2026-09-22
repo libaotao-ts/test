@@ -6,7 +6,22 @@ import { BootstrapVue3, BToastPlugin } from 'bootstrap-vue-3'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import ElementUI from 'element-plus'
 import imgLazy from './hook/lazyload'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+// 只引入项目里实际用到的图标：原先 Object.entries(ElementPlusIconsVue) 会把 293 个图标全部打进首屏包
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightBold,
+  CaretRight,
+  Check,
+  Close,
+  CloseBold,
+  Delete,
+  Lock,
+  Select,
+  StarFilled,
+  Top,
+  WarningFilled
+} from '@element-plus/icons-vue'
 import dialogService from '@/hook/dialogService.js'
 import { logEvent } from '@/utils/logger'
 import 'vue3-carousel-3d/dist/index.css'
@@ -31,7 +46,24 @@ import '@/assets/css/app.css'
 
 const app = createApp(App)
 imgLazy(app)
-for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+// 仍然全局注册（模板里用 <Top />、:icon="'ArrowLeft'" 这类写法都依赖全局注册），只是范围收敛到实际使用的那批
+const globalIcons = {
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightBold,
+  CaretRight,
+  Check,
+  Close,
+  CloseBold,
+  Delete,
+  Lock,
+  Select,
+  StarFilled,
+  Top,
+  WarningFilled
+}
+
+for (const [key, component] of Object.entries(globalIcons)) {
   app.component(key, component)
 }
 

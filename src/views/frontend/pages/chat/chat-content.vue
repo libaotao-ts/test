@@ -40,7 +40,7 @@
         <div class="chat-main-avatar">
           <img
             :src="character.cover || character.avatar"
-            class="pointer"
+            class="pointer avatar-safe"
             :alt="$t('chat.avatarAlt')"
             @click="gotoRole"
             @error="handleAvatarError"
@@ -98,162 +98,156 @@
         </div>
 
         <!-- 聊天消息列表 -->
-        <template v-for="(item, index) in chat.messages" :key="index">
-          <!-- 消息时间戳 -->
-          <div class="chat-message-ts" v-if="item.ts && item.type">
-            {{ dateFormate(item.ts) }}
-          </div>
-          <!-- 发送的消息 -->
-          <div class="user_msg" v-if="item.type&&!item.giftImg">
-            <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
-            <div class="chat-send-message" v-html="formatText(item.content)" @click.stop="toggleRecallMenu(index)"></div>
-            <!-- 撤回操作小框 -->
-            <div class="recall-box" v-if="recallIndex === index">
-              <div class="recall-item pointer" @click.stop="handleRecallMessage(item, index)">{{ $t('chat.recall') }}</div>
-            </div>
-          </div>
-          <div class="user_gift" v-if="item.type&&item.giftImg">
-              <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
-              <img :src="item.giftImg" />
-          </div>
-          <!-- 接收的消息 -->
-          <div class="chat-receive-message" v-if="!item.type">
-            <div class="chat-message-avatar">
-              <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
-            </div>
-            <div class="chat-message-box">
-              <div v-if="item.message" class="chat-message-text">
-                <p
-                  v-for="i in splitText(item.message.content)"
-                  :key="i.text"
-                  :class="i.type === 3 ? 'text2' : ''"
-                >
-                  {{ i.text }}
-                </p>
-                <!-- 消息模糊mask遮罩层 -->
-                <div v-if="item.masked" class="masked pointer" @click="router.push('/store')">
-                  <div class="get_pro">
-                    {{ $t('chat.getPro') }}
+        <div class="chat-message-virtual-wrapper" ref="chatMessageListRef" @scroll="handleVirtualMessagesScroll">
+          <div class="chat-message-virtual-spacer" :style="{ height: totalVirtualHeight + 'px' }">
+            <div class="chat-message-virtual-inner" :style="{ transform: `translateY(${virtualOffsetY}px)` }">
+              <template v-for="msg in visibleMessages" :key="msg.key">
+                <div class="chat-message-ts" v-if="msg.item.ts && msg.item.type">
+                  {{ dateFormate(msg.item.ts) }}
+                </div>
+                <div class="user_msg" v-if="msg.item.type&&!msg.item.giftImg">
+                  <el-icon class="msg_err pointer" v-if="msg.item.err" @click="retrySend(msg.item, msg.index)"><WarningFilled /></el-icon>
+                  <div class="chat-send-message" v-html="formatText(msg.item.content)" @click.stop="toggleRecallMenu(msg.index)"></div>
+                  <div class="recall-box" v-if="recallIndex === msg.index">
+                    <div class="recall-item pointer" @click.stop="handleRecallMessage(msg.item, msg.index)">{{ $t('chat.recall') }}</div>
                   </div>
                 </div>
-              </div>
-              <!-- 消息图片（可能需要付费解锁） -->
-              <div
-                class="chat-message-image pointer"
-                @click="clickImage(item.image, item.paid, item)"
-                v-if="item.image"
-              >
-                <img :src="item.image" :alt="$t('chat.imageAlt')" />
-                <!-- 未付费时显示锁定图标 -->
-                <div class="img-lock" v-if="!item.paid">
-                  <el-icon size="26">
-                    <Lock />
-                  </el-icon>
+                <div class="user_gift" v-if="msg.item.type&&msg.item.giftImg">
+                  <p>{{ $t('chat.sendGift') }} {{ msg.item.giftName }} x {{ msg.item.giftCount }}</p>
+                  <img :src="msg.item.giftImg" />
                 </div>
-              </div>
-              <!-- ai任务部分 -->
-              <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
-                <div v-if="item?.taskImg" style="position: relative;height: 100%;">
-                  <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" alt="">
-                  <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
-                    <img src="@/assets/pic/move_img.png" alt="">
-                    <span>{{ $t('chat.makeItMove') }}</span>
+                <div class="chat-receive-message" v-if="!msg.item.type">
+                  <div class="chat-message-avatar">
+                    <img :src="character.cover || character.avatar" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
                   </div>
-                </div>
-                <video v-show="item?.taskVideo" :src="item.taskVideo" controls></video>
+                  <div class="chat-message-box">
+                    <div v-if="msg.item.message" class="chat-message-text">
+                      <p
+                        v-for="i in splitText(msg.item.message.content)"
+                        :key="i.text"
+                        :class="i.type === 3 ? 'text2' : ''"
+                      >
+                        {{ i.text }}
+                      </p>
+                      <div v-if="msg.item.masked" class="masked pointer" @click="router.push('/store')">
+                        <div class="get_pro">
+                          {{ $t('chat.getPro') }}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      class="chat-message-image pointer"
+                      @click="clickImage(msg.item.image, msg.item.paid, msg.item)"
+                      v-if="msg.item.image"
+                    >
+                      <img :src="msg.item.image" :alt="$t('chat.imageAlt')" />
+                      <div class="img-lock" v-if="!msg.item.paid">
+                        <el-icon size="26">
+                          <Lock />
+                        </el-icon>
+                      </div>
+                    </div>
+                    <div class="ai_task" v-if="msg.item?.taskImg || msg.item?.taskVideo" :id="msg.item.taskId">
+                      <div v-if="msg.item?.taskImg" style="position: relative;height: 100%;">
+                        <img :src="msg.item.taskImg" @click="clickImage(msg.item.taskImg, true, msg.item)" alt="">
+                        <div v-if="!msg.item?.showMove && msg.item.progress == 100" class="make_it_move pointer" @click="movePhoto(msg.item)">
+                          <img src="@/assets/pic/move_img.png" alt="">
+                          <span>{{ $t('chat.makeItMove') }}</span>
+                        </div>
+                      </div>
+                      <video v-show="msg.item?.taskVideo" :src="msg.item.taskVideo" controls></video>
 
-                <!-- 进度遮罩 -->
-                <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
-                  <div class="progress-text">{{ item.progress }}%</div>
-                  <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" :style="{ width: item.progress + '%' }"></div>
-                  </div>
-                </div>
+                      <div class="progress-mask" v-if="msg.item.progress !== undefined && msg.item.progress < 100 && !msg.item.error">
+                        <div class="progress-text">{{ msg.item.progress }}%</div>
+                        <div class="progress-bar-bg">
+                          <div class="progress-bar-fill" :style="{ width: msg.item.progress + '%' }"></div>
+                        </div>
+                      </div>
 
-                <!-- 失败/重试状态 -->
-                <div class="error-mask" v-if="item.error">
-                  <div class="error-text">{{ $t('chat.generationFailed') }}</div>
-                  <div class="retry-btn pointer" @click="retryTask(item)">
-                    <img src="@/assets/pic/restart.png" :alt="$t('chat.retryAlt')">
-                    <span>{{ $t('chat.retry') }}</span>
+                      <div class="error-mask" v-if="msg.item.error">
+                        <div class="error-text">{{ $t('chat.generationFailed') }}</div>
+                        <div class="retry-btn pointer" @click="retryTask(msg.item)">
+                          <img src="@/assets/pic/restart.png" :alt="$t('chat.retryAlt')">
+                          <span>{{ $t('chat.retry') }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="spicy_pro pointer" v-if="msg.item.masked" @click="router.push('/store')">
+                      <div class="lft">
+                        <img class="lft_f_img" src="@/assets/pic/star_left.png" alt="">
+                        <img class="lft_r_img" src="@/assets/pic/star_right.png" alt="">
+                        <span>{{ $t('chat.spicyMessageTip') }}</span>
+                      </div>
+                      <div class="rgt">
+                        <span>{{ $t('chat.getPro') }}</span>
+                        <el-icon><ArrowRightBold /></el-icon>
+                      </div>
+                    </div>
+                    <div
+                      class="re-btns"
+                      v-if="msg.index + 1 === chat.messages.length && !msg.item.masked && !messageLoading && !msg.item.hideActions && msg.item.message?.content && !msg.item.taskImg && !msg.item.taskVideo && !msg.item.image"
+                    >
+                      <div class="re-btns-left" v-if="lastAiMessage">
+                        <div
+                          ref="likeBtnRef"
+                          class="re-like pointer"
+                          :class="{ active: showReview }"
+                          @click="toggleReview"
+                        >
+                          <svg viewBox="0 0 24 24" width="16" height="16" :fill="showReview ? '#ff4d4f' : 'none'" :stroke="showReview ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                          </svg>
+                        </div>
+                        <div
+                          ref="dislikeBtnRef"
+                          class="re-like re-dislike pointer"
+                          :class="{ active: showDislike }"
+                          @click="toggleDislike"
+                        >
+                          <svg viewBox="0 0 24 24" width="16" height="16" :fill="showDislike ? '#ff4d4f' : 'none'" :stroke="showDislike ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="showDislike ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                          </svg>
+                        </div>
+                        <div
+                          class="re-like re-generate-image pointer"
+                          :title="$t('chat.generateImage')"
+                          @click="clickGenerateImage"
+                        >
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                          </svg>
+                        </div>
+                        <div
+                          ref="reportBtnRef"
+                          class="re-like re-report pointer"
+                          :class="{ active: showReport }"
+                          @click="toggleReport"
+                        >
+                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" :stroke="showReport ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" :fill="showReport ? '#ff4d4f' : 'none'" :stroke="showReport ? '#ff4d4f' : '#ffffff'"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
+                          </svg>
+                        </div>
+                      </div>
+                      <div class="re-btns-right">
+                        <div class="re-btn pointer" @click="clickGenerateMessage">
+                          <img src="@/assets/pic/re-icon.png" alt="" />
+                        </div>
+                        <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
+                          <el-icon><CaretRight /></el-icon>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="spicy_pro pointer" v-if="item.masked" @click="router.push('/store')">
-                <div class="lft">
-                  <img class="lft_f_img" src="@/assets/pic/star_left.png" alt="">
-                  <img class="lft_r_img" src="@/assets/pic/star_right.png" alt="">
-                  <span>{{ $t('chat.spicyMessageTip') }}</span>
-                </div>
-                <div class="rgt">
-                  <span>{{ $t('chat.getPro') }}</span>
-                  <el-icon><ArrowRightBold /></el-icon>
-                </div>
-              </div>
-              <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
-              <div
-                class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions && item.message?.content && !item.taskImg && !item.taskVideo && !item.image"
-              >
-                <div class="re-btns-left" v-if="lastAiMessage">
-                  <div
-                    ref="likeBtnRef"
-                    class="re-like pointer"
-                    :class="{ active: showReview }"
-                    @click="toggleReview"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showReview ? '#ff4d4f' : 'none'" :stroke="showReview ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                    </svg>
-                  </div>
-                  <div
-                    ref="dislikeBtnRef"
-                    class="re-like re-dislike pointer"
-                    :class="{ active: showDislike }"
-                    @click="toggleDislike"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" :fill="showDislike ? '#ff4d4f' : 'none'" :stroke="showDislike ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                      <path d="M12 6l-2 4l4 3l-2 4v3" :fill="none" :stroke="showDislike ? '#3b3148' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </div>
-                  <div
-                    class="re-like re-generate-image pointer"
-                    :title="$t('chat.generateImage')"
-                    @click="clickGenerateImage"
-                  >
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                      <polyline points="21 15 16 10 5 21"></polyline>
-                    </svg>
-                  </div>
-                  <!-- 举报按钮 -->
-                  <div
-                    ref="reportBtnRef"
-                    class="re-like re-report pointer"
-                    :class="{ active: showReport }"
-                    @click="toggleReport"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" :stroke="showReport ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10" :fill="showReport ? '#ff4d4f' : 'none'" :stroke="showReport ? '#ff4d4f' : '#ffffff'"></circle>
-                      <line x1="12" y1="8" x2="12" y2="12" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
-                      <line x1="12" y1="16" x2="12.01" y2="16" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
-                    </svg>
-                  </div>
-                </div>
-                <div class="re-btns-right">
-                  <div class="re-btn pointer" @click="clickGenerateMessage">
-                    <img src="@/assets/pic/re-icon.png" alt="" />
-                  </div>
-                  <div class="re-btn continue-btn pointer" @click="clickContinueMessage">
-                    <el-icon><CaretRight /></el-icon>
-                  </div>
-                </div>
-              </div>
+              </template>
             </div>
           </div>
-        </template>
+        </div>
 
         <div class="chat-message-loading-box" v-if="messageLoading">
           <img
@@ -773,7 +767,9 @@ const updatePreviewItemError = (taskId) => {
   }
 }
 
-// 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）
+// 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）。
+// resultUrl 是轮询返回的签名短链（实测约 1 小时有效），这里只作为角色主页的首屏缓存：
+// role-info 会按 URL 上的 exp 判断，临期时用 taskId 向服务端重新续一次地址，避免过期后 403。
 const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt }) => {
   const userId = String(user.value?.user_id || '')
   const characterId = String(character.value?.uuid || '')
@@ -1033,6 +1029,38 @@ const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)'
 const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
+const chatMessageListRef = ref(null)
+const virtualItemHeight = 120
+const virtualOverscan = 6
+const virtualScrollTop = ref(0)
+const visibleMessages = computed(() => {
+  const messages = chat.value?.messages || []
+  if (!messages.length) {
+    return []
+  }
+
+  const scrollTop = virtualScrollTop.value
+  const startIndex = Math.max(0, Math.floor(scrollTop / virtualItemHeight) - virtualOverscan)
+  const visibleCount = Math.ceil((chatMessageListRef.value?.clientHeight || 600) / virtualItemHeight) + virtualOverscan * 2
+  const endIndex = Math.min(messages.length, startIndex + visibleCount)
+
+  return messages.slice(startIndex, endIndex).map((item, offset) => ({
+    key: `${item?.ts ?? 'ts'}-${startIndex + offset}`,
+    item,
+    index: startIndex + offset
+  }))
+})
+const totalVirtualHeight = computed(() => (chat.value?.messages?.length || 0) * virtualItemHeight)
+const virtualOffsetY = computed(() => {
+  const messages = chat.value?.messages || []
+  if (!messages.length) return 0
+  const startIndex = Math.max(0, Math.floor(virtualScrollTop.value / virtualItemHeight) - virtualOverscan)
+  return startIndex * virtualItemHeight
+})
+const handleVirtualMessagesScroll = () => {
+  if (!chatMessageListRef.value) return
+  virtualScrollTop.value = chatMessageListRef.value.scrollTop
+}
 const messageLoading = ref(false) // 消息加载状态
 const inspirationLoading = ref(false) // 灵感回复加载状态
 const showDownloadBanner = ref(false)
@@ -1266,7 +1294,9 @@ watch(() => user.value?.product, (newVal) => {
 const scrollToBottom = async() => {
   if (!chat.value.init) return
   await nextTick()
-  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+  const target = chatMessageListRef.value || mainScroll.value
+  if (!target) return
+  target.scrollTop = target.scrollHeight
 }
 
 // 图片预览导航回调
@@ -2075,11 +2105,11 @@ const retryTask = async(item, toVideo = false, cover = '') => {
 
 // ai生成图片任务
 const aiCreate = async(item, isImage = true) => {
-  if (isImage && !user.value?.email) {
-    setStore.showLogin = true
-    ElMessage.warning(t('store.userNotLoggedIn'))
-    return
-  }
+  // if (isImage && !user.value?.email) {
+  //   setStore.showLogin = true
+  //   ElMessage.warning(t('store.userNotLoggedIn'))
+  //   return
+  // }
 
   console.log('input -----> item', item)
   const params = {
@@ -2186,24 +2216,38 @@ const sendGift = async(giftid) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
+  const curConversationId = chat.value.init.conversation
   const params = {
     userId: user.value.user_id,
-    conversation: chat.value.init.conversation,
+    conversation: curConversationId,
     model: model.value,
     giftId: giftid
   }
-  const res = await userChat(params)
-  console.log('user chat res:', res)
-  characterStore.addMessage({
-    type: CONVERSATION_MESSAGE_TYPE.AI,
-    ts: new Date().getTime(),
-    ...res
-  })
-  characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
-  characterStore.moveConversationToFirst(chat.value.init.conversation)
-  scrollToBottom()
-  mainStore.updateUser()
-  messageLoading.value = false
+  try {
+    const res = await userChat(params)
+    console.log('user chat res:', res)
+    characterStore.addMessage({
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      ts: new Date().getTime(),
+      ...res
+    }, curConversationId)
+    characterStore.updateChat({ ...res.message }, curConversationId)
+    characterStore.moveConversationToFirst(curConversationId)
+    scrollToBottom()
+    mainStore.updateUser()
+  } catch (error) {
+    console.error('send gift failed:', error)
+    characterStore.updateLastMessage({ err: true }, curConversationId)
+    // 宝石不足等后端 action 走统一购买引导，其余情况给出失败提示
+    if (error?.response?.data?.action) {
+      openGemsInsufficientPurchase()
+    } else {
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  } finally {
+    // 无论成功失败都要解锁发送入口，避免请求异常后 messageLoading 一直为 true
+    messageLoading.value = false
+  }
 }
 
 //点击弹窗外部关闭功能
@@ -2516,9 +2560,30 @@ const PhotoClick = (img, Index) => {
         display: flex;
         flex-direction: column;
         align-items: center;
-        overflow-y: scroll;
-        overflow-x: hidden;
+        overflow: hidden;
         overscroll-behavior: contain;
+
+        .chat-message-virtual-wrapper {
+          width: 100%;
+          flex: 1;
+          overflow-y: auto;
+          overflow-x: hidden;
+          scrollbar-width: none;
+          &::-webkit-scrollbar {
+            display: none;
+          }
+        }
+
+        .chat-message-virtual-spacer {
+          position: relative;
+          width: 100%;
+        }
+
+        .chat-message-virtual-inner {
+          position: absolute;
+          inset: 0 auto auto 0;
+          width: 100%;
+        }
 
         /* 隐藏滚动条但保持可滚动 */
         scrollbar-width: none; /* Firefox */
@@ -2546,6 +2611,8 @@ const PhotoClick = (img, Index) => {
             height: 80px;
             border-radius: 50%;
             object-fit: cover;
+            object-position: center;
+            display: block;
           }
 
           p {
@@ -2603,6 +2670,8 @@ const PhotoClick = (img, Index) => {
               height: 100%;
               border-radius: 50%;
               object-fit: cover;
+              object-position: center;
+              display: block;
             }
           }
 
@@ -3127,6 +3196,38 @@ const PhotoClick = (img, Index) => {
 
             .footer-header-item:hover {
               background-color: #5f576b;
+            }
+
+            // 手机端：功能按钮只保留图标，避免一排按钮被横向挤出屏幕
+            @media (max-width: 767px) {
+              .footer-header-item {
+                width: 34px;
+                padding: 0;
+                justify-content: center;
+
+                &:dir(rtl) {
+                  padding: 0;
+                }
+
+                .footer-header-name {
+                  display: none;
+                }
+              }
+
+              // 灵感按钮在子组件内部，需要穿透作用域样式
+              :deep(.inspiration-btn) {
+                width: 34px;
+                padding: 0;
+                justify-content: center;
+
+                &:dir(rtl) {
+                  padding: 0;
+                }
+
+                .inspiration-btn-text {
+                  display: none;
+                }
+              }
             }
           }
 

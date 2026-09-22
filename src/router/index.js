@@ -534,8 +534,8 @@ router.beforeEach(async(to, from, next) => {
   const effectiveUserId = queryUserId || hashUserId
 
   if (effectiveUserId) {
-    await mainStore.loginUser(effectiveUserId)
-    mainStore.queryUserHistory()
+    void mainStore.loginUser(effectiveUserId)
+    void mainStore.queryUserHistory()
 
     // userId 仅用于一次性登录，消费后立即从 URL 清除，避免后续 logout 后被再次自动登录。
     const nextQuery = { ...to.query }
@@ -552,8 +552,8 @@ router.beforeEach(async(to, from, next) => {
       return
     }
   } else if (!mainStore.user) {
-    await mainStore.initUser()
-    mainStore.queryUserHistory()
+    void mainStore.initUser()
+    void mainStore.queryUserHistory()
   }
 
   next()

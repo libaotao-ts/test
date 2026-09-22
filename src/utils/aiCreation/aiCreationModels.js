@@ -98,14 +98,18 @@ export const normalizeMediaUrl = (payload = {}, mediaType) =>
 export const normalizePosterUrl = (payload = {}, request = {}) =>
   firstRemoteUrl([
     payload.poster,
+    payload.static_cover,
+    payload.staticCover,
     payload.thumbnail,
     payload.cover,
     payload.default_image,
     payload.defaultImage,
     request.poster,
+    request.static_cover,
     request.cover,
     request.image,
     payload.requestSnapshot?.poster,
+    payload.requestSnapshot?.static_cover,
     payload.requestSnapshot?.cover,
     payload.requestSnapshot?.image
   ])

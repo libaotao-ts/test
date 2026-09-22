@@ -28,12 +28,12 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
+          <el-image class="avatar-safe" :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
-              <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
+              <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
             <template #error>
-              <img src="../../../assets/pic/img_error.png" :alt="$t('common.error')" />
+              <img class="avatar-safe" src="../../../assets/pic/img_error.png" :alt="$t('common.error')" />
             </template>
           </el-image>
         </div>
@@ -351,7 +351,6 @@ const clickClear = async() => {
         padding: 10px;
         display: flex;
         align-items: center;
-        // justify-content: space-between;
         margin-bottom: 10px;
 
         .item-avatar {
@@ -362,17 +361,23 @@ const clickClear = async() => {
           overflow: hidden;
           margin-right: 10px;
           flex-shrink: 0;
+          background: rgba(255, 255, 255, 0.04);
 
-          .el-image {
+          .el-image,
+          .avatar-safe {
             width: 100%;
             height: 100%;
             display: block;
+          }
 
-            .el-image__inner {
-              width: 100% !important;
-              height: 100% !important;
-              object-fit: cover;
-            }
+          .el-image__inner,
+          img {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 50%;
           }
         }
 

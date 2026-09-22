@@ -91,9 +91,13 @@ export const createAiGenerationTasks = ({
       if (runtime.stopped || pollers.get(task.taskId) !== runtime) return
       runtime.consecutiveErrors = 0
       const normalized = normalizeTaskResponse(payload, task.mediaType)
+      const resolvedPosterUrl = normalizePosterUrl(payload, task.requestSnapshot)
       aiStore.patchTask(clientId, {
         ...normalized,
-        posterUrl: normalizePosterUrl(payload, task.requestSnapshot),
+        // 后端部分视频把视频地址放在 cover 上，不能当封面图用；这次算不出封面时保留原封面。
+        posterUrl: resolvedPosterUrl && resolvedPosterUrl !== normalized.resultUrl
+          ? resolvedPosterUrl
+          : task.posterUrl,
         completedAt: normalized.status === TASK_STATUS.COMPLETED ? Date.now() : null
       })
       if ([TASK_STATUS.COMPLETED, TASK_STATUS.FAILED].includes(normalized.status)) {

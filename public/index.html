@@ -23,6 +23,10 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://firebaselogging-pa.googleapis.com">
     <link rel="dns-prefetch" href="https://talk.aichat100.com">
+    <!-- 首屏接口与图片 CDN 提前建连，省掉 TLS/RTT 时间（原先只有 dns-prefetch） -->
+    <link rel="preconnect" href="https://talk.aichat100.com" crossorigin>
+    <link rel="preconnect" href="https://img.aichat100.com" crossorigin>
+    <link rel="preconnect" href="https://icdn1.emarachat.ai" crossorigin>
 
     <!-- Mobile Optimization -->
     <meta name="format-detection" content="telephone=no">

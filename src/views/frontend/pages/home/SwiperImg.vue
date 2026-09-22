@@ -9,7 +9,14 @@
   >
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
-      <img :src="character.webp_cover || character.cover" alt="" @error="onImgError" />
+      <!-- 首屏 LCP 元素大概率是当前这张封面：当前图提优先级，其余图降优先级，减少互相抢带宽 -->
+      <img
+        :src="lcpImageSrc"
+        :fetchpriority="obj?.isCurrent ? 'high' : 'low'"
+        decoding="async"
+        alt=""
+        @error="onImgError"
+      />
     </div>
     <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>
@@ -31,7 +38,7 @@ import { tryRefreshOnImageError } from '@/hook/lazyload.js'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 useSetFontSize()
@@ -56,6 +63,30 @@ const props = defineProps({
     required: true
   }
 })
+
+const lcpImageSrc = computed(() => props.character.webp_cover || props.character.cover || '')
+
+const preloadLcpImage = () => {
+  const src = lcpImageSrc.value
+  if (!src || typeof window === 'undefined') return
+
+  const candidate = new Image()
+  candidate.decoding = 'async'
+  candidate.fetchPriority = 'high'
+  candidate.src = src
+}
+
+onMounted(() => {
+  preloadLcpImage()
+})
+
+watch(
+  () => [props.character.webp_cover, props.character.cover],
+  () => {
+    preloadLcpImage()
+  },
+  { immediate: true }
+)
 
 const bannerTitle = computed(() => {
   return props.hoverSlideIx === props.obj.index ? t('home.chatNow') : props.character.name

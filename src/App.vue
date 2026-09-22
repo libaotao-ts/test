@@ -19,7 +19,7 @@ import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeMount, computed, ref, watch } from 'vue'
+import { onBeforeMount, onMounted, computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import './global.css'
@@ -28,6 +28,7 @@ const route = useRoute()
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
+const isShellReady = ref(false)
 
 // show claim
 // function showClaimFn() {
@@ -40,11 +41,17 @@ const setStore = settingStore()
 //     }
 // }
 
-onBeforeMount(async() => {
+onBeforeMount(() => {
   // showClaimFn();
   // loginFn()
   detectDevice()
-  await mainStore.$hydrate()
+  void mainStore.$hydrate()
+})
+
+onMounted(() => {
+  requestAnimationFrame(() => {
+    isShellReady.value = true
+  })
 })
 
 // 判断设备
@@ -216,7 +223,22 @@ const getSkus = async() => {
 
 <template>
   <div id="app">
-    <router-view v-slot="{ Component }">
+    <div v-if="!isShellReady" class="app-shell" aria-hidden="true">
+      <div class="shell-header">
+        <div class="shell-logo skeleton"></div>
+        <div class="shell-nav skeleton"></div>
+      </div>
+      <div class="shell-body">
+        <div class="shell-sidebar skeleton"></div>
+        <div class="shell-main">
+          <div class="shell-card skeleton"></div>
+          <div class="shell-card shell-card--lg skeleton"></div>
+          <div class="shell-card skeleton"></div>
+        </div>
+      </div>
+    </div>
+
+    <router-view v-slot="{ Component }" v-show="isShellReady">
       <keep-alive :include="cachedViews" :max="5">
         <Component :is="Component" :key="$route.name" />
       </keep-alive>
@@ -270,6 +292,82 @@ const getSkus = async() => {
 </template>
 
 <style lang="scss">
+  .app-shell {
+    position: relative;
+    min-height: 100vh;
+    background: #0d1117;
+    color: #f5f7fa;
+    padding: 20px 24px 32px;
+    box-sizing: border-box;
+  }
+
+  .shell-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    height: 52px;
+  }
+
+  .shell-logo {
+    width: 140px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .shell-nav {
+    width: 220px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .shell-body {
+    display: flex;
+    gap: 20px;
+    min-height: calc(100vh - 120px);
+  }
+
+  .shell-sidebar {
+    width: 240px;
+    border-radius: 16px;
+    min-height: 100%;
+  }
+
+  .shell-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .shell-card {
+    width: 100%;
+    min-height: 150px;
+    border-radius: 18px;
+  }
+
+  .shell-card--lg {
+    min-height: 250px;
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 75%);
+    background-size: 200% 100%;
+    animation: shell-shimmer 1.4s linear infinite;
+  }
+
+  @keyframes shell-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
   .text-ellipsis {
     display: -webkit-box;
     -webkit-box-orient: vertical;

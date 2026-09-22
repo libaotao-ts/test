@@ -430,14 +430,16 @@ import {
   queryCharacter,
   unlockAllPhoto,
   getCharacterCollection,
-  deleteGenerateMedia
+  deleteGenerateMedia,
+  getRawTaskStatus
 } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
 import {
   MEDIA_TYPE,
   TASK_STATUS,
   getCreateCenterFlowQuery,
-  normalizeHistoryCard
+  normalizeHistoryCard,
+  normalizeMediaUrl
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
@@ -652,6 +654,7 @@ const goBackToChat = () => {
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  document.removeEventListener('visibilitychange', handleMediaUrlVisibilityChange)
   // 只停本页定时器，任务留在 store 里，回到页面时 resumePendingPolling 续查
   taskManager.pauseAllPolling()
   document.documentElement.style.fontSize = fontSize.value + 'px'
@@ -698,8 +701,11 @@ onMounted(async() => {
   setFontSize()
   taskManager.resumePendingPolling()
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
 
   const loaded = await fetchRoleCharacter()
+  // 角色信息（含最新签名封面）就绪后再续一次，避免用过期封面当视频缩略图
+  void refreshStaleMediaUrls()
 
   isLoadingRole.value = false
 
@@ -733,9 +739,98 @@ const loadMediaEntries = () => {
   generatedMediaEntries.value = readMediaEntries()
 }
 
+// 服务端媒体地址是带 exp 参数的签名 URL（实测有效期 1 小时，且服务端每次读取都会重新签发）。
+// 本地只把它当首屏缓存：临期或过期前按 taskId 向服务端续一次地址，避免角色主页出现 403 破图/黑帧。
+const MEDIA_URL_REFRESH_AHEAD_MS = 5 * 60 * 1000
+const MEDIA_URL_REFRESH_LIMIT = 12
+const MEDIA_URL_REFRESH_CONCURRENCY = 3
+
+const parseSignedUrlExpiry = url => {
+  const match = String(url || '').match(/[?&]exp=(\d+)/)
+  return match ? Number(match[1]) * 1000 : 0
+}
+
+// 没有 exp 的地址视为长期有效，不做无谓刷新。
+const isSignedUrlExpiring = url => {
+  const expiry = parseSignedUrlExpiry(url)
+  return expiry > 0 && expiry - Date.now() <= MEDIA_URL_REFRESH_AHEAD_MS
+}
+
+const entryNeedsUrlRefresh = entry =>
+  !entry?.resultUrl ||
+  isSignedUrlExpiring(entry.resultUrl) ||
+  isSignedUrlExpiring(entry.posterUrl)
+
+const mediaUrlRefreshes = new Map()
+
+const applyMediaEntryPatch = (taskId, patch) => {
+  const next = generatedMediaEntries.value.map(entry =>
+    String(entry.taskId || '') === taskId ? { ...entry, ...patch } : entry
+  )
+  generatedMediaEntries.value = next
+  persistMediaEntries(next)
+}
+
+const refreshMediaEntry = entry => {
+  const taskId = String(entry?.taskId || '')
+  if (!taskId) return Promise.resolve(false)
+  const running = mediaUrlRefreshes.get(taskId)
+  if (running) return running
+
+  const request = (async() => {
+    try {
+      const patch = {}
+      // 角色封面同样是签名地址，顺手用最新角色信息里的封面续期（视频卡用海报当缩略图）。
+      if (!entry.posterUrl || isSignedUrlExpiring(entry.posterUrl)) {
+        const freshCover = String(roleCharacter.value?.cover || '').trim()
+        if (freshCover && freshCover !== entry.posterUrl) patch.posterUrl = freshCover
+      }
+      if (!entry.resultUrl || isSignedUrlExpiring(entry.resultUrl)) {
+        const statusRes = await getRawTaskStatus(taskId)
+        const freshUrl = normalizeMediaUrl(statusRes || {}, entry.mediaType)
+        if (freshUrl && freshUrl !== entry.resultUrl) patch.resultUrl = freshUrl
+      }
+      if (!Object.keys(patch).length) return false
+      applyMediaEntryPatch(taskId, patch)
+      return true
+    } catch (error) {
+      // 服务端已不保留该任务时取不到新地址，保留原缓存即可，不删除用户记录。
+      console.warn('[role-info] 媒体地址续期失败:', taskId, error)
+      return false
+    }
+  })()
+
+  mediaUrlRefreshes.set(taskId, request)
+  return request.finally(() => {
+    mediaUrlRefreshes.delete(taskId)
+  })
+}
+
+const refreshStaleMediaUrls = async(entries = generatedMediaEntries.value) => {
+  const targets = (Array.isArray(entries) ? entries : [])
+    .filter(entryNeedsUrlRefresh)
+    .slice(0, MEDIA_URL_REFRESH_LIMIT)
+  for (let index = 0; index < targets.length; index += MEDIA_URL_REFRESH_CONCURRENCY) {
+    await Promise.all(
+      targets
+        .slice(index, index + MEDIA_URL_REFRESH_CONCURRENCY)
+        .map(entry => refreshMediaEntry(entry))
+    )
+  }
+}
+
+// 页面重新可见时再续一次，覆盖"挂着页面超过签名有效期"的情况。
+const handleMediaUrlVisibilityChange = () => {
+  if (document.hidden) return
+  void refreshStaleMediaUrls()
+}
+
 watch(
   () => mediaStorageKey(),
-  loadMediaEntries,
+  () => {
+    loadMediaEntries()
+    void refreshStaleMediaUrls()
+  },
   { immediate: true }
 )
 
