@@ -612,12 +612,21 @@ const handleGenerateActionError = (error) => {
   if (!actionUrl) return false
 
   const obj = parseActionParams(actionUrl)
+
+  // 用白名单匹配，只处理明确认识的语义。
+  // 之前是「非 gems 一律跳商店」：后端以后新增 action 类型（verify / bind 等）
+  // 会被静默重定向到商店页，而且因为返回 true，连通用失败弹窗都不会弹。
   if (obj.action === 'gems' || obj.type === 'gems') {
     setStore.showGemsDialog = true
-  } else {
-    router.push('/store')
+    return true
   }
-  return true
+  if (obj.action === 'store') {
+    router.push('/store')
+    return true
+  }
+
+  console.warn('[create-center] 未识别的 action，回退到通用错误提示:', actionUrl)
+  return false
 }
 
 // 签名图片（icdn1）过期时会加载失败，此时重新请求角色数据换取新地址
@@ -635,18 +644,34 @@ const handleMediaError = async(event) => {
     const info = Array.isArray(res) ? res[0] : null
     if (!info?.uuid) return
 
-    // 用新签名地址替换当前预览（保持未过期的一侧不变）
-    if (info.avatar && info.avatar !== avatar.value) {
+    // 只替换「实际报错的那一侧」。
+    // 不能拿服务端返回值跟本地值直接比大小：用户可能刚在另一端上传了新图
+    // （此时 avatar.value 是本地 base64 / 新上传地址），
+    // 若按「不相等就覆盖」处理，会把用户刚上传的图冲掉。
+    const isFailedSide = (currentValue) => {
+      if (!currentValue) return false
+      // 正常情况下 <img> 的 src 就是绑定值，直接比对即可
+      if (failedUrl) return currentValue === failedUrl
+      // 拿不到失败地址时退化为「只处理看起来会过期的那一侧」
+      return isExpiringMediaUrl(currentValue)
+    }
+    const avatarFailed = isFailedSide(avatar.value)
+    const coverFailed = isFailedSide(cover.value)
+
+    if (info.avatar && avatarFailed) {
       avatar.value = info.avatar
       avatarUrl.value = info.avatar
     }
-    if (info.cover && info.cover !== cover.value) {
+    if (info.cover && coverFailed) {
       cover.value = info.cover
       coverUrl.value = info.cover
     }
-    // 同步刷新克隆重数据，避免继续用过期地址
+    // 同步刷新克隆重数据，避免继续用过期地址（同样只同步报错的一侧）
     if (cloneData.value?.uuid === characterId) {
-      store.setCloneData({ ...cloneData.value, avatar: info.avatar, cover: info.cover })
+      const nextClone = { ...cloneData.value }
+      if (avatarFailed) nextClone.avatar = info.avatar
+      if (coverFailed) nextClone.cover = info.cover
+      store.setCloneData(nextClone)
     }
   } catch (error) {
     console.error('refresh create-center media url failed:', error)

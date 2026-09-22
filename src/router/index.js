@@ -330,6 +330,16 @@ router.beforeEach(async(to, from, next) => {
   const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''
   const preferredLanguage = getPreferredLanguage()
 
+  // 未匹配任何路由的路径必须最先处理，否则会陷入无限重定向：
+  // to.params.lang 只在路由匹配成功时才有值，所以对一个不存在的路径，
+  // 即使它字面上以 /en 开头，rawRouteLang 也是空字符串。
+  // 若先走下面的补语言前缀逻辑，就会给它再拼一次前缀：
+  //   /en/app/ → /en/en/app/ → /en/en/en/app/ → … 无限循环，页面永远空白。
+  if (!to.matched.length) {
+    next(`/${preferredLanguage}/home`) // 未匹配则跳转至Home
+    return
+  }
+
   if (!rawRouteLang && to.path !== '/') {
     next({
       path: `/${preferredLanguage}${to.path}`,
@@ -365,12 +375,6 @@ router.beforeEach(async(to, from, next) => {
   if (rawRouteLang && SUPPORTED_LANGUAGES.includes(normalizedRouteLang)) {
     setAppLanguage(normalizedRouteLang)
     localStorage.setItem('lang', normalizedRouteLang)
-  }
-
-  // 判断是否匹配有效路由
-  if (!to.matched.length) {
-    next(`/${preferredLanguage}/home`) // 未匹配则跳转至Home
-    return
   }
 
   const queryUserId = typeof to.query.userId === 'string' ? to.query.userId : ''

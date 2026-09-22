@@ -372,13 +372,18 @@ const deleteOC = async(uuid) => {
       characterId: uuid
     })
 
-    if (res.success) {
-      ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid)
-      // 同步移除聊天页中该角色对应的会话
-      const chat = chatArr.value.find((c) => c.info?.uuid === uuid)
-      if (chat?.init?.conversation) {
-        store.removeChat(chat.init.conversation)
-      }
+    // 后端可能返回 HTTP 200 但 success:false（业务删除失败的常见形态），
+    // 这种情况不会抛异常。必须显式抛错，否则调用方会照常清理本地数据，
+    // 造成「后端没删掉、本地却清理了」的前后端不一致。
+    if (!res.success) {
+      throw new Error(res?.message || `delete character failed: ${uuid}`)
+    }
+
+    ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid)
+    // 同步移除聊天页中该角色对应的会话
+    const chat = chatArr.value.find((c) => c.info?.uuid === uuid)
+    if (chat?.init?.conversation) {
+      store.removeChat(chat.init.conversation)
     }
 
     console.log('get 响应:', res)
@@ -742,13 +747,15 @@ const createNewChatData = async(character, loading) => {
 
         // 悬浮：卡片轻微放大，卡片内的图片放大并顺时针旋转 10°
         // （与探索页 scrollCard 保持一致）
+        // 排除「新增」虚线卡片：它是占位卡片、没有图片，放大后虚线边框会被容器的
+        // overflow 裁掉，只剩一条竖线，看起来像坏掉
         @media (hover: hover) {
-          &:hover {
+          &:not(.add-persona-card):hover {
             transform: scale(1.05);
             z-index: 2;
 
             .pic {
-              transform: scale(1.08) rotate(10deg);
+              transform: scale(1.25) rotate(10deg);
             }
           }
         }

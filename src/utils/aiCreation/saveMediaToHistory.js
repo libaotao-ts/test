@@ -33,6 +33,15 @@ export const saveMediaToAiCreationHistory = ({
     // 确保 store 已绑定当前用户，否则 persist 会被跳过，
     // 且历史页的 activeUserId 校验不通过，本地任务不会展示
     const resolvedUserId = userId || localStorage.getItem('currentUserId') || ''
+
+    // 拿不到任何用户身份时不能继续：hydrateForUser('') 会把作用域归一化成 'guest'，
+    // 记录被写进 guest 作用域，而历史页按真实 userId 过滤，卡片不会展示，
+    // 函数却仍然返回 true —— 变成完全静默的失败。宁可明确失败并告警。
+    if (!resolvedUserId) {
+      console.warn('[AI创作历史] 跳过写入，无法确定用户身份:', { taskId, mediaType })
+      return false
+    }
+
     aiStore.hydrateForUser(resolvedUserId)
 
     const now = Date.now()

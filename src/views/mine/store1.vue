@@ -1552,7 +1552,14 @@ const handleTaskCenterClick = () => {
 
   /**
    * 多语言统一兜底：所有语言下表格文本一律允许换行，杜绝任何语言出现文本溢出列宽。
-   * 放在最后 + 选择器权重与各语言覆盖规则持平，靠顺序生效。
+   *
+   * 权重说明（别被「放在最后」误导）：本块刻意写在 .store-page 之外，编译后是
+   *   .comparison-table .table-column .plan-name-cell      → 3 个类
+   * 而各语言特化规则嵌在 .store-page 内，编译后是
+   *   .store-page .lang-ru .yearly-column .plan-name-cell  → 4 个类
+   * 两边都带 !important，因此特化规则权重更高、始终生效（例如俄语/法语的
+   * clamp(11px, 1.15vw, 18px)），本块只负责通用兜底，不覆盖特化字号。
+   * 若把本块移进 .store-page，权重会反超，特化字号就会失效。
    */
   .comparison-table {
     .table-column .table-cell,

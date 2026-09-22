@@ -5,3 +5,25 @@
 .no-select {
   user-select: none;
 }
+
+/**
+ * 探索页：隐藏页面滚动条（class 由 home.vue 挂载/卸载）。
+ *
+ * 背景：页面滚动容器是 document，内容变长时出现的滚动条会占掉十几像素宽度，
+ * 而卡片列表是 repeat(auto-fill, minmax(13rem, 1fr))，宽度一变列数就在 3/4 之间跳，
+ * 视觉上表现为内容上下窜动。
+ *
+ * 之前的做法是「给滚动条预留位置」（scrollbar-gutter: stable / overflow-y: scroll），
+ * 结果是可用宽度永久少了十几像素、列数掉到 3，而且和预留的 gutter 一起出现两条滚动条。
+ *
+ * 改成彻底不占宽度：滚动条不绘制、不预留，可用宽度恒等于完整宽度，
+ * 列数自然稳定（也就是「没有滚动条时」的那个列数）。滚动本身不受影响，
+ * 页面右下角还有回到顶部的按钮。
+ */
+html.stable-scrollbar {
+  scrollbar-width: none; /* Firefox */
+}
+
+html.stable-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome / Edge / Safari */
+}

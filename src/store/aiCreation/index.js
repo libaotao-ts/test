@@ -163,6 +163,15 @@ const aiCreationStoreHook = defineStore('ai-creation', {
     addTask(task) {
       const record = normalizeTaskRecord(task)
       if (!record) return
+
+      // 按 clientId 幂等：同一个任务重复写入时复用已有记录。
+      // 否则会插入重复卡片，并占满终态裁剪额度
+      //（每种媒体只保留最近 N 条），把其他有效记录挤出去。
+      const existing = record.clientId
+        ? this.tasks.find(item => item.clientId === record.clientId)
+        : null
+      if (existing) return existing
+
       this.tasks.push(record)
       // ✅ 在点击 generate（创建任务）时缓存一次（未登录）
       if (this.activeUserId === 'guest') {

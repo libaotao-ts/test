@@ -95,8 +95,9 @@ service.interceptors.response.use(
     if (!error.response) {
       return Promise.reject(error)
     }
-    // 轮询等调用可传 { silent: true } 关闭全局错误弹窗，由调用方自行处理失败
-    if (originalRequest?.silent) {
+    // 轮询等调用可传 { silent: true } 关闭全局错误弹窗，由调用方自行处理失败。
+    // 该标志由 http.get/post/... 转成 __silent 挂在请求配置上，避免与 axios 原生配置混淆。
+    if (originalRequest?.__silent) {
       return Promise.reject(error)
     }
     await dialogService({
@@ -110,28 +111,44 @@ service.interceptors.response.use(
   }
 )
 
+/**
+ * 把业务字段从 axios 配置里剥离出来。
+ * silent 是本项目的业务标志（关掉全局错误弹窗），不该和 axios 原生配置混在一起；
+ * 这里改挂到 __silent 自定义属性上，由响应拦截器读取。
+ */
+const splitBusinessConfig = (config = {}) => {
+  const { silent, ...axiosConfig } = config
+  if (silent !== undefined) {
+    axiosConfig.__silent = silent
+  }
+  return axiosConfig
+}
+
 const http = {
-  // 可选 config 支持 { silent: true } 等透传参数（如轮询时关闭全局错误弹窗）
+  // config 可传 axios 原生配置（timeout / headers / signal 等）和业务参数 { silent: true }
   get: (url, params, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .get(url, { params, ...config })
+        // params 放在展开之后：避免调用方在 config 里传 params 把查询参数覆盖掉
+        .get(url, { ...splitBusinessConfig(config), params })
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })
   },
-  post: (url, data) => {
+  // 第三个参数此前被静默丢弃，导致 getAiText 的 signal/timeout、getAiVideoCreationConfig
+  // 的 headers 等全部失效。这里补上透传。
+  post: (url, data, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .post(url, data)
+        .post(url, data, splitBusinessConfig(config))
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })
   },
-  put: (url, data) => {
+  put: (url, data, config = {}) => {
     return new Promise((resolve, reject) => {
       service
-        .put(url, data)
+        .put(url, data, splitBusinessConfig(config))
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })
@@ -139,7 +156,7 @@ const http = {
   delete: (url, config={}) => {
     return new Promise((resolve, reject) => {
       service
-        .delete(url, config)
+        .delete(url, splitBusinessConfig(config))
         .then((response) => resolve(response.data))
         .catch((error) => reject(error))
     })

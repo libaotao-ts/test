@@ -330,7 +330,9 @@ export const generateAiCreationText = ({
 
 export const createAiGenerationTask = params => createRawImageTask(params)
 
-export const getAiGenerationTaskStatus = taskId => getRawTaskStatus(taskId)
+// 注意透传 config：否则通过别名调用时 { silent: true } 会丢失，
+// 轮询失败又会弹出全局错误弹窗
+export const getAiGenerationTaskStatus = (taskId, config) => getRawTaskStatus(taskId, config)
 
 export const getAiCreationHistory = ({ userId, page = 1 }) => {
   return http.get('/v3/ai/userGeneratedImagesHistory', { userId, page })

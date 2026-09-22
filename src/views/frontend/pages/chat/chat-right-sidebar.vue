@@ -117,8 +117,10 @@
                 <div class="mask" v-if="!i.large">
                   <img src="@/assets/pic/unlockimg.png" alt="" />
                 </div>
-                <img v-lazyload="i.large" alt="" v-if="i.large" @error="handleMediaError" />
-                <img v-lazyload="i.blur" alt="" v-else @error="handleMediaError" />
+                <!-- .noreload：错误交给 handleMediaError 走接口换新签名地址，
+                     不让 v-lazyload 内部的整页刷新把刚拿到的新地址丢掉 -->
+                <img v-lazyload.noreload="i.large" alt="" v-if="i.large" @error="handleMediaError" />
+                <img v-lazyload.noreload="i.blur" alt="" v-else @error="handleMediaError" />
                 <!-- 下载按钮（官方只能下载） -->
                 <!-- <div class="download-btn pointer" style="right:10px" @click.stop="downloadMedia(i.large || i.blur)">↓</div> -->
                 <!-- Make it Move button - only on unlocked photos -->
@@ -148,7 +150,8 @@
                 <!-- 下载 / 删除按钮 -->
                 <!-- <div class="download-btn pointer" @click.stop="downloadMedia(i.large)">↓</div> -->
                 <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
-                <img v-lazyload="i.large" alt="" @error="handleMediaError" />
+                <!-- .noreload：同「官方图片」区，错误统一交给 handleMediaError 处理 -->
+                <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
                 <div class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
                   <span>{{ $t('chat.makeItMove') }}</span>

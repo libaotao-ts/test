@@ -37,7 +37,7 @@
 
       <!-- 聊天主要内容区域 -->
       <!-- <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll"></div> -->
-      <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll">
+      <div class="chat-content-main" :style="{ '--chat-cover': character.cover ? `url(${character.cover})` : 'none' }" ref="mainScroll">
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
           <img
@@ -918,7 +918,8 @@ const startPolling = async(taskId, isImage) => {
         const timeoutPromise = new Promise((_, reject) =>
           setTimeout(() => reject(new Error('Request timeout')), POLLING_CONFIG.TIMEOUT)
         )
-        return await Promise.race([getRawTaskStatus(taskId), timeoutPromise])
+        // silent：轮询失败由下面的重试逻辑统一处理，不要弹全局错误弹窗
+        return await Promise.race([getRawTaskStatus(taskId, { silent: true }), timeoutPromise])
       } catch (error) {
         console.warn(`[Polling] Request failed or timed out (attempt ${POLLING_CONFIG.RETRY_COUNT - retries + 1}):`, error)
         retries--
@@ -2711,6 +2712,19 @@ const PhotoClick = (img, Index) => {
         overflow-x: hidden;
         overscroll-behavior: contain;
 
+        // 遮罩必须和背景图写在同一个 background 里：
+        // 容器的背景默认不随内容滚动，而绝对定位的伪元素会跟着滚，
+        // 所以用多层 background 才能让遮罩始终盖在图上。
+        // 第一层是遮罩（越往下越暗，压住模糊感并提升文字对比度），
+        // 第二层是角色封面，由 JS 通过 CSS 变量传入。
+        background-image:
+          linear-gradient(
+            to bottom,
+            rgba(26, 26, 46, 0.45) 0%,
+            rgba(26, 26, 46, 0.72) 45%,
+            rgba(26, 26, 46, 0.92) 100%
+          ),
+          var(--chat-cover, none);
         background-size: cover;       // 让图片覆盖整个容器，保持比例裁剪
         background-position: center;  // 居中显示
         background-repeat: no-repeat; // 不要平铺

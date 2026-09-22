@@ -61,12 +61,19 @@ const scrollToTop = () => {
   })
 }
 
+// 探索页的滚动容器是 document：内容变长出现的滚动条会占掉宽度，
+// 导致卡片的自适应列数在 3/4 列之间跳、内容上下窜动。
+// 这里给根节点加 class 隐藏页面滚动条，让可用宽度恒等于完整宽度（规则见 global.css）
+const STABLE_SCROLLBAR_CLASS = 'stable-scrollbar'
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  document.documentElement.classList.add(STABLE_SCROLLBAR_CLASS)
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  document.documentElement.classList.remove(STABLE_SCROLLBAR_CLASS)
 })
 </script>
 

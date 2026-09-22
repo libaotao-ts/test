@@ -7,10 +7,23 @@
 
 const EXPIRING_MEDIA_HOSTS = ['icdn1.emarachat.ai']
 
-// 判断是否为会过期的签名媒体地址
+// 判断是否为会过期的签名媒体地址。
+// 必须按 hostname 精确匹配，不能用 url.includes(host) 做子串匹配：
+// 那样 noticdn1.emarachat.ai、evil.com/?u=icdn1.emarachat.ai 之类
+// 都会被误判成签名地址，触发多余的刷新请求。
 export const isExpiringMediaUrl = url => {
   if (typeof url !== 'string' || !url) return false
-  return EXPIRING_MEDIA_HOSTS.some(host => url.includes(host))
+
+  let hostname = ''
+  try {
+    const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+    hostname = new URL(url, base).hostname
+  } catch {
+    return false // 解析不出来的一律视为不匹配
+  }
+  if (!hostname) return false
+
+  return EXPIRING_MEDIA_HOSTS.some(host => hostname === host || hostname.endsWith(`.${host}`))
 }
 
 // 从 <img> 的 error 事件里取出失败地址

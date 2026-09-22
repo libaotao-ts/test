@@ -30,7 +30,12 @@ export default (app) => {
         if (!nextSrc || nextSrc === el.__lazy_last_src) return
         el.onerror = () => {
           el.src = errorImg
-          tryRefreshOnImageError(nextSrc)
+          // 元素若自带 @error（例如侧边栏走接口换取新签名地址），
+          // 用 .noreload 修饰符关掉这里的整页刷新，避免两个机制互相竞争：
+          // 整页重载会把接口刚拿回的新地址丢掉。
+          if (!binding.modifiers?.noreload) {
+            tryRefreshOnImageError(nextSrc)
+          }
         }
         el.src = nextSrc
         el.__lazy_last_src = nextSrc
