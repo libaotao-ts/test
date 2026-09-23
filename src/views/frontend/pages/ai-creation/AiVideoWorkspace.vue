@@ -407,15 +407,15 @@ const writePrompt = async() => {
   }
 }
 
-/**
- * 生视频入口：登录校验 -> 表单校验 -> 请求参数组装 -> 创建任务 -> 选中并滚动到新任务。
- * 轮询和重试由 taskManager 负责，isSubmitting 只保护本次页面提交不被连点。
- */
-// 登录态以本地保存的登录账号为准：游客（后端自动下发 user_id、无 email）会被拦下，
-// 已登录但 email 为空的账号不会再被误判成未登录。
+// 登录态统一按全局用户状态优先，用 localStorage 作为兜底，避免仅依赖本地持久化字段
+// 造成残留 userId 被误判为已登录，同时保持与主站登录口径一致。
 const hasLoggedInAccount = () => {
   if (typeof window === 'undefined') return false
-  return Boolean(localStorage.getItem('currentUserId'))
+
+  const persistedUserId = localStorage.getItem('currentUserId')
+  const resolvedUserId = mainStore.user?.user_id || user.value?.user_id || persistedUserId
+
+  return Boolean(String(resolvedUserId || '').trim())
 }
 
 const generateVideo = async() => {

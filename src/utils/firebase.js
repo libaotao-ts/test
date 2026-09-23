@@ -14,9 +14,11 @@ const firebaseConfig = {
 // 现在改成：事件先入内存队列，等页面 load 完并空闲时再动态加载 SDK 并补发；SDK 不可用时只影响埋点，不影响业务。
 const MAX_QUEUED_EVENTS = 50
 const ANALYTICS_LOAD_FALLBACK_MS = 6000
+const MAX_ANALYTICS_LOAD_RETRIES = 3
 const queuedEvents = []
 let analyticsRuntime = null
 let loadScheduled = false
+let analyticsLoadAttempts = 0
 
 const flushQueuedEvents = () => {
   if (!analyticsRuntime) return
@@ -37,10 +39,19 @@ const loadAnalytics = async() => {
       import(/* webpackChunkName: "firebase-analytics" */ 'firebase/analytics')
     ])
     analyticsRuntime = { analytics: getAnalytics(initializeApp(firebaseConfig)), logEvent }
+    analyticsLoadAttempts = 0
+    loadScheduled = false
     flushQueuedEvents()
   } catch (error) {
     // 例如被广告拦截插件拦掉：只丢掉埋点，不影响页面功能
     console.warn('[firebase] 初始化失败:', error)
+    analyticsLoadAttempts += 1
+    loadScheduled = false
+
+    if (analyticsLoadAttempts >= MAX_ANALYTICS_LOAD_RETRIES) {
+      console.warn('[firebase] Firebase analytics 重试次数达到上限，后续仅保留当前队列并停止继续重试。')
+      return null
+    }
   }
   return analyticsRuntime
 }

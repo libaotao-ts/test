@@ -37,7 +37,8 @@
                     :favorited="interaction.favorited"
                     :like-count="interaction.likes"
                     :favorite-count="interaction.favorites"
-                    :disabled="isInteractionPending"
+                    :disabled-like="pendingInteractions.like"
+                    :disabled-favorite="pendingInteractions.favorite"
                     :like-label="t('common.like')"
                     :favorite-label="t('common.favorite')"
                     @change="handleNameActionChange"
@@ -59,7 +60,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
-import { submitCharacterInteraction } from '@/shared/characterInteraction'
+import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
 
 const { t } = useI18n()
 
@@ -92,19 +93,26 @@ const props = defineProps({
   }
 })
 
-const interaction = reactive({
-  liked: Boolean(props.item.is_like),
-  favorited: Boolean(props.item.is_favorite),
+// 服务端可能落后于本地那次点击：先用本地意图修正初始状态
+const interaction = reactive(resolveInteractionState({
+  characterId: props.item.uuid,
+  liked: props.item.is_like,
+  favorited: props.item.is_favorite,
   likes: props.item.stats?.likes ?? 0,
   favorites: props.item.stats?.favorites ?? 0
-})
-const isInteractionPending = ref(false)
+}))
+// 点赞 / 收藏各自的在途状态：互不阻塞，快速连点两个按钮时不会丢请求
+const pendingInteractions = reactive({ like: false, favorite: false })
 
 const handleNameActionChange = async({ type, active, count }) => {
-  if (isInteractionPending.value) return
+  if (pendingInteractions[type]) return
 
-  const previous = { ...interaction }
-  if (type === 'like') {
+  const isLike = type === 'like'
+  const previous = isLike
+    ? { liked: interaction.liked, likes: interaction.likes }
+    : { favorited: interaction.favorited, favorites: interaction.favorites }
+
+  if (isLike) {
     interaction.liked = active
     interaction.likes = count
   } else {
@@ -112,15 +120,22 @@ const handleNameActionChange = async({ type, active, count }) => {
     interaction.favorites = count
   }
 
-  isInteractionPending.value = true
+  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
+  markInteractionIntent(props.item.uuid, type, active)
+
+  pendingInteractions[type] = true
   const { ok } = await submitCharacterInteraction({
     type,
     active,
     characterId: props.item.uuid
   })
-  isInteractionPending.value = false
+  pendingInteractions[type] = false
 
-  if (!ok) Object.assign(interaction, previous)
+  // 只回滚失败的那一项
+  if (!ok) {
+    clearInteractionIntent(props.item.uuid, type)
+    Object.assign(interaction, previous)
+  }
 }
 
 const preferWebp = ref(false)

@@ -47,7 +47,7 @@
               v-else
               :key="'video-' + mediaKey(task)"
               :src="task.resultUrl"
-              :poster="task.posterUrl"
+              :poster="safePosterUrl(task)"
               :aria-label="t('aiCreation.generatedVideo')"
               muted
               playsinline
@@ -67,7 +67,7 @@
             v-else-if="task.mediaType === MEDIA_TYPE.VIDEO && task.resultUrl"
             :key="'video-' + mediaKey(task)"
             :src="task.resultUrl"
-            :poster="task.posterUrl"
+            :poster="safePosterUrl(task)"
             :aria-label="t('aiCreation.generatedVideo')"
             controls
             playsinline
@@ -125,6 +125,7 @@ import {
   TASK_STATUS,
   sortGenerationTasksNewestFirst
 } from '@/utils/aiCreation/aiCreationModels'
+import { getVideoPosterUrl } from '@/utils/aiCreation/aiVideoWorkspaceModels'
 import MediaPreviewButton from './MediaPreviewButton.vue'
 
 /**
@@ -189,7 +190,9 @@ const hasPreviewMedia = task =>
   task.status === TASK_STATUS.COMPLETED &&
   Boolean(task.mediaType === MEDIA_TYPE.VIDEO
     ? task.resultUrl
-    : task.resultUrl || task.posterUrl)
+    : task.resultUrl || getVideoPosterUrl(task, task?.requestSnapshot?.image ? [task.requestSnapshot.image] : []))
+
+const safePosterUrl = task => getVideoPosterUrl(task, task?.requestSnapshot?.image ? [task.requestSnapshot.image] : [])
 
 // 媒体错误按 clientId 独立记录，不把任务业务状态改成 FAILED。
 const mediaFailed = task => failedMedia.value.add(task.clientId)

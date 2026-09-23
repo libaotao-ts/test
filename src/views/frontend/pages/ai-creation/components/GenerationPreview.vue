@@ -46,7 +46,7 @@
             :key="mediaReloadKey"
             class="preview-video"
             :src="mediaUrl"
-            :poster="task.posterUrl"
+            :poster="safePosterUrl"
             :aria-label="t('aiCreation.generatedVideo')"
             autoplay
             controls
@@ -102,6 +102,7 @@ import VueEasyLightbox from 'vue-easy-lightbox'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MEDIA_TYPE, resolvePreviewPrompt } from '@/utils/aiCreation/aiCreationModels'
+import { getVideoPosterUrl } from '@/utils/aiCreation/aiVideoWorkspaceModels'
 
 /**
  * AI Creation 全屏媒体预览。
@@ -129,6 +130,7 @@ const mediaReloadKey = ref(0)
 const mediaUrl = computed(() =>
   props.task?.resultUrl || (props.task?.mediaType === MEDIA_TYPE.IMAGE ? props.task.posterUrl : '')
 )
+const safePosterUrl = computed(() => getVideoPosterUrl(props.task || {}, props.task?.requestSnapshot?.image ? [props.task.requestSnapshot.image] : []))
 const isImage = computed(() => props.task?.mediaType === MEDIA_TYPE.IMAGE)
 const usesImageLightbox = computed(() => isImage.value && Boolean(mediaUrl.value))
 const lightboxImages = computed(() => mediaUrl.value

@@ -4,7 +4,7 @@
       type="button"
       class="name-action-btn is-like"
       :class="{ active: isLiked, 'is-with-count': showLikeCount }"
-      :disabled="disabled"
+      :disabled="likeDisabled"
       :aria-pressed="isLiked ? 'true' : 'false'"
       :aria-label="buildLabel(likeText, likeCountText, showLikeCount)"
       :title="buildLabel(likeText, likeCountText, showLikeCount)"
@@ -22,7 +22,7 @@
       type="button"
       class="name-action-btn is-favorite"
       :class="{ active: isFavorited, 'is-with-count': showFavoriteCount }"
-      :disabled="disabled"
+      :disabled="favoriteDisabled"
       :aria-pressed="isFavorited ? 'true' : 'false'"
       :aria-label="buildLabel(favoriteText, favoriteCountText, showFavoriteCount)"
       :title="buildLabel(favoriteText, favoriteCountText, showFavoriteCount)"
@@ -50,6 +50,9 @@ const props = defineProps({
   favoriteCount: { type: [Number, String], default: null },
   hideZeroCount: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  // 点赞 / 收藏各自独立禁用：其中一个请求在飞时，不应该把另一个按钮也锁住
+  disabledLike: { type: Boolean, default: false },
+  disabledFavorite: { type: Boolean, default: false },
   variant: { type: String, default: 'overlay' },
   size: { type: String, default: 'md' },
   likeLabel: { type: String, default: '' },
@@ -88,6 +91,8 @@ const formatCount = count => {
 
 const isLiked = computed(() => Boolean(props.liked))
 const isFavorited = computed(() => Boolean(props.favorited))
+const likeDisabled = computed(() => props.disabled || props.disabledLike)
+const favoriteDisabled = computed(() => props.disabled || props.disabledFavorite)
 const likeCountValue = computed(() => normalizeCount(props.likeCount))
 const favoriteCountValue = computed(() => normalizeCount(props.favoriteCount))
 
@@ -95,7 +100,7 @@ const nextCount = (count, active) =>
   count === null ? null : Math.max(0, count + (active ? 1 : -1))
 
 const toggleLike = () => {
-  if (props.disabled) return
+  if (likeDisabled.value) return
   const active = !isLiked.value
   const count = nextCount(likeCountValue.value, active)
   emit('update:liked', active)
@@ -105,7 +110,7 @@ const toggleLike = () => {
 }
 
 const toggleFavorite = () => {
-  if (props.disabled) return
+  if (favoriteDisabled.value) return
   const active = !isFavorited.value
   const count = nextCount(favoriteCountValue.value, active)
   emit('update:favorited', active)

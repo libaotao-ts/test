@@ -60,7 +60,8 @@
                     :favorited="Boolean(roleCharacter.is_favorite)"
                     :like-count="roleCharacter.stats?.likes ?? 0"
                     :favorite-count="roleCharacter.stats?.favorites ?? 0"
-                    :disabled="isInteractionPending"
+                    :disabled-like="pendingInteractions.like"
+                    :disabled-favorite="pendingInteractions.favorite"
                     :like-label="$t('common.like')"
                     :favorite-label="$t('common.favorite')"
                     @change="handleNameActionChange"
@@ -452,7 +453,7 @@ import GenerateMediaDialog from './components/GenerateMediaDialog.vue'
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -461,7 +462,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
-import { submitCharacterInteraction } from '@/shared/characterInteraction'
+import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
 
 useSetFontSize()
 
@@ -496,7 +497,8 @@ const activeTab = ref('gallary')
 
 const myVideoPreviewTask = ref(null)
 
-const isInteractionPending = ref(false)
+// 点赞 / 收藏各自的在途状态：互不阻塞，避免快速连点时第二次点击被丢弃
+const pendingInteractions = reactive({ like: false, favorite: false })
 
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
@@ -668,10 +670,30 @@ onUnmounted(() => {
   document.documentElement.style.fontSize = fontSize.value + 'px'
 })
 
+// 服务端可能落后于本地那次点击：先用本地意图把状态修正过来（服务端追上后本地缓存会自动清理）
+const applyLocalInteractionIntent = (character) => {
+  if (!character) return
+  const resolved = resolveInteractionState({
+    characterId: character.uuid,
+    liked: character.is_like,
+    favorited: character.is_favorite,
+    likes: character.stats?.likes ?? 0,
+    favorites: character.stats?.favorites ?? 0
+  })
+  character.is_like = resolved.liked
+  character.is_favorite = resolved.favorited
+  character.stats = {
+    ...(character.stats || {}),
+    likes: resolved.likes,
+    favorites: resolved.favorites
+  }
+}
+
 const fetchRoleCharacter = async() => {
   // 优先使用聊天页传递的预请求角色信息
   if (store.pendingCharacterForRole?.uuid === route.params.characterId) {
     roleCharacter.value = store.pendingCharacterForRole
+    applyLocalInteractionIntent(roleCharacter.value)
     checkUnlock()
     // 清空待传递信息，避免重复使用
     store.pendingCharacterForRole = null
@@ -687,6 +709,7 @@ const fetchRoleCharacter = async() => {
 
     if (Array.isArray(res) && res.length > 0) {
       roleCharacter.value = res[0]
+      applyLocalInteractionIntent(roleCharacter.value)
       // 合并 store 中本地生成的图片（服务器可能尚未同步）
       const storeCharacter = chatArr.value.find(c => c.info?.uuid === route.params.characterId)?.info
       if (storeCharacter?.photos && roleCharacter.value.photos) {
@@ -955,18 +978,16 @@ const reuseMyVideoPrompt = async(prompt) => {
   })
 }
 
-// 点赞 / 收藏：组件已做本地乐观更新，这里负责提交接口；失败时把父级数据回滚（组件会跟着 props 同步）
+// 点赞 / 收藏：组件已做本地乐观更新，这里负责提交接口；
+// 失败时只回滚失败的那个维度（另一个可能已经在飞或已成功，不能一起抹掉）
 const handleNameActionChange = async({ type, active, count }) => {
   const character = roleCharacter.value
-  if (!character || isInteractionPending.value) return
+  if (!character || pendingInteractions[type]) return
 
   const isLike = type === 'like'
-  const previous = {
-    is_like: Boolean(character.is_like),
-    is_favorite: Boolean(character.is_favorite),
-    likes: character.stats?.likes ?? 0,
-    favorites: character.stats?.favorites ?? 0
-  }
+  const previous = isLike
+    ? { is_like: Boolean(character.is_like), likes: character.stats?.likes ?? 0 }
+    : { is_favorite: Boolean(character.is_favorite), favorites: character.stats?.favorites ?? 0 }
 
   character.stats = {
     ...(character.stats || {}),
@@ -975,22 +996,27 @@ const handleNameActionChange = async({ type, active, count }) => {
   if (isLike) character.is_like = active
   else character.is_favorite = active
 
-  isInteractionPending.value = true
+  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
+  markInteractionIntent(character.uuid, type, active)
+
+  pendingInteractions[type] = true
   const { ok } = await submitCharacterInteraction({
     type,
     active,
     characterId: character.uuid
   })
-  isInteractionPending.value = false
+  pendingInteractions[type] = false
 
   if (ok) return
 
-  character.is_like = previous.is_like
-  character.is_favorite = previous.is_favorite
-  character.stats = {
-    ...(character.stats || {}),
-    likes: previous.likes,
-    favorites: previous.favorites
+  // 失败：先清掉本地意图，再回滚界面
+  clearInteractionIntent(character.uuid, type)
+  if (isLike) {
+    character.is_like = previous.is_like
+    character.stats = { ...(character.stats || {}), likes: previous.likes }
+  } else {
+    character.is_favorite = previous.is_favorite
+    character.stats = { ...(character.stats || {}), favorites: previous.favorites }
   }
 }
 

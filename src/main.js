@@ -29,11 +29,9 @@ import 'element-plus/dist/index.css'
 import svgIcon from '@/components/svg/svg-icon.js'
 import i18n, { initAppLanguage } from '@/i18n'
 
-// *************** Frontend Layout Components ***************
 const SideMenu = defineAsyncComponent(() => import('@/views/frontend/layouts/side-menu.vue'))
 const ChatSidebar = defineAsyncComponent(() => import('@/views/frontend/layouts/chat-sidebar.vue'))
 
-// *************** Frontend Page Components ***************
 const ChatContent = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-content.vue'))
 const ChatRightSidebar = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-right-sidebar.vue'))
 

@@ -25,7 +25,8 @@ const WeeklyProPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/
 const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemRewardPopup.vue'))
 const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
 
-const route = useRoute()
+const route = useRoute()
+
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
@@ -79,13 +80,16 @@ onBeforeMount(() => {
   // showClaimFn();
   // loginFn()
   detectDevice()
-  void mainStore.$hydrate()
 })
 
-onMounted(() => {
-  requestAnimationFrame(() => {
-    isShellReady.value = true
-  })
+onMounted(async() => {
+  try {
+    await mainStore.$hydrate()
+  } finally {
+    requestAnimationFrame(() => {
+      isShellReady.value = true
+    })
+  }
 })
 
 // 判断设备

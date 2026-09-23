@@ -102,8 +102,25 @@ export const validateAiVideoForm = ({
   return ''
 }
 
-export const getVideoPosterUrl = (task = {}, referenceUrls = []) =>
-  normalizeRemoteMediaUrl(task.posterUrl || '') || normalizeReferenceUrls(referenceUrls)[0] || ''
+const parseSignedUrlExpiry = url => {
+  const match = String(url || '').match(/[?&]exp=(\d+)/)
+  return match ? Number(match[1]) * 1000 : 0
+}
+
+const isSignedUrlExpiring = url => {
+  const expiry = parseSignedUrlExpiry(url)
+  return expiry > 0 && expiry - Date.now() <= 5 * 60 * 1000
+}
+
+export const getVideoPosterUrl = (task = {}, referenceUrls = []) => {
+  const fallbackReference = normalizeReferenceUrls(referenceUrls)[0] || ''
+  const requestReference = normalizeRemoteMediaUrl(task?.requestSnapshot?.image || task?.requestSnapshot?.cover || '')
+  const posterUrl = normalizeRemoteMediaUrl(task.posterUrl || '')
+
+  if (!posterUrl) return requestReference || fallbackReference
+  if (isSignedUrlExpiring(posterUrl)) return requestReference || fallbackReference
+  return posterUrl
+}
 
 export const sortCompletedVideoTasks = tasks =>
   [...(Array.isArray(tasks) ? tasks : [])].sort((left, right) =>
