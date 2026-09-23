@@ -102,8 +102,7 @@ const userMainStoreHook = defineStore('main', {
     }
   },
 
-  getters: {},
-  persist: true
+  getters: {}
 })
 
 export function useMainStore() {

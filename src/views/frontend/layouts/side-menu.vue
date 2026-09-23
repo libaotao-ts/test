@@ -442,6 +442,14 @@ onBeforeUnmount(() => {
         overflow-wrap: anywhere;
         word-break: break-word;
         color: #fff;
+        transition: color 0.2s ease;
+      }
+
+      // 悬浮菜单项时文字变黄（与站内高亮黄保持一致）
+      @media (hover: hover) {
+        &:hover .side-menu-item-text {
+          color: #ffef63;
+        }
       }
 
       .ai-creation-menu-icon {

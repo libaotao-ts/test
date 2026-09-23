@@ -68,12 +68,15 @@ export default (app) => {
         if (checkVisibility()) return // 如果已经可见就直接加载，不需要 observer
 
         // 否则才启用 IntersectionObserver
+        // rootMargin 是「预加载缓冲」：元素进入视口前多远就开始加载。
+        // 原来是 120px（大约半张卡片），网络稍慢就会滚到了还是占位图；
+        // 改成上下各留一屏，等于提前一屏开始下载，滚到时基本已经就绪。
         const io = new IntersectionObserver((entries) => {
           const entry = entries[0]
           if (entry && entry.isIntersecting) {
             loadImage()
           }
-        }, { threshold: 0.01, rootMargin: '120px' })
+        }, { threshold: 0.01, rootMargin: '100% 0px' })
 
         el.__io = io
         io.observe(el)
