@@ -7,9 +7,9 @@ import { cloneDeep } from 'lodash-es'
 // @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
-    chatArr: [], // 聊天对话历史数组
+    chatArr: [], // 所有聊天会话历史数组
     pinnedConversationIds: [] as string[], // 置顶对话ID数组
-    curConversationId: '' as string, // 当前对话ID
+    curConversationId: '' as string, // 当前正在看那个对话ID
     inspirationAutoReply: {
       data: []
     }, // 灵感回复
@@ -180,6 +180,7 @@ const characterInfoHook = defineStore('info', {
     unlockChatPhoto(data: any) {
       // 从this.chatArr中找到sku对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
+      // console.log('unlockChatPhoto', data, target)
       if (target) {
         const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
         if (index != -1) {
@@ -197,6 +198,19 @@ const characterInfoHook = defineStore('info', {
       const target = this.chatArr.find((item) => item.init.conversation === id)
       if (target) {
         target.info.photos = data
+      }
+    },
+    // 从角色相簿删除一张照片（按 sku 匹配，用户生成照片无 sku 时按 large 匹配）
+    removePhoto(photo: any, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target && Array.isArray(target.info?.photos)) {
+        target.info.photos = target.info.photos.filter((p: any) => {
+          if (photo?.sku !== null && photo?.sku !== undefined) {
+            return p.sku !== photo.sku
+          }
+          return p.large !== photo.large
+        })
       }
     },
     updateCharacterInfo(data: any, conversationId = '') {

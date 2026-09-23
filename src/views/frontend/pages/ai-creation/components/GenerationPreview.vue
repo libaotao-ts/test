@@ -79,7 +79,7 @@
       </div>
 
       <!-- 只有存在有效提示词且媒体正常时才允许复用，避免空提示词覆盖当前输入。 -->
-      <footer
+      <!-- <footer
         v-if="previewPrompt && !mediaError"
         class="preview-footer"
         :class="{ 'is-lightbox': usesImageLightbox }"
@@ -92,7 +92,7 @@
           <span aria-hidden="true">✦</span>
           {{ t('aiCreation.tryThisPrompt') }}
         </button>
-      </footer>
+      </footer> -->
     </div>
   </dialog>
 </template>

@@ -1,6 +1,6 @@
 <template>
   <div class="home-cate">
-    <div class="tit" v-if="!isBelow">{{ $t('home.category') }}</div>
+    <div class="tit" v-if="!isBelow">{{ t('home.category') }}</div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
       <div class="nav-scroll" ref="navScroll">
@@ -50,18 +50,22 @@
       <!-- 真实列表  -->
       <div
         class="list"
-        :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']"
+        :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '', { 'has-hover': hoveredIx >= 0 }]"
         v-if="currentCharaterArrary.length"
       >
         <div
           @click="enterCharacterChatPage(item, chatArr as any)"
+          @mouseenter="handleCardEnter(index)"
+          @mouseleave="handleCardLeave"
           class="item pointer"
-          v-for="item in currentCharaterArrary"
+          :class="{ 'is-hovered': hoveredIx === index }"
+          v-for="(item, index) in currentCharaterArrary"
           :key="item.uuid"
         >
           <scrollCard
             :item="item"
             :skuList="skuList"
+            :eager="index < EAGER_CARD_COUNT"
           />
         </div>
       </div>
@@ -113,7 +117,7 @@
             <div v-if="hasMore === undefined">{{ hasMore }}</div>
             <!-- 空白占位符 -->
             <img src="@/assets/pic/loading.svg" alt="" v-else-if="hasMore" />
-            <div class="loaded-msg" v-else>{{ $t('home.noMoreData') }}</div>
+            <div class="loaded-msg" v-else>{{ t('home.noMoreData') }}</div>
           </div>
         </template>
       </Sentinel>
@@ -149,15 +153,20 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import scrollCard from './scrollCard.vue'
-
+// import $t from '@/i18n'
 import { logEvent  } from '@/utils/logger'
 
 useSetFontSize()
 
+// 首屏首行的卡片数量：这些卡片不走懒加载、直接以高优先级加载，
+// 因为它们大概率已经在视口内，走懒加载只会平白多一次占位图替换。
+// 排版是自适应列数（minmax(13rem, 1fr)），这里取一个覆盖大多数宽度的值。
+const EAGER_CARD_COUNT = 6
+
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const { chatArr } = storeToRefs(characterStore)
-const { user, skuList } = storeToRefs(mainStore)
+const { user, skuList} = storeToRefs(mainStore)
 const settingStore = useSettingStore()
 const { t } = useI18n()
 
@@ -175,6 +184,30 @@ const canScrollRight = ref(false)
 const isRtl = document.documentElement.dir === 'rtl'
 const isBelow = useMediaQuery('(max-width: 767px)')
 const isMin = useMediaQuery('(max-width: 688px)')
+
+// 悬浮卡片：用 JS 控制悬浮态，并且「离开」延迟生效。
+// 原因：卡片悬浮时会 scale 放大，自身命中区域跟着变大/变小，
+// 鼠标停在卡片与空白的交界线上时会「放大 → 边界变化 → 判定离开 → 复原 → 又判定进入」
+// 来回震荡。延迟离开让这个抖动被吸收掉，不会反复放大又复原。
+const hoveredIx = ref(-1)
+let hoverLeaveTimer = null
+const handleCardEnter = (index) => {
+  if (hoverLeaveTimer) {
+    clearTimeout(hoverLeaveTimer)
+    hoverLeaveTimer = null
+  }
+  hoveredIx.value = index
+}
+const handleCardLeave = () => {
+  if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
+  hoverLeaveTimer = setTimeout(() => {
+    hoveredIx.value = -1
+  }, 120)
+}
+// 切换分类后索引对应的已不是同一张卡片，重置悬浮态，避免出现「没悬浮却放大」
+watch(currentCharaterArraryIx, () => {
+  hoveredIx.value = -1
+})
 
 const isLoadingArray = ref<{ name: string; isLoading: boolean }[]>([])
 const isCategoryHasMore = computed(() => {
@@ -224,6 +257,7 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleScroll)
+  if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
 })
 
 onUnmounted(() => {
@@ -665,6 +699,12 @@ window.addEventListener('scroll', () => {
           color: white;
           white-space: nowrap;
           cursor: pointer;
+          transition: color 0.2s ease;
+
+          // 悬浮分类标签时字体变色（浅紫，与站内高亮色一致）
+          &:hover {
+            color: #c9b8ff;
+          }
         }
 
         .nav-skeletton {
@@ -764,7 +804,20 @@ window.addEventListener('scroll', () => {
         // justify-content: space-around;
         position: relative;
 
-        .item {
+        // 注意：这里的 .item 必须用直接子选择器 `>`。
+        // scrollCard 的根元素也是 .item，而 Vue 3 会把父组件的 scoped 属性加到
+        // 子组件根元素上，所以 `.list .item` 会同时命中「外层包裹 div」和「内层卡片」。
+        // 内层卡片没有 is-hovered 类，会被误当成"其余卡片"一起压暗 ——
+        // 表现就是「悬浮的那张反而比不悬浮更暗」。
+
+        // 悬浮某张卡片时，把其余卡片压暗。
+        // 用 JS 维护的 has-hover / is-hovered 而不是 :hover：
+        // 见 script 里「放大改变命中区域会导致震荡」的说明
+        &.has-hover > .item:not(.is-hovered) {
+          opacity: 0.85;
+        }
+
+        > .item {
           width: 100%;
           height: 320px;
           border-radius: 16px;
@@ -773,8 +826,17 @@ window.addEventListener('scroll', () => {
           overflow: hidden;
           content-visibility: auto; //预加载
           contain-intrinsic-size: 320px;
+          transition: transform 0.3s ease, opacity 0.3s ease;
+
+          // 悬浮：整张卡片轻微放大（卡片自身放大，内层图片的放大+旋转见 scrollCard）
+          @media (hover: hover) {
+            &.is-hovered {
+              transform: scale(1.05);
+              z-index: 2;
+            }
+          }
         }
-        .item:nth-child(n+8){
+        > .item:nth-child(n+8){
           content-visibility: none;
           contain-intrinsic-size: none;
         }

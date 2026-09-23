@@ -1,14 +1,28 @@
 <template>
     <div ref="cardRef" class="item" data-scroll-card="1">
-                <img
-                    ref="imgRef"
-                    class="pic"
-                    v-lazyload="displayCover"
-                    loading="lazy"
-                    decoding="async"
-                    fetchpriority="low"
-                    alt=""
-                />
+        <!-- 首屏（首行）卡片直接加载，不走懒加载：
+             懒加载会先渲染占位图、再等一个 rAF 才换真图，
+             对已经在视口内的卡片是纯损耗 -->
+        <img
+            v-if="eager"
+            ref="imgRef"
+            class="pic"
+            :src="displayCover"
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+            alt=""
+        />
+        <img
+            v-else
+            ref="imgRef"
+            class="pic"
+            v-lazyload="displayCover"
+            loading="lazy"
+            decoding="async"
+            fetchpriority="low"
+            alt=""
+        />
         <div class="mask"></div>
         <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
@@ -70,6 +84,11 @@ const props = defineProps({
   skuList: {
     type: Array as () =>any,
     required: true
+  },
+  // 首屏卡片：跳过懒加载，直接以高优先级加载真图
+  eager: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -210,6 +229,14 @@ const notPaid = (item: any) => {
 
 <style scoped lang="scss">
 .item{
+    // 尺寸必须由本组件自己撑满，不能依赖父组件的 .item 规则：
+    // 父级的规则现在只作用于 .list 的直接子元素（外层包裹 div），
+    // 一旦这里没有确定高度，.img/.pic 的 height:100% 会失去参照，
+    // 卡片高度就退化成图片的自然高度 —— 每张图比例不同，卡片就高矮不一了
+    width: 100%;
+    height: 100%;
+    // .mask/.lock-box/.item-info 都是绝对定位，需要本组件自己的定位参照
+    position: relative;
     border-radius:16px;
     overflow: hidden;
     transform: translateZ(0);
@@ -222,6 +249,19 @@ const notPaid = (item: any) => {
     height: 100%;
     object-fit: cover;
     object-position: center;
+    transition: transform 0.35s ease;
+}
+
+// 悬浮：卡片内的图片放大并顺时针旋转 10°
+// 放大倍数取 1.25。
+// 注意：这个倍数小于「旋转 10° 后完全铺满卡片」所需的约 1.25
+// （cos10° + sin10°×(高/宽) ≈ cos10° + sin10°×(20/13) ≈ 1.25），
+// 所以旋转后卡片四角会露出底色（#2a2a2a）。这是当前的实际效果；
+// 若希望旋转后完全不露底色，把倍数提到 1.25 以上即可。
+@media (hover: hover) {
+    .item:hover .pic {
+        transform: scale(1.25) rotate(10deg);
+    }
 }
 
 .mask {

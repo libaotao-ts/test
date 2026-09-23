@@ -168,6 +168,8 @@
                             <img src="@/assets/pic/move_img.png" alt="">
                             <span>{{ $t('chat.makeItMove') }}</span>
                           </div>
+                          <!-- 删除按钮 -->
+                          <!-- <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div> -->
                         </div>
                       </div>
                     </div>
@@ -1092,7 +1094,9 @@ const clickClone = () => {
   router.push({
     path: '/create-center',
     query: {
-      action: 'clone'
+      action: 'clone',
+      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
+      returnTo: route.fullPath
     }
   })
 }
@@ -1768,6 +1772,38 @@ const clickCreateCharacter = () => {
                           color: white;
                         }
                       }
+                    }
+                  }
+                }
+
+                #video-tab {
+                  .video-container {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    grid-gap: 20px;
+                    padding: 20px 0 40px 0;
+
+                    .item {
+                      width: 100%;
+                      aspect-ratio: 3 / 4;
+                      border-radius: 16px;
+                      position: relative;
+                      overflow: hidden;
+
+                      video {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        background: #000;
+                      }
+                    }
+
+                    .video-empty {
+                      grid-column: 1 / -1;
+                      text-align: center;
+                      color: #88898f;
+                      font-size: 13px;
+                      padding: 40px 0;
                     }
                   }
                 }

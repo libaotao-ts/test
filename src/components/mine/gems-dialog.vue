@@ -153,7 +153,7 @@ const handleBuyGemsClick = (item) => {
     })
     buyGemsSetmeal(user, item).then(res => {
       if (res) {
-        onlypay(res, process.env.NODE_ENV !== 'production').then((res2: any) => {
+        onlypay(res, process.env.NODE_ENV !== 'production').then((res2) => {
           const data = res2.data
           console.log('sign onlypay params: ', data)
           if (data.payParams && data.payParams.payUrl) {

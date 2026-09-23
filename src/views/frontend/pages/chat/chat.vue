@@ -13,10 +13,51 @@
 <script setup>
 import { computed, onDeactivated } from 'vue'
 import { settingStore } from '@/store/notPresist'
+import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info/index.ts'
+import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { onActivated, watch } from 'vue'
 
 const setStore = settingStore()
 const isMobel = useMediaQuery('(max-width: 767px)')
+const mainStore = useMainStore()
+const characterStore = useCharacterInfo()
+const { user } = storeToRefs(mainStore)
+const { character } = storeToRefs(characterStore)
+
+// 进入聊天界面时检查是否已设置昵称：通过 characterGroups 返回的 user_role.name 判断
+const checkNickname = async() => {
+  const userId = user.value?.user_id
+  const characterId = character.value?.uuid
+  if (!userId || !characterId) return
+  try {
+    const res = await queryCharacter({ userId, characterId: [characterId] })
+    const info = Array.isArray(res) ? res[0] : null
+    const nickname = info?.user_role?.name
+    // 昵称为空则弹创建人设/昵称弹窗
+    if (!nickname) {
+      setStore.personaDialogSource = 'first-open'
+      setStore.personaDialogMode = 'persona'
+      setStore.showPersonaCreate = true
+    }
+  } catch (error) {
+    console.error('检查昵称失败:', error)
+  }
+}
+
+watch(
+  () => character.value?.uuid,
+  (characterId) => {
+    if (characterId && user.value?.user_id) checkNickname()
+  },
+  { immediate: true }
+)
+
+onActivated(() => {
+  checkNickname()
+})
 
 // 手机端会话列表以浮层形式展示在聊天页内，桌面端仍是常驻侧栏
 const showChatSidebar = computed(() =>

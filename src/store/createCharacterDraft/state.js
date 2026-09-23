@@ -6,15 +6,19 @@ import {
 export const DRAFT_FIELDS = Object.freeze([
   'name',
   'gender',
+  'age',
   'avatar',
   'cover',
   'intro',
   'personality',
+  'background',
+  'dialogue',
   'greeting',
   'tags',
   'isPublic',
   'coverUrl',
-  'avatarUrl'
+  'avatarUrl',
+  'uuid'
 ])
 
 const emptyDraftState = activeUserId => ({

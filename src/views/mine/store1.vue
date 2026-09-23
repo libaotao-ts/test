@@ -674,12 +674,12 @@ const handleTaskCenterClick = () => {
         }
 
         .labels-column {
-          flex: 1.5;
+          flex: 1.3;
           justify-content: center;
         }
 
         .yearly-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -687,7 +687,7 @@ const handleTaskCenterClick = () => {
         }
 
         .semi-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -695,7 +695,7 @@ const handleTaskCenterClick = () => {
         }
 
         .month-column {
-          flex: 0.45;
+          flex: 0.55;
           min-height: 420px;
           border: 1px solid #4e4d4c;
           border-radius: 16px;
@@ -730,6 +730,11 @@ const handleTaskCenterClick = () => {
           white-space: nowrap;
           line-height: 1.15;
           color: #ffffff !important;
+          // 兜底：任何语言下都不允许方案名溢出到相邻列
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          overflow-wrap: break-word;
         }
 
         .yearly-column .plan-name-cell {
@@ -1388,17 +1393,26 @@ const handleTaskCenterClick = () => {
       overflow-wrap: break-word !important;
     }
 
+    // 俄语 / 法语方案名较长：允许换行并缩小字号，避免溢出到相邻列
     .lang-ru .yearly-column .plan-name-cell,
     .lang-ru .semi-column .plan-name-cell,
-    .lang-ru .month-column .plan-name-cell {
-      font-size: clamp(14px, 1.5vw, 24px) !important;
-      white-space: nowrap !important;
+    .lang-ru .month-column .plan-name-cell,
+    .lang-fr .yearly-column .plan-name-cell,
+    .lang-fr .semi-column .plan-name-cell,
+    .lang-fr .month-column .plan-name-cell {
+      font-size: clamp(11px, 1.15vw, 18px) !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      line-height: 1.2 !important;
     }
 
     .lang-ru .yearly-column .table-cell,
     .lang-ru .semi-column .table-cell,
     .lang-ru .month-column .table-cell {
-      white-space: nowrap !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
 
     // Russian: allow price cells to wrap
@@ -1438,11 +1452,13 @@ const handleTaskCenterClick = () => {
       overflow-wrap: break-word !important;
     }
 
-    // Italian: keep yearly/semi/monthly columns nowrap
+    // Italian: allow plan columns to wrap
     .lang-it .yearly-column .table-cell,
     .lang-it .semi-column .table-cell,
     .lang-it .month-column .table-cell {
-      white-space: nowrap !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
 
     // Italian: allow price cells in plan columns to wrap
@@ -1462,6 +1478,44 @@ const handleTaskCenterClick = () => {
     .lang-pt .gems-per-day-cell,
     .lang-es .gems-per-day-cell {
       font-size: calc(9px + 0.25vw) !important;
+    }
+  }
+
+  /**
+   * 多语言统一兜底：所有语言下表格文本一律允许换行，杜绝任何语言出现文本溢出列宽。
+   *
+   * 权重说明（别被「放在最后」误导）：本块刻意写在 .store-page 之外，编译后是
+   *   .comparison-table .table-column .plan-name-cell      → 3 个类
+   * 而各语言特化规则嵌在 .store-page 内，编译后是
+   *   .store-page .lang-ru .yearly-column .plan-name-cell  → 4 个类
+   * 两边都带 !important，因此特化规则权重更高、始终生效（例如俄语/法语的
+   * clamp(11px, 1.15vw, 18px)），本块只负责通用兜底，不覆盖特化字号。
+   * 若把本块移进 .store-page，权重会反超，特化字号就会失效。
+   */
+  .comparison-table {
+    .table-column .table-cell,
+    .table-column .plan-name-cell,
+    .labels-column .label-cell {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      min-width: 0 !important;
+      hyphens: auto;
+    }
+
+    // 方案名（Yearly / Semestriel / Ежегодно 等）字号自适应，长文案自动换行
+    .table-column .plan-name-cell {
+      font-size: clamp(12px, 1.25vw, 20px) !important;
+      line-height: 1.25 !important;
+      padding-left: 2px !important;
+      padding-right: 2px !important;
+    }
+
+    // 价格单元格（如 $0.77/Hebdomadaire）同样允许换行
+    .table-column .table-cell:nth-child(2) {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
   }
 </style>

@@ -8,9 +8,10 @@ import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
-import { getSku } from '@/utils/api'
+import { getSku, setUserNickname } from '@/utils/api'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
+import PersonaCreateDialog from './components/mine/persona-create-dialog.vue'
 import './global.css'
 import { settingStore } from './store/notPresist'
 
@@ -24,11 +25,44 @@ const WeeklyProPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/
 const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemRewardPopup.vue'))
 const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
 
-const route = useRoute()
+const route = useRoute()
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
 const isShellReady = ref(false)
+
+// 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
+const handlePersonaClose = () => {
+  if (setStore.personaDialogSource === 'chat') {
+    setStore.showPersonaCreate = false
+  } else {
+    setStore.personaDialogMode = 'nickname'
+  }
+}
+
+// 去创建人设 → 跳转 OC 创建页
+const handlePersonaCreate = () => {
+  setStore.showPersonaCreate = false
+  router.push({ path: '/create-center', query: { action: 'persona' } })
+}
+
+// 提交昵称 → 调接口 + 存本地
+const handleNicknameSubmit = async(name) => {
+  const userId = user.value?.user_id
+  if (!userId || !name?.trim()) return
+  try {
+    const res = await setUserNickname({
+      userId,
+      isGlobal: true,
+      info: { name: name.trim() }
+    })
+    localStorage.setItem('nikeName', res?.name || name.trim())
+    localStorage.setItem('currentUserId', String(userId))
+    setStore.showPersonaCreate = false
+  } catch (error) {
+    console.error('设置昵称失败:', error)
+  }
+}
 
 // show claim
 // function showClaimFn() {
@@ -288,6 +322,15 @@ const getSkus = async() => {
 
     <!-- Get Gems Dialog -->
     <GetGemsDialog v-show="setStore.showGetGems"></GetGemsDialog>
+
+    <!-- 创建人设 / 填写昵称弹窗 -->
+    <PersonaCreateDialog
+      :visible="setStore.showPersonaCreate"
+      :mode="setStore.personaDialogMode"
+      @close="handlePersonaClose"
+      @create="handlePersonaCreate"
+      @submit="handleNicknameSubmit"
+    />
   </div>
 </template>
 
