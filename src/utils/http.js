@@ -77,7 +77,9 @@ service.interceptors.response.use(
       error.message.includes('timeout')
 
     // 2. 配置重试策略（默认全局参数）
-    const maxRetry = 3 // 最大重试次数[2,4](@ref)
+    // 调用方可传 maxRetry: 0 关掉重试（如 aiGenerateText 的 30s 超时），
+    // 此前这里是硬编码 3，导致该配置一直是死配置、超时最坏拖到 4 倍时长。
+    const maxRetry = originalRequest.maxRetry ?? 3
     const retryDelay = originalRequest.retryDelay || 1000 // 重试间隔(ms)
     originalRequest.__retryCount = originalRequest.__retryCount || 0
 

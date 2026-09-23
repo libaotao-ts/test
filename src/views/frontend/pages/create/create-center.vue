@@ -18,7 +18,7 @@
       <div class="create-center-box">
         <!-- 角色名 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterName') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaName') : $t('create.characterName') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-input">
@@ -89,7 +89,7 @@
 
         <!-- 角色图片 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterPhoto') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
@@ -155,7 +155,7 @@
 
         <!-- 角色标签 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterTags') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaTags') : $t('create.characterTags') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-tags">
@@ -290,40 +290,42 @@
           </div>
         </template>
 
-        <!-- 角色可见性 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.visibility') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-visibility">
-          <div class="create-visibility-item">
-            <div
-              class="visibility-doat pointer"
-              :class="isPublic ? 'active' : ''"
-              @click="isPublic = true"
-            >
-              <el-icon color="#000" v-if="isPublic">
-                <Check />
-              </el-icon>
+        <!-- 角色可见性：人设没有这一项 -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.visibility') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-visibility">
+            <div class="create-visibility-item">
+              <div
+                class="visibility-doat pointer"
+                :class="isPublic ? 'active' : ''"
+                @click="isPublic = true"
+              >
+                <el-icon color="#000" v-if="isPublic">
+                  <Check />
+                </el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
             </div>
-            <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
-          </div>
-          <div class="create-visibility-item">
-            <div
-              class="visibility-doat pointer"
-              :class="isPublic ? '' : 'active'"
-              @click="isPublic = false"
-            >
-              <el-icon color="#000" v-if="!isPublic">
-                <Check />
-              </el-icon>
+            <div class="create-visibility-item">
+              <div
+                class="visibility-doat pointer"
+                :class="isPublic ? '' : 'active'"
+                @click="isPublic = false"
+              >
+                <el-icon color="#000" v-if="!isPublic">
+                  <Check />
+                </el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
             </div>
-            <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
+            <div class="create-visibility-info">
+              {{ $t('create.visibilityGuide') }}
+            </div>
           </div>
-          <div class="create-visibility-info">
-            {{ $t('create.visibilityGuide') }}
-          </div>
-        </div>
+        </template>
 
         <!-- 设为默认人设（仅创建人设时可选） -->
         <template v-if="isPersona && !isEdit">
@@ -331,13 +333,17 @@
             <div class="create-text">{{ $t('persona.setDefault') }}</div>
           </div>
           <div class="create-default-switch">
-            <div class="switch-box" :class="{ active: isDefaultPersona }" @click="isDefaultPersona = !isDefaultPersona">
+            <div
+              class="switch-box"
+              :class="{ active: isDefaultPersona, locked: isDefaultPersonaLocked }"
+              @click="toggleDefaultPersona"
+            >
               <div class="switch-dot"></div>
             </div>
             <div class="switch-label">{{ $t('persona.setDefaultLabel') }}</div>
           </div>
           <div class="create-visibility-info">
-            {{ $t('persona.setDefaultGuide') }}
+            {{ isDefaultPersonaLocked ? $t('persona.setDefaultLockedGuide') : $t('persona.setDefaultGuide') }}
           </div>
         </template>
 
@@ -384,16 +390,17 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
-import { addOcCharacter, createRawImageTask, getAiText, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
+import { clearCreateCenterForm, readCreateCenterForm, saveCreateCenterForm } from '@/utils/createCenterFormCache'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
@@ -409,7 +416,11 @@ const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t } = useI18n()
 
+// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
+// 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
+// 也要确认，所以这里打个标记告诉守卫「这次要确认」
 const safeBack = () => {
+  confirmOnLeave = true
   safeBackNavigate({
     router,
     route,
@@ -462,8 +473,37 @@ let isUnmounted = false
 onUnmounted(() => {
   isUnmounted = true
 })
-// 创建人设时是否设为默认人设
+// 创建人设时是否设为默认人设（创建人设时默认打开）
 const isDefaultPersona = ref(false)
+// 用户是否已经有其它人设：没有的话这是第一个人设，强制作为默认人设、不可关闭
+const hasExistingPersona = ref(true)
+// 首次创建人设：开关锁死为「默认人设」
+const isDefaultPersonaLocked = computed(() =>
+  isPersona.value && !isEdit.value && !hasExistingPersona.value
+)
+
+const toggleDefaultPersona = () => {
+  if (isDefaultPersonaLocked.value) return
+  isDefaultPersona.value = !isDefaultPersona.value
+}
+
+// 创建人设时的默认值：默认打开「设为默认人设」；
+// 并查询是否已有人设，用于决定开关能否关闭
+const initPersonaDefaults = async() => {
+  isDefaultPersona.value = true
+  try {
+    const res = await getCharacterCollection({
+      userId: user.value?.user_id,
+      type: 3,
+      page: 1
+    })
+    hasExistingPersona.value = (res?.data || []).length > 0
+  } catch (error) {
+    console.error('获取人设列表失败:', error)
+    // 取不到时按「已有人设」处理，至少让用户可自行决定，不要锁死
+    hasExistingPersona.value = true
+  }
+}
 
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
@@ -477,7 +517,8 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   dialogue.value = draft.dialogue || ''
   greeting.value = draft.greeting || ''
   tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
-  isPublic.value = typeof draft.isPublic === 'boolean' ? draft.isPublic : true
+  // 草稿里没有该字段时保持当前值，不要重置成默认的「公开」
+  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
   coverUrl.value = draft.coverUrl || ''
   avatarUrl.value = draft.avatarUrl || ''
   // 编辑态下进入 AI 生成后返回，凭草稿里的 uuid 还原编辑态，避免退回成“新建”
@@ -506,8 +547,84 @@ const fillFromCharacter = (data) => {
   greeting.value = data.greeting || ''
   avatarUrl.value = data.avatar || ''
   coverUrl.value = data.cover || ''
+
+  // 回填可见性：兼容 is_public（布尔）与 visibility（字符串）两种字段。
+  // 两个字段都没有时保持当前值 —— 之前完全不回填，编辑「私有」角色再打开会
+  // 被重置成默认的「公开」。
+  if (typeof data.is_public === 'boolean') {
+    isPublic.value = data.is_public
+  } else if (typeof data.visibility === 'string' && data.visibility) {
+    isPublic.value = data.visibility.toLowerCase() === 'public'
+  }
 }
 
+
+// 表单缓存：create-center 是 keepAlive: false，离开即销毁，
+// 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
+// 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
+// 带到下一次「新建」里。
+const formCacheAction = computed(() => (isPersona.value ? 'persona' : 'create'))
+const isRouteDrivenForm = () => isEdit.value || route.query.action === 'clone'
+// 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
+let formSubmitted = false
+// 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
+let skipLeaveConfirm = false
+// 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
+let confirmOnLeave = false
+
+// 表单快照（只含用户填写的字段，不含 isEdit 等控制态）
+const snapshotForm = () => ({
+  name: name.value,
+  gender: gender.value,
+  age: age.value,
+  avatar: avatar.value,
+  cover: cover.value,
+  avatarUrl: avatarUrl.value,
+  coverUrl: coverUrl.value,
+  intro: intro.value,
+  personality: personality.value,
+  background: background.value,
+  dialogue: dialogue.value,
+  greeting: greeting.value,
+  tags: Array.isArray(tags.value) ? [...tags.value] : [],
+  isPublic: isPublic.value
+})
+
+const applyFormSnapshot = (draft) => {
+  if (!draft || typeof draft !== 'object') return
+  name.value = draft.name || ''
+  gender.value = draft.gender || ''
+  age.value = draft.age ?? ''
+  avatar.value = draft.avatar || ''
+  cover.value = draft.cover || ''
+  avatarUrl.value = draft.avatarUrl || ''
+  coverUrl.value = draft.coverUrl || ''
+  intro.value = draft.intro || ''
+  personality.value = draft.personality || ''
+  background.value = draft.background || ''
+  dialogue.value = draft.dialogue || ''
+  greeting.value = draft.greeting || ''
+  tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
+  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
+}
+
+// 有内容才值得缓存，全空时不必留一条记录
+const hasFormContent = () => {
+  const s = snapshotForm()
+  return Boolean(
+    s.name.trim() ||
+    s.age ||
+    s.gender ||
+    s.avatar ||
+    s.cover ||
+    s.intro.trim() ||
+    s.personality.trim() ||
+    s.background.trim() ||
+    s.dialogue.trim() ||
+    s.greeting.trim() ||
+    s.tags.length
+  )
+}
 
 // 用来判断传递到创作页中的数据是oc编辑还是oc创作还是人物创作
 onMounted(() => {
@@ -526,7 +643,48 @@ onMounted(() => {
     // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     const expiring = findExpiringImage()
     if (expiring) promptReuploadExpiringImage(expiring)
+  } else {
+    // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
+    applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
   }
+
+  // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
+  if (isPersona.value && !isEdit.value) {
+    initPersonaDefaults()
+  }
+})
+
+onBeforeUnmount(() => {
+  // 表单已提交成功：不能把提交过的内容再缓存回去
+  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
+  // 没有内容：不必留一条空记录
+  if (formSubmitted || isRouteDrivenForm() || !hasFormContent()) return
+  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
+})
+
+// 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
+// 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
+onBeforeRouteLeave(async(to) => {
+  const forceConfirm = confirmOnLeave
+  // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
+  confirmOnLeave = false
+
+  // 提交成功 / 已在别处确认过 / 表单没内容 → 直接放行，不打扰
+  if (formSubmitted || skipLeaveConfirm || !hasFormContent()) return true
+
+  // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
+  // 而且表单已缓存、回来还能接着填，所以侧边栏点「创作中心」不该弹框。
+  // 只有返回按钮是用户明确要离开，仍然确认。
+  const targetName = String(to?.name || '')
+  const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
+  if (isSameSection && !forceConfirm) return true
+
+  return await action({
+    title: t('create.tips'),
+    message: t('create.leaveConfirm'),
+    type: 'confuse',
+    confirmText: t('common.yes')
+  })
 })
 
 // 使用 AI 生成角色照片：先创建生图任务，再轮询任务状态，成功后回填为封面/头像
@@ -595,6 +753,24 @@ const openAiCreation = async() => {
       type: 'fail',
       confirmText: t('common.ok')
     })
+  }
+}
+
+// 编辑角色成功后，用接口返回的最新数据覆盖本地会话里的角色信息，
+// 否则聊天页（头像/名字/简介/右侧栏）还是编辑前的内容
+const syncEditedCharacterToChat = async(uuid) => {
+  if (!uuid) return
+  try {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [uuid]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      store.updateChatCharacterInfo(info, uuid)
+    }
+  } catch (error) {
+    console.error('同步角色信息到聊天页失败:', error)
   }
 }
 
@@ -669,8 +845,9 @@ const handleMediaError = async(event) => {
     // 同步刷新克隆重数据，避免继续用过期地址（同样只同步报错的一侧）
     if (cloneData.value?.uuid === characterId) {
       const nextClone = { ...cloneData.value }
-      if (avatarFailed) nextClone.avatar = info.avatar
-      if (coverFailed) nextClone.cover = info.cover
+      // 与上面的本地回填保持一致：接口没返回新地址时不要清空克隆数据
+      if (info.avatar && avatarFailed) nextClone.avatar = info.avatar
+      if (info.cover && coverFailed) nextClone.cover = info.cover
       store.setCloneData(nextClone)
     }
   } catch (error) {
@@ -1511,6 +1688,12 @@ const submit = async() => {
       : await addOcCharacter(obj)
     if (res.uuid || isEdit.value) {
       draftStore.clearDraft(user.value?.user_id || '')
+      // 已提交成功，清掉表单缓存，下次进来是干净的新建页。
+      // 编辑/克隆不参与缓存，也不该顺手清掉「新建」那份未提交的草稿
+      formSubmitted = true
+      if (!isRouteDrivenForm()) {
+        clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+      }
 
       // 创建人设成功且用户还没有昵称时，把人设名设置为昵称
       if (isPersona.value && !isEdit.value && !localStorage.getItem('nikeName')) {
@@ -1525,6 +1708,11 @@ const submit = async() => {
         } catch (error) {
           console.error('设置昵称失败:', error)
         }
+      }
+
+      // 编辑成功后：把最新角色信息同步到本地会话，聊天页才能显示改完的内容
+      if (isEdit.value && curClone.value?.uuid) {
+        await syncEditedCharacterToChat(curClone.value.uuid)
       }
 
       const result = action({
@@ -1574,6 +1762,10 @@ const cancle = async() => {
     confirmText: t('common.yes')
   })
   if (!res) return
+  // 用户明确选择放弃这次编辑：清掉表单缓存，下次进来是空表单。
+  // 这里已经确认过一次，置位跳过路由守卫的二次确认
+  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+  skipLeaveConfirm = true
   router.push({ name: 'home', params: { lang: route.params.lang } })
 }
 </script>
@@ -2173,6 +2365,12 @@ const cancle = async() => {
               .switch-dot {
                 transform: translateX(20px);
               }
+            }
+
+            // 首次创建人设：强制为默认人设，开关不可关闭
+            &.locked {
+              cursor: not-allowed;
+              opacity: 0.7;
             }
           }
 

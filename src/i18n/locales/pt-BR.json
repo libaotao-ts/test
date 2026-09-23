@@ -56,7 +56,8 @@
     "setDefaultConfirm": "Definir \"{name}\" como persona padrão?",
     "setDefaultSuccess": "Persona padrão atualizada",
     "setDefaultFailed": "Falha ao definir a persona padrão",
-    "cannotDeleteDefault": "A persona padrão não pode ser excluída. Defina outra como padrão primeiro."
+    "cannotDeleteDefault": "A persona padrão não pode ser excluída. Defina outra como padrão primeiro.",
+    "setDefaultLockedGuide": "Sua primeira persona será usada automaticamente como padrão."
   },
   "menu": {
     "appName": "SoulTalk",
@@ -616,6 +617,10 @@
     "add": "Adicionar",
     "generatingPhoto": "Gerando...",
     "retryGenerate": "Tentar novamente",
-    "reuploadBeforeCreate": "A imagem copiada deste modelo expira. Baixe e envie novamente antes de criar."
+    "reuploadBeforeCreate": "A imagem copiada deste modelo expira. Baixe e envie novamente antes de criar.",
+    "personaName": "Nome",
+    "personaPhoto": "Foto",
+    "personaTags": "Tags",
+    "leaveConfirm": "Sair desta página? O que você digitou será mantido."
   }
 }

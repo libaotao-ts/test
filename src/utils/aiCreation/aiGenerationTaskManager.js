@@ -85,7 +85,8 @@ export const createAiGenerationTasks = ({
     if (!runtime || runtime.stopped || isDocumentHidden()) return
 
     try {
-      const payload = await getTaskStatus(task.taskId)
+      // silent：轮询失败由下面的 catch 分类兜底，不要再弹全局错误弹窗
+      const payload = await getTaskStatus(task.taskId, { silent: true })
       // 轮询可能在停止后才返回，必须确认仍是当前运行实例再更新 Store。
       if (runtime.stopped || pollers.get(task.taskId) !== runtime) return
       runtime.consecutiveErrors = 0
