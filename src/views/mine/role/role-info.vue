@@ -505,8 +505,10 @@ const showGenerateMediaDialog = ref(false)
 const generateMediaType = ref('image')
 // 弹窗一次打开只提交一次：关闭有退场动画，双击的第二次点击仍会落在按钮上
 const mediaGenerateHandled = ref(false)
+const mediaGenerateSubmitting = ref(false)
 
 const openGenerateMediaDialog = (type) => {
+  if (mediaGenerateSubmitting.value) return
   generateMediaType.value = type
   mediaGenerateHandled.value = false
   showGenerateMediaDialog.value = true
@@ -590,8 +592,9 @@ watch(
 )
 
 const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
-  if (mediaGenerateHandled.value) return
+  if (mediaGenerateHandled.value || mediaGenerateSubmitting.value) return
   mediaGenerateHandled.value = true
+  mediaGenerateSubmitting.value = true
 
   const taskMediaType = mediaType === 'video' ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE
 
@@ -599,6 +602,7 @@ const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
   if ((user.value?.gems ?? 0) < cost) {
     // 没真正发起任务时解开锁，用户充值后还能在同一个弹窗里再点生成
     mediaGenerateHandled.value = false
+    mediaGenerateSubmitting.value = false
     openGemsInsufficientPurchase()
     return
   }
@@ -627,8 +631,10 @@ const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
     }
   } catch (error) {
     console.error('[role-info] 生成失败:', error)
-    mediaGenerateHandled.value = false
     ElMessage.error(t('chat.failedStartGenerationTask'))
+  } finally {
+    mediaGenerateHandled.value = false
+    mediaGenerateSubmitting.value = false
   }
 }
 

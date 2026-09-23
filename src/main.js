@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, defineAsyncComponent } from 'vue'
 import { router } from '@/router'
 import store from './store'
 import App from '@/App.vue'
@@ -30,14 +30,12 @@ import svgIcon from '@/components/svg/svg-icon.js'
 import i18n, { initAppLanguage } from '@/i18n'
 
 // *************** Frontend Layout Components ***************
-import SideMenu from '@/views/frontend/layouts/side-menu.vue'
-import ChatSidebar from '@/views/frontend/layouts/chat-sidebar.vue'
-
+const SideMenu = defineAsyncComponent(() => import('@/views/frontend/layouts/side-menu.vue'))
+const ChatSidebar = defineAsyncComponent(() => import('@/views/frontend/layouts/chat-sidebar.vue'))
 
 // *************** Frontend Page Components ***************
-import ChatContent from '@/views/frontend/pages/chat/chat-content.vue'
-import ChatRightSidebar from '@/views/frontend/pages/chat/chat-right-sidebar.vue'
-
+const ChatContent = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-content.vue'))
+const ChatRightSidebar = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-right-sidebar.vue'))
 
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-vue/dist/bootstrap-vue.css'

@@ -1,29 +1,29 @@
 <script setup>
-import LoginPage from '@/views/frontend/pages/email-login.vue'
-import ClaimBox from '@/views/mine/message/claim-box.vue'
-import Benefits from './components/mine/benefits.vue'
-// import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
-import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
-import CheckInPopup from '@/views/CheckIn/CheckInPopup.vue'
+import { defineAsyncComponent, onBeforeMount, onMounted, computed, ref, watch } from 'vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits.ts'
 import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers.ts'
-import GemPassPopup from '@/views/NewUserOffers/components/GemPassPopup.vue'
-import WeeklyProPopup from '@/views/NewUserOffers/components/WeeklyProPopup.vue'
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
-import GemRewardPopup from '@/views/NewUserOffers/components/GemRewardPopup.vue'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
-// import gemsDialog from './components/mine/gems-dialog.vue'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeMount, onMounted, computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import GetGemsDialog from './components/mine/get-gems-dialog.vue'
 import './global.css'
 import { settingStore } from './store/notPresist'
+
+const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
+const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
+const Benefits = defineAsyncComponent(() => import('./components/mine/benefits.vue'))
+const SubscribePopup = defineAsyncComponent(() => import('@/views/SubscribePopup/SubscribePopup.vue'))
+const CheckInPopup = defineAsyncComponent(() => import('@/views/CheckIn/CheckInPopup.vue'))
+const GemPassPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemPassPopup.vue'))
+const WeeklyProPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/WeeklyProPopup.vue'))
+const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemRewardPopup.vue'))
+const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
+
 const route = useRoute()
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)

@@ -9,7 +9,6 @@ const CORE_IMAGE_NAMES = [
   'logo-text.png',
   'star.png',
   'coinsIcn.png',
-  'coins.png',
   'loading.svg',
   'loading2.svg',
   'send.png',

@@ -55,9 +55,14 @@ const userMainStoreHook = defineStore('main', {
     },
     // 查询钻石记录
     async queryUserHistory() {
+      const userId = this.user?.user_id
+      if (!userId) {
+        return
+      }
+
       try {
         const res = await getUserHistory({
-          userId: this.user.user_id
+          userId
         })
         if (Array.isArray(res) && res.length > 0) {
           this.gemHistory = res
