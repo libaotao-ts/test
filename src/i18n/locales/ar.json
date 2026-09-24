@@ -592,8 +592,12 @@
     "needPersonalityMin10": "يرجى إدخال 10 أحرف على الأقل للشخصية",
     "needCharacterPersonality": "يرجى إدخال شخصية الشخصية",
     "needCharacterGreeting": "يرجى إدخال تحية الشخصية",
+    "needCharacterBackstory": "يرجى إدخال خلفية الشخصية",
+    "needCharacterDialogue": "يرجى إدخال أسلوب حوار الشخصية",
     "createSuccess": "تم إنشاء الشخصية بنجاح",
     "editSuccess": "تم تحديث الشخصية بنجاح",
+    "personaCreateSuccess": "تم إنشاء شخصيتك بنجاح",
+    "personaEditSuccess": "تم تحديث شخصيتك بنجاح",
     "createFailedTryAgain": "فشل إنشاء الشخصية، يرجى المحاولة مرة أخرى",
     "tips": "نصائح",
     "cancelWillDiscard": "لن يتم حفظ المعلومات التي تم إدخالها بعد الإلغاء. هل تريد المتابعة؟",
@@ -621,6 +625,6 @@
     "personaName": "الاسم",
     "personaPhoto": "الصورة",
     "personaTags": "الوسوم",
-    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ سيتم الاحتفاظ بما أدخلته."
+    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ لن يتم حفظ ما أدخلته."
   }
 }

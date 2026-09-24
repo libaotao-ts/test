@@ -592,8 +592,12 @@
     "needPersonalityMin10": "Digite pelo menos 10 caracteres na personalidade",
     "needCharacterPersonality": "Digite a personalidade do personagem",
     "needCharacterGreeting": "Digite a saudação do personagem",
+    "needCharacterBackstory": "Digite a história de fundo do personagem",
+    "needCharacterDialogue": "Digite o estilo de diálogo do personagem",
     "createSuccess": "Personagem criado com sucesso",
     "editSuccess": "Personagem atualizado com sucesso",
+    "personaCreateSuccess": "Persona criada com sucesso",
+    "personaEditSuccess": "Persona atualizada com sucesso",
     "createFailedTryAgain": "Falha ao criar personagem, tente novamente",
     "tips": "Dicas",
     "cancelWillDiscard": "As informações preenchidas após cancelar não serão salvas. Deseja continuar?",
@@ -621,6 +625,6 @@
     "personaName": "Nome",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Sair desta página? O que você digitou será mantido."
+    "leaveConfirm": "Sair desta página? O que você digitou não será salvo."
   }
 }

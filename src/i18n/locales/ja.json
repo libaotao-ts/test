@@ -592,8 +592,12 @@
     "needPersonalityMin10": "性格説明は少なくとし10文字入力してください",
     "needCharacterPersonality": "キャラクターの性格を入力してください",
     "needCharacterGreeting": "キャラクターの挨拶を入力してください",
+    "needCharacterBackstory": "キャラクターの背景を入力してください",
+    "needCharacterDialogue": "キャラクターの会話スタイルを入力してください",
     "createSuccess": "キャラクターの作成に成功しました",
     "editSuccess": "キャラクターを更新しました",
+    "personaCreateSuccess": "ペルソナの作成に成功しました",
+    "personaEditSuccess": "ペルソナを更新しました",
     "createFailedTryAgain": "キャラクターの作成に失敗しました。もう一度お試しください",
     "tips": "ヒント",
     "cancelWillDiscard": "入力内容は破棄されます。続行しますか？",
@@ -621,6 +625,6 @@
     "personaName": "名前",
     "personaPhoto": "写真",
     "personaTags": "タグ",
-    "leaveConfirm": "このページを離れますか？入力内容は保持されます。"
+    "leaveConfirm": "このページを離れますか？入力内容は保存されません。"
   }
 }

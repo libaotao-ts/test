@@ -592,8 +592,12 @@
     "needPersonalityMin10": "Bitte gib mindestens 10 Zeichen für die Persönlichkeit ein",
     "needCharacterPersonality": "Bitte gib die Persönlichkeit des Charakters ein",
     "needCharacterGreeting": "Bitte gib die Begrüßung des Charakters ein",
+    "needCharacterBackstory": "Bitte gib den Hintergrund des Charakters ein",
+    "needCharacterDialogue": "Bitte gib den Dialogstil des Charakters ein",
     "createSuccess": "Charakter erfolgreich erstellt",
     "editSuccess": "Charakter erfolgreich aktualisiert",
+    "personaCreateSuccess": "Persona erfolgreich erstellt",
+    "personaEditSuccess": "Persona erfolgreich aktualisiert",
     "createFailedTryAgain": "Charaktererstellung fehlgeschlagen, bitte versuche es erneut",
     "tips": "Tipps",
     "cancelWillDiscard": "Die nach dem Abbrechen eingegebenen Informationen werden nicht gespeichert. Möchtest du fortfahren?",
@@ -621,6 +625,6 @@
     "personaName": "Name",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben bleiben erhalten."
+    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben werden nicht gespeichert."
   }
 }

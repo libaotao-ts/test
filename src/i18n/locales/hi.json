@@ -592,8 +592,12 @@
     "needPersonalityMin10": "कृपया कम से कम 10 अक्षरों का व्यक्तित्व दर्ज करें",
     "needCharacterPersonality": "कृपया पात्र का व्यक्तित्व दर्ज करें",
     "needCharacterGreeting": "कृपया पात्र का अभिवादन दर्ज करें",
+    "needCharacterBackstory": "कृपया पात्र की पृष्ठभूमि दर्ज करें",
+    "needCharacterDialogue": "कृपया पात्र की संवाद शैली दर्ज करें",
     "createSuccess": "चरित्र सफलतापूर्वक बनाया गया",
     "editSuccess": "चरित्र सफलतापूर्वक अपडेट किया गया",
+    "personaCreateSuccess": "पर्सोना सफलतापूर्वक बनाया गया",
+    "personaEditSuccess": "पर्सोना सफलतापूर्वक अपडेट किया गया",
     "createFailedTryAgain": "निर्माण विफल, कृपया पुनः प्रयास करें",
     "tips": "सुझाव",
     "cancelWillDiscard": "रद्द करने पर डेटा सहेजा नहीं जाएगा, क्या आप जारी रखना चाहते हैं?",
@@ -621,6 +625,6 @@
     "personaName": "नाम",
     "personaPhoto": "फ़ोटो",
     "personaTags": "टैग",
-    "leaveConfirm": "यह पेज छोड़ें? आपका भरा हुआ डेटा सुरक्षित रहेगा।"
+    "leaveConfirm": "यह पेज छोड़ें? आपका भरा हुआ डेटा सहेजा नहीं जाएगा।"
   }
 }

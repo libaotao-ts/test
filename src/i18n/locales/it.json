@@ -592,8 +592,12 @@
     "needPersonalityMin10": "Inserisci almeno 10 caratteri per la personalità",
     "needCharacterPersonality": "Inserisci la personalità del personaggio",
     "needCharacterGreeting": "Inserisci il saluto del personaggio",
+    "needCharacterBackstory": "Inserisci lo sfondo del personaggio",
+    "needCharacterDialogue": "Inserisci lo stile di dialogo del personaggio",
     "createSuccess": "Personaggio creato con successo",
     "editSuccess": "Personaggio aggiornato con successo",
+    "personaCreateSuccess": "Persona creata con successo",
+    "personaEditSuccess": "Persona aggiornata con successo",
     "createFailedTryAgain": "Creazione del personaggio fallita, riprova",
     "tips": "Suggerimenti",
     "cancelWillDiscard": "Le informazioni inserite dopo l'annullamento non verranno salvate. Vuoi continuare?",
@@ -621,6 +625,6 @@
     "personaName": "Nome",
     "personaPhoto": "Foto",
     "personaTags": "Tag",
-    "leaveConfirm": "Uscire da questa pagina? Quanto inserito verrà conservato."
+    "leaveConfirm": "Uscire da questa pagina? Quanto inserito non verrà salvato."
   }
 }

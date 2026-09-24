@@ -592,8 +592,12 @@
     "needPersonalityMin10": "Please enter the personality at least 10 characters",
     "needCharacterPersonality": "Please enter the character personality",
     "needCharacterGreeting": "Please enter the character greeting",
+    "needCharacterBackstory": "Please enter the character background story",
+    "needCharacterDialogue": "Please enter the character dialogue style",
     "createSuccess": "Character created successfully",
     "editSuccess": "Character updated successfully",
+    "personaCreateSuccess": "Persona created successfully",
+    "personaEditSuccess": "Persona updated successfully",
     "createFailedTryAgain": "Character creation failed, please try again",
     "tips": "Tips",
     "cancelWillDiscard": "The information filled in after cancellation will not be saved. Do you want to continue?",
@@ -621,6 +625,6 @@
     "personaName": "Name",
     "personaPhoto": "Photo",
     "personaTags": "Tags",
-    "leaveConfirm": "Leave this page? Your unfinished input will be kept."
+    "leaveConfirm": "Leave this page? Your unfinished input will not be saved."
   }
 }

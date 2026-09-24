@@ -813,7 +813,7 @@ const createNewChatData = async(character, loading) => {
 
         .card-btns {
           position: absolute;
-          top: 6px;
+          top: 10px;
           right: 6px;
           z-index: 10;
           display: flex;
@@ -828,6 +828,25 @@ const createNewChatData = async(character, loading) => {
             justify-content: center;
             background-color: rgba(0, 0, 0, 1);
             color: #fff;
+            transition: background-color 0.2s ease, color 0.2s ease,
+              box-shadow 0.2s ease, transform 0.2s ease;
+
+            // 悬浮：底色转紫、图标变高亮黄、圆形光晕 + 放大。
+            // 图标是 el-icon 的 SVG（走 currentColor），改 color 就行，不用上遮罩；
+            // 按钮本身是正圆，box-shadow 会跟着圆走，不会像矩形盒子那样在圆角外留方框。
+            @media (hover: hover) {
+              &:hover {
+                background-color: #4b3a7a;
+                color: #ffef63;
+                box-shadow: 0 0 10px rgba(157, 116, 254, 0.75);
+                transform: scale(1.12);
+              }
+            }
+
+            // 按下：缩回去一点，给一点按压反馈
+            &:active {
+              transform: scale(0.98);
+            }
           }
         }
       }

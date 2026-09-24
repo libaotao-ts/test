@@ -9,7 +9,9 @@
         </div>
         <div class="dialog-img"><img :src="dialogImg(type)" alt="" /></div>
         <div class="dialog-close pointer" @click="handleClose">
-          <img src="@/assets/pic/action-close.png" alt="" />
+          <!-- 用 PNG 的透明度当形状遮罩、颜色交给 background-color，
+               这样悬浮时才能换色（<img> 的像素颜色改不了） -->
+          <span class="dialog-close-icon" aria-hidden="true"></span>
         </div>
       </div>
     </div>
@@ -140,6 +142,54 @@ const dialogImg = (data) => {
           overflow: hidden;
           color: #fff;
           font-weight: bold;
+          transition: color 0.2s ease, transform 0.2s ease;
+
+          // 悬浮：文字变高亮黄 + 上浮微放大。
+          // 居中用的 translate(-50%) 必须一起写进 transform，不能只写 scale，
+          // 否则按钮会从居中位置弹到右边去。
+          @media (hover: hover) {
+            &:hover {
+              color: #ffef63;
+              transform: translate(-50%) translateY(-2px) scale(1.03);
+            }
+          }
+
+          // 按下：落回原位，给一点按压反馈
+          &:active {
+            transform: translate(-50%) scale(0.99);
+          }
+
+          // 扫过按钮的高光。用底图当遮罩是必须的：按钮是带圆角的长胶囊，
+          // 不遮罩的话光带会从两端圆角外的透明区域透出来，变成一块方块白光。
+          //
+          // 位置用 background-position 控制（percentage 的位移量 = (容器宽 - 图宽) × p），
+          // 图定为 400% 宽时光带正好落在图的 45%~55%，于是 p=100% 时整条光带在按钮左侧画面外、
+          // p=0% 时在右侧画面外 —— 两头都能完全出画，不用越界的负百分比。
+          &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              100deg,
+              transparent 45%,
+              rgba(255, 255, 255, 0.38) 50%,
+              transparent 55%
+            );
+            background-size: 400% 100%;
+            background-position: 100% 0;
+            pointer-events: none;
+            -webkit-mask: url('@/assets/pic/action-btn.png') center / 100% 100% no-repeat;
+            mask: url('@/assets/pic/action-btn.png') center / 100% 100% no-repeat;
+            // 过渡只写在 hover 里：离场不设过渡，光带才不会原路滑回来
+            transition: none;
+          }
+
+          @media (hover: hover) {
+            &:hover::after {
+              background-position: 0% 0;
+              transition: background-position 0.6s ease;
+            }
+          }
         }
       }
 
@@ -167,9 +217,24 @@ const dialogImg = (data) => {
         width: 30px;
         height: 30px;
 
-        img {
-          max-width: 100%;
-          max-height: 100%;
+        // 用 PNG 的透明度当形状遮罩、颜色交给 background-color，
+        // 这样悬浮时才能直接换色（<img> 的像素颜色改不了）
+        .dialog-close-icon {
+          display: block;
+          width: 100%;
+          height: 100%;
+          background-color: #ffffff;
+          -webkit-mask: url('@/assets/pic/action-close.png') center / contain no-repeat;
+          mask: url('@/assets/pic/action-close.png') center / contain no-repeat;
+          transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        // 悬浮：图标变高亮黄 + 转四分之一圈放大（X 转 90° 终点形状不变，转的是过程）
+        @media (hover: hover) {
+          &:hover .dialog-close-icon {
+            background-color: #ffef63;
+            transform: rotate(90deg) scale(1.1);
+          }
         }
       }
     }

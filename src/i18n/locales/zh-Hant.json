@@ -592,8 +592,12 @@
     "needPersonalityMin10": "性格描述至少 10 字",
     "needCharacterPersonality": "請輸入角色性格",
     "needCharacterGreeting": "請輸入角色問候語",
+    "needCharacterBackstory": "請輸入角色背景故事",
+    "needCharacterDialogue": "請輸入角色對話風格",
     "createSuccess": "角色建立成功",
     "editSuccess": "角色更新成功",
+    "personaCreateSuccess": "人設創建成功",
+    "personaEditSuccess": "人設更新成功",
     "createFailedTryAgain": "建立失敗，請重試",
     "tips": "提示",
     "cancelWillDiscard": "取消後資料將不會保存，確定繼續嗎？",
@@ -621,6 +625,6 @@
     "personaName": "名稱",
     "personaPhoto": "照片",
     "personaTags": "標籤",
-    "leaveConfirm": "確定要離開此頁嗎？尚未提交的內容會保留。"
+    "leaveConfirm": "確定要離開此頁嗎？尚未提交的內容將不會保存。"
   }
 }

@@ -592,8 +592,12 @@
     "needPersonalityMin10": "Минимум 10 символов",
     "needCharacterPersonality": "Введите характер персонажа",
     "needCharacterGreeting": "Введите приветствие",
+    "needCharacterBackstory": "Введите предысторию персонажа",
+    "needCharacterDialogue": "Введите стиль общения персонажа",
     "createSuccess": "Персонаж создан успешно",
     "editSuccess": "Персонаж успешно обновлён",
+    "personaCreateSuccess": "Персона создана успешно",
+    "personaEditSuccess": "Персона успешно обновлена",
     "createFailedTryAgain": "Ошибка создания персонажа",
     "tips": "Советы",
     "cancelWillDiscard": "Данные будут потеряны. Продолжить?",
@@ -621,6 +625,6 @@
     "personaName": "Имя",
     "personaPhoto": "Фото",
     "personaTags": "Теги",
-    "leaveConfirm": "Покинуть страницу? Введённые данные сохранятся."
+    "leaveConfirm": "Покинуть страницу? Введённые данные не сохранятся."
   }
 }
