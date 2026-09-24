@@ -4,7 +4,6 @@ import { defineStore } from 'pinia'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
 
-// @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 所有聊天会话历史数组

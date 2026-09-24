@@ -51,7 +51,7 @@
     <div class="persona-head">
       <div class="tit">{{ $t('create.myPersona') }}</div>
     </div>
-    <div class="creation-container" :class="[isBelow ? 'minlist' : '']">
+    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" ref="personaCreationRef">
       <!-- 新增人设卡片（第一个位置） -->
       <div class="item pointer add-persona-card" @click="goCreatePersona">
         <div class="add-persona-inner">
@@ -93,6 +93,8 @@
         </div>
       </div>
     </div>
+    <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
+    <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
 
     <!-- clone模版 -->
     <div class="tit">{{ $t('create.cloneFrom') }}</div>
@@ -126,10 +128,12 @@ import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { EditPen } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
@@ -170,75 +174,41 @@ const userLoading = ref(false)
 const isLoadingMore = ref(false)
 const loading = ref(true)
 const userMorePage = ref(1)
-const userCreationRef = ref(null)
-const showMoreBtn = ref(false)
-const isExpanded = ref(false)
+// 「我的创作」的折叠/展开：超过一行就折叠成一行 + 显示「展开更多」
+const {
+  containerRef: userCreationRef,
+  showMoreBtn,
+  isExpanded,
+  refresh: checkShowMore,
+  expand: expandList,
+  collapse: collapseList,
+  reset: resetShowMore
+} = useRowExpand()
+// 「我的人设」同理（原来这一块完全没有折叠）
+const {
+  containerRef: personaCreationRef,
+  showMoreBtn: personaShowMoreBtn,
+  isExpanded: isPersonaExpanded,
+  refresh: checkPersonaShowMore,
+  expand: expandPersonaList,
+  collapse: collapsePersonaList,
+  reset: resetPersonaShowMore
+} = useRowExpand()
 
-const checkShowMore = () => {
-  nextTick(() => {
-    const el = userCreationRef.value
-    if (!el) return
-    // 只显示一行的高度
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    // 容器实际高度
-    const containerHeight = el.offsetHeight
-    // 如果内容高度大于一行，则显示按钮
-    // showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
-    showMoreBtn.value = ocList.value.length > 7
-    // console.log('input--> showMoreBtn.value',ocUserArr.value.length, showMoreBtn.value,isExpanded.value)
-    // 如果未展开，限制高度
-    if (!isExpanded.value && showMoreBtn.value) {
-      el.style.maxHeight = rowHeight + 'px'
-      el.style.overflow = 'hidden'
-    } else {
-      el.style.maxHeight = ''
-      el.style.overflow = ''
-      showMoreBtn.value = false
-    }
-  })
-}
 watch(ocUserArr, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  checkShowMore()
+})
+watch(personaList, () => {
+  resetPersonaShowMore()
+  checkPersonaShowMore()
 })
 watch(route.fullPath, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  resetPersonaShowMore()
+  checkShowMore()
+  checkPersonaShowMore()
 })
-
-// 展开全部
-const expandList = () => {
-  isExpanded.value = true
-  const el = userCreationRef.value
-  if (el) {
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = ''
-    setTimeout(() => {
-      el.style.maxHeight = ''
-    }, 400)
-  }
-  showMoreBtn.value = false
-}
-// 收起
-const collapseList = () => {
-  isExpanded.value = false
-  const el = userCreationRef.value
-  if (el) {
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = 'hidden'
-    requestAnimationFrame(() => {
-      el.style.maxHeight = rowHeight + 'px'
-    })
-  }
-  showMoreBtn.value = true
-}
 
 onMounted(async() => {
   await mainStore.$hydrate()
@@ -256,6 +226,7 @@ onMounted(async() => {
     })
   }
   checkShowMore()
+  checkPersonaShowMore()
 
   useIntersectionObserver(
     targetRef,
@@ -285,6 +256,7 @@ onActivated(() => {
     queryOCUser(1)
   }
   checkShowMore()
+  checkPersonaShowMore()
 })
 
 // 获取OC数据
@@ -463,23 +435,11 @@ const setDefaultPersona = async(item) => {
 }
 
 // 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 具体读写放在 utils/chatPersona.js：会话→人设映射只能有一个出处，
+// 否则这里和侧栏各写一份、早晚不同步
 const clearPersonaFromConversations = (personaUuid) => {
-  try {
-    const map = JSON.parse(localStorage.getItem('personaCurrentIdMap') || '{}')
-    if (!map || typeof map !== 'object') return
-    let changed = false
-    Object.keys(map).forEach((conversationId) => {
-      if (map[conversationId] === personaUuid) {
-        delete map[conversationId]
-        changed = true
-      }
-    })
-    if (changed) {
-      localStorage.setItem('personaCurrentIdMap', JSON.stringify(map))
-    }
-  } catch (error) {
-    console.error('清理会话人设记录失败:', error)
-  }
+  clearPersonaFromAllConversations(personaUuid)
 }
 
 // 点击删除
@@ -620,6 +580,8 @@ const createNewChatData = async(character, loading) => {
     store.addChat(obj)
     loading.close()
     store.changeChat(obj.init.conversation)
+    // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+    bindDefaultPersonaToConversation(obj.init.conversation)
     router.push('/chat')
   } catch (error) {
     loading.close()
@@ -723,8 +685,19 @@ const createNewChatData = async(character, loading) => {
       width: 100%;
       display: grid;
       gap: 15px;
-      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-      overflow: auto;
+      // minmax 的下限用 min() 夹一层：容器比 13rem 还窄时（大字号 + 窄栏）
+      // 直接用 13rem 当列下限会把列撑得比容器宽，于是冒出一条横向滚动条。
+      // 夹住之后最窄也就等于容器宽度，永远不溢出。
+      grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+      // 这里永远不该出现滚动条，两个方向都裁掉：
+      // ① 列数是按容器宽度算出来的，横向本就不会溢出（除非字号把 13rem 顶得比容器还宽，
+      //    上面 minmax(min()) 已经夹住了）；
+      // ② 关键：卡片悬浮是 transform: scale(1.05)，而「变换后的盒子」按规范要算进容器的
+      //    可滚动区域 —— 280px 高的卡片放大后上下各多出 3.5px，overflow: auto 就会
+      //    因此冒出一条滚动条（鼠标一移上去内容就"滑"一下）。
+      // 收起状态本来就靠内联的 overflow: hidden 裁剪、展开状态高度是 auto 无需滚动,
+      // 所以这里写 hidden 不会挡住任何正常滚动。
+      overflow: hidden;
       align-items: stretch;
       position: relative;
       transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
@@ -735,6 +708,9 @@ const createNewChatData = async(character, loading) => {
 
       .item {
         width: 100%;
+        // 栅格项默认 min-width: auto，会被卡片内部内容（比如 nowrap 的长名字）
+        // 的 min-content 顶开，把 1fr 轨道撑得比容器宽 —— 允许收缩就没这问题
+        min-width: 0;
         height: 280px;
         border-radius: 16px;
         border: 1px solid var(--, #3b3148);
@@ -819,7 +795,7 @@ const createNewChatData = async(character, loading) => {
 
         .card-btns {
           position: absolute;
-          top: 6px;
+          top: 10px;
           right: 6px;
           z-index: 10;
           display: flex;
@@ -834,6 +810,25 @@ const createNewChatData = async(character, loading) => {
             justify-content: center;
             background-color: rgba(0, 0, 0, 1);
             color: #fff;
+            transition: background-color 0.2s ease, color 0.2s ease,
+              box-shadow 0.2s ease, transform 0.2s ease;
+
+            // 悬浮：底色转紫、图标变高亮黄、圆形光晕 + 放大。
+            // 图标是 el-icon 的 SVG（走 currentColor），改 color 就行，不用上遮罩；
+            // 按钮本身是正圆，box-shadow 会跟着圆走，不会像矩形盒子那样在圆角外留方框。
+            @media (hover: hover) {
+              &:hover {
+                background-color: #4b3a7a;
+                color: #ffef63;
+                box-shadow: 0 0 10px rgba(157, 116, 254, 0.75);
+                transform: scale(1.12);
+              }
+            }
+
+            // 按下：缩回去一点，给一点按压反馈
+            &:active {
+              transform: scale(0.98);
+            }
           }
         }
       }

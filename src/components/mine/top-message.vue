@@ -232,7 +232,7 @@ const avatarConfirm = async(data) => {
     </div>
     <!-- 搜索 -->
     <div class="search-icon pointer" @click="router.replace('/search')">
-      <img src="@/assets/pic/search-icon.png" alt="" />
+      <span class="top-bar-icon icon-search" />
     </div>
     <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">{{ t('chat.getPro') }}</div>
     <!-- 钻石余额 -->
@@ -249,7 +249,7 @@ const avatarConfirm = async(data) => {
     <!-- 钻石消耗数据信息  v-if="!isBelow"-->
     <div class="info">
       <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
-        <img src="@/assets/pic/infoIcn.png" alt="" />
+        <span class="top-bar-icon icon-info" />
       </a>
       <!-- <div class="dot"></div> -->
       <div class="infoList dropdown-menu dropdown-menu-end">
@@ -460,14 +460,44 @@ const avatarConfirm = async(data) => {
       height: 37px;
     }
 
+    // 顶栏单色图标：PNG 只当形状遮罩，颜色由 background-color 决定，
+    // 这样悬浮时才能直接换色（<img> 的像素颜色改不了）
+    .top-bar-icon {
+      display: block;
+      background-color: #ffffff;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      transition: background-color 0.2s ease;
+    }
+
+    .icon-search {
+      width: 48px;
+      height: 48px;
+      -webkit-mask-image: url('@/assets/pic/search-icon.png');
+      mask-image: url('@/assets/pic/search-icon.png');
+    }
+
+    .icon-info {
+      width: 20px;
+      height: 24px;
+      -webkit-mask-image: url('@/assets/pic/infoIcn.png');
+      mask-image: url('@/assets/pic/infoIcn.png');
+    }
+
     .search-icon {
       margin-right: 10px;
       width: 48px;
       height: 48px;
 
-      img {
-        max-width: 100%;
-        max-height: 100%;
+      // 悬浮搜索图标：变黄（与站内高亮黄一致）
+      @media (hover: hover) {
+        &:hover .top-bar-icon {
+          background-color: #ffef63;
+        }
       }
     }
 
@@ -476,6 +506,13 @@ const avatarConfirm = async(data) => {
       height: 48px;
       position: relative;
 
+      // 悬浮铃铛图标：变黄
+      @media (hover: hover) {
+        &:hover .top-bar-icon {
+          background-color: #ffef63;
+        }
+      }
+
       > a {
         width: 100%;
         height: 100%;
@@ -483,11 +520,6 @@ const avatarConfirm = async(data) => {
         display: flex;
         justify-content: center;
         align-items: center;
-
-        > img {
-          width: 20px;
-          height: 24px;
-        }
       }
 
       > .dot {

@@ -128,12 +128,17 @@
             <!-- AI 生图中：只在该图片框内显示加载，不阻塞其它操作 -->
             <div class="photo-generating" v-if="photoGenerating">
               <img src="@/assets/pic/loading2.svg" alt="" />
+              <!-- 接口返回 progress 时才显示，拿不到就不显示（不显示假的 0%） -->
+              <span v-if="photoProgress > 0" class="generating-progress">{{ photoProgress }}%</span>
               <span>{{ $t('create.generatingPhoto') }}</span>
             </div>
             <!-- AI 生图失败：停止轮询，等待用户手动重试 -->
-            <div class="photo-generating photo-retry" v-else-if="photoFailed" @click.stop="retryCharacterPhoto">
-              <div class="retry-icon">↻</div>
-              <span>{{ $t('create.retryGenerate') }}</span>
+            <!-- 点击只绑在图标和文字上，不再整块覆盖层吞点击：点框里其它地方会冒泡到
+                 外层 onPhotoClick，用户可以改成自己上传（钻石不足时重试注定失败，
+                 必须给他另一条出路，否则这一页只能刷新重来） -->
+            <div class="photo-generating photo-retry" v-else-if="photoFailed">
+              <div class="retry-icon pointer" @click.stop="retryCharacterPhoto">↻</div>
+              <span class="pointer" @click.stop="retryCharacterPhoto">{{ $t('create.retryGenerate') }}</span>
             </div>
           </div>
           </div>
@@ -371,7 +376,13 @@
     :show-close="true"
   >
     <div class="photo-action-list">
-      <div class="photo-action-item pointer" @click="chooseCrop">
+      <!-- 老图床（icdn1）的图不带 CORS，裁剪器读不到像素、只会裁出空白，
+           所以那种图只给「上传图片」这一条路，不显示裁剪入口 -->
+      <div
+        v-if="!isCurrentPhotoUncroppable"
+        class="photo-action-item pointer"
+        @click="chooseCrop"
+      >
         <el-icon><Crop /></el-icon>
         <span>{{ $t('create.cropImage') }}</span>
       </div>
@@ -467,10 +478,23 @@ const isPersona = computed(() => {
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗
 const showPhotoAction = ref(false)
+// 当前图片能不能裁剪：老图床（icdn1.emarachat.ai）不给 CORS 响应头，
+// 页面 fetch 不下来、裁剪器的 canvas 也就拿不到像素（只会裁出空白），
+// 所以那种图不给裁剪入口，只留「上传图片」。
+// 复用 isExpiringMediaUrl 是刻意的：那一个 host 列表同时代表「会过期的签名图」
+// 和「不能跨域读取的图」，两件事的判定源是同一个，新增 host 时只需要改一处。
+const isCurrentPhotoUncroppable = computed(() => {
+  const current = activePhotoType.value === 'cover'
+    ? coverUrl.value || cover.value
+    : avatarUrl.value || avatar.value
+  return isExpiringMediaUrl(current)
+})
 // AI 生图中（只在该图片框内显示加载，不阻塞其它操作）
 const photoGenerating = ref(false)
 // AI 生图失败，等待用户手动重试（失败后不再自动请求接口）
 const photoFailed = ref(false)
+// 生图进度（0-100），来自轮询接口返回的 progress 字段；拿不到时保持 0 → 不显示
+const photoProgress = ref(0)
 // 组件是否已卸载：卸载后轮询立即退出，避免继续发请求或弹出不属于当前页面的弹窗
 let isUnmounted = false
 onUnmounted(() => {
@@ -507,9 +531,14 @@ const initPersonaDefaults = async() => {
     hasExistingPersona.value = true
   }
 }
-
 const editingCharacterId = computed(() =>
-  route.query.action === 'edit' ? String(route.query.characterId || cloneData.value?.uuid || '') : ''
+  // 优先路由里的 characterId；其次 curClone —— 编辑态回填/人设判定用的就是它，
+  // 创作中心列表的编辑入口不带 characterId，只能靠 curClone 认人。
+  // 放在 cloneData 之前：cloneData 可能是上一次克隆流程残留的，用它当 uuid
+  // 会把这次编辑的表单数据更新到另一个角色上。
+  route.query.action === 'edit'
+    ? String(route.query.characterId || curClone.value?.uuid || cloneData.value?.uuid || '')
+    : ''
 )
 const isEditMode = computed(() => Boolean(editingCharacterId.value))
 
@@ -637,6 +666,29 @@ const hasFormContent = () => {
   )
 }
 
+// 进入页面（表单填完）时的表单指纹，用来判断用户「到底改没改」。
+// 不能只看「表单有没有内容」：编辑态打开时表单本来就是满的，那样「点开修改、
+// 什么都没动、再离开」也会弹确认框。
+let initialFormSignature = ''
+
+// 表单指纹：只含用户能改的字段。
+// 图片只比路径、去掉 ?exp&sig 这类签名参数 —— 签名图过期后系统会自动换成新的签名地址，
+// 同一张图的 URL 会变，不去掉查询串就会把「系统刷新签名」误判成用户改了图。
+const formSignature = () => JSON.stringify([
+  name.value.trim(),
+  gender.value,
+  String(age.value ?? ''),
+  intro.value.trim(),
+  personality.value.trim(),
+  background.value.trim(),
+  dialogue.value.trim(),
+  greeting.value.trim(),
+  Array.isArray(tags.value) ? [...tags.value] : [],
+  isPublic.value,
+  String(avatarUrl.value || avatar.value).split('?')[0],
+  String(coverUrl.value || cover.value).split('?')[0]
+])
+
 // 用来判断传递到创作页中的数据是oc编辑还是oc创作还是人物创作
 
 // 兼容旧调用名：表单回填统一走 fillFromCharacter
@@ -669,26 +721,33 @@ onMounted(() => {
   if (isPersona.value && !isEdit.value) {
     initPersonaDefaults()
   }
-})
 
-onBeforeUnmount(() => {
-  // 表单已提交成功：不能把提交过的内容再缓存回去
-  // 用户点「取消」放弃：缓存已清掉，不能又写回来
-  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
-  // 没有内容：不必留一条空记录
-  if (formSubmitted || formDiscarded || isRouteDrivenForm() || !hasFormContent()) return
-  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
+  // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
+  if (isPersona.value && !isEdit.value) {
+    initPersonaDefaults()
+  }
+
+  // 表单已填好，记下基准指纹：之后离开时只有「和这里不一样」才弹确认。
+  // 必须放在所有回填之后（包括 initPersonaDefaults），否则回填本身会被算成用户改动
+  initialFormSignature = formSignature()
 })
 
 // 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
 // 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
+// 注意：页面有表单缓存（见 createCenterFormCache），确认离开不等于丢弃 ——
+// 未提交的内容会在组件卸载时落盘，下次进「新建」自动回填，文案要和行为一致。
 onBeforeRouteLeave(async(to) => {
   const forceConfirm = confirmOnLeave
   // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
   confirmOnLeave = false
 
-  // 提交成功 / 已在别处确认过 / 表单没内容 → 直接放行，不打扰
-  if (formSubmitted || skipLeaveConfirm || !hasFormContent()) return true
+  // 提交成功 / 已在别处确认过 / 表单没内容 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
+  if (
+    formSubmitted ||
+    skipLeaveConfirm ||
+    !hasFormContent() ||
+    formSignature() === initialFormSignature
+  ) return true
 
   // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
   // 而且表单已缓存、回来还能接着填，所以侧边栏点「创作中心」不该弹框。
@@ -703,6 +762,15 @@ onBeforeRouteLeave(async(to) => {
     type: 'confuse',
     confirmText: t('common.yes')
   })
+})
+
+onBeforeUnmount(() => {
+  // 表单已提交成功：不能把提交过的内容再缓存回去
+  // 用户点「取消」放弃：缓存已清掉，不能又写回来
+  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
+  // 没有内容：不必留一条空记录
+  if (formSubmitted || formDiscarded || isRouteDrivenForm() || !hasFormContent()) return
+  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
 })
 
 // 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
@@ -781,10 +849,14 @@ const openAiCreation = async() => {
 
   photoGenerating.value = true
   photoFailed.value = false
+  photoProgress.value = 0 // 新一轮生图，进度归零
 
   try {
     const res = await createRawImageTask(payload)
     console.log('生成角色照片 创建任务响应:', res)
+    // 服务端在「创建任务」这一步就已经扣了钻石，这里立刻调 userinfo 刷新用户信息，
+    // 顶栏余额实时更新（不必等轮询结束，轮询可能要几分钟）
+    mainStore.updateUser()
     const taskId = res?.taskId
     if (!taskId) {
       photoGenerating.value = false
@@ -802,6 +874,9 @@ const openAiCreation = async() => {
     photoGenerating.value = false
     photoFailed.value = true
     console.log('生成角色照片 创建任务错误:', error)
+    // 创建任务失败（含钻石不足 403）时服务端也可能已产生扣费，
+    // 同样刷新一次，保证跳商店前的余额是最新的
+    mainStore.updateUser()
     // 钻石不足 / 需要订阅：后端会带回路由，直接跳转，不再弹通用失败弹窗
     if (handleGenerateActionError(error)) return
     action({
@@ -963,6 +1038,11 @@ const pollCharacterPhoto = async(taskId, payload) => {
       // 请求期间组件可能已卸载，不再处理结果，避免弹出不属于当前页面的弹窗
       if (isUnmounted) return
       console.log('生成角色照片 任务状态:', status)
+      // 同步进度（接口没有该字段时保持原值，不影响流程）
+      const progressValue = Number(status?.progress)
+      if (Number.isFinite(progressValue)) {
+        photoProgress.value = Math.max(0, Math.min(100, progressValue))
+      }
       const code = Number(status?.code)
       if (code === 200) {
         const url = status?.image || status?.url || status?.video || ''
@@ -1078,8 +1158,10 @@ watch(files, (value) => {
 
 // 点击图片框：弹出「裁剪 / 上传」选择
 const onPhotoClick = (type) => {
-  // AI 生图中 / 生图失败待重试时，屏蔽图片框点击，避免弹出裁剪/上传弹窗
-  if (photoGenerating.value || photoFailed.value) return
+  // 只在「真正生图中」屏蔽点击（避免裁剪/上传弹窗和生图流程打架）。
+  // 生图失败待重试时不再屏蔽：失败不等于占用中，用户有权改成自己上传 ——
+  // 否则钻石不足时既不能重试成功、又不能上传，这一页就卡死了。
+  if (photoGenerating.value) return
   activePhotoType.value = type
   showPhotoAction.value = true
 }
@@ -1225,6 +1307,10 @@ const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileD
 })
 
 const openImageToText = () => {
+  // 清掉上一次 AI 生图失败留下的「重试」覆盖层：用户已经改走「图片生成文字」这条路，
+  // 那个失败的生成任务不会再被重试，留着它既白占着图片框，也让人以为还在等它。
+  // 顺带这也解除了 onPhotoClick 里「待重试时屏蔽点图」的限制，用户可以改为自己上传。
+  photoFailed.value = false
   openTextFile()
 }
 
@@ -1365,6 +1451,18 @@ const imgConfirm = async(data) => {
             cover.value = data
           }
         }
+
+        // 封面框已下线（见模板里被注释掉的 create-photo-group），头像框上传的这张图
+        // 就是唯一的图：跟着补一份 cover，否则全新角色（人设/OC）的 cover 恒为空，
+        // 提交时会一直被「请设置角色背景」拦住
+        if (!cover.value) {
+          coverUrl.value = res.url
+          cover.value = data
+        }
+
+        // 用户自己裁剪上传成功了：上一次生图失败的状态已经过期，清掉它，
+        // 否则那个「重试」覆盖层会一直盖在他刚传上去的图上
+        photoFailed.value = false
       }
       loading.close()
       dialogVisibleCorpper.value = false
@@ -1658,7 +1756,14 @@ const submit = async() => {
 
   fillCoverFromAvatar()
 
-  if (!cover.value) {
+  // 图片要求：avatar 和 cover「有一张就行」，cover 不是必填，不用要求也不该要求。
+  // 封面框已下线（见模板里被注释掉的 create-photo-group），头像框上传的图会同步补一份 cover，
+  // 所以正常路径下二者是同一张图；只有两者都为空时才拦（无图的角色会在创作中心卡片、
+  // 聊天列表头像、探索页封面上都显示成空白）。
+  //
+  // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
+  // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
+  if (!avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackground'),
@@ -1688,8 +1793,30 @@ const submit = async() => {
     return
   }
 
-  // 人设模式不展示开场语输入框（见模板里的 v-if="!isPersona"），
-  // 不能把它当必填，否则人设填得再全也提交不了
+  if (!background.value.trim()) {
+    action({
+      title: t('common.warning'),
+      message: t('create.needCharacterBackstory'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  // 同「开场白」：「对话风格」输入框在人设模式下也是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填会让人设永远提交不了 —— 跳过该校验
+  if (!isPersona.value && !dialogue.value.trim()) {
+    action({
+      title: t('common.warning'),
+      message: t('create.needCharacterDialogue'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  // 人设模式下「开场白」输入框是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填就会让用户永远无法提交 —— 跳过该校验
   if (!isPersona.value && !greeting.value.trim()) {
     action({
       title: t('common.warning'),
@@ -1782,12 +1909,24 @@ const submit = async() => {
 
       const result = action({
         title: t('common.success'),
-        message: editingId ? t('create.updateSuccess') : t('create.createSuccess'),
+        // 人设和 OC 的措辞分开：建/改人设时说的是「人设创建成功」，不该冒出 character
+        message: isPersona.value
+          ? t(isEdit.value ? 'create.personaEditSuccess' : 'create.personaCreateSuccess')
+          : t(isEdit.value ? 'create.editSuccess' : 'create.createSuccess'),
         type: 'success',
         confirmText: t('common.ok')
       })
+      // 从聊天页右侧栏进来的（编辑角色/人设都会带 returnTo 指向聊天页）：保存后回聊天页，
+      // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
+      // 而不是被丢到创作中心。
+      const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+      const backToChat = Boolean(returnTo) && router.resolve(returnTo).name === 'chat'
+
       if (result) {
-        if (editingId) {
+        if (backToChat) {
+          setStore.showChatRight = true
+          router.replace(returnTo)
+        } else if (editingId) {
           // 更新成功后回到角色详情页看结果（详情页会重新拉一次接口）
           router.push({
             name: 'character',
@@ -1797,6 +1936,9 @@ const submit = async() => {
             }
           })
         } else {
+          // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
+          // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
+          // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
           localStorage.setItem('character', JSON.stringify(res))
           router.push({
             path: '/create',
@@ -1829,20 +1971,28 @@ const submit = async() => {
 
 // 取消创建
 const cancle = async() => {
-  const res = await action({
-    title: t('create.tips'),
-    message: t('create.cancelWillDiscard'),
-    type: 'confuse',
-    confirmText: t('common.yes')
-  })
-  if (!res) return
-  // 用户明确选择放弃这次编辑：清掉表单缓存，下次进来是空表单。
-  // 这里已经确认过一次，置位跳过路由守卫的二次确认
-  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+  // 表单和进来时一样（没改过）：没有什么可丢弃的，不必问「取消将丢弃」，直接走。
+  // 判断口径和路由守卫用的同一个指纹，两处不要各写一套。
+  if (formSignature() !== initialFormSignature) {
+    const res = await action({
+      title: t('create.tips'),
+      message: t('create.cancelWillDiscard'),
+      type: 'confuse',
+      confirmText: t('common.yes')
+    })
+    if (!res) return
+  }
+  // 用户明确选择放弃这次填写：清掉表单缓存，下次进来是空表单；
   // 标记「已放弃」：路由跳转后组件卸载时不要再把表单缓存回去
+  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
   formDiscarded = true
+  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
   skipLeaveConfirm = true
-  router.push({ name: 'home', params: { lang: route.params.lang } })
+  // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
+  // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏
+  // 编辑人设进来的回聊天页；没有来源信息时才回落到创作中心。
+  // 原来这里写死跳 name: 'home'，等于取消创建就把人扔到探索页去了。
+  safeBackNavigate({ router, route, defaultBasePath: 'create' })
 }
 </script>
 
@@ -1946,6 +2096,23 @@ const cancle = async() => {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          border: 1px solid transparent;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+
+          // 悬浮：边框变紫、底色微亮
+          @media (hover: hover) {
+            &:hover {
+              border-color: rgba(157, 116, 254, 0.65);
+              background-color: #4c4360;
+            }
+          }
+
+          // 聚焦：更明显的紫色边框 + 外发光
+          &:focus-within {
+            border-color: #9d74fe;
+            background-color: #4c4360;
+            box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+          }
 
           input {
             width: 85%;
@@ -1953,11 +2120,26 @@ const cancle = async() => {
             border: none;
             background: transparent;
             color: #fff;
+
+            &::placeholder {
+              transition: color 0.2s ease;
+            }
+          }
+
+          &:hover input::placeholder,
+          &:focus-within input::placeholder {
+            color: #c9b8ff;
           }
 
           .input-count {
             margin-right: 10px;
             color: #b3a6bf;
+            transition: color 0.2s ease;
+          }
+
+          &:hover .input-count,
+          &:focus-within .input-count {
+            color: #c9b8ff;
           }
         }
 
@@ -1974,6 +2156,24 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             margin-right: 20px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.8);
+                background-color: #4c4360;
+
+                .gender-item-name {
+                  color: #c9b8ff;
+                }
+              }
+            }
+
+            .gender-item-name {
+              transition: color 0.2s ease;
+            }
 
             .doat {
               width: 12px;
@@ -2025,6 +2225,15 @@ const cancle = async() => {
             justify-content: center;
             position: relative;
             // margin-right: 26px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：虚线边框变亮 + 外发光
+            @media (hover: hover) {
+              &:hover {
+                border-color: #b99cff;
+                box-shadow: 0 0 0 4px rgba(157, 116, 254, 0.16);
+              }
+            }
 
             .cover-img {
               width: 100%;
@@ -2098,29 +2307,40 @@ const cancle = async() => {
                 color: #fff;
                 font-size: 14px;
               }
+
+              // 进度数字放在「生成中…」上面，字号更大更醒目
+              .generating-progress {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1;
+                color: #ffef63;
+              }
             }
 
             // 生图失败：显示重试入口（不透明底，避免与下层文字重叠）
             .photo-retry {
               background: rgba(0, 0, 0, 0.85);
-              cursor: pointer;
 
               .retry-icon {
                 font-size: 40px;
                 line-height: 1;
                 color: #826efe;
+                transition: color 0.2s ease;
               }
 
               span {
                 color: #c9b8ff;
                 font-weight: 600;
+                transition: color 0.2s ease;
               }
 
-              &:hover {
-                background: rgba(0, 0, 0, 0.92);
-
-                .retry-icon {
-                  color: #9d74fe;
+              // 可点的只有图标和文字这两个重试入口（整块覆盖层不再吞点击，
+              // 点框里别处是「自己上传」），所以悬浮反馈也只给它们，
+              // 不给整块 —— 否则会误导成「点哪都能重试」。
+              @media (hover: hover) {
+                .retry-icon:hover,
+                span:hover {
+                  color: #ffef63;
                 }
               }
             }
@@ -2153,11 +2373,19 @@ const cancle = async() => {
 
             strong {
               font-size: 17px;
+              transition: color 0.2s ease;
             }
 
             small {
               color: #cdbfe2;
               font-size: 13px;
+            }
+
+            // 悬浮：主标题变高亮黄
+            @media (hover: hover) {
+              &:hover strong {
+                color: #ffef63;
+              }
             }
           }
         }
@@ -2193,11 +2421,19 @@ const cancle = async() => {
 
           strong {
             font-size: 17px;
+            transition: color 0.2s ease;
           }
 
           small {
             color: #cdbfe2;
             font-size: 13px;
+          }
+
+          // 悬浮：主标题变高亮黄
+          @media (hover: hover) {
+            &:hover strong {
+              color: #ffef63;
+            }
           }
         }
 
@@ -2251,6 +2487,17 @@ const cancle = async() => {
             color: #fff;
             margin-top: 20px;
             margin-bottom: 10px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.75);
+                background-color: #453a55;
+                color: #c9b8ff;
+              }
+            }
           }
 
           .create-tags-input {
@@ -2262,6 +2509,14 @@ const cancle = async() => {
             align-items: center;
             margin-bottom: 10px;
             overflow: hidden;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+            // 聚焦输入框时整条变色，和上面的输入框保持一致
+            &:focus-within {
+              border-color: #9d74fe;
+              box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+            }
 
             .tags-manual-input {
               flex: 1;
@@ -2285,9 +2540,11 @@ const cancle = async() => {
               color: #fff;
               background-color: #665096;
               font-size: 14px;
+              transition: background-color 0.2s ease, color 0.2s ease;
 
               &:hover {
                 background-color: #826efe;
+                color: #ffef63;
               }
             }
           }
@@ -2392,6 +2649,15 @@ const cancle = async() => {
               display: flex;
               align-items: center;
               justify-content: center;
+              transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+              // 悬浮：圆点边框变紫
+              @media (hover: hover) {
+                &:hover {
+                  border-color: #9d74fe;
+                  box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+                }
+              }
             }
 
             .active {
@@ -2422,7 +2688,14 @@ const cancle = async() => {
             border-radius: 13px;
             background: #5f576b;
             position: relative;
-            transition: background 0.2s ease;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：外发光（锁定时不给反馈，因为点了也没用）
+            @media (hover: hover) {
+              &:not(.locked):hover {
+                box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.25);
+              }
+            }
 
             .switch-dot {
               position: absolute;
@@ -2507,11 +2780,26 @@ const cancle = async() => {
             padding: 0 16px;
             background: linear-gradient(to right, #9d74fe, #814fff);
             border-radius: 18px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：上浮 + 发光，文字变高亮黄
+            @media (hover: hover) {
+              &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 18px rgba(129, 79, 255, 0.45);
+
+                span {
+                  color: #ffef63;
+                }
+              }
+            }
+
             span {
               color: #fff;
               font-size: 14px;
               font-weight: 600;
               white-space: nowrap;
+              transition: color 0.2s ease;
             }
           }
         }
@@ -2543,6 +2831,20 @@ const cancle = async() => {
             font-weight: bold;
             font-size: 18px;
             border-radius: 28px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+
+            // 悬浮：上浮 + 发光 + 变亮
+            @media (hover: hover) {
+              &:hover {
+                transform: translateY(-2px);
+                filter: brightness(1.1);
+                box-shadow: 0 8px 22px rgba(129, 79, 255, 0.5);
+              }
+            }
+
+            &:active {
+              transform: translateY(0);
+            }
           }
 
           .create-cancle-btn {
@@ -2556,6 +2858,17 @@ const cancle = async() => {
             color: #fff;
             font-size: 18px;
             font-weight: bold;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.75);
+                background-color: #4c4360;
+                color: #c9b8ff;
+              }
+            }
           }
         }
       }

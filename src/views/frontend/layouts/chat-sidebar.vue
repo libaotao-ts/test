@@ -73,7 +73,7 @@
               {{ item.init.messageNew ? item.init.messageNew.content : item.init.message.content }}
             </div>
             <div class="item-delete-btn" @click.stop="clickDelete(ix)">
-              <img src="@/assets/pic/delete-o.png" alt="" />
+              <span class="item-delete-icon" />
             </div>
           </div>
         </div>
@@ -362,6 +362,17 @@ const clickClear = async() => {
           margin-right: 10px;
           flex-shrink: 0;
           background: rgba(255, 255, 255, 0.04);
+          transition: transform 0.25s ease;
+
+          // 悬浮头像：轻微放大（放大的是外层圆形容器，
+          // 里面的 el-image 与圆形裁切一起被带大，形状不变）
+          @media (hover: hover) {
+            &:hover {
+              transform: scale(1.1);
+              position: relative;
+              z-index: 2; // 放大后压住右侧文字，不被盖住
+            }
+          }
 
           .el-image,
           .avatar-safe {
@@ -405,6 +416,14 @@ const clickClear = async() => {
               overflow: hidden;
               text-overflow: ellipsis;
               max-width: 100px;
+              transition: color 0.2s ease;
+
+              // 悬浮名字文字：变黄（与侧边栏菜单文字的高亮黄一致）
+              @media (hover: hover) {
+                &:hover {
+                  color: #ffef63;
+                }
+              }
             }
 
             .item-top-right {
@@ -449,9 +468,23 @@ const clickClear = async() => {
               width: 16px;
               height: 16px;
 
-              img {
-                max-width: 100%;
-                max-height: 100%;
+              // 用 PNG 的透明度当形状遮罩、颜色交给 background-color，
+              // 这样悬浮时才能直接换色（<img> 的像素颜色改不了）
+              .item-delete-icon {
+                display: block;
+                width: 100%;
+                height: 100%;
+                background-color: #b3a6bf; // 原图标色 rgb(179,166,191)
+                -webkit-mask: url('@/assets/pic/delete-o.png') center / contain no-repeat;
+                mask: url('@/assets/pic/delete-o.png') center / contain no-repeat;
+                transition: background-color 0.2s ease;
+              }
+
+              // 悬浮：图标变黄（与侧边栏菜单文字的高亮黄保持一致）
+              @media (hover: hover) {
+                &:hover .item-delete-icon {
+                  background-color: #ffef63;
+                }
               }
             }
           }

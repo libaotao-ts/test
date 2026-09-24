@@ -175,7 +175,15 @@ const sideStyle = computed(() => {
 })
 
 const goCreateCenter = () => {
-  pushRouter('/create')
+  // 已经在创作中心时（创作列表页 create / 表单页 create-center）不再跳转：
+  // 这两个页面在侧边栏里是同一个入口（都会高亮），
+  // 从表单页再点一次不该把正在填的表单顶回列表页，也不该触发离开确认
+  const isAlreadyInCreateCenter =
+    route.name === 'create' || route.name === 'create-center'
+
+  if (!isAlreadyInCreateCenter) {
+    pushRouter('/create')
+  }
 
   if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
     sessionStorage.setItem('hasVisitedCreateCenter', 'true')
@@ -434,6 +442,14 @@ onBeforeUnmount(() => {
         overflow-wrap: anywhere;
         word-break: break-word;
         color: #fff;
+        transition: color 0.2s ease;
+      }
+
+      // 悬浮菜单项时文字变黄（与站内高亮黄保持一致）
+      @media (hover: hover) {
+        &:hover .side-menu-item-text {
+          color: #ffef63;
+        }
       }
 
       .ai-creation-menu-icon {

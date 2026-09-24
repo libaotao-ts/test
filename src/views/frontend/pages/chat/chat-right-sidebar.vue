@@ -303,6 +303,7 @@ import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhot
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -601,28 +602,9 @@ const hasPersona = computed(() => personaList.value.length > 0)
 const currentConversationId = computed(() => store.chat?.init?.conversation || '')
 // 当前使用的人设 id（按会话存本地，切换人设时更新）
 const currentPersonaId = ref('')
-// 每个会话当前使用的人设：{ [conversationId]: personaUuid }
-const PERSONA_MAP_KEY = 'personaCurrentIdMap'
+// 会话 → 人设 的本地映射读写抽到了 utils/chatPersona.js：
+// 建会话的入口也要写同一份映射，放两份会不同步
 
-const readPersonaMap = () => {
-  try {
-    const map = JSON.parse(localStorage.getItem(PERSONA_MAP_KEY) || '{}')
-    return map && typeof map === 'object' ? map : {}
-  } catch {
-    return {}
-  }
-}
-
-const writePersonaByConversation = (conversationId, personaId) => {
-  if (!conversationId) return
-  const map = readPersonaMap()
-  if (personaId) {
-    map[conversationId] = personaId
-  } else {
-    delete map[conversationId]
-  }
-  localStorage.setItem(PERSONA_MAP_KEY, JSON.stringify(map))
-}
 
 // 读取当前会话的人设 id
 const restorePersonaByConversation = () => {
@@ -633,8 +615,18 @@ const restorePersonaByConversation = () => {
   }
   const map = readPersonaMap()
   const saved = map[conversationId]
-  // 只有该人设仍在列表里才采用
-  currentPersonaId.value = (saved && personaList.value.some(p => p.uuid === saved)) ? saved : ''
+  // 该会话已经绑定过人设：用它（只有该人设仍在列表里才采用）
+  if (saved && personaList.value.some(p => p.uuid === saved)) {
+    currentPersonaId.value = saved
+    return
+  }
+  // 还没绑定过：按「当前的默认人设」把它固定下来并落盘。
+  // 默认人设只对「此后新建的会话」生效 —— 一个已经在用人设 B 的会话，
+  // 不该因为默认改成 A 就跟着变成 A（原来这里是每次现取 is_default，
+  // 所以改默认会连带影响所有历史会话）。
+  const effective = personaList.value.find((p) => p.is_default)
+  currentPersonaId.value = effective ? effective.uuid : ''
+  if (effective) writePersonaByConversation(conversationId, effective.uuid)
 }
 
 // 当前使用的人设：会话记录优先，其次 is_default，否则第一个
@@ -665,6 +657,9 @@ const fetchPersonaList = async() => {
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
     personaList.value = res?.data || []
+    // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
+    // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
+    cacheDefaultPersonaId(personaList.value.find((p) => p.is_default)?.uuid || '')
     // 加载列表后，按当前会话恢复该会话使用的人设
     restorePersonaByConversation()
   } catch (error) {
@@ -979,6 +974,8 @@ const makeItMove = async(photo) => {
           ts: new Date()
         })
         store.changeChat(conversationId, false)
+        // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+        bindDefaultPersonaToConversation(conversationId)
       }
     }
 

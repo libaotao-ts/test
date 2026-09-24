@@ -1209,13 +1209,21 @@ const clickEditCharacter = () => {
   const isMine = isMyCharacter.value
 
   closeCreateDialog()
-  // 两种模式都先缓存角色数据，创作中心用它预填表单
+  // 两种模式都先缓存角色数据：
+  // - cloneData：克隆表单的回填数据（create-center 的 ?action=clone 分支读它）
+  // - curClone：编辑态的判据 + 回填数据。create-center 的 isPersona / fillFromCharacter
+  //   读的都是 curClone（创作中心列表、聊天侧边栏的编辑入口也都是写 curClone），
+  //   只写 cloneData 会让编辑态用上一次残留的 curClone 预填（人设/OC 还可能判错），
+  //   落库时按 route.query.characterId 更新到正确角色上，等于把别的角色数据写进去。
   store.setCloneData(target)
+  store.curClone = target
   router.push({
     name: 'create-center',
     query: {
       action: isMine ? 'edit' : 'clone',
-      characterId: target?.uuid
+      characterId: target?.uuid,
+      // 取消/返回时回到当前角色主页（与同页的 clickClone 保持一致）
+      returnTo: route.fullPath
     }
   })
 }
