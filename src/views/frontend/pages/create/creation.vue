@@ -51,7 +51,7 @@
     <div class="persona-head">
       <div class="tit">{{ $t('create.myPersona') }}</div>
     </div>
-    <div class="creation-container" :class="[isBelow ? 'minlist' : '']">
+    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" ref="personaCreationRef">
       <!-- 新增人设卡片（第一个位置） -->
       <div class="item pointer add-persona-card" @click="goCreatePersona">
         <div class="add-persona-inner">
@@ -93,6 +93,8 @@
         </div>
       </div>
     </div>
+    <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
+    <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
 
     <!-- clone模版 -->
     <div class="tit">{{ $t('create.cloneFrom') }}</div>
@@ -124,11 +126,12 @@ import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, up
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
@@ -169,75 +172,41 @@ const userLoading = ref(false)
 const isLoadingMore = ref(false)
 const loading = ref(true)
 const userMorePage = ref(1)
-const userCreationRef = ref(null)
-const showMoreBtn = ref(false)
-const isExpanded = ref(false)
+// 「我的创作」的折叠/展开：超过一行就折叠成一行 + 显示「展开更多」
+const {
+  containerRef: userCreationRef,
+  showMoreBtn,
+  isExpanded,
+  refresh: checkShowMore,
+  expand: expandList,
+  collapse: collapseList,
+  reset: resetShowMore
+} = useRowExpand()
+// 「我的人设」同理（原来这一块完全没有折叠）
+const {
+  containerRef: personaCreationRef,
+  showMoreBtn: personaShowMoreBtn,
+  isExpanded: isPersonaExpanded,
+  refresh: checkPersonaShowMore,
+  expand: expandPersonaList,
+  collapse: collapsePersonaList,
+  reset: resetPersonaShowMore
+} = useRowExpand()
 
-const checkShowMore = () => {
-  nextTick(() => {
-    const el = userCreationRef.value
-    if (!el) return
-    // 只显示一行的高度
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    // 容器实际高度
-    const containerHeight = el.offsetHeight
-    // 如果内容高度大于一行，则显示按钮
-    // showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
-    showMoreBtn.value = ocList.value.length > 7
-    // console.log('input--> showMoreBtn.value',ocUserArr.value.length, showMoreBtn.value,isExpanded.value)
-    // 如果未展开，限制高度
-    if (!isExpanded.value && showMoreBtn.value) {
-      el.style.maxHeight = rowHeight + 'px'
-      el.style.overflow = 'hidden'
-    } else {
-      el.style.maxHeight = ''
-      el.style.overflow = ''
-      showMoreBtn.value = false
-    }
-  })
-}
 watch(ocUserArr, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  checkShowMore()
+})
+watch(personaList, () => {
+  resetPersonaShowMore()
+  checkPersonaShowMore()
 })
 watch(route.fullPath, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  resetPersonaShowMore()
+  checkShowMore()
+  checkPersonaShowMore()
 })
-
-// 展开全部
-const expandList = () => {
-  isExpanded.value = true
-  const el = userCreationRef.value
-  if (el) {
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = ''
-    setTimeout(() => {
-      el.style.maxHeight = ''
-    }, 400)
-  }
-  showMoreBtn.value = false
-}
-// 收起
-const collapseList = () => {
-  isExpanded.value = false
-  const el = userCreationRef.value
-  if (el) {
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = 'hidden'
-    requestAnimationFrame(() => {
-      el.style.maxHeight = rowHeight + 'px'
-    })
-  }
-  showMoreBtn.value = true
-}
 
 onMounted(async() => {
   await mainStore.$hydrate()
@@ -255,6 +224,7 @@ onMounted(async() => {
     })
   }
   checkShowMore()
+  checkPersonaShowMore()
 
   useIntersectionObserver(
     targetRef,
@@ -281,6 +251,7 @@ onActivated(() => {
     router.replace({ path: route.path })
   }
   checkShowMore()
+  checkPersonaShowMore()
 })
 
 // 获取OC数据
