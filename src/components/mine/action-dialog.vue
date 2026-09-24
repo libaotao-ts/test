@@ -95,11 +95,17 @@ const dialogImg = (data) => {
 
     .dialog-container {
       min-width: 320px;
-      min-height: 200px;
+      // 下限跟着「字号」走而不是写死 px：字号是流式的（随视口宽度放大到 22px），
+      // 而弹窗高度只跟视口高度挂钩，宽而不高的窗口里字很大、盒子很矮，文案必然溢出。
+      // 这里按「4 行文案 + 标题 + 按钮」实测反推成 em（em 即根字号，天然同步缩放），
+      // 再用 80vh 夹住，保证矮窗口下不会超出屏幕。
+      min-height: min(calc(190px + 6.6em), 80vh);
       width: 21%;
       height: 35%;
       position: relative;
-      margin-bottom: 5%;
+      // margin 的百分比是按「宽度」算的：宽屏上 5% 能到 100+px，矮窗口会把整个弹窗顶出屏幕顶部。
+      // 用 min() 夹住，宽屏维持原样、矮窗口按视口高度让位。
+      margin-bottom: min(5%, 12vh);
 
       .dialog-box {
         position: absolute;
@@ -124,6 +130,29 @@ const dialogImg = (data) => {
           text-align: center;
           color: #bba9d8;
           padding: 0 20px;
+          // 兜底：根字号是流式的（clamp(10px, .5rem+.6vw, 22px)，见 useSetFontSize），
+          // 宽屏 + 矮窗口时长文案（德语能到 127 字）会撑破弹窗被无声裁掉。
+          // 上限 = 盒子高 92% 减去标题行 + 按钮占用的约 76px（用 Chrome 实测调出来的，留了余量
+          // 让文案绝不压到按钮上），超出就在文案区内部滚动。
+          max-height: calc(92% - 76px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          // 真滚起来时也别露出系统默认的粗灰条（Chromium/Safari 走下面的 ::-webkit-*）
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+
+          &::-webkit-scrollbar {
+            width: 6px;
+          }
+
+          &::-webkit-scrollbar-track {
+            background: transparent;
+          }
+
+          &::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.28);
+            border-radius: 3px;
+          }
         }
 
         .dialog-btn {
@@ -131,8 +160,18 @@ const dialogImg = (data) => {
           bottom: 8%;
           left: 50%;
           transform: translate(-50%);
-          width: 45%;
-          height: 48px;
+          // 按钮尺寸跟着文字走，不能写死：文案长度各语言差很多
+          // （"OK"→"Descargar y volver a seleccionar"），字号又随根字号放大到 22px，
+          // 写死 45% × 48px 时文字会顶出胶囊外。短文案由 min- 撑成原来的尺寸，外观不变。
+          box-sizing: border-box;
+          width: auto;
+          min-width: 45%;
+          max-width: 86%;
+          height: auto;
+          min-height: 48px;
+          padding: 6px 18px;
+          line-height: 1.25;
+          text-align: center;
           display: flex;
           align-items: center;
           justify-content: center;

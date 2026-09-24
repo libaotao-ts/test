@@ -37,7 +37,10 @@
 
       <!-- 聊天主要内容区域 -->
       <!-- <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll"></div> -->
-      <div class="chat-content-main" :style="{ '--chat-cover': character.cover ? `url(${character.cover})` : 'none' }" ref="mainScroll">
+      <!-- 临时去掉聊天页的角色封面背景：不再往下面的 div 注入 --chat-cover 变量，
+           CSS 里的 var(--chat-cover, none) 会自动退化成 none（只剩深色底 #1a1a2e）。
+           恢复：给这个 div 加回 :style="{ '--chat-cover': character.cover ? url(字符封面) : 'none' }" -->
+      <div class="chat-content-main" ref="mainScroll">
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
           <img
@@ -272,10 +275,14 @@
         </Teleport>
 
         <div class="chat-message-loading-box" v-if="messageLoading">
+          <!-- 取图和消息头像（下面的 .chat-message-avatar）保持一致：avatar 优先、cover 兜底。
+               原来这里是 cover 优先，等待回复时显示的是另一张图（封面），跟消息头像对不上。
+               顺带补上和消息头像一样的 @error：签名图过期时也走刷新逻辑。 -->
           <img
             class="character-avatar"
-            :src="character.cover || character.avatar"
+            :src="character.avatar || character.cover"
             :alt="$t('chat.avatarAlt')"
+            @error="handleAvatarError"
           />
           <!-- 消息加载中动画 -->
           <div class="chat-message-loading">
@@ -803,59 +810,73 @@ const handleMouseDown = (e) => {
   }
 }
 
+// 任务进度的更新必须写回「任务所属的那个会话」，不能按 taskId 去当前会话里找。
+// 生成过程中用户切到别的会话时 chat.value 已指向另一条会话，按 taskId 找不到那条消息，
+// 于是进度被静默丢弃 —— 那个会话的进度会冻在切走时的数值，切回来也不动（任务其实还在跑）。
+// 传了 conversationId 就按它定位；没传（其它调用点）保持原来的「当前会话」语义。
+const getOwnerChat = (conversationId) => {
+  // 没传 conversationId：保持原来的「当前会话」语义
+  if (!conversationId) return chat.value
+  // 传了就必须精确定位；找不到（会话已被删）返回 null，绝不退回当前会话乱写
+  return characterStore.chatArr.find(item => item.init?.conversation === conversationId) || null
+}
+
+const findTaskMessage = (taskId, conversationId) =>
+  getOwnerChat(conversationId)?.messages?.find(m => m.taskId === taskId) || null
+
 // 更新预览条目进度
-const updatePreviewItemProgress = (taskId, progress) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    chat.value.messages[msgIndex].progress = progress
-  }
+const updatePreviewItemProgress = (taskId, progress, conversationId = '') => {
+  const msg = findTaskMessage(taskId, conversationId)
+  if (msg) msg.progress = progress
 }
 
 // 更新预览条目错误状态
-const updatePreviewItemError = (taskId) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    chat.value.messages[msgIndex].error = true
-    chat.value.messages[msgIndex].progress = 0 // 重置进度
-    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-  }
+const updatePreviewItemError = (taskId, conversationId = '') => {
+  const owner = getOwnerChat(conversationId)
+  const msg = findTaskMessage(taskId, conversationId)
+  if (!msg) return
+  msg.error = true
+  msg.progress = 0 // 重置进度
+  characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
 }
 
 // 渲染完成状态 (更新图片链接)
-const renderCompletedState = (taskId, videoUrl, isImage) => {
-  const msgIndex = chat.value.messages.findIndex(m => m.taskId === taskId)
-  if (msgIndex !== -1) {
-    if (videoUrl) {
-      const key = isImage ? 'taskImg' : 'taskVideo'
-      chat.value.messages[msgIndex].taskImg = ''
-      chat.value.messages[msgIndex][key] = videoUrl
-      // chat.value.messages[msgIndex].hasLoaded = false;
-      // 生成完成：以服务端 gallery 为准刷新。轮询返回的是短时效签名 URL，
-      // 直接写入 gallery 会过期导致 403；服务端可能尚未同步新图，延迟再刷一次兜底。
-      if (isImage) {
-        const uuid = character.value.uuid
-        fetchRuntimeCharacterInfo(uuid, 1)
-        setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
-      }
-      // 补录进 AI 创作历史（聊天页 / 侧边栏 / 角色主页的生成都汇聚到这里）
-      saveMediaToAiCreationHistory({
-        taskId,
-        url: videoUrl,
-        payload: {
-          userId: user.value?.user_id || '',
-          character: character.value?.uuid || '',
-          conversation: chat.value?.init?.conversation || '',
-          source: 'chat'
-        },
-        mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
-        userId: user.value?.user_id || ''
-      })
+// conversationId：任务所属会话。不传则按当前会话处理（历史调用点的语义）。
+const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') => {
+  const owner = getOwnerChat(conversationId)
+  const msg = findTaskMessage(taskId, conversationId)
+  if (!msg) return
+
+  if (videoUrl) {
+    const key = isImage ? 'taskImg' : 'taskVideo'
+    msg.taskImg = ''
+    msg[key] = videoUrl
+    // 生成完成：以服务端 gallery 为准刷新。轮询返回的是短时效签名 URL，
+    // 直接写入 gallery 会过期导致 403；服务端可能尚未同步新图，延迟再刷一次兜底。
+    // 注意刷新的是「任务所属角色」，不是当前打开的角色 —— 两者在切走会话时不同。
+    if (isImage) {
+      const uuid = owner?.info?.uuid || character.value.uuid
+      fetchRuntimeCharacterInfo(uuid, 1)
+      setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
     }
-    chat.value.messages[msgIndex].progress = 100
-    // 可以清除 error 状态
-    chat.value.messages[msgIndex].error = false
-    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
+    // 补录进 AI 创作历史（聊天页 / 侧边栏 / 角色主页的生成都汇聚到这里）
+    saveMediaToAiCreationHistory({
+      taskId,
+      url: videoUrl,
+      payload: {
+        userId: user.value?.user_id || '',
+        character: owner?.info?.uuid || character.value?.uuid || '',
+        conversation: owner?.init?.conversation || chat.value?.init?.conversation || '',
+        source: 'chat'
+      },
+      mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
+      userId: user.value?.user_id || ''
+    })
   }
+  msg.progress = 100
+  // 可以清除 error 状态
+  msg.error = false
+  characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
 }
 
 // 引入网络状态监听
@@ -893,13 +914,15 @@ const POLLING_CONFIG = {
 // 轮询任务状态
 const startPolling = async(taskId, isImage) => {
   console.log("[Polling] Start polling for taskId:", taskId)
+  // 记下任务所属的会话：轮询期间用户可能切到别的会话，之后的进度/结果都要写回这条会话
+  const ownerConversation = chat.value?.init?.conversation || ''
   let currentProgress = 0
   // 查找对应的消息项
-  const msgItem = chat.value.messages.find(m => m.taskId === taskId)
+  const msgItem = findTaskMessage(taskId, ownerConversation)
   if (!msgItem) return
 
   // 初始化进度
-  updatePreviewItemProgress(taskId, 0)
+  updatePreviewItemProgress(taskId, 0, ownerConversation)
 
   // 记录开始时间
   const startTime = Date.now()
@@ -943,7 +966,7 @@ const startPolling = async(taskId, isImage) => {
     if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
       console.log("[Polling] Max duration reached for taskId:", taskId)
       // 如果还没拿到结果，就停止轮询
-      updatePreviewItemError(taskId)
+      updatePreviewItemError(taskId, ownerConversation)
       break
     }
 
@@ -956,7 +979,7 @@ const startPolling = async(taskId, isImage) => {
       while (!isOnline.value) {
         // 检查是否在等待期间超时
         if (Date.now() - startTime > POLLING_CONFIG.MAX_DURATION) {
-          updatePreviewItemError(taskId)
+          updatePreviewItemError(taskId, ownerConversation)
           return
         }
         // 也要检查页面是否退出
@@ -977,24 +1000,24 @@ const startPolling = async(taskId, isImage) => {
 
       if (progress > currentProgress) {
         currentProgress = Math.min(progress, 99)
-        updatePreviewItemProgress(taskId, currentProgress)
+        updatePreviewItemProgress(taskId, currentProgress, ownerConversation)
       }
 
       if (code == 200) {
         currentProgress = 100
-        updatePreviewItemProgress(taskId, 100)
-        renderCompletedState(taskId, resultUrl, isImage)
+        updatePreviewItemProgress(taskId, 100, ownerConversation)
+        renderCompletedState(taskId, resultUrl, isImage, ownerConversation)
         break
       } else if (code == 500 || code == 404) {
-        updatePreviewItemError(taskId)
+        updatePreviewItemError(taskId, ownerConversation)
         break
       } else {
         // queueing or processing
-        updatePreviewItemProgress(taskId, currentProgress)
+        updatePreviewItemProgress(taskId, currentProgress, ownerConversation)
       }
     } catch (error) {
       console.error('Polling error after retries:', error)
-      updatePreviewItemError(taskId)
+      updatePreviewItemError(taskId, ownerConversation)
       break // 重试多次后依然失败，停止轮询
     }
 

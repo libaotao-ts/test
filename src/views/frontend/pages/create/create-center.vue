@@ -133,9 +133,12 @@
               <span>{{ $t('create.generatingPhoto') }}</span>
             </div>
             <!-- AI 生图失败：停止轮询，等待用户手动重试 -->
-            <div class="photo-generating photo-retry" v-else-if="photoFailed" @click.stop="retryCharacterPhoto">
-              <div class="retry-icon">↻</div>
-              <span>{{ $t('create.retryGenerate') }}</span>
+            <!-- 点击只绑在图标和文字上，不再整块覆盖层吞点击：点框里其它地方会冒泡到
+                 外层 onPhotoClick，用户可以改成自己上传（钻石不足时重试注定失败，
+                 必须给他另一条出路，否则这一页只能刷新重来） -->
+            <div class="photo-generating photo-retry" v-else-if="photoFailed">
+              <div class="retry-icon pointer" @click.stop="retryCharacterPhoto">↻</div>
+              <span class="pointer" @click.stop="retryCharacterPhoto">{{ $t('create.retryGenerate') }}</span>
             </div>
           </div>
           </div>
@@ -371,7 +374,13 @@
     :show-close="true"
   >
     <div class="photo-action-list">
-      <div class="photo-action-item pointer" @click="chooseCrop">
+      <!-- 老图床（icdn1）的图不带 CORS，裁剪器读不到像素、只会裁出空白，
+           所以那种图只给「上传图片」这一条路，不显示裁剪入口 -->
+      <div
+        v-if="!isCurrentPhotoUncroppable"
+        class="photo-action-item pointer"
+        @click="chooseCrop"
+      >
         <el-icon><Crop /></el-icon>
         <span>{{ $t('create.cropImage') }}</span>
       </div>
@@ -465,6 +474,17 @@ const isPersona = computed(() => {
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗
 const showPhotoAction = ref(false)
+// 当前图片能不能裁剪：老图床（icdn1.emarachat.ai）不给 CORS 响应头，
+// 页面 fetch 不下来、裁剪器的 canvas 也就拿不到像素（只会裁出空白），
+// 所以那种图不给裁剪入口，只留「上传图片」。
+// 复用 isExpiringMediaUrl 是刻意的：那一个 host 列表同时代表「会过期的签名图」
+// 和「不能跨域读取的图」，两件事的判定源是同一个，新增 host 时只需要改一处。
+const isCurrentPhotoUncroppable = computed(() => {
+  const current = activePhotoType.value === 'cover'
+    ? coverUrl.value || cover.value
+    : avatarUrl.value || avatar.value
+  return isExpiringMediaUrl(current)
+})
 // AI 生图中（只在该图片框内显示加载，不阻塞其它操作）
 const photoGenerating = ref(false)
 // AI 生图失败，等待用户手动重试（失败后不再自动请求接口）
@@ -606,9 +626,11 @@ onMounted(() => {
   } else if (route.query.action === 'clone' && cloneData.value) {
     //克隆所有角色（不止是oc的还有探索中的）
     fillFromCharacter(cloneData.value)
-    // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
-    const expiring = findExpiringImage()
-    if (expiring) promptReuploadExpiringImage(expiring)
+    // ⚠️ 临时摘掉：进克隆页不再主动弹「请重新上传图片」。
+    // 恢复时把下面两行放回来（提交那道在 submit 里）。
+    // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
+    // const expiring = findExpiringImage()
+    // if (expiring) promptReuploadExpiringImage(expiring)
   }
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
@@ -994,8 +1016,10 @@ watch(files, (value) => {
 
 // 点击图片框：弹出「裁剪 / 上传」选择
 const onPhotoClick = (type) => {
-  // AI 生图中 / 生图失败待重试时，屏蔽图片框点击，避免弹出裁剪/上传弹窗
-  if (photoGenerating.value || photoFailed.value) return
+  // 只在「真正生图中」屏蔽点击（避免裁剪/上传弹窗和生图流程打架）。
+  // 生图失败待重试时不再屏蔽：失败不等于占用中，用户有权改成自己上传 ——
+  // 否则钻石不足时既不能重试成功、又不能上传，这一页就卡死了。
+  if (photoGenerating.value) return
   activePhotoType.value = type
   showPhotoAction.value = true
 }
@@ -1111,14 +1135,16 @@ const promptReuploadExpiringImage = async({ url, type, message } = {}) => {
   uploadImg()
 }
 
-// 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
-const findExpiringImage = () => {
-  const coverSrc = coverUrl.value || cover.value
-  if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
-  const avatarSrc = avatarUrl.value || avatar.value
-  if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
-  return null
-}
+// ⚠️ 临时摘掉（连同它的两个调用点）：见 onMounted 的 clone 分支和 submit。
+// 恢复时把下面整块放回来。
+// // 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
+// const findExpiringImage = () => {
+//   const coverSrc = coverUrl.value || cover.value
+//   if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
+//   const avatarSrc = avatarUrl.value || avatar.value
+//   if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
+//   return null
+// }
 
 // 兼容原调用点
 const handleNoCorsCrop = (url) => promptReuploadExpiringImage({ url, type: activePhotoType.value })
@@ -1141,6 +1167,10 @@ const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileD
 })
 
 const openImageToText = () => {
+  // 清掉上一次 AI 生图失败留下的「重试」覆盖层：用户已经改走「图片生成文字」这条路，
+  // 那个失败的生成任务不会再被重试，留着它既白占着图片框，也让人以为还在等它。
+  // 顺带这也解除了 onPhotoClick 里「待重试时屏蔽点图」的限制，用户可以改为自己上传。
+  photoFailed.value = false
   openTextFile()
 }
 
@@ -1289,6 +1319,10 @@ const imgConfirm = async(data) => {
           coverUrl.value = res.url
           cover.value = data
         }
+
+        // 用户自己裁剪上传成功了：上一次生图失败的状态已经过期，清掉它，
+        // 否则那个「重试」覆盖层会一直盖在他刚传上去的图上
+        photoFailed.value = false
       }
       loading.close()
       dialogVisibleCorpper.value = false
@@ -1641,15 +1675,17 @@ const submit = async() => {
     return
   }
 
-  // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
-  const expiringImage = findExpiringImage()
-  if (expiringImage) {
-    promptReuploadExpiringImage({
-      ...expiringImage,
-      message: t('create.reuploadBeforeCreate')
-    })
-    return
-  }
+  // ⚠️ 临时摘掉：「复制自」模板的签名图地址（会过期）不再拦提交，用来观察此时提交什么给后端。
+  // 恢复时把下面两块放回来即可（入口那道在 onMounted 的 clone 分支）。
+  // // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
+  // const expiringImage = findExpiringImage()
+  // if (expiringImage) {
+  //   promptReuploadExpiringImage({
+  //     ...expiringImage,
+  //     message: t('create.reuploadBeforeCreate')
+  //   })
+  //   return
+  // }
 
   const ageValue = age.value === '' ? undefined : Number(age.value)
 
@@ -1735,16 +1771,30 @@ const submit = async() => {
         type: 'success',
         confirmText: t('common.ok')
       })
-      if (!isEdit.value) {
-        localStorage.setItem('character', JSON.stringify(res))
-      }
+      // 从聊天页右侧栏进来的（编辑角色/人设都会带 returnTo 指向聊天页）：保存后回聊天页，
+      // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
+      // 而不是被丢到创作中心。
+      const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+      const backToChat = Boolean(returnTo) && router.resolve(returnTo).name === 'chat'
+
       if (result) {
-        router.push({
-          path: '/create',
-          query: {
-            action: isEdit.value ? 'edit' : 'create'
+        if (backToChat) {
+          setStore.showChatRight = true
+          router.replace(returnTo)
+        } else {
+          // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
+          // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
+          // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
+          if (!isEdit.value) {
+            localStorage.setItem('character', JSON.stringify(res))
           }
-        })
+          router.push({
+            path: '/create',
+            query: {
+              action: isEdit.value ? 'edit' : 'create'
+            }
+          })
+        }
       }
     } else {
       action({
@@ -1782,7 +1832,11 @@ const cancle = async() => {
   }
   // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
   skipLeaveConfirm = true
-  router.push({ name: 'home', params: { lang: route.params.lang } })
+  // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
+  // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏
+  // 编辑人设进来的回聊天页；没有来源信息时才回落到创作中心。
+  // 原来这里写死跳 name: 'home'，等于取消创建就把人扔到探索页去了。
+  safeBackNavigate({ router, route, defaultBasePath: 'create' })
 }
 </script>
 
@@ -2110,24 +2164,27 @@ const cancle = async() => {
             // 生图失败：显示重试入口（不透明底，避免与下层文字重叠）
             .photo-retry {
               background: rgba(0, 0, 0, 0.85);
-              cursor: pointer;
 
               .retry-icon {
                 font-size: 40px;
                 line-height: 1;
                 color: #826efe;
+                transition: color 0.2s ease;
               }
 
               span {
                 color: #c9b8ff;
                 font-weight: 600;
+                transition: color 0.2s ease;
               }
 
-              &:hover {
-                background: rgba(0, 0, 0, 0.92);
-
-                .retry-icon {
-                  color: #9d74fe;
+              // 可点的只有图标和文字这两个重试入口（整块覆盖层不再吞点击，
+              // 点框里别处是「自己上传」），所以悬浮反馈也只给它们，
+              // 不给整块 —— 否则会误导成「点哪都能重试」。
+              @media (hover: hover) {
+                .retry-icon:hover,
+                span:hover {
+                  color: #ffef63;
                 }
               }
             }

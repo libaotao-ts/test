@@ -320,6 +320,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
+import { bindDefaultPersonaToConversation } from '@/utils/chatPersona'
 
 useSetFontSize()
 
@@ -680,6 +681,8 @@ const makeItMove = async(photo) => {
           ts: new Date()
         })
         store.changeChat(conversationId, false)
+        // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+        bindDefaultPersonaToConversation(conversationId)
       }
     }
 

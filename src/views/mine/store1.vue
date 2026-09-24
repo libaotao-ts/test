@@ -46,8 +46,10 @@
               <div class="table-cell yearly-cell highlight-text" v-if="!isBelow">$0.77/{{ t('store.weekly') }}</div>
               <div class="table-cell yearly-cell highlight-text" v-else>$0.77<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
-              <div class="table-cell yearly-cell">{{ t('store.unlimited') }}</div>
+              <!-- <div class="table-cell yearly-cell">{{ t('store.unlimited') }}</div> -->
               <div class="table-cell yearly-cell">300</div>
+
+              <div class="table-cell yearly-cell">200</div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell yearly-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
@@ -60,8 +62,8 @@
               <div class="table-cell semi-cell" v-if="!isBelow">$1.15/{{ t('store.weekly') }}</div>
               <div class="table-cell semi-cell" v-else>$1.15<br/>{{ t('store.weekly') }}</div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
-              <div class="table-cell semi-cell">5</div>
-              <div class="table-cell semi-cell">20</div>
+              <div class="table-cell semi-cell">100</div>
+              <div class="table-cell semi-cell">100</div>
               <div class="table-cell semi-cell"><span class="icon-cross"><el-icon><Close /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>
               <div class="table-cell semi-cell"><span class="icon-check"><el-icon><Check /></el-icon></span></div>

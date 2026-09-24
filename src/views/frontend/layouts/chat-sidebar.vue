@@ -374,6 +374,9 @@ const clickClear = async() => {
               width: 100% !important;
               height: 100% !important;
               object-fit: cover;
+              // 人物图（全身竖构图）在正方形里 cover 会上下各切一刀，
+              // 默认居中切出来的是一截躯干、头没了。裁顶部，和 chat-right-sidebar 一致。
+              object-position: top;
             }
           }
         }

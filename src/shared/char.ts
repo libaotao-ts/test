@@ -10,6 +10,7 @@ import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
 import { logEvent } from "@/utils/logger"
+import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
@@ -37,6 +38,8 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
 
     characterStore.addChat(newChat)
     characterStore.changeChat(newChat.init.conversation, false)
+    // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+    bindDefaultPersonaToConversation(newChat.init.conversation)
     router.push('/chat')
   } catch (error) {
     console.error('init chat 请求失败:', error)

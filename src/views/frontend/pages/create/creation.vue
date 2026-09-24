@@ -128,6 +128,7 @@ import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, w
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
@@ -458,23 +459,11 @@ const setDefaultPersona = async(item) => {
 }
 
 // 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 具体读写放在 utils/chatPersona.js：会话→人设映射只能有一个出处，
+// 否则这里和侧栏各写一份、早晚不同步
 const clearPersonaFromConversations = (personaUuid) => {
-  try {
-    const map = JSON.parse(localStorage.getItem('personaCurrentIdMap') || '{}')
-    if (!map || typeof map !== 'object') return
-    let changed = false
-    Object.keys(map).forEach((conversationId) => {
-      if (map[conversationId] === personaUuid) {
-        delete map[conversationId]
-        changed = true
-      }
-    })
-    if (changed) {
-      localStorage.setItem('personaCurrentIdMap', JSON.stringify(map))
-    }
-  } catch (error) {
-    console.error('清理会话人设记录失败:', error)
-  }
+  clearPersonaFromAllConversations(personaUuid)
 }
 
 // 点击删除
@@ -615,6 +604,8 @@ const createNewChatData = async(character, loading) => {
     store.addChat(obj)
     loading.close()
     store.changeChat(obj.init.conversation)
+    // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+    bindDefaultPersonaToConversation(obj.init.conversation)
     router.push('/chat')
   } catch (error) {
     loading.close()
@@ -718,8 +709,19 @@ const createNewChatData = async(character, loading) => {
       width: 100%;
       display: grid;
       gap: 15px;
-      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-      overflow: auto;
+      // minmax 的下限用 min() 夹一层：容器比 13rem 还窄时（大字号 + 窄栏）
+      // 直接用 13rem 当列下限会把列撑得比容器宽，于是冒出一条横向滚动条。
+      // 夹住之后最窄也就等于容器宽度，永远不溢出。
+      grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+      // 这里永远不该出现滚动条，两个方向都裁掉：
+      // ① 列数是按容器宽度算出来的，横向本就不会溢出（除非字号把 13rem 顶得比容器还宽，
+      //    上面 minmax(min()) 已经夹住了）；
+      // ② 关键：卡片悬浮是 transform: scale(1.05)，而「变换后的盒子」按规范要算进容器的
+      //    可滚动区域 —— 280px 高的卡片放大后上下各多出 3.5px，overflow: auto 就会
+      //    因此冒出一条滚动条（鼠标一移上去内容就"滑"一下）。
+      // 收起状态本来就靠内联的 overflow: hidden 裁剪、展开状态高度是 auto 无需滚动,
+      // 所以这里写 hidden 不会挡住任何正常滚动。
+      overflow: hidden;
       align-items: stretch;
       position: relative;
       transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
@@ -730,6 +732,9 @@ const createNewChatData = async(character, loading) => {
 
       .item {
         width: 100%;
+        // 栅格项默认 min-width: auto，会被卡片内部内容（比如 nowrap 的长名字）
+        // 的 min-content 顶开，把 1fr 轨道撑得比容器宽 —— 允许收缩就没这问题
+        min-width: 0;
         height: 280px;
         border-radius: 16px;
         border: 1px solid var(--, #3b3148);
@@ -741,7 +746,10 @@ const createNewChatData = async(character, loading) => {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center;
+          // 竖构图的人物图比卡片更瘦高，cover 会上下各切一刀：
+          // 居中切会把人物的头切掉（头在图片最上方）。卡片底部本来就盖着渐变遮罩和
+          // 名字/状态文字、露不出来，所以裁切基准放顶部，宁可切掉脚。
+          object-position: top;
           transition: transform 0.35s ease;
         }
 
