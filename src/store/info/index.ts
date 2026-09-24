@@ -235,6 +235,16 @@ const characterInfoHook = defineStore('info', {
         if (data.photos) target.info.photos = data.photos
       }
     },
+    // 用最新的角色数据覆盖本地会话里的角色信息（编辑角色后同步聊天页展示）
+    // characterUuid 为该角色的 uuid
+    updateChatCharacterInfo(info: any, characterUuid = '') {
+      if (!characterUuid || !info) return
+      const target = this.chatArr.find((item) => item.info?.uuid === characterUuid)
+      if (target) {
+        // 用新对象合并，避免外部仍持有旧的引用导致不更新
+        target.info = { ...target.info, ...info }
+      }
+    },
     // 新增搜索历史
     addSearchHistory(data: any) {
       const index = this.searchHistory.findIndex((item) => item === data)

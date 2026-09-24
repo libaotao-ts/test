@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "No se pudo actualizar el personaje, inténtalo de nuevo",
     "characterAge": "Edad",
     "agePlaceholder": "Introduce la edad del personaje",
+    "ageInvalid": "Introduce un número entero entre {min} y {max}",
     "cropImage": "Recortar imagen",
     "uploadImage": "Subir imagen",
     "noImageToCrop": "Primero establece una imagen",
@@ -633,7 +634,11 @@
     "add": "Añadir",
     "generatingPhoto": "Generando...",
     "retryGenerate": "Reintentar",
-    "reuploadBeforeCreate": "La imagen copiada de esta plantilla caduca. Descárgala y vuelve a subirla antes de crear."
+    "reuploadBeforeCreate": "La imagen copiada de esta plantilla caduca. Descárgala y vuelve a subirla antes de crear.",
+    "personaName": "Nombre",
+    "personaPhoto": "Foto",
+    "personaTags": "Etiquetas",
+    "leaveConfirm": "¿Salir de esta página? Se conservará lo que has escrito."
   },
   "newUserOffers": {
     "gems": "Gemas",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "¿Establecer \"{name}\" como persona predeterminada?",
     "setDefaultSuccess": "Persona predeterminada actualizada",
     "setDefaultFailed": "No se pudo establecer la persona predeterminada",
-    "cannotDeleteDefault": "La persona predeterminada no se puede eliminar. Establece otra como predeterminada primero."
+    "cannotDeleteDefault": "La persona predeterminada no se puede eliminar. Establece otra como predeterminada primero.",
+    "setDefaultLockedGuide": "Tu primera persona se usará automáticamente como persona predeterminada."
   }
 }

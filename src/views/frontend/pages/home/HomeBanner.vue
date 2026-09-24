@@ -26,6 +26,7 @@
     <!-- 右侧轮播图 -->
     <div
       class="banner-right"
+      @click="handleBannerClick"
       @mouseenter="isHoveringBanner = true"
       @mouseleave="isHoveringBanner = false"
     >
@@ -78,9 +79,11 @@
 import { ref, onMounted, onActivated, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { getExploreCharacter } from '@/utils/api'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useWindowSize } from '@vueuse/core'
+import { enterCharacterChatPage } from '@/shared/char.ts'
 
 // Swiper导入
 import { Swiper, SwiperSlide } from 'swiper/vue'
@@ -94,6 +97,8 @@ useSetFontSize()
 
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
+const characterStore = useCharacterInfo()
+const { chatArr } = storeToRefs(characterStore)
 const bannerArr = ref([])
 // 鼠标是否悬浮在轮播区域内（整个区域悬浮即展示当前居中卡片的信息）
 const isHoveringBanner = ref(false)
@@ -139,6 +144,39 @@ const slidePrev = () => {
 }
 const slideNext = () => {
   swiperRef.value?.slideNext()
+}
+
+// 点击轮播区域进入聊天（只有点当前居中那张才进）。
+//
+// 为什么不把 click 挂在卡片（SwiperImg 的 .banner-character）上：
+// coverflow 会按 depth 给每张 slide 写 translateZ，居中那张是 -depth * |offset| 的
+// 负值（depth 200 时约 -0.4px），卡片因此落在 .swiper-wrapper 平面之后，Chrome 的
+// 命中测试会把整张卡片判给 wrapper —— 点击直接穿透，卡片上的 click 根本不触发
+// （表现就是「滑动/点箭头之后点中间没反应」）。挂在容器上 + 用几何范围判断，
+// 就不再依赖卡片元素能否被命中。
+const handleBannerClick = (event) => {
+  // 点左右切换按钮：交给按钮自己的处理，不要顺带进聊天
+  if (event.target?.closest?.('.banner-nav')) return
+
+  const swiper = swiperRef.value
+  const activeSlideEl = swiper?.el?.querySelector('.swiper-slide-active')
+  if (!swiper || !activeSlideEl) return
+
+  // 用当前居中卡片的几何范围判断点的是不是中间那张
+  const { left, right, top, bottom } = activeSlideEl.getBoundingClientRect()
+  const hitCenterCard = event.clientX >= left && event.clientX <= right &&
+    event.clientY >= top && event.clientY <= bottom
+  // 点的是两侧卡片：保持原行为，不进入聊天
+  if (!hitCenterCard) return
+
+  // loop 下 data-swiper-slide-index 才是 bannerArr 里的真实下标（取不到时退回 realIndex）
+  const rawIndex = activeSlideEl.getAttribute('data-swiper-slide-index')
+  const parsedIndex = rawIndex === null || rawIndex === '' ? Number.NaN : Number(rawIndex)
+  const index = Number.isInteger(parsedIndex) ? parsedIndex : swiper.realIndex
+  const character = bannerArr.value[index]
+  if (!character) return
+
+  enterCharacterChatPage(character, chatArr.value)
 }
 </script>
 

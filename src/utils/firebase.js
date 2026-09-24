@@ -19,6 +19,10 @@ const queuedEvents = []
 let analyticsRuntime = null
 let loadScheduled = false
 let analyticsLoadAttempts = 0
+// 达到重试上限后置为 true：之后不再调度/执行加载。
+// 否则 loadAnalytics 失败时会把 loadScheduled 置回 false，下一条事件又会
+// 触发一轮加载，反复拉 SDK 并重复打警告，与「停止继续重试」的意图不符。
+let analyticsLoadGaveUp = false
 
 const flushQueuedEvents = () => {
   if (!analyticsRuntime) return
@@ -33,6 +37,8 @@ const flushQueuedEvents = () => {
 
 const loadAnalytics = async() => {
   if (analyticsRuntime) return analyticsRuntime
+  // 重试次数已用尽：直接视为不可用，不再尝试（也不再打警告刷屏）
+  if (analyticsLoadGaveUp) return null
   try {
     const [{ initializeApp }, { getAnalytics, logEvent }] = await Promise.all([
       import(/* webpackChunkName: "firebase-analytics" */ 'firebase/app'),
@@ -49,6 +55,7 @@ const loadAnalytics = async() => {
     loadScheduled = false
 
     if (analyticsLoadAttempts >= MAX_ANALYTICS_LOAD_RETRIES) {
+      analyticsLoadGaveUp = true
       console.warn('[firebase] Firebase analytics 重试次数达到上限，后续仅保留当前队列并停止继续重试。')
       return null
     }
@@ -57,7 +64,7 @@ const loadAnalytics = async() => {
 }
 
 const scheduleAnalyticsLoad = () => {
-  if (loadScheduled || typeof window === 'undefined') return
+  if (loadScheduled || analyticsLoadGaveUp || typeof window === 'undefined') return
   loadScheduled = true
 
   const run = () => {

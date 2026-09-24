@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "角色更新失敗，請重試",
     "characterAge": "年齡",
     "agePlaceholder": "請輸入角色年齡",
+    "ageInvalid": "年齡需為 {min} 到 {max} 之間的整數",
     "cropImage": "裁剪圖片",
     "uploadImage": "上傳圖片",
     "noImageToCrop": "請先設定圖片",
@@ -633,7 +634,11 @@
     "add": "新增",
     "generatingPhoto": "生成中...",
     "retryGenerate": "重試",
-    "reuploadBeforeCreate": "「複製自」的圖片帶有有效期限，請先下載圖片並重新上傳後才能創建。"
+    "reuploadBeforeCreate": "「複製自」的圖片帶有有效期限，請先下載圖片並重新上傳後才能創建。",
+    "personaName": "名稱",
+    "personaPhoto": "照片",
+    "personaTags": "標籤",
+    "leaveConfirm": "確定要離開此頁嗎？尚未提交的內容會保留。"
   },
   "newUserOffers": {
     "gems": "寶石",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "確定要將「{name}」設為預設人設嗎？",
     "setDefaultSuccess": "已更新預設人設",
     "setDefaultFailed": "設定預設人設失敗",
-    "cannotDeleteDefault": "預設人設不可刪除，請先將其他人設設為預設。"
+    "cannotDeleteDefault": "預設人設不可刪除，請先將其他人設設為預設。",
+    "setDefaultLockedGuide": "第一個人設會自動作為預設人設。"
   }
 }

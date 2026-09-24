@@ -1,9 +1,7 @@
 <template>
-  <div
-    ref="rootRef"
-    class="banner-character pointer"
-    @click="clickBannerImg(chatArr)"
-  >
+  <!-- 点击进入聊天由父组件 HomeBanner 在轮播容器上统一处理：
+       coverflow 会把居中卡片推到 wrapper 平面之后，卡片自身可能命中不到 -->
+  <div class="banner-character pointer">
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
       <img
@@ -27,19 +25,13 @@
 
 <script setup lang="ts">
 import SimpleCover from '@/components/SimpleCover.vue'
-import type { Character } from '@/definition/character'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { tryRefreshOnImageError } from '@/hook/lazyload.js'
-import { enterCharacterChatPage } from '@/shared/char.ts'
-import { useCharacterInfo } from '@/store/info/index.ts'
-import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 useSetFontSize()
 
-const characterStore = useCharacterInfo()
-const { chatArr } = storeToRefs(characterStore)
 const { t } = useI18n()
 
 const props = defineProps({
@@ -64,16 +56,6 @@ const props = defineProps({
     default: 0
   }
 })
-
-const rootRef = ref<HTMLElement | null>(null)
-
-// 本张是否为当前居中那张。
-// 用 DOM 判断：Swiper 会实时维护 .swiper-slide-active，比任何 prop 索引都可靠。
-// 仅用于点击（此时读 DOM 是准确的；class 变化不可响应式订阅，所以不用于渲染条件）。
-const isActiveSlide = () => {
-  const slideEl = rootRef.value?.closest('.swiper-slide')
-  return Boolean(slideEl?.classList.contains('swiper-slide-active'))
-}
 
 // 悬浮显示：鼠标在轮播区域内 + 本张是当前居中那张。
 // 不再依赖逐张卡片的 mouseenter —— 卡片是斜切的平行四边形（clip-path），
@@ -102,13 +84,6 @@ const doNothing = () => {
 
 const onImgError = (e) => {
   tryRefreshOnImageError(e.target?.src)
-}
-
-const clickBannerImg = (chatArr) => {
-  // 只有点当前居中那张才进入聊天
-  if (isActiveSlide()) {
-    enterCharacterChatPage(props.character as unknown as Character, chatArr)
-  }
 }
 </script>
 

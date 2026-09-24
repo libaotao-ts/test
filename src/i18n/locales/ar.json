@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "فشل تحديث الشخصية، يرجى المحاولة مرة أخرى",
     "characterAge": "العمر",
     "agePlaceholder": "أدخل عمر الشخصية",
+    "ageInvalid": "يرجى إدخال عدد صحيح بين {min} و {max}",
     "cropImage": "قص الصورة",
     "uploadImage": "رفع الصورة",
     "noImageToCrop": "يرجى تعيين صورة أولاً",
@@ -633,7 +634,11 @@
     "add": "إضافة",
     "generatingPhoto": "جارٍ الإنشاء...",
     "retryGenerate": "إعادة المحاولة",
-    "reuploadBeforeCreate": "تنتهي صلاحية الصورة المنسوخة من هذا القالب. يرجى تنزيلها ورفعها مرة أخرى قبل الإنشاء."
+    "reuploadBeforeCreate": "تنتهي صلاحية الصورة المنسوخة من هذا القالب. يرجى تنزيلها ورفعها مرة أخرى قبل الإنشاء.",
+    "personaName": "الاسم",
+    "personaPhoto": "الصورة",
+    "personaTags": "الوسوم",
+    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ سيتم الاحتفاظ بما أدخلته."
   },
   "newUserOffers": {
     "gems": "جرامات",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "هل تريد تعيين \"{name}\" كشخصية افتراضية؟",
     "setDefaultSuccess": "تم تحديث الشخصية الافتراضية",
     "setDefaultFailed": "فشل تعيين الشخصية الافتراضية",
-    "cannotDeleteDefault": "لا يمكن حذف الشخصية الافتراضية. عيّن شخصية أخرى كافتراضية أولاً."
+    "cannotDeleteDefault": "لا يمكن حذف الشخصية الافتراضية. عيّن شخصية أخرى كافتراضية أولاً.",
+    "setDefaultLockedGuide": "سيتم استخدام شخصيتك الأولى كشخصية افتراضية تلقائيًا."
   }
 }

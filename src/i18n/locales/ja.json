@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "キャラクターの更新に失敗しました。もう一度お試しください",
     "characterAge": "年齢",
     "agePlaceholder": "キャラクターの年齢を入力",
+    "ageInvalid": "年齢は {min}〜{max} の整数で入力してください",
     "cropImage": "画像をトリミング",
     "uploadImage": "画像をアップロード",
     "noImageToCrop": "先に画像を設定してください",
@@ -633,7 +634,11 @@
     "add": "追加",
     "generatingPhoto": "生成中...",
     "retryGenerate": "再試行",
-    "reuploadBeforeCreate": "このテンプレートからコピーした画像は有効期限があります。作成前にダウンロードして再度アップロードしてください。"
+    "reuploadBeforeCreate": "このテンプレートからコピーした画像は有効期限があります。作成前にダウンロードして再度アップロードしてください。",
+    "personaName": "名前",
+    "personaPhoto": "写真",
+    "personaTags": "タグ",
+    "leaveConfirm": "このページを離れますか？入力内容は保持されます。"
   },
   "newUserOffers": {
     "gems": "ジェム",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "「{name}」をデフォルトペルソナに設定しますか？",
     "setDefaultSuccess": "デフォルトペルソナを更新しました",
     "setDefaultFailed": "デフォルトペルソナの設定に失敗しました",
-    "cannotDeleteDefault": "デフォルトペルソナは削除できません。先に別のペルソナをデフォルトに設定してください。"
+    "cannotDeleteDefault": "デフォルトペルソナは削除できません。先に別のペルソナをデフォルトに設定してください。",
+    "setDefaultLockedGuide": "最初のペルソナは自動的にデフォルトになります。"
   }
 }

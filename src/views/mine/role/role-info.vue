@@ -111,7 +111,7 @@
                         href="#gallary-image"
                         @click.prevent="switchTab('gallary')"
                       >
-                        {{ $t('chat.gallery') }}
+                        {{ $t('chat.official') }}
                       </a>
                       <a
                         class="nav-item nav-link"
@@ -120,7 +120,7 @@
                         href="#my-image"
                         @click.prevent="switchTab('my-image')"
                       >
-                        {{ $t('chat.myImages') }}
+                        {{ $t('chat.gallery') }}
                       </a>
                       <a
                         class="nav-item nav-link"
@@ -270,19 +270,29 @@
                           </div>
                           <div
                             class="item pointer"
+                            :class="{ 'is-video-playing': hoverVideoCardId === card.clientId }"
                             v-for="card in myVideoCards"
                             :key="card.clientId"
-                            @click="openMyVideo(card)"
+                            @click="openMyVideo(card, $event)"
+                            @mouseenter="playCardVideo(card, $event)"
+                            @mouseleave="stopCardVideo(card, $event)"
                           >
-                            <img v-if="card.posterUrl" v-lazyload="card.posterUrl" alt="" />
+                            <!-- 视频常驻：悬停直接播；有 poster 时封面盖在上面，播放时淡出让位 -->
                             <video
-                              v-else
                               :src="card.resultUrl"
+                              class="media-video"
                               muted
                               playsinline
-                              preload="metadata"
+                              loop
+                              :preload="card.posterUrl ? 'none' : 'metadata'"
                               @loadedmetadata="showMyVideoCover"
                             ></video>
+                            <img
+                              v-if="card.posterUrl"
+                              class="media-poster"
+                              v-lazyload="card.posterUrl"
+                              alt=""
+                            />
                             <div class="video-play-badge" aria-hidden="true">
                               <svg viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M8 5v14l11-7z"></path>
@@ -901,9 +911,50 @@ const openMyImage = (index) => {
   visible.value = true
 }
 
-const openMyVideo = (card) => {
+const openMyVideo = (card, event) => {
   if (!card?.resultUrl) return
+  // 打开全屏预览前先停下卡片里的悬停播放，避免背景里继续出声/耗流量
+  stopCardVideo(card, event)
   myVideoPreviewTask.value = card
+}
+
+// 鼠标悬停即预览播放：静音 + 循环，移开暂停并回到封面帧。
+// 触屏设备（hover: hover 不成立）不自动播放，保持原来「点一下看全屏」的交互。
+const hoverVideoCardId = ref('')
+const HOVER_COVER_TIME = 0.1
+
+const canHoverPlay = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(hover: hover)').matches
+    : false
+
+const playCardVideo = (card, event) => {
+  if (!card?.resultUrl || !canHoverPlay()) return
+  const video = event?.currentTarget?.querySelector('video')
+  if (!video) return
+
+  hoverVideoCardId.value = card.clientId
+  video.muted = true
+  const played = video.play()
+  // 被浏览器拒绝（解码失败等）时收起播放态，卡片回到封面
+  if (played && typeof played.catch === 'function') {
+    played.catch(() => {
+      if (hoverVideoCardId.value === card.clientId) hoverVideoCardId.value = ''
+    })
+  }
+}
+
+const stopCardVideo = (card, event) => {
+  if (hoverVideoCardId.value === card?.clientId) hoverVideoCardId.value = ''
+  const video = event?.currentTarget?.querySelector('video')
+  if (!video) return
+  video.pause()
+  try {
+    // 回到封面帧，避免卡片停在播放中的画面
+    video.currentTime = HOVER_COVER_TIME
+  } catch {
+    // 元数据还没就绪时忽略，封面由 poster / loadedmetadata 兜底
+  }
 }
 
 // 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
@@ -1384,6 +1435,7 @@ const clickCreateCharacter = () => {
                 height: 108px;
                 border-radius: 50%;
                 object-fit: cover;
+                object-position: center top;
               }
 
               // 角色名在上、点赞/收藏按钮在下并居中：长名字不会挤压按钮，两种名字长度下排版一致
@@ -1662,6 +1714,20 @@ const clickCreateCharacter = () => {
                         display: block;
                       }
 
+                      // 视频封面：有 poster 时盖在视频上，悬停播放时淡出让位
+                      > .media-poster {
+                        transition: opacity 0.2s ease;
+                      }
+
+                      // 悬停播放中：隐藏封面与播放标识，直接看到视频画面
+                      &.is-video-playing {
+                        > .media-poster,
+                        .video-play-badge {
+                          opacity: 0;
+                          pointer-events: none;
+                        }
+                      }
+
                       // 生成中：封面 + 蒙层 + 转圈 + 进度
                       &.pending-media .pending-media-mask {
                         position: absolute;
@@ -1745,6 +1811,7 @@ const clickCreateCharacter = () => {
                         backdrop-filter: blur(11px);
                         color: white;
                         z-index: 10;
+                        transition: opacity 0.2s ease;
 
                         svg {
                           width: 24px;

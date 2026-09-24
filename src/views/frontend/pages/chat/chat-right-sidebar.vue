@@ -302,6 +302,7 @@ import { settingStore } from '@/store/notPresist'
 import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
@@ -312,9 +313,10 @@ import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
 import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -326,6 +328,8 @@ const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const { t } = useI18n()
+// 全局 action 弹窗，删除图片 / 视频的二次确认与角色主页保持同一套
+const action = inject('actionDialog')
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const props = defineProps({
@@ -340,6 +344,74 @@ const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.run
 const officialPhotos = ref([])
 const galleryImages = ref([])
 const galleryVideos = ref([])
+
+// 角色主页（role-info）的 Gallery / Videos 读的是本机记录
+// char-media:<userId>:<characterId>（聊天页生成完成时写入）。
+// 这里用同一份数据补齐接口没返回的部分，让「聊天页角色详情」和「角色主页」
+// 三个 tab 的图片、视频保持一致（官方面板仍走接口 photos）。
+const localMediaStorageKey = () =>
+  `char-media:${user.value?.user_id || 'guest'}:${displayCharacter.value?.uuid || ''}`
+
+const readLocalMediaEntries = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(localMediaStorageKey()) || '[]')
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+// 本机记录 → 侧栏卡片结构（接口数据用的是 task_id + large / video）
+const buildLocalMediaCards = () => {
+  const images = []
+  const videos = []
+  readLocalMediaEntries().forEach((entry) => {
+    const taskId = String(entry?.taskId || '')
+    const url = String(entry?.resultUrl || '')
+    if (!taskId || !url) return
+    const base = {
+      task_id: taskId,
+      cover: entry.posterUrl || '',
+      prompt: entry.prompt || ''
+    }
+    if (entry.mediaType === MEDIA_TYPE.VIDEO) videos.push({ ...base, video: url })
+    else images.push({ ...base, large: url, image: url })
+  })
+  return { images, videos }
+}
+
+// 接口数据在前（签名地址更新），本机记录补齐接口没有的部分，按 task_id / 地址去重
+const mergeMediaCards = (primary, extra, urlFields) => {
+  const seen = new Set()
+  const merged = []
+  for (const item of [...(primary || []), ...(extra || [])]) {
+    const keys = [String(item?.task_id || '')]
+      .concat(urlFields.map(field => String(item?.[field] || '')))
+      .filter(Boolean)
+    if (!keys.length || keys.some(key => seen.has(key))) continue
+    keys.forEach(key => seen.add(key))
+    merged.push(item)
+  }
+  return merged
+}
+
+const mergeLocalMediaCards = () => {
+  const localCards = buildLocalMediaCards()
+  galleryImages.value = mergeMediaCards(galleryImages.value, localCards.images, ['large', 'image'])
+  galleryVideos.value = mergeMediaCards(galleryVideos.value, localCards.videos, ['video'])
+}
+
+// 删除成功时同步摘掉本机记录，否则刷新后角色主页 / 侧栏会把这条又显示回来
+const removeLocalMediaEntry = (taskId) => {
+  const id = String(taskId || '')
+  if (!id) return
+  try {
+    const next = readLocalMediaEntries().filter(entry => String(entry?.taskId || '') !== id)
+    localStorage.setItem(localMediaStorageKey(), JSON.stringify(next))
+  } catch {
+    // 无痕模式等写不进去时忽略，只影响本机缓存
+  }
+}
 
 
 // 暂时无用的
@@ -410,12 +482,22 @@ const deleteMedia = async(item, type) => {
   setStore.sidebarDialogOpen = true
   let confirmed = false
   try {
-    await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
-      confirmButtonText: t('common.ok'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    confirmed = true
+    if (action) {
+      // 与角色主页一致：复用全局 action 弹窗（与删除角色 / 删除会话同一套）
+      confirmed = await action({
+        title: t('common.delete'),
+        message: t('chat.deleteMediaConfirm'),
+        type: 'warn',
+        confirmText: t('common.delete')
+      })
+    } else {
+      await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
+        confirmButtonText: t('common.ok'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      })
+      confirmed = true
+    }
   } catch {
     confirmed = false // 用户取消
   } finally {
@@ -439,6 +521,8 @@ const deleteMedia = async(item, type) => {
       user_id: user.value?.user_id
     })
     if (res?.success) {
+      // 同步摘掉角色主页读取的那份本机记录，避免删除后又被本机缓存显示回来
+      removeLocalMediaEntry(item?.task_id)
       ElMessage.success(t('chat.deleteSuccess'))
     } else {
       ElMessage.error(t('chat.deleteFailed'))
@@ -485,6 +569,8 @@ const fetchCharacterMedia = async() => {
   } catch (error) {
     console.error('获取角色媒体失败:', error)
   }
+  // 接口没返回或请求失败时，本机记录同样要展示（角色主页能看到的那批媒体）
+  mergeLocalMediaCards()
 }
 
 // 当前聊天中已生成完成的图片/视频数量（用于监听生成完成，实时刷新相簿与影片）
@@ -1432,6 +1518,7 @@ const handleClick = myClickHandler
               width: 100%;
               height: 100%;
               object-fit: cover;
+              object-position: center top;
             }
           }
 
@@ -1518,6 +1605,7 @@ const handleClick = myClickHandler
                   width: 100%;
                   height: 100%;
                   object-fit: cover;
+                  object-position: center top;
                 }
               }
             }

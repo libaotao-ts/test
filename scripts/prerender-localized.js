@@ -11,12 +11,6 @@ const ABOUT_US_PAGES = ['aboutus/privacy', 'aboutus/terms', 'aboutus/safety']
 const TARGET_PAGES = ['', 'home', 'market', ...ABOUT_US_PAGES]
 const DEFAULT_LANGUAGE = 'en'
 
-// 首页 LCP 封面预加载：占位符写在 public/index.html 的内联脚本里，构建期在这里替换成真实图片 URL。
-// 选图逻辑与运行期 HomeBanner 保持一致（同一个 explore 接口 + 同样的去重顺序），
-// 让 /home、/{lang}/home 在 HTML 阶段就能发起图片请求，省掉「JS 下载执行 + 接口返回」这段发现延迟。
-const HOME_HERO_PLACEHOLDER = '__HOME_HERO_PRELOAD__'
-const HOME_HERO_EXPLORE_PATH = '/v3/ai/explore?page=1'
-
 const ROOT_APP_REDIRECT_SCRIPT = `<script>
 (function () {
   if (typeof window === 'undefined') return;
@@ -698,52 +692,6 @@ const upsertHtmlLang = (html, lang) => {
     return html.replace(/<html([^>]*)lang=["'][^"']*["']([^>]*)>/i, `<html$1lang="${lang}"$2>`)
   }
   return html.replace(/<html(.*?)>/i, `<html$1 lang="${lang}">`)
-}
-
-// 取首页轮播第一张封面：复刻 HomeBanner 的 Map 去重 + 取首个角色的顺序。
-const pickFirstBannerCover = (res) => {
-  const categories = Array.isArray(res?.data) ? res.data : []
-  const picked = new Map()
-  categories.forEach((cat) => {
-    const list = Array.isArray(cat?.character) ? cat.character : []
-    list.forEach((c) => { if (c?._id) picked.set(c._id, c) })
-  })
-  const first = picked.values().next().value
-  const src = first?.webp_cover || first?.cover || ''
-  // 只接受干净的 http(s) 绝对地址，避免把异常值写进 HTML/JS 字符串。
-  return typeof src === 'string' && src.startsWith('http') && !/["'<>\s]/.test(src) ? src : ''
-}
-
-const applyHomeHeroPreload = (html, heroSrc) => {
-  const value = heroSrc || ''
-  if (html.includes(HOME_HERO_PLACEHOLDER)) {
-    return html.split(HOME_HERO_PLACEHOLDER).join(value)
-  }
-  // 占位符已被替换过（例如只重跑 postbuild 没重新 build）时，直接刷新脚本里的 URL。
-  return html.replace(/(var heroSrc = ')[^']*(')/, `$1${value}$2`)
-}
-
-// 构建期取不到接口（无网络/被封）时退回上次构建快照；再取不到就清空占位符，内联脚本会自行跳过。
-const fetchHomeHeroImage = async() => {
-  const snapshot = readSnapshot()
-  const fromApi = await fetchFromApiCandidates(
-    HOME_HERO_EXPLORE_PATH,
-    parsed => Boolean(pickFirstBannerCover(parsed))
-  )
-  if (fromApi) {
-    const heroSrc = pickFirstBannerCover(fromApi)
-    console.log(`[prerender] home hero preload -> ${heroSrc}`)
-    return heroSrc
-  }
-
-  const fromSnapshot = snapshot?.homeHeroImage
-  if (typeof fromSnapshot === 'string' && fromSnapshot) {
-    console.warn('[prerender] explore API unavailable, fallback to snapshot home hero image')
-    return fromSnapshot
-  }
-
-  console.warn('[prerender] home hero image unavailable, skip LCP preload')
-  return ''
 }
 
 const ensureDistExists = () => {

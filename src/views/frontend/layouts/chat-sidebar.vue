@@ -28,7 +28,7 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image class="avatar-safe" :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
+          <el-image class="avatar-safe" fit="cover" :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
               <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -370,13 +370,15 @@ const clickClear = async() => {
             display: block;
           }
 
-          .el-image__inner,
+          // el-image 内部渲染的 img 不带 scoped 属性，需要 :deep 才能命中
+          :deep(.el-image__inner),
           img {
             width: 100% !important;
             height: 100% !important;
             display: block;
             object-fit: cover;
-            object-position: center;
+            // 头像统一贴顶裁切，避免竖版图把头顶裁掉
+            object-position: center top;
             border-radius: 50%;
           }
         }

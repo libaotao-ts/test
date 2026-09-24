@@ -232,19 +232,6 @@
                       <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
                   </div>
-                  <!-- 举报按钮 -->
-                  <div
-                    ref="reportBtnRef"
-                    class="re-like re-report pointer"
-                    :class="{ active: showReport }"
-                    @click="toggleReport"
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" :stroke="showReport ? '#ff4d4f' : '#ffffff'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10" :fill="showReport ? '#ff4d4f' : 'none'" :stroke="showReport ? '#ff4d4f' : '#ffffff'"></circle>
-                      <line x1="12" y1="8" x2="12" y2="12" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
-                      <line x1="12" y1="16" x2="12.01" y2="16" :stroke="showReport ? '#ffffff' : '#ffffff'"></line>
-                    </svg>
-                  </div>
                 </div>
                 <div class="re-btns-right">
                   <div class="re-btn pointer" @click="clickGenerateMessage">
@@ -436,16 +423,6 @@
             :conversationId="chat.init?.conversation"
             :messageId="reviewMessageId"
             @close="showDislike = false"
-          />
-        </div>
-
-        <!-- 举报面板 -->
-        <div class="reviewPop" v-if="showReport" ref="reportReviewRef">
-          <ReportModal
-            :userId="user?.user_id"
-            :conversationId="chat.init?.conversation"
-            :messageId="reviewMessageId"
-            @close="showReport = false"
           />
         </div>
 
@@ -689,18 +666,38 @@ importImage('send2.png').then((res) => {
 })
 
 
+// 关闭大图预览时要还原侧栏原来的状态，而不是无条件打开（见 handleHide）。
+// 快照必须在 pointerdown 时取：点聊天区图片时，onClickOutside 会在同一次点击的
+// 捕获阶段先把侧栏关掉，等到 click 处理函数里再读就已经是 false 了。
+let sidebarStateOnPointerDown = null
+let sidebarStateBeforePreview = null
+const rememberSidebarState = () => {
+  sidebarStateOnPointerDown = setStore.showChatRight
+}
+useEventListener(document, 'pointerdown', rememberSidebarState)
+
+// 打开大图前记下侧栏状态，关闭预览时由 handleHide 还原
+const snapshotSidebarState = () => {
+  sidebarStateBeforePreview = sidebarStateOnPointerDown === null
+    ? setStore.showChatRight
+    : sidebarStateOnPointerDown
+}
+
 // 判断预览图片后关闭预览时维持侧边栏的状态
 const handleHide = () => {
   visible.value = false
-  setStore.showChatRight = true
+  // 原来是写死 true，收起侧栏后关掉大图会被强制弹开，这里按快照还原
+  if (typeof sidebarStateBeforePreview === 'boolean') {
+    setStore.showChatRight = sidebarStateBeforePreview
+  }
+  sidebarStateBeforePreview = null
 }
 
 
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
-import ReportModal from './ReportModal/index.vue'
 import { useTemplateRef } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside, useEventListener } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
 
 // 状态管理初始化
@@ -1153,7 +1150,6 @@ const LIKE_STORAGE_KEY = 'chat_message_like_state'
 const likeState = ref('') // 'like' | 'dislike' | ''
 const showReview = ref(false) // 消息评价面板显示状态
 const showDislike = ref(false) // 不满意/打分评价面板显示状态
-const showReport = ref(false) // 举报面板显示状态
 
 const readAllLikeStates = () => {
   try {
@@ -1480,6 +1476,7 @@ const sendMessage = () => {
 const clickImage = (data, type = true, item = null) => {
   if (type) {
     imgs.value = Array.isArray(data) ? data : [data]
+    snapshotSidebarState()
     visible.value = true
   } else {
     setStore.unlockPhotoDialogModel.showFlag = true
@@ -1682,18 +1679,16 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
     // 聊天路由跳转
     if (res.action) {
       console.log('user chat action:', res.action)
-      const url = new URL(res.action)
-      const params = new URLSearchParams(url.search)
-      const type = params.get('type')
-      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-        // 跳订阅
+      // action 形如 aichat://store?type=store；后端也可能返回 'store'、'openGems'
+      // 这类非法 URL —— 直接 new URL 会抛 TypeError 打断整条消息流程（回复收不到、
+      // 订阅/钻石引导也不弹）。统一用项目自带的 parseActionParams 解析，它只做正则、不会抛。
+      const actionObj = parseActionParams(res.action)
+      const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
+      if (isSubscribe || actionObj.type === 'store') {
+        // 跳订阅 / 商店
         router.push('/store')
       } else {
-        if (type == 'store') {
-          router.push('/store')
-        } else {
-          openGemsInsufficientPurchase()
-        }
+        openGemsInsufficientPurchase()
       }
 
       // action弹窗显示
@@ -1788,11 +1783,10 @@ const chatAction = async(flag) => {
     const res = await userChat(params)
     // 聊天路由跳转（订阅 / 钻石不足）
     if (res.action) {
-      const url = new URL(res.action)
-      const type = new URLSearchParams(url.search).get('type')
-      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-        router.push('/store')
-      } else if (type == 'store') {
+      // 同 chatMessage：用 parseActionParams 解析，避免 new URL 在非法 action 上抛错
+      const actionObj = parseActionParams(res.action)
+      const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
+      if (isSubscribe || actionObj.type === 'store') {
         router.push('/store')
       } else {
         setStore.showGemsDialog = true
@@ -1901,19 +1895,30 @@ const recallMessage = async() => {
   const aiReply = chat.value.messages[index + 1]
   const messageId = aiReply?.id || ''
 
-  // 删除本地：当前消息及其之后的所有消息
+  // 没有服务端 id 就撤回不了：只提示失败、不做本地删除，
+  // 否则会留下「本地删了、服务端还在」的静默不一致
+  if (!messageId) {
+    console.warn('撤回失败：没有可用的服务端 messageId', index)
+    ElMessage.error(t('chat.recallFailed'))
+    return
+  }
+
+  // 乐观删除：先本地截断（当前消息及其之后的所有消息），失败再回滚
+  const removedMessages = chat.value.messages.slice(index)
   characterStore.updateCharacterMessage(
     chat.value.messages.slice(0, index),
     conversationId
   )
 
   // 调用删除接口
-  if (messageId) {
-    try {
-      await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
-    } catch (error) {
-      console.error('删除消息失败:', error)
-    }
+  try {
+    await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
+  } catch (error) {
+    console.error('删除消息失败:', error)
+    // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，
+    // 避免把请求期间用户新发的消息一起覆盖掉
+    chat.value.messages.splice(index, 0, ...removedMessages)
+    ElMessage.error(t('chat.recallFailed'))
   }
 }
 
@@ -2156,9 +2161,21 @@ const insertAsterisks = () => {
   }, 0)
 }
 
-// **样式改变
+// 用户消息走 v-html 渲染，内容必须先当纯文本转义，
+// 否则 <img onerror=...> / <svg onload=...> 这类内容会被直接注入 DOM
+const HTML_ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, char => HTML_ESCAPE_MAP[char])
+
+// **样式改变：转义在前、插入 <span> 在后，顺序不能反，
+// 否则刚插入的 span 标签也会被一起转义成文本
 const formatText = (str) => {
-  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+  return escapeHtml(str).replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
 }
 
 //发送消息new
@@ -2526,18 +2543,32 @@ const sendGift = async(giftid) => {
     model: model.value,
     giftId: giftid
   }
-  const res = await userChat(params)
-  console.log('user chat res:', res)
-  characterStore.addMessage({
-    type: CONVERSATION_MESSAGE_TYPE.AI,
-    ts: new Date().getTime(),
-    ...res
-  })
-  characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
-  characterStore.moveConversationToFirst(chat.value.init.conversation)
-  scrollToBottom()
-  mainStore.updateUser()
-  messageLoading.value = false
+  try {
+    const res = await userChat(params)
+    console.log('user chat res:', res)
+    characterStore.addMessage({
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      ts: new Date().getTime(),
+      ...res
+    })
+    characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
+    characterStore.moveConversationToFirst(chat.value.init.conversation)
+    scrollToBottom()
+    mainStore.updateUser()
+  } catch (error) {
+    console.error('send gift failed:', error)
+    characterStore.updateLastMessage({ err: true }, characterStore.curConversationId)
+    // 钻石不足等后端 action 走统一购买引导，其余情况给出失败提示
+    if (error?.response?.data?.action) {
+      openGemsInsufficientPurchase()
+    } else {
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  } finally {
+    // 无论成功失败都要解锁发送入口，否则请求异常后 messageLoading 一直是 true，
+    // 发送 / 礼物入口会永久点不动
+    messageLoading.value = false
+  }
 }
 
 //点击弹窗外部关闭功能
@@ -2566,7 +2597,6 @@ const toggleLike = () => {
   likeState.value = next
   writeLikeState(characterId, next)
   showDislike.value = false
-  showReport.value = false
   showReview.value = next === 'like'
 }
 // 点踩切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
@@ -2576,13 +2606,7 @@ const toggleDislike = () => {
   likeState.value = next
   writeLikeState(characterId, next)
   showReview.value = false
-  showReport.value = false
   showDislike.value = next === 'dislike'
-}
-const toggleReport = () => {
-  showReview.value = false
-  showDislike.value = false
-  showReport.value = !showReport.value
 }
 
 // 根据当前回复生成一张图片（消耗 50 gems）
@@ -2650,11 +2674,8 @@ const reviewRef = useTemplateRef('reviewRef')
 const likeBtnRef = useTemplateRef('likeBtnRef')
 const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
 const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
-const reportReviewRef = useTemplateRef('reportReviewRef')
-const reportBtnRef = useTemplateRef('reportBtnRef')
 onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
 onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
-onClickOutside(reportReviewRef, () => { showReport.value = false }, { ignore: [reportBtnRef] })
 
 // 切换聊天语言
 // 更换语言功能已注释
@@ -2713,6 +2734,7 @@ const handleRecallMessage = async(item, index) => {
 const PhotoClick = (img, Index) => {
   imgs.value = img
   index.value = Index
+  snapshotSidebarState()
   visible.value = true
 }
 
@@ -2928,6 +2950,7 @@ const PhotoClick = (img, Index) => {
             height: 80px;
             border-radius: 50%;
             object-fit: cover;
+            object-position: center top;
           }
 
           p {
@@ -2985,6 +3008,7 @@ const PhotoClick = (img, Index) => {
               height: 100%;
               border-radius: 50%;
               object-fit: cover;
+              object-position: center top;
             }
           }
 
@@ -3293,6 +3317,7 @@ const PhotoClick = (img, Index) => {
             height: 50px;
             border-radius: 50%;
             object-fit: cover;
+            object-position: center top;
             margin-right: 10px;
 
             &:dir(rtl) {

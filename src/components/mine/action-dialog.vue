@@ -129,7 +129,7 @@ const dialogImg = (data) => {
           bottom: 8%;
           left: 50%;
           transform: translate(-50%);
-          width: 45%;
+          width: 55%;
           height: 48px;
           display: flex;
           align-items: center;

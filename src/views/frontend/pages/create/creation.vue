@@ -123,6 +123,7 @@ import { useMainStore } from '@/store/main'
 import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat, userCreateOc } from '@/utils/api'
 import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
+import { EditPen } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
@@ -745,7 +746,8 @@ const createNewChatData = async(character, loading) => {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center;
+          // 卡片里的角色头像同样贴顶裁切，避免竖版图把头顶裁掉
+          object-position: center top;
           transition: transform 0.35s ease;
         }
 

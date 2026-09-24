@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "Charakter konnte nicht aktualisiert werden, bitte erneut versuchen",
     "characterAge": "Alter",
     "agePlaceholder": "Alter des Charakters eingeben",
+    "ageInvalid": "Bitte eine ganze Zahl zwischen {min} und {max} eingeben",
     "cropImage": "Bild zuschneiden",
     "uploadImage": "Bild hochladen",
     "noImageToCrop": "Bitte legen Sie zuerst ein Bild fest",
@@ -633,7 +634,11 @@
     "add": "Hinzufügen",
     "generatingPhoto": "Wird generiert...",
     "retryGenerate": "Erneut versuchen",
-    "reuploadBeforeCreate": "Das aus dieser Vorlage kopierte Bild läuft ab. Bitte lade es herunter und lade es vor dem Erstellen erneut hoch."
+    "reuploadBeforeCreate": "Das aus dieser Vorlage kopierte Bild läuft ab. Bitte lade es herunter und lade es vor dem Erstellen erneut hoch.",
+    "personaName": "Name",
+    "personaPhoto": "Foto",
+    "personaTags": "Tags",
+    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben bleiben erhalten."
   },
   "newUserOffers": {
     "gems": "Edelsteine",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "\"{name}\" als Standard-Persona festlegen?",
     "setDefaultSuccess": "Standard-Persona aktualisiert",
     "setDefaultFailed": "Standard-Persona konnte nicht festgelegt werden",
-    "cannotDeleteDefault": "Die Standard-Persona kann nicht gelöscht werden. Legen Sie zuerst eine andere als Standard fest."
+    "cannotDeleteDefault": "Die Standard-Persona kann nicht gelöscht werden. Legen Sie zuerst eine andere als Standard fest.",
+    "setDefaultLockedGuide": "Deine erste Persona wird automatisch als Standard-Persona verwendet."
   }
 }

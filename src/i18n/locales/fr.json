@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "Échec de la mise à jour du personnage, veuillez réessayer",
     "characterAge": "Âge",
     "agePlaceholder": "Saisir l'âge du personnage",
+    "ageInvalid": "Veuillez saisir un nombre entier entre {min} et {max}",
     "cropImage": "Recadrer l'image",
     "uploadImage": "Téléverser l'image",
     "noImageToCrop": "Veuillez d'abord définir une image",
@@ -633,7 +634,11 @@
     "add": "Ajouter",
     "generatingPhoto": "Génération...",
     "retryGenerate": "Réessayer",
-    "reuploadBeforeCreate": "L'image copiée depuis ce modèle expire. Téléchargez-la et importez-la à nouveau avant de créer."
+    "reuploadBeforeCreate": "L'image copiée depuis ce modèle expire. Téléchargez-la et importez-la à nouveau avant de créer.",
+    "personaName": "Nom",
+    "personaPhoto": "Photo",
+    "personaTags": "Tags",
+    "leaveConfirm": "Quitter cette page ? Votre saisie sera conservée."
   },
   "newUserOffers": {
     "gems": "Gemmes",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "Définir « {name} » comme persona par défaut ?",
     "setDefaultSuccess": "Persona par défaut mis à jour",
     "setDefaultFailed": "Échec de la définition du persona par défaut",
-    "cannotDeleteDefault": "Le persona par défaut ne peut pas être supprimé. Définissez-en un autre par défaut."
+    "cannotDeleteDefault": "Le persona par défaut ne peut pas être supprimé. Définissez-en un autre par défaut.",
+    "setDefaultLockedGuide": "Votre premier persona sera automatiquement utilisé par défaut."
   }
 }

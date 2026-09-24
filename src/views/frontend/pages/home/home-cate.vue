@@ -178,6 +178,8 @@ const categoryArray = ref([])
 const currentCharaterArraryIx = ref(0)
 const characterCache = ref({})
 const isHomeLoading = ref(false)
+const pendingHomeRequests = new Map()
+const pendingCategoryRequests = new Map()
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
@@ -314,132 +316,156 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
 
 // 获取首页popular数据
 const fetchHomeData = async(targetPage: number) => {
-  try {
-    if (isHomeLoading.value) {
-      return
-    }
-    isHomeLoading.value = true
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}`
+  const pendingRequest = pendingHomeRequests.get(requestKey)
+  if (pendingRequest) {
+    return pendingRequest
+  }
 
-    if (homeCategory.value) {
-      currentCharaterArraryIx.value = categoryArray.value.findIndex(
-        (item) => item.name === homeCategory.value
-      )
-    }
+  const request = (async() => {
+    try {
+      if (isHomeLoading.value && targetPage === 1) {
+        return
+      }
+      isHomeLoading.value = true
 
-    const res = await getHomeData({
-      page: targetPage,
-      userId: user.value?.user_id
-    })
-
-    // console.log('getHomeData 响应:', res)
-
-    const firstCategoryName = res.category[0].name
-    // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
-    if (!activeCategory.value) {
-      const tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
-      homeCategory.value = res.name
-      activeCategory.value = tmpName
-    }
-
-    // 加载所有分类
-    if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
-      categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
-      // categoryArray.value = [{name: res.name}, ...res.category]
-      res.category.forEach((item) => {
-        isLoadingArray.value.push({
-          name: item.name,
-          isLoading: false
-        })
-      })
-
-      const container = navScroll.value
-      container.addEventListener('scroll', handleScroll)
-      handleScroll()
-    }
-
-    // 加载当前展示的分类
-    if (Array.isArray(res.characters) && res.characters.length) {
-      // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
-      if (res.name in characterCache.value) {
-        const currentCharaterCache = characterCache.value[res.name]
-        if (targetPage <= currentCharaterCache.page) {
-          return
-        }
-        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-        currentCharaterCache.hasMore = res.has_more
-        currentCharaterCache.page = res.page
-      } else {
-        // 如果当前分类没有缓存，则创建缓存（新建缓存）
-        characterCache.value[res.name] = {
-          arr: res.characters,
-          hasMore: res.has_more,
-          page: res.page
-        }
+      if (homeCategory.value) {
         currentCharaterArraryIx.value = categoryArray.value.findIndex(
-          (item) => item.name === res.name
+          (item) => item.name === homeCategory.value
         )
       }
+
+      const res = await getHomeData({
+        page: targetPage,
+        userId: user.value?.user_id
+      })
+
+      // console.log('getHomeData 响应:', res)
+
+      const firstCategoryName = res.category[0].name
+      // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
+      if (!activeCategory.value) {
+        const tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
+        homeCategory.value = res.name
+        activeCategory.value = tmpName
+      }
+
+      // 加载所有分类
+      if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
+        categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
+        // categoryArray.value = [{name: res.name}, ...res.category]
+        res.category.forEach((item) => {
+          isLoadingArray.value.push({
+            name: item.name,
+            isLoading: false
+          })
+        })
+
+        const container = navScroll.value
+        container.addEventListener('scroll', handleScroll)
+        handleScroll()
+      }
+
+      // 加载当前展示的分类
+      if (Array.isArray(res.characters) && res.characters.length) {
+        // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
+        if (res.name in characterCache.value) {
+          const currentCharaterCache = characterCache.value[res.name]
+          if (targetPage <= currentCharaterCache.page) {
+            return
+          }
+          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.hasMore = res.has_more
+          currentCharaterCache.page = res.page
+        } else {
+          // 如果当前分类没有缓存，则创建缓存（新建缓存）
+          characterCache.value[res.name] = {
+            arr: res.characters,
+            hasMore: res.has_more,
+            page: res.page
+          }
+          currentCharaterArraryIx.value = categoryArray.value.findIndex(
+            (item) => item.name === res.name
+          )
+        }
+      }
+      if (activeCategory.value != res.name) {
+        await clickNav(activeCategory.value)
+      }
+    } catch (error) {
+      console.error('get 请求失败:', error)
+    } finally {
+      isHomeLoading.value = false
+      pendingHomeRequests.delete(requestKey)
     }
-    if (activeCategory.value != res.name) {
-      await clickNav(activeCategory.value)
-    }
-  } catch (error) {
-    console.error('get 请求失败:', error)
-  } finally {
-    isHomeLoading.value = false
-  }
+  })()
+
+  pendingHomeRequests.set(requestKey, request)
+  return request
 }
 
 // 获取分类数据
 const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetCategory}:${targetPage}`
+  const pendingRequest = pendingCategoryRequests.get(requestKey)
+  if (pendingRequest) {
+    return pendingRequest
+  }
+
   const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
   let hasSendRequest = false
 
-  try {
-    if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
-      // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
-      return
-    }
-    targetCategoryFlag.isLoading = true
-    setIsLoading(true)
-    hasSendRequest = true
+  const request = (async() => {
+    try {
+      if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
+        // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
+        return
+      }
+      targetCategoryFlag.isLoading = true
+      setIsLoading(true)
+      hasSendRequest = true
 
-    currentCharaterArraryIx.value = categoryArray.value.findIndex(
-      (item) => item.name === targetCategory
-    )
+      currentCharaterArraryIx.value = categoryArray.value.findIndex(
+        (item) => item.name === targetCategory
+      )
 
-    const res = await getCategoryCharacter({
-      page: targetPage,
-      userId: user.value?.user_id,
-      type: targetCategory
-    })
-    // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
+      const res = await getCategoryCharacter({
+        page: targetPage,
+        userId: user.value?.user_id,
+        type: targetCategory
+      })
+      // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
 
-    if (Array.isArray(res.characters) && res.characters.length) {
-      if (targetCategory in characterCache.value) {
-        const currentCharaterCache = characterCache.value[targetCategory]
-        // 请求重复检测，如果请求重复，则不进行缓存
-        if (targetPage <= currentCharaterCache.page) {
-          return
-        }
-        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-        currentCharaterCache.hasMore = res.has_more
-        currentCharaterCache.page = res.page
-      } else {
-        characterCache.value[targetCategory] = {
-          arr: res.characters,
-          hasMore: res.has_more,
-          page: res.page
+      if (Array.isArray(res.characters) && res.characters.length) {
+        if (targetCategory in characterCache.value) {
+          const currentCharaterCache = characterCache.value[targetCategory]
+          // 请求重复检测，如果请求重复，则不进行缓存
+          if (targetPage <= currentCharaterCache.page) {
+            return
+          }
+          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.hasMore = res.has_more
+          currentCharaterCache.page = res.page
+        } else {
+          characterCache.value[targetCategory] = {
+            arr: res.characters,
+            hasMore: res.has_more,
+            page: res.page
+          }
         }
       }
+    } catch (error) {
+      console.error('get 请求失败:', error)
+    } finally {
+      if (hasSendRequest) {
+        targetCategoryFlag.isLoading = false
+      }
+      pendingCategoryRequests.delete(requestKey)
     }
-  } catch (error) {
-    console.error('get 请求失败:', error)
-  } finally {
-    if (hasSendRequest) {
-      targetCategoryFlag.isLoading = false
-    }
-  }
+  })()
+
+  pendingCategoryRequests.set(requestKey, request)
+  return request
 }
 
 // 加载更多数据的函数

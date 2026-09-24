@@ -609,6 +609,7 @@
     "updateFailedTryAgain": "Failed to update character, please try again",
     "characterAge": "Age",
     "agePlaceholder": "Enter character age",
+    "ageInvalid": "Please enter a whole number between {min} and {max}",
     "cropImage": "Crop Image",
     "uploadImage": "Upload Image",
     "noImageToCrop": "Please set an image first",
@@ -633,7 +634,11 @@
     "add": "Add",
     "generatingPhoto": "Generating...",
     "retryGenerate": "Retry",
-    "reuploadBeforeCreate": "The image copied from this template expires. Please download it and upload it again before creating."
+    "reuploadBeforeCreate": "The image copied from this template expires. Please download it and upload it again before creating.",
+    "personaName": "Name",
+    "personaPhoto": "Photo",
+    "personaTags": "Tags",
+    "leaveConfirm": "Leave this page? Your unfinished input will be kept."
   },
   "newUserOffers": {
     "gems": "Gems",
@@ -696,6 +701,7 @@
     "setDefaultConfirm": "Set \"{name}\" as the default persona?",
     "setDefaultSuccess": "Default persona updated",
     "setDefaultFailed": "Failed to set default persona",
-    "cannotDeleteDefault": "The default persona cannot be deleted. Set another persona as default first."
+    "cannotDeleteDefault": "The default persona cannot be deleted. Set another persona as default first.",
+    "setDefaultLockedGuide": "Your first persona is used as the default persona automatically."
   }
 }

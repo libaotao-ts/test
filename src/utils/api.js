@@ -425,7 +425,6 @@ export const cryptoPay = async(userId, product) => {
 
 export const trackEvent = async(event) => {
   // add user-agent and timezone info to event
-  console.log('trackEvent111', event)
   Object.keys(event).forEach(key => {
     if (event[key] === null) {
       event[key] = {}
