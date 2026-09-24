@@ -128,6 +128,8 @@
             <!-- AI 生图中：只在该图片框内显示加载，不阻塞其它操作 -->
             <div class="photo-generating" v-if="photoGenerating">
               <img src="@/assets/pic/loading2.svg" alt="" />
+              <!-- 接口返回 progress 时才显示，拿不到就不显示（不显示假的 0%） -->
+              <span v-if="photoProgress > 0" class="generating-progress">{{ photoProgress }}%</span>
               <span>{{ $t('create.generatingPhoto') }}</span>
             </div>
             <!-- AI 生图失败：停止轮询，等待用户手动重试 -->
@@ -468,6 +470,8 @@ const showPhotoAction = ref(false)
 const photoGenerating = ref(false)
 // AI 生图失败，等待用户手动重试（失败后不再自动请求接口）
 const photoFailed = ref(false)
+// 生图进度（0-100），来自轮询接口返回的 progress 字段；拿不到时保持 0 → 不显示
+const photoProgress = ref(0)
 // 组件是否已卸载：卸载后轮询立即退出，避免继续发请求或弹出不属于当前页面的弹窗
 let isUnmounted = false
 onUnmounted(() => {
@@ -563,12 +567,22 @@ const fillFromCharacter = (data) => {
 // 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
 // 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
 // 带到下一次「新建」里。
-const formCacheAction = computed(() => (isPersona.value ? 'persona' : 'create'))
-const isRouteDrivenForm = () => isEdit.value || route.query.action === 'clone'
+//
+// ⚠️ 入口信息必须在「进入页面时」就固定下来，不能每次现读 route：
+// onBeforeUnmount 触发时路由已经切到下一个页面了，那时再读 route.query
+// 会拿到下一个页面的值 —— 表现为「人设的草稿被存进了 OC 的槽位」。
+const entryQueryAction = String(route.query.action || '')
+const entryIsClone = entryQueryAction === 'clone'
+// 入口类型：persona（创建人设）/ create（创建 OC）
+const formCacheAction = ref(isPersona.value ? 'persona' : 'create')
+const isRouteDrivenForm = () => isEdit.value || entryIsClone
 // 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
 let formSubmitted = false
 // 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
 let skipLeaveConfirm = false
+// 用户明确放弃（点「取消」并确认）：卸载时不要再把表单缓存回去，
+// 否则「取消将丢弃」的提示就失效了
+let discardFormCache = false
 // 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
 let confirmOnLeave = false
 
@@ -656,9 +670,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   // 表单已提交成功：不能把提交过的内容再缓存回去
+  // 用户点了「取消」并确认：明确要放弃，也不能再缓存回去
   // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
   // 没有内容：不必留一条空记录
-  if (formSubmitted || isRouteDrivenForm() || !hasFormContent()) return
+  if (formSubmitted || discardFormCache || isRouteDrivenForm() || !hasFormContent()) return
   saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
 })
 
@@ -724,10 +739,14 @@ const openAiCreation = async() => {
 
   photoGenerating.value = true
   photoFailed.value = false
+  photoProgress.value = 0 // 新一轮生图，进度归零
 
   try {
     const res = await createRawImageTask(payload)
     console.log('生成角色照片 创建任务响应:', res)
+    // 服务端在「创建任务」这一步就已经扣了钻石，这里立刻调 userinfo 刷新用户信息，
+    // 顶栏余额实时更新（不必等轮询结束，轮询可能要几分钟）
+    mainStore.updateUser()
     const taskId = res?.taskId
     if (!taskId) {
       photoGenerating.value = false
@@ -745,6 +764,9 @@ const openAiCreation = async() => {
     photoGenerating.value = false
     photoFailed.value = true
     console.log('生成角色照片 创建任务错误:', error)
+    // 创建任务失败（含钻石不足 403）时服务端也可能已产生扣费，
+    // 同样刷新一次，保证跳商店前的余额是最新的
+    mainStore.updateUser()
     // 钻石不足 / 需要订阅：后端会带回路由，直接跳转，不再弹通用失败弹窗
     if (handleGenerateActionError(error)) return
     action({
@@ -797,6 +819,10 @@ const handleGenerateActionError = (error) => {
     return true
   }
   if (obj.action === 'store') {
+    // 这是后端拒绝请求后的强制重定向（钻石不足/需订阅），不是用户主动离开：
+    // 置位跳过离开确认，否则会被 onBeforeRouteLeave 拦成"确定要离开吗"弹窗。
+    // 表单会照常缓存，用户回来还能接着填
+    skipLeaveConfirm = true
     router.push('/store')
     return true
   }
@@ -903,6 +929,11 @@ const pollCharacterPhoto = async(taskId, payload) => {
       // 请求期间组件可能已卸载，不再处理结果，避免弹出不属于当前页面的弹窗
       if (isUnmounted) return
       console.log('生成角色照片 任务状态:', status)
+      // 同步进度（接口没有该字段时保持原值，不影响流程）
+      const progressValue = Number(status?.progress)
+      if (Number.isFinite(progressValue)) {
+        photoProgress.value = Math.max(0, Math.min(100, progressValue))
+      }
       const code = Number(status?.code)
       if (code === 200) {
         const url = status?.image || status?.url || status?.video || ''
@@ -1616,7 +1647,9 @@ const submit = async() => {
     return
   }
 
-  if (!greeting.value.trim()) {
+  // 人设模式下「开场白」输入框是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填就会让用户永远无法提交 —— 跳过该校验
+  if (!isPersona.value && !greeting.value.trim()) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterGreeting'),
@@ -1764,6 +1797,7 @@ const cancle = async() => {
   if (!res) return
   // 用户明确选择放弃这次编辑：清掉表单缓存，下次进来是空表单。
   // 这里已经确认过一次，置位跳过路由守卫的二次确认
+  discardFormCache = true
   clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
   skipLeaveConfirm = true
   router.push({ name: 'home', params: { lang: route.params.lang } })
@@ -2021,6 +2055,14 @@ const cancle = async() => {
               span {
                 color: #fff;
                 font-size: 14px;
+              }
+
+              // 进度数字放在「生成中…」上面，字号更大更醒目
+              .generating-progress {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1;
+                color: #ffef63;
               }
             }
 
