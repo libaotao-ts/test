@@ -1,24 +1,32 @@
 <template>
+  <!-- 我的创作+我的人设+复制自的部分 -->
   <div class="creation" v-loading="loading">
     <!-- my creation -->
     <div class="tit">{{ $t('create.myCreation') }}</div>
     <div
       class="creation-container"
       :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-      v-if="ocUserArr.length"
+      v-if="ocList.length"
       ref="userCreationRef"
     >
-      <div @click="goChat(item)" class="item pointer" v-for="item in ocUserArr" :key="item.uuid">
-        <img class="pic" v-lazyload="item.cover" alt="" />
+      <div @click="goChat(item)" class="item pointer" v-for="item in ocList" :key="item.uuid">
+        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
           <div class="used-box">{{ checkStatus(item.review_status) }}</div>
         </div>
-        <div class="edit-box" @click.stop="clickDelete(item)">
-          <el-icon>
-            <Delete />
-          </el-icon>
+        <div class="card-btns">
+          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+            <el-icon>
+              <EditPen />
+            </el-icon>
+          </div>
+          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+            <el-icon>
+              <Delete />
+            </el-icon>
+          </div>
         </div>
       </div>
       <div class="loading-img" v-if="userLoading">
@@ -28,7 +36,7 @@
     </div>
     <div class="show_more" v-show="showMoreBtn" @click="expandList">{{ $t('create.showMore') }}</div>
     <div class="show_less" v-show="isExpanded" @click="collapseList">{{ $t('create.showLess') }}</div>
-    <div class="creation-default" v-if="!ocUserArr.length">
+    <div class="creation-default" v-if="!ocList.length">
       <div class="default-img">
         <img src="@/assets/pic/creat-default.png" alt="" />
       </div>
@@ -39,6 +47,55 @@
       </div>
     </div>
 
+    <!-- 我的人设 -->
+    <div class="persona-head">
+      <div class="tit">{{ $t('create.myPersona') }}</div>
+    </div>
+    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" ref="personaCreationRef">
+      <!-- 新增人设卡片（第一个位置） -->
+      <div class="item pointer add-persona-card" @click="goCreatePersona">
+        <div class="add-persona-inner">
+          <span class="add-icon">+</span>
+          <span class="add-text">{{ $t('create.add') }}</span>
+        </div>
+      </div>
+      <div @click="clickEdit(item)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
+        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
+        <div class="mask"></div>
+        <div class="item-info">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+          <!-- 默认人设标记 / 设为默认人设按钮 -->
+          <div
+            v-if="item.is_default"
+            class="default-badge"
+          >
+            {{ $t('persona.isDefault') }}
+          </div>
+          <div
+            v-else
+            class="set-default-btn pointer"
+            @click.stop="setDefaultPersona(item)"
+          >
+            {{ $t('persona.setDefault') }}
+          </div>
+        </div>
+        <div class="card-btns">
+          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+            <el-icon>
+              <EditPen />
+            </el-icon>
+          </div>
+          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item)">
+            <el-icon>
+              <Delete />
+            </el-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
+    <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
+
     <!-- clone模版 -->
     <div class="tit">{{ $t('create.cloneFrom') }}</div>
     <div
@@ -47,7 +104,7 @@
       v-if="ocArr.length"
     >
       <div @click="clickClone(item)" class="item pointer" v-for="item in ocArr" :key="item.uuid">
-        <img class="pic" v-lazyload="item.cover" alt="" />
+        <img class="pic" v-lazyload="item.avatar || item.cover" alt="" />
         <div class="mask"></div>
         <div class="item-info">
           <div class="title" :title="item.name">{{ item.name }}</div>
@@ -65,14 +122,16 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, userChat, userCreateOc } from '@/utils/api'
+import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat, userCreateOc } from '@/utils/api'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { defineEmits, inject, nextTick, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-
+import { ElMessage } from 'element-plus'
+import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
 const mainStore = useMainStore()
@@ -85,6 +144,19 @@ const isBelow = useMediaQuery('(max-width: 500px)')
 const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
+const personaList = ref([]) // 我的人设（单独从 characterCollection 获取）
+// 默认人设排在最前（紧跟「新增」卡片之后）
+const sortedPersonaList = computed(() => {
+  const list = personaList.value
+  const defaultIx = list.findIndex((p) => p.is_default)
+  if (defaultIx <= 0) return list
+  const sorted = [...list]
+  const [defaultPersona] = sorted.splice(defaultIx, 1)
+  sorted.unshift(defaultPersona)
+  return sorted
+})
+// 我的创作（仅 OC，过滤掉人设 entity_type === 'profile'）
+const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -100,90 +172,59 @@ const userLoading = ref(false)
 const isLoadingMore = ref(false)
 const loading = ref(true)
 const userMorePage = ref(1)
-const userCreationRef = ref(null)
-const showMoreBtn = ref(false)
-const isExpanded = ref(false)
+// 「我的创作」的折叠/展开：超过一行就折叠成一行 + 显示「展开更多」
+const {
+  containerRef: userCreationRef,
+  showMoreBtn,
+  isExpanded,
+  refresh: checkShowMore,
+  expand: expandList,
+  collapse: collapseList,
+  reset: resetShowMore
+} = useRowExpand()
+// 「我的人设」同理（原来这一块完全没有折叠）
+const {
+  containerRef: personaCreationRef,
+  showMoreBtn: personaShowMoreBtn,
+  isExpanded: isPersonaExpanded,
+  refresh: checkPersonaShowMore,
+  expand: expandPersonaList,
+  collapse: collapsePersonaList,
+  reset: resetPersonaShowMore
+} = useRowExpand()
 
-const checkShowMore = () => {
-  nextTick(() => {
-    const el = userCreationRef.value
-    if (!el) return
-    // 只显示一行的高度
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    // 容器实际高度
-    const containerHeight = el.offsetHeight
-    // 如果内容高度大于一行，则显示按钮
-    // showMoreBtn.value = containerHeight > rowHeight + 10 // 10为容差
-    showMoreBtn.value = ocUserArr.value.length > 7
-    // console.log('input--> showMoreBtn.value',ocUserArr.value.length, showMoreBtn.value,isExpanded.value)
-    // 如果未展开，限制高度
-    if (!isExpanded.value && showMoreBtn.value) {
-      el.style.maxHeight = rowHeight + 'px'
-      el.style.overflow = 'hidden'
-    } else {
-      el.style.maxHeight = ''
-      el.style.overflow = ''
-      showMoreBtn.value = false
-    }
-  })
-}
 watch(ocUserArr, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  checkShowMore()
+})
+watch(personaList, () => {
+  resetPersonaShowMore()
+  checkPersonaShowMore()
 })
 watch(route.fullPath, () => {
-  isExpanded.value = false
-  showMoreBtn.value = false
-  nextTick(() => {
-    checkShowMore()
-  })
+  resetShowMore()
+  resetPersonaShowMore()
+  checkShowMore()
+  checkPersonaShowMore()
 })
-
-// 展开全部
-const expandList = () => {
-  isExpanded.value = true
-  const el = userCreationRef.value
-  if (el) {
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = ''
-    setTimeout(() => {
-      el.style.maxHeight = ''
-    }, 400)
-  }
-  showMoreBtn.value = false
-}
-// 收起
-const collapseList = () => {
-  isExpanded.value = false
-  const el = userCreationRef.value
-  if (el) {
-    const rowHeight = el.firstElementChild ? el.firstElementChild.offsetHeight : 0
-    el.style.maxHeight = el.scrollHeight + 'px'
-    el.style.overflow = 'hidden'
-    requestAnimationFrame(() => {
-      el.style.maxHeight = rowHeight + 'px'
-    })
-  }
-  showMoreBtn.value = true
-}
 
 onMounted(async() => {
   await mainStore.$hydrate()
   if (user.value) {
     queryOCUser(1)
     queryOC(1)
+    fetchPersonaList()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
         queryOCUser(1)
         queryOC(1)
+        fetchPersonaList()
       }
     })
   }
   checkShowMore()
+  checkPersonaShowMore()
 
   useIntersectionObserver(
     targetRef,
@@ -197,13 +238,20 @@ onMounted(async() => {
 })
 
 onActivated(() => {
+  fetchPersonaList()
   if (route.query.action === 'create') {
     ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
     localStorage.removeItem('character')
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
+  } else if (route.query.action === 'edit') {
+    if (user.value) {
+      queryOCUser(1)
+    }
+    router.replace({ path: route.path })
   }
   checkShowMore()
+  checkPersonaShowMore()
 })
 
 // 获取OC数据
@@ -269,6 +317,17 @@ const queryOCUser = async(page = 1) => {
   }
 }
 
+// 获取我的人设列表
+const fetchPersonaList = async() => {
+  if (!user.value?.user_id) return
+  try {
+    const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
+    personaList.value = res?.data || []
+  } catch (error) {
+    console.error('获取人设列表失败:', error)
+  }
+}
+
 // 删除OC数据
 const deleteOC = async(uuid) => {
   const loading = ElLoading.service({
@@ -277,19 +336,29 @@ const deleteOC = async(uuid) => {
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
+  // 注意：此处不吞掉异常。后端删除失败时必须让调用方感知到，
+  // 否则外层仍会继续清理本地人设数据，造成前后端不一致。
   try {
     const res = await deleteOcCharacter({
       userId: user.value?.user_id,
       characterId: uuid
     })
 
-    if (res.success) {
-      ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid)
-      // queryOCUser()
+    // 后端可能返回 HTTP 200 但 success:false（业务删除失败的常见形态），
+    // 这种情况不会抛异常。必须显式抛错，否则调用方会照常清理本地数据，
+    // 造成「后端没删掉、本地却清理了」的前后端不一致。
+    if (!res.success) {
+      throw new Error(res?.message || `delete character failed: ${uuid}`)
+    }
+
+    ocUserArr.value = ocUserArr.value.filter((item) => item.uuid != uuid)
+    // 同步移除聊天页中该角色对应的会话
+    const chat = chatArr.value.find((c) => c.info?.uuid === uuid)
+    if (chat?.init?.conversation) {
+      store.removeChat(chat.init.conversation)
     }
 
     console.log('get 响应:', res)
-  } catch (error) {
   } finally {
     loading.close()
   }
@@ -317,11 +386,71 @@ const clickClone = (data) => {
 
 // 点击创建
 const clickCreate = () => {
-  router.push('/create-center')
+  // returnTo：让创建页的返回按钮回到当前页面，而不是被历史兜底逻辑带到别处
+  router.push({ path: '/create-center', query: { returnTo: route.fullPath } })
+}
+
+// 去创建人设
+const goCreatePersona = () => {
+  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
+}
+
+// 设为默认人设（默认人设全局只有一个，设置后其余人设自动取消默认）
+const setDefaultPersona = async(item) => {
+  if (!item || item.is_default) return
+  const confirmed = await action({
+    title: t('persona.setDefault'),
+    message: t('persona.setDefaultConfirm', { name: item.name }),
+    type: 'warn',
+    confirmText: t('common.ok')
+  })
+  if (!confirmed) return
+
+  try {
+    const res = await updateOcCharacter({
+      uuid: item.uuid,
+      userId: user.value?.user_id,
+      entity_type: 'profile',
+      set_default: true
+    })
+    if (!res?.success) {
+      ElMessage.error(t('persona.setDefaultFailed'))
+      return
+    }
+    // 本地同步：仅该项为默认
+    personaList.value = personaList.value.map((p) => ({
+      ...p,
+      is_default: p.uuid === item.uuid
+    }))
+    ElMessage.success(t('persona.setDefaultSuccess'))
+  } catch (error) {
+    console.error('设为默认人设失败:', error)
+    ElMessage.error(t('persona.setDefaultFailed'))
+  }
+}
+
+// 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 清理各会话中记录的人设 id（人设被删除时调用，使其回落到默认人设）
+// 具体读写放在 utils/chatPersona.js：会话→人设映射只能有一个出处，
+// 否则这里和侧栏各写一份、早晚不同步
+const clearPersonaFromConversations = (personaUuid) => {
+  clearPersonaFromAllConversations(personaUuid)
 }
 
 // 点击删除
 const clickDelete = async(data) => {
+  // 默认人设不可删除
+  if (data?.is_default) {
+    action({
+      title: t('common.warning'),
+      message: t('persona.cannotDeleteDefault'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  try{
   const result = await action({
     title: t('common.delete'),
     type: 'confuse',
@@ -329,8 +458,60 @@ const clickDelete = async(data) => {
   })
   if (result) {
     await deleteOC(data.uuid)
+    // 删除后清理各会话的记录，使这些会话回落到默认人设
+    clearPersonaFromConversations(data.uuid)
+    personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
+  }else {
+    // ElMessage.error(t('create.deleteCharacterCancel'))
+       console.log('delete canceled')
+  }
+   } catch (error) {
+    console.error('delete character failed:', error)
+    ElMessage.error(t('create.deleteCharacterFailed') || '删除失败，请重试')
+   }
+}
+
+// 点击编辑
+const clickEdit = (data) => {
+  store.curClone = data
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'edit',
+      returnTo: route.fullPath
+    }
+  })
+}
+
+// 记录已刷新过图片的角色，避免重复请求
+const refreshImgIds = new Set()
+// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新 
+// 现在如果图片加载失败，只拉取一次，避免频繁请求
+const handleImgError = async(item) => {
+  const characterId = item?.uuid
+  if (!characterId || !user.value?.user_id || refreshImgIds.has(characterId)) return
+  
+  refreshImgIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      if (info.cover) item.cover = info.cover
+      if (info.avatar) item.avatar = info.avatar
+    }
+    refreshImgIds.delete(characterId)
+  } catch (error) { 
+    refreshImgIds.delete(characterId)
+    ElMessage.error(t('create.refreshCreationImageFailed') || '刷新创作图片失败，请重试')
+    console.error('refresh creation image url failed:', error)
   }
 }
+
+
 
 // 判断审核状态
 const checkStatus = (status) => {
@@ -394,6 +575,8 @@ const createNewChatData = async(character, loading) => {
     store.addChat(obj)
     loading.close()
     store.changeChat(obj.init.conversation)
+    // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+    bindDefaultPersonaToConversation(obj.init.conversation)
     router.push('/chat')
   } catch (error) {
     loading.close()
@@ -419,12 +602,97 @@ const createNewChatData = async(character, loading) => {
       margin-bottom: 10px;
     }
 
+    .persona-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .tit {
+        margin: 0;
+      }
+    }
+
+    .add-persona-card {
+      border: 2px dashed rgba(255, 255, 255, 0.35) !important;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.55) !important;
+      }
+
+      .add-persona-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+
+        .add-icon {
+          font-size: 56px;
+          font-weight: 300;
+          color: rgba(255, 255, 255, 0.65);
+          line-height: 1;
+        }
+
+        .add-text {
+          font-size: 18px;
+          color: rgba(255, 255, 255, 0.6);
+        }
+      }
+    }
+
+    // 默认人设标记 / 设为默认人设按钮（覆盖在卡片信息区）
+    .default-badge {
+      width: fit-content;
+      margin: 12px auto 0;
+      padding: 4px 14px;
+      border-radius: 100px;
+      background: linear-gradient(to right, #9d74fe, #814fff);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .set-default-btn {
+      width: fit-content;
+      margin: 12px auto 0;
+      padding: 4px 14px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #e6e0f5;
+      font-size: 12px;
+      text-align: center;
+
+      &:hover {
+        background: rgba(130, 110, 254, 0.35);
+        border-color: #826efe;
+        color: #fff;
+      }
+    }
+
     .creation-container {
       width: 100%;
       display: grid;
       gap: 15px;
-      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-      overflow: auto;
+      // minmax 的下限用 min() 夹一层：容器比 13rem 还窄时（大字号 + 窄栏）
+      // 直接用 13rem 当列下限会把列撑得比容器宽，于是冒出一条横向滚动条。
+      // 夹住之后最窄也就等于容器宽度，永远不溢出。
+      grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+      // 这里永远不该出现滚动条，两个方向都裁掉：
+      // ① 列数是按容器宽度算出来的，横向本就不会溢出（除非字号把 13rem 顶得比容器还宽，
+      //    上面 minmax(min()) 已经夹住了）；
+      // ② 关键：卡片悬浮是 transform: scale(1.05)，而「变换后的盒子」按规范要算进容器的
+      //    可滚动区域 —— 280px 高的卡片放大后上下各多出 3.5px，overflow: auto 就会
+      //    因此冒出一条滚动条（鼠标一移上去内容就"滑"一下）。
+      // 收起状态本来就靠内联的 overflow: hidden 裁剪、展开状态高度是 auto 无需滚动,
+      // 所以这里写 hidden 不会挡住任何正常滚动。
+      overflow: hidden;
       align-items: stretch;
       position: relative;
       transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
@@ -435,17 +703,40 @@ const createNewChatData = async(character, loading) => {
 
       .item {
         width: 100%;
+        // 栅格项默认 min-width: auto，会被卡片内部内容（比如 nowrap 的长名字）
+        // 的 min-content 顶开，把 1fr 轨道撑得比容器宽 —— 允许收缩就没这问题
+        min-width: 0;
         height: 280px;
         border-radius: 16px;
         border: 1px solid var(--, #3b3148);
         position: relative;
         overflow: hidden;
+        transition: transform 0.3s ease;
 
         .pic {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center;
+          // 竖构图的人物图比卡片更瘦高，cover 会上下各切一刀：
+          // 居中切会把人物的头切掉（头在图片最上方）。卡片底部本来就盖着渐变遮罩和
+          // 名字/状态文字、露不出来，所以裁切基准放顶部，宁可切掉脚。
+          object-position: top;
+          transition: transform 0.35s ease;
+        }
+
+        // 悬浮：卡片轻微放大，卡片内的图片放大并顺时针旋转 10°
+        // （与探索页 scrollCard 保持一致）
+        // 排除「新增」虚线卡片：它是占位卡片、没有图片，放大后虚线边框会被容器的
+        // overflow 裁掉，只剩一条竖线，看起来像坏掉
+        @media (hover: hover) {
+          &:not(.add-persona-card):hover {
+            transform: scale(1.05);
+            z-index: 2;
+
+            .pic {
+              transform: scale(1.25) rotate(10deg);
+            }
+          }
         }
 
         .mask {
@@ -499,17 +790,43 @@ const createNewChatData = async(character, loading) => {
           }
         }
 
-        .edit-box {
+        .card-btns {
           position: absolute;
-          top: 6px;
+          top: 10px;
           right: 6px;
-          border-radius: 50%;
-          width: 24px;
-          height: 24px;
+          z-index: 10;
           display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: rgba(0, 0, 0, 1);
+          gap: 6px;
+
+          .edit-box {
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 1);
+            color: #fff;
+            transition: background-color 0.2s ease, color 0.2s ease,
+              box-shadow 0.2s ease, transform 0.2s ease;
+
+            // 悬浮：底色转紫、图标变高亮黄、圆形光晕 + 放大。
+            // 图标是 el-icon 的 SVG（走 currentColor），改 color 就行，不用上遮罩；
+            // 按钮本身是正圆，box-shadow 会跟着圆走，不会像矩形盒子那样在圆角外留方框。
+            @media (hover: hover) {
+              &:hover {
+                background-color: #4b3a7a;
+                color: #ffef63;
+                box-shadow: 0 0 10px rgba(157, 116, 254, 0.75);
+                transform: scale(1.12);
+              }
+            }
+
+            // 按下：缩回去一点，给一点按压反馈
+            &:active {
+              transform: scale(0.98);
+            }
+          }
         }
       }
 

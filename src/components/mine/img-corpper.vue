@@ -138,6 +138,7 @@ const emit = defineEmits(['update:dialogVisibleCorpper', 'confirm'])
 const beforeClose = () => {
   options.img = null
   previews.value.url = ''
+  showCropper.value = false
   emit('update:dialogVisibleCorpper', false)
 }
 // 提交图片

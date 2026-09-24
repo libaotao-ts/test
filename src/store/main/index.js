@@ -27,6 +27,7 @@ const userMainStoreHook = defineStore('main', {
       if (!this.user) {
         try {
           const userId = localStorage.getItem('currentUserId')
+          console.log('initUser getUser userId:', userId)
           const data = userId ? { userId: userId } : {}
           const res = await getUserInfo(data)
           this.user = res
@@ -66,7 +67,7 @@ const userMainStoreHook = defineStore('main', {
         console.error('UserHistory 请求失败:', error)
       }
     },
-    // 登录
+    // 登录，这里的代码是登录后时才把 userId 存储到 localStorage 中，避免游客模式下的 userId 被覆盖
     async loginUser(userId) {
       try {
         const normalizedUserId = String(userId || '')
@@ -101,8 +102,7 @@ const userMainStoreHook = defineStore('main', {
     }
   },
 
-  getters: {},
-  persist: true
+  getters: {}
 })
 
 export function useMainStore() {

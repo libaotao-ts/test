@@ -1,4 +1,5 @@
 <template>
+  <!-- 真正的创建和修改oc人物信息的区域 -->
   <div class="create-center">
     <!-- 侧边栏 -->
     <side-menu class="sidebar-menu"></side-menu>
@@ -17,7 +18,7 @@
       <div class="create-center-box">
         <!-- 角色名 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterName') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaName') : $t('create.characterName') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-input">
@@ -57,9 +58,38 @@
           </div>
         </div>
 
+        <!-- 角色年龄 -->
+        <div class="create-title">
+          <div class="create-text">{{ $t('create.characterAge') }}</div>
+          <img src="@/assets/pic/star.png" alt="" />
+        </div>
+        <div class="create-input">
+          <input
+            type="number"
+            :placeholder="$t('create.agePlaceholder')"
+            class="form-control"
+            min="1"
+            max="150"
+            v-model="age"
+          />
+        </div>
+
+        <!-- 图片生成文字 -->
+        <button
+          v-if="!isEdit"
+          type="button"
+          class="image-to-text-btn pointer"
+          data-testid="image-to-text"
+          @click="openImageToText"
+        >
+          <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+          <strong>{{ t('create.imageToText') }}</strong>
+          <small>{{ t('create.imageToTextHint') }}</small>
+        </button>
+
         <!-- 角色图片 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterPhoto') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
@@ -69,29 +99,53 @@
           {{ $t('create.uploadPolicyTips') }}
         </div>
         <div class="create-photo" :class="[isBleow ? 'create-photo-mobel' : '']">
+         <!-- <div class="create-photo-group">
+          <div>cover</div>
           <div
             class="create-select-item pointer"
-            @click="uploadImg"
+            @click="onPhotoClick('cover')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
-            <div class="cover-img" v-if="cover"><img :src="cover" alt="" /></div>
+            <div class="cover-img" v-if="cover"><img :src="cover" alt="" @error="handleMediaError" /></div>
             <div class="default-photo" v-else>
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setCoverImage') }}</div>
             </div>
           </div>
+         </div> -->
+         <div class="create-photo-group">
+          <!-- <div>avatar</div> -->
           <div
             class="create-select-item pointer"
-            @click="uploadImg"
+            @click="onPhotoClick('avatar')"
             :class="[isBleow ? 'create-photo-bleow' : '']"
           >
-            <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" /></div>
-            <div class="default-photo" v-else>
+            <div class="avatar-img" v-if="avatar"><img :src="avatar" alt="" @error="handleMediaError" /></div>
+            <div class="default-photo" v-else-if="!photoGenerating && !photoFailed">
               <div class="upload-icon"><img src="@/assets/pic/upload.png" alt="" /></div>
               <div class="default-photo-text">{{ $t('create.setAvatarImage') }}</div>
             </div>
+            <!-- AI 生图中：只在该图片框内显示加载，不阻塞其它操作 -->
+            <div class="photo-generating" v-if="photoGenerating">
+              <img src="@/assets/pic/loading2.svg" alt="" />
+              <!-- 接口返回 progress 时才显示，拿不到就不显示（不显示假的 0%） -->
+              <span v-if="photoProgress > 0" class="generating-progress">{{ photoProgress }}%</span>
+              <span>{{ $t('create.generatingPhoto') }}</span>
+            </div>
+            <!-- AI 生图失败：停止轮询，等待用户手动重试 -->
+            <!-- 点击只绑在图标和文字上，不再整块覆盖层吞点击：点框里其它地方会冒泡到
+                 外层 onPhotoClick，用户可以改成自己上传（钻石不足时重试注定失败，
+                 必须给他另一条出路，否则这一页只能刷新重来） -->
+            <div class="photo-generating photo-retry" v-else-if="photoFailed">
+              <div class="retry-icon pointer" @click.stop="retryCharacterPhoto">↻</div>
+              <span class="pointer" @click.stop="retryCharacterPhoto">{{ $t('create.retryGenerate') }}</span>
+            </div>
           </div>
+          </div>
+          <div class="create-photo-group">
+            <!-- <div>AI</div>  -->
           <button
+            v-if="!isEdit"
             type="button"
             class="create-select-item generate-with-ai"
             data-testid="generate-with-ai"
@@ -101,11 +155,12 @@
             <strong>{{ t('create.generateWithAi') }}</strong>
             <small>{{ t('create.openAiCreation') }}</small>
           </button>
+          </div>
         </div>
 
         <!-- 角色标签 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.characterTags') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaTags') : $t('create.characterTags') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-tags">
@@ -121,6 +176,17 @@
             </div>
           </div>
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
+          <div class="create-tags-input">
+            <input
+              v-model="manualTag"
+              type="text"
+              class="tags-manual-input"
+              maxlength="30"
+              :placeholder="$t('create.tagsInputPlaceholder')"
+              @keyup.enter="addManualTag"
+            />
+            <div class="tags-manual-add pointer" @click="addManualTag">{{ $t('create.addTag') }}</div>
+          </div>
           <div class="create-tags-container" v-if="showTags">
             <div class="select-tags-title">
               {{ $t('create.selectTagsTitle', { count: tags.length, max: 10 }) }}
@@ -166,91 +232,129 @@
             :autosize="{ minRows: 5 }"
             :placeholder="$t('create.introPlaceholder')"
           />
-          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite(0)">
+          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
 
-        <!-- 角色性格 -->
+        <!-- 背景故事 -->
         <div class="create-title">
-          <div class="create-text">{{ $t('create.personality') }}</div>
+          <div class="create-text">{{ $t('create.background') }}</div>
           <img src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-info" style="margin-bottom: 15px">
-          {{ $t('create.personalityGuide') }}
         </div>
 
         <div class="create-aiwrite" @click.stop="focusTextarea($event)">
           <el-input
-            v-model="personality"
+            v-model="background"
             type="textarea"
             :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.personalityPlaceholder')"
+            :placeholder="$t('create.backgroundPlaceholder')"
           />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(1)">
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
             <span>{{ $t('create.aiWriter') }}</span>
           </div>
         </div>
 
-        <!-- 开场语 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.opening') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-info" style="margin-bottom: 15px">
-          {{ $t('create.openingGuide') }}
-        </div>
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="greeting"
-            type="textarea"
-            :autosize="{ minRows: 3 }"
-            :placeholder="$t('create.openingPlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite(2)">
-            <span>{{ $t('create.aiWriter') }}</span>
+        <!-- 对话风格（人设模式下隐藏） -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.dialogue') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
           </div>
-        </div>
 
-        <!-- 角色可见性 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.visibility') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-visibility">
-          <div class="create-visibility-item">
-            <div
-              class="visibility-doat pointer"
-              :class="isPublic ? 'active' : ''"
-              @click="isPublic = true"
-            >
-              <el-icon color="#000" v-if="isPublic">
-                <Check />
-              </el-icon>
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="dialogue"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.dialoguePlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
+              <span>{{ $t('create.aiWriter') }}</span>
             </div>
-            <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
           </div>
-          <div class="create-visibility-item">
-            <div
-              class="visibility-doat pointer"
-              :class="isPublic ? '' : 'active'"
-              @click="isPublic = false"
-            >
-              <el-icon color="#000" v-if="!isPublic">
-                <Check />
-              </el-icon>
+
+          <!-- 开场语 -->
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.opening') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-info" style="margin-bottom: 15px">
+            {{ $t('create.openingGuide') }}
+          </div>
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="greeting"
+              type="textarea"
+              :autosize="{ minRows: 3 }"
+              :placeholder="$t('create.openingPlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
+              <span>{{ $t('create.aiWriter') }}</span>
             </div>
-            <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
+          </div>
+        </template>
+
+        <!-- 角色可见性：人设没有这一项 -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.visibility') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-visibility">
+            <div class="create-visibility-item">
+              <div
+                class="visibility-doat pointer"
+                :class="isPublic ? 'active' : ''"
+                @click="isPublic = true"
+              >
+                <el-icon color="#000" v-if="isPublic">
+                  <Check />
+                </el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
+            </div>
+            <div class="create-visibility-item">
+              <div
+                class="visibility-doat pointer"
+                :class="isPublic ? '' : 'active'"
+                @click="isPublic = false"
+              >
+                <el-icon color="#000" v-if="!isPublic">
+                  <Check />
+                </el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
+            </div>
+            <div class="create-visibility-info">
+              {{ $t('create.visibilityGuide') }}
+            </div>
+          </div>
+        </template>
+
+        <!-- 设为默认人设（仅创建人设时可选） -->
+        <template v-if="isPersona && !isEdit">
+          <div class="create-title">
+            <div class="create-text">{{ $t('persona.setDefault') }}</div>
+          </div>
+          <div class="create-default-switch">
+            <div
+              class="switch-box"
+              :class="{ active: isDefaultPersona, locked: isDefaultPersonaLocked }"
+              @click="toggleDefaultPersona"
+            >
+              <div class="switch-dot"></div>
+            </div>
+            <div class="switch-label">{{ $t('persona.setDefaultLabel') }}</div>
           </div>
           <div class="create-visibility-info">
-            {{ $t('create.visibilityGuide') }}
+            {{ isDefaultPersonaLocked ? $t('persona.setDefaultLockedGuide') : $t('persona.setDefaultGuide') }}
           </div>
-        </div>
+        </template>
 
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">{{ $t('create.create') }}</div>
+          <div class="create-submit-btn pointer" @click="submit">{{ isEdit ? $t('common.save') : $t('create.create') }}</div>
           <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
         </div>
       </div>
@@ -261,6 +365,31 @@
     @confirm="imgConfirm"
     :imgUrl="imgUrl"
   ></ImgCorpper>
+  <!-- 更换图片：裁剪 / 上传 -->
+  <el-dialog
+    v-model="showPhotoAction"
+    width="320px"
+    append-to-body
+    class="photo-action-dialog"
+    :show-close="true"
+  >
+    <div class="photo-action-list">
+      <!-- 老图床（icdn1）的图不带 CORS，裁剪器读不到像素、只会裁出空白，
+           所以那种图只给「上传图片」这一条路，不显示裁剪入口 -->
+      <div
+        v-if="!isCurrentPhotoUncroppable"
+        class="photo-action-item pointer"
+        @click="chooseCrop"
+      >
+        <el-icon><Crop /></el-icon>
+        <span>{{ $t('create.cropImage') }}</span>
+      </div>
+      <div class="photo-action-item pointer" @click="chooseUpload">
+        <el-icon><Upload /></el-icon>
+        <span>{{ $t('create.uploadImage') }}</span>
+      </div>
+    </div>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -269,15 +398,19 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCreateCharacterDraftStore } from '@/store/createCharacterDraft'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { addOcCharacter, getAiText, getTags, uploadImage } from '@/utils/api'
-import { base64ToFile } from '@/utils/global'
+import { settingStore } from '@/store/notPresist'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
+import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
@@ -285,14 +418,19 @@ const isBleow = useMediaQuery('(max-width: 767px)')
 const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
+const setStore = settingStore()
 const draftStore = useCreateCharacterDraftStore()
 const { user } = storeToRefs(mainStore)
-const { cloneData } = storeToRefs(store)
+const { cloneData, curClone } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t } = useI18n()
 
+// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
+// 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
+// 也要确认，所以这里打个标记告诉守卫「这次要确认」
 const safeBack = () => {
+  confirmOnLeave = true
   safeBackNavigate({
     router,
     route,
@@ -302,34 +440,112 @@ const safeBack = () => {
 
 const name = ref('')
 const gender = ref('')
+const age = ref('')
 const imgUrl = ref('')
+//用来存图片地址
 const avatar = ref('')
 const cover = ref('')
+
 const intro = ref('')
 const personality = ref('')
+const background = ref('')
+const dialogue = ref('')
 const greeting = ref('')
 const tags = ref([])
+const manualTag = ref('')
 const isPublic = ref(true)
 const tagsArr = ref([])
 const showTags = ref(false)
 const isExpanded = ref(true)
 const dialogVisibleCorpper = ref(false)
-const originFile = ref(null)
 const coverUrl = ref('')
 const avatarUrl = ref('')
+const isEdit = ref(false)
+// 是否为人设（profile）：仅认本次路由意图，避免持久化的 curClone 残留影响新建 OC
+// - ?action=persona：创建人设
+// - ?action=edit 且被编辑对象是人设：编辑人设
+const isPersona = computed(() => {
+  const action = route.query.action
+  if (action === 'persona') return true
+  if (action === 'edit') return curClone.value?.entity_type === 'profile'
+  return false
+})
+// 当前操作的图片框：cover 封面 / avatar 头像
+const activePhotoType = ref('')
+// 是否显示「裁剪 / 上传」选择弹窗
+const showPhotoAction = ref(false)
+// 当前图片能不能裁剪：老图床（icdn1.emarachat.ai）不给 CORS 响应头，
+// 页面 fetch 不下来、裁剪器的 canvas 也就拿不到像素（只会裁出空白），
+// 所以那种图不给裁剪入口，只留「上传图片」。
+// 复用 isExpiringMediaUrl 是刻意的：那一个 host 列表同时代表「会过期的签名图」
+// 和「不能跨域读取的图」，两件事的判定源是同一个，新增 host 时只需要改一处。
+const isCurrentPhotoUncroppable = computed(() => {
+  const current = activePhotoType.value === 'cover'
+    ? coverUrl.value || cover.value
+    : avatarUrl.value || avatar.value
+  return isExpiringMediaUrl(current)
+})
+// AI 生图中（只在该图片框内显示加载，不阻塞其它操作）
+const photoGenerating = ref(false)
+// AI 生图失败，等待用户手动重试（失败后不再自动请求接口）
+const photoFailed = ref(false)
+// 生图进度（0-100），来自轮询接口返回的 progress 字段；拿不到时保持 0 → 不显示
+const photoProgress = ref(0)
+// 组件是否已卸载：卸载后轮询立即退出，避免继续发请求或弹出不属于当前页面的弹窗
+let isUnmounted = false
+onUnmounted(() => {
+  isUnmounted = true
+})
+// 创建人设时是否设为默认人设（创建人设时默认打开）
+const isDefaultPersona = ref(false)
+// 用户是否已经有其它人设：没有的话这是第一个人设，强制作为默认人设、不可关闭
+const hasExistingPersona = ref(true)
+// 首次创建人设：开关锁死为「默认人设」
+const isDefaultPersonaLocked = computed(() =>
+  isPersona.value && !isEdit.value && !hasExistingPersona.value
+)
+
+const toggleDefaultPersona = () => {
+  if (isDefaultPersonaLocked.value) return
+  isDefaultPersona.value = !isDefaultPersona.value
+}
+
+// 创建人设时的默认值：默认打开「设为默认人设」；
+// 并查询是否已有人设，用于决定开关能否关闭
+const initPersonaDefaults = async() => {
+  isDefaultPersona.value = true
+  try {
+    const res = await getCharacterCollection({
+      userId: user.value?.user_id,
+      type: 3,
+      page: 1
+    })
+    hasExistingPersona.value = (res?.data || []).length > 0
+  } catch (error) {
+    console.error('获取人设列表失败:', error)
+    // 取不到时按「已有人设」处理，至少让用户可自行决定，不要锁死
+    hasExistingPersona.value = true
+  }
+}
 
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
   gender.value = draft.gender || ''
+  age.value = draft.age ?? ''
   avatar.value = draft.avatar || ''
   cover.value = draft.cover || ''
   intro.value = draft.intro || ''
   personality.value = draft.personality || ''
+  background.value = draft.background || ''
+  dialogue.value = draft.dialogue || ''
   greeting.value = draft.greeting || ''
   tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
-  isPublic.value = typeof draft.isPublic === 'boolean' ? draft.isPublic : true
+  // 草稿里没有该字段时保持当前值，不要重置成默认的「公开」
+  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
   coverUrl.value = draft.coverUrl || ''
   avatarUrl.value = draft.avatarUrl || ''
+  // 编辑态下进入 AI 生成后返回，凭草稿里的 uuid 还原编辑态，避免退回成“新建”
+  isEdit.value = Boolean(draft.uuid)
 
   if (selectedGeneration?.url) {
     cover.value = selectedGeneration.url
@@ -339,45 +555,424 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   }
 }
 
+// 用角色数据回填表单
+const fillFromCharacter = (data) => {
+  name.value = data.name || data.theme || ''
+  gender.value = data.gender || ''
+  age.value = data.age ?? ''
+  avatar.value = data.avatar || ''
+  cover.value = data.cover || ''
+  intro.value = data.bio || ''
+  tags.value = Array.isArray(data.personality) ? [...data.personality] : []
+  personality.value = data.description || ''
+  background.value = data.background || ''
+  dialogue.value = data.voice_description || ''
+  greeting.value = data.greeting || ''
+  avatarUrl.value = data.avatar || ''
+  coverUrl.value = data.cover || ''
+
+  // 回填可见性：兼容 is_public（布尔）与 visibility（字符串）两种字段。
+  // 两个字段都没有时保持当前值 —— 之前完全不回填，编辑「私有」角色再打开会
+  // 被重置成默认的「公开」。
+  if (typeof data.is_public === 'boolean') {
+    isPublic.value = data.is_public
+  } else if (typeof data.visibility === 'string' && data.visibility) {
+    isPublic.value = data.visibility.toLowerCase() === 'public'
+  }
+}
+
+
+// 表单是否已提交成功：提交成功后离开不该再弹「未提交的内容将不保存」的确认
+let formSubmitted = false
+// 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
+let skipLeaveConfirm = false
+// 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
+let confirmOnLeave = false
+
+// 进入页面（表单填完）时的表单指纹，用来判断用户「到底改没改」。
+// 不能只看「表单有没有内容」：编辑态打开时表单本来就是满的，那样「点开修改、
+// 什么都没动、再离开」也会弹确认框。
+let initialFormSignature = ''
+
+// 表单指纹：只含用户能改的字段。
+// 图片只比路径、去掉 ?exp&sig 这类签名参数 —— 签名图过期后系统会自动换成新的签名地址，
+// 同一张图的 URL 会变，不去掉查询串就会把「系统刷新签名」误判成用户改了图。
+const formSignature = () => JSON.stringify([
+  name.value.trim(),
+  gender.value,
+  String(age.value ?? ''),
+  intro.value.trim(),
+  personality.value.trim(),
+  background.value.trim(),
+  dialogue.value.trim(),
+  greeting.value.trim(),
+  Array.isArray(tags.value) ? [...tags.value] : [],
+  isPublic.value,
+  String(avatarUrl.value || avatar.value).split('?')[0],
+  String(coverUrl.value || cover.value).split('?')[0]
+])
+
+// 用来判断传递到创作页中的数据是oc编辑还是oc创作还是人物创作
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
+  } else if (route.query.action === 'edit' && curClone.value) {
+    //编辑oc角色
+    isEdit.value = true
+    fillFromCharacter(curClone.value)
   } else if (route.query.action === 'clone' && cloneData.value) {
-    name.value = cloneData.value.name || cloneData.value.theme
-    gender.value = cloneData.value.gender
-    avatar.value = cloneData.value.avatar
-    cover.value = cloneData.value.cover
-    intro.value = cloneData.value.bio || ''
-    tags.value = cloneData.value.personality
-    personality.value = cloneData.value.description || ''
-    greeting.value = cloneData.value.greeting || ''
-    avatarUrl.value = cloneData.value.avatar
-    coverUrl.value = cloneData.value.cover
+    //克隆所有角色（不止是oc的还有探索中的）
+    fillFromCharacter(cloneData.value)
+    // ⚠️ 临时摘掉：进克隆页不再主动弹「请重新上传图片」。
+    // 恢复时把下面两行放回来（提交那道在 submit 里）。
+    // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
+    // const expiring = findExpiringImage()
+    // if (expiring) promptReuploadExpiringImage(expiring)
   }
+
+  // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
+  if (isPersona.value && !isEdit.value) {
+    initPersonaDefaults()
+  }
+
+  // 表单已填好，记下基准指纹：之后离开时只有「和这里不一样」才弹确认。
+  // 必须放在所有回填之后（包括 initPersonaDefaults），否则回填本身会被算成用户改动
+  initialFormSignature = formSignature()
 })
 
-const openAiCreation = () => {
-  const token = draftStore.saveDraft(user.value?.user_id || '', {
+// 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
+// 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
+// 注意：页面不做表单缓存（原先的 sessionStorage 草稿已去掉），
+// 确认离开就等于放弃，回来是空表单 —— 文案和实际行为必须一致。
+onBeforeRouteLeave(async(to) => {
+  const forceConfirm = confirmOnLeave
+  // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
+  confirmOnLeave = false
+
+  // 提交成功 / 已在别处确认过 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
+  if (formSubmitted || skipLeaveConfirm || formSignature() === initialFormSignature) return true
+
+  // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
+  // 所以侧边栏点「创作中心」不弹框。只有返回按钮是用户明确要离开，仍然确认。
+  const targetName = String(to?.name || '')
+  const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
+  if (isSameSection && !forceConfirm) return true
+
+  return await action({
+    title: t('create.tips'),
+    message: t('create.leaveConfirm'),
+    type: 'confuse',
+    confirmText: t('common.yes')
+  })
+})
+
+// 使用 AI 生成角色照片：先创建生图任务，再轮询任务状态，成功后回填为封面/头像
+const openAiCreation = async() => {
+  if (!user.value?.user_id) {
+    action({
+      title: t('common.warning'),
+      message: t('store.userNotLoggedIn'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  const ageValue = age.value === '' ? undefined : Number(age.value)
+  const payload = {
+    userId: user.value.user_id,
+    character: isEdit.value ? curClone.value?.uuid || '' : '',
+    cover: coverUrl.value || cover.value || '',
+    type: 'oc_image',
+    promptInputType: 'default',
+    promptInputIds: [],
     name: name.value,
+    age: ageValue,
     gender: gender.value,
-    avatar: avatar.value,
-    cover: cover.value,
     intro: intro.value,
-    personality: personality.value,
+    bio: intro.value,
     greeting: greeting.value,
-    tags: [...tags.value],
-    isPublic: isPublic.value,
-    coverUrl: coverUrl.value,
-    avatarUrl: avatarUrl.value
+    backstory: background.value,
+    background: background.value,
+    dialogueStyle: dialogue.value,
+    voice_description: dialogue.value,
+    tags: tags.value,
+    personality: personality.value,
+    description: personality.value
+  }
+
+  photoGenerating.value = true
+  photoFailed.value = false
+  photoProgress.value = 0 // 新一轮生图，进度归零
+
+  try {
+    const res = await createRawImageTask(payload)
+    console.log('生成角色照片 创建任务响应:', res)
+    // 服务端在「创建任务」这一步就已经扣了钻石，这里立刻调 userinfo 刷新用户信息，
+    // 顶栏余额实时更新（不必等轮询结束，轮询可能要几分钟）
+    mainStore.updateUser()
+    const taskId = res?.taskId
+    if (!taskId) {
+      photoGenerating.value = false
+      photoFailed.value = true
+      action({
+        title: t('common.error'),
+        message: res?.message || t('create.generatePhotoFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+    await pollCharacterPhoto(taskId, payload)
+  } catch (error) {
+    photoGenerating.value = false
+    photoFailed.value = true
+    console.log('生成角色照片 创建任务错误:', error)
+    // 创建任务失败（含钻石不足 403）时服务端也可能已产生扣费，
+    // 同样刷新一次，保证跳商店前的余额是最新的
+    mainStore.updateUser()
+    // 钻石不足 / 需要订阅：后端会带回路由，直接跳转，不再弹通用失败弹窗
+    if (handleGenerateActionError(error)) return
+    action({
+      title: t('common.error'),
+      message: t('create.generatePhotoFailed'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  }
+}
+
+// 编辑角色成功后，用接口返回的最新数据覆盖本地会话里的角色信息，
+// 否则聊天页（头像/名字/简介/右侧栏）还是编辑前的内容
+const syncEditedCharacterToChat = async(uuid) => {
+  if (!uuid) return
+  try {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [uuid]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      store.updateChatCharacterInfo(info, uuid)
+    }
+  } catch (error) {
+    console.error('同步角色信息到聊天页失败:', error)
+  }
+}
+
+// 生成失败后由用户手动重试
+const retryCharacterPhoto = () => {
+  if (photoGenerating.value) return
+  openAiCreation()
+}
+
+// 生成接口返回 action（钻石不足 / 需要订阅）时，按后端给的路由跳转
+// 例：403 { code: 403, message: 'Insufficient gems balance.', action: 'aichat://store?type=store' }
+// 返回 true 表示已处理（调用方不要再弹通用失败弹窗）
+const handleGenerateActionError = (error) => {
+  const actionUrl = error?.response?.data?.action
+  if (!actionUrl) return false
+
+  const obj = parseActionParams(actionUrl)
+
+  // 用白名单匹配，只处理明确认识的语义。
+  // 之前是「非 gems 一律跳商店」：后端以后新增 action 类型（verify / bind 等）
+  // 会被静默重定向到商店页，而且因为返回 true，连通用失败弹窗都不会弹。
+  if (obj.action === 'gems' || obj.type === 'gems') {
+    setStore.showGemsDialog = true
+    return true
+  }
+  if (obj.action === 'store') {
+    // 这是后端拒绝请求后的强制重定向（钻石不足/需订阅），不是用户主动离开：
+    // 置位跳过离开确认，否则会被 onBeforeRouteLeave 拦成"确定要离开吗"弹窗。
+    // 表单会照常缓存，用户回来还能接着填
+    skipLeaveConfirm = true
+    router.push('/store')
+    return true
+  }
+
+  console.warn('[create-center] 未识别的 action，回退到通用错误提示:', actionUrl)
+  return false
+}
+
+// 签名图片（icdn1）过期时会加载失败，此时重新请求角色数据换取新地址
+const mediaRefreshGuard = createMediaRefreshGuard()
+const handleMediaError = async(event) => {
+  const failedUrl = getFailedImageUrl(event)
+  if (failedUrl && !isExpiringMediaUrl(failedUrl)) return
+
+  const characterId = curClone.value?.uuid || cloneData.value?.uuid
+  if (!characterId || !user.value?.user_id) return
+  if (!mediaRefreshGuard.shouldRefresh(characterId)) return
+
+  try {
+    const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
+    const info = Array.isArray(res) ? res[0] : null
+    if (!info?.uuid) return
+
+    // 只替换「实际报错的那一侧」。
+    // 不能拿服务端返回值跟本地值直接比大小：用户可能刚在另一端上传了新图
+    // （此时 avatar.value 是本地 base64 / 新上传地址），
+    // 若按「不相等就覆盖」处理，会把用户刚上传的图冲掉。
+    const isFailedSide = (currentValue) => {
+      if (!currentValue) return false
+      // 正常情况下 <img> 的 src 就是绑定值，直接比对即可
+      if (failedUrl) return currentValue === failedUrl
+      // 拿不到失败地址时退化为「只处理看起来会过期的那一侧」
+      return isExpiringMediaUrl(currentValue)
+    }
+    const avatarFailed = isFailedSide(avatar.value)
+    const coverFailed = isFailedSide(cover.value)
+
+    if (info.avatar && avatarFailed) {
+      avatar.value = info.avatar
+      avatarUrl.value = info.avatar
+    }
+    if (info.cover && coverFailed) {
+      cover.value = info.cover
+      coverUrl.value = info.cover
+    }
+    // 同步刷新克隆重数据，避免继续用过期地址（同样只同步报错的一侧）
+    if (cloneData.value?.uuid === characterId) {
+      const nextClone = { ...cloneData.value }
+      // 与上面的本地回填保持一致：接口没返回新地址时不要清空克隆数据
+      if (info.avatar && avatarFailed) nextClone.avatar = info.avatar
+      if (info.cover && coverFailed) nextClone.cover = info.cover
+      store.setCloneData(nextClone)
+    }
+  } catch (error) {
+    console.error('refresh create-center media url failed:', error)
+  }
+}
+
+// 把创建中心生成的图片写入 AI 创作历史（本地完成任务记录，历史页会与远端历史合并展示）
+const saveToAiCreationHistory = (taskId, url, payload) => {
+  saveMediaToAiCreationHistory({
+    taskId,
+    url,
+    payload,
+    mediaType: MEDIA_TYPE.IMAGE,
+    userId: user.value?.user_id || ''
   })
-  router.push({
-    name: 'ai-creation-image',
-    params: { lang: route.params.lang },
-    query: { source: 'create-center', draftToken: token }
-  })
+}
+
+// 轮询生图任务状态，成功后把返回图片设置为封面与头像
+const pollCharacterPhoto = async(taskId, payload) => {
+  const POLL_INTERVAL = 3000
+  const MAX_DURATION = 5 * 60 * 1000
+  // 连续失败达到该次数即停止轮询，避免一直请求接口
+  const MAX_CONSECUTIVE_ERRORS = 3
+  let consecutiveErrors = 0
+  const startTime = Date.now()
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  for (;;) {
+    // 组件已卸载，立即退出轮询
+    if (isUnmounted) return
+
+    if (Date.now() - startTime > MAX_DURATION) {
+      photoGenerating.value = false
+      photoFailed.value = true
+      action({
+        title: t('common.error'),
+        message: t('create.generatePhotoFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    await wait(POLL_INTERVAL)
+
+    // 等待期间组件可能已卸载，此时不再发起请求
+    if (isUnmounted) return
+
+    try {
+      // silent：轮询失败由本函数统一处理，不要弹全局错误弹窗
+      const status = await getRawTaskStatus(taskId, { silent: true })
+      // 请求期间组件可能已卸载，不再处理结果，避免弹出不属于当前页面的弹窗
+      if (isUnmounted) return
+      console.log('生成角色照片 任务状态:', status)
+      // 同步进度（接口没有该字段时保持原值，不影响流程）
+      const progressValue = Number(status?.progress)
+      if (Number.isFinite(progressValue)) {
+        photoProgress.value = Math.max(0, Math.min(100, progressValue))
+      }
+      const code = Number(status?.code)
+      if (code === 200) {
+        const url = status?.image || status?.url || status?.video || ''
+        if (url) {
+          cover.value = url
+          avatar.value = url
+          coverUrl.value = url
+          avatarUrl.value = url
+          // 同步写入 AI 创作历史记录（本地完成任务，历史页会合并展示）
+          saveToAiCreationHistory(taskId, url, payload)
+        }
+        photoGenerating.value = false
+        photoFailed.value = false
+        action({
+          title: t('common.success'),
+          message: t('create.generatePhotoSuccess'),
+          type: 'success',
+          confirmText: t('common.ok')
+        })
+        return
+      } else if (code === 500 || code === 404) {
+        // 任务明确失败：停止轮询，改为等待用户手动重试
+        photoGenerating.value = false
+        photoFailed.value = true
+        // 接口正常返回但带 action（钻石不足等）时同样按路由跳转
+        if (handleGenerateActionError({ response: { data: status } })) return
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
+      // 其它状态（排队/处理中）继续轮询，成功一次即清零错误计数
+      consecutiveErrors = 0
+    } catch (error) {
+      // 组件已卸载时不再处理错误，避免弹出不属于当前页面的弹窗
+      if (isUnmounted) return
+      const status = Number(error?.response?.status)
+      // 服务端明确报错（4xx / 5xx，例如 500）：属于终态失败，立即停止轮询并显示重试
+      if (Number.isFinite(status) && status >= 400) {
+        console.log('生成角色照片 轮询失败，状态码:', status)
+        photoGenerating.value = false
+        photoFailed.value = true
+        // 钻石不足 / 需要订阅：按后端 action 路由跳转
+        if (handleGenerateActionError(error)) return
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
+
+      // 无响应的网络抖动：累计到上限再停，避免一直请求接口
+      consecutiveErrors += 1
+      console.log(`生成角色照片 轮询错误（连续第 ${consecutiveErrors} 次）:`, error)
+      if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+        photoGenerating.value = false
+        photoFailed.value = true
+        action({
+          title: t('common.error'),
+          message: t('create.generatePhotoFailed'),
+          type: 'fail',
+          confirmText: t('common.ok')
+        })
+        return
+      }
+    }
+  }
 }
 
 const toggleIcon = () => (isExpanded.value = !isExpanded.value)
@@ -389,7 +984,8 @@ const { open, files } = useFileDialog({
 
 watch(files, (value) => {
   if (!value.length) return
-  if (value[0].type !== 'image/png' && value[0].type !== 'image/jpeg') {
+  const file = value[0]
+  if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
     action({
       title: t('common.warning'),
       message: t('create.imageFormatInvalid'),
@@ -399,7 +995,7 @@ watch(files, (value) => {
     return
   }
 
-  if (value[0].size > 5 * 1025 * 1024) {
+  if (file.size > 5 * 1025 * 1024) {
     action({
       title: t('common.warning'),
       message: t('create.imageSizeTooLarge'),
@@ -407,19 +1003,279 @@ watch(files, (value) => {
       confirmText: t('common.ok')
     })
     return
-  } else {
-    originFile.value = value[0]
-    const reader = new FileReader()
-    reader.readAsDataURL(value[0])
-    reader.onload = () => {
-      imgUrl.value = reader.result
-      dialogVisibleCorpper.value = true
-    }
+  }
+
+  // 选择本地图后进入裁剪框
+  const reader = new FileReader()
+  reader.readAsDataURL(file)
+  reader.onload = () => {
+    imgUrl.value = reader.result
+    dialogVisibleCorpper.value = true
   }
 })
 
+// 点击图片框：弹出「裁剪 / 上传」选择
+const onPhotoClick = (type) => {
+  // 只在「真正生图中」屏蔽点击（避免裁剪/上传弹窗和生图流程打架）。
+  // 生图失败待重试时不再屏蔽：失败不等于占用中，用户有权改成自己上传 ——
+  // 否则钻石不足时既不能重试成功、又不能上传，这一页就卡死了。
+  if (photoGenerating.value) return
+  activePhotoType.value = type
+  showPhotoAction.value = true
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本
+const withCacheBust = (url, attempt) => {
+  if (attempt === 0) return url
+  // 带签名的 URL 不能追加参数，否则签名失效
+  if (/[?&](sig|exp|signature|token)=/i.test(url)) return url
+  return url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`
+}
+
+// 将图片下载为本地 data URL
+// 部分 CDN（如 media.soultalk.cc）首次请求可能返回不带 CORS 头的缓存副本，
+// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''
+const downloadImageToLocal = async(url, retries = 3) => {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const res = await fetch(withCacheBust(url, attempt))
+      if (!res.ok) {
+        console.warn('下载图片失败，状态码:', res.status, url)
+      } else {
+        const blob = await res.blob()
+        const dataUrl = await blobToDataUrl(blob)
+        if (dataUrl) {
+          console.log('图片已转为 data URL 用于裁剪')
+          return dataUrl
+        }
+        const objectUrl = URL.createObjectURL(blob)
+        console.log('图片已转为 blob URL 用于裁剪')
+        return objectUrl
+      }
+    } catch (error) {
+      console.warn(`下载图片失败（第 ${attempt + 1} 次）:`, url, error?.message)
+    }
+    // 指数退避后重试
+    if (attempt < retries - 1) await sleep(500 * (attempt + 1))
+  }
+  return ''
+}
+
+// Blob 转 data URL（base64），vue-cropper 对 data URL 支持更稳
+const blobToDataUrl = (blob) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => resolve('')
+    reader.readAsDataURL(blob)
+  })
+}
+
+// 裁剪：直接裁剪当前已有的图片（不重新选本地图）
+const chooseCrop = async() => {
+  showPhotoAction.value = false
+  const current = activePhotoType.value === 'cover' ? cover.value : avatar.value
+  console.log('裁剪当前图片:', current)
+  if (!current) {
+    action({
+      title: t('common.warning'),
+      message: t('create.noImageToCrop'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+  // icdn1.emarachat.ai 未开 CORS，无法下载，需先引导用户手动下载后重新选择
+  if (current.includes('icdn1.emarachat.ai')) {
+    handleNoCorsCrop(current)
+    return
+  }
+  const isCrossOrigin = /^https?:\/\//.test(current) && !current.startsWith(window.location.origin)
+  if (isCrossOrigin) {
+    // 跨域图片：先 fetch 转成本地 data URL，避免 vue-cropper 的 canvas 被污染导致空白
+    const loading = ElLoading.service({
+      lock: true,
+      text: t('common.loading'),
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+    const localUrl = await downloadImageToLocal(current)
+    loading.close()
+    if (!localUrl) {
+      // 多次重试仍失败（CORS 未生效）：引导用户手动下载后重新选择
+      handleNoCorsCrop(current)
+      return
+    }
+    imgUrl.value = localUrl
+  } else {
+    imgUrl.value = current
+  }
+  dialogVisibleCorpper.value = true
+}
+
+// 处理带签名的临时图片（icdn1）：不支持跨域且会过期，无法直接裁剪/持久化，
+// 引导用户先下载图片保存到本地，再重新选择该图片上传，换成一个不过期的地址
+const promptReuploadExpiringImage = async({ url, type, message } = {}) => {
+  if (!url) return
+  if (type) activePhotoType.value = type
+
+  const confirmed = await action({
+    title: t('create.noCorsImageTitle'),
+    message: message || t('create.noCorsImageMessage'),
+    type: 'warn',
+    confirmText: t('create.downloadAndReselect')
+  })
+  if (!confirmed) return
+
+  // 新窗口打开图片，用户右键另存到本地
+  window.open(url, '_blank')
+  // 再引导用户选择刚下载的图片 → 裁剪 → 上传替换
+  uploadImg()
+}
+
+// ⚠️ 临时摘掉（连同它的两个调用点）：见 onMounted 的 clone 分支和 submit。
+// 恢复时把下面整块放回来。
+// // 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
+// const findExpiringImage = () => {
+//   const coverSrc = coverUrl.value || cover.value
+//   if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
+//   const avatarSrc = avatarUrl.value || avatar.value
+//   if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
+//   return null
+// }
+
+// 兼容原调用点
+const handleNoCorsCrop = (url) => promptReuploadExpiringImage({ url, type: activePhotoType.value })
+
+// 上传：选择本地图片后裁剪
+const chooseUpload = () => {
+  showPhotoAction.value = false
+  uploadImg()
+}
+
 const uploadImg = () => {
   open()
+}
+
+// ---------- 图片生成文字 ----------
+// 独立文件选择器，避免与封面/头像的裁剪流程共用 files 触发冲突
+const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileDialog({
+  multiple: false,
+  accept: 'image/png, image/jpeg'
+})
+
+const openImageToText = () => {
+  // 清掉上一次 AI 生图失败留下的「重试」覆盖层：用户已经改走「图片生成文字」这条路，
+  // 那个失败的生成任务不会再被重试，留着它既白占着图片框，也让人以为还在等它。
+  // 顺带这也解除了 onPhotoClick 里「待重试时屏蔽点图」的限制，用户可以改为自己上传。
+  photoFailed.value = false
+  openTextFile()
+}
+
+watch(textFiles, (value) => {
+  if (!value || !value.length) return
+  const file = value[0]
+  if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageFormatInvalid'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetTextFiles()
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageSizeTooLarge'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetTextFiles()
+    return
+  }
+  generateTextFromImage(file)
+})
+
+// 将后端返回的角色字段回填到表单
+const fillFromGeneratedText = (data) => {
+  if (!data) return
+  if (data.name) name.value = data.name
+  if (data.age !== undefined && data.age !== null && data.age !== '') age.value = String(data.age)
+  if (data.gender) gender.value = normalizeGender(data.gender)
+  if (Array.isArray(data.tags)) tags.value = data.tags.map(item => String(item)).filter(Boolean)
+  else if (typeof data.tags === 'string' && data.tags) tags.value = data.tags.split(',').map(item => item.trim()).filter(Boolean)
+  if (data.bio) intro.value = data.bio
+  if (data.describe) personality.value = data.describe
+  if (data.background) background.value = data.background
+  if (data.dialogue) dialogue.value = data.dialogue
+  if (data.greeting) greeting.value = data.greeting
+  // 生成图片同时作为封面/头像
+  if (data.url) {
+    cover.value = data.url
+    avatar.value = data.url
+    coverUrl.value = data.url
+    avatarUrl.value = data.url
+  }
+}
+
+const normalizeGender = (value) => {
+  const v = String(value || '').toLowerCase()
+  if (['male', 'man', '男', 'm'].includes(v)) return 'male'
+  if (['female', 'woman', '女', 'f'].includes(v)) return 'female'
+  if (['non-binary', 'nonbinary', 'other', '其他'].includes(v)) return 'non-binary'
+  return 'male'
+}
+
+const generateTextFromImage = async(file) => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  const formData = new FormData()
+  formData.append('image', file)
+  formData.append('userId', user.value?.user_id || '')
+  formData.append('detect', 'true')
+  formData.append('generate_character_card', 'true')
+
+  try {
+    const res = await uploadImageGenerateText(formData)
+    console.log('图片生成文字 响应:', res)
+    if (res) {
+      fillFromGeneratedText(res)
+      action({
+        title: t('common.success'),
+        message: t('create.imageToTextSuccess'),
+        type: 'success',
+        confirmText: t('common.ok')
+      })
+    } else {
+      action({
+        title: t('common.error'),
+        message: t('create.imageToTextFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+    }
+    loading.close()
+  } catch (error) {
+    console.log('图片生成文字 错误:', error)
+    loading.close()
+    action({
+      title: t('common.error'),
+      message: t('create.imageToTextFailed'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  } finally {
+    resetTextFiles()
+  }
 }
 
 const imgConfirm = async(data) => {
@@ -435,29 +1291,42 @@ const imgConfirm = async(data) => {
     const formData = new FormData()
     formData.append('image', file)
 
-    const coverFile = new FormData()
-    coverFile.append('image', originFile.value)
-
     try {
       const res = await uploadImage(formData)
       if (res.url) {
-        avatarUrl.value = res.url
-      }
+        // 裁剪结果只更新当前操作的图片框
+        if (activePhotoType.value === 'cover') {
+          coverUrl.value = res.url
+          cover.value = data
+          // 「复制自」模板的封面与头像通常是同一张会过期的图，一并替换成一个地址
+          if (isExpiringMediaUrl(avatarUrl.value || avatar.value)) {
+            avatarUrl.value = res.url
+            avatar.value = data
+          }
+        } else {
+          avatarUrl.value = res.url
+          avatar.value = data
+          if (isExpiringMediaUrl(coverUrl.value || cover.value)) {
+            coverUrl.value = res.url
+            cover.value = data
+          }
+        }
 
-      const res2 = await uploadImage(coverFile)
-      if (res2.url) {
-        coverUrl.value = res2.url
-      }
+        // 封面框已下线（见模板里被注释掉的 create-photo-group），头像框上传的这张图
+        // 就是唯一的图：跟着补一份 cover，否则全新角色（人设/OC）的 cover 恒为空，
+        // 提交时会一直被「请设置角色背景」拦住
+        if (!cover.value) {
+          coverUrl.value = res.url
+          cover.value = data
+        }
 
-      if (imgUrl.value) {
-        cover.value = imgUrl.value
-      }
-
-      if (data) {
-        avatar.value = data
+        // 用户自己裁剪上传成功了：上一次生图失败的状态已经过期，清掉它，
+        // 否则那个「重试」覆盖层会一直盖在他刚传上去的图上
+        photoFailed.value = false
       }
       loading.close()
       dialogVisibleCorpper.value = false
+      activePhotoType.value = ''
     } catch (error) {
       dialogVisibleCorpper.value = false
       console.log('uploadImage 错误:', error)
@@ -486,6 +1355,27 @@ const focusTextarea = (event) => {
 const clickAddTags = () => {
   showTags.value = true
   isExpanded.value = true
+}
+
+// 手动输入添加标签
+const addManualTag = () => {
+  const val = manualTag.value.trim()
+  if (!val) return
+  if (tags.value.includes(val)) {
+    manualTag.value = ''
+    return
+  }
+  if (tags.value.length >= 10) {
+    action({
+      title: t('common.warning'),
+      message: t('create.tagLimitReached'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+  tags.value.push(val)
+  manualTag.value = ''
 }
 
 // 获取tags列表
@@ -521,21 +1411,40 @@ const removeTag = (data) => {
   }
 }
 
+// 各字段对应的后端 type：简介/开场白 = 3，背景故事 = 5，对话风格 = 6
+const AI_WRITE_FIELD_TYPE = {
+  intro: '3',
+  greeting: '3',
+  background: '5',
+  dialogue: '6'
+}
+
 // 点击AI生成文字
-const clickAiWrite = (type) => {
-  const data = {
-    type: type + '',
-    text: ''
-  }
-  if (type === 0) {
-    data.text = intro.value
-  } else if (type === 1) {
-    data.text = personality.value
-  } else if (type === 2) {
-    data.text = greeting.value
+const clickAiWrite = (field) => {
+  // 组装 character 参数，后端统一用 create-text 接口接收
+  const character = {
+    name: name.value || '',
+    gender: gender.value || '',
+    age: age.value || '',
+    bio: intro.value || '',
+    greeting: greeting.value || '',
+    personality: Array.isArray(tags.value) ? tags.value : [],
+    background: background.value || '',
+    voice_description: dialogue.value || ''
   }
 
-  if (!data.text.trim()) {
+  // 只有当所有参数都为空时才弹出警告
+  const hasAnyDetail = Boolean(
+    character.name.trim() ||
+    character.gender.trim() ||
+    character.age.trim() ||
+    character.bio.trim() ||
+    character.greeting.trim() ||
+    character.background.trim() ||
+    character.voice_description.trim() ||
+    character.personality.length
+  )
+  if (!hasAnyDetail) {
     action({
       title: t('common.warning'),
       message: t('create.aiWriteNeedDetails'),
@@ -545,19 +1454,35 @@ const clickAiWrite = (type) => {
     return
   }
 
-  // 后端只认 text，将角色名与性别拼进 text 作为上下文，避免 AI 重新编造名字或性别
-  const contextParts = []
-  if (name.value.trim()) {
-    contextParts.push(`Character name: ${name.value.trim()}`)
-  }
-  if (gender.value) {
-    contextParts.push(`Gender: ${gender.value}`)
-  }
-  if (contextParts.length) {
-    data.text = `${contextParts.join('. ')}. ${data.text}`
-  }
+  aiWrite({
+    field,
+    type: AI_WRITE_FIELD_TYPE[field] || '',
+    character
+  })
+}
 
-  aiWrite(data)
+// 从后端返回中提取生成文本：可能是纯字符串，也可能是 { code, data, text, ... } 之类的对象
+const extractAiText = (res, field) => {
+  if (typeof res === 'string') return res
+  if (res && typeof res === 'object') {
+    const fieldKeys = {
+      intro: ['bio', 'intro'],
+      greeting: ['greeting'],
+      background: ['background', 'backstory'],
+      dialogue: ['dialogue', 'dialogueStyle', 'voice_description']
+    }
+    // 先尝试字段对应的 key
+    for (const key of fieldKeys[field] || []) {
+      const val = res[key]
+      if (typeof val === 'string' && val.trim()) return val
+    }
+    // 再尝试通用 key
+    for (const key of ['text', 'content', 'result', 'data', 'message']) {
+      const val = res[key]
+      if (typeof val === 'string' && val.trim()) return val
+    }
+  }
+  return ''
 }
 
 // ai生成文字
@@ -578,41 +1503,70 @@ const aiWrite = async(data) => {
     const res = await getAiText(
       {
         type: data.type,
-        text: data.text
+        character: data.character
       },
       {
         timeout: 30000,
         maxRetry: 0,
-        signal: abortController.signal
+        signal: abortController.signal,
+        silent: true
       }
     )
     clearTimeout(timeoutId)
     console.log('get 响应:', res)
-    if (res) {
-      if (res === 'Generation failed, please try again.') {
-        action({
-          title: t('create.sorry'),
-          message: t('create.generationFailedTryAgain'),
-          type: 'fail',
-          confirmText: t('common.ok')
-        })
-        return
-      }
-
-      if (data.type === '0') {
-        intro.value = res
-      } else if (data.type === '1') {
-        personality.value = res
-      } else if (data.type === '2') {
-        greeting.value = res
-      }
-    } else {
+    if (!res) {
+      loading.close()
       action({
         title: t('create.aiWriteErrorTitle'),
         message: t('create.aiWriteFailedNeedDetails'),
         type: 'fail',
         confirmText: t('common.ok')
       })
+      return
+    }
+    if (res === 'Generation failed, please try again.') {
+      loading.close()
+      action({
+        title: t('create.sorry'),
+        message: t('create.generationFailedTryAgain'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    // 对象响应且 code 非 200 时视为失败，避免把错误信息当作生成文本
+    if (res && typeof res === 'object' && res.code !== undefined && Number(res.code) !== 200) {
+      loading.close()
+      action({
+        title: t('create.sorry'),
+        message: t('create.generationFailedTryAgain'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    const text = extractAiText(res, data.field)
+    if (!text) {
+      loading.close()
+      action({
+        title: t('create.aiWriteErrorTitle'),
+        message: t('create.aiWriteFailedNeedDetails'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    if (data.field === 'intro') {
+      intro.value = text
+    } else if (data.field === 'greeting') {
+      greeting.value = text
+    } else if (data.field === 'background') {
+      background.value = text
+    } else if (data.field === 'dialogue') {
+      dialogue.value = text
     }
     loading.close()
   } catch (error) {
@@ -650,7 +1604,14 @@ const submit = async() => {
     return
   }
 
-  if (!cover.value) {
+  // 图片要求：avatar 和 cover「有一张就行」，cover 不是必填，不用要求也不该要求。
+  // 封面框已下线（见模板里被注释掉的 create-photo-group），头像框上传的图会同步补一份 cover，
+  // 所以正常路径下二者是同一张图；只有两者都为空时才拦（无图的角色会在创作中心卡片、
+  // 聊天列表头像、探索页封面上都显示成空白）。
+  //
+  // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
+  // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
+  if (!avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackground'),
@@ -680,27 +1641,31 @@ const submit = async() => {
     return
   }
 
-  if (!personality.value.trim()) {
+  if (!background.value.trim()) {
     action({
       title: t('common.warning'),
-      message: t('create.needCharacterPersonality'),
+      message: t('create.needCharacterBackstory'),
       type: 'warn',
       confirmText: t('common.ok')
     })
     return
   }
 
-  if (personality.value.trim().length < 10) {
+  // 同「开场白」：「对话风格」输入框在人设模式下也是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填会让人设永远提交不了 —— 跳过该校验
+  if (!isPersona.value && !dialogue.value.trim()) {
     action({
       title: t('common.warning'),
-      message: t('create.needPersonalityMin10'),
+      message: t('create.needCharacterDialogue'),
       type: 'warn',
       confirmText: t('common.ok')
     })
     return
   }
 
-  if (!greeting.value.trim()) {
+  // 人设模式下「开场白」输入框是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填就会让用户永远无法提交 —— 跳过该校验
+  if (!isPersona.value && !greeting.value.trim()) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterGreeting'),
@@ -710,17 +1675,40 @@ const submit = async() => {
     return
   }
 
+  // ⚠️ 临时摘掉：「复制自」模板的签名图地址（会过期）不再拦提交，用来观察此时提交什么给后端。
+  // 恢复时把下面两块放回来即可（入口那道在 onMounted 的 clone 分支）。
+  // // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
+  // const expiringImage = findExpiringImage()
+  // if (expiringImage) {
+  //   promptReuploadExpiringImage({
+  //     ...expiringImage,
+  //     message: t('create.reuploadBeforeCreate')
+  //   })
+  //   return
+  // }
+
+  const ageValue = age.value === '' ? undefined : Number(age.value)
+
   const obj = {
     userId: user.value.user_id,
     name: name.value,
+    age: ageValue,
     gender: gender.value,
     avatar: avatarUrl.value,
     cover: coverUrl.value,
     intro: intro.value,
     personality: personality.value,
+    background: background.value,
+    voice_description: dialogue.value,
     greeting: greeting.value,
     tags: tags.value,
     is_public: isPublic.value
+  }
+
+  // 人设：标记 entity_type 与默认标记
+  if (isPersona.value) {
+    obj.entity_type = 'profile'
+    obj.set_default = isDefaultPersona.value
   }
 
   const loading = ElLoading.service({
@@ -731,23 +1719,82 @@ const submit = async() => {
   })
 
   try {
-    const res = await addOcCharacter(obj)
-    if (res.uuid) {
+    const res = isEdit.value
+      ? await updateOcCharacter({
+        uuid: curClone.value.uuid,
+        userId: user.value.user_id,
+        name: name.value,
+        age: ageValue,
+        gender: gender.value,
+        avatar: avatarUrl.value,
+        cover: coverUrl.value,
+        intro: intro.value,
+        personality: personality.value,
+        background: background.value,
+        voice_description: dialogue.value,
+        greeting: greeting.value,
+        tags: tags.value,
+        is_public: isPublic.value
+      })
+      : await addOcCharacter(obj)
+    if (res.uuid || isEdit.value) {
       draftStore.clearDraft(user.value?.user_id || '')
+      // 已提交成功：离开时不再弹「未提交的内容将不保存」
+      formSubmitted = true
+
+      // 创建人设成功且用户还没有昵称时，把人设名设置为昵称
+      if (isPersona.value && !isEdit.value && !localStorage.getItem('nikeName')) {
+        try {
+          const nickRes = await setUserNickname({
+            userId: user.value.user_id,
+            isGlobal: true,
+            info: { name: name.value.trim() }
+          })
+          localStorage.setItem('nikeName', nickRes?.name || name.value.trim())
+          localStorage.setItem('currentUserId', String(user.value.user_id))
+        } catch (error) {
+          console.error('设置昵称失败:', error)
+        }
+      }
+
+      // 编辑成功后：把最新角色信息同步到本地会话，聊天页才能显示改完的内容
+      if (isEdit.value && curClone.value?.uuid) {
+        await syncEditedCharacterToChat(curClone.value.uuid)
+      }
+
       const result = action({
         title: t('common.success'),
-        message: t('create.createSuccess'),
+        // 人设和 OC 的措辞分开：建/改人设时说的是「人设创建成功」，不该冒出 character
+        message: isPersona.value
+          ? t(isEdit.value ? 'create.personaEditSuccess' : 'create.personaCreateSuccess')
+          : t(isEdit.value ? 'create.editSuccess' : 'create.createSuccess'),
         type: 'success',
         confirmText: t('common.ok')
       })
-      localStorage.setItem('character', JSON.stringify(res))
+      // 从聊天页右侧栏进来的（编辑角色/人设都会带 returnTo 指向聊天页）：保存后回聊天页，
+      // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
+      // 而不是被丢到创作中心。
+      const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+      const backToChat = Boolean(returnTo) && router.resolve(returnTo).name === 'chat'
+
       if (result) {
-        router.push({
-          path: '/create',
-          query: {
-            action: 'create'
+        if (backToChat) {
+          setStore.showChatRight = true
+          router.replace(returnTo)
+        } else {
+          // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
+          // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
+          // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
+          if (!isEdit.value) {
+            localStorage.setItem('character', JSON.stringify(res))
           }
-        })
+          router.push({
+            path: '/create',
+            query: {
+              action: isEdit.value ? 'edit' : 'create'
+            }
+          })
+        }
       }
     } else {
       action({
@@ -759,6 +1806,12 @@ const submit = async() => {
     }
     loading.close()
   } catch (error) {
+    action({
+      title: t('common.error'),
+      message: t('create.createFailedTryAgain'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
     console.log('get 错误:', error)
     loading.close()
   }
@@ -766,20 +1819,38 @@ const submit = async() => {
 
 // 取消创建
 const cancle = async() => {
-  const res = await action({
-    title: t('create.tips'),
-    message: t('create.cancelWillDiscard'),
-    type: 'confuse',
-    confirmText: t('common.yes')
-  })
-  if (!res) return
-  router.push({ name: 'home', params: { lang: route.params.lang } })
+  // 表单和进来时一样（没改过）：没有什么可丢弃的，不必问「取消将丢弃」，直接走。
+  // 判断口径和路由守卫用的同一个指纹，两处不要各写一套。
+  if (formSignature() !== initialFormSignature) {
+    const res = await action({
+      title: t('create.tips'),
+      message: t('create.cancelWillDiscard'),
+      type: 'confuse',
+      confirmText: t('common.yes')
+    })
+    if (!res) return
+  }
+  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
+  skipLeaveConfirm = true
+  // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
+  // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏
+  // 编辑人设进来的回聊天页；没有来源信息时才回落到创作中心。
+  // 原来这里写死跳 name: 'home'，等于取消创建就把人扔到探索页去了。
+  safeBackNavigate({ router, route, defaultBasePath: 'create' })
 }
 </script>
 
 <style lang="scss" scoped>
   @function px2rem($px) {
     @return calc($px / 16) * 1rem;
+  }
+
+
+  .create-photo-group{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
   .create-center {
@@ -869,6 +1940,23 @@ const cancle = async() => {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          border: 1px solid transparent;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+
+          // 悬浮：边框变紫、底色微亮
+          @media (hover: hover) {
+            &:hover {
+              border-color: rgba(157, 116, 254, 0.65);
+              background-color: #4c4360;
+            }
+          }
+
+          // 聚焦：更明显的紫色边框 + 外发光
+          &:focus-within {
+            border-color: #9d74fe;
+            background-color: #4c4360;
+            box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+          }
 
           input {
             width: 85%;
@@ -876,11 +1964,26 @@ const cancle = async() => {
             border: none;
             background: transparent;
             color: #fff;
+
+            &::placeholder {
+              transition: color 0.2s ease;
+            }
+          }
+
+          &:hover input::placeholder,
+          &:focus-within input::placeholder {
+            color: #c9b8ff;
           }
 
           .input-count {
             margin-right: 10px;
             color: #b3a6bf;
+            transition: color 0.2s ease;
+          }
+
+          &:hover .input-count,
+          &:focus-within .input-count {
+            color: #c9b8ff;
           }
         }
 
@@ -897,6 +2000,24 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             margin-right: 20px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.8);
+                background-color: #4c4360;
+
+                .gender-item-name {
+                  color: #c9b8ff;
+                }
+              }
+            }
+
+            .gender-item-name {
+              transition: color 0.2s ease;
+            }
 
             .doat {
               width: 12px;
@@ -946,7 +2067,17 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-right: 26px;
+            position: relative;
+            // margin-right: 26px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：虚线边框变亮 + 外发光
+            @media (hover: hover) {
+              &:hover {
+                border-color: #b99cff;
+                box-shadow: 0 0 0 4px rgba(157, 116, 254, 0.16);
+              }
+            }
 
             .cover-img {
               width: 100%;
@@ -995,6 +2126,68 @@ const cancle = async() => {
                 text-align: center;
               }
             }
+
+            .photo-generating {
+              position: absolute;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 100%;
+              border-radius: 20px;
+              background: rgba(0, 0, 0, 0.6);
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 12px;
+              z-index: 5;
+
+              img {
+                width: 40px;
+                height: 40px;
+              }
+
+              span {
+                color: #fff;
+                font-size: 14px;
+              }
+
+              // 进度数字放在「生成中…」上面，字号更大更醒目
+              .generating-progress {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1;
+                color: #ffef63;
+              }
+            }
+
+            // 生图失败：显示重试入口（不透明底，避免与下层文字重叠）
+            .photo-retry {
+              background: rgba(0, 0, 0, 0.85);
+
+              .retry-icon {
+                font-size: 40px;
+                line-height: 1;
+                color: #826efe;
+                transition: color 0.2s ease;
+              }
+
+              span {
+                color: #c9b8ff;
+                font-weight: 600;
+                transition: color 0.2s ease;
+              }
+
+              // 可点的只有图标和文字这两个重试入口（整块覆盖层不再吞点击，
+              // 点框里别处是「自己上传」），所以悬浮反馈也只给它们，
+              // 不给整块 —— 否则会误导成「点哪都能重试」。
+              @media (hover: hover) {
+                .retry-icon:hover,
+                span:hover {
+                  color: #ffef63;
+                }
+              }
+            }
           }
 
           .create-photo-bleow {
@@ -1024,17 +2217,68 @@ const cancle = async() => {
 
             strong {
               font-size: 17px;
+              transition: color 0.2s ease;
             }
 
             small {
               color: #cdbfe2;
               font-size: 13px;
             }
+
+            // 悬浮：主标题变高亮黄
+            @media (hover: hover) {
+              &:hover strong {
+                color: #ffef63;
+              }
+            }
           }
         }
 
         .create-photo-mobel {
           justify-content: space-between;
+        }
+
+        .image-to-text-btn {
+          width: 100%;
+          height: 72px;
+          margin-top: 20px;
+          border-radius: 16px;
+          border-style: solid;
+          border-color: rgba(183, 143, 255, 0.7);
+          background:
+            radial-gradient(circle at 25% 20%, rgba(244, 198, 128, 0.2), transparent 44%),
+            linear-gradient(145deg, #4f337b, #291d48 72%);
+          color: #ffffff;
+          font: inherit;
+          text-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+
+          .generate-with-ai-icon {
+            color: #f4c680;
+            font-size: 28px;
+            line-height: 1;
+            text-shadow: 0 0 24px rgba(194, 147, 255, 0.65);
+          }
+
+          strong {
+            font-size: 17px;
+            transition: color 0.2s ease;
+          }
+
+          small {
+            color: #cdbfe2;
+            font-size: 13px;
+          }
+
+          // 悬浮：主标题变高亮黄
+          @media (hover: hover) {
+            &:hover strong {
+              color: #ffef63;
+            }
+          }
         }
 
         .create-tags {
@@ -1087,6 +2331,66 @@ const cancle = async() => {
             color: #fff;
             margin-top: 20px;
             margin-bottom: 10px;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.75);
+                background-color: #453a55;
+                color: #c9b8ff;
+              }
+            }
+          }
+
+          .create-tags-input {
+            width: 100%;
+            height: 50px;
+            background-color: #362d42;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            overflow: hidden;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+            // 聚焦输入框时整条变色，和上面的输入框保持一致
+            &:focus-within {
+              border-color: #9d74fe;
+              box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+            }
+
+            .tags-manual-input {
+              flex: 1;
+              height: 100%;
+              border: none;
+              background: transparent;
+              color: #fff;
+              padding: 0 15px;
+              font-size: 14px;
+
+              &::placeholder {
+                color: #b3a6bf;
+              }
+            }
+
+            .tags-manual-add {
+              height: 100%;
+              display: flex;
+              align-items: center;
+              padding: 0 20px;
+              color: #fff;
+              background-color: #665096;
+              font-size: 14px;
+              transition: background-color 0.2s ease, color 0.2s ease;
+
+              &:hover {
+                background-color: #826efe;
+                color: #ffef63;
+              }
+            }
           }
 
           .create-tags-container {
@@ -1189,6 +2493,15 @@ const cancle = async() => {
               display: flex;
               align-items: center;
               justify-content: center;
+              transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+              // 悬浮：圆点边框变紫
+              @media (hover: hover) {
+                &:hover {
+                  border-color: #9d74fe;
+                  box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+                }
+              }
             }
 
             .active {
@@ -1204,6 +2517,59 @@ const cancle = async() => {
             font-size: 14px;
             color: #b3a6bf;
             margin-top: 30px;
+          }
+        }
+
+        .create-default-switch {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 10px;
+
+          .switch-box {
+            width: 46px;
+            height: 26px;
+            border-radius: 13px;
+            background: #5f576b;
+            position: relative;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：外发光（锁定时不给反馈，因为点了也没用）
+            @media (hover: hover) {
+              &:not(.locked):hover {
+                box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.25);
+              }
+            }
+
+            .switch-dot {
+              position: absolute;
+              top: 3px;
+              left: 3px;
+              width: 20px;
+              height: 20px;
+              border-radius: 50%;
+              background: #fff;
+              transition: transform 0.2s ease;
+            }
+
+            &.active {
+              background: linear-gradient(to right, #9d74fe, #814fff);
+
+              .switch-dot {
+                transform: translateX(20px);
+              }
+            }
+
+            // 首次创建人设：强制为默认人设，开关不可关闭
+            &.locked {
+              cursor: not-allowed;
+              opacity: 0.7;
+            }
+          }
+
+          .switch-label {
+            color: #fff;
+            font-size: 14px;
           }
         }
 
@@ -1258,11 +2624,26 @@ const cancle = async() => {
             padding: 0 16px;
             background: linear-gradient(to right, #9d74fe, #814fff);
             border-radius: 18px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+            // 悬浮：上浮 + 发光，文字变高亮黄
+            @media (hover: hover) {
+              &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 18px rgba(129, 79, 255, 0.45);
+
+                span {
+                  color: #ffef63;
+                }
+              }
+            }
+
             span {
               color: #fff;
               font-size: 14px;
               font-weight: 600;
               white-space: nowrap;
+              transition: color 0.2s ease;
             }
           }
         }
@@ -1294,6 +2675,20 @@ const cancle = async() => {
             font-weight: bold;
             font-size: 18px;
             border-radius: 28px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+
+            // 悬浮：上浮 + 发光 + 变亮
+            @media (hover: hover) {
+              &:hover {
+                transform: translateY(-2px);
+                filter: brightness(1.1);
+                box-shadow: 0 8px 22px rgba(129, 79, 255, 0.5);
+              }
+            }
+
+            &:active {
+              transform: translateY(0);
+            }
           }
 
           .create-cancle-btn {
@@ -1307,6 +2702,17 @@ const cancle = async() => {
             color: #fff;
             font-size: 18px;
             font-weight: bold;
+            border: 1px solid transparent;
+            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+
+            // 悬浮：边框变紫、文字变浅紫
+            @media (hover: hover) {
+              &:hover {
+                border-color: rgba(157, 116, 254, 0.75);
+                background-color: #4c4360;
+                color: #c9b8ff;
+              }
+            }
           }
         }
       }
@@ -1324,11 +2730,52 @@ const cancle = async() => {
             .create-center-box {
               .create-photo {
                 justify-content: space-between;
+                gap: 12px;
 
-                .create-select-item {
-                  width: calc(50% - 12px);
-                  flex-basis: calc(50% - 12px);
+                // 宽度基准放在 group 上：之前写在 create-select-item 上，
+                // 而 group 是 auto 宽度，百分比无参照导致被挤成细条
+                .create-photo-group {
+                  flex: 1 1 calc(50% - 6px);
+                  min-width: 0;
+                }
+
+                .create-select-item,
+                .create-select-item.create-photo-bleow {
+                  width: 100%;
+                  flex-basis: auto;
+                  height: auto;
+                  aspect-ratio: 1 / 1; // 移动端保持正方形
                   margin-right: 0;
+                  padding: 8px;
+                }
+
+                // 「使用AI生成」按钮文字较多，移动端整体缩小，避免竖排换行
+                .generate-with-ai {
+                  gap: 6px;
+
+                  .generate-with-ai-icon {
+                    font-size: 30px;
+                  }
+
+                  strong {
+                    font-size: 14px;
+                  }
+
+                  small {
+                    font-size: 11px;
+                  }
+                }
+
+                .default-photo {
+                  .upload-icon img {
+                    width: 36px;
+                    height: 36px;
+                  }
+
+                  .default-photo-text {
+                    margin-top: 10px;
+                    font-size: 12px;
+                  }
                 }
               }
 
@@ -1353,6 +2800,35 @@ const cancle = async() => {
           right: 0;
         }
       }
+    }
+  }
+
+  // 更换图片选择弹窗
+  .photo-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px;
+  }
+
+  .photo-action-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background-color: #f5f4f7;
+    color: #333;
+    font-size: 16px;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: #e9e5f7;
+    }
+
+    .el-icon {
+      font-size: 20px;
+      color: #826efe;
     }
   }
 </style>

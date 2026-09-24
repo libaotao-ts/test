@@ -96,6 +96,14 @@
                       </a>
                       <a
                         class="nav-item nav-link"
+                        id="nav-video-tab"
+                        data-bs-toggle="tab"
+                        href="#video-tab"
+                      >
+                        {{ $t('chat.video') }}
+                      </a>
+                      <a
+                        class="nav-item nav-link"
                         id="nav-profile-tab2"
                         data-bs-toggle="tab"
                         href="#role-play"
@@ -103,14 +111,14 @@
                       >
                         {{ $t('chat.rolePlay') }}
                       </a>
-                      <a
+                      <!-- <a
                         class="nav-item nav-link"
                         id="nav-profile-tab3"
                         data-bs-toggle="tab"
                         href="#your-persona"
                       >
                         {{ $t('chat.yourPersona') }}
-                      </a>
+                      </a> -->
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
@@ -121,18 +129,43 @@
                         <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
                       </div>
                       <div class="gallary-image">
+                        <!-- 新增图片入口卡片 -->
+                        <div class="item pointer add-image-card" @click="router.push({ name: 'ai-creation-image' })">
+                          <div class="add-image-inner">
+                            <span class="add-icon">+</span>
+                            <span class="add-text">{{ $t('chat.newImage') }}</span>
+                          </div>
+                        </div>
                         <div
                           @click="clickPhoto(i, true, index)"
                           class="item pointer"
-                          v-for="(i, index) in roleCharacter.photos"
-                          :key="index"
+                          v-for="(i, index) in galleryItems"
+                          :key="i.sku || ('gen-' + index)"
                         >
                           <div class="mask" v-if="!i.large">
                             <img src="@/assets/pic/unlockimg.png" alt="" />
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
+                          <!-- 让他动起来按钮 - 仅在已解锁的角色照片上显示 -->
+                          <div v-if="i.large && !i.generated" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                            <img src="@/assets/pic/move_img.png" alt="">
+                            <span>{{ $t('chat.makeItMove') }}</span>
+                          </div>
+                          <!-- 删除按钮 -->
+                          <!-- <div class="delete-btn pointer" @click.stop="deleteGalleryItem(i)">×</div> -->
                         </div>
+                      </div>
+                    </div>
+
+                    <!-- video页面 -->
+                    <div class="tab-pane fade" id="video-tab">
+                      <div class="video-container">
+                        <div class="item" v-for="(v, index) in generatedVideos" :key="'video-' + index">
+                          <video :src="v.url" controls></video>
+                          <!-- <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div> -->
+                        </div>
+                        <div class="video-empty" v-if="!generatedVideos.length">{{ $t('chat.noVideo') }}</div>
                       </div>
                     </div>
 
@@ -183,7 +216,7 @@
                     </div>
 
                     <!-- your persona页面 -->
-                    <div class="tab-pane fade" id="your-persona">
+                    <!-- <div class="tab-pane fade" id="your-persona">
                       <div class="persona-tips">
                         {{ t('chat.personaTips') }}
                       </div>
@@ -239,7 +272,7 @@
                         </div>
                       </div>
                       <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
-                    </div>
+                    </div> -->
                   </div>
                 </div>
               </div>
@@ -271,13 +304,14 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter } from '@/utils/api'
+import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -286,6 +320,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
+import { bindDefaultPersonaToConversation } from '@/utils/chatPersona'
 
 useSetFontSize()
 
@@ -304,6 +339,67 @@ const visible = ref(false)
 const lightImg = ref(null)
 const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
+
+// 当前角色的聊天记录（用于提取聊天中生成的图片/视频）
+const currentChat = computed(() => {
+  return chatArr.value.find(c => c.info?.uuid === roleCharacter.value?.uuid) || null
+})
+
+// 聊天中生成的图片（taskImg）
+const generatedPhotos = computed(() => {
+  const messages = currentChat.value?.messages || []
+  return messages
+    .filter(m => m.taskImg && m.progress === 100 && !m.error)
+    .map(m => ({ url: m.taskImg, taskId: m.taskId }))
+})
+
+// 聊天中生成的视频（taskVideo）
+const generatedVideos = computed(() => {
+  const messages = currentChat.value?.messages || []
+  return messages
+    .filter(m => m.taskVideo && m.progress === 100 && !m.error)
+    .map(m => ({ url: m.taskVideo, taskId: m.taskId }))
+})
+
+// 相簿展示：角色照片 + 聊天中生成的图片
+const galleryItems = computed(() => {
+  const photos = (roleCharacter.value?.photos || []).map(p => ({ ...p }))
+  const generated = generatedPhotos.value.map(g => ({ large: g.url, generated: true, taskId: g.taskId }))
+  return [...photos, ...generated]
+})
+
+// 删除聊天中生成的照片/视频（本地移除对应消息）
+const deleteGenerated = (item) => {
+  const chat = currentChat.value
+  if (!chat || !item?.taskId) return
+  const index = chat.messages.findIndex(m => m.taskId === item.taskId)
+  if (index !== -1) {
+    store.removeMessageByIndex(index, chat.init.conversation)
+  }
+}
+
+// 删除角色相簿照片（本地移除）
+const deletePhoto = (item) => {
+  const photos = roleCharacter.value?.photos || []
+  roleCharacter.value.photos = photos.filter(p => {
+    if (item.sku !== null && item.sku !== undefined) return p.sku !== item.sku
+    return p.large !== item.large
+  })
+  // 同步到 store（如果该角色在聊天记录中）
+  const chat = currentChat.value
+  if (chat) {
+    store.removePhoto(item, chat.init.conversation)
+  }
+}
+
+// 删除相簿里的某一项（角色照片或生成的照片）
+const deleteGalleryItem = (item) => {
+  if (item.generated) {
+    deleteGenerated(item)
+  } else {
+    deletePhoto(item)
+  }
+}
 
 // 角色信息
 const name = ref('')
@@ -364,6 +460,14 @@ const fetchRoleCharacter = async() => {
 
     if (Array.isArray(res) && res.length > 0) {
       roleCharacter.value = res[0]
+      // 合并 store 中本地生成的图片（服务器可能尚未同步）
+      const storeCharacter = chatArr.value.find(c => c.info?.uuid === route.params.characterId)?.info
+      if (storeCharacter?.photos && roleCharacter.value.photos) {
+        const missingPhotos = storeCharacter.photos.filter(p => p.sku === null && p.large && !roleCharacter.value.photos.some(sp => sp.large === p.large))
+        if (missingPhotos.length > 0) {
+          roleCharacter.value.photos = [...missingPhotos, ...roleCharacter.value.photos]
+        }
+      }
       syncRolePersona(roleCharacter.value)
       return true
     }
@@ -389,8 +493,10 @@ onMounted(async() => {
 const clickPhoto = (data, isAll = false, index = 0) => {
   if (data.large) {
     if (isAll) {
-      lightImg.value = roleCharacter.value.photos.map((item) => item.large)
-      photoIndex.value = index
+      const imgs = galleryItems.value.map((item) => item.large).filter((img) => img)
+      lightImg.value = imgs
+      const idx = imgs.indexOf(data.large)
+      photoIndex.value = idx !== -1 ? idx : index
     } else {
       lightImg.value = data.large
     }
@@ -529,12 +635,98 @@ const clickClone = () => {
   router.push({
     path: '/create-center',
     query: {
-      action: 'clone'
+      action: 'clone',
+      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
+      returnTo: route.fullPath
     }
   })
 }
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
+}
+
+// 让他动起来 - 从图片生成视频
+const makeItMove = async(photo) => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  const loading = ElLoading.service({
+    lock: true,
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    // 确保有对话会话
+    let conversationId = store.chat?.init?.conversation
+    if (!conversationId || store.character?.uuid !== roleCharacter.value.uuid) {
+      const initChatRes = await userChat({
+        userId: user.value.user_id,
+        character: roleCharacter.value.uuid
+      })
+      conversationId = initChatRes.conversation
+
+      // 设置当前角色的聊天信息
+      if (store.character?.uuid !== roleCharacter.value.uuid) {
+        store.character = { ...roleCharacter.value }
+      }
+      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
+        store.addChat({
+          info: roleCharacter.value,
+          init: initChatRes,
+          messages: [],
+          ts: new Date()
+        })
+        store.changeChat(conversationId, false)
+        // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
+        bindDefaultPersonaToConversation(conversationId)
+      }
+    }
+
+    // 创建视频任务
+    const res = await createRawImageTask({
+      id: -1,
+      userId: user.value.user_id,
+      character: roleCharacter.value.uuid,
+      gender: roleCharacter.value.gender,
+      image: photo.large,
+      type: 'video'
+    })
+
+    // 添加任务消息到聊天
+    store.addMessage({
+      ts: new Date().getTime(),
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      taskId: res.taskId,
+      taskImg: res.default_image,
+      progress: 0,
+      rawId: res.taskId,
+      isImage: false
+    })
+
+    loading.close()
+
+    // 跳转到聊天页面
+    router.push('/chat')
+  } catch (err) {
+    loading.close()
+    console.error('make it move failed:', err)
+
+    const action = err?.response?.data?.action
+    if (action) {
+      const obj = parseActionParams(action)
+      if (obj.action == 'gems' || obj.type == 'gems') {
+        setStore.showGemsDialog = true
+      } else {
+        router.push('/store')
+      }
+    } else {
+      ElMessage.error(t('chat.makeItMoveFailed'))
+    }
+  }
 }
 </script>
 
@@ -856,6 +1048,22 @@ const clickChat = () => {
                 flex-wrap: wrap;
                 justify-content: center;
 
+                .delete-btn {
+                  position: absolute;
+                  top: 6px;
+                  right: 6px;
+                  width: 22px;
+                  height: 22px;
+                  border-radius: 50%;
+                  background: rgba(0, 0, 0, 0.65);
+                  color: #fff;
+                  font-size: 16px;
+                  line-height: 22px;
+                  text-align: center;
+                  z-index: 20;
+                  user-select: none;
+                }
+
                 #gallary-image {
                   width: 100%;
 
@@ -878,6 +1086,38 @@ const clickChat = () => {
                     grid-template-columns: repeat(3, 1fr);
                     grid-gap: 20px;
                     padding: 20px 0 40px 0;
+
+                    .add-image-card {
+                      background: rgba(255, 255, 255, 0.06);
+                      border: 2px dashed rgba(255, 255, 255, 0.25);
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+
+                      .add-image-inner {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 8px;
+
+                        .add-icon {
+                          font-size: 56px;
+                          font-weight: 300;
+                          color: rgba(255, 255, 255, 0.6);
+                          line-height: 1;
+                        }
+
+                        .add-text {
+                          font-size: 18px;
+                          color: rgba(255, 255, 255, 0.5);
+                        }
+                      }
+                    }
+
+                    .add-image-card:hover {
+                      background: rgba(255, 255, 255, 0.1);
+                      border-color: rgba(255, 255, 255, 0.4);
+                    }
 
                     .item {
                       width: 100%; // 宽度跟父元素走
@@ -911,6 +1151,65 @@ const clickChat = () => {
                           transform: translate(-50%, -50%);
                         }
                       }
+
+                      .make-it-move {
+                        position: absolute;
+                        bottom: 10px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        display: flex;
+                        align-items: center;
+                        background: rgba(0, 0, 0, 0.47);
+                        padding: 5px 10px;
+                        border-radius: 100px;
+                        backdrop-filter: blur(11px);
+                        z-index: 10;
+
+                        img {
+                          width: 22px;
+                          height: 22px;
+                        }
+
+                        span {
+                          font-size: 12px;
+                          font-weight: 600;
+                          white-space: nowrap;
+                          margin-left: 4px;
+                          color: white;
+                        }
+                      }
+                    }
+                  }
+                }
+
+                #video-tab {
+                  .video-container {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    grid-gap: 20px;
+                    padding: 20px 0 40px 0;
+
+                    .item {
+                      width: 100%;
+                      aspect-ratio: 3 / 4;
+                      border-radius: 16px;
+                      position: relative;
+                      overflow: hidden;
+
+                      video {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        background: #000;
+                      }
+                    }
+
+                    .video-empty {
+                      grid-column: 1 / -1;
+                      text-align: center;
+                      color: #88898f;
+                      font-size: 13px;
+                      padding: 40px 0;
                     }
                   }
                 }

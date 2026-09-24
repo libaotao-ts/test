@@ -1,15 +1,17 @@
 <template>
-  <!-- @touchstart="handleMouseEnter"
-    @touchend="handleMouseLeave" -->
   <div
+    ref="rootRef"
     class="banner-character pointer"
     @click="clickBannerImg(chatArr)"
-    @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave"
   >
     <div class="img">
       <SimpleCover :isShow="isShowCover" @coverClick="doNothing" />
-      <img :src="character.webp_cover || character.cover" alt="" />
+      <img
+        :src="character.webp_cover || character.cover"
+        :fetchpriority="imgFetchPriority"
+        alt=""
+        @error="onImgError"
+      />
     </div>
     <div class="description-wrapper" v-show="isShowCover">
       <p class="description-name">{{ character.name }}</p>
@@ -27,15 +29,14 @@
 import SimpleCover from '@/components/SimpleCover.vue'
 import type { Character } from '@/definition/character'
 import { useSetFontSize } from '@/hook/useSetFontSize'
+import { tryRefreshOnImageError } from '@/hook/lazyload.js'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 useSetFontSize()
-
-const emit = defineEmits(['slide-hover-enter', 'slide-hover-leave'])
 
 const characterStore = useCharacterInfo()
 const { chatArr } = storeToRefs(characterStore)
@@ -50,41 +51,62 @@ const props = defineProps({
     type: Object,
     required: true
   },
-  hoverSlideIx: {
+  // 鼠标是否悬浮在轮播区域内
+  isHoveringBanner: {
+    type: Boolean,
+    default: false
+  },
+  // 当前居中（active）的 slide 索引，由 Swiper 实例的 realIndex 提供。
+  // 不用 slot 的 isActive：在 loop + centeredSlides 下，向前/向后切换后它的
+  // 更新时机不一致，会出现「点 > 后悬浮生效、点 < 后悬浮失效」这类不对称问题。
+  activeIndex: {
     type: Number,
-    required: true
+    default: 0
   }
 })
 
+const rootRef = ref<HTMLElement | null>(null)
+
+// 本张是否为当前居中那张。
+// 用 DOM 判断：Swiper 会实时维护 .swiper-slide-active，比任何 prop 索引都可靠。
+// 仅用于点击（此时读 DOM 是准确的；class 变化不可响应式订阅，所以不用于渲染条件）。
+const isActiveSlide = () => {
+  const slideEl = rootRef.value?.closest('.swiper-slide')
+  return Boolean(slideEl?.classList.contains('swiper-slide-active'))
+}
+
+// 悬浮显示：鼠标在轮播区域内 + 本张是当前居中那张。
+// 不再依赖逐张卡片的 mouseenter —— 卡片是斜切的平行四边形（clip-path），
+// 四个被切掉的角不参与命中测试，鼠标落在那里时事件会穿透到下层容器，
+// 导致「悬浮当前图片却没反应、光标还是箭头」。
+const isHovered = computed(() => {
+  return props.isHoveringBanner && props.activeIndex === props.obj?.index
+})
+
 const bannerTitle = computed(() => {
-  return props.hoverSlideIx === props.obj.index ? t('home.chatNow') : props.character.name
+  return isHovered.value ? t('home.chatNow') : props.character.name
 })
 
-const isShowCover = computed(() => {
-  return props.hoverSlideIx === props.obj.index && isCurrentShowImg(props.obj)
-})
+const isShowCover = computed(() => isHovered.value)
 
-const isCurrentShowImg = (obj) => obj.isCurrent
+// 首屏轮播的中心图是页面的 LCP 元素，明确标记高优先级让浏览器尽早开始下载。
+// 其余 slide 用默认优先级，避免多张图一起抢带宽反而拖慢中心图。
+// index === 0 是兜底：Swiper 初始化是异步的，首次渲染时 activeIndex 可能还没置位。
+const imgFetchPriority = computed(() => {
+  return props.activeIndex === props.obj?.index || props.obj?.index === 0 ? 'high' : 'auto'
+})
 
 const doNothing = () => {
   console.log('doNothing')
 }
 
-const handleMouseEnter = () => {
-  if (isCurrentShowImg(props.obj)) {
-    emit('slide-hover-enter', props.obj.index)
-  }
-}
-
-const handleMouseLeave = () => {
-  if (isCurrentShowImg(props.obj)) {
-    emit('slide-hover-leave', props.obj.index)
-  }
+const onImgError = (e) => {
+  tryRefreshOnImageError(e.target?.src)
 }
 
 const clickBannerImg = (chatArr) => {
-  // console.log("swiper3d obj", props.character)
-  if (isCurrentShowImg(props.obj)) {
+  // 只有点当前居中那张才进入聊天
+  if (isActiveSlide()) {
     enterCharacterChatPage(props.character as unknown as Character, chatArr)
   }
 }

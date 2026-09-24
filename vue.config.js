@@ -11,9 +11,10 @@ module.exports = defineConfig({
   devServer: {
     historyApiFallback: true,
   },
-  css: {
-    extract: false,
-  },
+  // 注意：此处刻意不配置 css.extract。
+  // vue-cli 默认行为是「生产构建提取 CSS 为独立文件，开发构建不提取（保留 HMR）」。
+  // 若显式设成 extract: false，所有样式会被内联进 JS，浏览器必须等 JS 下载并执行完
+  // 才能拿到样式，首屏会一直白屏，严重影响 FCP / LCP。
   productionSourceMap: false,
   configureWebpack: {
     plugins: [

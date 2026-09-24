@@ -37,7 +37,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const emit = defineEmits(['changeUnlockFlag'])
+const emit = defineEmits(['changeUnlockFlag', 'unlocked'])
 const mainStore = useMainStore()
 const chatStore = useChatStore()
 const settingStore = useSettingStore()
@@ -73,7 +73,7 @@ const unlockPoC = async() => {
     })
     if (!res.paid) {
       const obj = parseActionParams(res.action)
-      console.log(res.action)
+      console.log("res.action",res.action)
 
       if (obj.action === 'unlock') {
         const unlockRes = await unlock({
@@ -90,6 +90,7 @@ const unlockPoC = async() => {
           chatStore.unlockOnePhoto(imgRes)
           chatStore.unlockChatPhoto(imgRes)
           emit('changeUnlockFlag', false)
+          emit('unlocked')
           mainStore.queryUserHistory()
           settingStore.unlockPhotoDialogModel.showFlag = false
         } else {

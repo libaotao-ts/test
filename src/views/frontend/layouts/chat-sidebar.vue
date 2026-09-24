@@ -28,7 +28,7 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image :src="item.info.avatar || item.info.cover">
+          <el-image :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
               <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -73,7 +73,7 @@
               {{ item.init.messageNew ? item.init.messageNew.content : item.init.message.content }}
             </div>
             <div class="item-delete-btn" @click.stop="clickDelete(ix)">
-              <img src="@/assets/pic/delete-o.png" alt="" />
+              <span class="item-delete-icon" />
             </div>
           </div>
         </div>
@@ -89,7 +89,9 @@
 <script setup>
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, ref } from 'vue'
@@ -98,12 +100,40 @@ import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
+const mainStore = useMainStore()
 const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
+const { user } = storeToRefs(mainStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
 const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
+
+// 记录已尝试刷新过的角色 ID，避免重复请求
+const refreshedIds = new Set()
+
+// 头像加载失败时，重新获取角色信息以获取新的 URL
+const handleAvatarError = async(item) => {
+  const characterId = item.info?.uuid
+  if (!characterId || !user.value?.user_id || refreshedIds.has(characterId)) return
+  refreshedIds.add(characterId)
+
+  try {
+    const res = await queryCharacter({
+      userId: user.value.user_id,
+      characterId: [characterId]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    if (info?.uuid) {
+      characterStore.updateCharacterImages({
+        avatar: info.avatar,
+        cover: info.cover
+      }, item.init?.conversation)
+    }
+  } catch (error) {
+    console.error('refresh avatar url failed:', error)
+  }
+}
 
 const goHome = () => {
   const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
@@ -317,20 +347,43 @@ const clickClear = async() => {
 
         .item-avatar {
           width: 56px;
+          min-width: 56px;
           height: 56px;
           border-radius: 50%;
           overflow: hidden;
           margin-right: 10px;
+          flex-shrink: 0;
+          transition: transform 0.25s ease;
 
-          img {
+          // 悬浮头像：轻微放大（放大的是外层圆形容器，
+          // 里面的 el-image 与圆形裁切一起被带大，形状不变）
+          @media (hover: hover) {
+            &:hover {
+              transform: scale(1.1);
+              position: relative;
+              z-index: 2; // 放大后压住右侧文字，不被盖住
+            }
+          }
+
+          .el-image {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            display: block;
+
+            .el-image__inner {
+              width: 100% !important;
+              height: 100% !important;
+              object-fit: cover;
+              // 人物图（全身竖构图）在正方形里 cover 会上下各切一刀，
+              // 默认居中切出来的是一截躯干、头没了。裁顶部，和 chat-right-sidebar 一致。
+              object-position: top;
+            }
           }
         }
 
         .item-right {
           flex: 1;
+          min-width: 0;
           height: 56px;
           display: flex;
           flex-direction: column;
@@ -349,7 +402,15 @@ const clickClear = async() => {
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
-              max-width: 120px;
+              max-width: 100px;
+              transition: color 0.2s ease;
+
+              // 悬浮名字文字：变黄（与侧边栏菜单文字的高亮黄一致）
+              @media (hover: hover) {
+                &:hover {
+                  color: #ffef63;
+                }
+              }
             }
 
             .item-top-right {
@@ -381,7 +442,8 @@ const clickClear = async() => {
             }
 
             .item-message {
-              width: 200px;
+              flex: 1;
+              min-width: 0;
               color: #b3a6bf;
               font-size: 14px;
               white-space: nowrap;
@@ -393,9 +455,23 @@ const clickClear = async() => {
               width: 16px;
               height: 16px;
 
-              img {
-                max-width: 100%;
-                max-height: 100%;
+              // 用 PNG 的透明度当形状遮罩、颜色交给 background-color，
+              // 这样悬浮时才能直接换色（<img> 的像素颜色改不了）
+              .item-delete-icon {
+                display: block;
+                width: 100%;
+                height: 100%;
+                background-color: #b3a6bf; // 原图标色 rgb(179,166,191)
+                -webkit-mask: url('@/assets/pic/delete-o.png') center / contain no-repeat;
+                mask: url('@/assets/pic/delete-o.png') center / contain no-repeat;
+                transition: background-color 0.2s ease;
+              }
+
+              // 悬浮：图标变黄（与侧边栏菜单文字的高亮黄保持一致）
+              @media (hover: hover) {
+                &:hover .item-delete-icon {
+                  background-color: #ffef63;
+                }
               }
             }
           }

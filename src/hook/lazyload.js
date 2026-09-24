@@ -2,6 +2,22 @@
 import defaultImg from '@/assets/pic/img_default.png' // Vite/webpack 方式引入默认图
 import errorImg from '@/assets/pic/img_error.png' // Vite/webpack 方式引入失败图
 
+// 图片 403 自动刷新：同一会话内最多自动刷新一次，防止无限循环
+const IMG_403_REFRESH_KEY = '__img_403_refreshed__'
+let refreshScheduled = false
+
+export function tryRefreshOnImageError(src) {
+  if (!src || refreshScheduled) return
+  // 本次会话已经自动刷新过，不再处理
+  if (sessionStorage.getItem(IMG_403_REFRESH_KEY)) return
+  // 非外部 URL 不处理（本地资源不会 403）
+  if (!src.startsWith('http')) return
+
+  refreshScheduled = true
+  sessionStorage.setItem(IMG_403_REFRESH_KEY, '1')
+  window.location.reload()
+}
+
 export default (app) => {
   app.directive('lazyload', {
     mounted(el, binding) {
@@ -12,7 +28,15 @@ export default (app) => {
       const loadImage = () => {
         const nextSrc = el.dataset.src || ''
         if (!nextSrc || nextSrc === el.__lazy_last_src) return
-        el.onerror = () => { el.src = errorImg }
+        el.onerror = () => {
+          el.src = errorImg
+          // 元素若自带 @error（例如侧边栏走接口换取新签名地址），
+          // 用 .noreload 修饰符关掉这里的整页刷新，避免两个机制互相竞争：
+          // 整页重载会把接口刚拿回的新地址丢掉。
+          if (!binding.modifiers?.noreload) {
+            tryRefreshOnImageError(nextSrc)
+          }
+        }
         el.src = nextSrc
         el.__lazy_last_src = nextSrc
         el.removeAttribute('data-src')
@@ -44,12 +68,15 @@ export default (app) => {
         if (checkVisibility()) return // 如果已经可见就直接加载，不需要 observer
 
         // 否则才启用 IntersectionObserver
+        // rootMargin 是「预加载缓冲」：元素进入视口前多远就开始加载。
+        // 原来是 120px（大约半张卡片），网络稍慢就会滚到了还是占位图；
+        // 改成上下各留一屏，等于提前一屏开始下载，滚到时基本已经就绪。
         const io = new IntersectionObserver((entries) => {
           const entry = entries[0]
           if (entry && entry.isIntersecting) {
             loadImage()
           }
-        }, { threshold: 0.01, rootMargin: '120px' })
+        }, { threshold: 0.01, rootMargin: '100% 0px' })
 
         el.__io = io
         io.observe(el)

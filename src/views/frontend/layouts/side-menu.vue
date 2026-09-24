@@ -15,7 +15,7 @@
     <!--遮罩层 -->
     <div class="sidebar-mask" v-if="isShowSide" @click="isShowSide = false"></div>
 
-    <div class="sidebar-content" :style="sideStyle">
+    <div class="sidebar-content" :class="{ 'compact-nav': isCompactNavLocale }" :style="sideStyle">
       <!-- 顶部标签 -->
       <div class="logo-col pointer" @click="pushRouter('/home')">
         <img src="@/assets/pic/logo.png" :alt="$t('menu.appName')" />
@@ -77,6 +77,15 @@
         <div class="side-menu-item-text">{{ $t('menu.giftCenter') }}</div>
       </div>
 
+      <!-- contact us -->
+      <div
+        class="side-menu-item pointer"
+        @click="openContactUs"
+      >
+        <img src="@/assets/pic/contact_us.png" alt="" style="width: 20px;height: 20px;margin-left: 3px"/>
+        <div class="side-menu-item-text">{{ $t('menu.contactUs') }}</div>
+      </div>
+
       <!-- about us -->
       <div
         class="side-menu-item pointer"
@@ -131,12 +140,13 @@ const setStore = settingStore()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 
-const isCompactLocale = computed(() => ['ru', 'ar'].includes(locale.value))
-const isCompactGetPro = computed(() => ['ru', 'ar', 'it', 'pt-BR', 'fr'].includes(locale.value))
-const isCompactIt = computed(() => locale.value === 'it')
-const isCompactPt = computed(() => locale.value === 'pt-BR')
-const isCompactFr = computed(() => locale.value === 'fr')
-const isCompactDe = computed(() => locale.value === 'de')
+const isCompactLocale = computed(() => true)
+const isCompactGetPro = computed(() => true)
+const isCompactIt = computed(() => true)
+const isCompactPt = computed(() => true)
+const isCompactFr = computed(() => true)
+const isCompactDe = computed(() => true)
+const isCompactNavLocale = computed(() => true)
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
@@ -165,7 +175,15 @@ const sideStyle = computed(() => {
 })
 
 const goCreateCenter = () => {
-  pushRouter('/create')
+  // 已经在创作中心时（创作列表页 create / 表单页 create-center）不再跳转：
+  // 这两个页面在侧边栏里是同一个入口（都会高亮），
+  // 从表单页再点一次不该把正在填的表单顶回列表页，也不该触发离开确认
+  const isAlreadyInCreateCenter =
+    route.name === 'create' || route.name === 'create-center'
+
+  if (!isAlreadyInCreateCenter) {
+    pushRouter('/create')
+  }
 
   if (!sessionStorage.getItem('hasVisitedCreateCenter')) {
     sessionStorage.setItem('hasVisitedCreateCenter', 'true')
@@ -187,6 +205,11 @@ const goProCenter = () => {
   logEvent('click_get_pro', {
     place: 'side_menu'
   })
+}
+
+const openContactUs = () => {
+  const userId = user.value?.user_id || ''
+  window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
 }
 
 const pushRouter = (path) => {
@@ -419,6 +442,14 @@ onBeforeUnmount(() => {
         overflow-wrap: anywhere;
         word-break: break-word;
         color: #fff;
+        transition: color 0.2s ease;
+      }
+
+      // 悬浮菜单项时文字变黄（与站内高亮黄保持一致）
+      @media (hover: hover) {
+        &:hover .side-menu-item-text {
+          color: #ffef63;
+        }
       }
 
       .ai-creation-menu-icon {
@@ -454,6 +485,36 @@ onBeforeUnmount(() => {
 
     .active {
       background-color: #5f576b;
+    }
+
+    // Proportional shrink for locales whose nav labels wrap to two lines.
+    .compact-nav {
+      .side-menu-item {
+        min-height: 44px;
+        margin-bottom: 8px;
+        padding: 9px;
+        gap: 16px;
+
+        img {
+          width: 22px;
+          height: 22px;
+        }
+
+        .side-menu-item-text {
+          font-size: 13px;
+        }
+
+        .ai-creation-menu-icon {
+          width: 22px;
+          height: 22px;
+          flex-basis: 22px;
+          font-size: 22px;
+        }
+      }
+
+      .logo-col {
+        margin-bottom: 8px;
+      }
     }
 
     .gift {

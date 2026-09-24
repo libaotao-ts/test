@@ -42,9 +42,44 @@ export const queryCharacter = (params) => {
   })
 }
 
+// 获取人设列表（type=3 为人设）
+export const getCharacterCollection = (params) => {
+  return http.get('/v3/ai/characterCollection', {
+    ...params
+  })
+}
+
+// 设置全局用户昵称（isGlobal: true）
+export const setUserNickname = (params) => {
+  return http.post('/v3/ai/characterInfo', {
+    ...params
+  })
+}
+
+// 切换会话使用的人设
+export const switchChatProfile = (params) => {
+  return http.post('/v3/ai/switchChatProfile', {
+    ...params
+  })
+}
+
 // 用户与角色对话
 export const userChat = (params) => {
   return http.post('/v3/ai/chat', {
+    ...params
+  })
+}
+
+// 消息评价/反馈
+export const messageReview = (params) => {
+  return http.post('/v3/ai/messageReview', {
+    ...params
+  })
+}
+
+// 删除消息（撤回）：删除指定用户消息及其之后的所有消息
+export const deleteMessages = (params) => {
+  return http.delete('/v3/ai/deleteMessages', {
     ...params
   })
 }
@@ -167,6 +202,12 @@ export const uploadImage = (params) => {
   return http.post('/v3/ai/create-upload-image', params)
 }
 
+// 上传图片并识别生成角色信息（图片生成文字）
+// 传 image、userId、detect、generate_character_card 时返回角色字段
+export const uploadImageGenerateText = (params) => {
+  return http.post('/v3/ai/create-upload-image', params)
+}
+
 // 更新用户信息（头像、昵称），数据格式为 form-data
 export const updateUserInfo = (params) => {
   return http.post('/v3/ai/updateUserinfo', params)
@@ -182,6 +223,20 @@ export const addOcCharacter = (params) => {
 // 删除角色
 export const deleteOcCharacter = (params) => {
   return http.post('/v3/ai/delete-character', {
+    ...params
+  })
+}
+
+// 删除 AI 生成的图片/视频
+export const deleteAIGenMedia = (params) => {
+  return http.post('/v3/ai/deleteAIGenMedia', {
+    ...params
+  })
+}
+
+// 更新用户创建的OC角色
+export const updateOcCharacter = (params) => {
+  return http.post('/v3/ai/update-character', {
     ...params
   })
 }
@@ -242,11 +297,11 @@ export const createRawImageTask = (params) => {
     ...params
   })
 }
-// 获取任务状态
-export const getRawTaskStatus = (taskId) => {
+// 获取任务状态（config 可传 { silent: true } 关闭全局错误弹窗，用于轮询）
+export const getRawTaskStatus = (taskId, config = {}) => {
   return http.get('/v3/ai/getGenerateImageTaskStatus', {
     taskId
-  })
+  }, config)
 }
 
 export const getAiImageCreationConfig = (params = {}) => {
@@ -275,7 +330,9 @@ export const generateAiCreationText = ({
 
 export const createAiGenerationTask = params => createRawImageTask(params)
 
-export const getAiGenerationTaskStatus = taskId => getRawTaskStatus(taskId)
+// 注意透传 config：否则通过别名调用时 { silent: true } 会丢失，
+// 轮询失败又会弹出全局错误弹窗
+export const getAiGenerationTaskStatus = (taskId, config) => getRawTaskStatus(taskId, config)
 
 export const getAiCreationHistory = ({ userId, page = 1 }) => {
   return http.get('/v3/ai/userGeneratedImagesHistory', { userId, page })
@@ -286,6 +343,7 @@ export const getCharacterGiftsList = async(gender) => {
   return http.get(`/v3/ai/gifts`, {
     gender
   })
+
 }
 
 // 判断用户是否有足够的砖石送出礼物
@@ -332,6 +390,7 @@ export const cryptoPay = async(userId, product) => {
 
 export const trackEvent = async(event) => {
   // add user-agent and timezone info to event
+  console.log('trackEvent111', event)
   Object.keys(event).forEach(key => {
     if (event[key] === null) {
       event[key] = {}

@@ -3,7 +3,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { getDocumentDirection } from '@/i18n/documentLanguage'
-import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4FlushPurchase } from '@/utils/ga4.ts'
 import { inject } from 'vue'
@@ -122,9 +122,17 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/store1',
+    name: 'store1',
+    component: () => import('@/views/mine/store_old.vue'),
+    meta: {
+      keepAlive: true
+    }
+  },
+  {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store.vue'),
+    component: () => import('@/views/mine/store1.vue'),
     meta: {
       keepAlive: true
     }
@@ -228,9 +236,6 @@ const routes = [
   {
     path: '/:lang?/ai-creation',
     component: () => import('@/views/frontend/pages/ai-creation/AiCreationLayout.vue'),
-    meta: {
-      transientBackOrigin: true
-    },
     redirect: to => ({
       name: 'ai-creation-image',
       params: { lang: to.params.lang }
@@ -303,10 +308,37 @@ const removeHashQueryParam = (hash, key) => {
 
 // router.js
 router.beforeEach(async(to, from, next) => {
+  // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
+  // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
+  const matchedRedirect = to.matched[0]?.redirect
+  if (matchedRedirect && to.matched.length) {
+    const redirectTarget = typeof matchedRedirect === 'function'
+      ? matchedRedirect(to)
+      : matchedRedirect
+    const targetPath = typeof redirectTarget === 'string'
+      ? redirectTarget
+      : redirectTarget?.name
+        ? router.resolve(redirectTarget).path
+        : ''
+    if (targetPath && targetPath !== to.path) {
+      sessionStorage.setItem(REDIRECT_BACK_ORIGIN_KEY, to.fullPath)
+    }
+  }
+
   const mainStore = useMainStore()
   const rawRouteLang = typeof to.params.lang === 'string' ? to.params.lang : ''
   const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''
   const preferredLanguage = getPreferredLanguage()
+
+  // 未匹配任何路由的路径必须最先处理，否则会陷入无限重定向：
+  // to.params.lang 只在路由匹配成功时才有值，所以对一个不存在的路径，
+  // 即使它字面上以 /en 开头，rawRouteLang 也是空字符串。
+  // 若先走下面的补语言前缀逻辑，就会给它再拼一次前缀：
+  //   /en/app/ → /en/en/app/ → /en/en/en/app/ → … 无限循环，页面永远空白。
+  if (!to.matched.length) {
+    next(`/${preferredLanguage}/home`) // 未匹配则跳转至Home
+    return
+  }
 
   if (!rawRouteLang && to.path !== '/') {
     next({
@@ -343,12 +375,6 @@ router.beforeEach(async(to, from, next) => {
   if (rawRouteLang && SUPPORTED_LANGUAGES.includes(normalizedRouteLang)) {
     setAppLanguage(normalizedRouteLang)
     localStorage.setItem('lang', normalizedRouteLang)
-  }
-
-  // 判断是否匹配有效路由
-  if (!to.matched.length) {
-    next(`/${preferredLanguage}/home`) // 未匹配则跳转至Home
-    return
   }
 
   const queryUserId = typeof to.query.userId === 'string' ? to.query.userId : ''

@@ -2,14 +2,12 @@ import { createApp } from 'vue'
 import { router } from '@/router'
 import store from './store'
 import App from '@/App.vue'
-import { BootstrapVue3, BToastPlugin } from 'bootstrap-vue-3'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import ElementUI from 'element-plus'
 import imgLazy from './hook/lazyload'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import dialogService from '@/hook/dialogService.js'
 import { logEvent } from '@/utils/logger'
-import 'vue3-carousel-3d/dist/index.css'
 import 'element-plus/dist/index.css'
 import svgIcon from '@/components/svg/svg-icon.js'
 import i18n, { initAppLanguage } from '@/i18n'
@@ -24,9 +22,11 @@ import ChatContent from '@/views/frontend/pages/chat/chat-content.vue'
 import ChatRightSidebar from '@/views/frontend/pages/chat/chat-right-sidebar.vue'
 
 
+// UI 样式分层约定：布局/工具类用 Bootstrap 5，组件用 Element Plus。
+// 原先还引了 bootstrap-vue(Bootstrap 4) 的 CSS，它在 BS5 之后加载、
+// 会覆盖 BS5 的 .form-control / .dropdown-menu / .nav-link 等同名类，
+// 造成"样式来源不可预测"；而项目里没有任何 BS4 专有类名在用，故移除。
 import 'bootstrap/dist/css/bootstrap.min.css'
-import 'bootstrap-vue/dist/bootstrap-vue.css'
-import 'boxicons/css/boxicons.min.css'
 import '@/assets/css/app.css'
 
 const app = createApp(App)
@@ -46,8 +46,6 @@ app.component('chat-content', ChatContent)
 app.component('chat-right-sidebar', ChatRightSidebar)
 
 
-app.use(BootstrapVue3)
-app.use(BToastPlugin)
 app.use(VueEasyLightbox)
 app.use(ElementUI)
 app.use(i18n)

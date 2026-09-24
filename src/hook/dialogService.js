@@ -29,7 +29,13 @@ const createDialog = (options) => {
 
     dialogApp.use(i18n)
 
+    // 关闭会同时触发 onCancel / onCancel 里的 handleDestroy 和 onUpdate:visible 里的
+    // handleDestroy，二次 removeChild 会抛 NotFoundError 并冒泡到全局 errorHandler，
+    // 这里加一次守卫避免重复销毁。
+    let destroyed = false
     const handleDestroy = () => {
+      if (destroyed) return
+      destroyed = true
       dialogApp.unmount()
       document.body.removeChild(mountNode)
     }

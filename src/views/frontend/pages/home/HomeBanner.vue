@@ -24,13 +24,24 @@
       </div>
     </div>
     <!-- 右侧轮播图 -->
-    <div class="banner-right">
+    <div
+      class="banner-right"
+      @mouseenter="isHoveringBanner = true"
+      @mouseleave="isHoveringBanner = false"
+    >
+      <!-- 左右切换按钮：默认隐藏，悬浮轮播区域时显示 -->
+      <div class="banner-nav banner-nav-prev pointer" @click="slidePrev">
+        <el-icon color="#fff" size="18"><ArrowLeft /></el-icon>
+      </div>
+      <div class="banner-nav banner-nav-next pointer" @click="slideNext">
+        <el-icon color="#fff" size="18"><ArrowRight /></el-icon>
+      </div>
       <swiper
         v-if="bannerArr.length"
         :key="swiperKey"
         :modules="modules"
         :effect="'coverflow'"
-        :grabCursor="true"
+        :grabCursor="false"
         :centeredSlides="true"
         :slidesPerView="'auto'"
         :loop="true"
@@ -47,18 +58,16 @@
           slideShadows: false,
         }"
         class="my-swiper"
+        @swiper="setSwiper"
         @slideChange="handleSlideChange"
       >
         <swiper-slide v-for="(character, index) in bannerArr" :key="character._id">
-          <template v-slot="{ isActive }">
-            <SwiperImg
-              :character="character"
-              :obj="{ index: index, isCurrent: isActive }"
-              :hoverSlideIx="hoverSlideIx"
-              @slide-hover-enter="handleSlideHoverEnter"
-              @slide-hover-leave="handleSlideHoverLeave"
-            />
-          </template>
+          <SwiperImg
+            :character="character"
+            :obj="{ index: index }"
+            :activeIndex="activeIndex"
+            :isHoveringBanner="isHoveringBanner"
+          />
         </swiper-slide>
       </swiper>
     </div>
@@ -86,7 +95,10 @@ useSetFontSize()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const bannerArr = ref([])
-const hoverSlideIx = ref(-1)
+// 鼠标是否悬浮在轮播区域内（整个区域悬浮即展示当前居中卡片的信息）
+const isHoveringBanner = ref(false)
+// 当前居中 slide 的真实下标（Swiper 的 realIndex），用于判断哪一张是当前卡片
+const activeIndex = ref(0)
 const modules = [Autoplay, EffectCoverflow]
 
 // 轮播图数据获取
@@ -110,14 +122,23 @@ onActivated(() => {
 }
 )
 
-const handleSlideHoverEnter = (index) => {
-  hoverSlideIx.value = index
+const handleSlideChange = (swiper) => {
+  // 同步当前居中下标（含自动轮播与左右按钮触发的切换）
+  activeIndex.value = swiper?.realIndex ?? 0
 }
-const handleSlideHoverLeave = () => {
-  hoverSlideIx.value = -1
+
+// 左右切换按钮：拿到 swiper 实例后调用其切换方法
+const swiperRef = ref(null)
+const setSwiper = (instance) => {
+  swiperRef.value = instance
+  // loop 模式下用 realIndex 才是 bannerArr 里的真实下标
+  activeIndex.value = instance?.realIndex ?? 0
 }
-const handleSlideChange = () => {
-  handleSlideHoverLeave()
+const slidePrev = () => {
+  swiperRef.value?.slidePrev()
+}
+const slideNext = () => {
+  swiperRef.value?.slideNext()
 }
 </script>
 
@@ -221,10 +242,65 @@ const handleSlideChange = () => {
       height: 350px;
       display: flex;
       align-items: center;
+      position: relative;
+      // Swiper 拖动/点击时容易触发浏览器文本选择，
+      // 表现为整片蓝色高亮盖住轮播图（z-index 高于它的按钮不受影响，所以按钮看起来是正常的）
+      user-select: none;
+      -webkit-user-select: none;
+
+      // 左右切换按钮：默认隐藏，悬浮轮播区域时淡入
+      .banner-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        transition: opacity 0.25s ease, background-color 0.2s ease;
+        // 支持 hover 的设备默认隐藏，悬浮时显示
+        @media (hover: hover) {
+          opacity: 0;
+          visibility: hidden;
+        }
+
+        &:hover {
+          background: rgba(0, 0, 0, 0.7);
+        }
+      }
+
+      .banner-nav-prev {
+        left: 4px;
+      }
+
+      .banner-nav-next {
+        right: 4px;
+      }
+
+      @media (hover: hover) {
+        &:hover .banner-nav {
+          opacity: 1;
+          visibility: visible;
+        }
+      }
 
       .my-swiper {
         width: 100%;
         padding: 20px 0;
+        // 兜底：Swiper 的 grabCursor 会往容器写内联 cursor: grab（张开的手型光标），
+        // 卡片之间有间隙时鼠标会露出手型图标；这里强制回默认光标
+        cursor: default !important;
+      }
+
+      // swiper 运行时给 wrapper/container 写的内联 cursor 也一并覆盖
+      :deep(.swiper),
+      :deep(.swiper-wrapper) {
+        cursor: default !important;
       }
 
       .swiper-slide {

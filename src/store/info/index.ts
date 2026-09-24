@@ -4,12 +4,11 @@ import { defineStore } from 'pinia'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
 
-// @ts-expect-error pinia persist参数typescript不识别，之后加
 const characterInfoHook = defineStore('info', {
   state: () => ({
-    chatArr: [], // 聊天对话历史数组
+    chatArr: [], // 所有聊天会话历史数组
     pinnedConversationIds: [] as string[], // 置顶对话ID数组
-    curConversationId: '' as string, // 当前对话ID
+    curConversationId: '' as string, // 当前正在看那个对话ID
     inspirationAutoReply: {
       data: []
     }, // 灵感回复
@@ -180,6 +179,7 @@ const characterInfoHook = defineStore('info', {
     unlockChatPhoto(data: any) {
       // 从this.chatArr中找到sku对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
+      // console.log('unlockChatPhoto', data, target)
       if (target) {
         const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
         if (index != -1) {
@@ -199,6 +199,19 @@ const characterInfoHook = defineStore('info', {
         target.info.photos = data
       }
     },
+    // 从角色相簿删除一张照片（按 sku 匹配，用户生成照片无 sku 时按 large 匹配）
+    removePhoto(photo: any, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (target && Array.isArray(target.info?.photos)) {
+        target.info.photos = target.info.photos.filter((p: any) => {
+          if (photo?.sku !== null && photo?.sku !== undefined) {
+            return p.sku !== photo.sku
+          }
+          return p.large !== photo.large
+        })
+      }
+    },
     updateCharacterInfo(data: any, conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init.conversation === id)
@@ -206,6 +219,29 @@ const characterInfoHook = defineStore('info', {
         target.info.user_role.name = data.name
         target.info.user_role.gender = data.gender
         target.info.user_role.persona = data.persona
+      }
+    },
+    // 更新角色头像/封面等图片 URL（用于 URL 过期后刷新）
+    // conversationId 可以是 conversation ID 或 character UUID，两者都会匹配
+    updateCharacterImages(data: { avatar?: string; cover?: string; photos?: any[] }, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) =>
+        item.init.conversation === id || item.info?.uuid === id
+      )
+      if (target) {
+        if (data.avatar) target.info.avatar = data.avatar
+        if (data.cover) target.info.cover = data.cover
+        if (data.photos) target.info.photos = data.photos
+      }
+    },
+    // 用最新的角色数据覆盖本地会话里的角色信息（编辑角色后同步聊天页展示）
+    // characterUuid 为该角色的 uuid
+    updateChatCharacterInfo(info: any, characterUuid = '') {
+      if (!characterUuid || !info) return
+      const target = this.chatArr.find((item) => item.info?.uuid === characterUuid)
+      if (target) {
+        // 用新对象合并，避免外部仍持有旧的引用导致不更新
+        target.info = { ...target.info, ...info }
       }
     },
     // 新增搜索历史
@@ -248,8 +284,7 @@ const characterInfoHook = defineStore('info', {
         console.log('clearData error',err);
       }
     }
-  },
-  persist: true
+  }
 })
 
 // 导出 store 类型
