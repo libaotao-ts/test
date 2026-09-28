@@ -195,6 +195,8 @@ const homeInflightCount = ref(0)
 const isHomeLoading = computed(() => homeInflightCount.value > 0)
 const pendingHomeRequests = new Map()
 const pendingCategoryRequests = new Map()
+// 补齐点赞/收藏数据的在途请求：按「用户 + 角色列表」去重，避免同一批角色重复请求
+const pendingInteractionRequests = new Map()
 // 组件是否已卸载：卸载后在途请求的异步回调不应再写组件状态
 let isUnmounted = false
 const navScroll = ref(null)
@@ -284,6 +286,7 @@ onBeforeUnmount(() => {
   // 避免请求（网络慢/超时）未返回前 promise 闭包一直被组件持有
   pendingHomeRequests.clear()
   pendingCategoryRequests.clear()
+  pendingInteractionRequests.clear()
 })
 
 onUnmounted(() => {
@@ -336,6 +339,52 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
       createNewChatData(res[0], loading)
     }
   }
+}
+
+// 首页「热门」列表来自 /v3/ai/characters，这个接口不返回点赞 / 收藏数据，
+// 卡片上的数量就会一直是 0（分类列表走 /v3/ai/category，接口本身带这些字段）。
+// 这里对「没有 stats 的角色」用角色详情接口按 uuid 补一次，只补
+// stats / is_like / is_favorite，列表内容和顺序完全不动。
+const hydrateMissingInteractions = async(categoryName: string) => {
+  const cache = characterCache.value[categoryName]
+  const items = Array.isArray(cache?.arr) ? cache.arr : []
+  const targets = items.filter(item => item?.uuid && !item.stats)
+  if (!targets.length) return
+
+  const requestKey = `${user.value?.user_id || 'guest'}:${targets.map(item => item.uuid).join(',')}`
+  const pendingRequest = pendingInteractionRequests.get(requestKey)
+  if (pendingRequest) {
+    return pendingRequest
+  }
+
+  const request = (async() => {
+    try {
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: targets.map(item => item.uuid)
+      })
+      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
+      if (isUnmounted || !Array.isArray(res) || !res.length) return
+
+      const freshByUuid = new Map(res.map(item => [String(item?.uuid || ''), item]))
+      targets.forEach((item) => {
+        const fresh = freshByUuid.get(String(item.uuid))
+        if (!fresh) return
+        // 接口没给这一项时也落一个空对象：组件按 stats?.likes 取值，效果和不补一样，
+        // 但能避免下次列表刷新又对同一批角色重复请求
+        item.stats = fresh.stats || {}
+        if (typeof fresh.is_like === 'boolean') item.is_like = fresh.is_like
+        if (typeof fresh.is_favorite === 'boolean') item.is_favorite = fresh.is_favorite
+      })
+    } catch (error) {
+      console.warn('[home] 补齐角色点赞/收藏数据失败:', error)
+    } finally {
+      pendingInteractionRequests.delete(requestKey)
+    }
+  })()
+
+  pendingInteractionRequests.set(requestKey, request)
+  return request
 }
 
 // 获取首页popular数据
@@ -418,6 +467,8 @@ const fetchHomeData = async(targetPage: number) => {
           )
         }
       }
+      // 首页「热门」列表的接口不带点赞 / 收藏字段，异步补齐，不阻塞列表渲染
+      void hydrateMissingInteractions(res.name)
       if (activeCategory.value != res.name) {
         await clickNav(activeCategory.value)
       }
@@ -488,6 +539,8 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
           }
         }
       }
+      // 分类列表接口本身带点赞 / 收藏字段，这里只兜底补齐缺失的项
+      void hydrateMissingInteractions(targetCategory)
     } catch (error) {
       console.error('get 请求失败:', error)
     } finally {

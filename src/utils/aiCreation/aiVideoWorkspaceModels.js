@@ -1,4 +1,5 @@
 import { normalizeRemoteMediaUrl } from '@/store/aiCreation/session'
+import { isSignedUrlExpired } from './signedMediaUrl'
 
 const readRoot = payload => {
   if (!payload || typeof payload !== 'object') return {}
@@ -61,11 +62,17 @@ export const filterVideoTemplatesByReferenceCount = (templates, referenceCount =
   return list.filter(template => template?.multiple === true)
 }
 
-const normalizeReferenceUrls = referenceUrls =>
-  (Array.isArray(referenceUrls) ? referenceUrls : [referenceUrls])
-    .map(normalizeRemoteMediaUrl)
-    .filter(Boolean)
-    .slice(0, 2)
+// 参考图入参可能是单张字符串、参考图数组，或调用方再包一层的嵌套数组
+// （如 [task.requestSnapshot.image]）。这里统一拍平后只保留合法的远程 http(s) 地址，
+// 否则数组会被 normalizeRemoteMediaUrl 判为非法值丢掉，兜底封面就变成空字符串。
+const flattenRemoteUrls = (value, depth = 2) => {
+  if (depth < 0 || value === undefined || value === null) return []
+  if (Array.isArray(value)) return value.flatMap(item => flattenRemoteUrls(item, depth - 1))
+  const url = normalizeRemoteMediaUrl(value)
+  return url ? [url] : []
+}
+
+const normalizeReferenceUrls = referenceUrls => flattenRemoteUrls(referenceUrls).slice(0, 2)
 
 export const buildAiVideoRequest = ({
   userId = '',
@@ -102,23 +109,27 @@ export const validateAiVideoForm = ({
   return ''
 }
 
-const parseSignedUrlExpiry = url => {
-  const match = String(url || '').match(/[?&]exp=(\d+)/)
-  return match ? Number(match[1]) * 1000 : 0
-}
-
-const isSignedUrlExpiring = url => {
-  const expiry = parseSignedUrlExpiry(url)
-  return expiry > 0 && expiry - Date.now() <= 5 * 60 * 1000
-}
-
+/**
+ * 视频封面地址。
+ *
+ * 优先用服务端给的封面；封面缺失或已经失效时退回本次请求的参考图，
+ * 保证卡片不会渲染出空 poster（空 poster 在浏览器里就是黑底 / 无封面）。
+ *
+ * 注意这里用的是「已失效」而不是「临期」：临期地址在续期完成前仍然可用，
+ * 提前切到参考图会让封面先闪一下参考图再跳回真封面。
+ * 续期逻辑见 aiCreationMediaUrlRefresher。
+ */
 export const getVideoPosterUrl = (task = {}, referenceUrls = []) => {
   const fallbackReference = normalizeReferenceUrls(referenceUrls)[0] || ''
-  const requestReference = normalizeRemoteMediaUrl(task?.requestSnapshot?.image || task?.requestSnapshot?.cover || '')
+  // requestSnapshot.image 在双参考图时是数组，必须走统一的拍平逻辑。
+  const requestReference = flattenRemoteUrls([
+    task?.requestSnapshot?.image,
+    task?.requestSnapshot?.cover
+  ])[0] || ''
   const posterUrl = normalizeRemoteMediaUrl(task.posterUrl || '')
 
   if (!posterUrl) return requestReference || fallbackReference
-  if (isSignedUrlExpiring(posterUrl)) return requestReference || fallbackReference
+  if (isSignedUrlExpired(posterUrl)) return requestReference || fallbackReference
   return posterUrl
 }
 

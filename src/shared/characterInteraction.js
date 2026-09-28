@@ -192,3 +192,50 @@ export const resolveInteractionState = ({ characterId, liked = false, favorited 
 
   return resolved
 }
+
+/**
+ * 把「本地还没被服务端确认的点击意图」叠加到给定状态上。
+ *
+ * 与 resolveInteractionState 的区别：
+ * - 以调用方传入的状态为基准（通常是界面上正在显示的值），只补本地意图带来的差异，
+ *   不回落服务端快照 —— 首页卡片这类组件的服务端快照可能比界面还旧，
+ *   直接回落会把用户刚点出来的状态又抹回去；
+ * - 不清缓存：意图留给其它页面用，由 resolveInteractionState 或 TTL 收尾。
+ *
+ * 用途：首页卡片被 keep-alive 缓存、不会重建，从角色主页点完赞 / 收藏回到首页时，
+ * 需要在重新激活的那一刻补一次同步。
+ */
+export const applyPendingInteractionIntent = ({ characterId, liked = false, favorited = false, likes = 0, favorites = 0 }) => {
+  const merged = {
+    liked: Boolean(liked),
+    favorited: Boolean(favorited),
+    likes: Number(likes) || 0,
+    favorites: Number(favorites) || 0
+  }
+
+  const userId = getIntentUserId()
+  const key = String(characterId || '')
+  if (!userId || !key) return merged
+
+  const record = readIntentStore(userId)[key]
+  if (!record) return merged
+
+  const now = Date.now()
+
+  const mergeIntent = (type, field, countField) => {
+    const intent = record[type]
+    if (!intent) return
+    // 过期意图不参与合并，留给 resolveInteractionState 清掉
+    if (now - (Number(intent.at) || 0) > INTENT_TTL_MS) return
+    // 与当前状态一致：说明这次点击已经落在界面上，不能重复加减计数
+    if (merged[field] === Boolean(intent.value)) return
+
+    merged[field] = Boolean(intent.value)
+    merged[countField] = Math.max(0, merged[countField] + (merged[field] ? 1 : -1))
+  }
+
+  mergeIntent('like', 'liked', 'likes')
+  mergeIntent('favorite', 'favorited', 'favorites')
+
+  return merged
+}

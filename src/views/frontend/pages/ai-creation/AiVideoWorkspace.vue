@@ -210,6 +210,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { countActiveTasks, MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
+import { createAiCreationMediaUrlRefresher } from '@/utils/aiCreation/aiCreationMediaUrlRefresher'
 import { normalizeAiWriterText, normalizeGemBalance } from '@/utils/aiCreation/aiImageWorkspaceModels'
 import {
   buildAiVideoRequest,
@@ -276,6 +277,13 @@ const selectedVideoPoster = computed(() => getVideoPosterUrl(
   selectedCompletedVideo.value,
   selectedCompletedVideo.value?.requestSnapshot?.image || referenceUrls.value
 ))
+
+// 已完成任务的封面和视频地址都是带 exp 的签名 URL（约 1 小时），任务完成后轮询就停了，
+// 地址不会自己更新；这里按 taskId 向服务端续期，避免封面过期后变黑 / 消失。
+const mediaUrlRefresher = createAiCreationMediaUrlRefresher({
+  patchTask: (clientId, patch) => aiStore.patchTask(clientId, patch)
+})
+const refreshStaleVideoMediaUrls = () => mediaUrlRefresher.refreshStaleMediaUrls(videoTasks.value)
 // 视频配置的 gems 是单次消耗；账户余额以当前用户资料为准。
 const accountGemBalance = computed(() => normalizeGemBalance(user.value?.gems))
 const configCacheKey = computed(() =>
@@ -540,13 +548,34 @@ watch(selectedTaskId, () => pauseActiveVideo())
 // 用户或语言变化时切换配置作用域，旧请求响应由版本号丢弃。
 watch(configCacheKey, () => { void loadConfig() })
 
-// 初次加载配置后再消费 History 排队的 Prompt。
+// 签名地址有效期约 1 小时，且过期地址会被持久化到本地：进入页面、页面重新可见、
+// 以及页面长时间停留（定时检查）时各续一次，覆盖「刷新读到过期缓存」和「挂着页面不切走」两种情况。
+const MEDIA_URL_REFRESH_INTERVAL_MS = 5 * 60 * 1000
+let mediaUrlRefreshTimer = null
+
+const handleMediaUrlVisibilityChange = () => {
+  if (document.hidden) return
+  void refreshStaleVideoMediaUrls()
+}
+
+// 初次加载配置后再消费 History 排队的 Prompt，随后补一次媒体地址续期。
 onMounted(async() => {
   await loadConfig()
   consumeQueuedPromptReuse()
+  void refreshStaleVideoMediaUrls()
+  document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
+  mediaUrlRefreshTimer = window.setInterval(() => {
+    if (!document.hidden) void refreshStaleVideoMediaUrls()
+  }, MEDIA_URL_REFRESH_INTERVAL_MS)
 })
-// 路由切走会直接卸载工作区，必须显式停止仍在播放的普通预览。
-onBeforeUnmount(pauseActiveVideo)
+
+// 路由切走会直接卸载工作区，必须显式停止仍在播放的普通预览，并清掉续期监听。
+onBeforeUnmount(() => {
+  pauseActiveVideo()
+  document.removeEventListener('visibilitychange', handleMediaUrlVisibilityChange)
+  if (mediaUrlRefreshTimer !== null) window.clearInterval(mediaUrlRefreshTimer)
+  mediaUrlRefreshTimer = null
+})
 </script>
 
 <style lang="scss" scoped>

@@ -727,8 +727,11 @@ onMounted(() => {
   } else if (route.query.action === 'clone' && cloneData.value) {
     // 克隆任意角色（含探索页角色）
     fillFromCharacter(cloneData.value)
-    const expiring = findExpiringImage()
-    if (expiring) promptReuploadExpiringImage(expiring)
+    // 与 soultalk.cc_pub 保持一致：进克隆页不再主动弹「请重新上传图片」。
+    // 恢复时把下面两行放回来（提交那道在 submit 里）。
+    // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
+    // const expiring = findExpiringImage()
+    // if (expiring) promptReuploadExpiringImage(expiring)
   } else {
     // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
     applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
@@ -1857,14 +1860,18 @@ const submit = async() => {
     return
   }
 
-  // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
-  const expiringImage = findExpiringImage()
-  if (expiringImage) {
-    promptReuploadExpiringImage({
-      ...expiringImage,
-      message: t('create.reuploadBeforeCreate')
-    })
-    return
+  // 与 soultalk.cc_pub 保持一致：克隆流程不再用「复制自模板的签名图会过期」拦提交
+  // （入口那道见 onMounted 的 clone 分支）。新建 / 编辑保持原有校验。
+  if (route.query.action !== 'clone') {
+    // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
+    const expiringImage = findExpiringImage()
+    if (expiringImage) {
+      promptReuploadExpiringImage({
+        ...expiringImage,
+        message: t('create.reuploadBeforeCreate')
+      })
+      return
+    }
   }
 
   const ageCheck = ensureValidAge()
