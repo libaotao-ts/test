@@ -106,7 +106,23 @@
           id="official-tab"
         >
           <div class="gallary-image">
-            <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
+            <!-- 一键解锁横幅：原来用 unlock.png（英文文案烧在图里），改成文案 + 样式，跟着语言切换 -->
+            <div
+              class="unlock pointer"
+              @click="clickUnlockAll"
+              v-if="isUnlockAllBtn"
+              role="button"
+              :aria-label="$t('unlock.unlockPhotos')"
+            >
+              <span class="unlock-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                  <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                </svg>
+              </span>
+              <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
+              <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
+            </div>
             <div class="gallary-container">
               <div
                 @click="clickPhoto(i, true, index)"
@@ -115,7 +131,7 @@
                 :key="i.sku"
               >
                 <div class="mask" v-if="!i.large">
-                  <img src="@/assets/pic/unlockimg.png" alt="" />
+                  <UnlockBadge class="unlock-badge-box" />
                 </div>
                 <!-- .noreload：错误交给 handleMediaError 走接口换新签名地址，
                      不让 v-lazyload 内部的整页刷新把刚拿到的新地址丢掉 -->
@@ -297,6 +313,7 @@
 <script setup>
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
@@ -1191,9 +1208,61 @@ const handleClick = myClickHandler
         width: 322px;
         height: 70px;
         border-radius: 12px;
-        background: url('@/assets/pic/unlock.png') no-repeat;
-        background-size: cover;
         margin: 20px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        color: #fff;
+        // 取色自原图 unlock.png：左粉 → 中暗 → 右紫，右侧紫色按钮
+        background: linear-gradient(
+          90deg,
+          #fea5a5 0%,
+          #b4787f 18%,
+          #3a2a2e 42%,
+          #1a1526 62%,
+          #4a3f74 80%,
+          #9a86ff 100%
+        );
+
+        .unlock-badge {
+          flex: 0 0 auto;
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 9px;
+          background: #f74db0;
+
+          svg {
+            width: 18px;
+            height: 18px;
+          }
+        }
+
+        .unlock-text {
+          flex: 1 1 auto;
+          min-width: 0;
+          font-size: 15px;
+          font-weight: 600;
+          line-height: 1.25;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .unlock-action {
+          flex: 0 0 auto;
+          padding: 8px 14px;
+          border-radius: 9px;
+          background: #8453ff;
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
       }
 
       .delete-btn {
@@ -1265,9 +1334,11 @@ const handleClick = myClickHandler
                 backdrop-filter: blur(8px);
                 z-index: 9;
 
-                img {
+                // 本地化的「Unlock」角标（原来是一张带英文的整图）
+                .unlock-badge-box {
                   width: 77px;
                   height: 46px;
+                  font-size: 11px;
                   position: absolute;
                   top: 50%;
                   left: 50%;

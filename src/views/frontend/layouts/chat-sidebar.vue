@@ -41,6 +41,11 @@
           <div class="item-right-box">
             <div class="item-name">{{ item.info.name || item.info.theme }}</div>
             <div class="item-top-right">
+              <!-- 未读角标：别的角色回复时只提示，不把页面强行切过去 -->
+              <span
+                v-if="unreadCount(item)"
+                class="item-unread"
+              >{{ formatUnreadCount(unreadCount(item)) }}</span>
               <div
                 class="item-pin-btn pointer"
                 :class="{ pinned: isPinned(item) }"
@@ -101,7 +106,7 @@ const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
-const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
+const { chatArr, pinnedConversationIds, unreadCounts } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
@@ -149,6 +154,10 @@ const goHome = () => {
 const isPinned = (item) => {
   return pinnedConversationIds.value.includes(item.init?.conversation)
 }
+
+// 未读回复数（0 表示没有未读）。点开对应会话时由 store 清掉。
+const unreadCount = (item) => Number(unreadCounts.value?.[item.init?.conversation] || 0)
+const formatUnreadCount = (count) => (count > 99 ? '99+' : String(count))
 
 const clickPin = (item) => {
   characterStore.togglePinChat(item.init?.conversation)
@@ -430,6 +439,24 @@ const clickClear = async() => {
               display: flex;
               align-items: center;
               margin-left: 15px;
+
+              // 未读角标：沿用站内消息红点的颜色，数字超过两位数收成 99+
+              .item-unread {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                margin-right: 8px;
+                border-radius: 9px;
+                background: #ff5935;
+                color: #fff;
+                font-size: 12px;
+                font-weight: 600;
+                line-height: 1;
+                white-space: nowrap;
+              }
 
               .item-pin-btn {
                 display: flex;

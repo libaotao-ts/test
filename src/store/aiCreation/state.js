@@ -38,7 +38,9 @@ const emptyTaskState = () => ({
   selectedTaskId: '',
   pendingPromptReuse: null,
   // 角色主页「自定义」自动带入工作区的参考图，离开 AI Creation 后需要撤回
-  pendingReferenceReuse: null
+  pendingReferenceReuse: null,
+  // 角色主页「自定义」发起的创作归属列表：生成结果要同步回各自角色的本地媒体记录
+  pendingCharacterMediaTargets: []
 })
 
 export const normalizeConfigMediaType = mediaType => ({
@@ -113,6 +115,47 @@ export const normalizeReferenceReuse = value => {
   return mediaType && url ? { mediaType, url } : null
 }
 
+// 同时保留的归属数量上限：一次会话里来回切几个角色足够用，避免异常数据无限增长。
+const CHARACTER_MEDIA_TARGET_LIMIT = 12
+
+/**
+ * 角色主页「自定义」带过来的生成归属列表。
+ *
+ * 为什么是列表而不是单个：A 角色点完「自定义」生成了东西（还在跑），用户又去 B 角色
+ * 点「自定义」生成，后一次会把前一次的归属顶掉，A 这一单就再也回写不去了。
+ * 所以每次「自定义」都留一条记录，任务按 createdAt 归给「创建时最近一次登记的」角色。
+ *
+ * startedAt 同时用来把「进入工作区之前就存在」的历史任务排除在外：
+ * 只同步流程开始之后创建的任务，否则一进工作区就会把旧结果写进角色媒体列表。
+ * 缺失或非法时回落到当前时间（等价于「从现在开始算」）。
+ */
+export const normalizeCharacterMediaTargets = value => {
+  const targets = (Array.isArray(value) ? value : []).flatMap(item => {
+    const characterId = readText(item?.characterId)
+    if (!characterId) return []
+
+    const startedAt = readNumber(item?.startedAt, 0)
+    return [{
+      userId: readText(item?.userId),
+      characterId,
+      startedAt: startedAt > 0 ? startedAt : Date.now()
+    }]
+  })
+
+  // 同一个角色重复进入只保留最早那次：两次「自定义」之间创建的任务都该归它。
+  const earliestByCharacter = new Map()
+  for (const target of targets) {
+    const existing = earliestByCharacter.get(target.characterId)
+    if (!existing || target.startedAt < existing.startedAt) {
+      earliestByCharacter.set(target.characterId, target)
+    }
+  }
+
+  return [...earliestByCharacter.values()]
+    .sort((left, right) => left.startedAt - right.startedAt)
+    .slice(-CHARACTER_MEDIA_TARGET_LIMIT)
+}
+
 // 活跃任务全部保留；每种媒体只缓存最近的终态任务作为服务端历史尚未同步时的兜底。
 export const pruneAiCreationTasksForSession = tasks => {
   const normalizedTasks = normalizeTaskRecords(tasks)
@@ -153,7 +196,9 @@ export const createAiCreationPersistedState = state => {
     selectedTaskId,
     referenceUploads: normalizeReferenceUploads(state?.referenceUploads),
     // 标记需要跨刷新保留，否则刷新后再离开 AI Creation 就撤不回带进来的参考图。
-    pendingReferenceReuse: normalizeReferenceReuse(state?.pendingReferenceReuse)
+    pendingReferenceReuse: normalizeReferenceReuse(state?.pendingReferenceReuse),
+    // 同样跨刷新保留：生成中的任务在刷新后仍要继续同步回各自角色的媒体列表。
+    pendingCharacterMediaTargets: normalizeCharacterMediaTargets(state?.pendingCharacterMediaTargets)
   }
 }
 

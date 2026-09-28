@@ -599,7 +599,7 @@ router.afterEach((to, from) => {
   // 离开chat页面时清空灵感回复
   if (from.name === 'chat' && to.name !== 'chat') {
     const characterStore = useCharacterInfo()
-    characterStore.inspirationAutoReply.data = []
+    characterStore.clearAllInspiration?.()
   }
 
   // Update <html lang> so crawlers and screen readers see the correct language

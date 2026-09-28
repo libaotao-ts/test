@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "लड़की",
+    "Anime": "एनीमे",
+    "Game": "गेम",
+    "Happy": "खुश",
+    "enthusiastic": "उत्साही",
+    "optimistic": "आशावादी",
+    "confident": "आत्मविश्वासी",
+    "pessimistic": "निराशावादी",
+    "Male": "पुरुष",
+    "Novel": "उपन्यास",
+    "OC": "OC",
+    "Love": "प्यार",
+    "Popular": "लोकप्रिय"
+  },
   "settings": {
     "language": "भाषा"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "आपके पास पर्याप्त रत्न नहीं हैं। अधिक खरीदने के लिए स्टोर पर जाएँ।",
     "unlockCharacterTitle": "पात्र अनलॉक करें",
     "unlockCharacterDesc": "रत्न खर्च करके अनलॉक करने के बाद, आप इस पात्र से चैट कर सकते हैं और कई अन्य सुविधाओं तक पहुँच सकते हैं।",
-    "unlockCharacterButton": "पात्र अनलॉक करें"
+    "unlockCharacterButton": "पात्र अनलॉक करें",
+    "unlockAllPictures": "एक क्लिक में सभी तस्वीरें अनलॉक करें",
+    "unlockAllButton": "अनलॉक",
+    "badgeLabel": "खोलें"
   },
   "claim": {
     "dailyGemsTitle": "अपने दैनिक रत्न प्राप्त करें!",

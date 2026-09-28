@@ -3,7 +3,19 @@
     <div class="tit" v-if="!isBelow">{{ t('home.category') }}</div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
-      <div class="nav-scroll" ref="navScroll">
+      <!--
+        分类标签支持按住拖动横向滑动（桌面端鼠标），触摸端交给浏览器原生滚动：
+        模板上 pointer* 事件只处理鼠标，click.capture 用来吃掉「拖完松手」那一次点击，
+        否则拖动结束后会顺带触发被拖过的那个分类跳转。
+      -->
+      <div
+        class="nav-scroll"
+        :class="[isNavDragging ? 'is-dragging' : '']"
+        ref="navScroll"
+        @pointerdown="startNavDrag"
+        @click.capture="suppressNavDragClick"
+        @dragstart.prevent
+      >
         <template v-if="categoryArray.length">
           <router-link
             :to="categoryRoute(item.name)"
@@ -264,6 +276,8 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleScroll)
+  // 拖拽途中被卸载（切路由）时把 window 上的监听一起摘掉
+  endNavDrag()
   if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
   isUnmounted = true
   // 组件卸载后不再需要这些在途请求的引用，清空 Map，
@@ -591,6 +605,70 @@ const handleScroll = () => {
   }
 }
 
+// 分类标签拖拽滑动：桌面端按住左键拖动 = 横向滚动。
+// 触摸端不接管（pointerType 不是 mouse 直接返回）：移动端本来就支持手指拖动，
+// 这里再改 scrollLeft 会和原生惯性滚动打架。
+const NAV_DRAG_THRESHOLD = 5 // 位移超过这个距离才算拖动，避免轻微抖动被当成拖动而吃掉点击
+const navDrag = {
+  pointerId: -1,
+  startX: 0,
+  lastX: 0,
+  moved: false
+}
+const isNavDragging = ref(false)
+
+const startNavDrag = (e: PointerEvent) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return
+  if (!navScroll.value) return
+
+  navDrag.pointerId = e.pointerId
+  navDrag.startX = e.clientX
+  navDrag.lastX = e.clientX
+  navDrag.moved = false
+  isNavDragging.value = true
+  // 监听挂 window 而不是用 setPointerCapture：捕获会把后续鼠标事件重定向到容器，
+  // 普通点击（按下即松开）也会被算在容器身上，分类标签就点不动了。
+  // 挂 window 同样能跟踪到容器外的移动，松手在页面外时再用 blur 兜底。
+  window.addEventListener('pointermove', moveNavDrag)
+  window.addEventListener('pointerup', endNavDrag)
+  window.addEventListener('pointercancel', endNavDrag)
+  window.addEventListener('blur', endNavDrag)
+}
+
+const moveNavDrag = (e: PointerEvent) => {
+  if (e.pointerId !== navDrag.pointerId) return
+  const container = navScroll.value as HTMLElement | null
+  if (!container) return
+
+  if (!navDrag.moved && Math.abs(e.clientX - navDrag.startX) > NAV_DRAG_THRESHOLD) {
+    navDrag.moved = true
+  }
+  const deltaX = e.clientX - navDrag.lastX
+  navDrag.lastX = e.clientX
+  if (!deltaX) return
+  // RTL 下 Chrome 的 scrollLeft 是负数，统一用「减去位移」表达，两个方向都对
+  container.scrollLeft -= deltaX
+}
+
+const endNavDrag = () => {
+  if (navDrag.pointerId === -1) return
+  navDrag.pointerId = -1
+  isNavDragging.value = false
+  window.removeEventListener('pointermove', moveNavDrag)
+  window.removeEventListener('pointerup', endNavDrag)
+  window.removeEventListener('pointercancel', endNavDrag)
+  window.removeEventListener('blur', endNavDrag)
+}
+
+// 拖动结束后浏览器还会补一次 click，如果放过去就会顺带跳到拖过的那个分类
+const suppressNavDragClick = (e: MouseEvent) => {
+  // detail === 0 是键盘（Enter）触发的 click，不是拖拽后的那次，不能拦
+  if (!navDrag.moved || e.detail === 0) return
+  navDrag.moved = false
+  e.preventDefault()
+  e.stopPropagation()
+}
+
 //分类栏滚动控制
 const clickNavScrool = (type) => {
   const container = navScroll.value
@@ -729,6 +807,17 @@ window.addEventListener('scroll', () => {
         width: 100%;
         align-items: center;
         overflow-x: auto;
+
+        // 分类标签拖动中：给出「正在抓着」的反馈，并屏蔽文本选中
+        &.is-dragging {
+          cursor: grabbing;
+          user-select: none;
+
+          // 标签自身是 cursor:pointer，拖动时统一成 grabbing
+          .item {
+            cursor: grabbing;
+          }
+        }
 
         .item {
           padding: 0 20px;

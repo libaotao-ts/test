@@ -9,9 +9,15 @@ const characterInfoHook = defineStore('info', {
     chatArr: [], // 所有聊天会话历史数组
     pinnedConversationIds: [] as string[], // 置顶对话ID数组
     curConversationId: '' as string, // 当前正在看那个对话ID
+    // 每个会话的未读回复数：只有「不是当前正在看的会话」收到回复时才累加，
+    // 切过去看（或点开）就清空。用来替代以前「收到回复就把页面强行切过去」的行为。
+    unreadCounts: {} as Record<string, number>,
+    // 灵感建议：按会话分开存（key = conversationId）。
+    // 原来是一个全局数组，两个角色同时点灵感时，A 的响应会写到 B 的界面上、
+    // 先点的那份还会被切会话清掉；改成按会话存之后互不影响。
     inspirationAutoReply: {
-      data: []
-    }, // 灵感回复
+      byConversation: {} as Record<string, string[]>
+    },
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -39,11 +45,54 @@ const characterInfoHook = defineStore('info', {
         return
       }
       this.curConversationId = conversationId
+      // 切到这个会话就等于看过了，清掉未读角标
+      this.markConversationRead(conversationId)
+    },
+    // 清掉某个会话的未读角标
+    markConversationRead(conversationId: string) {
+      if (!conversationId || !this.unreadCounts[conversationId]) return
+      delete this.unreadCounts[conversationId]
+    },
+    // 写入某个会话的灵感建议（列表为空时直接删掉这条记录）
+    setInspiration(conversationId: string, list: unknown[] = []) {
+      const id = String(conversationId || '')
+      if (!id) return
+
+      const next = { ...(this.inspirationAutoReply.byConversation || {}) }
+      const normalized = (Array.isArray(list) ? list : [])
+        .filter((item) => typeof item === 'string' && item.trim())
+      if (normalized.length) {
+        next[id] = normalized
+      } else {
+        delete next[id]
+      }
+      this.inspirationAutoReply = { byConversation: next }
+    },
+    // 收起某个会话的灵感面板；不传会话 id 时按当前会话处理
+    clearInspiration(conversationId = '') {
+      const id = String(conversationId || this.curConversationId || '')
+      if (!id) return
+
+      const current = this.inspirationAutoReply.byConversation || {}
+      if (!current[id]) return
+      const next = { ...current }
+      delete next[id]
+      this.inspirationAutoReply = { byConversation: next }
+    },
+    // 清空所有会话的灵感建议（切换语言、清空数据时用）
+    clearAllInspiration() {
+      this.inspirationAutoReply = { byConversation: {} }
+    },
+    // 非当前会话收到回复：只累加未读，不切页面，由用户自己决定什么时候点进去
+    markConversationUnread(conversationId: string) {
+      if (!conversationId) return
+      this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
     addChat(newChat: Chat) {
       this.chatArr.unshift(newChat)
       this.curConversationId = newChat.init.conversation
-      this.inspirationAutoReply.data = newChat.init.topic
+      this.setInspiration(newChat.init.conversation, newChat.init.topic)
+      this.markConversationRead(newChat.init.conversation)
     },
     updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find((item) => item.init.conversation === conversationId)
@@ -53,9 +102,10 @@ const characterInfoHook = defineStore('info', {
     },
     changeChat(conversationId: string, refreshInspirationAutoReply = true) {
       this.setCurConversation(conversationId)
-      if (refreshInspirationAutoReply) {
-        this.inspirationAutoReply.data = []
-      }
+      // 灵感建议改成按会话存之后，切会话显示各自的那份，不再清空
+      //（以前这里会清空全局灵感，导致"先点的那个角色的灵感不显示"）。
+      // 形参保留是为了兼容既有调用方（传 false 的调用点语义不变）。
+      void refreshInspirationAutoReply
     },
     searchChangeChat(conversationId: string) {
       const exists = this.chatArr.find((item) => item.init.conversation === conversationId)
@@ -63,12 +113,26 @@ const characterInfoHook = defineStore('info', {
         this.changeChat(conversationId)
       }
     },
+    /**
+     * 把会话挪到列表第一位。
+     *
+     * 注意这里不再改 curConversationId：上一个版本会顺手切过去，表现为
+     * 「和多个角色聊天时，别的角色一回复，页面就被强行跳过去」。
+     * 现在按会话分两种情况：
+     * - 就是用户正在看的那条：顺带清掉未读（本来就在看着）
+     * - 不是：只记一条未读，列表上出现角标，切不切换交给用户点击
+     */
     moveConversationToFirst(conversationId: string) {
       const index = this.chatArr.findIndex((item) => item.init.conversation === conversationId)
-      if (index !== -1) {
-        const [item] = this.chatArr.splice(index, 1)
-        this.chatArr.unshift(item)
-        this.curConversationId = item.init.conversation
+      if (index === -1) return
+
+      const [item] = this.chatArr.splice(index, 1)
+      this.chatArr.unshift(item)
+
+      if (item.init.conversation === this.curConversationId) {
+        this.markConversationRead(item.init.conversation)
+      } else {
+        this.markConversationUnread(item.init.conversation)
       }
     },
     removeChat(conversationId: string) {
@@ -76,8 +140,12 @@ const characterInfoHook = defineStore('info', {
       if (index !== -1) {
         this.chatArr.splice(index, 1)
         this.unpinChat(conversationId)
+        // 会话都删了，别在列表里留一个再也点不掉的未读角标
+        this.markConversationRead(conversationId)
         if (conversationId === this.curConversationId) {
           this.curConversationId = this.chatArr[0]?.init.conversation ?? ''
+          // 兜底切到的那条会话此刻就展示着，同样算已读
+          this.markConversationRead(this.curConversationId)
         }
       }
     },
@@ -105,7 +173,8 @@ const characterInfoHook = defineStore('info', {
       this.chatArr = []
       this.pinnedConversationIds = []
       this.curConversationId = ''
-      this.inspirationAutoReply.data = []
+      this.unreadCounts = {}
+      this.clearAllInspiration()
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
       const id = conversationId || this.curConversationId
@@ -276,7 +345,8 @@ const characterInfoHook = defineStore('info', {
         this.chatArr = [];
         this.pinnedConversationIds = [];
         this.curConversationId = '';
-        this.inspirationAutoReply = { data: [] };
+        this.unreadCounts = {};
+        this.inspirationAutoReply = { byConversation: {} };
         this.model = '';
         this.searchHistory = [];
         this.cloneData = {};

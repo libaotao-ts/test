@@ -150,8 +150,25 @@
                       :class="{ active: activeTab === 'gallary' }"
                       id="gallary-image"
                     >
-                      <div class="unlock pointer" v-if="isUnlockAllBtn">
-                        <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
+                      <!--
+                        一键解锁横幅：原来是 unlock-large.png 整图，文字烧在图里，
+                        切语言也变不了，这里按原图的取色重建成文案 + 样式（可跟语言切换）。
+                      -->
+                      <div
+                        class="unlock pointer"
+                        v-if="isUnlockAllBtn"
+                        role="button"
+                        :aria-label="t('unlock.unlockAllPictures')"
+                        @click="clickUnlockAll"
+                      >
+                        <span class="unlock-badge" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                            <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                          </svg>
+                        </span>
+                        <span class="unlock-text">{{ t('unlock.unlockAllPictures') }}</span>
+                        <span class="unlock-action">{{ t('unlock.unlockAllButton') }}</span>
                       </div>
                       <div class="media-grid">
                         <div
@@ -161,7 +178,7 @@
                           :key="index"
                         >
                           <div class="mask" v-if="!i.large">
-                            <img src="@/assets/pic/unlockimg.png" alt="" />
+                            <UnlockBadge class="unlock-badge-box" />
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
@@ -187,7 +204,7 @@
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
-                        <div class="media-grid">
+                        <div class="media-grid" :key="`my-image-${myImageGridKey}`">
                           <div class="item pointer add-image-card" @click="openGenerateMediaDialog('image')">
                             <div class="add-image-inner">
                               <span class="add-icon">+</span>
@@ -277,22 +294,17 @@
                             @mouseenter="playCardVideo(card, $event)"
                             @mouseleave="stopCardVideo(card, $event)"
                           >
-                            <!-- 视频常驻：悬停直接播；有 poster 时封面盖在上面，播放时淡出让位 -->
+                            <!-- 视频常驻：悬停直接播；封面走原生 poster，取不到封面时由首帧兜底 -->
                             <video
                               :src="card.resultUrl"
                               class="media-video"
                               muted
                               playsinline
                               loop
-                              :preload="card.posterUrl ? 'none' : 'metadata'"
+                              :poster="card.posterUrl"
+                              preload="metadata"
                               @loadedmetadata="showMyVideoCover"
                             ></video>
-                            <img
-                              v-if="card.posterUrl"
-                              class="media-poster"
-                              v-lazyload="card.posterUrl"
-                              alt=""
-                            />
                             <div class="video-play-badge" aria-hidden="true">
                               <svg viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M8 5v14l11-7z"></path>
@@ -452,9 +464,14 @@ import {
   TASK_STATUS,
   getCreateCenterFlowQuery,
   normalizeHistoryCard,
-  normalizeMediaUrl
+  normalizeMediaUrl,
+  normalizePosterUrl
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
+import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
+import { readLocalizedDataLanguage } from '@/utils/localizedData'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -483,7 +500,7 @@ const mainStore = useMainStore()
 const setStore = settingStore()
 const aiStore = useAiCreationStore()
 const taskManager = useAiGenerationTasks()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 // 全局 action 弹窗，用于删除生成记录等二次确认
 const action = inject('actionDialog')
 const { character, chatArr } = storeToRefs(store)
@@ -537,6 +554,11 @@ const goAiCreation = (mediaType = 'image') => {
     isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
     roleCharacter.value?.cover || roleCharacter.value?.avatar || ''
   )
+  // 登记生成归属：AI 创作页里这次生成的图片 / 视频，生成完成后要补写回本角色的媒体列表
+  aiStore.queueCharacterMediaTarget?.({
+    userId: String(user.value?.user_id || ''),
+    characterId: String(route.params.characterId || '')
+  })
   router.push({
     name: isVideo ? 'ai-creation-video' : 'ai-creation-image',
     params: { lang: route.params.lang }
@@ -572,13 +594,9 @@ const settleRoleMediaTasks = () => {
 
   const entries = finished
     .filter(task => task.status === TASK_STATUS.COMPLETED && task.resultUrl)
-    .map(task => ({
-      taskId: task.taskId,
-      mediaType: task.mediaType,
-      resultUrl: task.resultUrl,
-      posterUrl: task.posterUrl || task.requestSnapshot?.image || '',
-      prompt: String(task.requestSnapshot?.prompt || '')
-    }))
+    // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
+    .map(buildCharacterMediaEntry)
+    .filter(Boolean)
   if (entries.length) {
     const taskIds = new Set(entries.map(entry => entry.taskId))
     generatedMediaEntries.value = [
@@ -700,9 +718,13 @@ const applyLocalInteractionIntent = (character) => {
 }
 
 const fetchRoleCharacter = async() => {
-  // 优先使用聊天页传递的预请求角色信息
-  if (store.pendingCharacterForRole?.uuid === route.params.characterId) {
-    roleCharacter.value = store.pendingCharacterForRole
+  // 优先使用聊天页传递的预请求角色信息。
+  // 但语言切换后（整页重载）这份缓存里仍是旧语言的角色内容（名字/简介/标签），
+  // 这时必须丢掉缓存、按当前语言重新拉一次接口。
+  const cachedCharacter = store.pendingCharacterForRole
+  const cachedLanguageMatches = readLocalizedDataLanguage() === String(locale.value || '')
+  if (cachedCharacter?.uuid === route.params.characterId && cachedLanguageMatches) {
+    roleCharacter.value = cachedCharacter
     applyLocalInteractionIntent(roleCharacter.value)
     checkUnlock()
     // 清空待传递信息，避免重复使用
@@ -821,13 +843,25 @@ const refreshMediaEntry = entry => {
   const request = (async() => {
     try {
       const patch = {}
-      // 角色封面同样是签名地址，顺手用最新角色信息里的封面续期（视频卡用海报当缩略图）。
-      if (!entry.posterUrl || isSignedUrlExpiring(entry.posterUrl)) {
-        const freshCover = String(roleCharacter.value?.cover || '').trim()
-        if (freshCover && freshCover !== entry.posterUrl) patch.posterUrl = freshCover
+      // 海报只有原本就有（后端真返回过封面）才续期：不再拿角色封面顶替，
+      // 否则视频卡片又会变成「整列显示同一张角色封面」。
+      const needsPosterRefresh = Boolean(entry.posterUrl) && isSignedUrlExpiring(entry.posterUrl)
+      const needsResultRefresh = !entry.resultUrl || isSignedUrlExpiring(entry.resultUrl)
+      const statusRes = (needsPosterRefresh || needsResultRefresh)
+        ? await getRawTaskStatus(taskId)
+        : null
+      if (needsPosterRefresh && statusRes) {
+        // 不传 request：只认服务端自己返回的封面字段，避免把参考图（角色封面）当视频封面。
+        const freshPoster = normalizePosterUrl(statusRes, {})
+        if (
+          freshPoster &&
+          freshPoster !== entry.posterUrl &&
+          freshPoster !== entry.resultUrl
+        ) {
+          patch.posterUrl = freshPoster
+        }
       }
-      if (!entry.resultUrl || isSignedUrlExpiring(entry.resultUrl)) {
-        const statusRes = await getRawTaskStatus(taskId)
+      if (needsResultRefresh && statusRes) {
         const freshUrl = normalizeMediaUrl(statusRes || {}, entry.mediaType)
         if (freshUrl && freshUrl !== entry.resultUrl) patch.resultUrl = freshUrl
       }
@@ -875,6 +909,13 @@ watch(
   { immediate: true }
 )
 
+// 角色主页「自定义」跳去 AI image / AI video 生成的作品，要出现在本角色的图片 / 视频列表里。
+// 用户点完生成常常直接回到角色主页，任务是在这里轮询完成的（本页 onMounted 会 resume 轮询），
+// 所以本页也要挂一份同步：写完立刻重读列表，不必等下次进出页面。
+useCharacterMediaSync({
+  onSynced: () => loadMediaEntries()
+})
+
 const myMediaCards = computed(() =>
   generatedMediaEntries.value
     .map(entry => normalizeHistoryCard({
@@ -895,10 +936,19 @@ const myVideoCards = computed(() =>
   myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.VIDEO)
 )
 
+// 图片卡走 v-lazyload：tab 面板藏起来时 mounted 量到的是 0 尺寸，会退化成 IntersectionObserver 等待，
+// 而 Vue 3.5 的 patchElement 是先 patch 子节点、后写父节点 class，切到本 tab 时指令的 updated
+// 仍然读到 display:none，于是新加进来的图片会一直停在占位图。
+// 切到「图片」tab 时让网格重新挂载，确保取图发生在可见状态下。
+const myImageGridKey = ref(0)
+
 const switchTab = tab => {
   // 离开当前 tab 时先把悬停播放的视频停掉：tab 面板是隐藏而非卸载，
   // mouseleave 不会触发，视频会一直在后台播放
   stopAllCardVideos()
+  if (tab === 'my-image') {
+    myImageGridKey.value += 1
+  }
   activeTab.value = tab
 }
 
@@ -1270,7 +1320,10 @@ const clickCreateCharacter = () => {
     name: 'create-center',
     query: {
       action: 'create',
-      owned: '1'
+      owned: '1',
+      // 取消/返回时回到当前角色主页，口径和同页的 clickClone / clickEditCharacter 一致：
+      // 显式带上来源，不依赖 window.history.state 的历史回退。
+      returnTo: route.fullPath
     }
   })
 }
@@ -1672,16 +1725,64 @@ const clickCreateCharacter = () => {
                   width: 100%;
 
                   .unlock {
-                    width: calc(100% - 40px);
+                    width: min(calc(100% - 40px), 640px);
                     height: 70px;
                     margin: 20px auto 0 auto;
                     display: flex;
                     align-items: center;
-                    justify-content: center;
+                    gap: 14px;
+                    padding: 0 14px;
+                    box-sizing: border-box;
+                    border-radius: 12px;
+                    // 取色自原图 unlock-large.png：左粉 → 中暗 → 右紫，右侧是紫色按钮
+                    background: linear-gradient(
+                      90deg,
+                      #fea5a5 0%,
+                      #b4787f 18%,
+                      #3a2a2e 42%,
+                      #1a1526 62%,
+                      #4a3f74 80%,
+                      #9a86ff 100%
+                    );
+                    color: #fff;
 
-                    img {
-                      max-width: 100%;
-                      max-height: 100%;
+                    .unlock-badge {
+                      flex: 0 0 auto;
+                      width: 38px;
+                      height: 38px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      border-radius: 10px;
+                      background: #f74db0;
+                      color: #fff;
+
+                      svg {
+                        width: 20px;
+                        height: 20px;
+                      }
+                    }
+
+                    .unlock-text {
+                      flex: 1 1 auto;
+                      min-width: 0;
+                      font-size: 20px;
+                      font-weight: 600;
+                      line-height: 1.25;
+                      overflow: hidden;
+                      text-overflow: ellipsis;
+                      white-space: nowrap;
+                    }
+
+                    .unlock-action {
+                      flex: 0 0 auto;
+                      padding: 9px 22px;
+                      border-radius: 10px;
+                      background: #8453ff;
+                      font-size: 20px;
+                      font-weight: 700;
+                      line-height: 1.25;
+                      white-space: nowrap;
                     }
                   }
 
@@ -1751,14 +1852,9 @@ const clickCreateCharacter = () => {
                         display: block;
                       }
 
-                      // 视频封面：有 poster 时盖在视频上，悬停播放时淡出让位
-                      > .media-poster {
-                        transition: opacity 0.2s ease;
-                      }
-
-                      // 悬停播放中：隐藏封面与播放标识，直接看到视频画面
+                      // 悬停播放中：隐藏播放标识，直接看到视频画面
+                      // （封面已交给 <video poster>，播放时浏览器自己用视频帧替代封面）
                       &.is-video-playing {
-                        > .media-poster,
                         .video-play-badge {
                           opacity: 0;
                           pointer-events: none;
@@ -1866,9 +1962,11 @@ const clickCreateCharacter = () => {
                         backdrop-filter: blur(8px);
                         z-index: 9;
 
-                        img {
-                          max-width: 90px;
-                          max-height: 66px;
+                        // 本地化的「Unlock」角标（原来是一张带英文的整图）
+                        .unlock-badge-box {
+                          width: 90px;
+                          height: 54px;
+                          font-size: 13px;
                           position: absolute;
                           top: 50%;
                           left: 50%;

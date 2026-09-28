@@ -41,6 +41,13 @@ const ChatRightSidebar = defineAsyncComponent(() => import('@/views/frontend/pag
 import 'bootstrap/dist/css/bootstrap.min.css'
 import '@/assets/css/app.css'
 
+// Bootstrap 的 JS（bundle 里已含 Popper）：只为它的 data-api ——
+// 顶栏右上角的两个下拉（头像、钻石明细）和聊天右侧栏的分类标签都是直接写在模板上的
+// data-bs-toggle="dropdown" / data-bs-toggle="tab"，没有这份 JS 就点了没反应。
+// 之前是靠 bootstrap-vue-3（它内部 import "bootstrap"）顺带加载的，那次清理把它删掉后
+// 这些交互整体失效了，所以这里显式引回来，恢复成原有行为。
+import 'bootstrap/dist/js/bootstrap.bundle.min.js'
+
 const app = createApp(App)
 imgLazy(app)
 // 仍然全局注册（模板里用 <Top />、:icon="'ArrowLeft'" 这类写法都依赖全局注册），只是范围收敛到实际使用的那批

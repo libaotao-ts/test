@@ -14,6 +14,8 @@ import { useRoute } from 'vue-router'
 import PersonaCreateDialog from './components/mine/persona-create-dialog.vue'
 import './global.css'
 import { settingStore } from './store/notPresist'
+import { useI18n } from 'vue-i18n'
+import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -26,6 +28,7 @@ const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/
 const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
 
 const route = useRoute()
+const { locale } = useI18n()
 
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
@@ -90,6 +93,9 @@ onMounted(async() => {
       isShellReady.value = true
     })
   }
+  // 切换语言会整页重载，本地缓存里的角色内容/灵感句子还是上一次语言的：
+  // 启动后对比一次语言标记，变了就按新语言重新拉一遍（失败只告警，不影响启动流程）
+  void syncLocalizedDataForLanguage(locale.value)
 })
 
 // 判断设备

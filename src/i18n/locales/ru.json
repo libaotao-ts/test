@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "Девушка",
+    "Anime": "Аниме",
+    "Game": "Игра",
+    "Happy": "Весёлый",
+    "enthusiastic": "Энтузиаст",
+    "optimistic": "Оптимист",
+    "confident": "Уверенный",
+    "pessimistic": "Пессимист",
+    "Male": "Мужчина",
+    "Novel": "Роман",
+    "OC": "OC",
+    "Love": "Любовь",
+    "Popular": "Популярный"
+  },
   "settings": {
     "language": "Язык"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "У вас недостаточно гемов. Перейдите в магазин, чтобы купить больше.",
     "unlockCharacterTitle": "Открыть персонажа",
     "unlockCharacterDesc": "После потраченных гемов вы сможете общаться с этим персонажем и получить доступ ко многим функциям.",
-    "unlockCharacterButton": "Открыть персонажа"
+    "unlockCharacterButton": "Открыть персонажа",
+    "unlockAllPictures": "Разблокировать все изображения одним нажатием",
+    "unlockAllButton": "Разблокировать",
+    "badgeLabel": "Открыть"
   },
   "claim": {
     "dailyGemsTitle": "Получите ваши ежедневные гемы!",

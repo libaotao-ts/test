@@ -9,6 +9,7 @@ import {
 import {
   createAiCreationPersistedState,
   createAiCreationUserState,
+  normalizeCharacterMediaTargets,
   normalizeConfigMediaType,
   normalizeReferenceReuse,
   normalizeReferenceUploads,
@@ -126,6 +127,7 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       this.selectedTaskId = persisted.selectedTaskId
       this.referenceUploads = persisted.referenceUploads
       this.pendingReferenceReuse = persisted.pendingReferenceReuse
+      this.pendingCharacterMediaTargets = persisted.pendingCharacterMediaTargets
       writeUserSession(stored, TASK_SCOPE, this.activeUserId, persisted)
     },
 
@@ -186,6 +188,32 @@ const aiCreationStoreHook = defineStore('ai-creation', {
         : []
       if (current.length !== 1 || current[0] !== pending.url) return
       this.setReferenceUploads(pending.mediaType, [])
+    },
+
+    /**
+     * 角色主页「自定义」进入工作区时登记生成归属：
+     * 这次流程里生成的图片 / 视频要补写进该角色的本地媒体记录（角色主页的图片 / 视频列表）。
+     *
+     * 是追加而不是覆盖：连续给多个角色点「自定义」时，先来的那一单不能因为后一次
+     * 登记而丢掉归属（原来的单槽位实现就会丢）。
+     */
+    queueCharacterMediaTarget(target) {
+      this.pendingCharacterMediaTargets = normalizeCharacterMediaTargets([
+        ...(Array.isArray(this.pendingCharacterMediaTargets) ? this.pendingCharacterMediaTargets : []),
+        target
+      ])
+      this.persist()
+    },
+
+    // 离开 AI Creation 时撤销归属；还有生成中的任务就先保留，等任务结束再次离开时再撤销。
+    clearCharacterMediaTarget() {
+      const hasActiveTask = this.tasks.some(task =>
+        [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+      )
+      if (hasActiveTask) return
+
+      this.pendingCharacterMediaTargets = []
+      this.persist()
     },
 
     // History 首屏只做当前用户运行时缓存；切换用户时由 createAiCreationUserState 自动清空。

@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "Mädchen",
+    "Anime": "Anime",
+    "Game": "Spiel",
+    "Happy": "Fröhlich",
+    "enthusiastic": "Begeistert",
+    "optimistic": "Optimistisch",
+    "confident": "Selbstbewusst",
+    "pessimistic": "Pessimistisch",
+    "Male": "Männlich",
+    "Novel": "Roman",
+    "OC": "OC",
+    "Love": "Liebe",
+    "Popular": "Beliebt"
+  },
   "settings": {
     "language": "Sprache"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "Du hast nicht genug Juwelen. Besuche den Store, um mehr zu kaufen.",
     "unlockCharacterTitle": "Charakter freischalten",
     "unlockCharacterDesc": "Nachdem du Juwelen ausgegeben hast, kannst du mit diesem Charakter chatten und viele weitere Funktionen nutzen.",
-    "unlockCharacterButton": "Charakter freischalten"
+    "unlockCharacterButton": "Charakter freischalten",
+    "unlockAllPictures": "Alle Bilder mit einem Klick freischalten",
+    "unlockAllButton": "Freischalten",
+    "badgeLabel": "Öffnen"
   },
   "claim": {
     "dailyGemsTitle": "Hole dir deine täglichen Juwelen!",

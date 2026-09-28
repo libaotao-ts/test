@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "少女",
+    "Anime": "動漫",
+    "Game": "遊戲",
+    "Happy": "開朗",
+    "enthusiastic": "熱情",
+    "optimistic": "樂觀",
+    "confident": "自信",
+    "pessimistic": "悲觀",
+    "Male": "男性",
+    "Novel": "小說",
+    "OC": "原創角色",
+    "Love": "戀愛",
+    "Popular": "人氣"
+  },
   "settings": {
     "language": "語言"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "你的寶石不足。前往商店購買更多。",
     "unlockCharacterTitle": "解鎖角色",
     "unlockCharacterDesc": "花費寶石解鎖後，你可以與此角色聊天並使用更多功能。",
-    "unlockCharacterButton": "解鎖角色"
+    "unlockCharacterButton": "解鎖角色",
+    "unlockAllPictures": "一鍵解鎖全部圖片",
+    "unlockAllButton": "解鎖",
+    "badgeLabel": "解鎖"
   },
   "claim": {
     "dailyGemsTitle": "領取每日寶石！",

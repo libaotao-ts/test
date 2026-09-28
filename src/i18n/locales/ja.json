@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "少女",
+    "Anime": "アニメ",
+    "Game": "ゲーム",
+    "Happy": "明るい",
+    "enthusiastic": "情熱的",
+    "optimistic": "楽観的",
+    "confident": "自信家",
+    "pessimistic": "悲観的",
+    "Male": "男性",
+    "Novel": "小説",
+    "OC": "OC",
+    "Love": "恋愛",
+    "Popular": "人気"
+  },
   "settings": {
     "language": "言語"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "ジェムが足りません。ストアで購入してください。",
     "unlockCharacterTitle": "キャラクターをアンロック",
     "unlockCharacterDesc": "ジェムを使ってアンロックすると、このキャラクターとチャットでき、さらに多くの機能にアクセスできます。",
-    "unlockCharacterButton": "キャラクターをアンロック"
+    "unlockCharacterButton": "キャラクターをアンロック",
+    "unlockAllPictures": "ワンクリックで全ての画像を解放",
+    "unlockAllButton": "解放",
+    "badgeLabel": "解放"
   },
   "claim": {
     "dailyGemsTitle": "毎日のジェムを受け取ろう！",

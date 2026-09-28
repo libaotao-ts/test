@@ -110,6 +110,7 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { getCreateCenterFlowQuery } from '@/utils/aiCreation/aiCreationModels'
+import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import { AI_CREATION_TASKS_KEY, useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 
 /**
@@ -194,11 +195,19 @@ watch(
   { immediate: true }
 )
 
+// 角色主页「自定义」进来时，本次生成完成的图片 / 视频要补写回该角色的本地媒体记录。
+useCharacterMediaSync({
+  onSynced: (added, target) => {
+    console.log('[AI创作] 已同步到角色媒体列表:', target.characterId, added.length)
+  }
+})
+
 onBeforeRouteLeave(to => {
   // 离开 AI Creation（子页面之间切换不算）时，撤回角色主页「自定义」带进来的参考图。
   // 热更新后内存里的旧 store 可能没有该 action，缺了只跳过清理，不能阻断跳转。
   if (!String(to?.name || '').startsWith('ai-creation')) {
     aiStore.clearReusedReference?.()
+    aiStore.clearCharacterMediaTarget?.()
   }
 
   // 只有真正返回 Create Center 时才标记 returning，普通离开 AI Creation 不消费草稿。

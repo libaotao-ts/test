@@ -172,7 +172,7 @@
               <el-icon @click="removeTag(i)">
                 <CloseBold />
               </el-icon>
-              {{ i }}
+              {{ tagLabel(i) }}
             </div>
           </div>
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
@@ -210,7 +210,7 @@
                 <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
                   <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
                 </div>
-                <div class="select-name">{{ i.name }}</div>
+                <div class="select-name">{{ tagLabel(i.name) }}</div>
                 <div class="select-right">
                   <img src="@/assets/pic/fire.png" alt="" />
                   <span>{{ i.count }}</span>
@@ -432,7 +432,7 @@ const { user } = storeToRefs(mainStore)
 const { cloneData, curClone } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 // 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
 // 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
@@ -1541,6 +1541,24 @@ const getTagsList = async() => {
   } catch (error) {
     console.log('get 错误:', error)
   }
+}
+
+/**
+ * 标签名的显示文案。
+ *
+ * 标签字典接口（/v3/ai/cteated-tags）只返回英文 name + count，不做多语言，
+ * 所以标签名的本地化放在前端：命中 i18n 的 tag.* 就用当前语言，
+ * 查不到（后端新增标签、用户手写的标签）原样显示，不会出现空白。
+ * 注意只影响「显示」：选中值、提交给服务端的仍然是英文 name，保证各语言下数据一致。
+ */
+const tagLabel = (name) => {
+  const value = String(name || '')
+  if (!value) return ''
+  // 后端将来若像分类接口那样补了 localized_name，优先用它
+  const hit = tagsArr.value.find(item => item?.name === value)
+  if (hit?.localized_name) return hit.localized_name
+  const key = `tag.${value}`
+  return te(key) ? t(key) : value
 }
 
 // 选择标签

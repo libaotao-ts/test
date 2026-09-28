@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "Ragazza",
+    "Anime": "Anime",
+    "Game": "Gioco",
+    "Happy": "Felice",
+    "enthusiastic": "Entusiasta",
+    "optimistic": "Ottimista",
+    "confident": "Sicuro di sé",
+    "pessimistic": "Pessimista",
+    "Male": "Maschile",
+    "Novel": "Romanzo",
+    "OC": "OC",
+    "Love": "Amore",
+    "Popular": "Popolare"
+  },
   "settings": {
     "language": "Lingua"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "Non hai abbastanza gemme. Vai nel negozio per comprarne altre.",
     "unlockCharacterTitle": "Sblocca personaggio",
     "unlockCharacterDesc": "Dopo aver speso gemme per sbloccarlo, potrai chattare con questo personaggio e accedere a molte altre funzionalità.",
-    "unlockCharacterButton": "Sblocca personaggio"
+    "unlockCharacterButton": "Sblocca personaggio",
+    "unlockAllPictures": "Sblocca tutte le immagini con un solo clic",
+    "unlockAllButton": "Sblocca",
+    "badgeLabel": "Apri"
   },
   "claim": {
     "dailyGemsTitle": "Riscatta le tue gemme giornaliere!",

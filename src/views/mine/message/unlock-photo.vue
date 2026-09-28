@@ -4,7 +4,7 @@
       <div class="unlock-cover">
         <img :src="unlockPhotoDialogModel.coverImg" alt="" />
         <div class="lock-img pointer" @click="unlockPhoto">
-          <img src="@/assets/pic/unlockimg.png" alt="" />
+          <UnlockBadge class="unlock-badge-box" />
         </div>
       </div>
       <div class="unlock-btn pointer" @click="unlockPhoto">
@@ -25,6 +25,7 @@
 
 <script setup>
 import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useCharacterInfo as useChatStore } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore as useSettingStore } from '@/store/notPresist'
@@ -207,6 +208,11 @@ const unlockPoC = async() => {
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
+
+          // 本地化的「Unlock」角标（原来是一张带英文的整图，按原图 232×139 的尺寸渲染）
+          .unlock-badge-box {
+            font-size: 34px;
+          }
         }
       }
 

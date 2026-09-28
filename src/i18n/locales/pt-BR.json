@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "Garota",
+    "Anime": "Anime",
+    "Game": "Jogo",
+    "Happy": "Feliz",
+    "enthusiastic": "Entusiasmado",
+    "optimistic": "Otimista",
+    "confident": "Confiante",
+    "pessimistic": "Pessimista",
+    "Male": "Masculino",
+    "Novel": "Romance",
+    "OC": "OC",
+    "Love": "Amor",
+    "Popular": "Popular"
+  },
   "settings": {
     "language": "Idioma"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "Você não tem gemas suficientes. Vá à loja para comprar mais.",
     "unlockCharacterTitle": "Desbloquear Personagem",
     "unlockCharacterDesc": "Após gastar gemas para desbloquear, você poderá conversar com este personagem e acessar muitos recursos.",
-    "unlockCharacterButton": "Desbloquear Personagem"
+    "unlockCharacterButton": "Desbloquear Personagem",
+    "unlockAllPictures": "Desbloqueie todas as imagens com um só clique",
+    "unlockAllButton": "Desbloquear",
+    "badgeLabel": "Abrir"
   },
   "claim": {
     "dailyGemsTitle": "Reclame Suas Gemas Diárias!",

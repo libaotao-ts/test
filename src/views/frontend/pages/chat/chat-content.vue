@@ -112,7 +112,17 @@
           <div class="chat-system-notice" v-if="item.notice">{{ item.content }}</div>
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
-            <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
+            <!--
+              消息左边的红色感叹号：发送失败（消息没发出去）或回复中断（刷新页面 / 关掉页面 /
+              切换网络导致 AI 回复丢失）都会显示，点一下即可重试 —— 两种情况的处理不同，
+              见 retrySend：前者重发这条消息，后者只补 AI 回复。
+            -->
+            <el-icon
+              class="msg_err pointer"
+              v-if="item.err"
+              :title="$t('chat.retry')"
+              @click="retrySend(item, index)"
+            ><WarningFilled /></el-icon>
             <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event, 'user')"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
@@ -305,7 +315,7 @@
         <div class="chat-message-idea" v-show="showIdea" ref="inspireRef">
           <div
             class="idea-item pointer"
-            v-for="item in inspirationAutoReply.data"
+            v-for="item in currentInspiration"
             :key="item"
             @click="sendIdea(item)"
           >
@@ -901,8 +911,12 @@ const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt })
       taskId,
       mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
       resultUrl,
-      // 聊天页生成的作品统一用当前角色封面当封面，避免视频卡片显示黑帧
-      posterUrl: String(character.value?.cover || posterUrl || ''),
+      // 图片沿用角色封面兜底；视频只用后端给的海报（msg.taskImg），
+      // 角色封面不是这条视频的封面，写进去会让角色主页整列视频都显示同一张图；
+      // 拿不到海报时留空，卡片会退回显示视频首帧。
+      posterUrl: isImage
+        ? String(character.value?.cover || posterUrl || '')
+        : String(posterUrl || ''),
       prompt: String(prompt || '')
     }
     localStorage.setItem(storageKey, JSON.stringify([entry, ...entries].slice(0, 60)))
@@ -1120,10 +1134,17 @@ const initChatMessageState = () => {
       }
     }))
     // 检测孤儿消息：如果最后一条消息是用户发送的，说明 AI 还没来得及回复
-    // 可能原因：发送后断网、刷新页面等，标记为失败以便用户重试
+    // 可能原因：发送后断网、刷新页面、关掉页面、切网络等，标记为失败以便用户重试。
+    // errKind 区分两种失败：
+    // - 'noReply'：消息已经发出去了，只缺 AI 回复（刷新/断网导致响应丢失），重试只能补回复，
+    //   不能重发消息内容，否则服务端会多出一条一样的用户消息
+    // - 没有 errKind：发送本身就失败了（消息没发出去），重试需要重发整条消息
+    // 正在等待回复时不标记（切标签页回来会走到这里，那时回复其实还在路上）
+    if (messageLoading.value) return
     const lastMsg = chat.value.messages[chat.value.messages.length - 1]
     if (lastMsg && lastMsg.type === CONVERSATION_MESSAGE_TYPE.USER) {
       lastMsg.err = true
+      lastMsg.errKind = 'noReply'
     }
   }
 }
@@ -1164,7 +1185,17 @@ const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
-const inspirationLoading = ref(false) // 灵感回复加载状态
+// 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
+const inspirationLoadingByConversation = ref({})
+const isInspirationLoading = (conversationId) =>
+  Boolean(conversationId && inspirationLoadingByConversation.value[conversationId])
+const setInspirationLoading = (conversationId, loading) => {
+  if (!conversationId) return
+  const next = { ...inspirationLoadingByConversation.value }
+  if (loading) next[conversationId] = true
+  else delete next[conversationId]
+  inspirationLoadingByConversation.value = next
+}
 const showDownloadBanner = ref(false)
 const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
 
@@ -1281,9 +1312,22 @@ const checkedImg = computed(() => {
 
 //灵感提示显示控制状态
 // const Selected =ref(false);
-const showIdea = computed(() => {
-  return inspirationAutoReply.value.data.length > 0
+// 灵感建议按会话存（store 里的 inspirationAutoReply.byConversation），
+// 这里只取「当前会话」那一份，A 的灵感不会再显示到 B 的会话上。
+const currentInspiration = computed(() => {
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!conversationId) return []
+  return inspirationAutoReply.value?.byConversation?.[conversationId] || []
 })
+const showIdea = computed(() => currentInspiration.value.length > 0)
+const inspirationLoading = computed(() =>
+  isInspirationLoading(chat.value?.init?.conversation || '')
+)
+
+// 收起当前会话的灵感面板（只清当前会话那份，别的会话不受影响）
+const closeInspiration = () => {
+  characterStore.clearInspiration(chat.value?.init?.conversation || '')
+}
 
 // 组件挂载时初始化
 onMounted(async() => {
@@ -1472,7 +1516,8 @@ const sendMessage = () => {
     return
   }
 
-  inspirationAutoReply.value.data = []
+  // 发送消息后收起灵感面板（只收起当前会话那份）
+  closeInspiration()
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
@@ -1512,13 +1557,18 @@ const clickImage = (data, type = true, item = null) => {
 
 const clearOtherPopup = () => {
   modelShow.value = false
-  inspirationAutoReply.value.data = []
+  closeInspiration()
 }
 
-const regenerateInspirationAuReply = async() => {
+/**
+ * 拉取某个会话的灵感建议。
+ * 会话 id 由调用方传进来（而不是用 chat.value 现取），这样请求期间切了会话，
+ * 结果也只会写回它自己的会话，不会串到当前正在看的角色上。
+ */
+const regenerateInspirationAuReply = async(conversationId) => {
   const generateRes = await generateInspirationAutoReply({
     userId: user.value?.user_id,
-    conversation: chat.value.init.conversation
+    conversation: conversationId
   })
   // console.log('regenerateInspirationAuReply generateRes:', generateRes)
   const actionObj = parseActionParams(generateRes.action)
@@ -1529,8 +1579,10 @@ const regenerateInspirationAuReply = async() => {
     return null
   }
 
-  // 权限足够，返回灵感回复
-  return generateRes
+  // 权限足够：兼容接口返回数组、或包一层 data 的两种形式
+  if (Array.isArray(generateRes)) return generateRes
+  if (Array.isArray(generateRes?.data)) return generateRes.data
+  return []
 }
 
 /**
@@ -1539,31 +1591,31 @@ const regenerateInspirationAuReply = async() => {
 const clickIdea = async() => {
   // AI 回复中不允许再拉取灵感建议，避免出现"可以连续发送"的入口
   if (messageLoading.value) return
+  // 先记住"点之前这个会话的面板是不是开着的"：下面会收起面板，
+  // 不先取就永远判断成"要重新拉"。
+  const wasOpen = currentInspiration.value.length > 0
   aiGenerate.value = false
   clearOtherPopup()
 
-  // Selected.value = !Selected.value;
-  if (!user.value?.user_id || !chat.value.init.conversation) {
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!user.value?.user_id || !conversationId) {
     console.warn('user or conversation is not exist')
     return
   }
 
-  if (inspirationLoading.value) {
-    return
-  }
+  // 这个会话自己在加载中就忽略（别的会话在加载不影响这里）
+  if (isInspirationLoading(conversationId)) return
 
-  // 是否显示灵感回复
-  const wantShowIdea = !inspirationAutoReply.value.data.length
-
-  // 如果显示灵感回复，则刷新灵感回复
-  if (wantShowIdea) {
-    inspirationLoading.value = true
-    inspirationAutoReply.value.data = (await regenerateInspirationAuReply()) || []
-    inspirationLoading.value = false
-    // 否则，清空灵感回复
-  } else {
-    inspirationAutoReply.value.data = []
-    inspirationLoading.value = false
+  // 面板本来就开着：这次是"收起"，上面 closeInspiration() 已经清掉当前会话那份了
+  if (!wasOpen) {
+    setInspirationLoading(conversationId, true)
+    try {
+      // 按这个会话去拉；响应回来只写回它自己那份，切了会话也不会串台
+      const list = await regenerateInspirationAuReply(conversationId)
+      if (list) characterStore.setInspiration(conversationId, list)
+    } finally {
+      setInspirationLoading(conversationId, false)
+    }
   }
 
   scrollToBottom()
@@ -1577,7 +1629,7 @@ const clickIdea = async() => {
 const clickModel = () => {
   aiGenerate.value = false
   modelShow.value = !modelShow.value
-  inspirationAutoReply.value.data = []
+  closeInspiration()
 }
 
 /**
@@ -1744,7 +1796,9 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
     characterStore.updateChat({ ...res.message }, curConversationId)
     // 把当前会话移到列表第一位
     characterStore.moveConversationToFirst(curConversationId)
-    scrollToBottom()
+    // 只有回复仍属于用户正在看的会话时才滚到底：已经切到别的角色时，这次回复
+    // 只记未读（角标），不该把人家正在看的会话强行拉到底部
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     // 重新拉取用户数据（可能是扣减对话次数、刷新积分余额、更新会员状态等）。
     // 结合你之前项目里有付费逻辑，这行大概率是对话结束后扣费或刷新剩余额度。
     mainStore.updateUser()
@@ -1827,7 +1881,8 @@ const chatAction = async(flag) => {
     }, curConversationId)
     characterStore.updateChat({ ...res.message }, curConversationId)
     characterStore.moveConversationToFirst(curConversationId)
-    scrollToBottom()
+    // 同 chatMessage：后台会话的回复不抢当前会话的滚动位置
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     mainStore.updateUser()
   } catch (error) {
     console.error('chat 请求失败:', error)
@@ -1971,7 +2026,7 @@ const fillIdea = (data) => {
   if (!data) return
   message.value = String(data)
   // 收起灵感面板，把编辑权交给用户
-  inspirationAutoReply.value.data = []
+  closeInspiration()
   nextTick(() => {
     const input = inputRef.value
     if (!input) return
@@ -1988,6 +2043,8 @@ const fillIdea = (data) => {
 const sendIdea = (data) => {
   // AI 回复中不允许再发送，避免先把内容写进输入框造成"已经发出去了"的错觉
   if (!data || messageLoading.value) return
+  // 只允许发送"当前会话这份灵感里的内容"：防止切会话瞬间把上一个角色的灵感发到当前角色
+  if (!currentInspiration.value.includes(String(data))) return
   message.value = String(data)
   // 复用正常发送链路：扣费校验、建消息、清空灵感面板都由 sendMessage 负责
   sendMessage()
@@ -2606,7 +2663,7 @@ const target3 = useTemplateRef('inspireRef')
 
 onClickOutside(target, () => {GiftShow.value = false})
 onClickOutside(target2, () => {aiGenerate.value = false})
-onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
+onClickOutside(target3, () => {closeInspiration()})
 
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
@@ -2709,10 +2766,52 @@ onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: 
 // 更换语言功能已注释
 // const showLanguageModal = ref(false)
 
+/**
+ * 点消息左边那个红色感叹号的重试入口。
+ *
+ * 两种来源要分开处理：
+ * - errKind === 'noReply'：刷新 / 关页面 / 断网后重新进页面时，发现这条用户消息后面没有回复。
+ *   消息其实已经发出去了，只补 AI 回复（regenerate），不能重发内容 ——
+ *   否则服务端会多出一条一模一样的用户消息。
+ * - 其它（发送失败、消息没发出去）：重新把这条内容发一次。
+ */
 const retrySend = (item, index) => {
+  if (item?.errKind === 'noReply') {
+    // 点了就先让感叹号消失（表示正在补回复）；这次要是又失败，chatAction 的 catch
+    // 会把 err 重新标回这条消息，感叹号会再出现。errKind 保留，下次点仍然只补回复、不重发内容。
+    if (resumeInterruptedReply()) item.err = false
+    return
+  }
+  // 正在发送中先不处理：下面会先把这条消息从列表里摘掉，此时重发会被 sendMessage 的
+  // 并发保护直接拦下，消息就白丢了。
+  if (messageLoading.value) return
   message.value = item.content
   characterStore.removeMessageByIndex(index, chat.value.init.conversation)
   sendMessage()
+}
+
+/**
+ * 补上「刷新页面 / 关掉页面 / 切换网络」丢掉的 AI 回复。
+ *
+ * 用户消息在发请求之前就已经落库（本地 store 会持久化），请求没回来时服务端可能已经收到、
+ * 也可能没收到。这里走 regenerate：只让服务端对上一条用户消息补一次回复，
+ * 不重发消息内容，所以不会在服务端复制出一条一样的用户消息。
+ * 失败时 chatAction 会把 err 重新标回这条消息，重试入口还在。
+ * 返回是否真的发起了这次补回复（离线 / 钻石不足 / 正在发送时返回 false，调用方不要清掉感叹号）。
+ */
+const resumeInterruptedReply = () => {
+  if (messageLoading.value) return false
+  if (!user.value?.user_id || !chat.value?.init?.conversation) return false
+  if (!isOnline.value) {
+    ElMessage.warning(t('chat.networkConnectionLostPollingPaused'))
+    return false
+  }
+  if (!(user.value.gems > 0)) {
+    openGemsInsufficientPurchase()
+    return false
+  }
+  chatAction('regenerate')
+  return true
 }
 
 // 撤回小框当前展开的消息下标，-1 表示未展开
@@ -3309,6 +3408,7 @@ const PhotoClick = (img, Index) => {
               margin-left: 10px;
             }
           }
+
         }
         .user_gift{
           display: flex;

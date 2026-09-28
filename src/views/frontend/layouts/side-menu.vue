@@ -722,15 +722,28 @@ onBeforeUnmount(() => {
 
   @media (max-width: 767px) {
     .sidebar-menu {
-      .side-menu-app-download {
-        display: none;
+      // 移动端：侧边栏内容（导航 + Download App 卡片 + Supercharge 卡片）比一屏高，
+      // 让侧栏可以纵向滚动，两张卡片改成跟随文档流排在导航下面，
+      // 这样 Download App 在手机上也能显示，且不会像绝对定位那样压在导航项上。
+      .sidebar-content {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+      }
+
+      .side-menu-app-download,
+      .side-menu-message {
+        position: static;
+        width: auto;
+        margin-top: 12px;
       }
     }
   }
 
   // Six navigation rows end near 420px; the download card (~180px) is the
   // first to go when viewport height shrinks.
-  @media (max-height: 795px) {
+  // 只在桌面端生效：移动端改成可滚动的流式排布后不需要再隐藏。
+  @media (min-width: 768px) and (max-height: 795px) {
     .sidebar-menu {
       .side-menu-app-download {
         display: none;

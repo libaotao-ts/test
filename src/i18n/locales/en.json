@@ -7,6 +7,21 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
+  "tag": {
+    "Girl": "Girl",
+    "Anime": "Anime",
+    "Game": "Game",
+    "Happy": "Happy",
+    "enthusiastic": "Enthusiastic",
+    "optimistic": "Optimistic",
+    "confident": "Confident",
+    "pessimistic": "Pessimistic",
+    "Male": "Male",
+    "Novel": "Novel",
+    "OC": "OC",
+    "Love": "Love",
+    "Popular": "Popular"
+  },
   "settings": {
     "language": "Language"
   },
@@ -279,7 +294,10 @@
     "notEnoughGemsToStore": "You don't have enough gems. Come to the store to buy more.",
     "unlockCharacterTitle": "Unlock Character",
     "unlockCharacterDesc": "After spending gems to unlock it, you can chat with this character and access many more features.",
-    "unlockCharacterButton": "Unlock Character"
+    "unlockCharacterButton": "Unlock Character",
+    "unlockAllPictures": "Unlock All Pictures Easily With Just One Click",
+    "unlockAllButton": "Unlock",
+    "badgeLabel": "Unlock"
   },
   "claim": {
     "dailyGemsTitle": "Claim Your Daily Gems!",
