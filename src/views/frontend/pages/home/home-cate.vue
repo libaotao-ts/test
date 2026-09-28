@@ -177,9 +177,14 @@ const activeCategory = ref('')
 const categoryArray = ref([])
 const currentCharaterArraryIx = ref(0)
 const characterCache = ref({})
-const isHomeLoading = ref(false)
+// 首页数据在途请求计数：page 1 与 page 2（loadMore）可能同时在途，
+// 只有全部结束才算「首页不再加载」。用单个布尔的话，先返回的那个请求会把状态提前复位。
+const homeInflightCount = ref(0)
+const isHomeLoading = computed(() => homeInflightCount.value > 0)
 const pendingHomeRequests = new Map()
 const pendingCategoryRequests = new Map()
+// 组件是否已卸载：卸载后在途请求的异步回调不应再写组件状态
+let isUnmounted = false
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
@@ -260,6 +265,11 @@ onMounted(async() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleScroll)
   if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
+  isUnmounted = true
+  // 组件卸载后不再需要这些在途请求的引用，清空 Map，
+  // 避免请求（网络慢/超时）未返回前 promise 闭包一直被组件持有
+  pendingHomeRequests.clear()
+  pendingCategoryRequests.clear()
 })
 
 onUnmounted(() => {
@@ -322,13 +332,15 @@ const fetchHomeData = async(targetPage: number) => {
     return pendingRequest
   }
 
-  const request = (async() => {
-    try {
-      if (isHomeLoading.value && targetPage === 1) {
-        return
-      }
-      isHomeLoading.value = true
+  // 已有首页请求在途时不再重复发起首屏加载（同一用户同一页由上面的 Map 兜底）。
+  // 放在这里而不是请求体里：被跳过的调用不该注册 key，也不该改动在途计数。
+  if (targetPage === 1 && isHomeLoading.value) {
+    return
+  }
 
+  const request = (async() => {
+    homeInflightCount.value += 1
+    try {
       if (homeCategory.value) {
         currentCharaterArraryIx.value = categoryArray.value.findIndex(
           (item) => item.name === homeCategory.value
@@ -339,6 +351,9 @@ const fetchHomeData = async(targetPage: number) => {
         page: targetPage,
         userId: user.value?.user_id
       })
+
+      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
+      if (isUnmounted) return
 
       // console.log('getHomeData 响应:', res)
 
@@ -395,8 +410,11 @@ const fetchHomeData = async(targetPage: number) => {
     } catch (error) {
       console.error('get 请求失败:', error)
     } finally {
-      isHomeLoading.value = false
       pendingHomeRequests.delete(requestKey)
+      // 组件已卸载时不再改动响应式状态，避免对已销毁实例的更新
+      if (!isUnmounted) {
+        homeInflightCount.value = Math.max(0, homeInflightCount.value - 1)
+      }
     }
   })()
 
@@ -434,6 +452,8 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
         userId: user.value?.user_id,
         type: targetCategory
       })
+      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
+      if (isUnmounted) return
       // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
 
       if (Array.isArray(res.characters) && res.characters.length) {
@@ -457,10 +477,10 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
     } catch (error) {
       console.error('get 请求失败:', error)
     } finally {
-      if (hasSendRequest) {
+      pendingCategoryRequests.delete(requestKey)
+      if (!isUnmounted && hasSendRequest) {
         targetCategoryFlag.isLoading = false
       }
-      pendingCategoryRequests.delete(requestKey)
     }
   })()
 

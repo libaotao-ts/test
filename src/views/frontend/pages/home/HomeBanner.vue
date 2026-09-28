@@ -159,8 +159,15 @@ const handleBannerClick = (event) => {
   if (event.target?.closest?.('.banner-nav')) return
 
   const swiper = swiperRef.value
-  const activeSlideEl = swiper?.el?.querySelector('.swiper-slide-active')
-  if (!swiper || !activeSlideEl) return
+  if (!swiper) return
+
+  // 自动轮播 / 拖动回弹的过渡动画期间，active slide 的 DOM 位置还在中间态，
+  // getBoundingClientRect() 拿到的是过渡中间值，几何命中判断会把中间卡片误判成
+  // 两侧（或反之）。此时直接忽略本次点击，等动画结束（transitionEnd）后再允许命中。
+  if (swiper.animating) return
+
+  const activeSlideEl = swiper.el?.querySelector('.swiper-slide-active')
+  if (!activeSlideEl) return
 
   // 用当前居中卡片的几何范围判断点的是不是中间那张
   const { left, right, top, bottom } = activeSlideEl.getBoundingClientRect()

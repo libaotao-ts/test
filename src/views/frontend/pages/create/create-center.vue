@@ -340,7 +340,11 @@
           <div class="create-default-switch">
             <div
               class="switch-box"
-              :class="{ active: isDefaultPersona, locked: isDefaultPersonaLocked }"
+              :class="{
+                active: isDefaultPersona,
+                locked: isDefaultPersonaLocked,
+                checking: isCheckingPersonaDefault
+              }"
               @click="toggleDefaultPersona"
             >
               <div class="switch-dot"></div>
@@ -501,7 +505,10 @@ onUnmounted(() => {
   isUnmounted = true
 })
 // 创建人设时是否设为默认人设（创建人设时默认打开）
-const isDefaultPersona = ref(false)
+const isDefaultPersona = ref(true)
+// 「用户是否已有人设」查询中：结果未知前不让用户改开关，
+// 否则查询返回「没有已有人设」时会把开关锁死在一个「关闭」的状态上
+const isCheckingPersonaDefault = ref(false)
 // 用户是否已经有其它人设：没有的话这是第一个人设，强制作为默认人设、不可关闭
 const hasExistingPersona = ref(true)
 // 首次创建人设：开关锁死为「默认人设」
@@ -510,14 +517,22 @@ const isDefaultPersonaLocked = computed(() =>
 )
 
 const toggleDefaultPersona = () => {
-  if (isDefaultPersonaLocked.value) return
+  // 锁定态（第一个人设）与查询期间都不响应点击
+  if (isDefaultPersonaLocked.value || isCheckingPersonaDefault.value) return
   isDefaultPersona.value = !isDefaultPersona.value
 }
+
+// 锁定态与开关状态必须一致：任何时候只要锁死，就回执为「默认人设」，
+// 避免出现「已锁定却没选中默认」的矛盾状态
+watch(isDefaultPersonaLocked, (locked) => {
+  if (locked) isDefaultPersona.value = true
+})
 
 // 创建人设时的默认值：默认打开「设为默认人设」；
 // 并查询是否已有人设，用于决定开关能否关闭
 const initPersonaDefaults = async() => {
   isDefaultPersona.value = true
+  isCheckingPersonaDefault.value = true
   try {
     const res = await getCharacterCollection({
       userId: user.value?.user_id,
@@ -529,6 +544,8 @@ const initPersonaDefaults = async() => {
     console.error('获取人设列表失败:', error)
     // 取不到时按「已有人设」处理，至少让用户可自行决定，不要锁死
     hasExistingPersona.value = true
+  } finally {
+    isCheckingPersonaDefault.value = false
   }
 }
 const editingCharacterId = computed(() =>
@@ -715,11 +732,6 @@ onMounted(() => {
   } else {
     // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
     applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
-  }
-
-  // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
-  if (isPersona.value && !isEdit.value) {
-    initPersonaDefaults()
   }
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
@@ -2692,7 +2704,7 @@ const cancle = async() => {
 
             // 悬浮：外发光（锁定时不给反馈，因为点了也没用）
             @media (hover: hover) {
-              &:not(.locked):hover {
+              &:not(.locked):not(.checking):hover {
                 box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.25);
               }
             }
@@ -2719,6 +2731,12 @@ const cancle = async() => {
             // 首次创建人设：强制为默认人设，开关不可关闭
             &.locked {
               cursor: not-allowed;
+              opacity: 0.7;
+            }
+
+            // 正在查询是否已有人设：结果未知，暂不响应点击
+            &.checking {
+              cursor: progress;
               opacity: 0.7;
             }
           }

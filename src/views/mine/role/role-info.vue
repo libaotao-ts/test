@@ -250,7 +250,7 @@
                         >
                           {{ $t('aiCreation.emptyHistory') }}
                         </div>
-                        <div class="media-grid">
+                        <div class="media-grid" ref="myMediaGridRef">
                           <div class="item pointer add-image-card" @click="openGenerateMediaDialog('video')">
                             <div class="add-image-inner">
                               <span class="add-icon">+</span>
@@ -463,7 +463,7 @@ import GenerateMediaDialog from './components/GenerateMediaDialog.vue'
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -896,6 +896,9 @@ const myVideoCards = computed(() =>
 )
 
 const switchTab = tab => {
+  // 离开当前 tab 时先把悬停播放的视频停掉：tab 面板是隐藏而非卸载，
+  // mouseleave 不会触发，视频会一直在后台播放
+  stopAllCardVideos()
   activeTab.value = tab
 }
 
@@ -922,11 +925,29 @@ const openMyVideo = (card, event) => {
 // 触屏设备（hover: hover 不成立）不自动播放，保持原来「点一下看全屏」的交互。
 const hoverVideoCardId = ref('')
 const HOVER_COVER_TIME = 0.1
+// 视频卡片所在的网格容器：切换 tab / 卸载时用它统一拿到页面里的 <video> 停止播放
+const myMediaGridRef = ref(null)
 
 const canHoverPlay = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(hover: hover)').matches
     : false
+
+// 暂停并回到封面帧，避免卡片停在播放中的画面
+const pauseVideoAtCover = (video) => {
+  if (!video) return
+  video.pause()
+  // preload="none" / 元数据未就绪（loadedmetadata 未触发）时，seek 不会抛错但也不会生效，
+  // 反而会把视频留在「已暂停但没渲染帧」的状态。用 readyState 判断，
+  // 只有拿到元数据后才需要归位封面帧，否则交给 poster / loadedmetadata 兜底。
+  if (video.readyState >= 1 /* HAVE_METADATA */) {
+    try {
+      video.currentTime = HOVER_COVER_TIME
+    } catch {
+      // 极少数浏览器在元数据边界仍会抛错，忽略即可，封面由 poster 兜底
+    }
+  }
+}
 
 const playCardVideo = (card, event) => {
   if (!card?.resultUrl || !canHoverPlay()) return
@@ -936,9 +957,14 @@ const playCardVideo = (card, event) => {
   hoverVideoCardId.value = card.clientId
   video.muted = true
   const played = video.play()
-  // 被浏览器拒绝（解码失败等）时收起播放态，卡片回到封面
-  if (played && typeof played.catch === 'function') {
-    played.catch(() => {
+  if (played && typeof played.then === 'function') {
+    // 兜底：play() 尚未落定时用户已经移开（标志已不属于本卡片），确保回到暂停态并归位封面帧，
+    // 避免出现「封面已淡回、底层仍在播放」的不一致。合规浏览器里 pause() 会直接 reject 掉这个
+    // promise（走下面的 catch），所以这条分支通常不会命中。
+    played.then(() => {
+      if (hoverVideoCardId.value !== card.clientId) pauseVideoAtCover(video)
+    }).catch(() => {
+      // 被浏览器拒绝（解码失败 / 被 pause 打断等）时收起播放态，卡片回到封面
       if (hoverVideoCardId.value === card.clientId) hoverVideoCardId.value = ''
     })
   }
@@ -946,16 +972,19 @@ const playCardVideo = (card, event) => {
 
 const stopCardVideo = (card, event) => {
   if (hoverVideoCardId.value === card?.clientId) hoverVideoCardId.value = ''
-  const video = event?.currentTarget?.querySelector('video')
-  if (!video) return
-  video.pause()
-  try {
-    // 回到封面帧，避免卡片停在播放中的画面
-    video.currentTime = HOVER_COVER_TIME
-  } catch {
-    // 元数据还没就绪时忽略，封面由 poster / loadedmetadata 兜底
-  }
+  pauseVideoAtCover(event?.currentTarget?.querySelector('video'))
 }
+
+// 统一切断所有视频卡片的悬停播放：切换 tab（卡片还在 DOM 里只是被隐藏）、
+// 组件卸载时都不会触发 mouseleave，不处理的话视频会继续静音播放到被回收。
+const stopAllCardVideos = () => {
+  myMediaGridRef.value?.querySelectorAll('video').forEach(video => pauseVideoAtCover(video))
+  hoverVideoCardId.value = ''
+}
+
+onBeforeUnmount(() => {
+  stopAllCardVideos()
+})
 
 // 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
 const deletingMediaTaskIds = ref([])

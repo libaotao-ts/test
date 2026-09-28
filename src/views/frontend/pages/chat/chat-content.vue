@@ -1914,8 +1914,11 @@ const recallMessage = async() => {
   if (!confirmed) return
 
   const conversationId = chat.value.init.conversation
+  // chat 是 store 的 getter，每次访问都会按当前 curConversationId 重新 find，
+  // 先持有目标对话对象的引用，避免 await 期间用户切换对话后回滚误插到其它对话
+  const targetChat = chat.value
   // 用户消息的 id 存在其后 AI 回复消息的顶层 id（与 message 同级），而非 message.id
-  const aiReply = chat.value.messages[index + 1]
+  const aiReply = targetChat.messages[index + 1]
   const messageId = aiReply?.id || ''
 
   // 没有服务端 id 就撤回不了：只提示失败、不做本地删除，
@@ -1927,9 +1930,9 @@ const recallMessage = async() => {
   }
 
   // 乐观删除：先本地截断（当前消息及其之后的所有消息），失败再回滚
-  const removedMessages = chat.value.messages.slice(index)
+  const removedMessages = targetChat.messages.slice(index)
   characterStore.updateCharacterMessage(
-    chat.value.messages.slice(0, index),
+    targetChat.messages.slice(0, index),
     conversationId
   )
 
@@ -1939,8 +1942,10 @@ const recallMessage = async() => {
   } catch (error) {
     console.error('删除消息失败:', error)
     // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，
-    // 避免把请求期间用户新发的消息一起覆盖掉
-    chat.value.messages.splice(index, 0, ...removedMessages)
+    // 避免把请求期间用户新发的消息一起覆盖掉。
+    // 从 targetChat 现取 messages（乐观截断已把该字段换成新数组），
+    // 并始终回滚到原对话，不受当前选中对话变化影响
+    targetChat.messages.splice(index, 0, ...removedMessages)
     ElMessage.error(t('chat.recallFailed'))
   }
 }
