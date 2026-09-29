@@ -63,10 +63,18 @@ export const buildCharacterMediaEntry = (task = {}) => {
  * 把生成的图片 / 视频补写进角色本地媒体记录（按 taskId 去重、最新的排最前）。
  * 返回本次真正新增的记录（可能为空数组），调用方不需要关心去重和容量裁剪。
  */
+// 「后生成的排在最前」不能依赖 store 里的任务顺序：多个任务并发完成时，
+// 传进来的数组是创建顺序（旧的在前），直接写入会让旧结果排在新结果前面。
+// 统一按完成时间倒序（缺失时回落到创建时间），保证一次同步进来的多条也是新的在前。
+const taskSettledAt = task => Number(task?.completedAt || task?.createdAt || 0)
+
+const sortTasksNewestFirst = tasks =>
+  [...tasks].sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
+
 export const appendCharacterMediaEntries = (userId, characterId, tasks = []) => {
   if (!characterId) return []
 
-  const entries = (Array.isArray(tasks) ? tasks : [])
+  const entries = sortTasksNewestFirst(Array.isArray(tasks) ? tasks : [])
     .map(buildCharacterMediaEntry)
     .filter(Boolean)
   if (!entries.length) return []

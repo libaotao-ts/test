@@ -34,19 +34,10 @@ const ChatSidebar = defineAsyncComponent(() => import('@/views/frontend/layouts/
 const ChatContent = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-content.vue'))
 const ChatRightSidebar = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-right-sidebar.vue'))
 
-// UI 样式分层约定：布局/工具类用 Bootstrap 5，组件用 Element Plus。
-// 原先还引了 bootstrap-vue(Bootstrap 4) 的 CSS，它在 BS5 之后加载、
-// 会覆盖 BS5 的 .form-control / .dropdown-menu / .nav-link 等同名类，
-// 造成"样式来源不可预测"；而项目里没有任何 BS4 专有类名在用，故移除。
 import 'bootstrap/dist/css/bootstrap.min.css'
 import '@/assets/css/app.css'
 
-// Bootstrap 的 JS（bundle 里已含 Popper）：只为它的 data-api ——
-// 顶栏右上角的两个下拉（头像、钻石明细）和聊天右侧栏的分类标签都是直接写在模板上的
-// data-bs-toggle="dropdown" / data-bs-toggle="tab"，没有这份 JS 就点了没反应。
-// 之前是靠 bootstrap-vue-3（它内部 import "bootstrap"）顺带加载的，那次清理把它删掉后
-// 这些交互整体失效了，所以这里显式引回来，恢复成原有行为。
-import 'bootstrap/dist/js/bootstrap.bundle.min.js'
+import 'bootstrap'
 
 const app = createApp(App)
 imgLazy(app)

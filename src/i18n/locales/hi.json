@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "लड़की",
-    "Anime": "एनीमे",
-    "Game": "गेम",
-    "Happy": "खुश",
-    "enthusiastic": "उत्साही",
-    "optimistic": "आशावादी",
-    "confident": "आत्मविश्वासी",
-    "pessimistic": "निराशावादी",
-    "Male": "पुरुष",
-    "Novel": "उपन्यास",
-    "OC": "OC",
-    "Love": "प्यार",
-    "Popular": "लोकप्रिय"
-  },
   "settings": {
     "language": "भाषा"
   },

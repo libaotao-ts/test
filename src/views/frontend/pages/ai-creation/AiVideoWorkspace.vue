@@ -155,13 +155,19 @@
             class="video-preview"
             :aria-label="t('aiCreation.selectedVideoPreview')"
           >
+            <!-- 刻意不设 poster，并用 key 强制重建元素：切换选中视频时若复用同一个
+                 <video> 只换 src，浏览器会先把 poster 画满整个播放器（Safari 还会
+                 继续显示上一条视频的最后一帧），等新视频首帧解码完再替换掉，表现为
+                 「两张视频互点中间闪一张大图」。播放器直接显示真实首帧（由
+                 seekVideoCoverFrame 保证），封面图只保留在结果卡缩略图上。 -->
             <video
+              :key="selectedCompletedVideo.clientId"
               ref="previewVideo"
               :src="selectedCompletedVideo.resultUrl"
-              :poster="selectedVideoPoster"
               controls
               playsinline
               preload="metadata"
+              @loadedmetadata="seekVideoCoverFrame($event.currentTarget)"
               @play="pausePreviousVideo"
               @error="previewMediaError = true"
             ></video>
@@ -215,12 +221,12 @@ import { normalizeAiWriterText, normalizeGemBalance } from '@/utils/aiCreation/a
 import {
   buildAiVideoRequest,
   getVisibleVideoTemplates,
-  getVideoPosterUrl,
   normalizeAiVideoConfig,
   sortCompletedVideoTasks,
   validateAiVideoForm
 } from '@/utils/aiCreation/aiVideoWorkspaceModels'
 import { useProvidedAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
+import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
@@ -273,10 +279,6 @@ const selectedCompletedVideo = computed(() => videoTasks.value.find(task =>
   task.status === TASK_STATUS.COMPLETED &&
   Boolean(task.resultUrl)
 ) || null)
-const selectedVideoPoster = computed(() => getVideoPosterUrl(
-  selectedCompletedVideo.value,
-  selectedCompletedVideo.value?.requestSnapshot?.image || referenceUrls.value
-))
 
 // 已完成任务的封面和视频地址都是带 exp 的签名 URL（约 1 小时），任务完成后轮询就停了，
 // 地址不会自己更新；这里按 taskId 向服务端续期，避免封面过期后变黑 / 消失。

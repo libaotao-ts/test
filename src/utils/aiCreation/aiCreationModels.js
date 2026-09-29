@@ -95,6 +95,22 @@ export const normalizeMediaUrl = (payload = {}, mediaType) =>
     ? firstRemoteUrl([payload.video, payload.url, payload.mp4])
     : firstRemoteUrl([payload.image, payload.url, payload.video, payload.mp4])
 
+// 拍平嵌套数组后收集全部合法远端地址（用于「封面是不是参考图」这类包含判断）。
+// 深度给到 3：外层包装 + 参考图数组 + 偶发的再包一层，都要能挖到。
+const collectRemoteUrls = (value, depth = 3) => {
+  if (depth < 0 || value === undefined || value === null) return []
+  if (Array.isArray(value)) return value.flatMap(item => collectRemoteUrls(item, depth - 1))
+  const url = normalizeRemoteMediaUrl(value)
+  return url ? [url] : []
+}
+
+/**
+ * 候选链里不能出现 request.image / payload.requestSnapshot?.image：
+ * 视频请求只带 image、不带 cover（见 buildAiVideoRequest），一旦把参考图算成封面，
+ * 工作区里所有视频卡片都会显示同一张参考图。
+ * 图片请求同时带 cover 和 image（AiImageWorkspace.vue 的 cover: referenceUrl），
+ * 去掉 image 不影响「生成中显示参考图占位」。
+ */
 export const normalizePosterUrl = (payload = {}, request = {}) =>
   firstRemoteUrl([
     payload.poster,
@@ -107,12 +123,23 @@ export const normalizePosterUrl = (payload = {}, request = {}) =>
     request.poster,
     request.static_cover,
     request.cover,
-    request.image,
     payload.requestSnapshot?.poster,
     payload.requestSnapshot?.static_cover,
-    payload.requestSnapshot?.cover,
-    payload.requestSnapshot?.image
+    payload.requestSnapshot?.cover
   ])
+
+/**
+ * 视频封面是不是「发起生成时带的参考图」。
+ *
+ * 旧版本把 request.image / requestSnapshot.image 放进了 normalizePosterUrl 的候选链，
+ * 于是本地已持久化的视频任务 posterUrl 可能就是参考图。这类值不是这条视频的封面，
+ * 加载时需要清掉，否则整列视频会一直显示同一张参考图。
+ */
+export const isReferenceImagePoster = (posterUrl, requestSnapshot = {}) => {
+  const poster = normalizeRemoteMediaUrl(posterUrl)
+  if (!poster) return false
+  return collectRemoteUrls([requestSnapshot?.image, requestSnapshot?.cover]).includes(poster)
+}
 
 export const normalizeTaskResponse = (payload = {}, mediaType) => {
   const resultUrl = normalizeMediaUrl(payload, mediaType)

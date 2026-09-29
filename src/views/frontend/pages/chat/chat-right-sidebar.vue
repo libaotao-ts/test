@@ -174,7 +174,8 @@
                 </div>
               </div>
             </div>
-            <div class="video-empty" v-if="!galleryImages.length">
+            <!-- 加载中不显示「没有图片」，避免把 loading 误报成空 -->
+            <div class="video-empty" v-if="!galleryImages.length && !isMediaLoading">
               {{ $t('chat.noImage') }}
             </div>
           </div>
@@ -193,7 +194,8 @@
               <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
               <video :src="v.video" controls></video>
             </div>
-            <div class="video-empty" v-if="!galleryVideos.length">
+            <!-- 加载中不显示「没有视频」，同上 -->
+            <div class="video-empty" v-if="!galleryVideos.length && !isMediaLoading">
               {{ $t('chat.noVideo') }}
             </div>
           </div>
@@ -362,6 +364,9 @@ const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.run
 const officialPhotos = ref([])
 const galleryImages = ref([])
 const galleryVideos = ref([])
+// 这三个 tab 的数据是异步拉回来的：loading 期间要把上一个角色的内容挡掉，
+// 否则用户不等加载完就点官方/相簿/影片，会直接看到别的角色的图片和视频。
+const isMediaLoading = ref(false)
 
 // 角色主页（role-info）的 Gallery / Videos 读的是本机记录
 // char-media:<userId>:<characterId>（聊天页生成完成时写入）。
@@ -574,8 +579,12 @@ const handleMediaError = async(event) => {
 const fetchCharacterMedia = async() => {
   const characterId = displayCharacter.value?.uuid
   if (!characterId || !user.value?.user_id) return
+  isMediaLoading.value = true
   try {
     const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
+    // 等待期间用户可能已经切到别的角色：这份响应属于上一个角色，直接丢掉，
+    // 否则会把别人的官方照片 / 相册 / 影片写进当前角色的三个 tab。
+    if (displayCharacter.value?.uuid !== characterId) return
     const info = Array.isArray(res) ? res[0] : null
     console.log('fetchCharacterMedia111', characterId, info,res)
     if (info) {
@@ -586,9 +595,12 @@ const fetchCharacterMedia = async() => {
     }
   } catch (error) {
     console.error('获取角色媒体失败:', error)
+    if (displayCharacter.value?.uuid !== characterId) return
   }
   // 接口没返回或请求失败时，本机记录同样要展示（角色主页能看到的那批媒体）
   mergeLocalMediaCards()
+  // 只有还是同一个角色时才收掉 loading（切走了的话交给新的那次请求）
+  isMediaLoading.value = false
 }
 
 // 当前聊天中已生成完成的图片/视频数量（用于监听生成完成，实时刷新相簿与影片）
@@ -805,7 +817,19 @@ watch(
   (uuid) => {
     // 切换角色后允许对新角色重新做一次过期图片刷新
     mediaRefreshGuard.reset()
-    if (uuid) fetchCharacterMedia()
+    // 先把上一个角色的三份列表清掉：数据是异步拉回来的，不清空的话在 loading 期间
+    // （用户这时点官方/相簿/影片）会直接显示上一个角色的图片和视频。
+    officialPhotos.value = []
+    galleryImages.value = []
+    galleryVideos.value = []
+    // 解锁横幅也是按角色的照片状态算的，跟着一起重置，避免挂在上一个角色的状态上
+    isUnlockAllBtn.value = false
+    if (uuid) {
+      isMediaLoading.value = true
+      fetchCharacterMedia()
+    } else {
+      isMediaLoading.value = false
+    }
   }
 )
 //专门写一个监听来判断setStore.unlockPhotoDialogModel.showFlag的变化，来刷新相册

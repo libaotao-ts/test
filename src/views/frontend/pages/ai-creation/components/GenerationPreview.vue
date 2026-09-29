@@ -40,18 +40,22 @@
 
         <!-- 视频预览舞台：原生 controls 同时提供播放、音量和进度拖动。 -->
         <main class="media-stage">
+          <!-- 刻意不设 poster：全屏预览切换视频时只换 src，浏览器会先把 poster
+               画满整个舞台，等新视频首帧解码完再替换掉，表现为「两张视频互点中间
+               闪一张大图」。这里直接显示真实首帧（autoplay，被拦截时由 seek 兜底），
+               与 AiVideoWorkspace 右侧普通播放器的口径保持一致。 -->
           <video
             v-if="task?.mediaType === MEDIA_TYPE.VIDEO && mediaUrl"
             ref="previewVideo"
             :key="mediaReloadKey"
             class="preview-video"
             :src="mediaUrl"
-            :poster="safePosterUrl"
             :aria-label="t('aiCreation.generatedVideo')"
             autoplay
             controls
             playsinline
             preload="metadata"
+            @loadedmetadata="seekVideoCoverFrame($event.currentTarget)"
             @error="mediaError = true"
           ></video>
           <p v-else class="empty-preview">{{ t('aiCreation.noPreview') }}</p>
@@ -102,7 +106,7 @@ import VueEasyLightbox from 'vue-easy-lightbox'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MEDIA_TYPE, resolvePreviewPrompt } from '@/utils/aiCreation/aiCreationModels'
-import { getVideoPosterUrl } from '@/utils/aiCreation/aiVideoWorkspaceModels'
+import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 
 /**
  * AI Creation 全屏媒体预览。
@@ -130,7 +134,6 @@ const mediaReloadKey = ref(0)
 const mediaUrl = computed(() =>
   props.task?.resultUrl || (props.task?.mediaType === MEDIA_TYPE.IMAGE ? props.task.posterUrl : '')
 )
-const safePosterUrl = computed(() => getVideoPosterUrl(props.task || {}, props.task?.requestSnapshot?.image ? [props.task.requestSnapshot.image] : []))
 const isImage = computed(() => props.task?.mediaType === MEDIA_TYPE.IMAGE)
 const usesImageLightbox = computed(() => isImage.value && Boolean(mediaUrl.value))
 const lightboxImages = computed(() => mediaUrl.value

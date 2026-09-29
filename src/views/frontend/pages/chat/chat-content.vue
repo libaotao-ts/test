@@ -742,6 +742,10 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
     const info = Array.isArray(res) ? res[0] : null
 
     if (info?.uuid) {
+      // 请求期间用户可能已经切到别的角色：这份信息属于上一个角色，直接丢掉，
+      // 否则右侧边栏会整个退回上一个角色（头图 + 官方/相簿/影片 一起变），
+      // 看起来就像"当前会话里出现了别的角色的资料和媒体"。
+      if (character.value?.uuid !== characterId) return null
       runtimeCharacterInfo.value = info
       return info
     }
@@ -778,6 +782,9 @@ const refreshCharacterMediaUrls = async() => {
       avatar: info.avatar,
       cover: info.cover
     }, characterId)
+    // 切换角色后不要再用上一个角色的结果覆盖，否则右侧栏会整个退回上一个角色；
+    // 返回 null 也让调用方跳过"按这批数据重映射聊天图片地址"的步骤。
+    if (character.value?.uuid !== characterId) return null
     // 同时更新右侧边栏的实时数据
     runtimeCharacterInfo.value = info
     return info
@@ -896,9 +903,12 @@ const updatePreviewItemError = (taskId, conversationId = '') => {
 }
 
 // 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）
-const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt }) => {
+const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt, ownerCharacter }) => {
   const userId = String(user.value?.user_id || '')
-  const characterId = String(character.value?.uuid || '')
+  // 归属「任务所属角色」而不是当前打开的会话：生成期间切走会话时两者不是同一个角色，
+  // 用当前角色会把 A 的生成结果写进 B 的角色主页列表。
+  const targetCharacter = ownerCharacter || character.value
+  const characterId = String(targetCharacter?.uuid || '')
   if (!userId || !characterId || !taskId || !resultUrl) return
 
   const storageKey = `char-media:${userId}:${characterId}`
@@ -915,7 +925,7 @@ const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt })
       // 角色封面不是这条视频的封面，写进去会让角色主页整列视频都显示同一张图；
       // 拿不到海报时留空，卡片会退回显示视频首帧。
       posterUrl: isImage
-        ? String(character.value?.cover || posterUrl || '')
+        ? String(targetCharacter?.cover || posterUrl || '')
         : String(posterUrl || ''),
       prompt: String(prompt || '')
     }
@@ -968,7 +978,15 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
 
   // 聊天页生成的图片/视频（模板按钮、情景生图、make it move）都同步到角色主页对应列表，最新的排在最前
   if (videoUrl) {
-    appendRoleMediaEntry({ taskId, isImage, resultUrl: videoUrl, posterUrl, prompt: msg.prompt })
+    appendRoleMediaEntry({
+      taskId,
+      isImage,
+      resultUrl: videoUrl,
+      posterUrl,
+      prompt: msg.prompt,
+      // 与上面刷新 gallery 同一个口径：写的是「任务所属角色」的角色主页列表
+      ownerCharacter: owner?.info || character.value
+    })
   }
 }
 
@@ -1004,8 +1022,31 @@ const POLLING_CONFIG = {
   TIMEOUT: 5000            // 单次超时时间 5s
 }
 
-// 轮询任务状态
+// 轮询注册表：taskId -> true。同一 taskId 同时只允许存在一条轮询循环。
+// 原来 startPolling 内部没有任何去重，而 initChatMessageState 在每次 onActivated
+// 都会为同一个未完成任务再调一次 startPolling，于是同一条任务被并发轮询：
+// 请求量翻倍、进度被后来的循环重置回 0（1018 行的无条件写入）、
+// 先耗尽重试的那条循环会把任务误标为失败。
+const activePollings = new Map()
+
+// 轮询任务状态（外层只做去重与注册表维护，循环逻辑见 runPollingLoop）
 const startPolling = async(taskId, isImage) => {
+  if (!taskId) return
+  if (activePollings.has(taskId)) {
+    console.log("[Polling] Already polling, skip duplicate start for:", taskId)
+    return
+  }
+  activePollings.set(taskId, true)
+  try {
+    await runPollingLoop(taskId, isImage)
+  } finally {
+    // 无论正常结束、break、return 还是抛异常，都必须释放注册表，
+    // 否则该 taskId 之后再也无法启动轮询。
+    activePollings.delete(taskId)
+  }
+}
+
+const runPollingLoop = async(taskId, isImage) => {
   console.log("[Polling] Start polling for taskId:", taskId)
   // 记下任务所属的会话：轮询期间用户可能切到别的会话，之后的进度/结果都要写回这条会话
   const ownerConversation = chat.value?.init?.conversation || ''
@@ -1336,6 +1377,8 @@ onMounted(async() => {
   scrollToBottom()
   // 点击聊天区域之外的地方收起撤回小框
   document.addEventListener('click', closeRecallMenu)
+  // 键盘收起后把视口钉回原位
+  document.body.addEventListener('focusout', handleBodyFocusOut)
 })
 
 
@@ -1355,6 +1398,13 @@ onDeactivated(() => {
 onUnmounted(() => {
   isPageActive.value = false
   document.removeEventListener('click', closeRecallMenu)
+  // 键盘收起监听必须成对注销：只注册不注销会在组件重建时往 document.body 上叠加
+  // 一个永远拿不回来的监听器（见 handleBodyFocusOut 的注释）。
+  document.body.removeEventListener('focusout', handleBodyFocusOut)
+  // IntersectionObserver 不 disconnect 会继续持有已脱离文档的 video 节点，
+  // 使这些节点连同 observer 本身都无法被回收。
+  videoObserver?.disconnect()
+  videoObserver = null
 })
 
 watch(
@@ -1374,10 +1424,14 @@ watch(
   { immediate: true }
 )
 
-// 键盘收起时，触发页面滚动
-document.body.addEventListener('focusout', () => {
+// 键盘收起时，触发页面滚动。
+// 必须是具名函数并与注册成对（onMounted 注册 / onUnmounted 注销）：
+// 原先写成 <script setup> 顶层的匿名监听，既拿不到引用无法移除，
+// 又会在组件每次重建时（keep-alive 的 :max="5" 淘汰后会重建）再叠加一个，
+// 而 document.body 的寿命等于页面寿命，泄漏永不回收。
+const handleBodyFocusOut = () => {
   window.scrollTo(0, window.scrollY)
-})
+}
 
 // 屏幕尺寸变化处理
 const handleWidthChange = () => {
@@ -2371,6 +2425,9 @@ watch([aiListReady, loadingMore], async([newAiListReady, newLoadingMore]) => {
 })
 
 let videoObserver = null
+// 记录每个 video 元素当前挂着的 canplay 处理器，用于重新进入视口时先摘掉旧的。
+// 用 WeakMap 是为了不阻塞 video 元素被回收。
+const videoCanplayHandlers = new WeakMap()
 const initIntersectionObserver = () => {
   if (videoObserver) videoObserver.disconnect()
 
@@ -2381,11 +2438,22 @@ const initIntersectionObserver = () => {
       if (entry.isIntersecting) {
         if (video.paused) {
           // ios中，只有自动播放的视频会进行预加载？为了避免直接播放导致poster和play间的闪烁，我们先使用load加载video数据，等数据好了再play
-          video.addEventListener('canplay', (e) => {
-            (e.target).play().catch(err => {
+          // 先摘掉上一次进入视口时挂的处理器：滚出视口时下面的 video.pause() 会把 paused
+          // 改回 true，所以每次重新滚入都会走到这里。不摘就会在同一个 video 上不断叠加监听器，
+          // 而下面的 video.load() 会重新触发 canplay，导致一次 canplay 触发 N 次 play()。
+          // 注意不能只依赖 { once: true }：once 仅在 canplay 真的触发时回收，
+          // 媒体加载失败时 canplay 不触发，监听器会留下来。
+          const previousOnCanplay = videoCanplayHandlers.get(video)
+          if (previousOnCanplay) video.removeEventListener('canplay', previousOnCanplay)
+
+          const onCanplay = (e) => {
+            videoCanplayHandlers.delete(video)
+            e.target.play().catch(err => {
               if (err.name !== 'AbortError') console.warn('Video play aborted', err)
             })
-          })
+          }
+          videoCanplayHandlers.set(video, onCanplay)
+          video.addEventListener('canplay', onCanplay, { once: true })
           video.load()
         }
       } else {

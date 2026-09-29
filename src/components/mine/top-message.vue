@@ -646,12 +646,12 @@ const avatarConfirm = async(data) => {
           width: 56px;
           height: 56px;
           border-radius: 50%;
-          overflow: hidden;
           cursor: pointer;
 
           img {
             width: 100%;
             height: 100%;
+            border-radius: 50%;
             transition: opacity 0.2s;
           }
 

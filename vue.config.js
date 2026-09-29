@@ -12,6 +12,24 @@ module.exports = defineConfig({
     historyApiFallback: true,
     // 支付联调需经 cloudflared https 隧道访问（whop 拒绝 http 回跳），仅本地开发放开 Host 校验。
     allowedHosts: 'all',
+    client: {
+      overlay: {
+        // 与 @vue/cli-service 的默认值保持一致：编译错误照弹，编译警告不弹。
+        errors: true,
+        warnings: false,
+        // 每次刷新都全屏弹出的那条「离线警告」是 Firebase 的 installations/app-offline：
+        // 离线且本浏览器还没有 FID 时，@firebase/installations 会 Promise.reject() 一个错误，
+        // 但它的 .catch 要等 IndexedDB 的若干宏任务跑完才挂上，浏览器早已先报了一次
+        // unhandledRejection —— dev server 的运行时错误遮罩监听的正是这个事件。
+        // 这里只把这一条已知噪音过滤掉，其它未捕获错误/未处理拒绝照常弹。
+        // 注意：该函数会被 toString() 后注入浏览器端用 new Function 还原执行，
+        // 必须自包含，不能引用本文件作用域里的任何变量。
+        runtimeErrors: (error) => {
+          const message = String((error && error.message) || error || '')
+          return !/installations\/app-offline|Application offline/.test(message)
+        },
+      },
+    },
   },
   css: {
     // 生产构建提取独立 CSS：原先（extract:false）CSS 全部被塞进 app.js（element-plus/bootstrap/app.css 约 840KB），

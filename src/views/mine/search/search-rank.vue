@@ -16,22 +16,8 @@
         <img src="@/assets/pic/lock-icon.png" alt="" />
       </div>
       <div class="item-info">
-        <!-- 角色名 + 点赞/收藏按钮组：按钮只做布局样式，@click.stop 避免触发整卡跳转 -->
         <div class="title-row">
           <div class="title" :title="item.name">{{ item.name }}</div>
-          <CharacterNameActions
-            variant="overlay"
-            size="sm"
-            :liked="getInteraction(item).liked"
-            :favorited="getInteraction(item).favorited"
-            :like-count="getInteraction(item).likes"
-            :favorite-count="getInteraction(item).favorites"
-            :disabled-like="isInteractionPending(item.uuid, 'like')"
-            :disabled-favorite="isInteractionPending(item.uuid, 'favorite')"
-            :like-label="$t('common.like')"
-            :favorite-label="$t('common.favorite')"
-            @change="(payload) => handleNameActionChange(item, payload)"
-          />
         </div>
         <div class="tags">
           <template v-for="(i, index) in item.personality">
@@ -62,9 +48,7 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { defineEmits, defineProps, onMounted, reactive, ref, watch } from 'vue'
-import CharacterNameActions from '@/components/CharacterNameActions.vue'
-import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
 
 const store = useCharacterInfo()
 const mainStore = useMainStore()
@@ -75,91 +59,6 @@ const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
-
-// 每个角色一份点赞/收藏的本地状态（列表接口暂不返回，接口补上后会自动带上初始值）
-const interactionMap = reactive({})
-// 在途锁按「角色 + 类型」区分：点赞和收藏互不阻塞
-const pendingInteractions = reactive({})
-const isInteractionPending = (uuid, type) => Boolean(uuid && pendingInteractions[`${uuid}:${type}`])
-
-const getInteraction = (item) => {
-  const key = item?.uuid
-  if (!key) return { liked: false, favorited: false, likes: 0, favorites: 0 }
-  // 渲染阶段只读取，不写入 map，避免渲染过程中改状态
-  return interactionMap[key] || {
-    liked: Boolean(item.is_like),
-    favorited: Boolean(item.is_favorite),
-    likes: item.stats?.likes ?? 0,
-    favorites: item.stats?.favorites ?? 0
-  }
-}
-
-// 列表接口暂时不返回点赞/收藏状态：列表更新时用本地意图补上最近一次点击的结果。
-// 服务端追上后 resolveInteractionState 会返回服务端值，并清掉本地缓存。
-watch(
-  () => props.dataArr,
-  (list) => {
-    (Array.isArray(list) ? list : []).forEach((item) => {
-      const key = item?.uuid
-      if (!key || interactionMap[key]) return
-      const resolved = resolveInteractionState({
-        characterId: key,
-        liked: item.is_like,
-        favorited: item.is_favorite,
-        likes: item.stats?.likes ?? 0,
-        favorites: item.stats?.favorites ?? 0
-      })
-      // 只有本地意图确实改变了展示值时才落 map，避免无谓写入
-      if (resolved.liked !== Boolean(item.is_like) || resolved.favorited !== Boolean(item.is_favorite)) {
-        interactionMap[key] = { ...resolved }
-      }
-    })
-  },
-  { immediate: true }
-)
-
-// 点赞/收藏：先本地乐观更新，再提交接口；失败回滚该角色的状态
-const handleNameActionChange = async(item, { type, active, count }) => {
-  const key = item?.uuid
-  if (!key || isInteractionPending(key, type)) return
-
-  // 交互时才把该角色的状态落到 map，后续渲染直接复用
-  if (!interactionMap[key]) {
-    interactionMap[key] = {
-      liked: Boolean(item.is_like),
-      favorited: Boolean(item.is_favorite),
-      likes: item.stats?.likes ?? 0,
-      favorites: item.stats?.favorites ?? 0
-    }
-  }
-  const state = interactionMap[key]
-  const isLike = type === 'like'
-  const previous = isLike
-    ? { liked: state.liked, likes: state.likes }
-    : { favorited: state.favorited, favorites: state.favorites }
-
-  if (isLike) {
-    state.liked = active
-    state.likes = count
-  } else {
-    state.favorited = active
-    state.favorites = count
-  }
-
-  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
-  markInteractionIntent(key, type, active)
-
-  const pendingKey = `${key}:${type}`
-  pendingInteractions[pendingKey] = true
-  const { ok } = await submitCharacterInteraction({ type, active, characterId: key })
-  delete pendingInteractions[pendingKey]
-
-  // 只回滚失败的那一项
-  if (!ok) {
-    clearInteractionIntent(key, type)
-    Object.assign(state, previous)
-  }
-}
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({

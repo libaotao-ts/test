@@ -74,7 +74,14 @@
           </svg>
         </div>
 
-        <div ref="thumbsRef" class="sheet-thumbs" :class="{ 'is-expanded': expanded, 'is-dragging': isDragging }" @pointerdown="onDragStart">
+        <div
+          ref="thumbsRef"
+          class="sheet-thumbs"
+          :class="{ 'is-expanded': expanded, 'is-dragging': isDragging }"
+          @pointerdown="onDragStart"
+          @selectstart.prevent
+          @dragstart.prevent
+        >
           <button
             type="button"
             class="thumb is-custom"
@@ -346,6 +353,11 @@ onUnmounted(stopDrag)
   border-radius: 24px 24px 0 0;
   background: #20182e;
   box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.45);
+  // Safari：祖先上有 backdrop-filter，面板内部滚动时它会跟着重新采样底层内容，
+  // 拖动滚动会出现残影/串层。把面板单独提层 + 建立独立叠层上下文后，重绘只发生在面板内部。
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  isolation: isolate;
 
   &::after {
     content: '';
@@ -506,11 +518,36 @@ onUnmounted(stopDrag)
   padding: 4px 16px 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  // Safari 拖动滚动时的残影/重绘撕裂：让这个滚动容器走独立的合成层，
+  // 并阻止滚动链传到后面的页面；-webkit-overflow-scrolling 是 iOS/Safari 上
+  // 让「直接改 scrollLeft/scrollTop」的拖动滚动走合成滚动路径的开关。
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   cursor: grab;
   user-select: none;
-  -webkit-user-drag: none;
+  // Safari 认的是带前缀的这几个属性（user-select 在 Safari 上对"拖动选区"不生效），
+ -webkit-user-drag: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  // 这几个属性都不继承，Safari 里里面的图片/按钮仍然能被原生拖拽、能被框选，
+  // 向下拖动滚动时就变成"拖拽/框选整排"的效果，所以显式压到子元素上。
+  .thumb,
+  .thumb * {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  // 只有不支持 ::-webkit-scrollbar 的浏览器（Firefox）才用标准属性。
+  // 否则 Safari 18.2+ 会因为 scrollbar-width/color 生效而跳过下面的 ::-webkit-scrollbar 样式，
+  // 结果就是「Safari 的滚动条和 Chrome 不一样」。
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  }
 
   &.is-dragging {
     cursor: grabbing;

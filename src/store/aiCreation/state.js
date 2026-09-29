@@ -1,4 +1,9 @@
-import { TASK_STATUS, createTaskRecord } from '@/utils/aiCreation/aiCreationModels'
+import {
+  MEDIA_TYPE,
+  TASK_STATUS,
+  createTaskRecord,
+  isReferenceImagePoster
+} from '@/utils/aiCreation/aiCreationModels'
 import { copySessionValue, normalizeRemoteMediaUrl } from './session'
 
 export const TERMINAL_TASK_CACHE_LIMIT_PER_MEDIA = 20
@@ -70,6 +75,13 @@ export const normalizeTaskRecord = task => {
     posterUrl: normalizeRemoteMediaUrl(task.posterUrl),
     now: createdAt
   })
+  // 旧版本会把参考图写进视频任务的 posterUrl（整列视频显示同一张参考图）。
+  // 这里在每次规范化时清洗掉，让 <video> 回到显示首帧：
+  // restoreAiCreationTasksForSession 覆盖冷启动，patchAiCreationTasks 覆盖当前会话的每次更新。
+  const posterUrl = record.mediaType === MEDIA_TYPE.VIDEO &&
+    isReferenceImagePoster(record.posterUrl, record.requestSnapshot)
+    ? ''
+    : record.posterUrl
   return {
     clientId: record.clientId,
     taskId: readText(task.taskId),
@@ -78,7 +90,7 @@ export const normalizeTaskRecord = task => {
     progress: readNumber(task.progress),
     requestSnapshot: record.requestSnapshot,
     resultUrl: normalizeRemoteMediaUrl(task.resultUrl),
-    posterUrl: record.posterUrl,
+    posterUrl,
     errorKind: readText(task.errorKind),
     createdAt: record.createdAt,
     completedAt: readNumber(task.completedAt)

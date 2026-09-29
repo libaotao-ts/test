@@ -77,13 +77,6 @@
                   {{ t('create.create') }}
                 </div>
                 <div
-                  class="clone-btn pointer"
-                  @click="clickClone"
-                  v-if="route.params.characterId === character.uuid"
-                >
-                  {{ t('role.clone') }}
-                </div>
-                <div
                   class="chat-btn pointer"
                   @click="clickChat"
                   v-if="roleCharacter"
@@ -469,6 +462,7 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
@@ -565,13 +559,20 @@ const goAiCreation = (mediaType = 'image') => {
   })
 }
 
-// 生成结果只归属当前角色：按「用户 + 角色」写在本地，不进入用户级创作历史
+// 生成结果既归属当前角色（本地媒体列表），也会补录一条用户级 AI 创作历史记录
 const generatedMediaEntries = ref([])
+
+// AI 创作历史记录由 saveMediaToAiCreationHistory 补录，clientId 固定为 external-*。
+// 它们是用户级历史，不能被角色主页的「结算」逻辑摘掉，否则一进角色页历史卡片就消失。
+const isExternalHistoryTask = task => String(task?.clientId || '').startsWith('external-')
 
 // 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
 const roleMediaTasks = computed(() => {
   const uuid = roleCharacter.value?.uuid
-  return uuid ? aiStore.tasks.filter(task => task.requestSnapshot?.character === uuid) : []
+  if (!uuid) return []
+  return aiStore.tasks.filter(task =>
+    !isExternalHistoryTask(task) && task.requestSnapshot?.character === uuid
+  )
 })
 const activeMediaTasks = computed(() =>
   roleMediaTasks.value.filter(task =>
@@ -585,16 +586,22 @@ const pendingImageTasks = computed(() =>
 const pendingVideoTasks = computed(() =>
   activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.VIDEO)
 )
-// 任务结束后落地到角色本地记录，并从共享 store 摘掉，避免出现在用户级创作历史里
+// 任务完成后要落两处：角色本地媒体记录（本页「图片 / 视频」列表）+ 用户级 AI 创作历史。
+// 落完再把本次归属的原始任务从共享 store 摘掉，避免重复结算 / 重复提示。
+const taskSettledAt = task => Number(task?.completedAt || task?.createdAt || 0)
+
 const settleRoleMediaTasks = () => {
   const finished = roleMediaTasks.value.filter(task =>
     [TASK_STATUS.COMPLETED, TASK_STATUS.FAILED, TASK_STATUS.POLLING_INTERRUPTED].includes(task.status)
   )
   if (!finished.length) return
 
+  // 「后生成的排在最前」：同一批完成的任务先按完成时间倒序，再整体前置到列表头部；
+  // 不能直接用 store 顺序（那是创建顺序），否则并发完成时旧结果会排在新结果前面。
+  // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
   const entries = finished
     .filter(task => task.status === TASK_STATUS.COMPLETED && task.resultUrl)
-    // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
+    .sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
     .map(buildCharacterMediaEntry)
     .filter(Boolean)
   if (entries.length) {
@@ -604,6 +611,23 @@ const settleRoleMediaTasks = () => {
       ...generatedMediaEntries.value.filter(entry => !taskIds.has(entry.taskId))
     ]
     persistMediaEntries(generatedMediaEntries.value)
+
+    // 补录进 AI 创作历史，与聊天页 / 创作中心走同一条链路（按 taskId 幂等，不会重复写卡片）。
+    const historyUserId = String(user.value?.user_id || '')
+    entries.forEach(entry => {
+      saveMediaToAiCreationHistory({
+        taskId: entry.taskId,
+        url: entry.resultUrl,
+        payload: {
+          userId: historyUserId,
+          character: String(roleCharacter.value?.uuid || ''),
+          source: 'character',
+          description: entry.prompt || ''
+        },
+        mediaType: entry.mediaType,
+        userId: historyUserId
+      })
+    })
   }
   // submit_error 已由宝石不足的引导弹窗兜住，不再重复提示
   if (finished.some(task =>
@@ -1071,6 +1095,19 @@ const deleteMyMedia = async(card) => {
     )
     persistMediaEntries(generatedMediaEntries.value)
 
+    // 本页补录的 AI 创作历史记录同步摘掉：媒体已经删了，历史页不该再留一张取不到图的卡片
+    const externalHistoryClientIds = new Set(
+      aiStore.tasks
+        .filter(task =>
+          isExternalHistoryTask(task) && String(task.taskId || '') === taskId
+        )
+        .map(task => task.clientId)
+    )
+    if (externalHistoryClientIds.size) {
+      aiStore.tasks = aiStore.tasks.filter(task => !externalHistoryClientIds.has(task.clientId))
+      aiStore.persist()
+    }
+
     // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
       myVideoPreviewTask.value = null
@@ -1244,18 +1281,6 @@ const genderImg = (data) => {
   return genderIconMap[str] || maleIcon
 }
 
-// 点击克隆
-const clickClone = () => {
-  store.setCloneData(roleCharacter.value)
-  router.push({
-    path: '/create-center',
-    query: {
-      action: 'clone',
-      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
-      returnTo: route.fullPath
-    }
-  })
-}
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
 }
@@ -1301,7 +1326,7 @@ const clickEditCharacter = () => {
     query: {
       action: isMine ? 'edit' : 'clone',
       characterId: target?.uuid,
-      // 取消/返回时回到当前角色主页（与同页的 clickClone 保持一致）
+      // 取消/返回时回到当前角色主页（与同页的 clickCreateCharacter 保持一致）
       returnTo: route.fullPath
     }
   })
@@ -1321,7 +1346,7 @@ const clickCreateCharacter = () => {
     query: {
       action: 'create',
       owned: '1',
-      // 取消/返回时回到当前角色主页，口径和同页的 clickClone / clickEditCharacter 一致：
+      // 取消/返回时回到当前角色主页，口径和同页的 clickEditCharacter 一致：
       // 显式带上来源，不依赖 window.history.state 的历史回退。
       returnTo: route.fullPath
     }
@@ -1569,25 +1594,7 @@ const clickCreateCharacter = () => {
               color: white;
             }
 
-            .clone-btn {
-              min-width: 80px;
-              height: 36px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              border: 1px solid #fff;
-              border-radius: 18px;
-              font-size: 18px;
-              white-space: nowrap;
-              padding: 0 18px;
-              color: #fff;
-            }
-
-            .clone-btn:hover {
-              background-color: rgba(0, 0, 0, 0.2);
-            }
-
-            // 创建：与克隆同尺寸的次级按钮，用半透明底和克隆的白描边区分开
+            // 创建：次级按钮，用半透明底和聊天按钮的实色底区分开
             .create-btn {
               min-width: 80px;
               height: 36px;
@@ -1610,14 +1617,13 @@ const clickCreateCharacter = () => {
               background-color: rgba(255, 255, 255, 0.28);
             }
 
-            // 三个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
+            // 两个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
             @media (max-width: 768px) {
               .action-btns {
                 right: 12px;
                 gap: 8px;
 
                 .create-btn,
-                .clone-btn,
                 .chat-btn {
                   min-width: 64px;
                   height: 32px;

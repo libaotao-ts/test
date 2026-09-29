@@ -213,7 +213,8 @@ const sendGift = async() => {
     const UserRes = await getUserInfo(userId)
     //更新状态
     userDiamond.value = UserRes.gems
-    isSendGiftLoading.value = false
+    // 成功后交给 GiftSendEffect 的动画收尾：动画播完由 handleGiftAnimationEnd 关闭遮罩，
+    // 这里只负责把遮罩从「加载中」切成「播放成功动画」。
     isSendGiftSuccess.value = true
     console.log(response)
     // emit('hasSentGift',{id: gift?.id, image: gift.image, name: gift.name, count: sendCount.value})
@@ -229,11 +230,19 @@ const sendGift = async() => {
     //   router.push('/store')
     // }
     // isCoverShow.value=false;
-    const action = err.response.data.action
+    // err 可能是网络层错误（断网 / 超时 / CORS），这类错误没有 err.response，
+    // 必须用可选链兜住：否则 catch 里再抛 TypeError，下面的收尾逻辑会被整体跳过。
+    const action = err?.response?.data?.action
     if (action) {
       openGemsInsufficientPurchase()
-      return
     }
+    // 失败必须收起遮罩，而不只是复位 loading：SimpleCover 是 z-index 99 的全屏 fixed 层，
+    // 本组件没有绑定 @coverClick，遮罩留着会继续挡住整个页面的点击。
+    isCoverShow.value = false
+  } finally {
+    // 无论成功、失败还是抛异常，加载态都必须复位，
+    // 否则全屏 Loading 会一直转下去，用户只能刷新页面。
+    isSendGiftLoading.value = false
   }
   //日志记录
   if (true) {console.log('点击事件')}

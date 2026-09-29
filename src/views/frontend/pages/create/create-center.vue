@@ -172,7 +172,7 @@
               <el-icon @click="removeTag(i)">
                 <CloseBold />
               </el-icon>
-              {{ tagLabel(i) }}
+              {{ i }}
             </div>
           </div>
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
@@ -210,7 +210,7 @@
                 <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
                   <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
                 </div>
-                <div class="select-name">{{ tagLabel(i.name) }}</div>
+                <div class="select-name">{{ i.name }}</div>
                 <div class="select-right">
                   <img src="@/assets/pic/fire.png" alt="" />
                   <span>{{ i.count }}</span>
@@ -418,7 +418,7 @@ import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
@@ -432,7 +432,7 @@ const { user } = storeToRefs(mainStore)
 const { cloneData, curClone } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
-const { t, te } = useI18n()
+const { t } = useI18n()
 
 // 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
 // 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
@@ -617,8 +617,32 @@ const fillFromCharacter = (data) => {
 // 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
 // 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
 // 带到下一次「新建」里。
-const formCacheAction = computed(() => (isPersona.value ? 'persona' : 'create'))
-const isRouteDrivenForm = () => isEdit.value || route.query.action === 'clone'
+//
+// 这里必须用 ref 记住「进这个页面时的意图」，不能写成 computed(isPersona)：
+// Vue Router 是先更新 currentRoute、再卸载组件，onBeforeUnmount 里读 route.query
+// 拿到的已经是「下一个页面」的 query（action 没了），于是人设的草稿会被写进
+// 「创建角色」那一格 —— 再进人设页自然什么都恢复不出来。
+// persona ⇄ create 又是同一条路由（App.vue 的 <Component :key="$route.name"> 会复用实例、
+// 不重新挂载），这种同页切换由 onBeforeRouteUpdate 同步。
+const resolveFormCacheAction = (action) => {
+  if (action === 'persona') return 'persona'
+  if (action === 'edit' && curClone.value?.entity_type === 'profile') return 'persona'
+  return 'create'
+}
+const formCacheAction = ref(resolveFormCacheAction(route.query.action))
+
+// 由路由带入数据的表单（编辑 / 克隆）不参与缓存：内容由对应角色决定，
+// 缓存下来只会被「新建」误用 —— 表现就是「在角色主页点编辑/克隆，返回后
+// 再点创建新角色，表单里还是那个角色的内容」。
+//
+// 判定同样要用「进入页面时」的 action：卸载时 route 已经指向下一个页面，
+// action 早就没了（isEdit 对克隆流程也是 false），只按当时的 route 判断会漏掉克隆。
+const isRouteDrivenForm = ref(['edit', 'clone'].includes(String(route.query.action || '')))
+
+onBeforeRouteUpdate((to) => {
+  formCacheAction.value = resolveFormCacheAction(to.query?.action)
+  isRouteDrivenForm.value = ['edit', 'clone'].includes(String(to.query?.action || ''))
+})
 // 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
 let formSubmitted = false
 // 用户点了「取消」明确放弃这次填写：同样不能把内容再缓存回去，
@@ -784,7 +808,7 @@ onBeforeUnmount(() => {
   // 用户点「取消」放弃：缓存已清掉，不能又写回来
   // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
   // 没有内容：不必留一条空记录
-  if (formSubmitted || formDiscarded || isRouteDrivenForm() || !hasFormContent()) return
+  if (formSubmitted || formDiscarded || isRouteDrivenForm.value || !hasFormContent()) return
   saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
 })
 
@@ -1546,24 +1570,6 @@ const getTagsList = async() => {
   }
 }
 
-/**
- * 标签名的显示文案。
- *
- * 标签字典接口（/v3/ai/cteated-tags）只返回英文 name + count，不做多语言，
- * 所以标签名的本地化放在前端：命中 i18n 的 tag.* 就用当前语言，
- * 查不到（后端新增标签、用户手写的标签）原样显示，不会出现空白。
- * 注意只影响「显示」：选中值、提交给服务端的仍然是英文 name，保证各语言下数据一致。
- */
-const tagLabel = (name) => {
-  const value = String(name || '')
-  if (!value) return ''
-  // 后端将来若像分类接口那样补了 localized_name，优先用它
-  const hit = tagsArr.value.find(item => item?.name === value)
-  if (hit?.localized_name) return hit.localized_name
-  const key = `tag.${value}`
-  return te(key) ? t(key) : value
-}
-
 // 选择标签
 const clickTags = (data) => {
   const index = tags.value.findIndex((item) => item === data.name)
@@ -1591,6 +1597,11 @@ const AI_WRITE_FIELD_TYPE = {
   background: '5',
   dialogue: '6'
 }
+
+// create-text 是后端整段角色文案的 LLM 生成，实测单次就要 20~35s（编辑态入参更全时更慢）。
+// 原来 30s 的硬超时会把仍在生成的请求掐断，统一落到 catch 里的「生成失败，请重试」。
+// 放宽到 90s（仍低于 http.js 里 100s 的全局上限），让慢不再等于失败。
+const AI_WRITE_TIMEOUT_MS = 90000
 
 // 点击AI生成文字
 const clickAiWrite = (field) => {
@@ -1672,7 +1683,7 @@ const aiWrite = async(data) => {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => {
     abortController.abort()
-  }, 30000)
+  }, AI_WRITE_TIMEOUT_MS)
 
   try {
     const res = await getAiText(
@@ -1681,7 +1692,7 @@ const aiWrite = async(data) => {
         character: data.character
       },
       {
-        timeout: 30000,
+        timeout: AI_WRITE_TIMEOUT_MS,
         maxRetry: 0,
         signal: abortController.signal,
         silent: true
@@ -1920,7 +1931,7 @@ const submit = async() => {
       // 已提交成功，清掉表单缓存，下次进来是干净的新建页。
       // 编辑/克隆不参与缓存，也不该顺手清掉「新建」那份未提交的草稿
       formSubmitted = true
-      if (!isRouteDrivenForm()) {
+      if (!isRouteDrivenForm.value) {
         clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
       }
 
@@ -2008,9 +2019,12 @@ const submit = async() => {
 
 // 取消创建
 const cancle = async() => {
-  // 表单和进来时一样（没改过）：没有什么可丢弃的，不必问「取消将丢弃」，直接走。
-  // 判断口径和路由守卫用的同一个指纹，两处不要各写一套。
-  if (formSignature() !== initialFormSignature) {
+  // 只要表单里有内容就先确认一次：这些内容可能是这次填的，也可能是上次离开时
+  // 留下来的草稿（进页面自动回填），点「取消」等于把它们丢掉，必须先问一句。
+  // 原来只在「和进来时不一样」时才问，于是带着草稿进来、一个字没改就点取消时，
+  // 草稿会被静默清掉、没有任何提示。
+  // 空表单没什么可丢的，直接走。
+  if (hasFormContent()) {
     const res = await action({
       title: t('create.tips'),
       message: t('create.cancelWillDiscard'),
@@ -2023,7 +2037,7 @@ const cancle = async() => {
   // 标记「已放弃」：路由跳转后组件卸载时不要再把表单缓存回去
   clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
   formDiscarded = true
-  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
+  // 已确认过「取消将丢弃」（或表单本来就是空的）：跳过路由守卫的二次确认
   skipLeaveConfirm = true
   // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
   // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏

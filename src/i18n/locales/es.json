@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "Chica",
-    "Anime": "Anime",
-    "Game": "Juego",
-    "Happy": "Alegre",
-    "enthusiastic": "Entusiasta",
-    "optimistic": "Optimista",
-    "confident": "Seguro de sí mismo",
-    "pessimistic": "Pesimista",
-    "Male": "Masculino",
-    "Novel": "Novela",
-    "OC": "OC",
-    "Love": "Amor",
-    "Popular": "Popular"
-  },
   "settings": {
     "language": "Idioma"
   },
