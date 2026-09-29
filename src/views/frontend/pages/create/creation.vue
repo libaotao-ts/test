@@ -294,7 +294,10 @@ const queryOC = async(page = 1) => {
 // 获取用户创建的OC数据
 const queryOCUser = async(page = 1) => {
   try {
-    userLoading.value = true
+    // 底部加载圈只为「还没有内容的首次加载」和「翻页追加」显示。
+    // page=1 且列表已有数据时是后台刷新（编辑/创建返回、从探索页切回来都会触发），
+    // 卡片已经渲染着，再闪一个圈纯属噪音 —— 这正是那个出现在卡片下方的圆圈。
+    userLoading.value = page > 1 || !ocUserArr.value.length
     const res = await userCreateOc({
       userId: user.value?.user_id,
       page
@@ -833,15 +836,16 @@ const createNewChatData = async(character, loading) => {
         }
       }
 
+      // 列表底部的加载圈：单独占一整行，落在卡片行下方。
+      // 容器是 grid，用 grid-column: 1 / -1 跨满一行即可把它排到所有卡片之后；
+      // 不能再用绝对定位 —— 容器高度就等于卡片行的高度（且 overflow: hidden），
+      // 钉在 bottom: 0 只会压在最后一行卡片上。
       .loading-img {
-        position: absolute;
-        bottom: 0;
-        width: 40px;
+        grid-column: 1 / -1;
         height: 60px;
-        left: 50%;
-        transform: translate(-50%, 0);
         display: flex;
-        align-items: flex-end;
+        align-items: center;
+        justify-content: center;
 
         img {
           max-width: 100%;

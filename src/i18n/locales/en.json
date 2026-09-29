@@ -677,7 +677,7 @@
     "personaName": "Name",
     "personaPhoto": "Photo",
     "personaTags": "Tags",
-    "leaveConfirm": "Leave this page? Your unfinished input will be kept.",
+    "leaveConfirm": "Leave this page? Your unfinished input will not be saved.",
     "needCharacterBackstory": "Please enter the character background story",
     "needCharacterDialogue": "Please enter the character dialogue style",
     "personaCreateSuccess": "Persona created successfully",

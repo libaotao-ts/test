@@ -1,6 +1,32 @@
 import { useAiCreationStore } from '@/store/aiCreation'
 import { MEDIA_TYPE, TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 
+// 补录任务的 clientId 前缀。用它区分「补录进来的任务」和「任务管理器创建的任务」，
+// 因为两者的 requestSnapshot 都可能带 character（角色主页生成带角色 uuid，
+// 聊天页补录带的是当前会话的角色 uuid），只看 character 分不开。
+const EXTERNAL_TASK_CLIENT_ID_PREFIX = 'external-'
+
+/**
+ * 是否为补录的本地任务（聊天页 / 创作中心）。
+ * @param {object} task
+ * @returns {boolean}
+ */
+export const isBackfilledHistoryTask = task =>
+  String(task?.clientId || '').startsWith(EXTERNAL_TASK_CLIENT_ID_PREFIX)
+
+/**
+ * 是否为「角色主页」专属的生成任务：由任务管理器创建、带 character 归属，
+ * 结果只写进角色页自己的媒体列表，不进用户级创作历史。
+ *
+ * 判断必须带上「非补录」这一条：聊天页和创作中心的补录记录也带 character，
+ * 只判 character 会把它们一起过滤掉，表现为历史页看不到聊天页生成的图片和视频。
+ *
+ * @param {object} task
+ * @returns {boolean}
+ */
+export const isCharacterScopedTask = task =>
+  Boolean(task?.requestSnapshot?.character) && !isBackfilledHistoryTask(task)
+
 /**
  * 把「非 AI 创作页」产生的生成结果（聊天页 / 角色主页 / 创作中心）补录进 AI 创作历史。
  *
@@ -50,7 +76,7 @@ export const saveMediaToAiCreationHistory = ({
     const requestSnapshot = JSON.parse(JSON.stringify(payload ?? {}))
 
     aiStore.addTask({
-      clientId: `external-${mediaType}-${taskId}`,
+      clientId: `${EXTERNAL_TASK_CLIENT_ID_PREFIX}${mediaType}-${taskId}`,
       taskId,
       mediaType,
       status: TASK_STATUS.COMPLETED,

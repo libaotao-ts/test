@@ -117,6 +117,7 @@
                   :maxlength="1500"
                   input-id="ai-video-prompt"
                   @ai-writer="writePrompt"
+                  @clear="clearTemplate"
                 />
               </div>
 
@@ -329,6 +330,12 @@ let activeVideoElement = null
 const selectTemplate = template => {
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
+}
+
+// 点「清除」时一并解除范本选中：提示词已清空，卡片不该再留着选中边框，
+// 生成请求里的 templateId 也要跟着清掉。原因同 AiImageWorkspace 的 clearQuickTemplate。
+const clearTemplate = () => {
+  selectedTemplateId.value = ''
 }
 
 const previewTemplate = template => {

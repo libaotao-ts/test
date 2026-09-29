@@ -677,7 +677,7 @@
     "personaName": "Nome",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Sair desta página? O que você digitou será mantido.",
+    "leaveConfirm": "Sair desta página? O que você digitou não será salvo.",
     "needCharacterBackstory": "Digite a história de fundo do personagem",
     "needCharacterDialogue": "Digite o estilo de diálogo do personagem",
     "personaCreateSuccess": "Persona criada com sucesso",

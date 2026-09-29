@@ -677,7 +677,7 @@
     "personaName": "Nombre",
     "personaPhoto": "Foto",
     "personaTags": "Etiquetas",
-    "leaveConfirm": "¿Salir de esta página? Se conservará lo que has escrito.",
+    "leaveConfirm": "¿Salir de esta página? Lo que has escrito no se guardará.",
     "needCharacterBackstory": "Introduce el trasfondo del personaje",
     "needCharacterDialogue": "Introduce el estilo de diálogo del personaje",
     "personaCreateSuccess": "Persona creada con éxito",

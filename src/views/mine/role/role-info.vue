@@ -76,13 +76,13 @@
                 >
                   {{ t('create.create') }}
                 </div>
-                <div
+                <!-- <div
                   class="clone-btn pointer"
                   @click="clickClone"
                   v-if="route.params.characterId === character.uuid"
                 >
                   {{ t('role.clone') }}
-                </div>
+                </div> -->
                 <div
                   class="chat-btn pointer"
                   @click="clickChat"

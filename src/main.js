@@ -42,8 +42,11 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import '@/assets/css/app.css'
 
 // Bootstrap 的 JS（bundle 里已含 Popper）：只为它的 data-api ——
-// 顶栏右上角的两个下拉（头像、钻石明细）和聊天右侧栏的分类标签都是直接写在模板上的
-// data-bs-toggle="dropdown" / data-bs-toggle="tab"，没有这份 JS 就点了没反应。
+// 现在只剩聊天右侧栏的分类标签在用（模板上的 data-bs-toggle="tab"），
+// 没有这份 JS 那几个 tab 点了没反应。
+// 顶栏的两个下拉（铃铛、头像）原先也走 data-bs-toggle="dropdown"，已改成 Vue 自己控制
+// （见 components/mine/top-message.vue，Bootstrap 的下拉状态在 keep-alive 的
+//  DOM 移进移出下会脱节，表现为点了打不开）。
 // 之前是靠 bootstrap-vue-3（它内部 import "bootstrap"）顺带加载的，那次清理把它删掉后
 // 这些交互整体失效了，所以这里显式引回来，恢复成原有行为。
 import 'bootstrap/dist/js/bootstrap.bundle.min.js'

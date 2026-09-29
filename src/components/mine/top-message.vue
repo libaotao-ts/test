@@ -3,9 +3,9 @@ import userAvatar from '@/assets/pic/user_avatar.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
+import { onClickOutside, useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
@@ -39,19 +39,52 @@ const isLoggedIn = computed(() => {
 })
 const showLanguageDialog = ref(false)
 
+// 顶栏两个下拉（铃铛的钻石明细 / 头像菜单）由 Vue 自己控制，不走 Bootstrap 的
+// data-bs-toggle="dropdown"。
+// 原因：Bootstrap 把「展开中 / 正在过渡」这些内部状态挂在元素上，而顶栏是每个页面
+// 各渲染一份、页面又被 keep-alive 整棵 DOM 移进移出（deactivate 时移到游离节点、
+// activate 时移回来），状态很容易和真实的 .show 类脱节 —— 表现就是鼠标悬浮高亮正常
+// （说明点击落到了图标上）、但点下去打不开，再点一次才开。
+// 只用 Bootstrap 的 .dropdown-menu / .show 两个 class 保留原样式，交互全在 Vue 里。
+const infoMenuRef = ref(null)
+const profileMenuRef = ref(null)
+const infoMenuOpen = ref(false)
+const profileMenuOpen = ref(false)
+
+// 钻石明细：展开的那一刻才去拉流水。
+// 放在这里而不是「生成后」触发，是因为生成扣费走的是另一条链（userinfo 刷新余额），
+// 流水要靠「user 对象被换掉」间接触发，链路很脆（实测抓包里根本看不到 userHistory 请求）。
+// 挂在展开动作上则不依赖任何别的东西：用户要看的时候，数据一定是最新的。
+const gemHistoryLoading = ref(false)
+
+const toggleInfoMenu = () => {
+  profileMenuOpen.value = false
+  infoMenuOpen.value = !infoMenuOpen.value
+  // ⚠️ 临时排查日志：确认点击有没有走到这里、以及是否要发请求。排查完删掉。
+  console.log('[宝石详情] ① 点击铃铛，菜单展开状态 =', infoMenuOpen.value)
+  if (!infoMenuOpen.value) return
+  // 展开时是现拉的，没有预取，所以要有加载态兜住这段时间，
+  // 否则会先闪一下「暂无通知」再跳出记录。
+  gemHistoryLoading.value = true
+  console.log('[宝石详情] ② 准备调用 mainStore.queryUserHistory()')
+  Promise.resolve(mainStore.queryUserHistory())
+    .finally(() => { gemHistoryLoading.value = false })
+}
+const toggleProfileMenu = () => {
+  infoMenuOpen.value = false
+  profileMenuOpen.value = !profileMenuOpen.value
+}
+
+onClickOutside(infoMenuRef, () => { infoMenuOpen.value = false })
+onClickOutside(profileMenuRef, () => { profileMenuOpen.value = false })
+
 onMounted(async() => {
   await mainStore.$hydrate()
 })
 
-watch(
-  () => user.value,
-  (newVal) => {
-    if (newVal) {
-      mainStore.queryUserHistory()
-    }
-  },
-  { immediate: true }
-)
+// 曾经这里挂着一个 watch(user)：每次 user 对象被换掉（生成后刷余额、登录等）就拉一次流水。
+// 已移除：它让「生成一次图片」顺带打一个 userHistory 请求，用户不希望有这种隐式调用；
+// 而且它并不可靠（实测抓包里没看到该请求）。改成展开钻石明细时按需拉取，见上面的 toggleInfoMenu。
 
 // function callParent() {
 //     settingStore().showLogin = true;
@@ -247,12 +280,12 @@ const avatarConfirm = async(data) => {
     <!-- 分割线 v-if="!isBelow" -->
     <div  class="line"></div>
     <!-- 钻石消耗数据信息  v-if="!isBelow"-->
-    <div class="info">
-      <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
+    <div class="info" ref="infoMenuRef">
+      <a href="javascript:;" class="chat-profile-icon" @click.prevent="toggleInfoMenu">
         <span class="top-bar-icon icon-info" />
       </a>
       <!-- <div class="dot"></div> -->
-      <div class="infoList dropdown-menu dropdown-menu-end">
+      <div class="infoList dropdown-menu dropdown-menu-end" :class="{ show: infoMenuOpen }">
         <div class="tit">
           {{ t('menu.gemDetails') }}
           <div class="line"></div>
@@ -267,18 +300,19 @@ const avatarConfirm = async(data) => {
                 {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
               </div>
             </div>
-            <div class="default-text" v-if="!gemHistory.length">{{ t('menu.noNotifications') }}</div>
+            <div class="default-text" v-if="gemHistoryLoading">{{ t('common.loading') }}</div>
+            <div class="default-text" v-else-if="!gemHistory.length">{{ t('menu.noNotifications') }}</div>
           </div>
         </div>
       </div>
     </div>
     <!-- 用户登陆 -->
-    <div class="profile avatar avatar-online">
-      <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
+    <div class="profile avatar avatar-online" ref="profileMenuRef">
+      <a href="javascript:;" class="chat-profile-icon" @click.prevent="toggleProfileMenu">
         <img :src="user?.avatar || userAvatar" alt="" />
       </a>
       <!-- 登陆下拉菜单 -->
-      <div class="dropdown-menu dropdown-menu-end">
+      <div class="dropdown-menu dropdown-menu-end" :class="{ show: profileMenuOpen }">
         <!-- 订阅套餐 -->
         <div class="user-content">
           <div class="user-avart pointer" @click="changeAvatar" :title="t('menu.changeAvatar')">
@@ -537,6 +571,12 @@ const avatarConfirm = async(data) => {
         height: 400px;
         color: white;
         overflow: hidden;
+        // 定位必须自己写：Bootstrap 5 的 .dropdown-menu 不带 top/left，
+        // 原来的位置是 Popper 每次展开时算出来写成内联样式的（包括 dropdown-menu-end
+        // 依赖的 data-bs-popper 属性）。改成 Vue 控制后没有 Popper 了，
+        // 不补这两行菜单就会退回静态流位置、从图标往右下铺出去，显示不全。
+        top: 100%;
+        right: 0;
 
         > .tit {
           padding: 30px 0 5px 28px;
@@ -626,6 +666,16 @@ const avatarConfirm = async(data) => {
       width: 48px;
       height: 48px;
       margin-left: 14px;
+      // 定位参照：菜单的 top/right 要相对头像算，而不是相对整个 .top-message
+      // （后者是 fixed，会让菜单从顶栏整体右边缘开始铺）。子树里唯一的绝对定位元素
+      // .avatar-edit-badge 有自己的 .user-avart 做参照，不受影响。
+      position: relative;
+
+      // 同 .infoList：Bootstrap 的 Popper 没了之后定位要自己给
+      > .dropdown-menu {
+        top: 100%;
+        right: 0;
+      }
 
       > a {
         img {

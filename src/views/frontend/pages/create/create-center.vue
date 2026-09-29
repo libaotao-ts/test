@@ -411,12 +411,11 @@ import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, 
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
-import { clearCreateCenterForm, readCreateCenterForm, saveCreateCenterForm } from '@/utils/createCenterFormCache'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
@@ -434,11 +433,8 @@ const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t, te } = useI18n()
 
-// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
-// 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
-// 也要确认，所以这里打个标记告诉守卫「这次要确认」
+// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）
 const safeBack = () => {
-  confirmOnLeave = true
   safeBackNavigate({
     router,
     route,
@@ -613,21 +609,12 @@ const fillFromCharacter = (data) => {
 }
 
 
-// 表单缓存：create-center 是 keepAlive: false，离开即销毁，
-// 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
-// 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
-// 带到下一次「新建」里。
-const formCacheAction = computed(() => (isPersona.value ? 'persona' : 'create'))
-const isRouteDrivenForm = () => isEdit.value || route.query.action === 'clone'
-// 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
+// 离开页面即丢弃表单：本页不做任何缓存 / 回填，未提交的内容只在本次停留期间存在，
+// 点返回、侧边栏跳转、点取消都会丢掉（弹窗文案与这个行为保持一致）。
+// 表单是否已提交成功：提交后跳转会走同一个路由守卫，靠它放行而不是弹确认
 let formSubmitted = false
-// 用户点了「取消」明确放弃这次填写：同样不能把内容再缓存回去，
-// 否则取消时刚清掉的缓存会在组件卸载时被重新写回来
-let formDiscarded = false
 // 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
 let skipLeaveConfirm = false
-// 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
-let confirmOnLeave = false
 
 // 表单快照（只含用户填写的字段，不含 isEdit 等控制态）
 const snapshotForm = () => ({
@@ -647,25 +634,7 @@ const snapshotForm = () => ({
   isPublic: isPublic.value
 })
 
-const applyFormSnapshot = (draft) => {
-  if (!draft || typeof draft !== 'object') return
-  name.value = draft.name || ''
-  gender.value = draft.gender || ''
-  age.value = draft.age ?? ''
-  avatar.value = draft.avatar || ''
-  cover.value = draft.cover || ''
-  avatarUrl.value = draft.avatarUrl || ''
-  coverUrl.value = draft.coverUrl || ''
-  intro.value = draft.intro || ''
-  personality.value = draft.personality || ''
-  background.value = draft.background || ''
-  dialogue.value = draft.dialogue || ''
-  greeting.value = draft.greeting || ''
-  tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
-  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
-}
-
-// 有内容才值得缓存，全空时不必留一条记录
+// 表单有没有用户填过的东西：决定离开时要不要弹确认
 const hasFormContent = () => {
   const s = snapshotForm()
   return Boolean(
@@ -732,10 +701,9 @@ onMounted(() => {
     // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     // const expiring = findExpiringImage()
     // if (expiring) promptReuploadExpiringImage(expiring)
-  } else {
-    // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
-    applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
   }
+  // 其余情况是普通的「新建」入口：不还原任何东西，永远是空表单
+  // （离开页面不保留未提交内容，见文件下方 onBeforeRouteLeave 的说明）
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
   if (isPersona.value && !isEdit.value) {
@@ -749,13 +717,12 @@ onMounted(() => {
 
 // 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
 // 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
-// 注意：页面有表单缓存（见 createCenterFormCache），确认离开不等于丢弃 ——
-// 未提交的内容会在组件卸载时落盘，下次进「新建」自动回填，文案要和行为一致。
-onBeforeRouteLeave(async(to) => {
-  const forceConfirm = confirmOnLeave
-  // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
-  confirmOnLeave = false
-
+//
+// 离开即丢弃：页面不再缓存表单，确认后未提交的内容就真的没了 —— 这也正是
+// leaveConfirm 文案说「不会保存」的原因，两者必须一致。
+// 因此只要有改动就一律确认：以前创作流程内部的跳转（创作中心列表 / 克隆页）是免确认的，
+// 那时表单会被缓存、回来还能接着填；现在没有这层兜底，再免确认就成了静默丢数据。
+onBeforeRouteLeave(async() => {
   // 提交成功 / 已在别处确认过 / 表单没内容 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
   if (
     formSubmitted ||
@@ -764,28 +731,12 @@ onBeforeRouteLeave(async(to) => {
     formSignature() === initialFormSignature
   ) return true
 
-  // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
-  // 而且表单已缓存、回来还能接着填，所以侧边栏点「创作中心」不该弹框。
-  // 只有返回按钮是用户明确要离开，仍然确认。
-  const targetName = String(to?.name || '')
-  const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
-  if (isSameSection && !forceConfirm) return true
-
   return await action({
     title: t('create.tips'),
     message: t('create.leaveConfirm'),
     type: 'confuse',
     confirmText: t('common.yes')
   })
-})
-
-onBeforeUnmount(() => {
-  // 表单已提交成功：不能把提交过的内容再缓存回去
-  // 用户点「取消」放弃：缓存已清掉，不能又写回来
-  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
-  // 没有内容：不必留一条空记录
-  if (formSubmitted || formDiscarded || isRouteDrivenForm() || !hasFormContent()) return
-  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
 })
 
 // 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
@@ -1183,7 +1134,20 @@ const onPhotoClick = (type) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本
+// 重试时给未签名的 URL 加时间戳，换一个 CDN 缓存键，绕开那份「没有 CORS 头」的副本。
+//
+// 背景（实测 img4ai.emarachat.ai，链路是 浏览器 → Cloudflare → CloudFront → 源站）：
+// 每个图片 URL 在 CDN 上只缓存一份副本，副本带不带 Access-Control-Allow-Origin 在
+// 「种进去」那一刻就定了，之后对该 URL 是粘性的 —— 实测同一个缓存键连续请求结果一致
+// （要么一直有、要么一直没有），换一个缓存键才会重新掷一次。响应又没有 Vary，
+// 所以这份副本对所有人、所有浏览器生效。
+// 一旦某个 URL 被缓存成不带 ACAO 的副本，之后所有 fetch（也就是所有裁剪尝试）在
+// cache-control: max-age=14400 到期前都会失败 —— 这是「有时候裁剪不了、过一阵又好了」
+// 的来源。最可能把它种进去的是不带 Origin 的请求（<img> 的 no-cors 加载），
+// 因为源站只在有 Origin 时才回这个头。
+//
+// 所以第一次仍用原 URL —— 命中好副本时直接成功，也不浪费浏览器缓存；
+// 失败后再换缓存键重试（每换一次就是一次新的机会，见下面 retries 的取值）。
 const withCacheBust = (url, attempt) => {
   if (attempt === 0) return url
   // 带签名的 URL 不能追加参数，否则签名失效
@@ -1192,9 +1156,13 @@ const withCacheBust = (url, attempt) => {
 }
 
 // 将图片下载为本地 data URL
-// 部分 CDN（如 media.soultalk.cc）首次请求可能返回不带 CORS 头的缓存副本，
-// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''
-const downloadImageToLocal = async(url, retries = 3) => {
+// 图床的 CORS 头不稳定、缓存里还可能存着坏副本，所以这里做多次重试，
+// 成功返回 data URL，全部失败返回 ''（调用方据此退回到「手动下载后重新选择」的引导）
+//
+// 重试次数：每次重试都会换一个缓存键、重新掷一次（实测新键拿到带 ACAO 副本的概率
+// 大约五到七成）。重试只发生在失败路径上，成功会立刻返回，所以加大次数的代价
+// 只体现在真的运气不好时多等几秒。
+const downloadImageToLocal = async(url, retries = 5) => {
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
       const res = await fetch(withCacheBust(url, attempt))
@@ -1917,12 +1885,8 @@ const submit = async() => {
 
     if (isSuccess) {
       draftStore.clearDraft(user.value?.user_id || '')
-      // 已提交成功，清掉表单缓存，下次进来是干净的新建页。
-      // 编辑/克隆不参与缓存，也不该顺手清掉「新建」那份未提交的草稿
+      // 标记已提交：下面的跳转会走同一个路由守卫，靠这个放行而不是再弹一次确认
       formSubmitted = true
-      if (!isRouteDrivenForm()) {
-        clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
-      }
 
       // 创建人设成功且用户还没有昵称时，把人设名设置为昵称
       if (isPersona.value && !isEdit.value && !localStorage.getItem('nikeName')) {
@@ -1953,18 +1917,27 @@ const submit = async() => {
         type: 'success',
         confirmText: t('common.ok')
       })
-      // 从聊天页右侧栏进来的（编辑角色/人设都会带 returnTo 指向聊天页）：保存后回聊天页，
-      // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
-      // 而不是被丢到创作中心。
+      // 编辑完成后的去向 = 进入编辑前的那一页。所有编辑入口都会带 returnTo：
+      // 创作中心列表（我的创作 / 我的人设）、角色主页、聊天页右侧栏。
+      // 以前只特判了聊天页，其余一律跳角色详情页，于是从创作中心点「编辑」进来、
+      // 改完点更新，人会被丢到角色页而不是回到创作中心。
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-      const backToChat = Boolean(returnTo) && router.resolve(returnTo).name === 'chat'
+      const returnRoute = returnTo ? router.resolve(returnTo) : null
+      const backToChat = returnRoute?.name === 'chat'
+      // matched 为空说明 returnTo 指向不存在的路径（手改过地址栏等），交给下面的兜底
+      const canReturnToOrigin = Boolean(returnRoute?.matched?.length)
 
       if (result) {
         if (backToChat) {
+          // 回聊天页并把右侧栏重新打开：用户刚在这个面板里改完，应该回到面板里看到结果
           setStore.showChatRight = true
           router.replace(returnTo)
+        } else if (editingId && canReturnToOrigin) {
+          // replace 而不是 push：不把编辑表单留在历史里，否则从来源页再点返回会回到表单。
+          // 只作用于「更新」分支，新建流程仍走下面的列表插入逻辑。
+          router.replace(returnTo)
         } else if (editingId) {
-          // 更新成功后回到角色详情页看结果（详情页会重新拉一次接口）
+          // 拿不到来源（直接打开或刷新过编辑页）时才回角色详情页看结果（详情页会重新拉一次接口）
           router.push({
             name: 'character',
             params: {
@@ -2019,11 +1992,8 @@ const cancle = async() => {
     })
     if (!res) return
   }
-  // 用户明确选择放弃这次填写：清掉表单缓存，下次进来是空表单；
-  // 标记「已放弃」：路由跳转后组件卸载时不要再把表单缓存回去
-  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
-  formDiscarded = true
-  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
+  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认。
+  // 不用额外清理表单：本页不缓存未提交内容，离开即丢。
   skipLeaveConfirm = true
   // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
   // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏

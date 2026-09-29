@@ -677,7 +677,7 @@
     "personaName": "नाम",
     "personaPhoto": "फ़ोटो",
     "personaTags": "टैग",
-    "leaveConfirm": "यह पेज छोड़ें? आपका भरा हुआ डेटा सुरक्षित रहेगा।",
+    "leaveConfirm": "यह पेज छोड़ें? आपका भरा हुआ डेटा सुरक्षित नहीं रहेगा।",
     "needCharacterBackstory": "कृपया पात्र की पृष्ठभूमि दर्ज करें",
     "needCharacterDialogue": "कृपया पात्र की संवाद शैली दर्ज करें",
     "personaCreateSuccess": "पर्सोना सफलतापूर्वक बनाया गया",

@@ -677,7 +677,7 @@
     "personaName": "Name",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben bleiben erhalten.",
+    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben werden nicht gespeichert.",
     "needCharacterBackstory": "Bitte gib den Hintergrund des Charakters ein",
     "needCharacterDialogue": "Bitte gib den Dialogstil des Charakters ein",
     "personaCreateSuccess": "Persona erfolgreich erstellt",

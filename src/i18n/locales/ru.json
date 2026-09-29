@@ -677,7 +677,7 @@
     "personaName": "Имя",
     "personaPhoto": "Фото",
     "personaTags": "Теги",
-    "leaveConfirm": "Покинуть страницу? Введённые данные сохранятся.",
+    "leaveConfirm": "Покинуть страницу? Введённые данные не будут сохранены.",
     "needCharacterBackstory": "Введите предысторию персонажа",
     "needCharacterDialogue": "Введите стиль общения персонажа",
     "personaCreateSuccess": "Персона создана успешно",

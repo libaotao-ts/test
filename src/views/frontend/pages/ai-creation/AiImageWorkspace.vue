@@ -83,6 +83,7 @@
                   :maxlength="1500"
                   input-id="ai-image-prompt"
                   @ai-writer="writePrompt"
+                  @clear="clearQuickTemplate"
                 />
               </div>
 
@@ -443,7 +444,8 @@ const goCreateState = computed(() => resolveGoCreateState({
   selectedResultUrl: selectedResultUrl.value
 }))
 
-// 配置首次就绪时只初始化服务器提供的默认值，不在后台额度刷新时重建整页状态。
+// 用服务端默认值填表单。这里对性别/提示词/风格/分辨率是**无条件覆盖**，
+// 所以只能由下面的 initializeSelectionsOnce 调用，不要直接调。
 const initializeSelections = normalizedConfig => {
   const initialGender = normalizedConfig.styles.some(style => style.gender === 'female')
     ? 'female'
@@ -454,6 +456,18 @@ const initializeSelections = normalizedConfig => {
     style => style.gender === initialGender
   )?.id || ''
   resolution.value = normalizedConfig.resolutions[0]?.value || ''
+}
+
+// 表单初始化每个 cacheKey 只做一次。同一个 cacheKey 下后续的配置加载
+// （生成后的额度刷新、点「重试」、缓存命中）只更新额度，不能再碰表单 ——
+// 生成后那次 loadConfig({ force: true }) 原来会走到 initializeSelections，
+// 把用户选的范本文案换成服务端的「性别默认提示词」：表现为点一次生成，
+// 图片描述就变成一段和所选范本无关的文案（而且随界面语言本地化，看着像"变中文了"）。
+let initializedCacheKey = ''
+const initializeSelectionsOnce = (normalizedConfig, cacheKey) => {
+  if (initializedCacheKey === cacheKey) return
+  initializedCacheKey = cacheKey
+  initializeSelections(normalizedConfig)
 }
 
 // 配置和快速范本按用户+语言复用；版本号阻止切换作用域后的旧请求回写。
@@ -471,7 +485,7 @@ const loadConfig = async(options = {}) => {
     aiStore.configCacheKeys.image === cacheKey &&
     ['success', 'empty'].includes(configState.value)
   if (hasCachedConfig && !force) {
-    if (configState.value === 'success') initializeSelections(config.value)
+    if (configState.value === 'success') initializeSelectionsOnce(config.value, cacheKey)
     return
   }
 
@@ -491,7 +505,7 @@ const loadConfig = async(options = {}) => {
       ? 'success'
       : 'empty'
     aiStore.setConfig(MEDIA_TYPE.IMAGE, state, normalizedConfig, cacheKey)
-    if (state === 'success') initializeSelections(normalizedConfig)
+    if (state === 'success') initializeSelectionsOnce(normalizedConfig, cacheKey)
   } catch {
     if (owner !== configRequestVersion || cacheKey !== configCacheKey.value) return
     if (!hasCachedConfig) aiStore.setConfig(MEDIA_TYPE.IMAGE, 'error', null, cacheKey)
@@ -540,6 +554,15 @@ const selectQuickTemplate = template => {
   selectedQuickTemplateResultId.value = ''
   selectedTemplateId.value = template.id
   prompt.value = template.prompt.slice(0, 1500)
+}
+
+// 点「清除」时一并解除范本选中：提示词已经清空，卡片上不该再留着选中边框，
+// 生成请求里的 promptInputIds 也要跟着清掉，否则会带着一个已经用不上的范本 ID。
+// 只动 selectedTemplateId —— selectedQuickTemplateResultId 表示的是「选中的结果图」
+// （Create Center 那条链路），和提示词无关；而且那种情况下没有提示词、
+// 「清除」按钮本身是禁用的，走不到这里。
+const clearQuickTemplate = () => {
+  selectedTemplateId.value = ''
 }
 
 // 范本预览统一转换为 GenerationPreview 接受的完成任务结构。
@@ -896,6 +919,13 @@ legend,
     background: #1a1a20;
     color: #bdbdc5;
     font: inherit;
+
+    // 悬浮时文字变金色（页面强调色）。
+    // 必须写在 .selected 之前：两条选择器优先级相同，靠源码顺序决定胜负 ——
+    // 这样「已选中 + 悬浮」保持选中态自己的颜色，不会被悬浮色盖掉。
+    &:hover {
+      color: #f4c680;
+    }
 
     &.selected {
       border-color: #f4c680;

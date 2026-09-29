@@ -219,8 +219,14 @@ onBeforeRouteLeave(to => {
   }
 })
 
+// 窄屏（<960px）下这一页滚的是 document，会给 html 挂一个类把原生滚动条
+// 换成深色细条（规则见 global.css），和宽屏下面板内部那条同款。
+// 挂/摘和 home.vue 的 stable-scrollbar 同一套做法：只在停留本页期间生效。
+const PAGE_SCROLLBAR_CLASS = 'ai-creation-scrollbar'
+
 // 浏览器隐藏时暂停轮询，重新可见后的恢复逻辑由任务管理器统一处理。
 onMounted(() => {
+  document.documentElement.classList.add(PAGE_SCROLLBAR_CLASS)
   taskManager.resumePendingPolling()
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
   // 数据预取由用户 watcher 负责；模块预热继续减少首次进入时的组件解析开销。
@@ -228,6 +234,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove(PAGE_SCROLLBAR_CLASS)
   document.removeEventListener('visibilitychange', taskManager.handleVisibilityChange)
   taskManager.pauseAllPolling()
 })
@@ -330,7 +337,10 @@ onBeforeUnmount(() => {
 .workspace-tab {
   min-width: 112px;
   min-height: 44px;
-  padding: 9px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // padding: 9px 18px;
   border-radius: 999px;
   color: #a7a7b0;
   font-size: 15px;
@@ -388,6 +398,14 @@ onBeforeUnmount(() => {
 .ai-creation-shell :deep(.ai-pane-scroll > .ps__rail-y) {
   width: 8px;
   right: 4px;
+  // 上下各让出圆角的距离。面板是 border-radius: 18px + overflow: hidden，
+  // 轨道铺满整个容器高度的话，两端会伸进圆角区域被裁掉一截，
+  // 滑块看着就像被「咬」掉一块。
+  // perfect-scrollbar 会读这两个 margin 来算轨道高度
+  // （railYHeight = 容器高 − 上下 margin，见 perfect-scrollbar.js 的构造函数），
+  // 所以这里写 18px 就等于把整条轨道从圆角里缩进来，不用改 JS。
+  // 数值要和面板的 border-radius 一致，改圆角时记得同步。
+  margin: 18px 0;
   border-radius: 999px;
   background: transparent !important;
   opacity: 0;

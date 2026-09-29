@@ -677,7 +677,7 @@
     "personaName": "名稱",
     "personaPhoto": "照片",
     "personaTags": "標籤",
-    "leaveConfirm": "確定要離開此頁嗎？尚未提交的內容會保留。",
+    "leaveConfirm": "確定要離開此頁嗎？尚未提交的內容將不會保存。",
     "needCharacterBackstory": "請輸入角色背景故事",
     "needCharacterDialogue": "請輸入角色對話風格",
     "personaCreateSuccess": "人設創建成功",

@@ -677,7 +677,7 @@
     "personaName": "الاسم",
     "personaPhoto": "الصورة",
     "personaTags": "الوسوم",
-    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ سيتم الاحتفاظ بما أدخلته.",
+    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ لن يتم حفظ ما أدخلته.",
     "needCharacterBackstory": "يرجى إدخال خلفية الشخصية",
     "needCharacterDialogue": "يرجى إدخال أسلوب حوار الشخصية",
     "personaCreateSuccess": "تم إنشاء شخصيتك بنجاح",

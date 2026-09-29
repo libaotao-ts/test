@@ -2,11 +2,19 @@ import { defineStore } from 'pinia'
 import pinia from '@/store'
 import { getUserInfo, getUserHistory } from '@/utils/api'
 
+// 请求去重用的运行时句柄。刻意放在 state 外面：
+// main 这个 store 会被整体持久化（store/index.js 里 JSON.stringify(state) 写进 IndexedDB），
+// 而 Promise 序列化后是 {} —— 刷新页面 hydrate 回来后它是个「真值」，
+// 于是 requestUserInfo / queryUserHistory 永远命中「复用已有请求」分支直接返回，
+// 再也不发请求，而且 finally 也永远轮不到执行，等于永久卡死。
+// 表现就是：宝石详情的流水停在登录时那一次快照，之后新消费都不进来；
+// 用户信息同样不再刷新，余额也跟着冻住。
+let userRequestPromise = null
+let userHistoryRequestPromise = null
+
 const userMainStoreHook = defineStore('main', {
   state: () => ({
     user: null, // 用户信息
-    userRequestPromise: null, // 用户信息请求去重
-    userHistoryRequestPromise: null, // 历史记录请求去重
     showClaimData: {
       show: false,
       time: null
@@ -42,20 +50,20 @@ const userMainStoreHook = defineStore('main', {
     },
     // 统一用户信息请求，避免同一时刻重复拉取
     async requestUserInfo(data = {}) {
-      if (this.userRequestPromise) {
-        return this.userRequestPromise
+      if (userRequestPromise) {
+        return userRequestPromise
       }
 
-      this.userRequestPromise = getUserInfo(data)
+      userRequestPromise = getUserInfo(data)
         .then((res) => {
           this.user = res
           return res
         })
         .finally(() => {
-          this.userRequestPromise = null
+          userRequestPromise = null
         })
 
-      return this.userRequestPromise
+      return userRequestPromise
     },
     // 更新用户信息
     async updateUser() {
@@ -74,29 +82,36 @@ const userMainStoreHook = defineStore('main', {
     // 查询钻石记录
     async queryUserHistory() {
       const userId = this.user?.user_id
+      // ⚠️ 临时排查日志：下面每个提前 return 的分支都打了日志，
+      // 排查完连同这几条一起删掉。
+      console.log('[宝石详情] ③ queryUserHistory 被调用，userId =', userId)
       if (!userId) {
+        console.warn('[宝石详情] ③-失败 拿不到 userId，直接返回，不会发请求。user =', this.user)
         return
       }
 
-      if (this.userHistoryRequestPromise) {
-        return this.userHistoryRequestPromise
+      if (userHistoryRequestPromise) {
+        console.log('[宝石详情] ③-复用 已有在途请求，不再发新请求')
+        return userHistoryRequestPromise
       }
 
       try {
-        this.userHistoryRequestPromise = getUserHistory({
+        console.log('[宝石详情] ④ 发起 POST /v3/ai/userHistory')
+        userHistoryRequestPromise = getUserHistory({
           userId
         }).then((res) => {
+          console.log('[宝石详情] ⑤ 响应回来了，条数 =', Array.isArray(res) ? res.length : res)
           if (Array.isArray(res) && res.length > 0) {
             this.gemHistory = res
           }
           return res
         })
 
-        return await this.userHistoryRequestPromise
+        return await userHistoryRequestPromise
       } catch (error) {
-        console.error('UserHistory 请求失败:', error)
+        console.error('[宝石详情] ⑤-失败 UserHistory 请求失败:', error)
       } finally {
-        this.userHistoryRequestPromise = null
+        userHistoryRequestPromise = null
       }
     },
     // 登录，这里的代码是登录后时才把 userId 存储到 localStorage 中，避免游客模式下的 userId 被覆盖

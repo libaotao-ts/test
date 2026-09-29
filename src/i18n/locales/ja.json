@@ -677,7 +677,7 @@
     "personaName": "名前",
     "personaPhoto": "写真",
     "personaTags": "タグ",
-    "leaveConfirm": "このページを離れますか？入力内容は保持されます。",
+    "leaveConfirm": "このページを離れますか？入力内容は保存されません。",
     "needCharacterBackstory": "キャラクターの背景を入力してください",
     "needCharacterDialogue": "キャラクターの会話スタイルを入力してください",
     "personaCreateSuccess": "ペルソナの作成に成功しました",

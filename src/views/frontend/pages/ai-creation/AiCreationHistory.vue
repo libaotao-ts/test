@@ -193,6 +193,7 @@ import {
   createHistoryMediaIdentity,
   isCurrentHistoryMediaIdentity
 } from '@/utils/aiCreation/aiCreationHistoryController'
+import { isCharacterScopedTask } from '@/utils/aiCreation/saveMediaToHistory'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
@@ -248,8 +249,11 @@ const visibleItems = computed(() => {
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
   const completedItems = aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
-      // 角色主页的生成任务由角色页自己消费，不出现在用户级创作历史里
-      .filter(task => !task.requestSnapshot?.character)
+      // 角色主页的生成任务由角色页自己消费，不出现在用户级创作历史里。
+      // 判定走 isCharacterScopedTask 而不是直接看 requestSnapshot.character：
+      // 聊天页 / 创作中心的补录记录同样带 character，一刀切会让聊天页生成的
+      // 图片和视频在历史页里一条都看不到。
+      .filter(task => !isCharacterScopedTask(task))
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)
       .filter(Boolean)

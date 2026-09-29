@@ -27,3 +27,40 @@ html.stable-scrollbar {
 html.stable-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome / Edge / Safari */
 }
+
+/**
+ * AI 创作页的滚动条（窄屏 <960px 时生效）。
+ *
+ * 宽屏下这一页是「整页不滚、面板内部滚」，滚动条是内部的 .ps__thumb-y（深色细条）；
+ * 窄屏没有高度约束，滚的是 document，于是露出浏览器原生的浅色粗条，
+ * 压在深色面板上非常突兀。
+ *
+ * 这里把 document 滚动条换成和页内那条款式一致的深色细条：
+ * 滑块 #3f3f4b、悬浮 #826efe（取值同 AiCreationLayout 的 .ps__thumb-y）。
+ * 用透明边框 + background-clip 把滑块从 10px 收成 6px、两侧留白，
+ * 看起来像浮在页面上，而不是糊满整条轨道。
+ */
+html.ai-creation-scrollbar {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #3f3f4b transparent; /* Firefox */
+}
+
+html.ai-creation-scrollbar::-webkit-scrollbar {
+  width: 10px; /* Chrome / Edge / Safari */
+}
+
+html.ai-creation-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.ai-creation-scrollbar::-webkit-scrollbar-thumb {
+  background: #3f3f4b;
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+html.ai-creation-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #826efe;
+  background-clip: content-box;
+}
