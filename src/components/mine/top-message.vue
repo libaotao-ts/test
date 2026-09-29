@@ -346,7 +346,7 @@ const avatarConfirm = async(data) => {
             >
               {{ user?.name || '' }}
             </div>
-            <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store')">
+            <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store1')">
               <img src="@/assets/pic/pro-icon.png" alt="" />
               <span>{{ t('chat.getPro') }}</span>
             </div>

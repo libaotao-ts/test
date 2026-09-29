@@ -222,7 +222,7 @@ onBeforeRouteLeave(to => {
 // 窄屏（<960px）下这一页滚的是 document，会给 html 挂一个类把原生滚动条
 // 换成深色细条（规则见 global.css），和宽屏下面板内部那条同款。
 // 挂/摘和 home.vue 的 stable-scrollbar 同一套做法：只在停留本页期间生效。
-const PAGE_SCROLLBAR_CLASS = 'ai-creation-scrollbar'
+const PAGE_SCROLLBAR_CLASS = 'app-dark-scrollbar'
 
 // 浏览器隐藏时暂停轮询，重新可见后的恢复逻辑由任务管理器统一处理。
 onMounted(() => {
