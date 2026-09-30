@@ -123,6 +123,9 @@ watch(
 const checkIn = useCheckIn()
 const newUserOffers = useNewUserOffers()
 const claimedCheckInUserId = ref('')
+// 「领取更多」跳 store 时先把签到弹窗收起来（避免盖在 store 上），
+// 这里记住"回来还要接着显示"，由下面的路由 watch 在离开 store 时恢复。
+const restoreCheckInAfterStore = ref(false)
 
 // === 阶段 3B：宝石不足阶梯 ===
 // Web 的 showGemsDialog 所有开启点都是宝石不足场景，弹窗由开到关时尝试 sum2→sum3 阶梯推荐；
@@ -209,9 +212,30 @@ watch(
 )
 
 const handleCheckInClaimMore = () => {
+  // 只收起、不丢弃：从 store 返回时（见下面的路由 watch）要把签到弹窗恢复出来，
+  // 弹窗内容由 useCheckIn 控制器保留，和离开前一致。
+  restoreCheckInAfterStore.value = Boolean(setStore.showCheckIn)
   setStore.showCheckIn = false
   router.push('/store')
 }
+
+// 离开 store（关闭 store / 返回上一页）后恢复签到弹窗。
+// 若返回时已有别的弹窗在显示，就不抢它们的层级（与 maybeShowCheckIn 的口径一致）。
+watch(
+  () => route.name,
+  name => {
+    if (!restoreCheckInAfterStore.value || name === 'store') return
+    restoreCheckInAfterStore.value = false
+    if (
+      setStore.showLogin
+      || setStore.showGemsDialog
+      || setStore.showBenefits
+      || newUserOffers.activeOfferId.value
+      || newUserOffers.gemRewardVisible.value
+    ) return
+    setStore.showCheckIn = true
+  }
+)
 
 // const loginFn = () => {
 //     const url = window.location.href;

@@ -1,15 +1,12 @@
 import { router } from "@/router"
 import { useCharacterInfo } from "@/store/info/index.ts"
 import { ElLoading } from "element-plus"
-import { quarySku, queryCharacter, userChat } from '@/utils/api'
+import { queryCharacter, userChat } from '@/utils/api'
 import { useMainStore } from "@/store/main"
-import { parseActionParams } from "@/utils/global"
-import { settingStore as useSettingStore } from "@/store/notPresist"
 import type { Ref } from "vue"
 import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
-import { logEvent } from "@/utils/logger"
 import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
@@ -48,10 +45,8 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
   }
 }
 
-// 判断是否为付费角色
-const hasCharacterPayed = async(character: Character | MiniCharacter) => {
+const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
   const mainStore = useMainStore()
-  const settingStore = useSettingStore()
 
   if (!mainStore.user?.user_id) {
     console.warn("user not login")
@@ -67,41 +62,19 @@ const hasCharacterPayed = async(character: Character | MiniCharacter) => {
 
   try {
     // 传入的角色是不完整的，只包含sku和uuid等身份信息
-    let completeCharacterPromise: Promise<Character> | null = null
+    let completeCharacter = character as Character
     if (character.isMini) {
-      completeCharacterPromise = queryCharacter({
+      const res = await queryCharacter({
         userId: mainStore.user.user_id,
         characterId: [character.uuid]
       })
+      completeCharacter = res?.[0] || (character as Character)
     }
 
-    const skuPromise = quarySku({
-      userId: mainStore.user.user_id,
-      sku: character.sku
-    })
-
-    const [skuRes, completeCharacterRes] = await Promise.all([skuPromise, completeCharacterPromise])
-    const completeCharacter = completeCharacterRes ? completeCharacterRes[0] : (character as Character)
-
-    console.log('hasCharacterPayed 响应:', skuRes, completeCharacterRes)
-    // 商品已付款
-    if (skuRes.paid) {
-      createNewChatData(completeCharacter, loading)
-    } else {
-      console.log("skuRes.action", skuRes.action)
-      const obj = parseActionParams(skuRes.action)
-      const matches = obj.title.match(/\d+/g) // 匹配所有连续数字
-      const number = matches ? Number(matches[0]) : null // 转换为数字类型
-      settingStore.unlockPhotoDialogModel.coverImg = completeCharacter.cover
-      settingStore.unlockPhotoDialogModel.targetSku = skuRes.sku
-      settingStore.unlockPhotoDialogModel.needPayGems = number || 50
-      settingStore.unlockPhotoDialogModel.unlockTargetType = 'character'
-      settingStore.unlockPhotoDialogModel.showFlag = true
-      loading.close()
-    }
+    createNewChatData(completeCharacter, loading)
   } catch (error) {
     loading.close()
-    console.error('hasCharacterPayed 请求失败:', error)
+    console.error('进入角色聊天失败:', error)
   }
 }
 
@@ -119,7 +92,7 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     || preChatCharacterIx < 0
     || preChatCharacterIx >= chatArr.length) {
     // createNewChatData(data);
-    hasCharacterPayed(character)
+    enterNewCharacterChat(character)
     return
   }
 
@@ -134,9 +107,7 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
       characterStore.changeChat(chatArr[index].init.conversation)
       router.push('/chat')
     } else {
-      hasCharacterPayed(character)
+      enterNewCharacterChat(character)
     }
   }
-
-  logEvent(`click_character_${character.uuid}`, {})
 }
