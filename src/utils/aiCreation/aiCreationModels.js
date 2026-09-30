@@ -128,17 +128,37 @@ export const normalizePosterUrl = (payload = {}, request = {}) =>
     payload.requestSnapshot?.cover
   ])
 
+// 同源同路径：签名 URL 每次读取都会换 exp / 签名，只有 origin + pathname 是稳定身份。
+const mediaResourcePath = value => {
+  try {
+    const url = new URL(value)
+    return `${url.origin}${url.pathname}`
+  } catch {
+    return ''
+  }
+}
+
 /**
  * 视频封面是不是「发起生成时带的参考图」。
  *
  * 旧版本把 request.image / requestSnapshot.image 放进了 normalizePosterUrl 的候选链，
  * 于是本地已持久化的视频任务 posterUrl 可能就是参考图。这类值不是这条视频的封面，
  * 加载时需要清掉，否则整列视频会一直显示同一张参考图。
+ *
+ * 只比对完整地址会漏掉「同一张图换了签名」：角色主页「让他动起来」带进来的参考图是带
+ * exp 的签名地址，后端存下来再读出来会重新签发（同源同路径、查询串不同），于是这类
+ * 影片的封面会留下来 —— 表现为只有从角色页生成的影片会闪出那张角色大图。
+ * 签名/有效期只体现在查询串里，路径才是图片本身的身份，所以这里同时比对同源同路径。
  */
 export const isReferenceImagePoster = (posterUrl, requestSnapshot = {}) => {
   const poster = normalizeRemoteMediaUrl(posterUrl)
   if (!poster) return false
-  return collectRemoteUrls([requestSnapshot?.image, requestSnapshot?.cover]).includes(poster)
+  const references = collectRemoteUrls([requestSnapshot?.image, requestSnapshot?.cover])
+  if (references.includes(poster)) return true
+
+  const posterPath = mediaResourcePath(poster)
+  return Boolean(posterPath) &&
+    references.some(reference => mediaResourcePath(reference) === posterPath)
 }
 
 export const normalizeTaskResponse = (payload = {}, mediaType) => {

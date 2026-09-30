@@ -1,6 +1,6 @@
 <template>
   <div class="retain-grid-wrapper">
-    <img class="grid-img" :src="require('@/assets/images/subscribePopup/grid.webp')" alt="">
+    <img class="grid-img" :src="require('@/assets/images/subscribePopup/grid.png')" alt="">
     <div class="left-purple-gem">
       <img :src="require('@/assets/images/subscribePopup/purple_gem.webp')" alt="">
     </div>
@@ -32,10 +32,10 @@ const { t } = useI18n()
 
   .grid-img {
     position: absolute;
-    top: -110%;
+    top: -20%;
     left: -10%;
-    width: 156px;
-    height: 277px;
+    width: 153px;
+    height: auto;
   }
 
   // 左边宝石

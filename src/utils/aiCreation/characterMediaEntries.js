@@ -1,4 +1,4 @@
-import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { MEDIA_TYPE, isReferenceImagePoster } from '@/utils/aiCreation/aiCreationModels'
 
 /**
  * 角色本地媒体记录：角色主页（role-info.vue）、聊天页（chat-content.vue）和
@@ -35,6 +35,8 @@ const firstMediaReference = value => {
  * 视频封面只认后端真实返回的海报：poster 等于发起任务时带的参考图时，
  * 说明它只是 normalizePosterUrl 的 request.image 兜底值（角色封面 / 上传的参考图），
  * 不是这条视频的封面，留空交给卡片显示首帧，否则整列视频卡片会是同一张角色封面。
+ * 「等于参考图」由 isReferenceImagePoster 统一判断：签名 URL 续期后同源同路径也要算同一张，
+ * 否则「让他动起来」这种带签名参考图的影片会保住角色大图当封面。
  */
 export const buildCharacterMediaEntry = (task = {}) => {
   const taskId = String(task.taskId || '')
@@ -53,7 +55,7 @@ export const buildCharacterMediaEntry = (task = {}) => {
     mediaType,
     resultUrl,
     posterUrl: mediaType === MEDIA_TYPE.VIDEO
-      ? (posterUrl && !references.includes(posterUrl) ? posterUrl : '')
+      ? (posterUrl && !isReferenceImagePoster(posterUrl, task.requestSnapshot) ? posterUrl : '')
       : (posterUrl || references[0] || ''),
     prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || '')
   }

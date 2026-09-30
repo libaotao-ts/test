@@ -144,39 +144,46 @@
           </div>
         </header>
 
+        <!-- Selected Video Preview：固定在结果区顶部，不参与下方缩略图区的滚动。 -->
+        <section
+          v-if="selectedCompletedVideo"
+          class="video-preview"
+          :aria-label="t('aiCreation.selectedVideoPreview')"
+        >
+          <div class="video-preview-stage">
+            <video
+              ref="previewVideo"
+              :src="selectedCompletedVideo.resultUrl"
+              :class="{ 'is-ready': isPreviewVideoReady }"
+              controls
+              playsinline
+              preload="metadata"
+              @loadedmetadata="handlePreviewLoadedMetadata"
+              @loadeddata="recheckPreviewReveal"
+              @canplay="recheckPreviewReveal"
+              @seeked="recheckPreviewReveal"
+              @playing="recheckPreviewReveal"
+              @play="pausePreviousVideo"
+              @error="handlePreviewError"
+            ></video>
+            <div
+              class="video-preview-cover"
+              :class="{ 'is-hidden': isPreviewVideoReady }"
+              aria-hidden="true"
+            ></div>
+          </div>
+          <div v-if="previewMediaError" class="media-error" role="alert">
+            <p>{{ t('aiCreation.configError') }}</p>
+            <button type="button" @click="reloadSelectedVideo">{{ t('aiCreation.retry') }}</button>
+          </div>
+        </section>
+
+        <!-- 只有这一块滚动：缩略图（任务卡）区域占满播放器下方的剩余高度。 -->
         <PerfectScrollbar
           class="results-scroll ai-pane-scroll"
           :options="paneScrollbarOptions"
           watch-options
         >
-          <!-- Selected Video Preview：只播放当前选中的已完成任务。 -->
-          <section
-            v-if="selectedCompletedVideo"
-            class="video-preview"
-            :aria-label="t('aiCreation.selectedVideoPreview')"
-          >
-            <!-- 刻意不设 poster，并用 key 强制重建元素：切换选中视频时若复用同一个
-                 <video> 只换 src，浏览器会先把 poster 画满整个播放器（Safari 还会
-                 继续显示上一条视频的最后一帧），等新视频首帧解码完再替换掉，表现为
-                 「两张视频互点中间闪一张大图」。播放器直接显示真实首帧（由
-                 seekVideoCoverFrame 保证），封面图只保留在结果卡缩略图上。 -->
-            <video
-              :key="selectedCompletedVideo.clientId"
-              ref="previewVideo"
-              :src="selectedCompletedVideo.resultUrl"
-              controls
-              playsinline
-              preload="metadata"
-              @loadedmetadata="seekVideoCoverFrame($event.currentTarget)"
-              @play="pausePreviousVideo"
-              @error="previewMediaError = true"
-            ></video>
-            <div v-if="previewMediaError" class="media-error" role="alert">
-              <p>{{ t('aiCreation.configError') }}</p>
-              <button type="button" @click="reloadSelectedVideo">{{ t('aiCreation.retry') }}</button>
-            </div>
-          </section>
-
           <!-- Processing / Completed Tasks：卡片本身只负责状态、选中和全屏入口。 -->
           <GenerationGallery
             v-if="videoTasks.length"
@@ -193,7 +200,6 @@
       </aside>
     </div>
 
-    <!-- 全屏预览使用独立 video，不复用右侧普通播放器的 DOM 和播放状态。 -->
     <GenerationPreview
       :task="previewTask"
       :open="Boolean(previewTask)"
@@ -226,7 +232,7 @@ import {
   validateAiVideoForm
 } from '@/utils/aiCreation/aiVideoWorkspaceModels'
 import { useProvidedAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
-import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
+import { seekVideoCoverFrame, whenVideoFramePainted } from '@/utils/aiCreation/videoCoverFrame'
 import AiPromptEditor from './components/AiPromptEditor.vue'
 import AiReferenceUploader from './components/AiReferenceUploader.vue'
 import GenerationGallery from './components/GenerationGallery.vue'
@@ -279,6 +285,96 @@ const selectedCompletedVideo = computed(() => videoTasks.value.find(task =>
   task.status === TASK_STATUS.COMPLETED &&
   Boolean(task.resultUrl)
 ) || null)
+
+// 选中视频的媒体身份：换视频、以及签名地址续期（同一条任务换了 URL）都算一次切换。
+const selectedVideoIdentity = computed(() => {
+  const task = selectedCompletedVideo.value
+  return task ? `${task.clientId}::${task.resultUrl || ''}` : ''
+})
+
+const isPreviewVideoReady = ref(false)
+let previewRevealToken = 0
+
+// 作废上一次「等首帧」的登记：换片、重载、卸载都要调用，避免旧登记揭错幕。
+const cancelPreviewReveal = () => {
+  previewRevealToken += 1
+}
+
+// 登记「等首帧呈现」。只有「登记时那一条影片」的帧才算数：
+// 用 selectedVideoIdentity（clientId + 地址）而不是只比地址，同一地址的两条任务、
+// 以及签名地址续期，都能被区分开。
+const armPreviewReveal = () => {
+  const video = previewVideo.value
+  if (!video) return
+  const identity = selectedVideoIdentity.value
+  const expectedSrc = selectedCompletedVideo.value?.resultUrl || ''
+  if (!expectedSrc) return
+
+  cancelPreviewReveal()
+  const token = previewRevealToken
+  const isCurrent = () =>
+    token === previewRevealToken &&
+    identity === selectedVideoIdentity.value &&
+    video.getAttribute('src') === expectedSrc
+
+  void whenVideoFramePainted(video, { isCurrent }).then(canReveal => {
+    if (!canReveal || token !== previewRevealToken) return
+    isPreviewVideoReady.value = true
+  })
+}
+
+// 媒体事件只用来「尽快重新检查一次」：数据就绪不等于帧已呈现，
+// 提前揭幕就是白闪的来源，真正的判定交给 whenVideoFramePainted。
+const recheckPreviewReveal = () => {
+  if (isPreviewVideoReady.value) return
+  armPreviewReveal()
+}
+
+// 元数据就绪先把首帧归位，再重新登记「等首帧呈现」：
+const handlePreviewLoadedMetadata = event => {
+  seekVideoCoverFrame(event?.currentTarget)
+  recheckPreviewReveal()
+}
+
+// 媒体加载失败：停掉「等首帧」，避免兜底放行后反而露出空白视频层。
+const handlePreviewError = () => {
+  previewMediaError.value = true
+  cancelPreviewReveal()
+}
+
+// 浏览器可能拒绝带声音的自动播放，这里退回静音播放，用户仍可用控件取消静音。
+const playSelectedVideo = async() => {
+  const video = previewVideo.value
+  if (!video) return
+  try {
+    await video.play()
+  } catch {
+    video.muted = true
+    try {
+      await video.play()
+    } catch {
+      // 仍被拒绝时保留首帧，用户可以手动点播放
+    }
+  }
+}
+
+watch(selectedVideoIdentity, async() => {
+  // 播放器始终复用同一个元素：src 真的换了才需要重新等画面。
+  // 两条任务记录指向同一个地址时 src 不变，浏览器也不会再出帧，
+  // 这时保持可见，否则播放器会一直停在透明状态。
+  const video = previewVideo.value
+  const expectedSrc = selectedCompletedVideo.value?.resultUrl || ''
+  const srcUnchanged = Boolean(video && expectedSrc && video.getAttribute('src') === expectedSrc)
+  isPreviewVideoReady.value = srcUnchanged
+  if (srcUnchanged) {
+    cancelPreviewReveal()
+  } else {
+    // 先等 DOM 换上新的 src 再登记，确保等的是新影片的首帧。
+    await nextTick()
+    armPreviewReveal()
+  }
+  void playSelectedVideo()
+})
 
 // 已完成任务的封面和视频地址都是带 exp 的签名 URL（约 1 小时），任务完成后轮询就停了，
 // 地址不会自己更新；这里按 taskId 向服务端续期，避免封面过期后变黑 / 消失。
@@ -512,8 +608,14 @@ const pausePreviousVideo = event => {
 // 仅重载当前普通播放器；全屏预览拥有自己的重载状态。
 const reloadSelectedVideo = () => {
   previewMediaError.value = false
+  isPreviewVideoReady.value = false
+  cancelPreviewReveal()
   const video = previewVideo.value
-  if (video) video.load()
+  if (!video) return
+  video.load()
+  // load() 会重新走一遍 metadata → seek 首帧，同样要等首帧呈现再揭幕。
+  armPreviewReveal()
+  void nextTick(playSelectedVideo)
 }
 
 // ---------- 提示词复用 ----------
@@ -564,6 +666,9 @@ const handleMediaUrlVisibilityChange = () => {
 onMounted(async() => {
   await loadConfig()
   consumeQueuedPromptReuse()
+  // 首屏就可能已经选中某条影片（刷新后恢复选中）：挂载时同样要登记「等首帧呈现」，
+  // 否则这条路径没人揭幕，播放器会一直停在遮罩下面。
+  if (selectedCompletedVideo.value) armPreviewReveal()
   void refreshStaleVideoMediaUrls()
   document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
   mediaUrlRefreshTimer = window.setInterval(() => {
@@ -574,6 +679,7 @@ onMounted(async() => {
 // 路由切走会直接卸载工作区，必须显式停止仍在播放的普通预览，并清掉续期监听。
 onBeforeUnmount(() => {
   pauseActiveVideo()
+  cancelPreviewReveal()
   document.removeEventListener('visibilitychange', handleMediaUrlVisibilityChange)
   if (mediaUrlRefreshTimer !== null) window.clearInterval(mediaUrlRefreshTimer)
   mediaUrlRefreshTimer = null
@@ -827,16 +933,56 @@ legend,
 }
 
 // 结果与视频预览
+// 播放器固定在结果区顶部（桌面端 .results-pane 是 flex 列，见下方媒体查询），
+// 滚动只作用于下方缩略图区域（.results-scroll）；与滚动区的间距由缩略图区自己的内边距提供。
 .video-preview {
   padding: 20px 24px 0;
+}
+
+.video-preview-stage {
+  position: relative;
+}
+
+// 揭幕前的黑底遮罩：换片到新片首帧呈现之间，用它把播放器位置压成黑，
+// 避免上一部影片的残留画面停在那里；遮罩不吃指针事件，原生控件仍可点。
+//
+// transition 必须写在 &.is-hidden 上而不是基础规则上：写在基础规则上就是双向过渡，
+// 「遮罩盖回来」也要走 160ms，换片那一瞬间它仍停在透明状态，等于没有兜底。
+.video-preview-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 12px;
+  background: #000;
+  opacity: 1;
+  pointer-events: none;
+
+  &.is-hidden {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
 }
 
 .video-preview video {
   display: block;
   width: 100%;
-  max-height: 420px;
+  // 画面按自身比例内缩，比例和盒子不一致时留黑边，绝不拉伸成一张大图。
+  height: min(250px, 45vh);
+  object-fit: contain;
   border-radius: 12px;
   background: #000;
+  // 元素创建到真实画面解码完成之间保持透明：否则切换选中视频时，
+  // 上一条视频留在播放器位置的画面会短暂可见（Safari 尤其明显）。
+  opacity: 0;
+
+  // transition 同样只能写在 &.is-ready 上：隐藏必须当帧瞬时生效。
+  // 写在基础规则上时，换片后元素仍以接近满不透明停留 160ms，
+  // 而新影片往往十几毫秒就解出首帧 —— 那一帧（首帧偏亮时就是「白闪」）
+  // 正好落在这段过渡里被看见。
+  &.is-ready {
+    opacity: 1;
+    transition: opacity 160ms ease;
+  }
 }
 
 .media-error {
@@ -898,6 +1044,13 @@ button:focus-visible {
   .results-pane {
     display: flex;
     flex-direction: column;
+  }
+
+  // 播放器固定：不参与压缩，剩余高度全部给下方缩略图滚动区。
+  // 播放器本身保持原来的外观（占满宽度、高度按影片比例、最高 420px），
+  // 这里只把它钉在结果区顶部，不改它的尺寸表现。
+  .video-preview {
+    flex: none;
   }
 
   .results-scroll {
