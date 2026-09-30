@@ -28,7 +28,9 @@
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
         <div class="item-info">
-            <div class="title" :title="item.name">{{ item.name }}</div>
+            <div class="title-row">
+                <div class="title" :title="item.name">{{ item.name }}</div>
+            </div>
             <div class="tags">
             <template v-for="(i, index) in displayTags" :key="index">
                 <div v-if="index < 2">
@@ -46,13 +48,19 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
   item: {
-    type: Object as () => {
-                        thumbnail_cover?: string;
+        type: Object as () => {
+            uuid?: string;
+            thumbnail_cover?: string;
             webp_cover?: string;
             cover?: string;
             name: string;
             personality: string[];
-            bio?: string
+            bio?: string;
+            like_count?: number;
+            favorite_count?: number;
+            is_like?: boolean;
+            is_favorite?: boolean;
+            stats?: { likes?: number; favorites?: number };
         },
     required: true
   },
@@ -103,10 +111,8 @@ onMounted(() => {
   const rtt = typeof connection?.rtt === 'number' ? connection.rtt : undefined
   const saveDataEnabled = Boolean(connection?.saveData)
 
-  // Prefer low bandwidth usage for users who explicitly enabled data saver.
   if (saveDataEnabled) return
 
-  // Use link quality (Mbps + RTT) instead of network generation labels.
   let delay = 900
   if ((downlink !== undefined && downlink < 1.5) || (rtt !== undefined && rtt > 320)) {
     delay = 1600
@@ -254,6 +260,15 @@ const notPaid = (item: any) => {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         padding: 0 12px;
     }
 
@@ -289,6 +304,7 @@ const notPaid = (item: any) => {
         font-size: 14px;
         color: rgba(255, 255, 255, 0.75);
         line-height: 1.5;
+        line-clamp: 3;
         -webkit-line-clamp: 3;
         // backdrop-filter: blur(8px);
         // background-color: rgba(0, 0, 0, 0.4);

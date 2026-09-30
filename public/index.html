@@ -23,6 +23,35 @@
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://firebaselogging-pa.googleapis.com">
     <link rel="dns-prefetch" href="https://talk.aichat100.com">
+    <!-- 首屏接口与图片 CDN 提前建连，省掉 TLS/RTT 时间（原先只有 dns-prefetch） -->
+    <link rel="preconnect" href="https://talk.aichat100.com" crossorigin>
+    <link rel="preconnect" href="https://img.aichat100.com" crossorigin>
+    <link rel="preconnect" href="https://icdn1.emarachat.ai" crossorigin>
+
+    <!--
+      首页首屏 LCP 封面预加载。
+      /home、/{lang}/home、/ 这三个入口的首屏最大元素是轮播第一张角色封面，它由 JS 拉 explore 接口后渲染，
+      浏览器原本要等「JS 下载执行 + 接口返回」才发现这张图（实测 Resource load delay 约 2300ms）。
+      下面的 URL 由 scripts/prerender-localized.js 在构建期写入占位符，并且只在首页路径注入 preload，
+      其他路由（/chat、/create 等）不会白下载这张图。占位符未被替换或构建期取不到图片时脚本直接跳过。
+      放在 preconnect 之后，图片请求可以复用已预热的连接。
+    -->
+    <script>
+      (function () {
+        var heroSrc = '__HOME_HERO_PRELOAD__'
+        var looksLikeUrl = heroSrc.indexOf('http') === 0 || heroSrc.charAt(0) === '/'
+        if (!looksLikeUrl) return
+        var path = window.location.pathname.replace(/\/+$/, '')
+        var isHomePath = path === '' || path === '/home' || /^\/[A-Za-z-]+\/home$/.test(path)
+        if (!isHomePath) return
+        var link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.fetchPriority = 'high'
+        link.href = heroSrc
+        document.head.appendChild(link)
+      })()
+    </script>
 
     <!-- Mobile Optimization -->
     <meta name="format-detection" content="telephone=no">

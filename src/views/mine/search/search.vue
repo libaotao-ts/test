@@ -92,7 +92,7 @@ export default {
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { getSearchData } from '@/utils/api'
+import { getHotSearchTags, getSearchData } from '@/utils/api'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

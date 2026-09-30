@@ -47,11 +47,12 @@
               v-else
               :key="'video-' + mediaKey(task)"
               :src="task.resultUrl"
-              :poster="task.posterUrl"
+              :poster="safePosterUrl(task)"
               :aria-label="t('aiCreation.generatedVideo')"
               muted
               playsinline
               preload="metadata"
+              @loadedmetadata="seekVideoCoverFrame($event.currentTarget, hasVideoPoster(task))"
               @error="mediaFailed(task)"
             ></video>
           </button>
@@ -67,11 +68,12 @@
             v-else-if="task.mediaType === MEDIA_TYPE.VIDEO && task.resultUrl"
             :key="'video-' + mediaKey(task)"
             :src="task.resultUrl"
-            :poster="task.posterUrl"
+            :poster="safePosterUrl(task)"
             :aria-label="t('aiCreation.generatedVideo')"
             controls
             playsinline
             preload="metadata"
+            @loadedmetadata="seekVideoCoverFrame($event.currentTarget, hasVideoPoster(task))"
             @error="mediaFailed(task)"
           ></video>
           <div v-else class="generation-placeholder" aria-hidden="true"></div>
@@ -125,6 +127,8 @@ import {
   TASK_STATUS,
   sortGenerationTasksNewestFirst
 } from '@/utils/aiCreation/aiCreationModels'
+import { getVideoPosterUrl } from '@/utils/aiCreation/aiVideoWorkspaceModels'
+import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 import MediaPreviewButton from './MediaPreviewButton.vue'
 
 /**
@@ -185,11 +189,17 @@ onBeforeUnmount(() => {
 })
 
 // 完成结果卡只负责选中任务和打开全屏；右侧可播放的普通预览由 AiVideoWorkspace 统一承载。
-const hasPreviewMedia = task =>
-  task.status === TASK_STATUS.COMPLETED &&
-  Boolean(task.mediaType === MEDIA_TYPE.VIDEO
-    ? task.resultUrl
-    : task.resultUrl || task.posterUrl)
+const hasPreviewMedia = task => {
+  if (task.status !== TASK_STATUS.COMPLETED) return false
+  // 视频必须有真实 resultUrl 才能播放；图片允许退到 posterUrl 作为占位。
+  return task.mediaType === MEDIA_TYPE.VIDEO
+    ? Boolean(task.resultUrl)
+    : Boolean(task.resultUrl || task.posterUrl)
+}
+
+const safePosterUrl = task => getVideoPosterUrl(task)
+// 没有真实封面时才需要 seek 首帧，避免有封面时多做一次多余的请求。
+const hasVideoPoster = task => Boolean(safePosterUrl(task))
 
 // 媒体错误按 clientId 独立记录，不把任务业务状态改成 FAILED。
 const mediaFailed = task => failedMedia.value.add(task.clientId)

@@ -106,7 +106,23 @@
           id="official-tab"
         >
           <div class="gallary-image">
-            <div class="unlock pointer" @click="clickUnlockAll" v-if="isUnlockAllBtn"></div>
+            <!-- 一键解锁横幅：原来用 unlock.png（英文文案烧在图里），改成文案 + 样式，跟着语言切换 -->
+            <div
+              class="unlock pointer"
+              @click="clickUnlockAll"
+              v-if="isUnlockAllBtn"
+              role="button"
+              :aria-label="$t('unlock.unlockPhotos')"
+            >
+              <span class="unlock-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                  <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                </svg>
+              </span>
+              <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
+              <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
+            </div>
             <div class="gallary-container">
               <div
                 @click="clickPhoto(i, true, index)"
@@ -115,7 +131,7 @@
                 :key="i.sku"
               >
                 <div class="mask" v-if="!i.large">
-                  <img src="@/assets/pic/unlockimg.png" alt="" />
+                  <UnlockBadge class="unlock-badge-box" />
                 </div>
                 <!-- .noreload：错误交给 handleMediaError 走接口换新签名地址，
                      不让 v-lazyload 内部的整页刷新把刚拿到的新地址丢掉 -->
@@ -158,7 +174,8 @@
                 </div>
               </div>
             </div>
-            <div class="video-empty" v-if="!galleryImages.length">
+            <!-- 加载中不显示「没有图片」，避免把 loading 误报成空 -->
+            <div class="video-empty" v-if="!galleryImages.length && !isMediaLoading">
               {{ $t('chat.noImage') }}
             </div>
           </div>
@@ -177,7 +194,8 @@
               <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
               <video :src="v.video" controls></video>
             </div>
-            <div class="video-empty" v-if="!galleryVideos.length">
+            <!-- 加载中不显示「没有视频」，同上 -->
+            <div class="video-empty" v-if="!galleryVideos.length && !isMediaLoading">
               {{ $t('chat.noVideo') }}
             </div>
           </div>
@@ -297,10 +315,13 @@
 <script setup>
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
+import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
+import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { parseActionParams } from '@/utils/global'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
@@ -312,9 +333,10 @@ import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import * as bootstrap from 'bootstrap'
 import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -326,6 +348,8 @@ const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const { t } = useI18n()
+// 全局 action 弹窗，删除图片 / 视频的二次确认与角色主页保持同一套
+const action = inject('actionDialog')
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
 const props = defineProps({
@@ -340,6 +364,77 @@ const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.run
 const officialPhotos = ref([])
 const galleryImages = ref([])
 const galleryVideos = ref([])
+// 这三个 tab 的数据是异步拉回来的：loading 期间要把上一个角色的内容挡掉，
+// 否则用户不等加载完就点官方/相簿/影片，会直接看到别的角色的图片和视频。
+const isMediaLoading = ref(false)
+
+// 角色主页（role-info）的 Gallery / Videos 读的是本机记录
+// char-media:<userId>:<characterId>（聊天页生成完成时写入）。
+// 这里用同一份数据补齐接口没返回的部分，让「聊天页角色详情」和「角色主页」
+// 三个 tab 的图片、视频保持一致（官方面板仍走接口 photos）。
+const localMediaStorageKey = () =>
+  `char-media:${user.value?.user_id || 'guest'}:${displayCharacter.value?.uuid || ''}`
+
+const readLocalMediaEntries = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(localMediaStorageKey()) || '[]')
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+// 本机记录 → 侧栏卡片结构（接口数据用的是 task_id + large / video）
+const buildLocalMediaCards = () => {
+  const images = []
+  const videos = []
+  readLocalMediaEntries().forEach((entry) => {
+    const taskId = String(entry?.taskId || '')
+    const url = String(entry?.resultUrl || '')
+    if (!taskId || !url) return
+    const base = {
+      task_id: taskId,
+      cover: entry.posterUrl || '',
+      prompt: entry.prompt || ''
+    }
+    if (entry.mediaType === MEDIA_TYPE.VIDEO) videos.push({ ...base, video: url })
+    else images.push({ ...base, large: url, image: url })
+  })
+  return { images, videos }
+}
+
+// 接口数据在前（签名地址更新），本机记录补齐接口没有的部分，按 task_id / 地址去重
+const mergeMediaCards = (primary, extra, urlFields) => {
+  const seen = new Set()
+  const merged = []
+  for (const item of [...(primary || []), ...(extra || [])]) {
+    const keys = [String(item?.task_id || '')]
+      .concat(urlFields.map(field => String(item?.[field] || '')))
+      .filter(Boolean)
+    if (!keys.length || keys.some(key => seen.has(key))) continue
+    keys.forEach(key => seen.add(key))
+    merged.push(item)
+  }
+  return merged
+}
+
+const mergeLocalMediaCards = () => {
+  const localCards = buildLocalMediaCards()
+  galleryImages.value = mergeMediaCards(galleryImages.value, localCards.images, ['large', 'image'])
+  galleryVideos.value = mergeMediaCards(galleryVideos.value, localCards.videos, ['video'])
+}
+
+// 删除成功时同步摘掉本机记录，否则刷新后角色主页 / 侧栏会把这条又显示回来
+const removeLocalMediaEntry = (taskId) => {
+  const id = String(taskId || '')
+  if (!id) return
+  try {
+    const next = readLocalMediaEntries().filter(entry => String(entry?.taskId || '') !== id)
+    localStorage.setItem(localMediaStorageKey(), JSON.stringify(next))
+  } catch {
+    // 无痕模式等写不进去时忽略，只影响本机缓存
+  }
+}
 
 
 // 暂时无用的
@@ -410,12 +505,22 @@ const deleteMedia = async(item, type) => {
   setStore.sidebarDialogOpen = true
   let confirmed = false
   try {
-    await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
-      confirmButtonText: t('common.ok'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    confirmed = true
+    if (action) {
+      // 与角色主页一致：复用全局 action 弹窗（与删除角色 / 删除会话同一套）
+      confirmed = await action({
+        title: t('common.delete'),
+        message: t('chat.deleteMediaConfirm'),
+        type: 'warn',
+        confirmText: t('common.delete')
+      })
+    } else {
+      await ElMessageBox.confirm(t('chat.deleteMediaConfirm'), t('common.delete'), {
+        confirmButtonText: t('common.ok'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      })
+      confirmed = true
+    }
   } catch {
     confirmed = false // 用户取消
   } finally {
@@ -439,6 +544,8 @@ const deleteMedia = async(item, type) => {
       user_id: user.value?.user_id
     })
     if (res?.success) {
+      // 同步摘掉角色主页读取的那份本机记录，避免删除后又被本机缓存显示回来
+      removeLocalMediaEntry(item?.task_id)
       ElMessage.success(t('chat.deleteSuccess'))
     } else {
       ElMessage.error(t('chat.deleteFailed'))
@@ -472,8 +579,12 @@ const handleMediaError = async(event) => {
 const fetchCharacterMedia = async() => {
   const characterId = displayCharacter.value?.uuid
   if (!characterId || !user.value?.user_id) return
+  isMediaLoading.value = true
   try {
     const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
+    // 等待期间用户可能已经切到别的角色：这份响应属于上一个角色，直接丢掉，
+    // 否则会把别人的官方照片 / 相册 / 影片写进当前角色的三个 tab。
+    if (displayCharacter.value?.uuid !== characterId) return
     const info = Array.isArray(res) ? res[0] : null
     console.log('fetchCharacterMedia111', characterId, info,res)
     if (info) {
@@ -484,7 +595,12 @@ const fetchCharacterMedia = async() => {
     }
   } catch (error) {
     console.error('获取角色媒体失败:', error)
+    if (displayCharacter.value?.uuid !== characterId) return
   }
+  // 接口没返回或请求失败时，本机记录同样要展示（角色主页能看到的那批媒体）
+  mergeLocalMediaCards()
+  // 只有还是同一个角色时才收掉 loading（切走了的话交给新的那次请求）
+  isMediaLoading.value = false
 }
 
 // 当前聊天中已生成完成的图片/视频数量（用于监听生成完成，实时刷新相簿与影片）
@@ -701,7 +817,19 @@ watch(
   (uuid) => {
     // 切换角色后允许对新角色重新做一次过期图片刷新
     mediaRefreshGuard.reset()
-    if (uuid) fetchCharacterMedia()
+    // 先把上一个角色的三份列表清掉：数据是异步拉回来的，不清空的话在 loading 期间
+    // （用户这时点官方/相簿/影片）会直接显示上一个角色的图片和视频。
+    officialPhotos.value = []
+    galleryImages.value = []
+    galleryVideos.value = []
+    // 解锁横幅也是按角色的照片状态算的，跟着一起重置，避免挂在上一个角色的状态上
+    isUnlockAllBtn.value = false
+    if (uuid) {
+      isMediaLoading.value = true
+      fetchCharacterMedia()
+    } else {
+      isMediaLoading.value = false
+    }
   }
 )
 //专门写一个监听来判断setStore.unlockPhotoDialogModel.showFlag的变化，来刷新相册
@@ -826,14 +954,8 @@ const clickUnlockAll = async() => {
         fetchCharacterMedia()
       }
     } else {
-      const obj = parseActionParams(res.action)
-      if (obj.action === 'action' && obj.type === 'gems') {
-        loading.close()
-        setStore.showGemsDialog = true
-      } else {
-        router.push('/store')
-        scrollTo(0, 20000)
-      }
+      loading.close()
+      openGemsInsufficientPurchase()
     }
 
     console.log(res)
@@ -932,12 +1054,7 @@ const makeItMove = async(photo) => {
 
     const action = err?.response?.data?.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        setStore.showGemsDialog = true
-      } else {
-        router.push('/store')
-      }
+      openGemsInsufficientPurchase()
     } else {
       ElMessage.error(t('chat.makeItMoveFailed'))
     }
@@ -1115,9 +1232,61 @@ const handleClick = myClickHandler
         width: 322px;
         height: 70px;
         border-radius: 12px;
-        background: url('@/assets/pic/unlock.png') no-repeat;
-        background-size: cover;
         margin: 20px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        color: #fff;
+        // 取色自原图 unlock.png：左粉 → 中暗 → 右紫，右侧紫色按钮
+        background: linear-gradient(
+          90deg,
+          #fea5a5 0%,
+          #b4787f 18%,
+          #3a2a2e 42%,
+          #1a1526 62%,
+          #4a3f74 80%,
+          #9a86ff 100%
+        );
+
+        .unlock-badge {
+          flex: 0 0 auto;
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 9px;
+          background: #f74db0;
+
+          svg {
+            width: 18px;
+            height: 18px;
+          }
+        }
+
+        .unlock-text {
+          flex: 1 1 auto;
+          min-width: 0;
+          font-size: 15px;
+          font-weight: 600;
+          line-height: 1.25;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .unlock-action {
+          flex: 0 0 auto;
+          padding: 8px 14px;
+          border-radius: 9px;
+          background: #8453ff;
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
       }
 
       .delete-btn {
@@ -1189,9 +1358,11 @@ const handleClick = myClickHandler
                 backdrop-filter: blur(8px);
                 z-index: 9;
 
-                img {
+                // 本地化的「Unlock」角标（原来是一张带英文的整图）
+                .unlock-badge-box {
                   width: 77px;
                   height: 46px;
+                  font-size: 11px;
                   position: absolute;
                   top: 50%;
                   left: 50%;
@@ -1439,6 +1610,7 @@ const handleClick = myClickHandler
               width: 100%;
               height: 100%;
               object-fit: cover;
+              object-position: center top;
             }
           }
 
@@ -1525,6 +1697,7 @@ const handleClick = myClickHandler
                   width: 100%;
                   height: 100%;
                   object-fit: cover;
+                  object-position: center top;
                 }
               }
             }

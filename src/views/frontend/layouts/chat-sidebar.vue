@@ -28,12 +28,12 @@
         @click="clickChat(item)"
       >
         <div class="item-avatar">
-          <el-image :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
+          <el-image class="avatar-safe" fit="cover" :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
             <template #placeholder>
-              <img src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
+              <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
             <template #error>
-              <img src="../../../assets/pic/img_error.png" :alt="$t('common.error')" />
+              <img class="avatar-safe" src="../../../assets/pic/img_error.png" :alt="$t('common.error')" />
             </template>
           </el-image>
         </div>
@@ -41,6 +41,11 @@
           <div class="item-right-box">
             <div class="item-name">{{ item.info.name || item.info.theme }}</div>
             <div class="item-top-right">
+              <!-- 未读角标：别的角色回复时只提示，不把页面强行切过去 -->
+              <span
+                v-if="unreadCount(item)"
+                class="item-unread"
+              >{{ formatUnreadCount(unreadCount(item)) }}</span>
               <div
                 class="item-pin-btn pointer"
                 :class="{ pinned: isPinned(item) }"
@@ -101,7 +106,7 @@ const isMobel = useMediaQuery('(max-width: 767px)')
 const setStore = settingStore()
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
-const { chatArr, pinnedConversationIds } = storeToRefs(characterStore)
+const { chatArr, pinnedConversationIds, unreadCounts } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 const keyword = ref('') // 搜索关键词
 const router = useRouter()
@@ -136,6 +141,11 @@ const handleAvatarError = async(item) => {
 }
 
 const goHome = () => {
+  // 手机端浮层模式下，返回箭头只收起列表，不离开聊天页
+  if (isMobel.value && setStore.mobileChatGroupOpen) {
+    setStore.mobileChatGroupOpen = false
+    return
+  }
   const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
   const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
   router.replace(`/${normalizedLang}/home`)
@@ -144,6 +154,10 @@ const goHome = () => {
 const isPinned = (item) => {
   return pinnedConversationIds.value.includes(item.init?.conversation)
 }
+
+// 未读回复数（0 表示没有未读）。点开对应会话时由 store 清掉。
+const unreadCount = (item) => Number(unreadCounts.value?.[item.init?.conversation] || 0)
+const formatUnreadCount = (count) => (count > 99 ? '99+' : String(count))
 
 const clickPin = (item) => {
   characterStore.togglePinChat(item.init?.conversation)
@@ -185,7 +199,11 @@ const dateFormate = (date) => {
 
 const clickChat = (item) => {
   if (isMobel.value) {
-    router.push('/chat')
+    // 浮层模式：仅切换当前会话，不应在点击项时直接收起列表；
+    // 只有用户主动点返回/关闭按钮时，才关闭该浮层。
+    if (!setStore.mobileChatGroupOpen) {
+      router.push('/chat')
+    }
     characterStore.searchChangeChat(item.init.conversation)
     return
   }
@@ -342,7 +360,6 @@ const clickClear = async() => {
         padding: 10px;
         display: flex;
         align-items: center;
-        // justify-content: space-between;
         margin-bottom: 10px;
 
         .item-avatar {
@@ -353,6 +370,7 @@ const clickClear = async() => {
           overflow: hidden;
           margin-right: 10px;
           flex-shrink: 0;
+          background: rgba(255, 255, 255, 0.04);
           transition: transform 0.25s ease;
 
           // 悬浮头像：轻微放大（放大的是外层圆形容器，
@@ -365,19 +383,23 @@ const clickClear = async() => {
             }
           }
 
-          .el-image {
+          .el-image,
+          .avatar-safe {
             width: 100%;
             height: 100%;
             display: block;
+          }
 
-            .el-image__inner {
-              width: 100% !important;
-              height: 100% !important;
-              object-fit: cover;
-              // 人物图（全身竖构图）在正方形里 cover 会上下各切一刀，
-              // 默认居中切出来的是一截躯干、头没了。裁顶部，和 chat-right-sidebar 一致。
-              object-position: top;
-            }
+          // el-image 内部渲染的 img 不带 scoped 属性，需要 :deep 才能命中
+          :deep(.el-image__inner),
+          img {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            object-fit: cover;
+            // 头像统一贴顶裁切，避免竖版图把头顶裁掉
+            object-position: center top;
+            border-radius: 50%;
           }
         }
 
@@ -417,6 +439,24 @@ const clickClear = async() => {
               display: flex;
               align-items: center;
               margin-left: 15px;
+
+              // 未读角标：沿用站内消息红点的颜色，数字超过两位数收成 99+
+              .item-unread {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                margin-right: 8px;
+                border-radius: 9px;
+                background: #ff5935;
+                color: #fff;
+                font-size: 12px;
+                font-weight: 600;
+                line-height: 1;
+                white-space: nowrap;
+              }
 
               .item-pin-btn {
                 display: flex;
@@ -519,7 +559,8 @@ const clickClear = async() => {
   .chat-group-mobile {
     position: absolute;
     width: 90vw;
-    z-index: 10;
+    // 浮层要盖住聊天页里的悬浮按钮（它们的 z-index 是 30）
+    z-index: 200;
   }
 
   @media (max-width: 767px) {

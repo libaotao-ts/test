@@ -3,17 +3,17 @@
   <div class="chat-content-container" v-bind="attrs">
     <!-- 聊天内容框 - 当选中角色时显示 -->
     <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
-      <!-- 右侧显示/隐藏聊天群组的按钮 -->
+      <!-- 会话列表按钮：桌面端在侧栏隐藏时显示，手机端常显（以浮层形式打开） -->
       <div
         class="right-btn pointer"
-        @click="setStore.showChatGroup = true"
-        v-if="!isMobel && !setStore.showChatGroup"
+        @click="openChatGroup"
+        v-if="showChatGroupBtn"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
 
-      <!-- 小屏返回 -->
-      <div v-if="isMobel" class="back-btn">
+      <!-- 小屏返回：右侧栏展开时隐藏，避免和侧栏面板叠在一起 -->
+      <div v-if="isMobel && !setStore.showChatRight" class="back-btn">
         <img src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       </div>
 
@@ -112,7 +112,17 @@
           <div class="chat-system-notice" v-if="item.notice">{{ item.content }}</div>
           <!-- 发送的消息 -->
           <div class="user_msg" v-if="item.type&&!item.giftImg">
-            <el-icon class="msg_err pointer" v-if="item.err" @click="retrySend(item, index)"><WarningFilled /></el-icon>
+            <!--
+              消息左边的红色感叹号：发送失败（消息没发出去）或回复中断（刷新页面 / 关掉页面 /
+              切换网络导致 AI 回复丢失）都会显示，点一下即可重试 —— 两种情况的处理不同，
+              见 retrySend：前者重发这条消息，后者只补 AI 回复。
+            -->
+            <el-icon
+              class="msg_err pointer"
+              v-if="item.err"
+              :title="$t('chat.retry')"
+              @click="retrySend(item, index)"
+            ><WarningFilled /></el-icon>
             <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event, 'user')"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
@@ -305,10 +315,17 @@
         <div class="chat-message-idea" v-show="showIdea" ref="inspireRef">
           <div
             class="idea-item pointer"
-            v-for="item in inspirationAutoReply.data"
+            v-for="item in currentInspiration"
             :key="item"
             @click="sendIdea(item)"
           >
+            <!-- 点图标只填入输入框，点整条消息直接发送 -->
+            <span class="idea-edit pointer" @click.stop="fillIdea(item)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </span>
             {{ item }}
           </div>
         </div>
@@ -519,8 +536,8 @@
      
       <div
         class="right-btn pointer"
-        @click="setStore.showChatGroup = true"
-        v-if="!setStore.showChatGroup"
+        @click="openChatGroup"
+        v-if="showChatGroupBtn"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
@@ -634,6 +651,9 @@ import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userC
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
+import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
+import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
@@ -663,17 +683,38 @@ importImage('send2.png').then((res) => {
 })
 
 
+// 关闭大图预览时要还原侧栏原来的状态，而不是无条件打开（见 handleHide）。
+// 快照必须在 pointerdown 时取：点聊天区图片时，onClickOutside 会在同一次点击的
+// 捕获阶段先把侧栏关掉，等到 click 处理函数里再读就已经是 false 了。
+let sidebarStateOnPointerDown = null
+let sidebarStateBeforePreview = null
+const rememberSidebarState = () => {
+  sidebarStateOnPointerDown = setStore.showChatRight
+}
+useEventListener(document, 'pointerdown', rememberSidebarState)
+
+// 打开大图前记下侧栏状态，关闭预览时由 handleHide 还原
+const snapshotSidebarState = () => {
+  sidebarStateBeforePreview = sidebarStateOnPointerDown === null
+    ? setStore.showChatRight
+    : sidebarStateOnPointerDown
+}
+
 // 判断预览图片后关闭预览时维持侧边栏的状态
 const handleHide = () => {
   visible.value = false
-  setStore.showChatRight = true
+  // 原来是写死 true，收起侧栏后关掉大图会被强制弹开，这里按快照还原
+  if (typeof sidebarStateBeforePreview === 'boolean') {
+    setStore.showChatRight = sidebarStateBeforePreview
+  }
+  sidebarStateBeforePreview = null
 }
 
 
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
 import { useTemplateRef } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { onClickOutside, useEventListener } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
 
 // 状态管理初始化
@@ -701,6 +742,10 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
     const info = Array.isArray(res) ? res[0] : null
 
     if (info?.uuid) {
+      // 请求期间用户可能已经切到别的角色：这份信息属于上一个角色，直接丢掉，
+      // 否则右侧边栏会整个退回上一个角色（头图 + 官方/相簿/影片 一起变），
+      // 看起来就像"当前会话里出现了别的角色的资料和媒体"。
+      if (character.value?.uuid !== characterId) return null
       runtimeCharacterInfo.value = info
       return info
     }
@@ -737,6 +782,9 @@ const refreshCharacterMediaUrls = async() => {
       avatar: info.avatar,
       cover: info.cover
     }, characterId)
+    // 切换角色后不要再用上一个角色的结果覆盖，否则右侧栏会整个退回上一个角色；
+    // 返回 null 也让调用方跳过"按这批数据重映射聊天图片地址"的步骤。
+    if (character.value?.uuid !== characterId) return null
     // 同时更新右侧边栏的实时数据
     runtimeCharacterInfo.value = info
     return info
@@ -802,6 +850,20 @@ const openChatRightSidebar = () => {
   setStore.showChatRight = true
 }
 
+// 打开会话列表：桌面端展开常驻侧栏，手机端以浮层形式打开（不离开聊天页）
+const openChatGroup = () => {
+  if (isMobel.value) {
+    setStore.mobileChatGroupOpen = true
+    return
+  }
+  setStore.showChatGroup = true
+}
+
+// 会话列表按钮：桌面端侧栏隐藏时显示；手机端常显，但右侧栏展开时隐藏，避免和右侧栏叠在一起
+const showChatGroupBtn = computed(() =>
+  isMobel.value ? !setStore.showChatRight : !setStore.showChatGroup
+)
+
 const handleMouseDown = (e) => {
   // button == 2 代表鼠标右键
   if (e.button === 2) {
@@ -840,12 +902,48 @@ const updatePreviewItemError = (taskId, conversationId = '') => {
   characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
 }
 
+// 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）
+const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt, ownerCharacter }) => {
+  const userId = String(user.value?.user_id || '')
+  // 归属「任务所属角色」而不是当前打开的会话：生成期间切走会话时两者不是同一个角色，
+  // 用当前角色会把 A 的生成结果写进 B 的角色主页列表。
+  const targetCharacter = ownerCharacter || character.value
+  const characterId = String(targetCharacter?.uuid || '')
+  if (!userId || !characterId || !taskId || !resultUrl) return
+
+  const storageKey = `char-media:${userId}:${characterId}`
+  try {
+    const cached = JSON.parse(localStorage.getItem(storageKey) || '[]')
+    const entries = Array.isArray(cached) ? cached : []
+    if (entries.some(entry => entry.taskId === taskId)) return
+
+    const entry = {
+      taskId,
+      mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
+      resultUrl,
+      // 图片沿用角色封面兜底；视频只用后端给的海报（msg.taskImg），
+      // 角色封面不是这条视频的封面，写进去会让角色主页整列视频都显示同一张图；
+      // 拿不到海报时留空，卡片会退回显示视频首帧。
+      posterUrl: isImage
+        ? String(targetCharacter?.cover || posterUrl || '')
+        : String(posterUrl || ''),
+      prompt: String(prompt || '')
+    }
+    localStorage.setItem(storageKey, JSON.stringify([entry, ...entries].slice(0, 60)))
+  } catch (error) {
+    console.warn('[chat] 同步角色媒体失败:', error)
+  }
+}
+
 // 渲染完成状态 (更新图片链接)
 // conversationId：任务所属会话。不传则按当前会话处理（历史调用点的语义）。
 const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') => {
   const owner = getOwnerChat(conversationId)
   const msg = findTaskMessage(taskId, conversationId)
   if (!msg) return
+
+  // 结果图会覆盖 taskImg，先留住生成中的封面（用于同步到角色主页时当封面）
+  const posterUrl = msg.taskImg || ''
 
   if (videoUrl) {
     const key = isImage ? 'taskImg' : 'taskVideo'
@@ -877,6 +975,19 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
   // 可以清除 error 状态
   msg.error = false
   characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
+
+  // 聊天页生成的图片/视频（模板按钮、情景生图、make it move）都同步到角色主页对应列表，最新的排在最前
+  if (videoUrl) {
+    appendRoleMediaEntry({
+      taskId,
+      isImage,
+      resultUrl: videoUrl,
+      posterUrl,
+      prompt: msg.prompt,
+      // 与上面刷新 gallery 同一个口径：写的是「任务所属角色」的角色主页列表
+      ownerCharacter: owner?.info || character.value
+    })
+  }
 }
 
 // 引入网络状态监听
@@ -911,8 +1022,31 @@ const POLLING_CONFIG = {
   TIMEOUT: 5000            // 单次超时时间 5s
 }
 
-// 轮询任务状态
+// 轮询注册表：taskId -> true。同一 taskId 同时只允许存在一条轮询循环。
+// 原来 startPolling 内部没有任何去重，而 initChatMessageState 在每次 onActivated
+// 都会为同一个未完成任务再调一次 startPolling，于是同一条任务被并发轮询：
+// 请求量翻倍、进度被后来的循环重置回 0（1018 行的无条件写入）、
+// 先耗尽重试的那条循环会把任务误标为失败。
+const activePollings = new Map()
+
+// 轮询任务状态（外层只做去重与注册表维护，循环逻辑见 runPollingLoop）
 const startPolling = async(taskId, isImage) => {
+  if (!taskId) return
+  if (activePollings.has(taskId)) {
+    console.log("[Polling] Already polling, skip duplicate start for:", taskId)
+    return
+  }
+  activePollings.set(taskId, true)
+  try {
+    await runPollingLoop(taskId, isImage)
+  } finally {
+    // 无论正常结束、break、return 还是抛异常，都必须释放注册表，
+    // 否则该 taskId 之后再也无法启动轮询。
+    activePollings.delete(taskId)
+  }
+}
+
+const runPollingLoop = async(taskId, isImage) => {
   console.log("[Polling] Start polling for taskId:", taskId)
   // 记下任务所属的会话：轮询期间用户可能切到别的会话，之后的进度/结果都要写回这条会话
   const ownerConversation = chat.value?.init?.conversation || ''
@@ -1041,10 +1175,17 @@ const initChatMessageState = () => {
       }
     }))
     // 检测孤儿消息：如果最后一条消息是用户发送的，说明 AI 还没来得及回复
-    // 可能原因：发送后断网、刷新页面等，标记为失败以便用户重试
+    // 可能原因：发送后断网、刷新页面、关掉页面、切网络等，标记为失败以便用户重试。
+    // errKind 区分两种失败：
+    // - 'noReply'：消息已经发出去了，只缺 AI 回复（刷新/断网导致响应丢失），重试只能补回复，
+    //   不能重发消息内容，否则服务端会多出一条一样的用户消息
+    // - 没有 errKind：发送本身就失败了（消息没发出去），重试需要重发整条消息
+    // 正在等待回复时不标记（切标签页回来会走到这里，那时回复其实还在路上）
+    if (messageLoading.value) return
     const lastMsg = chat.value.messages[chat.value.messages.length - 1]
     if (lastMsg && lastMsg.type === CONVERSATION_MESSAGE_TYPE.USER) {
       lastMsg.err = true
+      lastMsg.errKind = 'noReply'
     }
   }
 }
@@ -1085,7 +1226,17 @@ const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
-const inspirationLoading = ref(false) // 灵感回复加载状态
+// 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
+const inspirationLoadingByConversation = ref({})
+const isInspirationLoading = (conversationId) =>
+  Boolean(conversationId && inspirationLoadingByConversation.value[conversationId])
+const setInspirationLoading = (conversationId, loading) => {
+  if (!conversationId) return
+  const next = { ...inspirationLoadingByConversation.value }
+  if (loading) next[conversationId] = true
+  else delete next[conversationId]
+  inspirationLoadingByConversation.value = next
+}
 const showDownloadBanner = ref(false)
 const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
 
@@ -1202,15 +1353,32 @@ const checkedImg = computed(() => {
 
 //灵感提示显示控制状态
 // const Selected =ref(false);
-const showIdea = computed(() => {
-  return inspirationAutoReply.value.data.length > 0
+// 灵感建议按会话存（store 里的 inspirationAutoReply.byConversation），
+// 这里只取「当前会话」那一份，A 的灵感不会再显示到 B 的会话上。
+const currentInspiration = computed(() => {
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!conversationId) return []
+  return inspirationAutoReply.value?.byConversation?.[conversationId] || []
 })
+const showIdea = computed(() => currentInspiration.value.length > 0)
+const inspirationLoading = computed(() =>
+  isInspirationLoading(chat.value?.init?.conversation || '')
+)
+
+// 收起当前会话的灵感面板（只清当前会话那份，别的会话不受影响）
+const closeInspiration = () => {
+  characterStore.clearInspiration(chat.value?.init?.conversation || '')
+}
 
 // 组件挂载时初始化
 onMounted(async() => {
   await mainStore.$hydrate()
   // await modelList()
   scrollToBottom()
+  // 点击聊天区域之外的地方收起撤回小框
+  document.addEventListener('click', closeRecallMenu)
+  // 键盘收起后把视口钉回原位
+  document.body.addEventListener('focusout', handleBodyFocusOut)
 })
 
 
@@ -1229,6 +1397,14 @@ onDeactivated(() => {
 
 onUnmounted(() => {
   isPageActive.value = false
+  document.removeEventListener('click', closeRecallMenu)
+  // 键盘收起监听必须成对注销：只注册不注销会在组件重建时往 document.body 上叠加
+  // 一个永远拿不回来的监听器（见 handleBodyFocusOut 的注释）。
+  document.body.removeEventListener('focusout', handleBodyFocusOut)
+  // IntersectionObserver 不 disconnect 会继续持有已脱离文档的 video 节点，
+  // 使这些节点连同 observer 本身都无法被回收。
+  videoObserver?.disconnect()
+  videoObserver = null
 })
 
 watch(
@@ -1248,10 +1424,14 @@ watch(
   { immediate: true }
 )
 
-// 键盘收起时，触发页面滚动
-document.body.addEventListener('focusout', () => {
+// 键盘收起时，触发页面滚动。
+// 必须是具名函数并与注册成对（onMounted 注册 / onUnmounted 注销）：
+// 原先写成 <script setup> 顶层的匿名监听，既拿不到引用无法移除，
+// 又会在组件每次重建时（keep-alive 的 :max="5" 淘汰后会重建）再叠加一个，
+// 而 document.body 的寿命等于页面寿命，泄漏永不回收。
+const handleBodyFocusOut = () => {
   window.scrollTo(0, window.scrollY)
-})
+}
 
 // 屏幕尺寸变化处理
 const handleWidthChange = () => {
@@ -1390,7 +1570,8 @@ const sendMessage = () => {
     return
   }
 
-  inspirationAutoReply.value.data = []
+  // 发送消息后收起灵感面板（只收起当前会话那份）
+  closeInspiration()
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
@@ -1399,7 +1580,7 @@ const sendMessage = () => {
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(trimmedMessage)
+  chatMessage(trimmedMessage, { countAsUserMessage: true })
   message.value = ''
   // 发送后清除当前对话的草稿
   delete draftMessages[chat.value.init?.conversation]
@@ -1417,6 +1598,7 @@ const sendMessage = () => {
 const clickImage = (data, type = true, item = null) => {
   if (type) {
     imgs.value = Array.isArray(data) ? data : [data]
+    snapshotSidebarState()
     visible.value = true
   } else {
     setStore.unlockPhotoDialogModel.showFlag = true
@@ -1429,13 +1611,18 @@ const clickImage = (data, type = true, item = null) => {
 
 const clearOtherPopup = () => {
   modelShow.value = false
-  inspirationAutoReply.value.data = []
+  closeInspiration()
 }
 
-const regenerateInspirationAuReply = async() => {
+/**
+ * 拉取某个会话的灵感建议。
+ * 会话 id 由调用方传进来（而不是用 chat.value 现取），这样请求期间切了会话，
+ * 结果也只会写回它自己的会话，不会串到当前正在看的角色上。
+ */
+const regenerateInspirationAuReply = async(conversationId) => {
   const generateRes = await generateInspirationAutoReply({
     userId: user.value?.user_id,
-    conversation: chat.value.init.conversation
+    conversation: conversationId
   })
   // console.log('regenerateInspirationAuReply generateRes:', generateRes)
   const actionObj = parseActionParams(generateRes.action)
@@ -1446,39 +1633,43 @@ const regenerateInspirationAuReply = async() => {
     return null
   }
 
-  // 权限足够，返回灵感回复
-  return generateRes
+  // 权限足够：兼容接口返回数组、或包一层 data 的两种形式
+  if (Array.isArray(generateRes)) return generateRes
+  if (Array.isArray(generateRes?.data)) return generateRes.data
+  return []
 }
 
 /**
    * 切换灵感建议显示状态
    */
 const clickIdea = async() => {
+  // AI 回复中不允许再拉取灵感建议，避免出现"可以连续发送"的入口
+  if (messageLoading.value) return
+  // 先记住"点之前这个会话的面板是不是开着的"：下面会收起面板，
+  // 不先取就永远判断成"要重新拉"。
+  const wasOpen = currentInspiration.value.length > 0
   aiGenerate.value = false
   clearOtherPopup()
 
-  // Selected.value = !Selected.value;
-  if (!user.value?.user_id || !chat.value.init.conversation) {
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!user.value?.user_id || !conversationId) {
     console.warn('user or conversation is not exist')
     return
   }
 
-  if (inspirationLoading.value) {
-    return
-  }
+  // 这个会话自己在加载中就忽略（别的会话在加载不影响这里）
+  if (isInspirationLoading(conversationId)) return
 
-  // 是否显示灵感回复
-  const wantShowIdea = !inspirationAutoReply.value.data.length
-
-  // 如果显示灵感回复，则刷新灵感回复
-  if (wantShowIdea) {
-    inspirationLoading.value = true
-    inspirationAutoReply.value.data = (await regenerateInspirationAuReply()) || []
-    inspirationLoading.value = false
-    // 否则，清空灵感回复
-  } else {
-    inspirationAutoReply.value.data = []
-    inspirationLoading.value = false
+  // 面板本来就开着：这次是"收起"，上面 closeInspiration() 已经清掉当前会话那份了
+  if (!wasOpen) {
+    setInspirationLoading(conversationId, true)
+    try {
+      // 按这个会话去拉；响应回来只写回它自己那份，切了会话也不会串台
+      const list = await regenerateInspirationAuReply(conversationId)
+      if (list) characterStore.setInspiration(conversationId, list)
+    } finally {
+      setInspirationLoading(conversationId, false)
+    }
   }
 
   scrollToBottom()
@@ -1492,7 +1683,7 @@ const clickIdea = async() => {
 const clickModel = () => {
   aiGenerate.value = false
   modelShow.value = !modelShow.value
-  inspirationAutoReply.value.data = []
+  closeInspiration()
 }
 
 /**
@@ -1585,8 +1776,9 @@ const dateFormate = (date) => {
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-const chatMessage = async(message) => {
+const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
   if (messageLoading.value) return
+  const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
   messageLoading.value = true
   // 新一轮对话开始：清除上一条回复的点赞/点踩标红
   resetLikeState()
@@ -1616,18 +1808,16 @@ const chatMessage = async(message) => {
     // 聊天路由跳转
     if (res.action) {
       console.log('user chat action:', res.action)
-      const url = new URL(res.action)
-      const params = new URLSearchParams(url.search)
-      const type = params.get('type')
-      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-        // 跳订阅
+      // action 形如 aichat://store?type=store；后端也可能返回 'store'、'openGems'
+      // 这类非法 URL —— 直接 new URL 会抛 TypeError 打断整条消息流程（回复收不到、
+      // 订阅/钻石引导也不弹）。统一用项目自带的 parseActionParams 解析，它只做正则、不会抛。
+      const actionObj = parseActionParams(res.action)
+      const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
+      if (isSubscribe || actionObj.type === 'store') {
+        // 跳订阅 / 商店
         router.push('/store')
       } else {
-        if (type == 'store') {
-          router.push('/store')
-        } else {
-          setStore.showGemsDialog = true
-        }
+        openGemsInsufficientPurchase()
       }
 
       // action弹窗显示
@@ -1637,7 +1827,19 @@ const chatMessage = async(message) => {
       }
     }
 
+    // 对齐 iOS：只累计后端正常完成的标准用户消息；锁定内容计数，但取消本次高频推荐。
+    if (countAsUserMessage && messageUserId && !res.action) {
+      void notifyUserMessageSent(messageUserId, {
+        suppressOffer: Boolean(res.masked) || res.paid === false
+      })
+    }
+
     console.log('user chat res:', res)
+    // 把服务端返回的 id 回填到本次发送的用户消息上（撤回单条消息时需要用它）
+    const lastMessage = chat.value.messages[chat.value.messages.length - 1]
+    if (lastMessage?.type === CONVERSATION_MESSAGE_TYPE.USER && res.id && lastMessage.id !== res.id) {
+      characterStore.updateLastMessage({ id: res.id }, curConversationId)
+    }
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -1648,7 +1850,9 @@ const chatMessage = async(message) => {
     characterStore.updateChat({ ...res.message }, curConversationId)
     // 把当前会话移到列表第一位
     characterStore.moveConversationToFirst(curConversationId)
-    scrollToBottom()
+    // 只有回复仍属于用户正在看的会话时才滚到底：已经切到别的角色时，这次回复
+    // 只记未读（角标），不该把人家正在看的会话强行拉到底部
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     // 重新拉取用户数据（可能是扣减对话次数、刷新积分余额、更新会员状态等）。
     // 结合你之前项目里有付费逻辑，这行大概率是对话结束后扣费或刷新剩余额度。
     mainStore.updateUser()
@@ -1710,11 +1914,10 @@ const chatAction = async(flag) => {
     const res = await userChat(params)
     // 聊天路由跳转（订阅 / 钻石不足）
     if (res.action) {
-      const url = new URL(res.action)
-      const type = new URLSearchParams(url.search).get('type')
-      if (res.action.includes('aichat://controlweb?hashroot=subscribe')) {
-        router.push('/store')
-      } else if (type == 'store') {
+      // 同 chatMessage：用 parseActionParams 解析，避免 new URL 在非法 action 上抛错
+      const actionObj = parseActionParams(res.action)
+      const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
+      if (isSubscribe || actionObj.type === 'store') {
         router.push('/store')
       } else {
         setStore.showGemsDialog = true
@@ -1732,7 +1935,8 @@ const chatAction = async(flag) => {
     }, curConversationId)
     characterStore.updateChat({ ...res.message }, curConversationId)
     characterStore.moveConversationToFirst(curConversationId)
-    scrollToBottom()
+    // 同 chatMessage：后台会话的回复不抢当前会话的滚动位置
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     mainStore.updateUser()
   } catch (error) {
     console.error('chat 请求失败:', error)
@@ -1819,23 +2023,39 @@ const recallMessage = async() => {
   if (!confirmed) return
 
   const conversationId = chat.value.init.conversation
+  // chat 是 store 的 getter，每次访问都会按当前 curConversationId 重新 find，
+  // 先持有目标对话对象的引用，避免 await 期间用户切换对话后回滚误插到其它对话
+  const targetChat = chat.value
   // 用户消息的 id 存在其后 AI 回复消息的顶层 id（与 message 同级），而非 message.id
-  const aiReply = chat.value.messages[index + 1]
+  const aiReply = targetChat.messages[index + 1]
   const messageId = aiReply?.id || ''
 
-  // 删除本地：当前消息及其之后的所有消息
+  // 没有服务端 id 就撤回不了：只提示失败、不做本地删除，
+  // 否则会留下「本地删了、服务端还在」的静默不一致
+  if (!messageId) {
+    console.warn('撤回失败：没有可用的服务端 messageId', index)
+    ElMessage.error(t('chat.recallFailed'))
+    return
+  }
+
+  // 乐观删除：先本地截断（当前消息及其之后的所有消息），失败再回滚
+  const removedMessages = targetChat.messages.slice(index)
   characterStore.updateCharacterMessage(
-    chat.value.messages.slice(0, index),
+    targetChat.messages.slice(0, index),
     conversationId
   )
 
   // 调用删除接口
-  if (messageId) {
-    try {
-      await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
-    } catch (error) {
-      console.error('删除消息失败:', error)
-    }
+  try {
+    await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
+  } catch (error) {
+    console.error('删除消息失败:', error)
+    // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，
+    // 避免把请求期间用户新发的消息一起覆盖掉。
+    // 从 targetChat 现取 messages（乐观截断已把该字段换成新数组），
+    // 并始终回滚到原对话，不受当前选中对话变化影响
+    targetChat.messages.splice(index, 0, ...removedMessages)
+    ElMessage.error(t('chat.recallFailed'))
   }
 }
 
@@ -1853,31 +2073,35 @@ const handleKeyup = (e) => {
 }
 
 /**
-   * 发送灵感建议
+   * 点击灵感建议的编辑图标：只填入输入框，由用户决定是否修改或发送
+   * @param {string} data - 灵感内容
+   */
+const fillIdea = (data) => {
+  if (!data) return
+  message.value = String(data)
+  // 收起灵感面板，把编辑权交给用户
+  closeInspiration()
+  nextTick(() => {
+    const input = inputRef.value
+    if (!input) return
+    input.focus()
+    const end = message.value.length
+    input.setSelectionRange?.(end, end)
+  })
+}
+
+/**
+   * 点击灵感建议整条消息：直接发送
    * @param {string} data - 灵感内容
    */
 const sendIdea = (data) => {
-  if (user.value.remains_message <= 0 && user.value.gems <= 0) {
-    console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
-    return
-  }
-
-  // console.log("sendIdea data:", data)
-  characterStore.addMessage({
-    content: data,
-    ts: new Date().getTime(),
-    type: 1
-  })
-  if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
-    tryShowDownloadBanner()
-  }
-  chatMessage(data)
-  // 用户点击灵感选项后立刻关闭灵感回复
-  inspirationAutoReply.value.data = []
-  message.value = ''
-  // 发送后清除当前对话的草稿
-  delete draftMessages[chat.value.init?.conversation]
+  // AI 回复中不允许再发送，避免先把内容写进输入框造成"已经发出去了"的错觉
+  if (!data || messageLoading.value) return
+  // 只允许发送"当前会话这份灵感里的内容"：防止切会话瞬间把上一个角色的灵感发到当前角色
+  if (!currentInspiration.value.includes(String(data))) return
+  message.value = String(data)
+  // 复用正常发送链路：扣费校验、建消息、清空灵感面板都由 sendMessage 负责
+  sendMessage()
 }
 
 /**
@@ -1991,7 +2215,7 @@ const clickGenerateMessage = async() => {
     }
   } else {
     console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
+    openGemsInsufficientPurchase()
     return
   }
 }
@@ -2014,7 +2238,7 @@ const clickContinueMessage = async() => {
     }
   } else {
     console.warn('user gems is not enough')
-    setStore.showGemsDialog = true
+    openGemsInsufficientPurchase()
     return
   }
 }
@@ -2046,8 +2270,8 @@ const changeModel = (data) => {
   if (data.paid) {
     // 模型已付费，直接切换
     characterStore.model = data.client_id
-  } else if (user.value.product) {
-    // 用户有产品权限，可以切换
+  } else if (hasFullSubscriptionBenefits(user.value?.product)) {
+    // 与 iOS 一致：周卡只包含有限权益，不能解锁付费模型切换。
     characterStore.model = data.client_id
   } else {
     // 跳转到商店购买
@@ -2076,9 +2300,21 @@ const insertAsterisks = () => {
   }, 0)
 }
 
-// **样式改变
+// 用户消息走 v-html 渲染，内容必须先当纯文本转义，
+// 否则 <img onerror=...> / <svg onload=...> 这类内容会被直接注入 DOM
+const HTML_ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, char => HTML_ESCAPE_MAP[char])
+
+// **样式改变：转义在前、插入 <span> 在后，顺序不能反，
+// 否则刚插入的 span 标签也会被一起转义成文本
 const formatText = (str) => {
-  return str.replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+  return escapeHtml(str).replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
 }
 
 //发送消息new
@@ -2189,6 +2425,9 @@ watch([aiListReady, loadingMore], async([newAiListReady, newLoadingMore]) => {
 })
 
 let videoObserver = null
+// 记录每个 video 元素当前挂着的 canplay 处理器，用于重新进入视口时先摘掉旧的。
+// 用 WeakMap 是为了不阻塞 video 元素被回收。
+const videoCanplayHandlers = new WeakMap()
 const initIntersectionObserver = () => {
   if (videoObserver) videoObserver.disconnect()
 
@@ -2199,11 +2438,22 @@ const initIntersectionObserver = () => {
       if (entry.isIntersecting) {
         if (video.paused) {
           // ios中，只有自动播放的视频会进行预加载？为了避免直接播放导致poster和play间的闪烁，我们先使用load加载video数据，等数据好了再play
-          video.addEventListener('canplay', (e) => {
-            (e.target).play().catch(err => {
+          // 先摘掉上一次进入视口时挂的处理器：滚出视口时下面的 video.pause() 会把 paused
+          // 改回 true，所以每次重新滚入都会走到这里。不摘就会在同一个 video 上不断叠加监听器，
+          // 而下面的 video.load() 会重新触发 canplay，导致一次 canplay 触发 N 次 play()。
+          // 注意不能只依赖 { once: true }：once 仅在 canplay 真的触发时回收，
+          // 媒体加载失败时 canplay 不触发，监听器会留下来。
+          const previousOnCanplay = videoCanplayHandlers.get(video)
+          if (previousOnCanplay) video.removeEventListener('canplay', previousOnCanplay)
+
+          const onCanplay = (e) => {
+            videoCanplayHandlers.delete(video)
+            e.target.play().catch(err => {
               if (err.name !== 'AbortError') console.warn('Video play aborted', err)
             })
-          })
+          }
+          videoCanplayHandlers.set(video, onCanplay)
+          video.addEventListener('canplay', onCanplay, { once: true })
           video.load()
         }
       } else {
@@ -2313,12 +2563,7 @@ const retryTask = async(item, toVideo = false, cover = '') => {
     // chat.value.messages[msgIndex].hasLoaded = true;
     const action = err.response.data.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        setStore.showGemsDialog = true
-      } else {
-        router.push('/store')
-      }
+      openGemsInsufficientPurchase()
     }
     ElMessage.error(toVideo ? t('chat.makeItMoveFailed') : t('chat.retryFailed'))
     if (toVideo) {
@@ -2363,6 +2608,7 @@ const aiCreate = async(item, isImage = true) => {
 
     characterStore.addMessage({
       templateId: item.id,
+      prompt: item?.prompt || '',
       ts: new Date().getTime(),
       type: CONVERSATION_MESSAGE_TYPE.AI,
       taskId: res.taskId,
@@ -2378,11 +2624,8 @@ const aiCreate = async(item, isImage = true) => {
   } catch (err) {
     const action = err.response.data.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      return router.push('/store')
+      openGemsInsufficientPurchase()
+      return
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {
@@ -2427,6 +2670,8 @@ const hasSentGift = (gift) => {
 }
 //发送礼物消息
 const sendGiftMessage = async(gift) => {
+  // AI 回复中不允许再发送礼物，避免列表里插入一条实际没发出去的消息
+  if (messageLoading.value) return
   console.log("giftMessage:", gift.image, gift.name, gift.count, gift.id)
   //加入聊天历史
   characterStore.addMessage({
@@ -2451,18 +2696,32 @@ const sendGift = async(giftid) => {
     model: model.value,
     giftId: giftid
   }
-  const res = await userChat(params)
-  console.log('user chat res:', res)
-  characterStore.addMessage({
-    type: CONVERSATION_MESSAGE_TYPE.AI,
-    ts: new Date().getTime(),
-    ...res
-  })
-  characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
-  characterStore.moveConversationToFirst(chat.value.init.conversation)
-  scrollToBottom()
-  mainStore.updateUser()
-  messageLoading.value = false
+  try {
+    const res = await userChat(params)
+    console.log('user chat res:', res)
+    characterStore.addMessage({
+      type: CONVERSATION_MESSAGE_TYPE.AI,
+      ts: new Date().getTime(),
+      ...res
+    })
+    characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
+    characterStore.moveConversationToFirst(chat.value.init.conversation)
+    scrollToBottom()
+    mainStore.updateUser()
+  } catch (error) {
+    console.error('send gift failed:', error)
+    characterStore.updateLastMessage({ err: true }, characterStore.curConversationId)
+    // 钻石不足等后端 action 走统一购买引导，其余情况给出失败提示
+    if (error?.response?.data?.action) {
+      openGemsInsufficientPurchase()
+    } else {
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  } finally {
+    // 无论成功失败都要解锁发送入口，否则请求异常后 messageLoading 一直是 true，
+    // 发送 / 礼物入口会永久点不动
+    messageLoading.value = false
+  }
 }
 
 //点击弹窗外部关闭功能
@@ -2472,7 +2731,7 @@ const target3 = useTemplateRef('inspireRef')
 
 onClickOutside(target, () => {GiftShow.value = false})
 onClickOutside(target2, () => {aiGenerate.value = false})
-onClickOutside(target3, () => {inspirationAutoReply.value.data = []})
+onClickOutside(target3, () => {closeInspiration()})
 
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
@@ -2503,14 +2762,6 @@ const toggleDislike = () => {
   showDislike.value = next === 'dislike'
 }
 
-// 评价弹窗点击外部关闭
-const reviewRef = useTemplateRef('reviewRef')
-const likeBtnRef = useTemplateRef('likeBtnRef')
-const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
-const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
-onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
-onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
-
 // 根据当前回复生成一张图片（消耗 50 gems）
 const clickGenerateImage = async() => {
   if (!user.value?.user_id || !chat.value.init?.conversation) {
@@ -2536,6 +2787,14 @@ const clickGenerateImage = async() => {
       type: 'chat_image'
     })
 
+    const generationPrompt = (() => {
+      const lastMeaningfulMessage = [...(chat.value.messages || [])]
+        .reverse()
+        .find((item) => String(item?.content || item?.prompt || '').trim())
+
+      return String(lastMeaningfulMessage?.content || lastMeaningfulMessage?.prompt || '')
+    })()
+
     characterStore.addMessage({
       ts: new Date().getTime(),
       type: CONVERSATION_MESSAGE_TYPE.AI,
@@ -2544,7 +2803,8 @@ const clickGenerateImage = async() => {
       progress: 0, // 初始进度
       rawId: res.taskId, // 保存原始ID
       isImage: true,
-      hideActions: true // 生成图片这条消息不显示底部操作按钮
+      hideActions: true, // 生成图片这条消息不显示底部操作按钮
+      prompt: generationPrompt
     })
 
     // 开始轮询任务状态
@@ -2552,11 +2812,8 @@ const clickGenerateImage = async() => {
   } catch (err) {
     const action = err?.response?.data?.action
     if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        return setStore.showGemsDialog = true
-      }
-      return router.push('/store')
+      openGemsInsufficientPurchase()
+      return
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {
@@ -2565,19 +2822,114 @@ const clickGenerateImage = async() => {
     mainStore.updateUser()
   }
 }
+// 评价弹窗点击外部关闭
+const reviewRef = useTemplateRef('reviewRef')
+const likeBtnRef = useTemplateRef('likeBtnRef')
+const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
+const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
+onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
+onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
+
 // 切换聊天语言
 // 更换语言功能已注释
 // const showLanguageModal = ref(false)
 
+/**
+ * 点消息左边那个红色感叹号的重试入口。
+ *
+ * 两种来源要分开处理：
+ * - errKind === 'noReply'：刷新 / 关页面 / 断网后重新进页面时，发现这条用户消息后面没有回复。
+ *   消息其实已经发出去了，只补 AI 回复（regenerate），不能重发内容 ——
+ *   否则服务端会多出一条一模一样的用户消息。
+ * - 其它（发送失败、消息没发出去）：重新把这条内容发一次。
+ */
 const retrySend = (item, index) => {
+  if (item?.errKind === 'noReply') {
+    // 点了就先让感叹号消失（表示正在补回复）；这次要是又失败，chatAction 的 catch
+    // 会把 err 重新标回这条消息，感叹号会再出现。errKind 保留，下次点仍然只补回复、不重发内容。
+    if (resumeInterruptedReply()) item.err = false
+    return
+  }
+  // 正在发送中先不处理：下面会先把这条消息从列表里摘掉，此时重发会被 sendMessage 的
+  // 并发保护直接拦下，消息就白丢了。
+  if (messageLoading.value) return
   message.value = item.content
   characterStore.removeMessageByIndex(index, chat.value.init.conversation)
   sendMessage()
+}
+
+/**
+ * 补上「刷新页面 / 关掉页面 / 切换网络」丢掉的 AI 回复。
+ *
+ * 用户消息在发请求之前就已经落库（本地 store 会持久化），请求没回来时服务端可能已经收到、
+ * 也可能没收到。这里走 regenerate：只让服务端对上一条用户消息补一次回复，
+ * 不重发消息内容，所以不会在服务端复制出一条一样的用户消息。
+ * 失败时 chatAction 会把 err 重新标回这条消息，重试入口还在。
+ * 返回是否真的发起了这次补回复（离线 / 钻石不足 / 正在发送时返回 false，调用方不要清掉感叹号）。
+ */
+const resumeInterruptedReply = () => {
+  if (messageLoading.value) return false
+  if (!user.value?.user_id || !chat.value?.init?.conversation) return false
+  if (!isOnline.value) {
+    ElMessage.warning(t('chat.networkConnectionLostPollingPaused'))
+    return false
+  }
+  if (!(user.value.gems > 0)) {
+    openGemsInsufficientPurchase()
+    return false
+  }
+  chatAction('regenerate')
+  return true
+}
+
+// 撤回小框当前展开的消息下标，-1 表示未展开
+const recallIndex = ref(-1)
+
+// 点击自己发送的消息，切换撤回小框的显示
+const toggleRecallMenu = (index) => {
+  recallIndex.value = recallIndex.value === index ? -1 : index
+}
+
+// 关闭撤回小框
+const closeRecallMenu = () => {
+  recallIndex.value = -1
+}
+
+// 撤回自己发送的单条消息，连同紧随其后的 AI 回复
+const handleRecallMessage = async(item, index) => {
+  closeRecallMenu()
+  const conversationId = chat.value.init?.conversation
+  const reply = chat.value.messages[index + 1]
+  // 用户消息需要服务端 id 才能撤回，缺失时不再发请求，避免后端返回无意义的 400
+  if (!item.id) {
+    console.warn('撤回失败：这条消息没有 id', item)
+    ElMessage.error(t('chat.recallFailed'))
+    return
+  }
+
+  // 索引从大到小排列，先删 AI 回复再删用户消息，避免 splice 后索引错位
+  const targets = [{ messageId: item.id, message: item, at: index }]
+  if (reply?.type === CONVERSATION_MESSAGE_TYPE.AI && reply.message?.id) {
+    targets.unshift({ messageId: reply.message.id, message: reply, at: index + 1 })
+  }
+  // 先移除本地消息，不等网络往返，失败时再回滚
+  targets.forEach(({ at }) => characterStore.removeMessageByIndex(at, conversationId))
+
+  await Promise.all(
+    targets.map(({ messageId, message, at }) =>
+      recallMessage({ conversationId, messageId }).catch((error) => {
+        console.warn('撤回失败:', error)
+        chat.value.messages.splice(at, 0, message)
+        if (messageId === item.id) ElMessage.error(t('chat.recallFailed'))
+      })
+    )
+  )
 }
 //右侧边栏图片点击
 const PhotoClick = (img, Index) => {
   imgs.value = img
   index.value = Index
+  snapshotSidebarState()
   visible.value = true
 }
 
@@ -2685,6 +3037,19 @@ const PhotoClick = (img, Index) => {
         }
       }
 
+      // 手机端会话列表是浮层，按钮挪到右上角，避开左上角的返回键
+      @media (max-width: 767px) {
+        .right-btn {
+          left: auto;
+          right: 52px;
+
+          &:dir(rtl) {
+            right: auto;
+            left: 52px;
+          }
+        }
+      }
+
       .back-btn {
         width: 20px;
         height: 20px;
@@ -2780,6 +3145,7 @@ const PhotoClick = (img, Index) => {
             height: 80px;
             border-radius: 50%;
             object-fit: cover;
+            object-position: center top;
           }
 
           p {
@@ -2837,6 +3203,7 @@ const PhotoClick = (img, Index) => {
               height: 100%;
               border-radius: 50%;
               object-fit: cover;
+              object-position: center top;
             }
           }
 
@@ -3057,6 +3424,7 @@ const PhotoClick = (img, Index) => {
         .user_msg {
           display: flex;
           align-items: center;
+          position: relative;
           margin-left: auto;
           margin-right: 3%;
           width: auto;
@@ -3071,6 +3439,33 @@ const PhotoClick = (img, Index) => {
             padding: 10px;
             background-color: rgba(255, 255, 255, 0.2);
             border-radius: 8px;
+            cursor: pointer;
+          }
+          .recall-box {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            z-index: 10;
+            min-width: 92px;
+            padding: 6px 0;
+            background-color: #3b3148;
+            border-radius: 8px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            &:dir(rtl) {
+              right: auto;
+              left: 0;
+            }
+            .recall-item {
+              padding: 8px 18px;
+              font-size: 14px;
+              line-height: 1;
+              color: #ffffff;
+              text-align: center;
+              white-space: nowrap;
+              &:hover {
+                background-color: rgba(255, 255, 255, 0.08);
+              }
+            }
           }
           .msg_err {
             color: red;
@@ -3081,6 +3476,7 @@ const PhotoClick = (img, Index) => {
               margin-left: 10px;
             }
           }
+
         }
         .user_gift{
           display: flex;
@@ -3117,6 +3513,7 @@ const PhotoClick = (img, Index) => {
             height: 50px;
             border-radius: 50%;
             object-fit: cover;
+            object-position: center top;
             margin-right: 10px;
 
             &:dir(rtl) {
@@ -3194,6 +3591,28 @@ const PhotoClick = (img, Index) => {
             &:dir(rtl) {
               padding-left: 10px;
               padding-right: 20px;
+            }
+
+            .idea-edit {
+              flex: none;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 22px;
+              height: 22px;
+              margin-inline-end: 8px;
+              border-radius: 50%;
+              color: #cbb2ff;
+
+              &:hover {
+                color: #fff;
+                background-color: rgba(255, 255, 255, 0.12);
+              }
+
+              svg {
+                width: 14px;
+                height: 14px;
+              }
             }
           }
 

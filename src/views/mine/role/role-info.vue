@@ -51,20 +51,31 @@
               <div class="role-profile">
                 <img :src="roleCharacter.avatar" alt="" v-if="roleCharacter.avatar" />
                 <img :src="roleCharacter.cover" alt="" v-else />
-                <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
+                <div class="role-name-row">
+                  <p>{{ roleCharacter.name || roleCharacter.theme }}</p>
+                  <CharacterNameActions
+                    variant="plain"
+                    size="md"
+                    :liked="Boolean(roleCharacter.is_like)"
+                    :favorited="Boolean(roleCharacter.is_favorite)"
+                    :like-count="roleCharacter.stats?.likes ?? 0"
+                    :favorite-count="roleCharacter.stats?.favorites ?? 0"
+                    :disabled-like="pendingInteractions.like"
+                    :disabled-favorite="pendingInteractions.favorite"
+                    :like-label="$t('common.like')"
+                    :favorite-label="$t('common.favorite')"
+                    @change="handleNameActionChange"
+                  />
+                </div>
               </div>
-              <!-- 操作按钮组：靠右并排，避免 chat / clone 同时显示时重叠。 -->
               <div class="action-btns">
-                <!-- 克隆：仅当查看的是当前正在聊天的角色时，作为附加操作展示。 -->
                 <div
-                  class="clone-btn pointer"
-                  @click="clickClone"
+                  class="create-btn pointer"
+                  @click="openCreateDialog"
                   v-if="route.params.characterId === character.uuid"
                 >
-                  {{ t('role.clone') }}
+                  {{ t('create.create') }}
                 </div>
-                <!-- 进入聊天：始终展示，作为角色主页最核心的转化入口。
-                     无论是站内跳转还是从 SEO/分享链接直接进入，用户都能直接开始聊天。 -->
                 <div
                   class="chat-btn pointer"
                   @click="clickChat"
@@ -87,68 +98,84 @@
                   <nav>
                     <div class="nav nav-tabs" id="nav-tab">
                       <a
-                        class="nav-item nav-link active"
+                        class="nav-item nav-link"
+                        :class="{ active: activeTab === 'gallary' }"
                         id="nav-home-tab"
-                        data-bs-toggle="tab"
                         href="#gallary-image"
+                        @click.prevent="switchTab('gallary')"
+                      >
+                        {{ $t('chat.official') }}
+                      </a>
+                      <a
+                        class="nav-item nav-link"
+                        :class="{ active: activeTab === 'my-image' }"
+                        id="nav-my-image-tab"
+                        href="#my-image"
+                        @click.prevent="switchTab('my-image')"
                       >
                         {{ $t('chat.gallery') }}
                       </a>
                       <a
                         class="nav-item nav-link"
-                        id="nav-video-tab"
-                        data-bs-toggle="tab"
-                        href="#video-tab"
+                        :class="{ active: activeTab === 'my-video' }"
+                        id="nav-my-video-tab"
+                        href="#my-video"
+                        @click.prevent="switchTab('my-video')"
                       >
-                        {{ $t('chat.video') }}
+                        {{ $t('chat.myVideos') }}
                       </a>
                       <a
                         class="nav-item nav-link"
+                        :class="{ active: activeTab === 'role-play' }"
                         id="nav-profile-tab2"
-                        data-bs-toggle="tab"
                         href="#role-play"
                         v-if="roleCharacter.role_play"
+                        @click.prevent="switchTab('role-play')"
                       >
                         {{ $t('chat.rolePlay') }}
                       </a>
-                      <!-- <a
-                        class="nav-item nav-link"
-                        id="nav-profile-tab3"
-                        data-bs-toggle="tab"
-                        href="#your-persona"
-                      >
-                        {{ $t('chat.yourPersona') }}
-                      </a> -->
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
 
-                    <!-- gallery页面 -->
-                    <div class="tab-pane fade show active" id="gallary-image">
-                      <div class="unlock pointer" v-if="isUnlockAllBtn">
-                        <img src="@/assets/pic/unlock-large.png" alt="" @click="clickUnlockAll" />
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'gallary' }"
+                      id="gallary-image"
+                    >
+                      <!--
+                        一键解锁横幅：原来是 unlock-large.png 整图，文字烧在图里，
+                        切语言也变不了，这里按原图的取色重建成文案 + 样式（可跟语言切换）。
+                      -->
+                      <div
+                        class="unlock pointer"
+                        v-if="isUnlockAllBtn"
+                        role="button"
+                        :aria-label="t('unlock.unlockAllPictures')"
+                        @click="clickUnlockAll"
+                      >
+                        <span class="unlock-badge" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                            <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                          </svg>
+                        </span>
+                        <span class="unlock-text">{{ t('unlock.unlockAllPictures') }}</span>
+                        <span class="unlock-action">{{ t('unlock.unlockAllButton') }}</span>
                       </div>
-                      <div class="gallary-image">
-                        <!-- 新增图片入口卡片 -->
-                        <div class="item pointer add-image-card" @click="router.push({ name: 'ai-creation-image' })">
-                          <div class="add-image-inner">
-                            <span class="add-icon">+</span>
-                            <span class="add-text">{{ $t('chat.newImage') }}</span>
-                          </div>
-                        </div>
+                      <div class="media-grid">
                         <div
                           @click="clickPhoto(i, true, index)"
                           class="item pointer"
-                          v-for="(i, index) in galleryItems"
-                          :key="i.sku || ('gen-' + index)"
+                          v-for="(i, index) in roleCharacter.photos"
+                          :key="index"
                         >
                           <div class="mask" v-if="!i.large">
-                            <img src="@/assets/pic/unlockimg.png" alt="" />
+                            <UnlockBadge class="unlock-badge-box" />
                           </div>
                           <img v-lazyload="i.large" alt="" v-if="i.large" />
                           <img v-lazyload="i.blur" alt="" v-else />
-                          <!-- 让他动起来按钮 - 仅在已解锁的角色照片上显示 -->
-                          <div v-if="i.large && !i.generated" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                          <div v-if="i.large" class="make-it-move pointer" @click.stop="goMakeItMove(i.large)">
                             <img src="@/assets/pic/move_img.png" alt="">
                             <span>{{ $t('chat.makeItMove') }}</span>
                           </div>
@@ -158,21 +185,147 @@
                       </div>
                     </div>
 
-                    <!-- video页面 -->
-                    <div class="tab-pane fade" id="video-tab">
-                      <div class="video-container">
-                        <div class="item" v-for="(v, index) in generatedVideos" :key="'video-' + index">
-                          <video :src="v.url" controls></video>
-                          <!-- <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div> -->
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'my-image' }"
+                      id="my-image"
+                    >
+                      <div class="my-media">
+                        <div
+                          class="my-media-state"
+                          v-if="!myImageCards.length && !pendingImageTasks.length"
+                        >
+                          {{ $t('aiCreation.emptyHistory') }}
                         </div>
-                        <div class="video-empty" v-if="!generatedVideos.length">{{ $t('chat.noVideo') }}</div>
+                        <div class="media-grid" :key="`my-image-${myImageGridKey}`">
+                          <div class="item pointer add-image-card" @click="openGenerateMediaDialog('image')">
+                            <div class="add-image-inner">
+                              <span class="add-icon">+</span>
+                              <span class="add-text">{{ $t('chat.newImage') }}</span>
+                            </div>
+                          </div>
+                          <!-- 生成中：进度贴在卡片上，弹框已经关掉；可同时存在多张 -->
+                          <div
+                            v-for="task in pendingImageTasks"
+                            :key="task.clientId"
+                            class="item pending-media"
+                          >
+                            <img v-if="task.posterUrl" :src="task.posterUrl" alt="" />
+                            <div class="pending-media-mask">
+                              <span class="pending-media-spinner"></span>
+                              <span class="pending-media-text">{{ task.progress || 0 }}%</span>
+                            </div>
+                          </div>
+                          <div
+                            class="item pointer"
+                            v-for="(card, index) in myImageCards"
+                            :key="card.clientId"
+                            @click="openMyImage(index)"
+                          >
+                            <img v-lazyload="card.resultUrl" alt="" />
+                            <div
+                              v-if="card.resultUrl"
+                              class="make-it-move pointer"
+                              @click.stop="goMakeItMove(card.resultUrl)"
+                            >
+                              <img src="@/assets/pic/move_img.png" alt="" />
+                              <span>{{ $t('chat.makeItMove') }}</span>
+                            </div>
+                            <button
+                              v-if="card.taskId"
+                              type="button"
+                              class="media-delete pointer"
+                              :aria-label="$t('common.delete')"
+                              :disabled="isDeletingMedia(card)"
+                              @click.stop="deleteMyMedia(card)"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h16M9.5 7V4.8h5V7M6.4 7l.9 12.2h9.4L17.6 7M10.2 10.6v5.4M13.8 10.6v5.4" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    <!-- roleplay页面 -->
-                    <div class="tab-pane fade" id="role-play">
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'my-video' }"
+                      id="my-video"
+                    >
+                      <div class="my-media">
+                        <div
+                          class="my-media-state"
+                          v-if="!myVideoCards.length && !pendingVideoTasks.length"
+                        >
+                          {{ $t('aiCreation.emptyHistory') }}
+                        </div>
+                        <div class="media-grid" ref="myMediaGridRef">
+                          <div class="item pointer add-image-card" @click="openGenerateMediaDialog('video')">
+                            <div class="add-image-inner">
+                              <span class="add-icon">+</span>
+                              <span class="add-text">{{ $t('chat.newImage') }}</span>
+                            </div>
+                          </div>
+                          <div
+                            v-for="task in pendingVideoTasks"
+                            :key="task.clientId"
+                            class="item pending-media"
+                          >
+                            <img v-if="task.posterUrl" :src="task.posterUrl" alt="" />
+                            <div class="pending-media-mask">
+                              <span class="pending-media-spinner"></span>
+                              <span class="pending-media-text">{{ task.progress || 0 }}%</span>
+                            </div>
+                          </div>
+                          <div
+                            class="item pointer"
+                            :class="{ 'is-video-playing': hoverVideoCardId === card.clientId }"
+                            v-for="card in myVideoCards"
+                            :key="card.clientId"
+                            @click="openMyVideo(card, $event)"
+                            @mouseenter="playCardVideo(card, $event)"
+                            @mouseleave="stopCardVideo(card, $event)"
+                          >
+                            <!-- 视频常驻：悬停直接播；封面走原生 poster，取不到封面时由首帧兜底 -->
+                            <video
+                              :src="card.resultUrl"
+                              class="media-video"
+                              muted
+                              playsinline
+                              loop
+                              :poster="card.posterUrl"
+                              preload="metadata"
+                              @loadedmetadata="showMyVideoCover"
+                            ></video>
+                            <div class="video-play-badge" aria-hidden="true">
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z"></path>
+                              </svg>
+                            </div>
+                            <button
+                              v-if="card.taskId"
+                              type="button"
+                              class="media-delete pointer"
+                              :aria-label="$t('common.delete')"
+                              :disabled="isDeletingMedia(card)"
+                              @click.stop="deleteMyMedia(card)"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h16M9.5 7V4.8h5V7M6.4 7l.9 12.2h9.4L17.6 7M10.2 10.6v5.4M13.8 10.6v5.4" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      class="tab-pane fade show"
+                      :class="{ active: activeTab === 'role-play' }"
+                      id="role-play"
+                    >
                       <div class="role-play">
-                        <!-- item -->
                         <div
                           class="role-play-item"
                           v-for="i in roleCharacter.role_play"
@@ -183,7 +336,6 @@
                             <div class="item-box-left">
                               <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
                             </div>
-                            <!-- 描述 -->
                             <div class="item-box-right">
                               <div class="role-play-item-name">
                                 {{ i.name || i.theme }}
@@ -215,64 +367,6 @@
                       </div>
                     </div>
 
-                    <!-- your persona页面 -->
-                    <!-- <div class="tab-pane fade" id="your-persona">
-                      <div class="persona-tips">
-                        {{ t('chat.personaTips') }}
-                      </div>
-                      <div class="setName">
-                        <input
-                          type="text"
-                          class="set-input"
-                          v-model.trim="name"
-                          :placeholder="t('chat.yourNickname')"
-                          maxlength="18"
-                        />
-                        <span class="char-count">{{ name.length }}/18</span>
-                      </div>
-                      <div class="gender">
-                        <div class="tit">{{ t('chat.yourGender') }}</div>
-                        <div class="gender-group">
-                          <div class="gender-item pointer" @click="gender = 'male'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'male' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.male') }}</div>
-                            <img src="@/assets/pic/male.png" alt="" />
-                          </div>
-                          <div class="gender-item pointer" @click="gender = 'female'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'female' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.female') }}</div>
-                            <img src="@/assets/pic/female.png" alt="" />
-                          </div>
-                          <div class="gender-item pointer" @click="gender = 'non-binary'">
-                            <div
-                              class="gender-doat"
-                              :class="gender === 'non-binary' ? 'active' : ''"
-                            ></div>
-                            <div class="gender-name">{{ t('create.nonBinary') }}</div>
-                            <img src="@/assets/pic/non-binary.png" alt="" />
-                          </div>
-                        </div>
-                      </div>
-                      <div class="persona">
-                        <div class="tit">{{ t('chat.yourPersona') }}</div>
-                        <div class="persona-input-wrap">
-                          <textarea
-                            class="set-input"
-                            :placeholder="t('chat.yourPersonaPlaceholder')"
-                            v-model="persona"
-                            maxlength="300"
-                          ></textarea>
-                          <span class="char-count textarea-count">{{ persona.length }}/300</span>
-                        </div>
-                      </div>
-                      <div class="save pointer" @click="clickSave">{{ t('common.save') }}</div>
-                    </div> -->
                   </div>
                 </div>
               </div>
@@ -294,7 +388,53 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox>
 
+  <!-- 我的视频：复用历史记录页的全屏预览，保证视频播放与提示词复用体验一致 -->
+  <GenerationPreview
+    :task="myVideoPreviewTask"
+    :open="Boolean(myVideoPreviewTask)"
+    @close="myVideoPreviewTask = null"
+    @use-prompt="reuseMyVideoPrompt"
+  />
+
   <UnlockPhoto @changeUnlockFlag="handleUnlockFlagChange" />
+
+  <!-- Images / Videos 里的 + New：生图 / 生视频弹窗 -->
+  <GenerateMediaDialog
+    :open="showGenerateMediaDialog"
+    :media-type="generateMediaType"
+    :gender="roleCharacter?.gender || ''"
+    @close="showGenerateMediaDialog = false"
+    @generate="handleGenerateMedia"
+    @custom="goAiCreation"
+  />
+
+  <transition name="create-dialog-fade">
+    <div
+      v-if="showCreateDialog"
+      class="create-dialog-mask"
+      @click.self="closeCreateDialog"
+    >
+      <div class="create-dialog" role="dialog" aria-modal="true">
+        <div class="create-dialog-options">
+          <button type="button" class="create-dialog-btn is-edit pointer" @click="clickEditCharacter">
+            {{ t('role.editThisCharacter') }}
+          </button>
+          <button type="button" class="create-dialog-btn is-create pointer" @click="clickCreateCharacter">
+            {{ t('role.createNewCharacter') }}
+          </button>
+        </div>
+        <div class="create-dialog-footer">
+          <button
+            type="button"
+            class="create-dialog-cancel pointer"
+            @click="closeCreateDialog"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </transition>
 </template>
 
 <script setup>
@@ -304,14 +444,37 @@ import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, userChat } from '@/utils/api'
-import { parseActionParams } from '@/utils/global'
-import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import {
+  queryCharacter,
+  unlockAllPhoto,
+  getCharacterCollection,
+  deleteGenerateMedia,
+  getRawTaskStatus
+} from '@/utils/api'
+import { useAiCreationStore } from '@/store/aiCreation'
+import {
+  MEDIA_TYPE,
+  TASK_STATUS,
+  getCreateCenterFlowQuery,
+  normalizeHistoryCard,
+  normalizeMediaUrl,
+  normalizePosterUrl
+} from '@/utils/aiCreation/aiCreationModels'
+import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
+import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
+import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
+import { readLocalizedDataLanguage } from '@/utils/localizedData'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 // import { safeBackNavigate } from '@/utils/navigation-back'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import GenerateMediaDialog from './components/GenerateMediaDialog.vue'
+import CharacterNameActions from '@/components/CharacterNameActions.vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 // 使用静态导入避免动态路径问题
@@ -320,7 +483,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
-import { bindDefaultPersonaToConversation } from '@/utils/chatPersona'
+import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
 
 useSetFontSize()
 
@@ -329,9 +492,20 @@ const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
-const { t } = useI18n()
+const aiStore = useAiCreationStore()
+const taskManager = useAiGenerationTasks()
+const { t, locale } = useI18n()
+// 全局 action 弹窗，用于删除生成记录等二次确认
+const action = inject('actionDialog')
 const { character, chatArr } = storeToRefs(store)
 const { user } = storeToRefs(mainStore)
+
+// 用户身份变化时切换任务作用域，恢复/暂停轮询由任务管理器统一处理
+watch(
+  () => mainStore.user?.user_id,
+  userId => taskManager.handleUserChange(userId),
+  { immediate: true }
+)
 
 const roleCharacter = ref(null)
 const isLoadingRole = ref(true)
@@ -340,75 +514,185 @@ const lightImg = ref(null)
 const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
 
-// 当前角色的聊天记录（用于提取聊天中生成的图片/视频）
-const currentChat = computed(() => {
-  return chatArr.value.find(c => c.info?.uuid === roleCharacter.value?.uuid) || null
-})
+const activeTab = ref('gallary')
 
-// 聊天中生成的图片（taskImg）
-const generatedPhotos = computed(() => {
-  const messages = currentChat.value?.messages || []
-  return messages
-    .filter(m => m.taskImg && m.progress === 100 && !m.error)
-    .map(m => ({ url: m.taskImg, taskId: m.taskId }))
-})
+const myVideoPreviewTask = ref(null)
 
-// 聊天中生成的视频（taskVideo）
-const generatedVideos = computed(() => {
-  const messages = currentChat.value?.messages || []
-  return messages
-    .filter(m => m.taskVideo && m.progress === 100 && !m.error)
-    .map(m => ({ url: m.taskVideo, taskId: m.taskId }))
-})
+// 点赞 / 收藏各自的在途状态：互不阻塞，避免快速连点时第二次点击被丢弃
+const pendingInteractions = reactive({ like: false, favorite: false })
 
-// 相簿展示：角色照片 + 聊天中生成的图片
-const galleryItems = computed(() => {
-  const photos = (roleCharacter.value?.photos || []).map(p => ({ ...p }))
-  const generated = generatedPhotos.value.map(g => ({ large: g.url, generated: true, taskId: g.taskId }))
-  return [...photos, ...generated]
-})
+const showCreateDialog = ref(false)
+const openCreateDialog = () => { showCreateDialog.value = true }
+const closeCreateDialog = () => { showCreateDialog.value = false }
 
-// 删除聊天中生成的照片/视频（本地移除对应消息）
-const deleteGenerated = (item) => {
-  const chat = currentChat.value
-  if (!chat || !item?.taskId) return
-  const index = chat.messages.findIndex(m => m.taskId === item.taskId)
-  if (index !== -1) {
-    store.removeMessageByIndex(index, chat.init.conversation)
-  }
+// Images / Videos 里的 + New：只负责开关弹窗和默认 tab，生成流程由 handleGenerateMedia 承接
+const showGenerateMediaDialog = ref(false)
+const generateMediaType = ref('image')
+// 弹窗一次打开只提交一次：关闭有退场动画，双击的第二次点击仍会落在按钮上
+const mediaGenerateHandled = ref(false)
+const mediaGenerateSubmitting = ref(false)
+
+const openGenerateMediaDialog = (type) => {
+  if (mediaGenerateSubmitting.value) return
+  generateMediaType.value = type
+  mediaGenerateHandled.value = false
+  showGenerateMediaDialog.value = true
 }
 
-// 删除角色相簿照片（本地移除）
-const deletePhoto = (item) => {
-  const photos = roleCharacter.value?.photos || []
-  roleCharacter.value.photos = photos.filter(p => {
-    if (item.sku !== null && item.sku !== undefined) return p.sku !== item.sku
-    return p.large !== item.large
+// 弹框里的「自定义」：模板快选放不下的自定义风格，直接去 AI Creation 的生图 / 生视频工作区
+// 顺带把角色主页的图片写进对应工作区的参考图槽位，进去就能看到；离开 AI Creation 时由布局撤回
+const goAiCreation = (mediaType = 'image') => {
+  showGenerateMediaDialog.value = false
+  const isVideo = mediaType === 'video'
+  aiStore.queueReferenceReuse?.(
+    isVideo ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE,
+    roleCharacter.value?.cover || roleCharacter.value?.avatar || ''
+  )
+  // 登记生成归属：AI 创作页里这次生成的图片 / 视频，生成完成后要补写回本角色的媒体列表
+  aiStore.queueCharacterMediaTarget?.({
+    userId: String(user.value?.user_id || ''),
+    characterId: String(route.params.characterId || '')
   })
-  // 同步到 store（如果该角色在聊天记录中）
-  const chat = currentChat.value
-  if (chat) {
-    store.removePhoto(item, chat.init.conversation)
-  }
+  router.push({
+    name: isVideo ? 'ai-creation-video' : 'ai-creation-image',
+    params: { lang: route.params.lang }
+  })
 }
 
-// 删除相簿里的某一项（角色照片或生成的照片）
-const deleteGalleryItem = (item) => {
-  if (item.generated) {
-    deleteGenerated(item)
-  } else {
-    deletePhoto(item)
+// 生成结果既归属当前角色（本地媒体列表），也会补录一条用户级 AI 创作历史记录
+const generatedMediaEntries = ref([])
+
+// AI 创作历史记录由 saveMediaToAiCreationHistory 补录，clientId 固定为 external-*。
+// 它们是用户级历史，不能被角色主页的「结算」逻辑摘掉，否则一进角色页历史卡片就消失。
+const isExternalHistoryTask = task => String(task?.clientId || '').startsWith('external-')
+
+// 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
+const roleMediaTasks = computed(() => {
+  const uuid = roleCharacter.value?.uuid
+  if (!uuid) return []
+  return aiStore.tasks.filter(task =>
+    !isExternalHistoryTask(task) && task.requestSnapshot?.character === uuid
+  )
+})
+const activeMediaTasks = computed(() =>
+  roleMediaTasks.value.filter(task =>
+    [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+  )
+)
+// 生成期间不再锁死入口：同一个角色可同时跑多个任务，列表按任务逐张显示进度
+const pendingImageTasks = computed(() =>
+  activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.IMAGE)
+)
+const pendingVideoTasks = computed(() =>
+  activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.VIDEO)
+)
+// 任务完成后要落两处：角色本地媒体记录（本页「图片 / 视频」列表）+ 用户级 AI 创作历史。
+// 落完再把本次归属的原始任务从共享 store 摘掉，避免重复结算 / 重复提示。
+const taskSettledAt = task => Number(task?.completedAt || task?.createdAt || 0)
+
+const settleRoleMediaTasks = () => {
+  const finished = roleMediaTasks.value.filter(task =>
+    [TASK_STATUS.COMPLETED, TASK_STATUS.FAILED, TASK_STATUS.POLLING_INTERRUPTED].includes(task.status)
+  )
+  if (!finished.length) return
+
+  // 「后生成的排在最前」：同一批完成的任务先按完成时间倒序，再整体前置到列表头部；
+  // 不能直接用 store 顺序（那是创建顺序），否则并发完成时旧结果会排在新结果前面。
+  // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
+  const entries = finished
+    .filter(task => task.status === TASK_STATUS.COMPLETED && task.resultUrl)
+    .sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
+    .map(buildCharacterMediaEntry)
+    .filter(Boolean)
+  if (entries.length) {
+    const taskIds = new Set(entries.map(entry => entry.taskId))
+    generatedMediaEntries.value = [
+      ...entries,
+      ...generatedMediaEntries.value.filter(entry => !taskIds.has(entry.taskId))
+    ]
+    persistMediaEntries(generatedMediaEntries.value)
+
+    // 补录进 AI 创作历史，与聊天页 / 创作中心走同一条链路（按 taskId 幂等，不会重复写卡片）。
+    const historyUserId = String(user.value?.user_id || '')
+    entries.forEach(entry => {
+      saveMediaToAiCreationHistory({
+        taskId: entry.taskId,
+        url: entry.resultUrl,
+        payload: {
+          userId: historyUserId,
+          character: String(roleCharacter.value?.uuid || ''),
+          source: 'character',
+          description: entry.prompt || ''
+        },
+        mediaType: entry.mediaType,
+        userId: historyUserId
+      })
+    })
   }
+  // submit_error 已由宝石不足的引导弹窗兜住，不再重复提示
+  if (finished.some(task =>
+    task.status !== TASK_STATUS.COMPLETED && task.errorKind !== 'submit_error'
+  )) {
+    ElMessage.error(t('chat.failedStartGenerationTask'))
+  }
+
+  const finishedClientIds = new Set(finished.map(task => task.clientId))
+  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
+  aiStore.persist()
 }
 
-// 角色信息
-const name = ref('')
-const gender = ref('')
-const persona = ref('')
+watch(
+  () => roleMediaTasks.value.map(task => `${task.clientId}:${task.status}:${task.resultUrl}`),
+  settleRoleMediaTasks,
+  { immediate: true }
+)
 
-// const handleClick = myClickHandler
-// const handlePrev = (oldIndex, newIndex) => { }
-// const handleNext = (oldIndex, newIndex) => { }
+const handleGenerateMedia = async({ item, mediaType, poster } = {}) => {
+  if (mediaGenerateHandled.value || mediaGenerateSubmitting.value) return
+  mediaGenerateHandled.value = true
+  mediaGenerateSubmitting.value = true
+
+  const taskMediaType = mediaType === 'video' ? MEDIA_TYPE.VIDEO : MEDIA_TYPE.IMAGE
+
+  const cost = Number(item?.gems) || 0
+  if ((user.value?.gems ?? 0) < cost) {
+    // 没真正发起任务时解开锁，用户充值后还能在同一个弹窗里再点生成
+    mediaGenerateHandled.value = false
+    mediaGenerateSubmitting.value = false
+    openGemsInsufficientPurchase()
+    return
+  }
+
+  const isVideo = mediaType === 'video'
+  // 关掉弹框并切到对应 tab，进度交给列表里的生成中卡片
+  showGenerateMediaDialog.value = false
+  switchTab(isVideo ? 'my-video' : 'my-image')
+
+  try {
+    const clientId = await taskManager.startGeneration({
+      id: item?.id ?? -1,
+      userId: user.value?.user_id,
+      image: roleCharacter.value?.cover || poster || '',
+      character: roleCharacter.value?.uuid,
+      gender: roleCharacter.value?.gender,
+      type: isVideo ? 'video' : 'album'
+    }, taskMediaType, { enforceConcurrencyLimit: false })
+
+    // 模板提示词只给卡片上的「复用提示词」用，不进请求体
+    const task = aiStore.tasks.find(entry => entry.clientId === clientId)
+    if (task && item?.prompt) {
+      aiStore.patchTask(clientId, {
+        requestSnapshot: { ...task.requestSnapshot, prompt: String(item.prompt) }
+      })
+    }
+  } catch (error) {
+    console.error('[role-info] 生成失败:', error)
+    ElMessage.error(t('chat.failedStartGenerationTask'))
+  } finally {
+    mediaGenerateHandled.value = false
+    mediaGenerateSubmitting.value = false
+  }
+}
 
 const fontSize = ref(16)
 const setFontSize = () => {
@@ -431,21 +715,42 @@ const goBackToChat = () => {
 // }
 
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  document.removeEventListener('visibilitychange', handleMediaUrlVisibilityChange)
+  // 只停本页定时器，任务留在 store 里，回到页面时 resumePendingPolling 续查
+  taskManager.pauseAllPolling()
   document.documentElement.style.fontSize = fontSize.value + 'px'
 })
 
-const syncRolePersona = (targetCharacter) => {
-  checkUnlock()
-  name.value = targetCharacter?.user_role?.name || ''
-  gender.value = genderToLowerCase(targetCharacter?.user_role?.gender)
-  persona.value = targetCharacter?.user_role?.persona || ''
+// 服务端可能落后于本地那次点击：先用本地意图把状态修正过来（服务端追上后本地缓存会自动清理）
+const applyLocalInteractionIntent = (character) => {
+  if (!character) return
+  const resolved = resolveInteractionState({
+    characterId: character.uuid,
+    liked: character.is_like,
+    favorited: character.is_favorite,
+    likes: character.stats?.likes ?? 0,
+    favorites: character.stats?.favorites ?? 0
+  })
+  character.is_like = resolved.liked
+  character.is_favorite = resolved.favorited
+  character.stats = {
+    ...(character.stats || {}),
+    likes: resolved.likes,
+    favorites: resolved.favorites
+  }
 }
 
 const fetchRoleCharacter = async() => {
-  // 优先使用聊天页传递的预请求角色信息
-  if (store.pendingCharacterForRole?.uuid === route.params.characterId) {
-    roleCharacter.value = store.pendingCharacterForRole
-    syncRolePersona(roleCharacter.value)
+  // 优先使用聊天页传递的预请求角色信息。
+  // 但语言切换后（整页重载）这份缓存里仍是旧语言的角色内容（名字/简介/标签），
+  // 这时必须丢掉缓存、按当前语言重新拉一次接口。
+  const cachedCharacter = store.pendingCharacterForRole
+  const cachedLanguageMatches = readLocalizedDataLanguage() === String(locale.value || '')
+  if (cachedCharacter?.uuid === route.params.characterId && cachedLanguageMatches) {
+    roleCharacter.value = cachedCharacter
+    applyLocalInteractionIntent(roleCharacter.value)
+    checkUnlock()
     // 清空待传递信息，避免重复使用
     store.pendingCharacterForRole = null
     return true
@@ -460,6 +765,7 @@ const fetchRoleCharacter = async() => {
 
     if (Array.isArray(res) && res.length > 0) {
       roleCharacter.value = res[0]
+      applyLocalInteractionIntent(roleCharacter.value)
       // 合并 store 中本地生成的图片（服务器可能尚未同步）
       const storeCharacter = chatArr.value.find(c => c.info?.uuid === route.params.characterId)?.info
       if (storeCharacter?.photos && roleCharacter.value.photos) {
@@ -468,7 +774,7 @@ const fetchRoleCharacter = async() => {
           roleCharacter.value.photos = [...missingPhotos, ...roleCharacter.value.photos]
         }
       }
-      syncRolePersona(roleCharacter.value)
+      checkUnlock()
       return true
     }
   } catch (err) {
@@ -480,8 +786,13 @@ const fetchRoleCharacter = async() => {
 
 onMounted(async() => {
   setFontSize()
+  taskManager.resumePendingPolling()
+  document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
+  document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
 
   const loaded = await fetchRoleCharacter()
+  // 角色信息（含最新签名封面）就绪后再续一次，避免用过期封面当视频缩略图
+  void refreshStaleMediaUrls()
 
   isLoadingRole.value = false
 
@@ -490,13 +801,397 @@ onMounted(async() => {
   }
 })
 
+// 每个角色一份本地记录，切角色/切账号各自读自己的那份
+const mediaStorageKey = () =>
+  `char-media:${user.value?.user_id || 'guest'}:${route.params.characterId || ''}`
+
+const readMediaEntries = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(mediaStorageKey()) || '[]')
+    return Array.isArray(raw) ? raw : []
+  } catch {
+    return []
+  }
+}
+
+const persistMediaEntries = entries => {
+  try {
+    localStorage.setItem(mediaStorageKey(), JSON.stringify(entries.slice(0, 60)))
+  } catch {
+    // 无痕模式等写不进去时忽略，本次会话仍然正常展示
+  }
+}
+
+const loadMediaEntries = () => {
+  generatedMediaEntries.value = readMediaEntries()
+}
+
+// 服务端媒体地址是带 exp 参数的签名 URL（实测有效期 1 小时，且服务端每次读取都会重新签发）。
+// 本地只把它当首屏缓存：临期或过期前按 taskId 向服务端续一次地址，避免角色主页出现 403 破图/黑帧。
+const MEDIA_URL_REFRESH_AHEAD_MS = 5 * 60 * 1000
+const MEDIA_URL_REFRESH_LIMIT = 12
+const MEDIA_URL_REFRESH_CONCURRENCY = 3
+
+const parseSignedUrlExpiry = url => {
+  const match = String(url || '').match(/[?&]exp=(\d+)/)
+  return match ? Number(match[1]) * 1000 : 0
+}
+
+// 没有 exp 的地址视为长期有效，不做无谓刷新。
+const isSignedUrlExpiring = url => {
+  const expiry = parseSignedUrlExpiry(url)
+  return expiry > 0 && expiry - Date.now() <= MEDIA_URL_REFRESH_AHEAD_MS
+}
+
+const entryNeedsUrlRefresh = entry =>
+  !entry?.resultUrl ||
+  isSignedUrlExpiring(entry.resultUrl) ||
+  isSignedUrlExpiring(entry.posterUrl)
+
+const mediaUrlRefreshes = new Map()
+
+const applyMediaEntryPatch = (taskId, patch) => {
+  const next = generatedMediaEntries.value.map(entry =>
+    String(entry.taskId || '') === taskId ? { ...entry, ...patch } : entry
+  )
+  generatedMediaEntries.value = next
+  persistMediaEntries(next)
+}
+
+const refreshMediaEntry = entry => {
+  const taskId = String(entry?.taskId || '')
+  if (!taskId) return Promise.resolve(false)
+  const running = mediaUrlRefreshes.get(taskId)
+  if (running) return running
+
+  const request = (async() => {
+    try {
+      const patch = {}
+      // 海报只有原本就有（后端真返回过封面）才续期：不再拿角色封面顶替，
+      // 否则视频卡片又会变成「整列显示同一张角色封面」。
+      const needsPosterRefresh = Boolean(entry.posterUrl) && isSignedUrlExpiring(entry.posterUrl)
+      const needsResultRefresh = !entry.resultUrl || isSignedUrlExpiring(entry.resultUrl)
+      const statusRes = (needsPosterRefresh || needsResultRefresh)
+        ? await getRawTaskStatus(taskId)
+        : null
+      if (needsPosterRefresh && statusRes) {
+        // 不传 request：只认服务端自己返回的封面字段，避免把参考图（角色封面）当视频封面。
+        const freshPoster = normalizePosterUrl(statusRes, {})
+        if (
+          freshPoster &&
+          freshPoster !== entry.posterUrl &&
+          freshPoster !== entry.resultUrl
+        ) {
+          patch.posterUrl = freshPoster
+        }
+      }
+      if (needsResultRefresh && statusRes) {
+        const freshUrl = normalizeMediaUrl(statusRes || {}, entry.mediaType)
+        if (freshUrl && freshUrl !== entry.resultUrl) patch.resultUrl = freshUrl
+      }
+      if (!Object.keys(patch).length) return false
+      applyMediaEntryPatch(taskId, patch)
+      return true
+    } catch (error) {
+      // 服务端已不保留该任务时取不到新地址，保留原缓存即可，不删除用户记录。
+      console.warn('[role-info] 媒体地址续期失败:', taskId, error)
+      return false
+    }
+  })()
+
+  mediaUrlRefreshes.set(taskId, request)
+  return request.finally(() => {
+    mediaUrlRefreshes.delete(taskId)
+  })
+}
+
+const refreshStaleMediaUrls = async(entries = generatedMediaEntries.value) => {
+  const targets = (Array.isArray(entries) ? entries : [])
+    .filter(entryNeedsUrlRefresh)
+    .slice(0, MEDIA_URL_REFRESH_LIMIT)
+  for (let index = 0; index < targets.length; index += MEDIA_URL_REFRESH_CONCURRENCY) {
+    await Promise.all(
+      targets
+        .slice(index, index + MEDIA_URL_REFRESH_CONCURRENCY)
+        .map(entry => refreshMediaEntry(entry))
+    )
+  }
+}
+
+// 页面重新可见时再续一次，覆盖"挂着页面超过签名有效期"的情况。
+const handleMediaUrlVisibilityChange = () => {
+  if (document.hidden) return
+  void refreshStaleMediaUrls()
+}
+
+watch(
+  () => mediaStorageKey(),
+  () => {
+    loadMediaEntries()
+    void refreshStaleMediaUrls()
+  },
+  { immediate: true }
+)
+
+// 角色主页「自定义」跳去 AI image / AI video 生成的作品，要出现在本角色的图片 / 视频列表里。
+// 用户点完生成常常直接回到角色主页，任务是在这里轮询完成的（本页 onMounted 会 resume 轮询），
+// 所以本页也要挂一份同步：写完立刻重读列表，不必等下次进出页面。
+useCharacterMediaSync({
+  onSynced: () => loadMediaEntries()
+})
+
+const myMediaCards = computed(() =>
+  generatedMediaEntries.value
+    .map(entry => normalizeHistoryCard({
+      task_id: entry.taskId,
+      type: entry.mediaType,
+      image: entry.mediaType === MEDIA_TYPE.IMAGE ? entry.resultUrl : '',
+      video: entry.mediaType === MEDIA_TYPE.VIDEO ? entry.resultUrl : '',
+      cover: entry.posterUrl,
+      prompt: entry.prompt
+    }))
+    .filter(Boolean)
+)
+
+const myImageCards = computed(() =>
+  myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.IMAGE)
+)
+const myVideoCards = computed(() =>
+  myMediaCards.value.filter(card => card.mediaType === MEDIA_TYPE.VIDEO)
+)
+
+// 图片卡走 v-lazyload：tab 面板藏起来时 mounted 量到的是 0 尺寸，会退化成 IntersectionObserver 等待，
+// 而 Vue 3.5 的 patchElement 是先 patch 子节点、后写父节点 class，切到本 tab 时指令的 updated
+// 仍然读到 display:none，于是新加进来的图片会一直停在占位图。
+// 切到「图片」tab 时让网格重新挂载，确保取图发生在可见状态下。
+const myImageGridKey = ref(0)
+
+const switchTab = tab => {
+  // 离开当前 tab 时先把悬停播放的视频停掉：tab 面板是隐藏而非卸载，
+  // mouseleave 不会触发，视频会一直在后台播放
+  stopAllCardVideos()
+  if (tab === 'my-image') {
+    myImageGridKey.value += 1
+  }
+  activeTab.value = tab
+}
+
+const openMyImage = (index) => {
+  // 保留卡片与索引的对应关系，避免个别无地址的卡片导致灯箱错位。
+  const availableItems = myImageCards.value
+    .map((card, cardIndex) => ({ url: card.resultUrl, cardIndex }))
+    .filter(item => Boolean(item.url))
+  const target = availableItems.find(item => item.cardIndex === index)
+  if (!target) return
+  lightImg.value = availableItems.map(item => item.url)
+  photoIndex.value = availableItems.indexOf(target)
+  visible.value = true
+}
+
+const openMyVideo = (card, event) => {
+  if (!card?.resultUrl) return
+  // 打开全屏预览前先停下卡片里的悬停播放，避免背景里继续出声/耗流量
+  stopCardVideo(card, event)
+  myVideoPreviewTask.value = card
+}
+
+// 鼠标悬停即预览播放：静音 + 循环，移开暂停并回到封面帧。
+// 触屏设备（hover: hover 不成立）不自动播放，保持原来「点一下看全屏」的交互。
+const hoverVideoCardId = ref('')
+const HOVER_COVER_TIME = 0.1
+// 视频卡片所在的网格容器：切换 tab / 卸载时用它统一拿到页面里的 <video> 停止播放
+const myMediaGridRef = ref(null)
+
+const canHoverPlay = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(hover: hover)').matches
+    : false
+
+// 暂停并回到封面帧，避免卡片停在播放中的画面
+const pauseVideoAtCover = (video) => {
+  if (!video) return
+  video.pause()
+  // preload="none" / 元数据未就绪（loadedmetadata 未触发）时，seek 不会抛错但也不会生效，
+  // 反而会把视频留在「已暂停但没渲染帧」的状态。用 readyState 判断，
+  // 只有拿到元数据后才需要归位封面帧，否则交给 poster / loadedmetadata 兜底。
+  if (video.readyState >= 1 /* HAVE_METADATA */) {
+    try {
+      video.currentTime = HOVER_COVER_TIME
+    } catch {
+      // 极少数浏览器在元数据边界仍会抛错，忽略即可，封面由 poster 兜底
+    }
+  }
+}
+
+const playCardVideo = (card, event) => {
+  if (!card?.resultUrl || !canHoverPlay()) return
+  const video = event?.currentTarget?.querySelector('video')
+  if (!video) return
+
+  hoverVideoCardId.value = card.clientId
+  video.muted = true
+  const played = video.play()
+  if (played && typeof played.then === 'function') {
+    // 兜底：play() 尚未落定时用户已经移开（标志已不属于本卡片），确保回到暂停态并归位封面帧，
+    // 避免出现「封面已淡回、底层仍在播放」的不一致。合规浏览器里 pause() 会直接 reject 掉这个
+    // promise（走下面的 catch），所以这条分支通常不会命中。
+    played.then(() => {
+      if (hoverVideoCardId.value !== card.clientId) pauseVideoAtCover(video)
+    }).catch(() => {
+      // 被浏览器拒绝（解码失败 / 被 pause 打断等）时收起播放态，卡片回到封面
+      if (hoverVideoCardId.value === card.clientId) hoverVideoCardId.value = ''
+    })
+  }
+}
+
+const stopCardVideo = (card, event) => {
+  if (hoverVideoCardId.value === card?.clientId) hoverVideoCardId.value = ''
+  pauseVideoAtCover(event?.currentTarget?.querySelector('video'))
+}
+
+// 统一切断所有视频卡片的悬停播放：切换 tab（卡片还在 DOM 里只是被隐藏）、
+// 组件卸载时都不会触发 mouseleave，不处理的话视频会继续静音播放到被回收。
+const stopAllCardVideos = () => {
+  myMediaGridRef.value?.querySelectorAll('video').forEach(video => pauseVideoAtCover(video))
+  hoverVideoCardId.value = ''
+}
+
+onBeforeUnmount(() => {
+  stopAllCardVideos()
+})
+
+// 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
+const deletingMediaTaskIds = ref([])
+
+const isDeletingMedia = card => {
+  const taskId = String(card?.taskId || '')
+  return Boolean(taskId) && deletingMediaTaskIds.value.includes(taskId)
+}
+
+const deleteMyMedia = async(card) => {
+  const taskId = String(card?.taskId || '').trim()
+  if (!taskId || isDeletingMedia(card)) return
+
+  // 二次确认复用全局 action 弹窗（与删除角色 / 删除会话同一套），点关闭或蒙层视为取消
+  if (action) {
+    const confirmed = await action({
+      title: t('common.delete'),
+      message: t('chat.deleteMediaConfirm'),
+      type: 'warn',
+      confirmText: t('common.delete')
+    })
+    if (!confirmed) return
+  }
+
+  deletingMediaTaskIds.value = [...deletingMediaTaskIds.value, taskId]
+  try {
+    await deleteGenerateMedia({
+      task_id: taskId,
+      user_id: user.value?.user_id
+    })
+
+    generatedMediaEntries.value = generatedMediaEntries.value.filter(
+      entry => String(entry.taskId || '') !== taskId
+    )
+    persistMediaEntries(generatedMediaEntries.value)
+
+    // 本页补录的 AI 创作历史记录同步摘掉：媒体已经删了，历史页不该再留一张取不到图的卡片
+    const externalHistoryClientIds = new Set(
+      aiStore.tasks
+        .filter(task =>
+          isExternalHistoryTask(task) && String(task.taskId || '') === taskId
+        )
+        .map(task => task.clientId)
+    )
+    if (externalHistoryClientIds.size) {
+      aiStore.tasks = aiStore.tasks.filter(task => !externalHistoryClientIds.has(task.clientId))
+      aiStore.persist()
+    }
+
+    // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
+    if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
+      myVideoPreviewTask.value = null
+    }
+  } catch (error) {
+    console.error('[role-info] 删除生成记录失败:', error)
+    ElMessage.error(t('chat.deleteMediaFailed'))
+  } finally {
+    deletingMediaTaskIds.value = deletingMediaTaskIds.value.filter(id => id !== taskId)
+  }
+}
+
+// 无封面时轻微 seek 到视频开头，让卡片尽量显示真实首帧而不是黑底
+const showMyVideoCover = (event) => {
+  const video = event.currentTarget
+  if (!video || video.dataset.coverReady === '1') return
+  video.dataset.coverReady = '1'
+  try {
+    video.currentTime = 0.1
+  } catch {
+    video.currentTime = 0
+  }
+}
+
+// 全屏预览里复用提示词：写入创作中心后跳转到对应工作区
+const reuseMyVideoPrompt = async(prompt) => {
+  const task = myVideoPreviewTask.value
+  if (!task || !prompt) return
+  aiStore.queuePromptReuse(task.mediaType, prompt)
+  myVideoPreviewTask.value = null
+  await router.push({
+    name: task.mediaType === MEDIA_TYPE.VIDEO ? 'ai-creation-video' : 'ai-creation-image',
+    params: { lang: route.params.lang },
+    query: getCreateCenterFlowQuery(route.query)
+  })
+}
+
+// 点赞 / 收藏：组件已做本地乐观更新，这里负责提交接口；
+// 失败时只回滚失败的那个维度（另一个可能已经在飞或已成功，不能一起抹掉）
+const handleNameActionChange = async({ type, active, count }) => {
+  const character = roleCharacter.value
+  if (!character || pendingInteractions[type]) return
+
+  const isLike = type === 'like'
+  const previous = isLike
+    ? { is_like: Boolean(character.is_like), likes: character.stats?.likes ?? 0 }
+    : { is_favorite: Boolean(character.is_favorite), favorites: character.stats?.favorites ?? 0 }
+
+  character.stats = {
+    ...(character.stats || {}),
+    ...(isLike ? { likes: count } : { favorites: count })
+  }
+  if (isLike) character.is_like = active
+  else character.is_favorite = active
+
+  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
+  markInteractionIntent(character.uuid, type, active)
+
+  pendingInteractions[type] = true
+  const { ok } = await submitCharacterInteraction({
+    type,
+    active,
+    characterId: character.uuid
+  })
+  pendingInteractions[type] = false
+
+  if (ok) return
+
+  // 失败：先清掉本地意图，再回滚界面
+  clearInteractionIntent(character.uuid, type)
+  if (isLike) {
+    character.is_like = previous.is_like
+    character.stats = { ...(character.stats || {}), likes: previous.likes }
+  } else {
+    character.is_favorite = previous.is_favorite
+    character.stats = { ...(character.stats || {}), favorites: previous.favorites }
+  }
+}
+
 const clickPhoto = (data, isAll = false, index = 0) => {
   if (data.large) {
     if (isAll) {
-      const imgs = galleryItems.value.map((item) => item.large).filter((img) => img)
-      lightImg.value = imgs
-      const idx = imgs.indexOf(data.large)
-      photoIndex.value = idx !== -1 ? idx : index
+      lightImg.value = roleCharacter.value.photos.map((item) => item.large)
+      photoIndex.value = index
     } else {
       lightImg.value = data.large
     }
@@ -543,14 +1238,8 @@ const clickUnlockAll = async() => {
         checkUnlock()
       }
     } else {
-      const obj = parseActionParams(res.action)
-      if (obj.action === 'action' && obj.type === 'gems') {
-        loading.close()
-        setStore.showGemsDialog = true
-      } else {
-        router.push('/store')
-        scrollTo(0, 20000)
-      }
+      loading.close()
+      openGemsInsufficientPurchase()
     }
 
     console.log(res)
@@ -581,43 +1270,6 @@ const handleUnlockFlagChange = async(flag) => {
   }
 }
 
-// 小写gender
-const genderToLowerCase = (data) => {
-  if (data) {
-    return data.toLowerCase()
-  } else {
-    return ''
-  }
-}
-
-// 保存角色信息
-const clickSave = async() => {
-  const loading = ElLoading.service({
-    lock: false,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  try {
-    const res = await updateCharacter({
-      character: roleCharacter.value.uuid,
-      userId: user.value?.user_id,
-      info: {
-        name: name.value,
-        gender: gender.value,
-        persona: persona.value
-      }
-    })
-    store.updateCharacterInfo(res)
-    console.log(res)
-    loading.close()
-  } catch (error) {
-    loading.close()
-    console.log(error)
-  }
-}
-
 // 性别icon
 const genderImg = (data) => {
   const str = data.toLowerCase()
@@ -629,105 +1281,78 @@ const genderImg = (data) => {
   return genderIconMap[str] || maleIcon
 }
 
-// 点击克隆
-const clickClone = () => {
-  store.setCloneData(roleCharacter.value)
-  router.push({
-    path: '/create-center',
-    query: {
-      action: 'clone',
-      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
-      returnTo: route.fullPath
-    }
-  })
-}
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
 }
 
-// 让他动起来 - 从图片生成视频
-const makeItMove = async(photo) => {
+// make it move：带上当前图片跳到 AI Creation 的生视频工作区，建任务与扣费都由那边统一处理
+const goMakeItMove = (imageUrl) => {
   if (!user.value?.user_id) {
     setStore.showLogin = true
     ElMessage.warning(t('store.userNotLoggedIn'))
     return
   }
 
-  const loading = ElLoading.service({
-    lock: true,
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
+  const url = String(imageUrl || '')
+  if (!url) return
+
+  aiStore.queueReferenceReuse?.(MEDIA_TYPE.VIDEO, url)
+  router.push({
+    name: 'ai-creation-video',
+    params: { lang: route.params.lang }
   })
-
-  try {
-    // 确保有对话会话
-    let conversationId = store.chat?.init?.conversation
-    if (!conversationId || store.character?.uuid !== roleCharacter.value.uuid) {
-      const initChatRes = await userChat({
-        userId: user.value.user_id,
-        character: roleCharacter.value.uuid
-      })
-      conversationId = initChatRes.conversation
-
-      // 设置当前角色的聊天信息
-      if (store.character?.uuid !== roleCharacter.value.uuid) {
-        store.character = { ...roleCharacter.value }
-      }
-      if (!store.chat?.init || store.chat.init.conversation !== conversationId) {
-        store.addChat({
-          info: roleCharacter.value,
-          init: initChatRes,
-          messages: [],
-          ts: new Date()
-        })
-        store.changeChat(conversationId, false)
-        // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
-        bindDefaultPersonaToConversation(conversationId)
-      }
-    }
-
-    // 创建视频任务
-    const res = await createRawImageTask({
-      id: -1,
-      userId: user.value.user_id,
-      character: roleCharacter.value.uuid,
-      gender: roleCharacter.value.gender,
-      image: photo.large,
-      type: 'video'
-    })
-
-    // 添加任务消息到聊天
-    store.addMessage({
-      ts: new Date().getTime(),
-      type: CONVERSATION_MESSAGE_TYPE.AI,
-      taskId: res.taskId,
-      taskImg: res.default_image,
-      progress: 0,
-      rawId: res.taskId,
-      isImage: false
-    })
-
-    loading.close()
-
-    // 跳转到聊天页面
-    router.push('/chat')
-  } catch (err) {
-    loading.close()
-    console.error('make it move failed:', err)
-
-    const action = err?.response?.data?.action
-    if (action) {
-      const obj = parseActionParams(action)
-      if (obj.action == 'gems' || obj.type == 'gems') {
-        setStore.showGemsDialog = true
-      } else {
-        router.push('/store')
-      }
-    } else {
-      ElMessage.error(t('chat.makeItMoveFailed'))
-    }
-  }
 }
+
+const isMyCharacter = computed(() =>
+  Boolean(roleCharacter.value?.user_id) &&
+  String(roleCharacter.value.user_id) === String(user.value?.user_id || '')
+)
+
+const clickEditCharacter = () => {
+  const target = roleCharacter.value
+  const isMine = isMyCharacter.value
+
+  closeCreateDialog()
+  // 两种模式都先缓存角色数据：
+  // - cloneData：克隆表单的回填数据（create-center 的 ?action=clone 分支读它）
+  // - curClone：编辑态的判据 + 回填数据。create-center 的 isPersona / fillFromCharacter
+  //   读的都是 curClone（创作中心列表、聊天侧边栏的编辑入口也都是写 curClone），
+  //   只写 cloneData 会让编辑态用上一次残留的 curClone 预填（人设/OC 还可能判错），
+  //   落库时按 route.query.characterId 更新到正确角色上，等于把别的角色数据写进去。
+  store.setCloneData(target)
+  store.curClone = target
+  router.push({
+    name: 'create-center',
+    query: {
+      action: isMine ? 'edit' : 'clone',
+      characterId: target?.uuid,
+      // 取消/返回时回到当前角色主页（与同页的 clickCreateCharacter 保持一致）
+      returnTo: route.fullPath
+    }
+  })
+}
+const clickCreateCharacter = () => {
+  if (!user.value?.user_id) {
+    closeCreateDialog()
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  closeCreateDialog()
+  store.setCloneData(null)
+  router.push({
+    name: 'create-center',
+    query: {
+      action: 'create',
+      owned: '1',
+      // 取消/返回时回到当前角色主页，口径和同页的 clickEditCharacter 一致：
+      // 显式带上来源，不依赖 window.history.state 的历史回退。
+      returnTo: route.fullPath
+    }
+  })
+}
+
 </script>
 
 <style lang="scss" scoped>
@@ -911,7 +1536,9 @@ const makeItMove = async(photo) => {
             }
 
             > .role-profile {
-              width: 200px;
+              // 留出名字 + 点赞/收藏数量的横向空间（原来 200px 会被数字挤掉名字）
+              width: 320px;
+              max-width: 100%;
               border-radius: 50%;
               margin: 0 auto;
               display: flex;
@@ -923,6 +1550,17 @@ const makeItMove = async(photo) => {
                 height: 108px;
                 border-radius: 50%;
                 object-fit: cover;
+                object-position: center top;
+              }
+
+              // 角色名在上、点赞/收藏按钮在下并居中：长名字不会挤压按钮，两种名字长度下排版一致
+              .role-name-row {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                margin-top: 6px;
               }
 
               p {
@@ -956,22 +1594,44 @@ const makeItMove = async(photo) => {
               color: white;
             }
 
-            .clone-btn {
+            // 创建：次级按钮，用半透明底和聊天按钮的实色底区分开
+            .create-btn {
               min-width: 80px;
               height: 36px;
               display: flex;
               align-items: center;
               justify-content: center;
-              border: 1px solid #fff;
+              padding: 0 18px;
+              border: none;
               border-radius: 18px;
               font-size: 18px;
               white-space: nowrap;
-              padding: 0 18px;
               color: #fff;
+              background: rgba(255, 255, 255, 0.16);
+              backdrop-filter: blur(8px);
+              -webkit-backdrop-filter: blur(8px);
+              transition: background-color 0.2s ease;
             }
 
-            .clone-btn:hover {
-              background-color: rgba(0, 0, 0, 0.2);
+            .create-btn:hover {
+              background-color: rgba(255, 255, 255, 0.28);
+            }
+
+            // 两个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
+            @media (max-width: 768px) {
+              .action-btns {
+                right: 12px;
+                gap: 8px;
+
+                .create-btn,
+                .chat-btn {
+                  min-width: 64px;
+                  height: 32px;
+                  padding: 0 12px;
+                  font-size: 15px;
+                  border-radius: 16px;
+                }
+              }
             }
 
             > .info-desc {
@@ -1019,26 +1679,42 @@ const makeItMove = async(photo) => {
                 .nav-tabs {
                   margin: 0 auto;
                   padding: 0 16px;
-                  width: 400px;
-                  height: 36px;
+                  width: auto;
+                  max-width: 100%;
+                  height: auto;
+                  min-height: 36px;
                   padding: 0;
                   display: flex;
+                  flex-wrap: wrap;
+                  justify-content: center;
+                  gap: 10px;
 
                   > a {
-                    height: 100%;
+                    height: 36px;
                     padding: 0 10px;
                     line-height: 36px;
                     border-radius: 4px;
                     background: #ffffff45;
                     font-size: 20px;
                     color: white;
-                    margin-right: 15px;
+                    margin-right: 0;
                     border: none;
+                    white-space: nowrap;
                   }
 
                   .active {
                     background: #826efe;
                     color: white;
+                  }
+
+                  // 五个入口在窄屏下更紧凑，避免标签换行过多
+                  @media (max-width: 768px) {
+                    gap: 8px;
+
+                    > a {
+                      padding: 0 8px;
+                      font-size: 16px;
+                    }
                   }
                 }
               }
@@ -1048,40 +1724,87 @@ const makeItMove = async(photo) => {
                 flex-wrap: wrap;
                 justify-content: center;
 
-                .delete-btn {
-                  position: absolute;
-                  top: 6px;
-                  right: 6px;
-                  width: 22px;
-                  height: 22px;
-                  border-radius: 50%;
-                  background: rgba(0, 0, 0, 0.65);
-                  color: #fff;
-                  font-size: 16px;
-                  line-height: 22px;
-                  text-align: center;
-                  z-index: 20;
-                  user-select: none;
-                }
-
-                #gallary-image {
+                // 官方画廊、我的图片、我的视频共用同一套网格样式
+                #gallary-image,
+                #my-image,
+                #my-video {
                   width: 100%;
 
                   .unlock {
-                    width: calc(100% - 40px);
+                    width: min(calc(100% - 40px), 640px);
                     height: 70px;
                     margin: 20px auto 0 auto;
                     display: flex;
                     align-items: center;
-                    justify-content: center;
+                    gap: 14px;
+                    padding: 0 14px;
+                    box-sizing: border-box;
+                    border-radius: 12px;
+                    // 取色自原图 unlock-large.png：左粉 → 中暗 → 右紫，右侧是紫色按钮
+                    background: linear-gradient(
+                      90deg,
+                      #fea5a5 0%,
+                      #b4787f 18%,
+                      #3a2a2e 42%,
+                      #1a1526 62%,
+                      #4a3f74 80%,
+                      #9a86ff 100%
+                    );
+                    color: #fff;
 
-                    img {
-                      max-width: 100%;
-                      max-height: 100%;
+                    .unlock-badge {
+                      flex: 0 0 auto;
+                      width: 38px;
+                      height: 38px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      border-radius: 10px;
+                      background: #f74db0;
+                      color: #fff;
+
+                      svg {
+                        width: 20px;
+                        height: 20px;
+                      }
+                    }
+
+                    .unlock-text {
+                      flex: 1 1 auto;
+                      min-width: 0;
+                      font-size: 20px;
+                      font-weight: 600;
+                      line-height: 1.25;
+                      overflow: hidden;
+                      text-overflow: ellipsis;
+                      white-space: nowrap;
+                    }
+
+                    .unlock-action {
+                      flex: 0 0 auto;
+                      padding: 9px 22px;
+                      border-radius: 10px;
+                      background: #8453ff;
+                      font-size: 20px;
+                      font-weight: 700;
+                      line-height: 1.25;
+                      white-space: nowrap;
                     }
                   }
 
-                  .gallary-image {
+                  // 加载 / 失败 / 空数据提示
+                  .my-media-state {
+                    padding: 24px 0 0 0;
+                    text-align: center;
+                    font-size: 16px;
+                    color: rgba(255, 255, 255, 0.65);
+
+                    p {
+                      margin: 0 0 12px 0;
+                    }
+                  }
+
+                  .media-grid {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     grid-gap: 20px;
@@ -1125,11 +1848,114 @@ const makeItMove = async(photo) => {
                       border-radius: 16px;
                       position: relative;
                       overflow: hidden;
+                      background: rgba(255, 255, 255, 0.06);
 
-                      > img {
+                      > img,
+                      > video {
                         width: 100%;
                         height: 100%;
                         object-fit: cover;
+                        display: block;
+                      }
+
+                      // 悬停播放中：隐藏播放标识，直接看到视频画面
+                      // （封面已交给 <video poster>，播放时浏览器自己用视频帧替代封面）
+                      &.is-video-playing {
+                        .video-play-badge {
+                          opacity: 0;
+                          pointer-events: none;
+                        }
+                      }
+
+                      // 生成中：封面 + 蒙层 + 转圈 + 进度
+                      &.pending-media .pending-media-mask {
+                        position: absolute;
+                        inset: 0;
+                        z-index: 10;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 10px;
+                        background: rgba(12, 8, 20, 0.6);
+                        backdrop-filter: blur(2px);
+                        -webkit-backdrop-filter: blur(2px);
+                        color: #fff;
+                      }
+
+                      .pending-media-spinner {
+                        width: 34px;
+                        height: 34px;
+                        border: 3px solid rgba(255, 255, 255, 0.25);
+                        border-top-color: #ffcc66;
+                        border-radius: 50%;
+                        animation: pending-media-spin 0.8s linear infinite;
+                      }
+
+                      .pending-media-text {
+                        font-size: 14px;
+                        font-weight: 600;
+                      }
+
+                      // 删除生成的图片 / 视频：卡片右上角的小图标
+                      .media-delete {
+                        position: absolute;
+                        top: 8px;
+                        right: 8px;
+                        z-index: 12;
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0;
+                        border: none;
+                        border-radius: 50%;
+                        background: rgba(12, 8, 20, 0.62);
+                        backdrop-filter: blur(6px);
+                        -webkit-backdrop-filter: blur(6px);
+                        color: rgba(255, 255, 255, 0.88);
+                        cursor: pointer;
+                        transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+
+                        svg {
+                          width: 16px;
+                          height: 16px;
+                        }
+
+                        &:hover {
+                          background: rgba(226, 74, 74, 0.92);
+                          color: #fff;
+                        }
+
+                        &:disabled {
+                          opacity: 0.55;
+                          cursor: default;
+                        }
+                      }
+
+                      // 我的视频：封面上的播放标识
+                      .video-play-badge {
+                        width: 48px;
+                        height: 48px;
+                        position: absolute;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 50%;
+                        background: rgba(0, 0, 0, 0.5);
+                        backdrop-filter: blur(11px);
+                        color: white;
+                        z-index: 10;
+                        transition: opacity 0.2s ease;
+
+                        svg {
+                          width: 24px;
+                          height: 24px;
+                        }
                       }
 
                       .mask {
@@ -1142,9 +1968,11 @@ const makeItMove = async(photo) => {
                         backdrop-filter: blur(8px);
                         z-index: 9;
 
-                        img {
-                          max-width: 90px;
-                          max-height: 66px;
+                        // 本地化的「Unlock」角标（原来是一张带英文的整图）
+                        .unlock-badge-box {
+                          width: 90px;
+                          height: 54px;
+                          font-size: 13px;
                           position: absolute;
                           top: 50%;
                           left: 50%;
@@ -1343,146 +2171,6 @@ const makeItMove = async(photo) => {
                   }
                 }
 
-                #your-persona {
-                  padding-top: 20px;
-                  padding-bottom: 80px;
-
-                  .persona-tips {
-                    width: 100%;
-                    color: #ccc;
-                    font-size: 12px;
-                    margin: 15px 0;
-                  }
-
-                  .setName {
-                    width: 100%;
-                    height: 40px;
-                    border-radius: 20px;
-                    padding: 0 16px;
-                    background: var(--tab_select_color, #5f576b);
-                    color: #8e888f;
-                    margin-top: 10px;
-                    margin-bottom: 10px;
-                    position: relative;
-                    display: flex;
-                    align-items: center;
-
-                    input {
-                      color: white;
-                      width: 100%;
-                      height: 100%;
-                      line-height: 40px;
-                      padding-right: 44px;
-                    }
-
-                    .char-count {
-                      position: absolute;
-                      right: 16px;
-                      top: 50%;
-                      transform: translateY(-50%);
-                      color: #8e888f;
-                      font-size: 12px;
-                      pointer-events: none;
-                    }
-                  }
-
-                  .gender {
-                    margin-bottom: 20px;
-                    width: 100%;
-
-                    .tit {
-                      line-height: 20px;
-                      color: white;
-                      font-weight: 700;
-                      font-size: 16px;
-                      margin: 10px 0;
-                    }
-
-                    .gender-group {
-                      width: 100%;
-                      display: flex;
-                      flex-wrap: wrap;
-
-                      .gender-item {
-                        display: flex;
-                        align-items: center;
-                        margin-bottom: 10px;
-                        margin-right: 20px;
-
-                        .gender-doat {
-                          width: 16px;
-                          height: 16px;
-                          border: 1px solid #fff;
-                          border-radius: 50%;
-                        }
-
-                        .active {
-                          background-color: #fff;
-                        }
-
-                        .gender-name {
-                          color: #fff;
-                          margin: 0 10px;
-                          font-weight: 500;
-                        }
-
-                        img {
-                          max-width: 20px;
-                          max-height: 20px;
-                        }
-                      }
-                    }
-                  }
-
-                  .persona {
-                    .tit {
-                      line-height: 20px;
-                      color: white;
-                      font-weight: 700;
-                      font-size: 16px;
-                      margin-bottom: 10px;
-                    }
-
-                    .persona-input-wrap {
-                      position: relative;
-
-                      textarea {
-                        width: 100%;
-                        height: 105px;
-                        border-radius: 8px;
-                        background: #5f576b;
-                        padding: 10px;
-                        padding-bottom: 22px;
-                        overflow: auto;
-                        margin-bottom: 12px;
-                        color: #fff;
-                      }
-
-                      .textarea-count {
-                        position: absolute;
-                        right: 10px;
-                        bottom: 22px;
-                        color: #8e888f;
-                        font-size: 12px;
-                        pointer-events: none;
-                      }
-                    }
-                  }
-
-                  .save {
-                    width: 60%;
-                    height: 39px;
-                    line-height: 39px;
-                    border-radius: 8px;
-                    background: linear-gradient(93.06deg, #9d74fe 0.21%, #814fff 98.89%);
-                    font-weight: 700;
-                    font-size: 18px;
-                    text-align: center;
-                    margin-top: 30px;
-                    margin-left: auto;
-                    margin-right: auto;
-                  }
-                }
               }
             }
           }
@@ -1511,5 +2199,140 @@ const makeItMove = async(photo) => {
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 999;
     transform: all 0.5s;
+  }
+
+  // ---------- 创建入口弹窗：编辑此角色 / 创建新角色 / 取消 ----------
+  .create-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .create-dialog {
+    width: 320px;
+    max-width: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    background: #20182e;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .create-dialog-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .create-dialog-btn {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    // 编辑此角色：次级按钮，半透明底
+    &.is-edit {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    &.is-edit:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    // 创建新角色：主操作，用主题紫和上面拉开层级
+    &.is-create {
+      background: linear-gradient(135deg, #826efe, #a48bff);
+    }
+
+    &.is-create:hover {
+      opacity: 0.9;
+    }
+  }
+
+  // 取消单独一行，加一条分隔线弱化处理
+  .create-dialog-footer {
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .create-dialog-cancel {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: #bba9d8;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .create-dialog {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+    }
+
+    .create-dialog-btn {
+      min-height: 48px;
+      font-size: 15px;
+    }
+
+    .create-dialog-cancel {
+      min-height: 42px;
+      font-size: 14px;
+    }
+  }
+
+  // 弹窗淡入淡出
+  .create-dialog-fade-enter-active,
+  .create-dialog-fade-leave-active {
+    transition: opacity 0.2s ease;
+  }
+
+  .create-dialog-fade-enter-from,
+  .create-dialog-fade-leave-to {
+    opacity: 0;
+  }
+
+  // 生成中卡片的转圈
+  @keyframes pending-media-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

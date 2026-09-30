@@ -47,7 +47,8 @@ export const createAiGenerationTasks = ({
   schedule = callback => setTimeout(callback, 3000),
   cancel = timeoutId => clearTimeout(timeoutId),
   isDocumentHidden = () => document.hidden,
-  observeGemsDialog = () => undefined
+  observeGemsDialog = () => undefined,
+  openGemsPurchase = () => { settings.showGemsDialog = true }
 }) => {
   const pollers = new Map()
   let openedGemDialogForGeneration = false
@@ -91,9 +92,13 @@ export const createAiGenerationTasks = ({
       if (runtime.stopped || pollers.get(task.taskId) !== runtime) return
       runtime.consecutiveErrors = 0
       const normalized = normalizeTaskResponse(payload, task.mediaType)
+      const resolvedPosterUrl = normalizePosterUrl(payload, task.requestSnapshot)
       aiStore.patchTask(clientId, {
         ...normalized,
-        posterUrl: normalizePosterUrl(payload, task.requestSnapshot),
+        // 后端部分视频把视频地址放在 cover 上，不能当封面图用；这次算不出封面时保留原封面。
+        posterUrl: resolvedPosterUrl && resolvedPosterUrl !== normalized.resultUrl
+          ? resolvedPosterUrl
+          : task.posterUrl,
         completedAt: normalized.status === TASK_STATUS.COMPLETED ? Date.now() : null
       })
       if ([TASK_STATUS.COMPLETED, TASK_STATUS.FAILED].includes(normalized.status)) {
@@ -142,6 +147,8 @@ export const createAiGenerationTasks = ({
 
   const startPolling = task => {
     if (!task?.taskId || pollers.has(task.taskId) || isDocumentHidden()) return
+    // 重新进入页面时进度先从 0 开始，下一次轮询再显示真实进度
+    if (Number(task.progress) > 0) aiStore.patchTask(task.clientId, { progress: 0 })
     pollers.set(task.taskId, {
       clientId: task.clientId,
       stopped: false,
@@ -153,7 +160,9 @@ export const createAiGenerationTasks = ({
 
   // 新建和失败重试共用提交链路，确保状态更新、额度刷新和轮询启动保持一致。
   const submitGeneration = async(clientId, request, trigger = 'initial') => {
-    const generationType = resolveGenerationType(request?.type)
+    // 埋点统一以任务记录里的 mediaType（前端标准格式）为准；request.type 是后端参数格式
+    const taskRecord = aiStore.tasks.find(item => item.clientId === clientId)
+    const generationType = resolveGenerationType(taskRecord?.mediaType || request?.type)
     const userId = String(request?.userId || '')
     const templateId = resolveTemplateId(request)
 
@@ -195,16 +204,21 @@ export const createAiGenerationTasks = ({
       if (error?.response?.status === 403) {
         openedGemDialogForGeneration = true
         void refreshUser()
-        settings.showGemsDialog = true
+        openGemsPurchase()
       }
     }
     return clientId
   }
 
-  const startGeneration = async request => {
-    const mediaType = request?.type
+  // 角色页等旧调用方的请求体里 type 是后端参数（album / video），媒体类型需要显式传入。
+  // options.enforceConcurrencyLimit 默认开启，仅角色主页允许关闭以支持无上限连续生成。
+  const startGeneration = async(request, mediaType = request?.type, options = {}) => {
     if (!mediaType) throw new TypeError('AI generation request must include type')
-    if (countActiveTasks(aiStore.tasks, mediaType) >= getConcurrencyLimit(mediaType)) {
+    const { enforceConcurrencyLimit = true } = options || {}
+    if (
+      enforceConcurrencyLimit &&
+      countActiveTasks(aiStore.tasks, mediaType) >= getConcurrencyLimit(mediaType)
+    ) {
       throw new Error('AI generation concurrency limit reached')
     }
 
@@ -215,6 +229,8 @@ export const createAiGenerationTasks = ({
       templateId: resolveTemplateId(request),
       trigger: 'initial'
     })
+    
+    // 判断媒体类型请用 mediaType / task.mediaType
     aiStore.addTask(createTaskRecord({
       clientId,
       mediaType,

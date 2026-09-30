@@ -33,7 +33,9 @@
     "clear": "クリア",
     "confirm": "確認",
     "finish": "完了",
-    "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください"
+    "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください",
+    "like": "いいね",
+    "favorite": "お気に入り"
   },
   "persona": {
     "createTitle": "あなたのペルソナを作成",
@@ -234,7 +236,9 @@
     "home": "ホーム",
     "clone": "クローン",
     "prologue": "プロローグ",
-    "aiCharactersForYou": "あなたのためのAIキャラクター〜"
+    "aiCharactersForYou": "あなたのためのAIキャラクター〜",
+    "editThisCharacter": "このキャラクターを編集",
+    "createNewCharacter": "新しいキャラクターを作成"
   },
   "aboutus": {
     "aboutTitle": "私たちについて",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "ジェムが足りません。ストアで購入してください。",
     "unlockCharacterTitle": "キャラクターをアンロック",
     "unlockCharacterDesc": "ジェムを使ってアンロックすると、このキャラクターとチャットでき、さらに多くの機能にアクセスできます。",
-    "unlockCharacterButton": "キャラクターをアンロック"
+    "unlockCharacterButton": "キャラクターをアンロック",
+    "unlockAllPictures": "ワンクリックで全ての画像を解放",
+    "unlockAllButton": "解放",
+    "badgeLabel": "解放"
   },
   "claim": {
     "dailyGemsTitle": "毎日のジェムを受け取ろう！",
@@ -331,7 +338,7 @@
       }
     },
     "copy": "コピー",
-    "recall": "撤回",
+    "recall": "取り消す",
     "recallTitle": "メッセージを撤回しますか？",
     "recallMessage": "このメッセージとそれ以降のすべてのメッセージが削除されます。",
     "copySuccess": "コピーしました",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "このメディアを削除しますか？",
     "deleteSuccess": "削除しました",
     "deleteFailed": "削除に失敗しました",
-    "chatPersona": "チャットペルソナ"
+    "chatPersona": "チャットペルソナ",
+    "report": {
+      "title": "報告する",
+      "contentLabel": "報告内容",
+      "descriptionLabel": "報告の説明",
+      "descriptionPlaceholder": "問題の詳細を説明してください",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "メールアドレスを入力してください",
+      "submit": "報告を送信",
+      "submitting": "送信中...",
+      "thanks": "ご報告ありがとうございます。確認いたします。",
+      "tags": {
+        "politicallySensitive": "政治的に敏感",
+        "obscenityPornography": "わいせつ・ポルノ",
+        "harmfulMinors": "未成年者に有害",
+        "vulgarTasteless": "下品で無趣味",
+        "violenceGore": "暴力・流血",
+        "fraudulentAdvertising": "虚偽広告",
+        "personalAttacks": "個人攻撃",
+        "maliciousMarketing": "悪意あるマーケティング",
+        "plagiarismInfringement": "盗作侵害",
+        "copyrightInfringement": "著作権侵害",
+        "privacyViolation": "プライバシー侵害",
+        "otherViolations": "その他の違反"
+      }
+    },
+    "recallFailed": "メッセージの取り消しに失敗しました",
+    "myImages": "画像",
+    "myVideos": "動画",
+    "deleteMediaFailed": "削除に失敗しました"
   },
   "home": {
     "bannerTitle": "未来の友達との出会いはここから始まる",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "性格説明は少なくとし10文字入力してください",
     "needCharacterPersonality": "キャラクターの性格を入力してください",
     "needCharacterGreeting": "キャラクターの挨拶を入力してください",
-    "needCharacterBackstory": "キャラクターの背景を入力してください",
-    "needCharacterDialogue": "キャラクターの会話スタイルを入力してください",
     "createSuccess": "キャラクターの作成に成功しました",
     "editSuccess": "キャラクターを更新しました",
-    "personaCreateSuccess": "ペルソナの作成に成功しました",
-    "personaEditSuccess": "ペルソナを更新しました",
     "createFailedTryAgain": "キャラクターの作成に失敗しました。もう一度お試しください",
     "tips": "ヒント",
     "cancelWillDiscard": "入力内容は破棄されます。続行しますか？",
@@ -622,9 +654,58 @@
     "generatingPhoto": "生成中...",
     "retryGenerate": "再試行",
     "reuploadBeforeCreate": "このテンプレートからコピーした画像は有効期限があります。作成前にダウンロードして再度アップロードしてください。",
+    "update": "更新",
+    "updateSuccess": "キャラクターを更新しました",
+    "editCopySuccess": "あなたのキャラクターとして保存しました",
+    "updateFailedTryAgain": "キャラクターの更新に失敗しました。もう一度お試しください",
+    "ageInvalid": "年齢は {min}〜{max} の整数で入力してください",
     "personaName": "名前",
     "personaPhoto": "写真",
     "personaTags": "タグ",
-    "leaveConfirm": "このページを離れますか？入力内容は保存されません。"
+    "leaveConfirm": "このページを離れますか？入力内容は保持されます。",
+    "needCharacterBackstory": "キャラクターの背景を入力してください",
+    "needCharacterDialogue": "キャラクターの会話スタイルを入力してください",
+    "personaCreateSuccess": "ペルソナの作成に成功しました",
+    "personaEditSuccess": "ペルソナを更新しました"
+  },
+  "newUserOffers": {
+    "gems": "ジェム",
+    "exclusiveToNewUsers": "新規ユーザー限定",
+    "gemPassTitleLead": "7日間",
+    "gemPassTitleMain": "ジェムパス",
+    "total": "合計",
+    "claimNow": "今すぐ受け取る",
+    "claimDaily": "毎日受け取る",
+    "useNow": "今すぐ使う",
+    "getNow": "今すぐ入手",
+    "unlimited": "無制限",
+    "messages": "メッセージ",
+    "replies": "返信",
+    "instant": "(即時)",
+    "weeklyPro": "ウィークリープロ",
+    "perWeek": "/ 週",
+    "rewardTitle": "{count}ジェムを受け取ろう！",
+    "rewardDescription": "{days}日間、毎日{dailyGems}ジェムを受け取ることもできます！"
+  },
+  "ageGate": {
+    "title": "18歳以上ですか？",
+    "description": "このサイトにはAI生成のロールプレイコンテンツが含まれており、ロマンチック、親密、または成人向けのトピックが含まれる場合があります。続行するには18歳以上である必要があります。年齢を確認してください。",
+    "confirm": "確認して続ける",
+    "leave": "18歳未満です。このサイトを離れる"
+  },
+  "checkIn": {
+    "title": "デイリーチェックイン",
+    "subtitle": "チェックイン多いほど、報酬も多い",
+    "day": "日",
+    "action": "チェックイン",
+    "claimMore": "さらに受け取る",
+    "claimed": "受け取り済み",
+    "claim": "請求する",
+    "getMore": "もっと獲得",
+    "pro": "プロ版",
+    "dayLabel": "{count}日",
+    "rewardsOnlyToday": "報酬は本日限定",
+    "success": "チェックイン完了",
+    "retryLater": "後ほど再試行してください。"
   }
 }

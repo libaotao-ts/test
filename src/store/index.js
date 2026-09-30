@@ -36,20 +36,29 @@ const createSpecificPersistencePlugin = (storeIds = []) => {
   return ({ store }) => {
     if (!storeIds.includes(store.$id)) return
 
-    // 增加加载状态标识[3](@ref)
+    // Avoid blocking first paint while persisted state is being restored.
     store.$isHydrated = false
-    const hydratePromise = localForage.getItem(store.$id)
-      .then(data => {
-        if (data) store.$patch(JSON.parse(data))
-        store.$isHydrated = true
-      })
-      .catch(error => {
-        console.error(`加载 ${store.$id} 失败:`, error)
-        store.$isHydrated = true // 确保流程继续
-      })
+    store.$_hydratePromise = null
 
-    // 暴露 hydration 状态[6](@ref)
-    store.$hydrate = () => hydratePromise
+    const hydrateStore = async () => {
+      if (store.$_hydratePromise) return store.$_hydratePromise
+
+      store.$_hydratePromise = localForage.getItem(store.$id)
+        .then(data => {
+          if (data) store.$patch(JSON.parse(data))
+        })
+        .catch(error => {
+          console.error(`加载 ${store.$id} 失败:`, error)
+        })
+        .finally(() => {
+          store.$isHydrated = true
+        })
+
+      return store.$_hydratePromise
+    }
+
+    // Expose a fire-and-forget hydration API while keeping compatibility.
+    store.$hydrate = hydrateStore
 
     // 增强订阅逻辑[7](@ref)
     let pendingUpdate = null
@@ -63,8 +72,8 @@ const createSpecificPersistencePlugin = (storeIds = []) => {
         .catch(error => console.error(`保存 ${store.$id} 失败:`, error))
     })
 
-    // 处理初始化时的待更新状态
-    hydratePromise.then(() => {
+    // Handle the pending state after hydration has completed.
+    store.$hydrate().then(() => {
       if (pendingUpdate) {
         localForage.setItem(store.$id, JSON.stringify(pendingUpdate))
       }

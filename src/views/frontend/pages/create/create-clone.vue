@@ -388,6 +388,7 @@ const clickCreate = async() => {
           height: 80px;
           border-radius: 50%;
           object-fit: cover;
+          object-position: center top;
         }
 
         p {

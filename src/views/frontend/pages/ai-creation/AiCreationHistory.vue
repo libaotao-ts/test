@@ -248,6 +248,12 @@ const visibleItems = computed(() => {
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
   const completedItems = aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
+      // 角色主页生成的图片 / 视频要进用户级创作历史（落库时带 source: 'character'）；
+      // 其余带 character 的记录（聊天页、编辑角色）仍由各自页面展示，不进这里。
+      .filter(task => {
+        const snapshot = task?.requestSnapshot || {}
+        return snapshot.source === 'character' || !snapshot.character
+      })
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)
       .filter(Boolean)

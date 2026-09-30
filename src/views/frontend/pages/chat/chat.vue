@@ -3,7 +3,7 @@
     <div class="content">
       <side-menu class="sidebar-menu"></side-menu>
 
-      <chat-sidebar class="chat-sidebar" v-if="!isMobel && setStore.showChatGroup"></chat-sidebar>
+      <chat-sidebar class="chat-sidebar" v-if="showChatSidebar"></chat-sidebar>
 
       <chat-content class="chat-content"></chat-content>
     </div>
@@ -11,6 +11,7 @@
 </template>
 
 <script setup>
+import { computed, onDeactivated } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { useCharacterInfo } from '@/store/info/index.ts'
@@ -56,6 +57,16 @@ watch(
 
 onActivated(() => {
   checkNickname()
+})
+
+// 手机端会话列表以浮层形式展示在聊天页内，桌面端仍是常驻侧栏
+const showChatSidebar = computed(() =>
+  isMobel.value ? setStore.mobileChatGroupOpen : setStore.showChatGroup
+)
+
+// 离开聊天页时收起手机端浮层，避免下次进入时列表还盖在聊天上
+onDeactivated(() => {
+  setStore.mobileChatGroupOpen = false
 })
 
 // 全局注册的组件直接使用，无需导入

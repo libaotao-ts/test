@@ -10,11 +10,33 @@ module.exports = defineConfig({
   publicPath: '/',
   devServer: {
     historyApiFallback: true,
+    // 支付联调需经 cloudflared https 隧道访问（whop 拒绝 http 回跳），仅本地开发放开 Host 校验。
+    allowedHosts: 'all',
+    client: {
+      overlay: {
+        // 与 @vue/cli-service 的默认值保持一致：编译错误照弹，编译警告不弹。
+        errors: true,
+        warnings: false,
+        // 每次刷新都全屏弹出的那条「离线警告」是 Firebase 的 installations/app-offline：
+        // 离线且本浏览器还没有 FID 时，@firebase/installations 会 Promise.reject() 一个错误，
+        // 但它的 .catch 要等 IndexedDB 的若干宏任务跑完才挂上，浏览器早已先报了一次
+        // unhandledRejection —— dev server 的运行时错误遮罩监听的正是这个事件。
+        // 这里只把这一条已知噪音过滤掉，其它未捕获错误/未处理拒绝照常弹。
+        // 注意：该函数会被 toString() 后注入浏览器端用 new Function 还原执行，
+        // 必须自包含，不能引用本文件作用域里的任何变量。
+        runtimeErrors: (error) => {
+          const message = String((error && error.message) || error || '')
+          return !/installations\/app-offline|Application offline/.test(message)
+        },
+      },
+    },
   },
-  // 注意：此处刻意不配置 css.extract。
-  // vue-cli 默认行为是「生产构建提取 CSS 为独立文件，开发构建不提取（保留 HMR）」。
-  // 若显式设成 extract: false，所有样式会被内联进 JS，浏览器必须等 JS 下载并执行完
-  // 才能拿到样式，首屏会一直白屏，严重影响 FCP / LCP。
+  css: {
+    // 生产构建提取独立 CSS：原先（extract:false）CSS 全部被塞进 app.js（element-plus/bootstrap/app.css 约 840KB），
+    // 首屏必须下载并执行完 JS 才能得到样式；提取后样式与 JS 并行下载，也不再拖慢 JS 解析。
+    // 开发环境保持默认的 style-loader，避免影响 CSS HMR。
+    extract: process.env.NODE_ENV === 'production',
+  },
   productionSourceMap: false,
   configureWebpack: {
     plugins: [
@@ -51,6 +73,9 @@ module.exports = defineConfig({
   },
   chainWebpack: (config) => {
     config.devtool(process.env.NODE_ENV === 'production' ? false : 'source-map')
+
+    // 项目手动接入了 ts-loader；同时补齐模块解析扩展，支持无后缀导入 TS 文件。
+    config.resolve.extensions.add('.ts')
 
     // 禁用console
     if (process.env.NODE_ENV === 'production') {

@@ -33,7 +33,9 @@
     "clear": "Borrar",
     "confirm": "Confirmar",
     "finish": "Finalizar",
-    "unexpectedErrorTryLater": "Ocurrió un error inesperado, por favor intenta más tarde"
+    "unexpectedErrorTryLater": "Ocurrió un error inesperado, por favor intenta más tarde",
+    "like": "Me gusta",
+    "favorite": "Favorito"
   },
   "persona": {
     "createTitle": "Crea tu persona",
@@ -234,7 +236,9 @@
     "home": "Inicio",
     "clone": "Clonar",
     "prologue": "Prólogo",
-    "aiCharactersForYou": "Personajes AI Para Ti~"
+    "aiCharactersForYou": "Personajes AI Para Ti~",
+    "editThisCharacter": "Editar este personaje",
+    "createNewCharacter": "Crear personaje nuevo"
   },
   "aboutus": {
     "aboutTitle": "Sobre Nosotros",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "No tienes suficientes gemas. Ve a la tienda para comprar más.",
     "unlockCharacterTitle": "Desbloquear Personaje",
     "unlockCharacterDesc": "Después de gastar gemas para desbloquearlo, podrás chatear con este personaje y acceder a muchas más funciones.",
-    "unlockCharacterButton": "Desbloquear Personaje"
+    "unlockCharacterButton": "Desbloquear Personaje",
+    "unlockAllPictures": "Desbloquea todas las imágenes con un solo clic",
+    "unlockAllButton": "Desbloquear",
+    "badgeLabel": "Abrir"
   },
   "claim": {
     "dailyGemsTitle": "¡Reclama Tus Gemas Diarias!",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "¿Eliminar este medio?",
     "deleteSuccess": "Eliminado correctamente",
     "deleteFailed": "Error al eliminar",
-    "chatPersona": "Personaje de chat"
+    "chatPersona": "Personaje de chat",
+    "report": {
+      "title": "Reportar Contenido",
+      "contentLabel": "Contenido del Reporte",
+      "descriptionLabel": "Descripción del Reporte",
+      "descriptionPlaceholder": "Por favor describe el problema en detalle",
+      "emailLabel": "Tu Correo Electrónico",
+      "emailPlaceholder": "Ingresa tu correo electrónico",
+      "submit": "Enviar Reporte",
+      "submitting": "Enviando...",
+      "thanks": "Gracias por tu reporte. Lo revisaremos pronto.",
+      "tags": {
+        "politicallySensitive": "Políticamente sensible",
+        "obscenityPornography": "Obscenidad y pornografía",
+        "harmfulMinors": "Dañino para menores",
+        "vulgarTasteless": "Vulgar y sin gusto",
+        "violenceGore": "Violencia y sangre",
+        "fraudulentAdvertising": "Publicidad fraudulenta",
+        "personalAttacks": "Ataques personales",
+        "maliciousMarketing": "Marketing malicioso",
+        "plagiarismInfringement": "Plagio e infracción",
+        "copyrightInfringement": "Infracción de derechos de autor",
+        "privacyViolation": "Violación de privacidad",
+        "otherViolations": "Otras violaciones"
+      }
+    },
+    "recallFailed": "No se pudo retirar el mensaje",
+    "myImages": "Imágenes",
+    "myVideos": "Vídeos",
+    "deleteMediaFailed": "No se pudo eliminar"
   },
   "home": {
     "bannerTitle": "Conocer nuevos amigos comienza aquí",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Mínimo 10 caracteres de personalidad",
     "needCharacterPersonality": "Introduce la personalidad",
     "needCharacterGreeting": "Introduce el saludo",
-    "needCharacterBackstory": "Introduce el trasfondo del personaje",
-    "needCharacterDialogue": "Introduce el estilo de diálogo del personaje",
     "createSuccess": "Personaje creado con éxito",
     "editSuccess": "Personaje actualizado correctamente",
-    "personaCreateSuccess": "Persona creada con éxito",
-    "personaEditSuccess": "Persona actualizada correctamente",
     "createFailedTryAgain": "Error al crear personaje",
     "tips": "Consejos",
     "cancelWillDiscard": "Se perderán los datos si cancelas. ¿Continuar?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Generando...",
     "retryGenerate": "Reintentar",
     "reuploadBeforeCreate": "La imagen copiada de esta plantilla caduca. Descárgala y vuelve a subirla antes de crear.",
+    "update": "Actualizar",
+    "updateSuccess": "Personaje actualizado correctamente",
+    "editCopySuccess": "Guardado como tu propio personaje",
+    "updateFailedTryAgain": "No se pudo actualizar el personaje, inténtalo de nuevo",
+    "ageInvalid": "Introduce un número entero entre {min} y {max}",
     "personaName": "Nombre",
     "personaPhoto": "Foto",
     "personaTags": "Etiquetas",
-    "leaveConfirm": "¿Salir de esta página? Lo que has escrito no se guardará."
+    "leaveConfirm": "¿Salir de esta página? Se conservará lo que has escrito.",
+    "needCharacterBackstory": "Introduce el trasfondo del personaje",
+    "needCharacterDialogue": "Introduce el estilo de diálogo del personaje",
+    "personaCreateSuccess": "Persona creada con éxito",
+    "personaEditSuccess": "Persona actualizada correctamente"
+  },
+  "newUserOffers": {
+    "gems": "Gemas",
+    "exclusiveToNewUsers": "Exclusivo para nuevos usuarios",
+    "gemPassTitleLead": "7 DÍAS",
+    "gemPassTitleMain": "PASE DE GEMAS",
+    "total": "Total",
+    "claimNow": "Reclamar ahora",
+    "claimDaily": "Reclamar a diario",
+    "useNow": "Usar ahora",
+    "getNow": "Obtener ahora",
+    "unlimited": "Ilim.",
+    "messages": "Mensajes",
+    "replies": "Respuestas",
+    "instant": "(Al instante)",
+    "weeklyPro": "Pro semanal",
+    "perWeek": "/ Semana",
+    "rewardTitle": "¡Recibe {count} gemas!",
+    "rewardDescription": "¡También puedes reclamar {dailyGems} gemas al día durante {days} días!"
+  },
+  "ageGate": {
+    "title": "¿Tienes 18 años o más?",
+    "description": "Este sitio contiene contenido de juego de roles generado por IA, que puede incluir temas románticos, íntimos o para adultos. Debes tener 18 años o más para continuar. Por favor, confirma tu edad.",
+    "confirm": "Confirmar y Continuar",
+    "leave": "Tengo menos de 18 años, abandonar este sitio"
+  },
+  "checkIn": {
+    "title": "Check-in diario",
+    "subtitle": "Más check-ins, más recompensas",
+    "day": "DÍA",
+    "action": "Registrarse",
+    "claimMore": "Reclamar más",
+    "claimed": "Reclamado",
+    "claim": "Reclamar",
+    "getMore": "Obtener más",
+    "pro": "PRO",
+    "dayLabel": "Día {count}",
+    "rewardsOnlyToday": "Recompensas disponibles solo hoy",
+    "success": "Check-in exitoso",
+    "retryLater": "Por favor, inténtalo más tarde."
   }
 }

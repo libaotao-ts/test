@@ -33,7 +33,9 @@
     "clear": "Löschen",
     "confirm": "Bestätigen",
     "finish": "Fertig",
-    "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut"
+    "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut",
+    "like": "Gefällt mir",
+    "favorite": "Favorit"
   },
   "persona": {
     "createTitle": "Erstelle deine Persona",
@@ -234,7 +236,9 @@
     "home": "Startseite",
     "clone": "Klonen",
     "prologue": "Prolog",
-    "aiCharactersForYou": "KI-Charaktere für dich~"
+    "aiCharactersForYou": "KI-Charaktere für dich~",
+    "editThisCharacter": "Diesen Charakter bearbeiten",
+    "createNewCharacter": "Neuen Charakter erstellen"
   },
   "aboutus": {
     "aboutTitle": "Über uns",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "Du hast nicht genug Juwelen. Besuche den Store, um mehr zu kaufen.",
     "unlockCharacterTitle": "Charakter freischalten",
     "unlockCharacterDesc": "Nachdem du Juwelen ausgegeben hast, kannst du mit diesem Charakter chatten und viele weitere Funktionen nutzen.",
-    "unlockCharacterButton": "Charakter freischalten"
+    "unlockCharacterButton": "Charakter freischalten",
+    "unlockAllPictures": "Alle Bilder mit einem Klick freischalten",
+    "unlockAllButton": "Freischalten",
+    "badgeLabel": "Öffnen"
   },
   "claim": {
     "dailyGemsTitle": "Hole dir deine täglichen Juwelen!",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "Dieses Medium löschen?",
     "deleteSuccess": "Erfolgreich gelöscht",
     "deleteFailed": "Löschen fehlgeschlagen",
-    "chatPersona": "Chat-Persona"
+    "chatPersona": "Chat-Persona",
+    "report": {
+      "title": "Inhalt melden",
+      "contentLabel": "Meldeinhalt",
+      "descriptionLabel": "Meldebeschreibung",
+      "descriptionPlaceholder": "Bitte beschreiben Sie das Problem ausführlich",
+      "emailLabel": "Ihre E-Mail",
+      "emailPlaceholder": "Geben Sie Ihre E-Mail-Adresse ein",
+      "submit": "Meldung senden",
+      "submitting": "Wird gesendet...",
+      "thanks": "Vielen Dank für Ihre Meldung. Wir werden sie in Kürze überprüfen.",
+      "tags": {
+        "politicallySensitive": "Politisch sensibel",
+        "obscenityPornography": "Obszönität und Pornografie",
+        "harmfulMinors": "Schädlich für Minderjährige",
+        "vulgarTasteless": "Vulgar und geschmacklos",
+        "violenceGore": "Gewalt und Blut",
+        "fraudulentAdvertising": "Betrügerische Werbung",
+        "personalAttacks": "Persönliche Angriffe",
+        "maliciousMarketing": "Bösartiges Marketing",
+        "plagiarismInfringement": "Plagiat und Verletzung",
+        "copyrightInfringement": "Urheberrechtsverletzung",
+        "privacyViolation": "Verletzung der Privatsphäre",
+        "otherViolations": "Andere Verstöße"
+      }
+    },
+    "recallFailed": "Nachricht konnte nicht zurückgerufen werden",
+    "myImages": "Bilder",
+    "myVideos": "Videos",
+    "deleteMediaFailed": "Löschen fehlgeschlagen"
   },
   "home": {
     "bannerTitle": "Das Treffen zukünftiger Freunde beginnt hier",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Bitte gib mindestens 10 Zeichen für die Persönlichkeit ein",
     "needCharacterPersonality": "Bitte gib die Persönlichkeit des Charakters ein",
     "needCharacterGreeting": "Bitte gib die Begrüßung des Charakters ein",
-    "needCharacterBackstory": "Bitte gib den Hintergrund des Charakters ein",
-    "needCharacterDialogue": "Bitte gib den Dialogstil des Charakters ein",
     "createSuccess": "Charakter erfolgreich erstellt",
     "editSuccess": "Charakter erfolgreich aktualisiert",
-    "personaCreateSuccess": "Persona erfolgreich erstellt",
-    "personaEditSuccess": "Persona erfolgreich aktualisiert",
     "createFailedTryAgain": "Charaktererstellung fehlgeschlagen, bitte versuche es erneut",
     "tips": "Tipps",
     "cancelWillDiscard": "Die nach dem Abbrechen eingegebenen Informationen werden nicht gespeichert. Möchtest du fortfahren?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Wird generiert...",
     "retryGenerate": "Erneut versuchen",
     "reuploadBeforeCreate": "Das aus dieser Vorlage kopierte Bild läuft ab. Bitte lade es herunter und lade es vor dem Erstellen erneut hoch.",
+    "update": "Aktualisieren",
+    "updateSuccess": "Charakter erfolgreich aktualisiert",
+    "editCopySuccess": "Als eigener Charakter gespeichert",
+    "updateFailedTryAgain": "Charakter konnte nicht aktualisiert werden, bitte erneut versuchen",
+    "ageInvalid": "Bitte eine ganze Zahl zwischen {min} und {max} eingeben",
     "personaName": "Name",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben werden nicht gespeichert."
+    "leaveConfirm": "Diese Seite verlassen? Deine Eingaben bleiben erhalten.",
+    "needCharacterBackstory": "Bitte gib den Hintergrund des Charakters ein",
+    "needCharacterDialogue": "Bitte gib den Dialogstil des Charakters ein",
+    "personaCreateSuccess": "Persona erfolgreich erstellt",
+    "personaEditSuccess": "Persona erfolgreich aktualisiert"
+  },
+  "newUserOffers": {
+    "gems": "Edelsteine",
+    "exclusiveToNewUsers": "Exklusiv für neue Nutzer",
+    "gemPassTitleLead": "7-TAGE",
+    "gemPassTitleMain": "EDELSTEINPASS",
+    "total": "Gesamt",
+    "claimNow": "Jetzt sichern",
+    "claimDaily": "Täglich sichern",
+    "useNow": "Jetzt nutzen",
+    "getNow": "Jetzt holen",
+    "unlimited": "Unbegrenzt",
+    "messages": "Nachrichten",
+    "replies": "Antworten",
+    "instant": "(Sofort)",
+    "weeklyPro": "Wochen-Pro",
+    "perWeek": "/ Woche",
+    "rewardTitle": "Erhalte {count} Edelsteine!",
+    "rewardDescription": "Du kannst außerdem {dailyGems} Edelsteine täglich für {days} Tage erhalten!"
+  },
+  "ageGate": {
+    "title": "Bist du 18 oder älter?",
+    "description": "Diese Website enthält KI-generierte Rollenspielinhalte, die romantische, intime oder erwachsengerichtete Themen umfassen können. Du musst 18 Jahre oder älter sein, um fortzufahren. Bitte bestätige dein Alter.",
+    "confirm": "Bestätigen & Weiter",
+    "leave": "Ich bin unter 18, diese Website verlassen"
+  },
+  "checkIn": {
+    "title": "Tägliches Einchecken",
+    "subtitle": "Mehr Einchecken, mehr Belohnungen",
+    "day": "TAG",
+    "action": "Einchecken",
+    "claimMore": "Mehr beanspruchen",
+    "claimed": "Erhalten",
+    "claim": "Beanspruchen",
+    "getMore": "Mehr bekommen",
+    "pro": "PRO",
+    "dayLabel": "Tag {count}",
+    "rewardsOnlyToday": "Belohnungen nur heute verfügbar",
+    "success": "Check-in erfolgreich",
+    "retryLater": "Bitte versuche es später erneut."
   }
 }

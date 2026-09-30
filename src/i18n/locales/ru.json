@@ -33,7 +33,9 @@
     "clear": "Очистить",
     "confirm": "Подтвердить",
     "finish": "Готово",
-    "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже"
+    "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже",
+    "like": "Нравится",
+    "favorite": "В избранное"
   },
   "persona": {
     "createTitle": "Создайте свою персону",
@@ -234,7 +236,9 @@
     "home": "Главная",
     "clone": "Клон",
     "prologue": "Пролог",
-    "aiCharactersForYou": "AI-персонажи для вас~"
+    "aiCharactersForYou": "AI-персонажи для вас~",
+    "editThisCharacter": "Редактировать этого персонажа",
+    "createNewCharacter": "Создать нового персонажа"
   },
   "aboutus": {
     "aboutTitle": "О нас",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "У вас недостаточно гемов. Перейдите в магазин, чтобы купить больше.",
     "unlockCharacterTitle": "Открыть персонажа",
     "unlockCharacterDesc": "После потраченных гемов вы сможете общаться с этим персонажем и получить доступ ко многим функциям.",
-    "unlockCharacterButton": "Открыть персонажа"
+    "unlockCharacterButton": "Открыть персонажа",
+    "unlockAllPictures": "Разблокировать все изображения одним нажатием",
+    "unlockAllButton": "Разблокировать",
+    "badgeLabel": "Открыть"
   },
   "claim": {
     "dailyGemsTitle": "Получите ваши ежедневные гемы!",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "Удалить этот медиафайл?",
     "deleteSuccess": "Успешно удалено",
     "deleteFailed": "Не удалось удалить",
-    "chatPersona": "Персона чата"
+    "chatPersona": "Персона чата",
+    "report": {
+      "title": "Сообщить о нарушении",
+      "contentLabel": "Содержание жалобы",
+      "descriptionLabel": "Описание жалобы",
+      "descriptionPlaceholder": "Пожалуйста, опишите проблему подробно",
+      "emailLabel": "Ваша электронная почта",
+      "emailPlaceholder": "Введите ваш адрес электронной почты",
+      "submit": "Отправить жалобу",
+      "submitting": "Отправка...",
+      "thanks": "Спасибо за вашу жалобу. Мы рассмотрим её в ближайшее время.",
+      "tags": {
+        "politicallySensitive": "Политически чувствительное",
+        "obscenityPornography": "Непристойность и порнография",
+        "harmfulMinors": "Вредоносно для несовершеннолетних",
+        "vulgarTasteless": "Вульгарное и безвкусное",
+        "violenceGore": "Насилие и кровь",
+        "fraudulentAdvertising": "Мошенническая реклама",
+        "personalAttacks": "Личные нападки",
+        "maliciousMarketing": "Недобросовестный маркетинг",
+        "plagiarismInfringement": "Плагиат и нарушение",
+        "copyrightInfringement": "Нарушение авторских прав",
+        "privacyViolation": "Нарушение конфиденциальности",
+        "otherViolations": "Другие нарушения"
+      }
+    },
+    "recallFailed": "Не удалось отозвать сообщение",
+    "myImages": "Изображения",
+    "myVideos": "Видео",
+    "deleteMediaFailed": "Не удалось удалить"
   },
   "home": {
     "bannerTitle": "Знакомство с будущими друзьями начинается здесь",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Минимум 10 символов",
     "needCharacterPersonality": "Введите характер персонажа",
     "needCharacterGreeting": "Введите приветствие",
-    "needCharacterBackstory": "Введите предысторию персонажа",
-    "needCharacterDialogue": "Введите стиль общения персонажа",
     "createSuccess": "Персонаж создан успешно",
     "editSuccess": "Персонаж успешно обновлён",
-    "personaCreateSuccess": "Персона создана успешно",
-    "personaEditSuccess": "Персона успешно обновлена",
     "createFailedTryAgain": "Ошибка создания персонажа",
     "tips": "Советы",
     "cancelWillDiscard": "Данные будут потеряны. Продолжить?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Генерация...",
     "retryGenerate": "Повторить",
     "reuploadBeforeCreate": "Изображение, скопированное из этого шаблона, имеет срок действия. Скачайте и загрузите его заново перед созданием.",
+    "update": "Обновить",
+    "updateSuccess": "Персонаж успешно обновлён",
+    "editCopySuccess": "Сохранено как ваш персонаж",
+    "updateFailedTryAgain": "Не удалось обновить персонажа, попробуйте ещё раз",
+    "ageInvalid": "Введите целое число от {min} до {max}",
     "personaName": "Имя",
     "personaPhoto": "Фото",
     "personaTags": "Теги",
-    "leaveConfirm": "Покинуть страницу? Введённые данные не сохранятся."
+    "leaveConfirm": "Покинуть страницу? Введённые данные сохранятся.",
+    "needCharacterBackstory": "Введите предысторию персонажа",
+    "needCharacterDialogue": "Введите стиль общения персонажа",
+    "personaCreateSuccess": "Персона создана успешно",
+    "personaEditSuccess": "Персона успешно обновлена"
+  },
+  "newUserOffers": {
+    "gems": "Камни",
+    "exclusiveToNewUsers": "Только для новых пользователей",
+    "gemPassTitleLead": "7 ДНЕЙ",
+    "gemPassTitleMain": "ПРОПУСК КАМНЕЙ",
+    "total": "Итого",
+    "claimNow": "Получить сейчас",
+    "claimDaily": "Получать ежедневно",
+    "useNow": "Использовать",
+    "getNow": "Получить",
+    "unlimited": "Безлимит",
+    "messages": "Сообщения",
+    "replies": "Ответы",
+    "instant": "(Мгновенно)",
+    "weeklyPro": "Недельный Pro",
+    "perWeek": "/ Неделя",
+    "rewardTitle": "Получите {count} камней!",
+    "rewardDescription": "Вы также можете получать по {dailyGems} камней каждый день в течение {days} дней!"
+  },
+  "ageGate": {
+    "title": "Вам 18 лет или больше?",
+    "description": "Этот сайт содержит контент ролевой игры, созданный ИИ, который может включать романтические, интимные или темы для взрослых. Вам должно быть 18 лет или больше, чтобы продолжить. Пожалуйста, подтвердите свой возраст.",
+    "confirm": "Подтвердить и продолжить",
+    "leave": "Мне меньше 18 лет, покинуть этот сайт"
+  },
+  "checkIn": {
+    "title": "Ежедневная отметка",
+    "subtitle": "Чем больше отметок, тем больше наград",
+    "day": "ДЕНЬ",
+    "action": "Отметиться",
+    "claimMore": "Получить ещё",
+    "claimed": "Получено",
+    "claim": "Заявить",
+    "getMore": "Получить больше",
+    "pro": "PRO",
+    "dayLabel": "День {count}",
+    "rewardsOnlyToday": "Награды только сегодня",
+    "success": "Регистрация выполнена",
+    "retryLater": "Попробуйте позже"
   }
 }

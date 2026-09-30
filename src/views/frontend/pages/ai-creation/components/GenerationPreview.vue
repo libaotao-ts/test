@@ -40,21 +40,43 @@
 
         <!-- 视频预览舞台：原生 controls 同时提供播放、音量和进度拖动。 -->
         <main class="media-stage">
+          <!-- 刻意不设 poster：全屏预览切换视频时只换 src，浏览器会先把 poster
+               画满整个舞台，等新视频首帧解码完再替换掉，表现为「两张视频互点中间
+               闪一张大图」。这里直接显示真实首帧（autoplay，被拦截时由 seek 兜底），
+               与 AiVideoWorkspace 右侧普通播放器的口径保持一致。
+               新实例在真实画面就绪前保持透明（.is-ready），避免自动播放启动前
+               上一条视频的画面先闪一下；带声音的自动播放被拒时退回静音播放，
+               避免预览停在一张静止的大图上（图生视频的首帧就是那张角色图）。 -->
           <video
             v-if="task?.mediaType === MEDIA_TYPE.VIDEO && mediaUrl"
             ref="previewVideo"
             :key="mediaReloadKey"
             class="preview-video"
+            :class="{ 'is-ready': isVideoReady }"
             :src="mediaUrl"
-            :poster="task.posterUrl"
             :aria-label="t('aiCreation.generatedVideo')"
             autoplay
             controls
             playsinline
             preload="metadata"
-            @error="mediaError = true"
+            @loadedmetadata="handleVideoLoadedMetadata"
+            @loadeddata="recheckVideoReveal"
+            @canplay="recheckVideoReveal"
+            @seeked="recheckVideoReveal"
+            @playing="recheckVideoReveal"
+            @error="handleVideoError"
           ></video>
           <p v-else class="empty-preview">{{ t('aiCreation.noPreview') }}</p>
+
+          <!-- 揭幕前的黑底遮罩：不设 poster 的播放器在「还没有帧」时露出的是视频层的
+               白色底（画在元素背景之上，background 挡不住），这层黑负责兜底；
+               pointer-events: none 保证原生播放控件仍可点击。 -->
+          <div
+            v-if="task?.mediaType === MEDIA_TYPE.VIDEO && mediaUrl"
+            class="video-stage-cover"
+            :class="{ 'is-hidden': isVideoReady }"
+            aria-hidden="true"
+          ></div>
 
           <!-- 视频加载失败状态 -->
           <div v-if="mediaError" class="media-error" role="alert">
@@ -102,6 +124,7 @@ import VueEasyLightbox from 'vue-easy-lightbox'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MEDIA_TYPE, resolvePreviewPrompt } from '@/utils/aiCreation/aiCreationModels'
+import { seekVideoCoverFrame, whenVideoFramePainted } from '@/utils/aiCreation/videoCoverFrame'
 
 /**
  * AI Creation 全屏媒体预览。
@@ -124,6 +147,8 @@ const previewVideo = ref(null)
 const opener = ref(null)
 const mediaError = ref(false)
 const mediaReloadKey = ref(0)
+// 视频画面是否就绪：未就绪时元素保持透明，避免切换预览对象时闪出上一条视频的画面。
+const isVideoReady = ref(false)
 
 // 图片允许 resultUrl 缺失时回退 poster；视频必须使用真实 resultUrl 才能播放。
 const mediaUrl = computed(() =>
@@ -137,19 +162,89 @@ const lightboxImages = computed(() => mediaUrl.value
 )
 const previewPrompt = computed(() => resolvePreviewPrompt(props.task))
 
+// 视频媒体身份：任务切换、地址变化和手动重载都算新实例，都要重新等待真实画面。
+const videoIdentity = computed(() =>
+  `${props.task?.clientId || ''}::${mediaUrl.value || ''}::${mediaReloadKey.value}`
+)
+
+// 揭幕等「首帧真的呈现」，口径与 AiVideoWorkspace 播放器一致：
+// loadeddata / canplay / seeked 只说明媒体数据就绪，合成器手里还没有帧时展开，
+// 露出的就是视频层的白色底 —— 也就是打开 / 切换预览时那一瞬间的白闪。
+// 所以这里等 whenVideoFramePainted（rVFC + readyState 双保险），
+// 并且上面还盖了一层 .video-stage-cover 黑底兜底。
+let videoRevealToken = 0
+
+// 作废上一次登记：切换预览对象、重载、关闭都要调用，避免旧登记揭错幕。
+const cancelVideoReveal = () => {
+  videoRevealToken += 1
+}
+
+const armVideoReveal = () => {
+  const video = previewVideo.value
+  const expectedSrc = mediaUrl.value || ''
+  if (!video || !expectedSrc) return
+
+  cancelVideoReveal()
+  const token = videoRevealToken
+  const identity = videoIdentity.value
+  const isCurrent = () =>
+    token === videoRevealToken &&
+    identity === videoIdentity.value &&
+    video.getAttribute('src') === expectedSrc
+
+  void whenVideoFramePainted(video, { isCurrent }).then(canReveal => {
+    if (!canReveal || token !== videoRevealToken) return
+    isVideoReady.value = true
+  })
+}
+
+// 媒体事件只用来尽快重新检查一次，真正的判定交给 whenVideoFramePainted。
+const recheckVideoReveal = () => {
+  if (isVideoReady.value) return
+  armVideoReveal()
+}
+
+// 元数据就绪先归位首帧，再重新登记「等首帧呈现」。
+const handleVideoLoadedMetadata = event => {
+  seekVideoCoverFrame(event?.currentTarget)
+  recheckVideoReveal()
+}
+
+// 媒体加载失败：停掉「等首帧」，避免兜底放行后反而露出空白视频层。
+const handleVideoError = () => {
+  mediaError.value = true
+  cancelVideoReveal()
+}
+
+// 切换预览对象 / 地址变化 / 手动重载都算一次新揭幕：先藏起来，等新影片首帧呈现。
+watch(videoIdentity, async() => {
+  isVideoReady.value = false
+  cancelVideoReveal()
+  await nextTick()
+  armVideoReveal()
+})
+
 // ---------- 视频播放与 dialog 关闭 ----------
 // 全屏预览拥有独立 video；dialog 关闭、任务切换和组件卸载都必须走同一暂停入口。
 const pausePreviewVideo = () => {
   if (previewVideo.value && !previewVideo.value.paused) previewVideo.value.pause()
 }
 
-// autoplay 可能被浏览器策略拒绝；这里只消化拒绝，实际播放状态仍以 video 元素为准。
+// autoplay 可能被浏览器策略拒绝；带声音被拒绝时退回静音播放。
+// 否则全屏预览会停在一张静止的大图上 —— 角色主页「让他动起来」这类图生视频的首帧
+// 就是那张角色图，看上去就像「弹出一张封面大图闪了一下」。用户可用控件随时取消静音。
 const playPreviewVideo = async() => {
-  if (!previewVideo.value) return
+  const video = previewVideo.value
+  if (!video) return
   try {
-    await previewVideo.value.play()
+    await video.play()
   } catch {
-    // 浏览器可能拒绝自动播放
+    video.muted = true
+    try {
+      await video.play()
+    } catch {
+      // 浏览器仍拒绝自动播放，保留首帧
+    }
   }
 }
 
@@ -193,6 +288,8 @@ watch(
     if (isOpen) {
       opener.value = document.activeElement
       mediaError.value = false
+      // 重新打开（哪怕是同一条视频）也要等新元素自己的画面就绪，不能复用上一次的可见状态。
+      isVideoReady.value = false
       await nextTick()
       if (!dialog.value?.open) dialog.value?.showModal()
       if (props.task?.mediaType === MEDIA_TYPE.VIDEO) {
@@ -211,12 +308,14 @@ watch(
   () => {
     pausePreviewVideo()
     mediaError.value = false
+    isVideoReady.value = false
   }
 )
 
 // 路由切换可能在 dialog 仍打开时直接卸载组件，因此这里再次保证媒体停止。
 onBeforeUnmount(() => {
   pausePreviewVideo()
+  cancelVideoReveal()
   if (dialog.value?.open) dialog.value.close()
 })
 </script>
@@ -304,6 +403,22 @@ onBeforeUnmount(() => {
   user-select: none;
 }
 
+// 揭幕前的黑底遮罩：视频元素在「还没有帧」时露出的是视频层的白色底，
+// 只能用上层元素盖住；遮罩不吃指针事件，原生控件仍可点。
+.video-stage-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000000;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+
+  &.is-hidden {
+    opacity: 0;
+  }
+}
+
 .preview-video {
   // 绝对定位后百分比上限基于已分配的舞台计算，避免 intrinsic 高度溢出并裁掉原生控制条。
   position: absolute;
@@ -316,6 +431,14 @@ onBeforeUnmount(() => {
   max-height: 100%;
   object-fit: contain;
   background: #000000;
+  // 新实例在真实画面解码完成前保持透明：否则切换预览对象时，
+  // 上一条视频留在舞台上的画面会短暂可见。
+  opacity: 0;
+  transition: opacity 160ms ease;
+
+  &.is-ready {
+    opacity: 1;
+  }
 }
 
 .empty-preview {

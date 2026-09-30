@@ -1,6 +1,6 @@
 <template>
   <div class="retain-grid-wrapper">
-    <img class="grid-img" :src="require('@/assets/images/subscribePopup/grid.webp')" alt="">
+    <img class="grid-img" :src="require('@/assets/images/subscribePopup/grid.png')" alt="">
     <div class="left-purple-gem">
       <img :src="require('@/assets/images/subscribePopup/purple_gem.webp')" alt="">
     </div>
@@ -8,7 +8,8 @@
       <img :src="require('@/assets/images/subscribePopup/purple_gem.webp')" alt="">
     </div>
     <div class="retain-msg-img">
-      <img :src="require('@/assets/images/subscribePopup/retain_msg.webp')" alt="">
+      <img :src="require('@/assets/images/subscribePopup/retain_msg.png')" alt="">
+      <div class="retain-msg-text">"{{ t('gems.lowMessagesTitle') }}"</div>
     </div>
     <div class="flash-star-decorate-img">
       <img :src="require('@/assets/images/subscribePopup/flash_star.webp')" alt="">
@@ -17,6 +18,9 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 </script>
 
 <style lang="scss" scoped>
@@ -28,10 +32,10 @@
 
   .grid-img {
     position: absolute;
-    top: -110%;
+    top: -20%;
     left: -10%;
-    width: 156px;
-    height: 277px;
+    width: 153px;
+    height: auto;
   }
 
   // 左边宝石
@@ -79,6 +83,26 @@
     img {
       width: 100%;
       height: 100%;
+    }
+
+    // 气泡文案改为多语言渲染，覆盖在气泡背景图上
+    .retain-msg-text {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      top: 20%;
+      bottom: 22%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #FFFFFF;
+      font-family: Futura, 'Trebuchet MS', 'PingFang HK', Arial, sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 1.2;
+      text-wrap: balance;
+      pointer-events: none;
     }
   }
 

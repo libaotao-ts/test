@@ -9,11 +9,14 @@ import {
 import {
   createAiCreationPersistedState,
   createAiCreationUserState,
+  normalizeCharacterMediaTargets,
   normalizeConfigMediaType,
+  normalizeReferenceReuse,
   normalizeReferenceUploads,
   normalizeTaskRecord,
   patchAiCreationTasks
 } from './state'
+import { TASK_STATUS } from '@/utils/aiCreation/aiCreationModels'
 
 const TASK_SCOPE = 'tasks'
 const TEMP_CACHE_KEY = 'ai_creation_temp_cache'
@@ -123,6 +126,8 @@ const aiCreationStoreHook = defineStore('ai-creation', {
       this.tasks = persisted.tasks
       this.selectedTaskId = persisted.selectedTaskId
       this.referenceUploads = persisted.referenceUploads
+      this.pendingReferenceReuse = persisted.pendingReferenceReuse
+      this.pendingCharacterMediaTargets = persisted.pendingCharacterMediaTargets
       writeUserSession(stored, TASK_SCOPE, this.activeUserId, persisted)
     },
 
@@ -148,6 +153,66 @@ const aiCreationStoreHook = defineStore('ai-creation', {
         ...this.referenceUploads,
         [configMediaType]: urls
       })
+      this.persist()
+    },
+
+    /**
+     * 角色主页「自定义」带过来的参考图：立刻写进工作区槽位展示，同时记住来源，
+     * 等离开 AI Creation 时用 clearReusedReference 撤回（用户手动改过就不撤回）。
+     */
+    queueReferenceReuse(mediaType, url) {
+      const reused = normalizeReferenceReuse({ mediaType, url })
+      this.pendingReferenceReuse = reused
+      if (!reused) {
+        this.persist()
+        return ''
+      }
+      this.setReferenceUploads(reused.mediaType, [reused.url])
+      return reused.url
+    },
+
+    // 仅清理本次自动带入且未被用户替换 / 删除的那张参考图，其余情况只丢掉标记。
+    clearReusedReference() {
+      const pending = normalizeReferenceReuse(this.pendingReferenceReuse)
+      // 生成中的任务还在用这张参考图，先保留；等任务结束后再次离开 AI Creation 时再撤回
+      const hasActiveTask = this.tasks.some(task =>
+        [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+      )
+      if (hasActiveTask) return
+
+      this.pendingReferenceReuse = null
+      this.persist()
+      if (!pending) return
+      const current = Array.isArray(this.referenceUploads?.[pending.mediaType])
+        ? this.referenceUploads[pending.mediaType]
+        : []
+      if (current.length !== 1 || current[0] !== pending.url) return
+      this.setReferenceUploads(pending.mediaType, [])
+    },
+
+    /**
+     * 角色主页「自定义」进入工作区时登记生成归属：
+     * 这次流程里生成的图片 / 视频要补写进该角色的本地媒体记录（角色主页的图片 / 视频列表）。
+     *
+     * 是追加而不是覆盖：连续给多个角色点「自定义」时，先来的那一单不能因为后一次
+     * 登记而丢掉归属（原来的单槽位实现就会丢）。
+     */
+    queueCharacterMediaTarget(target) {
+      this.pendingCharacterMediaTargets = normalizeCharacterMediaTargets([
+        ...(Array.isArray(this.pendingCharacterMediaTargets) ? this.pendingCharacterMediaTargets : []),
+        target
+      ])
+      this.persist()
+    },
+
+    // 离开 AI Creation 时撤销归属；还有生成中的任务就先保留，等任务结束再次离开时再撤销。
+    clearCharacterMediaTarget() {
+      const hasActiveTask = this.tasks.some(task =>
+        [TASK_STATUS.SUBMITTING, TASK_STATUS.PROCESSING].includes(task.status)
+      )
+      if (hasActiveTask) return
+
+      this.pendingCharacterMediaTargets = []
       this.persist()
     },
 

@@ -33,7 +33,9 @@
     "clear": "Limpar",
     "confirm": "Confirmar",
     "finish": "Finalizar",
-    "unexpectedErrorTryLater": "Ocorreu um erro inesperado, tente novamente mais tarde"
+    "unexpectedErrorTryLater": "Ocorreu um erro inesperado, tente novamente mais tarde",
+    "like": "Curtir",
+    "favorite": "Favorito"
   },
   "persona": {
     "createTitle": "Crie sua persona",
@@ -234,7 +236,9 @@
     "home": "Início",
     "clone": "Clonar",
     "prologue": "Prólogo",
-    "aiCharactersForYou": "Personagens de IA para você~"
+    "aiCharactersForYou": "Personagens de IA para você~",
+    "editThisCharacter": "Editar este personagem",
+    "createNewCharacter": "Criar novo personagem"
   },
   "aboutus": {
     "aboutTitle": "Sobre Nós",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "Você não tem gemas suficientes. Vá à loja para comprar mais.",
     "unlockCharacterTitle": "Desbloquear Personagem",
     "unlockCharacterDesc": "Após gastar gemas para desbloquear, você poderá conversar com este personagem e acessar muitos recursos.",
-    "unlockCharacterButton": "Desbloquear Personagem"
+    "unlockCharacterButton": "Desbloquear Personagem",
+    "unlockAllPictures": "Desbloqueie todas as imagens com um só clique",
+    "unlockAllButton": "Desbloquear",
+    "badgeLabel": "Abrir"
   },
   "claim": {
     "dailyGemsTitle": "Reclame Suas Gemas Diárias!",
@@ -331,7 +338,7 @@
       }
     },
     "copy": "Copiar",
-    "recall": "Retirar",
+    "recall": "Recolher",
     "recallTitle": "Retirar mensagem?",
     "recallMessage": "Isso excluirá esta mensagem e todas as mensagens seguintes.",
     "copySuccess": "Copiado",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "Excluir esta mídia?",
     "deleteSuccess": "Excluído com sucesso",
     "deleteFailed": "Falha ao excluir",
-    "chatPersona": "Persona de chat"
+    "chatPersona": "Persona de chat",
+    "report": {
+      "title": "Denunciar Conteúdo",
+      "contentLabel": "Conteúdo da Denúncia",
+      "descriptionLabel": "Descrição da Denúncia",
+      "descriptionPlaceholder": "Por favor, descreva o problema em detalhes",
+      "emailLabel": "Seu E-mail",
+      "emailPlaceholder": "Digite seu endereço de e-mail",
+      "submit": "Enviar Denúncia",
+      "submitting": "Enviando...",
+      "thanks": "Obrigado pela sua denúncia. Analisaremos em breve.",
+      "tags": {
+        "politicallySensitive": "Politicamente sensível",
+        "obscenityPornography": "Obscenidade e pornografia",
+        "harmfulMinors": "Prejudicial para menores",
+        "vulgarTasteless": "Vulgar e sem graça",
+        "violenceGore": "Violência e sangue",
+        "fraudulentAdvertising": "Publicidade fraudulenta",
+        "personalAttacks": "Ataques pessoais",
+        "maliciousMarketing": "Marketing malicioso",
+        "plagiarismInfringement": "Plágio e infração",
+        "copyrightInfringement": "Violação de direitos autorais",
+        "privacyViolation": "Violação de privacidade",
+        "otherViolations": "Outras violações"
+      }
+    },
+    "recallFailed": "Falha ao recolher a mensagem",
+    "myImages": "Imagens",
+    "myVideos": "Vídeos",
+    "deleteMediaFailed": "Falha ao excluir"
   },
   "home": {
     "bannerTitle": "Conhecer Amigos do Futuro Começa Aqui",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Digite pelo menos 10 caracteres na personalidade",
     "needCharacterPersonality": "Digite a personalidade do personagem",
     "needCharacterGreeting": "Digite a saudação do personagem",
-    "needCharacterBackstory": "Digite a história de fundo do personagem",
-    "needCharacterDialogue": "Digite o estilo de diálogo do personagem",
     "createSuccess": "Personagem criado com sucesso",
     "editSuccess": "Personagem atualizado com sucesso",
-    "personaCreateSuccess": "Persona criada com sucesso",
-    "personaEditSuccess": "Persona atualizada com sucesso",
     "createFailedTryAgain": "Falha ao criar personagem, tente novamente",
     "tips": "Dicas",
     "cancelWillDiscard": "As informações preenchidas após cancelar não serão salvas. Deseja continuar?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Gerando...",
     "retryGenerate": "Tentar novamente",
     "reuploadBeforeCreate": "A imagem copiada deste modelo expira. Baixe e envie novamente antes de criar.",
+    "update": "Atualizar",
+    "updateSuccess": "Personagem atualizado com sucesso",
+    "editCopySuccess": "Salvo como seu próprio personagem",
+    "updateFailedTryAgain": "Falha ao atualizar o personagem, tente novamente",
+    "ageInvalid": "Informe um número inteiro entre {min} e {max}",
     "personaName": "Nome",
     "personaPhoto": "Foto",
     "personaTags": "Tags",
-    "leaveConfirm": "Sair desta página? O que você digitou não será salvo."
+    "leaveConfirm": "Sair desta página? O que você digitou será mantido.",
+    "needCharacterBackstory": "Digite a história de fundo do personagem",
+    "needCharacterDialogue": "Digite o estilo de diálogo do personagem",
+    "personaCreateSuccess": "Persona criada com sucesso",
+    "personaEditSuccess": "Persona atualizada com sucesso"
+  },
+  "newUserOffers": {
+    "gems": "Joias",
+    "exclusiveToNewUsers": "Exclusivo para novos usuários",
+    "gemPassTitleLead": "7 DIAS",
+    "gemPassTitleMain": "PASSE DE GEMAS",
+    "total": "Total",
+    "claimNow": "Resgatar agora",
+    "claimDaily": "Resgatar diariamente",
+    "useNow": "Usar agora",
+    "getNow": "Obter agora",
+    "unlimited": "Ilimitado",
+    "messages": "Mensagens",
+    "replies": "Respostas",
+    "instant": "(Instantâneo)",
+    "weeklyPro": "Pro semanal",
+    "perWeek": "/ Semana",
+    "rewardTitle": "Receba {count} gemas!",
+    "rewardDescription": "Você também pode resgatar {dailyGems} gemas por dia durante {days} dias!"
+  },
+  "ageGate": {
+    "title": "Você tem 18 anos ou mais?",
+    "description": "Este site contém conteúdo de role-play gerado por IA, que pode incluir tópicos românticos, íntimos ou direcionados a adultos. Você deve ter 18 anos ou mais para continuar. Por favor, confirme sua idade.",
+    "confirm": "Confirmar e Continuar",
+    "leave": "Tenho menos de 18 anos, sair deste site"
+  },
+  "checkIn": {
+    "title": "Check-in diário",
+    "subtitle": "Mais check-ins, mais recompensas",
+    "day": "DIA",
+    "action": "Fazer check-in",
+    "claimMore": "Resgatar mais",
+    "claimed": "Resgatado",
+    "claim": "Reclamar",
+    "getMore": "Obter mais",
+    "pro": "PRO",
+    "dayLabel": "Dia {count}",
+    "rewardsOnlyToday": "Prêmios disponíveis apenas hoje",
+    "success": "Check-in bem-sucedido",
+    "retryLater": "Tente novamente mais tarde."
   }
 }

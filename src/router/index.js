@@ -5,11 +5,22 @@ import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, S
 import { getDocumentDirection } from '@/i18n/documentLanguage'
 import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
-import { ga4FlushPurchase } from '@/utils/ga4.ts'
+import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
+import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
+import { refreshNewUserOfferBenefits } from '@/views/NewUserOffers/newUserOfferBenefits.ts'
+import { presentGemReward } from '@/views/NewUserOffers/useNewUserOffers.ts'
+import {
+  clearPendingOfferPayment,
+  publishOfferPaymentCallback,
+  readPendingOfferPayment,
+  resolveOfferPaymentCallback
+} from '@/utils/newUserOfferPayment.mjs'
 import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
+const ONLY_PAY_FAIL_STATUS = '1'
+const ONLY_PAY_CANCEL_STATUS = '3'
 
 const routes = [
   {
@@ -31,6 +42,127 @@ const routes = [
       const isCheckoutSuccess = checkoutStatus === 'success'
       // 旧版 onlypay 回调：status=2
       const isLegacySuccess = status == ONLY_PAY_SUCCESS_STATUS
+
+      const pendingOfferPayment = readPendingOfferPayment(sessionStorage)
+      const storeUserId = String(mainStore.user?.user_id ?? '').trim()
+      const storedUserId = String(localStorage.getItem('currentUserId') ?? '').trim()
+      // 登录切换瞬间两处账号不一致时不能任选其一确认支付，必须按串号拒绝。
+      const currentUserId = storeUserId && storedUserId && storeUserId !== storedUserId
+        ? ''
+        : storeUserId || storedUserId
+      const offerPaymentCallback = resolveOfferPaymentCallback({
+        searchParams: url.searchParams,
+        pending: pendingOfferPayment,
+        currentUserId,
+        windowName: window.name
+      })
+
+      if (offerPaymentCallback.kind === 'new-user-offer') {
+        const callbackStatus = isCheckoutCallback ? checkoutStatus : status
+        clearPendingOfferPayment(sessionStorage)
+
+        try {
+          // 支付回调通常发生在子窗口；用同源 storage 事件通知仍停留在原页面的 presenter。
+          publishOfferPaymentCallback(localStorage, {
+            attemptId: pendingOfferPayment.attemptId,
+            offerId: pendingOfferPayment.offerId,
+            productId: pendingOfferPayment.productId,
+            outcome: offerPaymentCallback.outcome,
+            valid: offerPaymentCallback.valid
+          })
+        } catch {
+          // localStorage 不可用时仍继续处理当前回调页，后端资格会在下次触发时重新读取。
+        }
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        if (!offerPaymentCallback.valid) {
+          ga4DiscardPendingPurchase()
+          console.warn('[NewUserOffers] 支付回调校验失败:', offerPaymentCallback.reason)
+        } else if (offerPaymentCallback.outcome === 'success') {
+          const { userId, productId, offerId, source, paymentMethod } = pendingOfferPayment
+          persistNewUserOfferPurchase(localStorage, { userId, productId, offerId })
+          // 阶段 3C：同窗口支付模式下当前页即用户页面，直接展示 Gem Pass 到账反馈；
+          // 弹窗模式由 storage 事件在原页面展示，避免回调子窗口与原页面双弹。
+          if (offerId === 'sum2' && pendingOfferPayment.target === 'same-window') {
+            presentGemReward(pendingOfferPayment)
+          }
+          logEvent('purchase_success', {
+            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
+            status: callbackStatus,
+            product: productId,
+            offer_id: offerId,
+            entry: source,
+            payment_method: paymentMethod,
+            payment_id: url.searchParams.get('payment_id') || '',
+            receipt_id: url.searchParams.get('receipt_id') || ''
+          })
+          ga4FlushPurchase()
+
+          const refreshPurchaseState = () => Promise.allSettled([
+            mainStore.user ? mainStore.updateUser() : mainStore.initUser(),
+            refreshNewUserOfferBenefits(userId)
+          ])
+          void refreshPurchaseState()
+
+          setTimeout(async() => {
+            try {
+              if (action) {
+                action({
+                  title: i18n.global.t('common.success'),
+                  message: i18n.global.t('payment.success'),
+                  type: 'success',
+                  confirmText: i18n.global.t('common.ok'),
+                  visible: true
+                })
+              }
+              await refreshPurchaseState()
+            } catch (error) {
+              console.log('Action dialog not available:', error)
+            }
+          }, 3000)
+        } else if (offerPaymentCallback.outcome === 'failure') {
+          logEvent('purchase_fail', {
+            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
+            status: callbackStatus,
+            product: pendingOfferPayment.productId,
+            offer_id: pendingOfferPayment.offerId
+          })
+          ga4FlushPurchaseFail()
+        } else if (offerPaymentCallback.outcome === 'cancel') {
+          logEvent('purchase_cancel', {
+            source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
+            status: callbackStatus,
+            product: pendingOfferPayment.productId,
+            offer_id: pendingOfferPayment.offerId
+          })
+          ga4FlushPurchaseCancel()
+        }
+
+        if (
+          !offerPaymentCallback.valid
+          || offerPaymentCallback.outcome === 'failure'
+          || offerPaymentCallback.outcome === 'cancel'
+        ) {
+          const isCancel = offerPaymentCallback.valid
+            && offerPaymentCallback.outcome === 'cancel'
+          setTimeout(() => {
+            if (!action) return
+            action({
+              title: i18n.global.t(isCancel ? 'common.cancel' : 'common.fail'),
+              message: i18n.global.t(isCancel ? 'payment.cancel' : 'payment.fail'),
+              type: isCancel ? 'warn' : 'fail',
+              confirmText: i18n.global.t('common.ok'),
+              visible: true
+            })
+          }, 3000)
+        }
+
+        next()
+        return
+      }
 
       if (isCheckoutSuccess || isLegacySuccess) {
         logEvent('purchase_success', {
@@ -67,25 +199,23 @@ const routes = [
             console.log('Action dialog not available:', error)
           }
         }, 3000)
-      } else if (isCheckoutCallback) {
-        // 支付失败或取消
-        logEvent('purchase_failed', {
-          source: 'payment_callback',
-          status: checkoutStatus,
-          payment_id: url.searchParams.get('payment_id') || '',
-          receipt_id: url.searchParams.get('receipt_id') || ''
+      } else if (status == ONLY_PAY_FAIL_STATUS) {
+        logEvent('purchase_fail', {
+          source: 'onlypay_callback',
+          status
         })
+        ga4FlushPurchaseFail()
 
         const newUrl = new URL(window.location.href)
         newUrl.search = ''
         window.history.replaceState({}, '', newUrl.toString())
 
-        setTimeout(() => {
+        setTimeout(async() => {
           try {
             if (action) {
               action({
-                title: i18n.global.t('common.error'),
-                message: i18n.global.t('payment.failed'),
+                title: i18n.global.t('common.fail'),
+                message: i18n.global.t('payment.fail'),
                 type: 'fail',
                 confirmText: i18n.global.t('common.ok'),
                 visible: true
@@ -94,7 +224,33 @@ const routes = [
           } catch (error) {
             console.log('Action dialog not available:', error)
           }
-        }, 500)
+        }, 3000)
+      } else if (status == ONLY_PAY_CANCEL_STATUS) {
+        logEvent('purchase_cancel', {
+          source: 'onlypay_callback',
+          status
+        })
+        ga4FlushPurchaseCancel()
+
+        const newUrl = new URL(window.location.href)
+        newUrl.search = ''
+        window.history.replaceState({}, '', newUrl.toString())
+
+        setTimeout(async() => {
+          try {
+            if (action) {
+              action({
+                title: i18n.global.t('common.cancel'),
+                message: i18n.global.t('payment.cancel'),
+                type: 'warn',
+                confirmText: i18n.global.t('common.ok'),
+                visible: true
+              })
+            }
+          } catch (error) {
+            console.log('Action dialog not available:', error)
+          }
+        }, 3000)
       }
       next() // 继续正常导航
     },
@@ -196,7 +352,7 @@ const routes = [
     name: 'create',
     component: () => import('@/views/frontend/pages/create/create.vue'),
     meta: {
-      keepAlive: true
+      keepAlive: true,
     }
   },
   {
@@ -383,7 +539,9 @@ router.beforeEach(async(to, from, next) => {
 
   if (effectiveUserId) {
     await mainStore.loginUser(effectiveUserId)
-    mainStore.queryUserHistory()
+    if (mainStore.user?.user_id) {
+      await mainStore.queryUserHistory()
+    }
 
     // userId 仅用于一次性登录，消费后立即从 URL 清除，避免后续 logout 后被再次自动登录。
     const nextQuery = { ...to.query }
@@ -401,7 +559,9 @@ router.beforeEach(async(to, from, next) => {
     }
   } else if (!mainStore.user) {
     await mainStore.initUser()
-    mainStore.queryUserHistory()
+    if (mainStore.user?.user_id) {
+      await mainStore.queryUserHistory()
+    }
   }
 
   next()
@@ -439,7 +599,7 @@ router.afterEach((to, from) => {
   // 离开chat页面时清空灵感回复
   if (from.name === 'chat' && to.name !== 'chat') {
     const characterStore = useCharacterInfo()
-    characterStore.inspirationAutoReply.data = []
+    characterStore.clearAllInspiration?.()
   }
 
   // Update <html lang> so crawlers and screen readers see the correct language

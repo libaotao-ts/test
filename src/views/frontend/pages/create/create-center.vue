@@ -340,7 +340,11 @@
           <div class="create-default-switch">
             <div
               class="switch-box"
-              :class="{ active: isDefaultPersona, locked: isDefaultPersonaLocked }"
+              :class="{
+                active: isDefaultPersona,
+                locked: isDefaultPersonaLocked,
+                checking: isCheckingPersonaDefault
+              }"
               @click="toggleDefaultPersona"
             >
               <div class="switch-dot"></div>
@@ -354,7 +358,9 @@
 
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">{{ isEdit ? $t('common.save') : $t('create.create') }}</div>
+          <div class="create-submit-btn pointer" @click="submit">
+            {{ isEditMode ? $t('create.update') : isPersona ? $t('common.save') : $t('create.create') }}
+          </div>
           <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
         </div>
       </div>
@@ -405,12 +411,14 @@ import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, 
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
+import { clearCreateCenterForm, readCreateCenterForm, saveCreateCenterForm } from '@/utils/createCenterFormCache'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
+import { Crop, Upload } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
@@ -497,7 +505,10 @@ onUnmounted(() => {
   isUnmounted = true
 })
 // 创建人设时是否设为默认人设（创建人设时默认打开）
-const isDefaultPersona = ref(false)
+const isDefaultPersona = ref(true)
+// 「用户是否已有人设」查询中：结果未知前不让用户改开关，
+// 否则查询返回「没有已有人设」时会把开关锁死在一个「关闭」的状态上
+const isCheckingPersonaDefault = ref(false)
 // 用户是否已经有其它人设：没有的话这是第一个人设，强制作为默认人设、不可关闭
 const hasExistingPersona = ref(true)
 // 首次创建人设：开关锁死为「默认人设」
@@ -506,14 +517,22 @@ const isDefaultPersonaLocked = computed(() =>
 )
 
 const toggleDefaultPersona = () => {
-  if (isDefaultPersonaLocked.value) return
+  // 锁定态（第一个人设）与查询期间都不响应点击
+  if (isDefaultPersonaLocked.value || isCheckingPersonaDefault.value) return
   isDefaultPersona.value = !isDefaultPersona.value
 }
+
+// 锁定态与开关状态必须一致：任何时候只要锁死，就回执为「默认人设」，
+// 避免出现「已锁定却没选中默认」的矛盾状态
+watch(isDefaultPersonaLocked, (locked) => {
+  if (locked) isDefaultPersona.value = true
+})
 
 // 创建人设时的默认值：默认打开「设为默认人设」；
 // 并查询是否已有人设，用于决定开关能否关闭
 const initPersonaDefaults = async() => {
   isDefaultPersona.value = true
+  isCheckingPersonaDefault.value = true
   try {
     const res = await getCharacterCollection({
       userId: user.value?.user_id,
@@ -525,8 +544,20 @@ const initPersonaDefaults = async() => {
     console.error('获取人设列表失败:', error)
     // 取不到时按「已有人设」处理，至少让用户可自行决定，不要锁死
     hasExistingPersona.value = true
+  } finally {
+    isCheckingPersonaDefault.value = false
   }
 }
+const editingCharacterId = computed(() =>
+  // 优先路由里的 characterId；其次 curClone —— 编辑态回填/人设判定用的就是它，
+  // 创作中心列表的编辑入口不带 characterId，只能靠 curClone 认人。
+  // 放在 cloneData 之前：cloneData 可能是上一次克隆流程残留的，用它当 uuid
+  // 会把这次编辑的表单数据更新到另一个角色上。
+  route.query.action === 'edit'
+    ? String(route.query.characterId || curClone.value?.uuid || cloneData.value?.uuid || '')
+    : ''
+)
+const isEditMode = computed(() => Boolean(editingCharacterId.value))
 
 const restoreDraft = ({ draft, selectedGeneration }) => {
   name.value = draft.name || ''
@@ -582,12 +613,99 @@ const fillFromCharacter = (data) => {
 }
 
 
-// 表单是否已提交成功：提交成功后离开不该再弹「未提交的内容将不保存」的确认
+// 表单缓存：create-center 是 keepAlive: false，离开即销毁，
+// 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
+// 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
+// 带到下一次「新建」里。
+//
+// 这里必须用 ref 记住「进这个页面时的意图」，不能写成 computed(isPersona)：
+// Vue Router 是先更新 currentRoute、再卸载组件，onBeforeUnmount 里读 route.query
+// 拿到的已经是「下一个页面」的 query（action 没了），于是人设的草稿会被写进
+// 「创建角色」那一格 —— 再进人设页自然什么都恢复不出来。
+// persona ⇄ create 又是同一条路由（App.vue 的 <Component :key="$route.name"> 会复用实例、
+// 不重新挂载），这种同页切换由 onBeforeRouteUpdate 同步。
+const resolveFormCacheAction = (action) => {
+  if (action === 'persona') return 'persona'
+  if (action === 'edit' && curClone.value?.entity_type === 'profile') return 'persona'
+  return 'create'
+}
+const formCacheAction = ref(resolveFormCacheAction(route.query.action))
+
+// 由路由带入数据的表单（编辑 / 克隆）不参与缓存：内容由对应角色决定，
+// 缓存下来只会被「新建」误用 —— 表现就是「在角色主页点编辑/克隆，返回后
+// 再点创建新角色，表单里还是那个角色的内容」。
+//
+// 判定同样要用「进入页面时」的 action：卸载时 route 已经指向下一个页面，
+// action 早就没了（isEdit 对克隆流程也是 false），只按当时的 route 判断会漏掉克隆。
+const isRouteDrivenForm = ref(['edit', 'clone'].includes(String(route.query.action || '')))
+
+onBeforeRouteUpdate((to) => {
+  formCacheAction.value = resolveFormCacheAction(to.query?.action)
+  isRouteDrivenForm.value = ['edit', 'clone'].includes(String(to.query?.action || ''))
+})
+// 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
 let formSubmitted = false
+// 用户点了「取消」明确放弃这次填写：同样不能把内容再缓存回去，
+// 否则取消时刚清掉的缓存会在组件卸载时被重新写回来
+let formDiscarded = false
 // 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
 let skipLeaveConfirm = false
 // 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
 let confirmOnLeave = false
+
+// 表单快照（只含用户填写的字段，不含 isEdit 等控制态）
+const snapshotForm = () => ({
+  name: name.value,
+  gender: gender.value,
+  age: age.value,
+  avatar: avatar.value,
+  cover: cover.value,
+  avatarUrl: avatarUrl.value,
+  coverUrl: coverUrl.value,
+  intro: intro.value,
+  personality: personality.value,
+  background: background.value,
+  dialogue: dialogue.value,
+  greeting: greeting.value,
+  tags: Array.isArray(tags.value) ? [...tags.value] : [],
+  isPublic: isPublic.value
+})
+
+const applyFormSnapshot = (draft) => {
+  if (!draft || typeof draft !== 'object') return
+  name.value = draft.name || ''
+  gender.value = draft.gender || ''
+  age.value = draft.age ?? ''
+  avatar.value = draft.avatar || ''
+  cover.value = draft.cover || ''
+  avatarUrl.value = draft.avatarUrl || ''
+  coverUrl.value = draft.coverUrl || ''
+  intro.value = draft.intro || ''
+  personality.value = draft.personality || ''
+  background.value = draft.background || ''
+  dialogue.value = draft.dialogue || ''
+  greeting.value = draft.greeting || ''
+  tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
+  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
+}
+
+// 有内容才值得缓存，全空时不必留一条记录
+const hasFormContent = () => {
+  const s = snapshotForm()
+  return Boolean(
+    s.name.trim() ||
+    s.age ||
+    s.gender ||
+    s.avatar ||
+    s.cover ||
+    s.intro.trim() ||
+    s.personality.trim() ||
+    s.background.trim() ||
+    s.dialogue.trim() ||
+    s.greeting.trim() ||
+    s.tags.length
+  )
+}
 
 // 进入页面（表单填完）时的表单指纹，用来判断用户「到底改没改」。
 // 不能只看「表单有没有内容」：编辑态打开时表单本来就是满的，那样「点开修改、
@@ -613,24 +731,34 @@ const formSignature = () => JSON.stringify([
 ])
 
 // 用来判断传递到创作页中的数据是oc编辑还是oc创作还是人物创作
+
+// 兼容旧调用名：表单回填统一走 fillFromCharacter
+const fillFormFromCharacter = (character) => fillFromCharacter(character)
+
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
-  } else if (route.query.action === 'edit' && curClone.value) {
-    //编辑oc角色
+  } else if (route.query.action === 'edit' && (curClone.value || cloneData.value)) {
+    // 编辑：OC 用 curClone，探索页/克隆进入编辑态时用 cloneData 兜底
     isEdit.value = true
-    fillFromCharacter(curClone.value)
+    fillFromCharacter(curClone.value || cloneData.value)
+    // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
+    const expiring = findExpiringImage()
+    if (expiring) promptReuploadExpiringImage(expiring)
   } else if (route.query.action === 'clone' && cloneData.value) {
-    //克隆所有角色（不止是oc的还有探索中的）
+    // 克隆任意角色（含探索页角色）
     fillFromCharacter(cloneData.value)
-    // ⚠️ 临时摘掉：进克隆页不再主动弹「请重新上传图片」。
+    // 与 soultalk.cc_pub 保持一致：进克隆页不再主动弹「请重新上传图片」。
     // 恢复时把下面两行放回来（提交那道在 submit 里）。
     // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     // const expiring = findExpiringImage()
     // if (expiring) promptReuploadExpiringImage(expiring)
+  } else {
+    // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
+    applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
   }
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
@@ -645,18 +773,24 @@ onMounted(() => {
 
 // 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
 // 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
-// 注意：页面不做表单缓存（原先的 sessionStorage 草稿已去掉），
-// 确认离开就等于放弃，回来是空表单 —— 文案和实际行为必须一致。
+// 注意：页面有表单缓存（见 createCenterFormCache），确认离开不等于丢弃 ——
+// 未提交的内容会在组件卸载时落盘，下次进「新建」自动回填，文案要和行为一致。
 onBeforeRouteLeave(async(to) => {
   const forceConfirm = confirmOnLeave
   // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
   confirmOnLeave = false
 
-  // 提交成功 / 已在别处确认过 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
-  if (formSubmitted || skipLeaveConfirm || formSignature() === initialFormSignature) return true
+  // 提交成功 / 已在别处确认过 / 表单没内容 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
+  if (
+    formSubmitted ||
+    skipLeaveConfirm ||
+    !hasFormContent() ||
+    formSignature() === initialFormSignature
+  ) return true
 
   // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
-  // 所以侧边栏点「创作中心」不弹框。只有返回按钮是用户明确要离开，仍然确认。
+  // 而且表单已缓存、回来还能接着填，所以侧边栏点「创作中心」不该弹框。
+  // 只有返回按钮是用户明确要离开，仍然确认。
   const targetName = String(to?.name || '')
   const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
   if (isSameSection && !forceConfirm) return true
@@ -669,8 +803,54 @@ onBeforeRouteLeave(async(to) => {
   })
 })
 
+onBeforeUnmount(() => {
+  // 表单已提交成功：不能把提交过的内容再缓存回去
+  // 用户点「取消」放弃：缓存已清掉，不能又写回来
+  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
+  // 没有内容：不必留一条空记录
+  if (formSubmitted || formDiscarded || isRouteDrivenForm.value || !hasFormContent()) return
+  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
+})
+
+// 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
+// 不会拦住 v-model：负数、0、1e3、18.5 都会原样进入 age.value，
+// 所以发送给后端前（生图 / 创建 / 编辑）统一在这里兜住。
+const AGE_MIN = 1
+const AGE_MAX = 150
+
+// 归一化 age：空值表示未填（年龄是选填项），填了就必须是区间内的整数。
+// 返回 { ok: false } 表示填了但非法，调用方需要提示用户并中断提交。
+const normalizeAgeValue = () => {
+  if (age.value === '' || age.value === null || age.value === undefined) {
+    return { ok: true, value: undefined }
+  }
+  const parsed = Number(age.value)
+  if (!Number.isInteger(parsed) || parsed < AGE_MIN || parsed > AGE_MAX) {
+    return { ok: false, value: undefined }
+  }
+  return { ok: true, value: parsed }
+}
+
+// 校验年龄，非法时给出提示；ok 为 false 时调用方直接 return，不要发请求
+const ensureValidAge = () => {
+  const result = normalizeAgeValue()
+  if (!result.ok) {
+    action({
+      title: t('common.warning'),
+      message: t('create.ageInvalid', { min: AGE_MIN, max: AGE_MAX }),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+  }
+  return result
+}
+
 // 使用 AI 生成角色照片：先创建生图任务，再轮询任务状态，成功后回填为封面/头像
 const openAiCreation = async() => {
+  // 生图任务进行中直接忽略：入口按钮可连点，重复进入会并发创建多个生图任务，
+  // 多个 pollCharacterPhoto 轮询同时回填封面/头像互相覆盖，并重复消耗钻石额度。
+  if (photoGenerating.value) return
+
   if (!user.value?.user_id) {
     action({
       title: t('common.warning'),
@@ -681,7 +861,9 @@ const openAiCreation = async() => {
     return
   }
 
-  const ageValue = age.value === '' ? undefined : Number(age.value)
+  const ageCheck = ensureValidAge()
+  if (!ageCheck.ok) return
+  const ageValue = ageCheck.value
   const payload = {
     userId: user.value.user_id,
     character: isEdit.value ? curClone.value?.uuid || '' : '',
@@ -786,9 +968,8 @@ const handleGenerateActionError = (error) => {
     return true
   }
   if (obj.action === 'store') {
-    // 这是后端拒绝请求后的强制重定向（钻石不足/需订阅），不是用户主动离开：
-    // 置位跳过离开确认，否则会被 onBeforeRouteLeave 拦成"确定要离开吗"弹窗。
-    // 表单会照常缓存，用户回来还能接着填
+    // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次，
+    // 未填完的内容照旧由表单缓存保留（组件卸载时正常落盘）
     skipLeaveConfirm = true
     router.push('/store')
     return true
@@ -1135,16 +1316,14 @@ const promptReuploadExpiringImage = async({ url, type, message } = {}) => {
   uploadImg()
 }
 
-// ⚠️ 临时摘掉（连同它的两个调用点）：见 onMounted 的 clone 分支和 submit。
-// 恢复时把下面整块放回来。
-// // 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
-// const findExpiringImage = () => {
-//   const coverSrc = coverUrl.value || cover.value
-//   if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
-//   const avatarSrc = avatarUrl.value || avatar.value
-//   if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
-//   return null
-// }
+// 找出当前表单里会过期的图片地址（封面优先），返回 { url, type }
+const findExpiringImage = () => {
+  const coverSrc = coverUrl.value || cover.value
+  if (isExpiringMediaUrl(coverSrc)) return { url: coverSrc, type: 'cover' }
+  const avatarSrc = avatarUrl.value || avatar.value
+  if (isExpiringMediaUrl(avatarSrc)) return { url: avatarSrc, type: 'avatar' }
+  return null
+}
 
 // 兼容原调用点
 const handleNoCorsCrop = (url) => promptReuploadExpiringImage({ url, type: activePhotoType.value })
@@ -1419,13 +1598,20 @@ const AI_WRITE_FIELD_TYPE = {
   dialogue: '6'
 }
 
+// create-text 是后端整段角色文案的 LLM 生成，实测单次就要 20~35s（编辑态入参更全时更慢）。
+// 原来 30s 的硬超时会把仍在生成的请求掐断，统一落到 catch 里的「生成失败，请重试」。
+// 放宽到 90s（仍低于 http.js 里 100s 的全局上限），让慢不再等于失败。
+const AI_WRITE_TIMEOUT_MS = 90000
+
 // 点击AI生成文字
 const clickAiWrite = (field) => {
   // 组装 character 参数，后端统一用 create-text 接口接收
   const character = {
     name: name.value || '',
     gender: gender.value || '',
-    age: age.value || '',
+    // type="number" 的 v-model 出来是数字，这里转成字符串：下面 hasAnyDetail 会对
+    // character.age 调 trim()，直接放数字会抛 TypeError（顺带修掉 0 被当成空值的问题）
+    age: String(age.value ?? ''),
     bio: intro.value || '',
     greeting: greeting.value || '',
     personality: Array.isArray(tags.value) ? tags.value : [],
@@ -1497,7 +1683,7 @@ const aiWrite = async(data) => {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => {
     abortController.abort()
-  }, 30000)
+  }, AI_WRITE_TIMEOUT_MS)
 
   try {
     const res = await getAiText(
@@ -1506,7 +1692,7 @@ const aiWrite = async(data) => {
         character: data.character
       },
       {
-        timeout: 30000,
+        timeout: AI_WRITE_TIMEOUT_MS,
         maxRetry: 0,
         signal: abortController.signal,
         silent: true
@@ -1582,6 +1768,14 @@ const aiWrite = async(data) => {
   }
 }
 
+// 封面兜底：页面上只有头像一个图片框（封面框已隐藏），只传了头像时用头像当封面。
+// 封面同时是聊天页的背景图，留空会卡住下面的封面校验、提交出去的 cover 也是空。
+// 已经有封面（AI 生图 / 克隆 / 编辑 / 草稿还原）时不改动任何值。
+const fillCoverFromAvatar = () => {
+  if (!cover.value) cover.value = coverUrl.value || avatar.value || avatarUrl.value || ''
+  if (!coverUrl.value) coverUrl.value = avatarUrl.value || ''
+}
+
 // 提交创建
 const submit = async() => {
   if (!name.value.trim()) {
@@ -1603,6 +1797,8 @@ const submit = async() => {
     })
     return
   }
+
+  fillCoverFromAvatar()
 
   // 图片要求：avatar 和 cover「有一张就行」，cover 不是必填，不用要求也不该要求。
   // 封面框已下线（见模板里被注释掉的 create-photo-group），头像框上传的图会同步补一份 cover，
@@ -1675,19 +1871,23 @@ const submit = async() => {
     return
   }
 
-  // ⚠️ 临时摘掉：「复制自」模板的签名图地址（会过期）不再拦提交，用来观察此时提交什么给后端。
-  // 恢复时把下面两块放回来即可（入口那道在 onMounted 的 clone 分支）。
-  // // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
-  // const expiringImage = findExpiringImage()
-  // if (expiringImage) {
-  //   promptReuploadExpiringImage({
-  //     ...expiringImage,
-  //     message: t('create.reuploadBeforeCreate')
-  //   })
-  //   return
-  // }
+  // 与 soultalk.cc_pub 保持一致：克隆流程不再用「复制自模板的签名图会过期」拦提交
+  // （入口那道见 onMounted 的 clone 分支）。新建 / 编辑保持原有校验。
+  if (route.query.action !== 'clone') {
+    // 图片还是「复制自」模板的签名地址（会过期）：必须先下载重新上传后才能创建
+    const expiringImage = findExpiringImage()
+    if (expiringImage) {
+      promptReuploadExpiringImage({
+        ...expiringImage,
+        message: t('create.reuploadBeforeCreate')
+      })
+      return
+    }
+  }
 
-  const ageValue = age.value === '' ? undefined : Number(age.value)
+  const ageCheck = ensureValidAge()
+  if (!ageCheck.ok) return
+  const ageValue = ageCheck.value
 
   const obj = {
     userId: user.value.user_id,
@@ -1719,28 +1919,21 @@ const submit = async() => {
   })
 
   try {
-    const res = isEdit.value
-      ? await updateOcCharacter({
-        uuid: curClone.value.uuid,
-        userId: user.value.user_id,
-        name: name.value,
-        age: ageValue,
-        gender: gender.value,
-        avatar: avatarUrl.value,
-        cover: coverUrl.value,
-        intro: intro.value,
-        personality: personality.value,
-        background: background.value,
-        voice_description: dialogue.value,
-        greeting: greeting.value,
-        tags: tags.value,
-        is_public: isPublic.value
-      })
+    // 编辑：带上 uuid 调更新接口；新建：走创建接口
+    const editingId = editingCharacterId.value || (isEdit.value ? String(curClone.value?.uuid || '') : '')
+    const res = editingId
+      ? await updateOcCharacter({ ...obj, uuid: editingId })
       : await addOcCharacter(obj)
-    if (res.uuid || isEdit.value) {
+    const isSuccess = editingId ? Boolean(res?.success || res?.uuid) : Boolean(res?.uuid)
+
+    if (isSuccess) {
       draftStore.clearDraft(user.value?.user_id || '')
-      // 已提交成功：离开时不再弹「未提交的内容将不保存」
+      // 已提交成功，清掉表单缓存，下次进来是干净的新建页。
+      // 编辑/克隆不参与缓存，也不该顺手清掉「新建」那份未提交的草稿
       formSubmitted = true
+      if (!isRouteDrivenForm.value) {
+        clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+      }
 
       // 创建人设成功且用户还没有昵称时，把人设名设置为昵称
       if (isPersona.value && !isEdit.value && !localStorage.getItem('nikeName')) {
@@ -1781,17 +1974,24 @@ const submit = async() => {
         if (backToChat) {
           setStore.showChatRight = true
           router.replace(returnTo)
+        } else if (editingId) {
+          // 更新成功后回到角色详情页看结果（详情页会重新拉一次接口）
+          router.push({
+            name: 'character',
+            params: {
+              lang: route.params.lang,
+              characterId: editingId
+            }
+          })
         } else {
           // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
           // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
           // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
-          if (!isEdit.value) {
-            localStorage.setItem('character', JSON.stringify(res))
-          }
+          localStorage.setItem('character', JSON.stringify(res))
           router.push({
             path: '/create',
             query: {
-              action: isEdit.value ? 'edit' : 'create'
+              action: 'create'
             }
           })
         }
@@ -1799,7 +1999,7 @@ const submit = async() => {
     } else {
       action({
         title: t('common.error'),
-        message: t('create.createFailedTryAgain'),
+        message: editingId ? t('create.updateFailedTryAgain') : t('create.createFailedTryAgain'),
         type: 'fail',
         confirmText: t('common.ok')
       })
@@ -1819,9 +2019,12 @@ const submit = async() => {
 
 // 取消创建
 const cancle = async() => {
-  // 表单和进来时一样（没改过）：没有什么可丢弃的，不必问「取消将丢弃」，直接走。
-  // 判断口径和路由守卫用的同一个指纹，两处不要各写一套。
-  if (formSignature() !== initialFormSignature) {
+  // 只要表单里有内容就先确认一次：这些内容可能是这次填的，也可能是上次离开时
+  // 留下来的草稿（进页面自动回填），点「取消」等于把它们丢掉，必须先问一句。
+  // 原来只在「和进来时不一样」时才问，于是带着草稿进来、一个字没改就点取消时，
+  // 草稿会被静默清掉、没有任何提示。
+  // 空表单没什么可丢的，直接走。
+  if (hasFormContent()) {
     const res = await action({
       title: t('create.tips'),
       message: t('create.cancelWillDiscard'),
@@ -1830,7 +2033,11 @@ const cancle = async() => {
     })
     if (!res) return
   }
-  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认
+  // 用户明确选择放弃这次填写：清掉表单缓存，下次进来是空表单；
+  // 标记「已放弃」：路由跳转后组件卸载时不要再把表单缓存回去
+  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+  formDiscarded = true
+  // 已确认过「取消将丢弃」（或表单本来就是空的）：跳过路由守卫的二次确认
   skipLeaveConfirm = true
   // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
   // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏
@@ -2536,7 +2743,7 @@ const cancle = async() => {
 
             // 悬浮：外发光（锁定时不给反馈，因为点了也没用）
             @media (hover: hover) {
-              &:not(.locked):hover {
+              &:not(.locked):not(.checking):hover {
                 box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.25);
               }
             }
@@ -2563,6 +2770,12 @@ const cancle = async() => {
             // 首次创建人设：强制为默认人设，开关不可关闭
             &.locked {
               cursor: not-allowed;
+              opacity: 0.7;
+            }
+
+            // 正在查询是否已有人设：结果未知，暂不响应点击
+            &.checking {
+              cursor: progress;
               opacity: 0.7;
             }
           }

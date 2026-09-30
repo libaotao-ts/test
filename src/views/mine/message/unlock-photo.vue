@@ -4,7 +4,7 @@
       <div class="unlock-cover">
         <img :src="unlockPhotoDialogModel.coverImg" alt="" />
         <div class="lock-img pointer" @click="unlockPhoto">
-          <img src="@/assets/pic/unlockimg.png" alt="" />
+          <UnlockBadge class="unlock-badge-box" />
         </div>
       </div>
       <div class="unlock-btn pointer" @click="unlockPhoto">
@@ -25,18 +25,18 @@
 
 <script setup>
 import SimpleCloseBtn from '@/components/SimpleCloseBtn.vue'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useCharacterInfo as useChatStore } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getImageInfo, quarySku, unlock } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { defineEmits, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 
-const router = useRouter()
 const emit = defineEmits(['changeUnlockFlag', 'unlocked'])
 const mainStore = useMainStore()
 const chatStore = useChatStore()
@@ -95,16 +95,7 @@ const unlockPoC = async() => {
           settingStore.unlockPhotoDialogModel.showFlag = false
         } else {
           // 金币不足，检查 unlock 返回的 action
-          const unlockObj = parseActionParams(unlockRes.action)
-          console.log('unlock action obj:', unlockObj)
-          if (unlockObj.action === 'gems' || unlockObj.type === 'gems') {
-            settingStore.showGemsDialog = true
-          } else if (unlockObj.action === 'store' || unlockObj.type === 'store') {
-            router.push('/store')
-          } else {
-            // 默认弹出金币购买对话框
-            settingStore.showGemsDialog = true
-          }
+          openGemsInsufficientPurchase()
         }
       }
 
@@ -123,30 +114,30 @@ const unlockPoC = async() => {
             emit('changeUnlockFlag', false, unlockRes)
           } else {
             // 金币不足，弹窗购买金币
-            settingStore.showGemsDialog = true
+            openGemsInsufficientPurchase()
           }
         }
 
         if (obj2.action === 'gems') {
-          settingStore.showGemsDialog = true
+          openGemsInsufficientPurchase()
         }
 
         if (obj2.action === 'store') {
-          router.push('/store')
+          openGemsInsufficientPurchase()
         }
       }
 
       if (obj.action === 'action' && obj.type === 'gems') {
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'gems') {
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'store') {
         // 金币不足，弹出购买金币界面
-        settingStore.showGemsDialog = true
+        openGemsInsufficientPurchase()
       }
 
       if (obj.action === 'alert') {
@@ -217,6 +208,11 @@ const unlockPoC = async() => {
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
+
+          // 本地化的「Unlock」角标（原来是一张带英文的整图，按原图 232×139 的尺寸渲染）
+          .unlock-badge-box {
+            font-size: 34px;
+          }
         }
       }
 

@@ -33,7 +33,9 @@
     "clear": "مسح",
     "confirm": "تأكيد",
     "finish": "إنهاء",
-    "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا"
+    "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا",
+    "like": "إعجاب",
+    "favorite": "إضافة إلى المفضلة"
   },
   "persona": {
     "createTitle": "أنشئ شخصيتك",
@@ -234,7 +236,9 @@
     "home": "الرئيسية",
     "clone": "استنساخ",
     "prologue": "مقدمة",
-    "aiCharactersForYou": "شخصيات AI من أجلك~"
+    "aiCharactersForYou": "شخصيات AI من أجلك~",
+    "editThisCharacter": "تعديل هذه الشخصية",
+    "createNewCharacter": "إنشاء شخصية جديدة"
   },
   "aboutus": {
     "aboutTitle": "من نحن",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "ليس لديك ما يكفي من الجواهر. اذهب إلى المتجر لشراء المزيد.",
     "unlockCharacterTitle": "فتح الشخصية",
     "unlockCharacterDesc": "بعد إنفاق الجواهر لفتحها، يمكنك الدردشة مع هذه الشخصية والوصول إلى المزيد من الميزات.",
-    "unlockCharacterButton": "فتح الشخصية"
+    "unlockCharacterButton": "فتح الشخصية",
+    "unlockAllPictures": "افتح كل الصور بنقرة واحدة",
+    "unlockAllButton": "فتح",
+    "badgeLabel": "فتح"
   },
   "claim": {
     "dailyGemsTitle": "احصل على جواهرك اليومية!",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "هل تريد حذف هذا الوسيط؟",
     "deleteSuccess": "تم الحذف بنجاح",
     "deleteFailed": "فشل الحذف",
-    "chatPersona": "شخصية الدردشة"
+    "chatPersona": "شخصية الدردشة",
+    "report": {
+      "title": "الإبلاغ عن محتوى",
+      "contentLabel": "محتوى البلاغ",
+      "descriptionLabel": "وصف البلاغ",
+      "descriptionPlaceholder": "يرجى وصف المشكلة بالتفصيل",
+      "emailLabel": "بريدك الإلكتروني",
+      "emailPlaceholder": "أدخل عنوان بريدك الإلكتروني",
+      "submit": "إرسال البلاغ",
+      "submitting": "جارٍ الإرسال...",
+      "thanks": "شكرًا على بلاغك. سنراجعه قريبًا.",
+      "tags": {
+        "politicallySensitive": "حساس سياسيًا",
+        "obscenityPornography": "الفحش وال pornographie",
+        "harmfulMinors": "ضار للقاصرين",
+        "vulgarTasteless": "فظ وبلا ذوق",
+        "violenceGore": "العنف والدماء",
+        "fraudulentAdvertising": "إعلانات احتيالية",
+        "personalAttacks": "هجمات شخصية",
+        "maliciousMarketing": "تسويق خبيث",
+        "plagiarismInfringement": "انتحال وانتهاك",
+        "copyrightInfringement": "انتهاك حقوق الطبع والنشر",
+        "privacyViolation": "انتهاك الخصوصية",
+        "otherViolations": "انتهاكات أخرى"
+      }
+    },
+    "recallFailed": "فشل سحب الرسالة",
+    "myImages": "الصور",
+    "myVideos": "مقاطع الفيديو",
+    "deleteMediaFailed": "فشل الحذف"
   },
   "home": {
     "bannerTitle": "بدء لقاء أصدقاء المستقبل يبدأ هنا",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "يرجى إدخال 10 أحرف على الأقل للشخصية",
     "needCharacterPersonality": "يرجى إدخال شخصية الشخصية",
     "needCharacterGreeting": "يرجى إدخال تحية الشخصية",
-    "needCharacterBackstory": "يرجى إدخال خلفية الشخصية",
-    "needCharacterDialogue": "يرجى إدخال أسلوب حوار الشخصية",
     "createSuccess": "تم إنشاء الشخصية بنجاح",
     "editSuccess": "تم تحديث الشخصية بنجاح",
-    "personaCreateSuccess": "تم إنشاء شخصيتك بنجاح",
-    "personaEditSuccess": "تم تحديث شخصيتك بنجاح",
     "createFailedTryAgain": "فشل إنشاء الشخصية، يرجى المحاولة مرة أخرى",
     "tips": "نصائح",
     "cancelWillDiscard": "لن يتم حفظ المعلومات التي تم إدخالها بعد الإلغاء. هل تريد المتابعة؟",
@@ -622,9 +654,58 @@
     "generatingPhoto": "جارٍ الإنشاء...",
     "retryGenerate": "إعادة المحاولة",
     "reuploadBeforeCreate": "تنتهي صلاحية الصورة المنسوخة من هذا القالب. يرجى تنزيلها ورفعها مرة أخرى قبل الإنشاء.",
+    "update": "تحديث",
+    "updateSuccess": "تم تحديث الشخصية بنجاح",
+    "editCopySuccess": "تم الحفظ كشخصية خاصة بك",
+    "updateFailedTryAgain": "فشل تحديث الشخصية، يرجى المحاولة مرة أخرى",
+    "ageInvalid": "يرجى إدخال عدد صحيح بين {min} و {max}",
     "personaName": "الاسم",
     "personaPhoto": "الصورة",
     "personaTags": "الوسوم",
-    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ لن يتم حفظ ما أدخلته."
+    "leaveConfirm": "هل تريد مغادرة هذه الصفحة؟ سيتم الاحتفاظ بما أدخلته.",
+    "needCharacterBackstory": "يرجى إدخال خلفية الشخصية",
+    "needCharacterDialogue": "يرجى إدخال أسلوب حوار الشخصية",
+    "personaCreateSuccess": "تم إنشاء شخصيتك بنجاح",
+    "personaEditSuccess": "تم تحديث شخصيتك بنجاح"
+  },
+  "newUserOffers": {
+    "gems": "جرامات",
+    "exclusiveToNewUsers": "حصري للمستخدمين الجدد",
+    "gemPassTitleLead": "7 أيام",
+    "gemPassTitleMain": "بطاقة الجواهر",
+    "total": "الإجمالي",
+    "claimNow": "احصل عليها الآن",
+    "claimDaily": "احصل عليها يوميًا",
+    "useNow": "استخدم الآن",
+    "getNow": "احصل عليه الآن",
+    "unlimited": "غير محدود",
+    "messages": "رسائل",
+    "replies": "الردود",
+    "instant": "(فوري)",
+    "weeklyPro": "برو الأسبوعي",
+    "perWeek": "/ أسبوع",
+    "rewardTitle": "احصل على {count} جوهرة!",
+    "rewardDescription": "يمكنك أيضًا الحصول على {dailyGems} جوهرة يوميًا لمدة {days} أيام!"
+  },
+  "ageGate": {
+    "title": "هل عمرك 18 عامًا أو أكثر؟",
+    "description": "يحتوي هذا الموقع على محتوى تم إنشاؤه بواسطة الذكاء الاصطناعي، والذي قد يتضمن مواضيع رومانسية أو حميمة أو موجهة للبالغين. يجب أن يكون عمرك 18 عامًا أو أكثر للمتابعة. يرجى تأكيد عمرك.",
+    "confirm": "تأكيد والمتابعة",
+    "leave": "أنا أقل من 18 عامًا، اترك هذا الموقع"
+  },
+  "checkIn": {
+    "title": "تسجيل الحضور اليومي",
+    "subtitle": "كلما سجلت أكثر، حصلت على مزيد",
+    "day": "يوم",
+    "action": "تسجيل الحضور",
+    "claimMore": "طالب بالمزيد",
+    "claimed": "تم الاستلام",
+    "claim": "المطالبة",
+    "getMore": "احصل على المزيد",
+    "pro": "برو",
+    "dayLabel": "اليوم {count}",
+    "rewardsOnlyToday": "الجوائز متاحة اليوم فقط",
+    "success": "تم تسجيل الوصول بنجاح",
+    "retryLater": "يرجى المحاولة لاحقًا."
   }
 }

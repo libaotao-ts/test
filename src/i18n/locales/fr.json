@@ -33,7 +33,9 @@
     "clear": "Effacer",
     "confirm": "Confirmer",
     "finish": "Terminer",
-    "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard"
+    "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard",
+    "like": "J'aime",
+    "favorite": "Favori"
   },
   "persona": {
     "createTitle": "Créez votre persona",
@@ -234,7 +236,9 @@
     "home": "Accueil",
     "clone": "Cloner",
     "prologue": "Prologue",
-    "aiCharactersForYou": "Personnages IA pour vous~"
+    "aiCharactersForYou": "Personnages IA pour vous~",
+    "editThisCharacter": "Modifier ce personnage",
+    "createNewCharacter": "Créer un nouveau personnage"
   },
   "aboutus": {
     "aboutTitle": "À propos de nous",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "Vous n'avez pas assez de gemmes. Rendez-vous au magasin pour en acheter plus.",
     "unlockCharacterTitle": "Débloquer le personnage",
     "unlockCharacterDesc": "Après avoir dépensé des gemmes pour le débloquer, vous pourrez discuter avec ce personnage et accéder à de nombreuses fonctionnalités.",
-    "unlockCharacterButton": "Débloquer le personnage"
+    "unlockCharacterButton": "Débloquer le personnage",
+    "unlockAllPictures": "Débloquez toutes les images en un seul clic",
+    "unlockAllButton": "Débloquer",
+    "badgeLabel": "Ouvrir"
   },
   "claim": {
     "dailyGemsTitle": "Réclamez vos gemmes quotidiennes !",
@@ -331,7 +338,7 @@
       }
     },
     "copy": "Copier",
-    "recall": "Retirer",
+    "recall": "Annuler l'envoi",
     "recallTitle": "Retirer le message ?",
     "recallMessage": "Cela supprimera ce message et tous les messages suivants.",
     "copySuccess": "Copié",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "Supprimer ce média ?",
     "deleteSuccess": "Supprimé avec succès",
     "deleteFailed": "Échec de la suppression",
-    "chatPersona": "Persona de discussion"
+    "chatPersona": "Persona de discussion",
+    "report": {
+      "title": "Signaler le contenu",
+      "contentLabel": "Contenu du signalement",
+      "descriptionLabel": "Description du signalement",
+      "descriptionPlaceholder": "Veuillez décrire le problème en détail",
+      "emailLabel": "Votre e-mail",
+      "emailPlaceholder": "Entrez votre adresse e-mail",
+      "submit": "Envoyer le signalement",
+      "submitting": "Envoi...",
+      "thanks": "Merci pour votre signalement. Nous l'examinerons sous peu.",
+      "tags": {
+        "politicallySensitive": "Politiquement sensible",
+        "obscenityPornography": "Obscénité et pornographie",
+        "harmfulMinors": "Nocif pour les mineurs",
+        "vulgarTasteless": "Vulgaire et sans goût",
+        "violenceGore": "Violence et sang",
+        "fraudulentAdvertising": "Publicité frauduleuse",
+        "personalAttacks": "Attaques personnelles",
+        "maliciousMarketing": "Marketing malveillant",
+        "plagiarismInfringement": "Plagiat et contrefaçon",
+        "copyrightInfringement": "Violation du droit d'auteur",
+        "privacyViolation": "Violation de la vie privée",
+        "otherViolations": "Autres violations"
+      }
+    },
+    "recallFailed": "Échec de l'annulation du message",
+    "myImages": "Images",
+    "myVideos": "Vidéos",
+    "deleteMediaFailed": "Échec de la suppression"
   },
   "home": {
     "bannerTitle": "Rencontrer de futurs amis commence ici",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Veuillez entrer une personnalité d'au moins 10 caractères",
     "needCharacterPersonality": "Veuillez entrer la personnalité du personnage",
     "needCharacterGreeting": "Veuillez entrer le message d'accueil du personnage",
-    "needCharacterBackstory": "Veuillez entrer le contexte du personnage",
-    "needCharacterDialogue": "Veuillez entrer le style de dialogue du personnage",
     "createSuccess": "Personnage créé avec succès",
     "editSuccess": "Personnage mis à jour avec succès",
-    "personaCreateSuccess": "Persona créé avec succès",
-    "personaEditSuccess": "Persona mis à jour avec succès",
     "createFailedTryAgain": "Échec de la création du personnage, veuillez réessayer",
     "tips": "Conseils",
     "cancelWillDiscard": "Les informations saisies seront perdues après l'annulation. Voulez-vous continuer ?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Génération...",
     "retryGenerate": "Réessayer",
     "reuploadBeforeCreate": "L'image copiée depuis ce modèle expire. Téléchargez-la et importez-la à nouveau avant de créer.",
+    "update": "Mettre à jour",
+    "updateSuccess": "Personnage mis à jour avec succès",
+    "editCopySuccess": "Enregistré comme votre propre personnage",
+    "updateFailedTryAgain": "Échec de la mise à jour du personnage, veuillez réessayer",
+    "ageInvalid": "Veuillez saisir un nombre entier entre {min} et {max}",
     "personaName": "Nom",
     "personaPhoto": "Photo",
     "personaTags": "Tags",
-    "leaveConfirm": "Quitter cette page ? Votre saisie ne sera pas enregistrée."
+    "leaveConfirm": "Quitter cette page ? Votre saisie sera conservée.",
+    "needCharacterBackstory": "Veuillez entrer le contexte du personnage",
+    "needCharacterDialogue": "Veuillez entrer le style de dialogue du personnage",
+    "personaCreateSuccess": "Persona créé avec succès",
+    "personaEditSuccess": "Persona mis à jour avec succès"
+  },
+  "newUserOffers": {
+    "gems": "Gemmes",
+    "exclusiveToNewUsers": "Réservé aux nouveaux utilisateurs",
+    "gemPassTitleLead": "7 JOURS",
+    "gemPassTitleMain": "PASS GEMMES",
+    "total": "Total",
+    "claimNow": "Réclamer maintenant",
+    "claimDaily": "Réclamer chaque jour",
+    "useNow": "Utiliser maintenant",
+    "getNow": "Obtenir maintenant",
+    "unlimited": "Illimité",
+    "messages": "Messages",
+    "replies": "Réponses",
+    "instant": "(Instantané)",
+    "weeklyPro": "Pro hebdomadaire",
+    "perWeek": "/ Semaine",
+    "rewardTitle": "Recevez {count} gemmes !",
+    "rewardDescription": "Vous pouvez aussi recevoir {dailyGems} gemmes par jour pendant {days} jours !"
+  },
+  "ageGate": {
+    "title": "Avez-vous 18 ans ou plus ?",
+    "description": "Ce site contient du contenu de jeu de rôle généré par IA, qui peut inclure des sujets romantiques, intimes ou orientés adultes. Vous devez avoir 18 ans ou plus pour continuer. Veuillez confirmer votre âge.",
+    "confirm": "Confirmer et Continuer",
+    "leave": "J'ai moins de 18 ans, quitter ce site"
+  },
+  "checkIn": {
+    "title": "Pointage quotidien",
+    "subtitle": "Plus de pointages, plus de récompenses",
+    "day": "JOUR",
+    "action": "Pointage",
+    "claimMore": "Réclamer plus",
+    "claimed": "Réclamé",
+    "claim": "Réclamer",
+    "getMore": "Obtenir plus",
+    "pro": "PRO",
+    "dayLabel": "Jour {count}",
+    "rewardsOnlyToday": "Récompenses disponibles aujourd'hui seulement",
+    "success": "Check-in réussi",
+    "retryLater": "Veuillez réessayer plus tard."
   }
 }

@@ -95,20 +95,71 @@ export const normalizeMediaUrl = (payload = {}, mediaType) =>
     ? firstRemoteUrl([payload.video, payload.url, payload.mp4])
     : firstRemoteUrl([payload.image, payload.url, payload.video, payload.mp4])
 
+// 拍平嵌套数组后收集全部合法远端地址（用于「封面是不是参考图」这类包含判断）。
+// 深度给到 3：外层包装 + 参考图数组 + 偶发的再包一层，都要能挖到。
+const collectRemoteUrls = (value, depth = 3) => {
+  if (depth < 0 || value === undefined || value === null) return []
+  if (Array.isArray(value)) return value.flatMap(item => collectRemoteUrls(item, depth - 1))
+  const url = normalizeRemoteMediaUrl(value)
+  return url ? [url] : []
+}
+
+/**
+ * 候选链里不能出现 request.image / payload.requestSnapshot?.image：
+ * 视频请求只带 image、不带 cover（见 buildAiVideoRequest），一旦把参考图算成封面，
+ * 工作区里所有视频卡片都会显示同一张参考图。
+ * 图片请求同时带 cover 和 image（AiImageWorkspace.vue 的 cover: referenceUrl），
+ * 去掉 image 不影响「生成中显示参考图占位」。
+ */
 export const normalizePosterUrl = (payload = {}, request = {}) =>
   firstRemoteUrl([
     payload.poster,
+    payload.static_cover,
+    payload.staticCover,
     payload.thumbnail,
     payload.cover,
     payload.default_image,
     payload.defaultImage,
     request.poster,
+    request.static_cover,
     request.cover,
-    request.image,
     payload.requestSnapshot?.poster,
-    payload.requestSnapshot?.cover,
-    payload.requestSnapshot?.image
+    payload.requestSnapshot?.static_cover,
+    payload.requestSnapshot?.cover
   ])
+
+// 同源同路径：签名 URL 每次读取都会换 exp / 签名，只有 origin + pathname 是稳定身份。
+const mediaResourcePath = value => {
+  try {
+    const url = new URL(value)
+    return `${url.origin}${url.pathname}`
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 视频封面是不是「发起生成时带的参考图」。
+ *
+ * 旧版本把 request.image / requestSnapshot.image 放进了 normalizePosterUrl 的候选链，
+ * 于是本地已持久化的视频任务 posterUrl 可能就是参考图。这类值不是这条视频的封面，
+ * 加载时需要清掉，否则整列视频会一直显示同一张参考图。
+ *
+ * 只比对完整地址会漏掉「同一张图换了签名」：角色主页「让他动起来」带进来的参考图是带
+ * exp 的签名地址，后端存下来再读出来会重新签发（同源同路径、查询串不同），于是这类
+ * 影片的封面会留下来 —— 表现为只有从角色页生成的影片会闪出那张角色大图。
+ * 签名/有效期只体现在查询串里，路径才是图片本身的身份，所以这里同时比对同源同路径。
+ */
+export const isReferenceImagePoster = (posterUrl, requestSnapshot = {}) => {
+  const poster = normalizeRemoteMediaUrl(posterUrl)
+  if (!poster) return false
+  const references = collectRemoteUrls([requestSnapshot?.image, requestSnapshot?.cover])
+  if (references.includes(poster)) return true
+
+  const posterPath = mediaResourcePath(poster)
+  return Boolean(posterPath) &&
+    references.some(reference => mediaResourcePath(reference) === posterPath)
+}
 
 export const normalizeTaskResponse = (payload = {}, mediaType) => {
   const resultUrl = normalizeMediaUrl(payload, mediaType)

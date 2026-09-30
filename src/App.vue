@@ -1,25 +1,39 @@
 <script setup>
-import LoginPage from '@/views/frontend/pages/email-login.vue'
-import ClaimBox from '@/views/mine/message/claim-box.vue'
-import Benefits from './components/mine/benefits.vue'
-// import GemsMessageDialog from './components/mine/gems-message-dialog.vue'
-import SubscribePopup from '@/views/SubscribePopup/SubscribePopup.vue'
-// import gemsDialog from './components/mine/gems-dialog.vue'
+import { defineAsyncComponent, onBeforeMount, onMounted, computed, ref, watch } from 'vue'
+import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
+import { isSubscriptionProduct } from '@/utils/subscriptionBenefits.ts'
+import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers.ts'
+import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
+import { router } from '@/router'
+import { logEvent } from '@/utils/logger'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { onBeforeMount, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import GetGemsDialog from './components/mine/get-gems-dialog.vue'
+import { useRoute } from 'vue-router'
 import PersonaCreateDialog from './components/mine/persona-create-dialog.vue'
 import './global.css'
 import { settingStore } from './store/notPresist'
+import { useI18n } from 'vue-i18n'
+import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
+
+const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
+const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
+const Benefits = defineAsyncComponent(() => import('./components/mine/benefits.vue'))
+const SubscribePopup = defineAsyncComponent(() => import('@/views/SubscribePopup/SubscribePopup.vue'))
+const CheckInPopup = defineAsyncComponent(() => import('@/views/CheckIn/CheckInPopup.vue'))
+const GemPassPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemPassPopup.vue'))
+const WeeklyProPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/WeeklyProPopup.vue'))
+const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/components/GemRewardPopup.vue'))
+const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
+
 const route = useRoute()
-const router = useRouter()
+const { locale } = useI18n()
+
 const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
+const isShellReady = ref(false)
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
 const handlePersonaClose = () => {
@@ -65,11 +79,23 @@ const handleNicknameSubmit = async(name) => {
 //     }
 // }
 
-onBeforeMount(async() => {
+onBeforeMount(() => {
   // showClaimFn();
   // loginFn()
   detectDevice()
-  await mainStore.$hydrate()
+})
+
+onMounted(async() => {
+  try {
+    await mainStore.$hydrate()
+  } finally {
+    requestAnimationFrame(() => {
+      isShellReady.value = true
+    })
+  }
+  // 切换语言会整页重载，本地缓存里的角色内容/灵感句子还是上一次语言的：
+  // 启动后对比一次语言标记，变了就按新语言重新拉一遍（失败只告警，不影响启动流程）
+  void syncLocalizedDataForLanguage(locale.value)
 })
 
 // 判断设备
@@ -92,6 +118,100 @@ watch(
   },
   { immediate: true }
 )
+
+// === 每日签到弹窗入口（对齐 iOS 启动流程）===
+const checkIn = useCheckIn()
+const newUserOffers = useNewUserOffers()
+const claimedCheckInUserId = ref('')
+
+// === 阶段 3B：宝石不足阶梯 ===
+// Web 的 showGemsDialog 所有开启点都是宝石不足场景，弹窗由开到关时尝试 sum2→sum3 阶梯推荐；
+// 已订阅用户（含 Weekly Pro）已在 Top-Up 入口，不进入新用户商品阶梯。
+watch(
+  () => setStore.showGemsDialog,
+  (isOpen, wasOpen) => {
+    if (isOpen || !wasOpen) return
+    if (!user.value?.user_id) return
+    if (isSubscriptionProduct(user.value?.product)) return
+    void newUserOffers.presentGemsInsufficientOffer({ source: 'gems-insufficient' })
+  }
+)
+
+// 宝石不足直跳 /store 的分支把商店页视为购买入口：离开商店页时尝试阶梯推荐（对齐 iOS「关闭购买入口后推进」）。
+watch(
+  () => router.currentRoute.value.name,
+  (name, prevName) => {
+    if (prevName !== 'store' || name === 'store') return
+    if (!consumeGemsInsufficientStoreEntry()) return
+    if (!user.value?.user_id) return
+    if (isSubscriptionProduct(user.value?.product)) return
+    void newUserOffers.presentGemsInsufficientOffer({ source: 'gems-insufficient-store' })
+  }
+)
+
+const checkInProps = computed(() => ({
+  rewards: checkIn.rewards.value,
+  day: checkIn.checkinState.value.day,
+  isReceive: checkIn.checkinState.value.isReceive,
+  subscriptionReward: checkIn.subscriptionReward.value,
+  habitCardReward: checkIn.habitCardReward.value,
+  hasFullBenefits: checkIn.hasFullBenefits.value,
+  checkingIn: checkIn.claiming.value
+}))
+
+// 阶段 3D：只有当前签到弹窗内的真实领取成功才做标记；先关闭签到层，再尝试次日 Weekly Pro。
+const handleCheckInClaim = async() => {
+  const userId = String(user.value?.user_id ?? '').trim()
+  const claimed = await checkIn.claimCheckIn()
+  if (!claimed || !setStore.showCheckIn) return
+  if (String(user.value?.user_id ?? '').trim() !== userId) return
+  claimedCheckInUserId.value = userId
+}
+
+const handleCheckInClose = () => {
+  const claimedUserId = claimedCheckInUserId.value
+  claimedCheckInUserId.value = ''
+  setStore.showCheckIn = false
+  if (!claimedUserId || String(user.value?.user_id ?? '').trim() !== claimedUserId) return
+  if (isSubscriptionProduct(user.value?.product)) return
+  void newUserOffers.presentNextDayCheckInOffer({ source: 'next-day-checkin' })
+}
+
+// 每日首次进首页自动弹一次：已展示过/今日已领取/状态未知均不弹；不打扰其他进行中的弹窗。
+const maybeShowCheckIn = async(userId) => {
+  const today = new Date().toISOString().slice(0, 10)
+  const shownKey = `checkin_popup_shown_${userId}_${today}`
+  if (localStorage.getItem(shownKey) === 'true') return
+  if (
+    setStore.showLogin
+    || setStore.showGemsDialog
+    || setStore.showBenefits
+    || newUserOffers.activeOfferId.value
+    || newUserOffers.gemRewardVisible.value
+  ) return
+  const stateReady = await checkIn.fetchCheckinState(userId)
+  if (!stateReady) return
+  // 等待接口期间换号时，旧账号流程不能给新账号挂载弹窗。
+  if (user.value?.user_id !== userId) return
+  if (checkIn.checkinState.value.isReceive) return
+  claimedCheckInUserId.value = ''
+  setStore.showCheckIn = true
+  localStorage.setItem(shownKey, 'true')
+  logEvent('daily_sign_show', { place: 'home_auto' })
+}
+
+watch(
+  () => [route.name, user.value?.user_id],
+  ([name, userId]) => {
+    if (name === 'home' && userId) void maybeShowCheckIn(userId)
+  },
+  { immediate: true }
+)
+
+const handleCheckInClaimMore = () => {
+  setStore.showCheckIn = false
+  router.push('/store')
+}
 
 // const loginFn = () => {
 //     const url = window.location.href;
@@ -147,7 +267,22 @@ const getSkus = async() => {
 
 <template>
   <div id="app">
-    <router-view v-slot="{ Component }">
+    <div v-if="!isShellReady" class="app-shell" aria-hidden="true">
+      <div class="shell-header">
+        <div class="shell-logo skeleton"></div>
+        <div class="shell-nav skeleton"></div>
+      </div>
+      <div class="shell-body">
+        <div class="shell-sidebar skeleton"></div>
+        <div class="shell-main">
+          <div class="shell-card skeleton"></div>
+          <div class="shell-card shell-card--lg skeleton"></div>
+          <div class="shell-card skeleton"></div>
+        </div>
+      </div>
+    </div>
+
+    <router-view v-slot="{ Component }" v-show="isShellReady">
       <keep-alive :include="cachedViews" :max="5">
         <Component :is="Component" :key="$route.name" />
       </keep-alive>
@@ -158,6 +293,36 @@ const getSkus = async() => {
 
     <!-- Benefits Center -->
     <Benefits v-if="setStore.showBenefits"></Benefits>
+
+    <!-- Daily Check-In Popup -->
+    <CheckInPopup
+      v-if="setStore.showCheckIn"
+      v-bind="checkInProps"
+      @close="handleCheckInClose"
+      @checkin="handleCheckInClaim"
+      @claim-more="handleCheckInClaimMore"
+    />
+
+    <!-- New User Offer presenter：业务触发源在阶段 3B～3E 逐项接入。 -->
+    <GemPassPopup
+      v-if="newUserOffers.activeOfferId.value === 'sum2'"
+      v-bind="newUserOffers.gemPassProps.value"
+      @close="newUserOffers.closeActiveOffer"
+      @action="newUserOffers.purchaseActiveOffer"
+    />
+    <WeeklyProPopup
+      v-if="newUserOffers.activeOfferId.value === 'sum3'"
+      v-bind="newUserOffers.weeklyProProps.value"
+      @close="newUserOffers.closeActiveOffer"
+      @action="newUserOffers.purchaseActiveOffer"
+    />
+
+    <!-- Gem Pass 到账反馈（阶段 3C）：仅作购买收据，关闭即结束 -->
+    <GemRewardPopup
+      v-if="newUserOffers.gemRewardVisible.value"
+      v-bind="newUserOffers.gemRewardProps.value"
+      @close="newUserOffers.closeGemReward"
+    />
 
     <!-- Login -->
     <LoginPage v-show="setStore.showLogin"></LoginPage>
@@ -180,6 +345,82 @@ const getSkus = async() => {
 </template>
 
 <style lang="scss">
+  .app-shell {
+    position: relative;
+    min-height: 100vh;
+    background: #0d1117;
+    color: #f5f7fa;
+    padding: 20px 24px 32px;
+    box-sizing: border-box;
+  }
+
+  .shell-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    height: 52px;
+  }
+
+  .shell-logo {
+    width: 140px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .shell-nav {
+    width: 220px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .shell-body {
+    display: flex;
+    gap: 20px;
+    min-height: calc(100vh - 120px);
+  }
+
+  .shell-sidebar {
+    width: 240px;
+    border-radius: 16px;
+    min-height: 100%;
+  }
+
+  .shell-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .shell-card {
+    width: 100%;
+    min-height: 150px;
+    border-radius: 18px;
+  }
+
+  .shell-card--lg {
+    min-height: 250px;
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 75%);
+    background-size: 200% 100%;
+    animation: shell-shimmer 1.4s linear infinite;
+  }
+
+  @keyframes shell-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
   .text-ellipsis {
     display: -webkit-box;
     -webkit-box-orient: vertical;

@@ -77,6 +77,13 @@ export const messageReview = (params) => {
   })
 }
 
+// 举报反馈
+export const submitReport = (params) => {
+  return http.post('/v3/ai/feedback', {
+    ...params
+  })
+}
+
 // 删除消息（撤回）：删除指定用户消息及其之后的所有消息
 export const deleteMessages = (params) => {
   return http.delete('/v3/ai/deleteMessages', {
@@ -117,9 +124,30 @@ export const getTaskReward = (params) => {
   })
 }
 
+// 每日签到状态：GET 返回 { day, isReceive }；与 iOS dailySign 同端点。
+export const getDailyReward = (params) => {
+  return http.get('/v3/ai/dailyReward', {
+    ...params
+  })
+}
+
+// 每日签到领取：POST { userId, day }，响应含最新 gems；与 iOS receiveDailySign 同端点。
+export const claimDailyReward = (params) => {
+  return http.post('/v3/ai/dailyReward', {
+    ...params
+  })
+}
+
 // 获取购买项配置
 export const getStoreSetting = () => {
   return http.post('/v3/ai/remoteconfig')
+}
+
+// 新用户商品购买资格（sum2 Gem Pass / sum3 Weekly Pro）：是否可购由后端 entitlement 收口。
+export const getNewUserEntitlements = (params) => {
+  return http.get('/v3/ai/entitlements', {
+    ...params
+  })
 }
 
 // 解锁图片或角色
@@ -153,6 +181,13 @@ export const updateCharacter = (params) => {
 // 搜索页数据
 export const getSearchData = (params) => {
   return http.get('/v3/ai/searchInfo', {
+    ...params
+  })
+}
+
+// 热门搜索标签
+export const getHotSearchTags = (params) => {
+  return http.get('/v3/ai/hotsearch', {
     ...params
   })
 }
@@ -220,6 +255,13 @@ export const addOcCharacter = (params) => {
   })
 }
 
+// 更新角色（创作中心「编辑此角色」保存）
+export const updateOcCharacter = (params) => {
+  return http.post('/v3/ai/update-character', {
+    ...params
+  })
+}
+
 // 删除角色
 export const deleteOcCharacter = (params) => {
   return http.post('/v3/ai/delete-character', {
@@ -230,13 +272,6 @@ export const deleteOcCharacter = (params) => {
 // 删除 AI 生成的图片/视频
 export const deleteAIGenMedia = (params) => {
   return http.post('/v3/ai/deleteAIGenMedia', {
-    ...params
-  })
-}
-
-// 更新用户创建的OC角色
-export const updateOcCharacter = (params) => {
-  return http.post('/v3/ai/update-character', {
     ...params
   })
 }
@@ -390,7 +425,6 @@ export const cryptoPay = async(userId, product) => {
 
 export const trackEvent = async(event) => {
   // add user-agent and timezone info to event
-  console.log('trackEvent111', event)
   Object.keys(event).forEach(key => {
     if (event[key] === null) {
       event[key] = {}
@@ -400,3 +434,65 @@ export const trackEvent = async(event) => {
   })
   return http.post('/v3/ai/events', [event])
 }
+
+//点赞
+export const like = async(params) => {
+  return http.post('/v3/ai/like', {
+    ...params
+  })
+}
+
+//收藏
+export const favorite = async(params) => {
+  return http.post('/v3/ai/favorite', {
+    ...params
+  })
+}
+
+//取消点赞
+export const unlike = async(params) => {
+  return http.post('/v3/ai/unlike', {
+    ...params
+  })
+}
+
+//取消收藏
+export const unfavorite = async(params) => {
+  return http.post('/v3/ai/unfavorite', {
+    ...params
+  })
+}
+
+//获取角色主页图片
+export const generateImage = async(params) => {
+  return http.get('/v3/ai/quickGenerateimageTemplates', {
+    ...params
+  })
+}
+
+//获取角色主页视频
+export const generateVideo = async(params) => {
+  return http.get('/v3/ai/createdTemplates', {
+    ...params
+  })
+}
+
+//生成角色主页图片和视频
+export const generateCharacterImage = async(params) => {
+  return http.post('/v3/ai/createGenerateImageTask', {
+    ...params
+  })
+}
+
+//删除角色主页生成的图片或者视频
+export const deleteGenerateMedia = async(params) => {
+  return http.post('/v3/ai/deleteAIGenMedia', {
+    ...params
+  })
+}
+
+//聊天页面单条消息撤回
+export const recallMessage = async(params) => {
+  return http.delete('/v3/ai/deleteMessages', { data: { ...params } })
+}
+

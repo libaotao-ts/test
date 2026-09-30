@@ -22,6 +22,9 @@
         </div>
       </div>
     </div>
+
+    <!-- 年龄确认弹窗 -->
+    <AgeGate v-model="showAgeGate" @confirm="onAgeConfirm" @close="onAgeClose"></AgeGate>
   </div>
 </template>
 
@@ -31,6 +34,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { onMounted, onUnmounted, ref } from 'vue'
 import HomeBanner from './HomeBanner.vue'
 import HomeCate from './home-cate.vue'
+import AgeGate from './AgeGate.vue'
 // import { useRoute } from 'vue-router'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
@@ -40,6 +44,7 @@ useSetFontSize()
 const loginBox = ref(false)
 const backTopBtn = ref(false)
 const isShowSide = ref(false)
+const showAgeGate = ref(false)
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 const mainStore = useMainStore()
@@ -47,6 +52,16 @@ mainStore.updateUser()
 
 function changeLoginFn(flag) {
   loginBox.value = flag
+}
+
+function onAgeConfirm() {
+  localStorage.setItem('ageConfirmed', 'true')
+  showAgeGate.value = false
+}
+
+function onAgeClose() {
+  localStorage.setItem('ageConfirmed', 'true')
+  showAgeGate.value = false
 }
 
 const handleScroll = () => {
@@ -68,6 +83,11 @@ const STABLE_SCROLLBAR_CLASS = 'stable-scrollbar'
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  // 首次进入显示年龄确认弹窗
+  const hasConfirmedAge = localStorage.getItem('ageConfirmed')
+  if (!hasConfirmedAge) {
+    showAgeGate.value = true
+  }
   document.documentElement.classList.add(STABLE_SCROLLBAR_CLASS)
 })
 

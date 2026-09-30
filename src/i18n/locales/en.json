@@ -33,7 +33,9 @@
     "clear": "Clear",
     "confirm": "Confirm",
     "finish": "Finish",
-    "unexpectedErrorTryLater": "An unexpected error happened, please try again later"
+    "unexpectedErrorTryLater": "An unexpected error happened, please try again later",
+    "like": "Like",
+    "favorite": "Favorite"
   },
   "persona": {
     "createTitle": "Create Your Persona",
@@ -234,7 +236,9 @@
     "home": "Home",
     "clone": "Clone",
     "prologue": "Prologue",
-    "aiCharactersForYou": "AI Characters For You~"
+    "aiCharactersForYou": "AI Characters For You~",
+    "editThisCharacter": "Edit this character",
+    "createNewCharacter": "Create new character"
   },
   "aboutus": {
     "aboutTitle": "About Us",
@@ -275,7 +279,10 @@
     "notEnoughGemsToStore": "You don't have enough gems. Come to the store to buy more.",
     "unlockCharacterTitle": "Unlock Character",
     "unlockCharacterDesc": "After spending gems to unlock it, you can chat with this character and access many more features.",
-    "unlockCharacterButton": "Unlock Character"
+    "unlockCharacterButton": "Unlock Character",
+    "unlockAllPictures": "Unlock All Pictures Easily With Just One Click",
+    "unlockAllButton": "Unlock",
+    "badgeLabel": "Unlock"
   },
   "claim": {
     "dailyGemsTitle": "Claim Your Daily Gems!",
@@ -442,7 +449,36 @@
     "deleteMediaConfirm": "Delete this media?",
     "deleteSuccess": "Deleted successfully",
     "deleteFailed": "Delete failed",
-    "chatPersona": "Chat Persona"
+    "chatPersona": "Chat Persona",
+    "report": {
+      "title": "Report Content",
+      "contentLabel": "Report Content",
+      "descriptionLabel": "Report Description",
+      "descriptionPlaceholder": "Please describe the issue in detail",
+      "emailLabel": "Your Email",
+      "emailPlaceholder": "Enter your email address",
+      "submit": "Submit Report",
+      "submitting": "Submitting...",
+      "thanks": "Thank you for your report. We will review it shortly.",
+      "tags": {
+        "politicallySensitive": "Politically sensitive",
+        "obscenityPornography": "Obscenity and pornography",
+        "harmfulMinors": "Harmful information for minors",
+        "vulgarTasteless": "Vulgar and tasteless",
+        "violenceGore": "Violence and gore",
+        "fraudulentAdvertising": "Fraudulent advertising",
+        "personalAttacks": "Personal attacks",
+        "maliciousMarketing": "Malicious marketing",
+        "plagiarismInfringement": "Plagiarism infringement",
+        "copyrightInfringement": "Copyright infringement",
+        "privacyViolation": "Privacy violation",
+        "otherViolations": "Other violations"
+      }
+    },
+    "recallFailed": "Failed to recall the message",
+    "myImages": "Images",
+    "myVideos": "Videos",
+    "deleteMediaFailed": "Failed to delete"
   },
   "home": {
     "bannerTitle": "Meeting Future Friends Starts Here",
@@ -592,12 +628,8 @@
     "needPersonalityMin10": "Please enter the personality at least 10 characters",
     "needCharacterPersonality": "Please enter the character personality",
     "needCharacterGreeting": "Please enter the character greeting",
-    "needCharacterBackstory": "Please enter the character background story",
-    "needCharacterDialogue": "Please enter the character dialogue style",
     "createSuccess": "Character created successfully",
     "editSuccess": "Character updated successfully",
-    "personaCreateSuccess": "Persona created successfully",
-    "personaEditSuccess": "Persona updated successfully",
     "createFailedTryAgain": "Character creation failed, please try again",
     "tips": "Tips",
     "cancelWillDiscard": "The information filled in after cancellation will not be saved. Do you want to continue?",
@@ -622,9 +654,58 @@
     "generatingPhoto": "Generating...",
     "retryGenerate": "Retry",
     "reuploadBeforeCreate": "The image copied from this template expires. Please download it and upload it again before creating.",
+    "update": "Update",
+    "updateSuccess": "Character updated successfully",
+    "editCopySuccess": "Saved as your own character",
+    "updateFailedTryAgain": "Failed to update character, please try again",
+    "ageInvalid": "Please enter a whole number between {min} and {max}",
     "personaName": "Name",
     "personaPhoto": "Photo",
     "personaTags": "Tags",
-    "leaveConfirm": "Leave this page? Your unfinished input will not be saved."
+    "leaveConfirm": "Leave this page? Your unfinished input will be kept.",
+    "needCharacterBackstory": "Please enter the character background story",
+    "needCharacterDialogue": "Please enter the character dialogue style",
+    "personaCreateSuccess": "Persona created successfully",
+    "personaEditSuccess": "Persona updated successfully"
+  },
+  "newUserOffers": {
+    "gems": "Gems",
+    "exclusiveToNewUsers": "Exclusive to New Users",
+    "gemPassTitleLead": "7-DAY",
+    "gemPassTitleMain": "GEM PASS",
+    "total": "Total",
+    "claimNow": "Claim Now",
+    "claimDaily": "Claim Daily",
+    "useNow": "Use Now",
+    "getNow": "Get Now",
+    "unlimited": "Unlimited",
+    "messages": "Messages",
+    "replies": "Replies",
+    "instant": "(Instant)",
+    "weeklyPro": "Weekly Pro",
+    "perWeek": "/ Week",
+    "rewardTitle": "Receive {count} gems!",
+    "rewardDescription": "You can also claim {dailyGems} gems every day for these {days} days!"
+  },
+  "ageGate": {
+    "title": "Are You 18 or Older?",
+    "description": "This site contains AI-generated role-play content, which may include romantic, intimate, or adult-oriented topics. You must be 18 or older to continue. Please confirm your age.",
+    "confirm": "Confirm & Continue",
+    "leave": "I Am Under 18, Leave this Site"
+  },
+  "checkIn": {
+    "title": "Daily Check In",
+    "subtitle": "More Check-Ins, More",
+    "day": "DAY",
+    "action": "Check In",
+    "claimMore": "Claim More",
+    "claimed": "Claimed",
+    "claim": "Claim",
+    "getMore": "Get More",
+    "pro": "PRO",
+    "dayLabel": "Day {count}",
+    "rewardsOnlyToday": "Rewards only available today",
+    "success": "Check-in successful",
+    "retryLater": "Please try again later."
   }
 }

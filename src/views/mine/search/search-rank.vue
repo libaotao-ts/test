@@ -16,7 +16,9 @@
         <img src="@/assets/pic/lock-icon.png" alt="" />
       </div>
       <div class="item-info">
-        <div class="title" :title="item.name">{{ item.name }}</div>
+        <div class="title-row">
+          <div class="title" :title="item.name">{{ item.name }}</div>
+        </div>
         <div class="tags">
           <template v-for="(i, index) in item.personality">
             <div v-if="index < 2" :key="index">
@@ -239,6 +241,15 @@ const isPaid = (item) => {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+
+        .title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
           padding: 0 12px;
         }
 

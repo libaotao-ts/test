@@ -3,7 +3,19 @@
     <div class="tit" v-if="!isBelow">{{ t('home.category') }}</div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
-      <div class="nav-scroll" ref="navScroll">
+      <!--
+        分类标签支持按住拖动横向滑动（桌面端鼠标），触摸端交给浏览器原生滚动：
+        模板上 pointer* 事件只处理鼠标，click.capture 用来吃掉「拖完松手」那一次点击，
+        否则拖动结束后会顺带触发被拖过的那个分类跳转。
+      -->
+      <div
+        class="nav-scroll"
+        :class="[isNavDragging ? 'is-dragging' : '']"
+        ref="navScroll"
+        @pointerdown="startNavDrag"
+        @click.capture="suppressNavDragClick"
+        @dragstart.prevent
+      >
         <template v-if="categoryArray.length">
           <router-link
             :to="categoryRoute(item.name)"
@@ -177,7 +189,14 @@ const activeCategory = ref('')
 const categoryArray = ref([])
 const currentCharaterArraryIx = ref(0)
 const characterCache = ref({})
-const isHomeLoading = ref(false)
+// 首页数据在途请求计数：page 1 与 page 2（loadMore）可能同时在途，
+// 只有全部结束才算「首页不再加载」。用单个布尔的话，先返回的那个请求会把状态提前复位。
+const homeInflightCount = ref(0)
+const isHomeLoading = computed(() => homeInflightCount.value > 0)
+const pendingHomeRequests = new Map()
+const pendingCategoryRequests = new Map()
+// 组件是否已卸载：卸载后在途请求的异步回调不应再写组件状态
+let isUnmounted = false
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
@@ -229,7 +248,13 @@ const currentCharaterArrary = computed(() => {
 onBeforeMount(async() => {
   const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
   // console.log('onBeforeMount prefetchImage: unlock-bgimg.png', dynamicImage)
-  prefetchImage(dynamicImage.default || dynamicImage)
+  // 这张图 425KB，且只在解锁弹窗里用到；放到页面空闲时段再预取，避免和首屏 LCP 图抢带宽
+  const prefetchWhenIdle = () => prefetchImage(dynamicImage.default || dynamicImage)
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(prefetchWhenIdle, { timeout: 4000 })
+  } else {
+    setTimeout(prefetchWhenIdle, 2000)
+  }
 })
 
 onMounted(async() => {
@@ -251,7 +276,14 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleScroll)
+  // 拖拽途中被卸载（切路由）时把 window 上的监听一起摘掉
+  endNavDrag()
   if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
+  isUnmounted = true
+  // 组件卸载后不再需要这些在途请求的引用，清空 Map，
+  // 避免请求（网络慢/超时）未返回前 promise 闭包一直被组件持有
+  pendingHomeRequests.clear()
+  pendingCategoryRequests.clear()
 })
 
 onUnmounted(() => {
@@ -308,132 +340,166 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
 
 // 获取首页popular数据
 const fetchHomeData = async(targetPage: number) => {
-  try {
-    if (isHomeLoading.value) {
-      return
-    }
-    isHomeLoading.value = true
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}`
+  const pendingRequest = pendingHomeRequests.get(requestKey)
+  if (pendingRequest) {
+    return pendingRequest
+  }
 
-    if (homeCategory.value) {
-      currentCharaterArraryIx.value = categoryArray.value.findIndex(
-        (item) => item.name === homeCategory.value
-      )
-    }
+  // 已有首页请求在途时不再重复发起首屏加载（同一用户同一页由上面的 Map 兜底）。
+  // 放在这里而不是请求体里：被跳过的调用不该注册 key，也不该改动在途计数。
+  if (targetPage === 1 && isHomeLoading.value) {
+    return
+  }
 
-    const res = await getHomeData({
-      page: targetPage,
-      userId: user.value?.user_id
-    })
-
-    // console.log('getHomeData 响应:', res)
-
-    const firstCategoryName = res.category[0].name
-    // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
-    if (!activeCategory.value) {
-      const tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
-      homeCategory.value = res.name
-      activeCategory.value = tmpName
-    }
-
-    // 加载所有分类
-    if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
-      categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
-      // categoryArray.value = [{name: res.name}, ...res.category]
-      res.category.forEach((item) => {
-        isLoadingArray.value.push({
-          name: item.name,
-          isLoading: false
-        })
-      })
-
-      const container = navScroll.value
-      container.addEventListener('scroll', handleScroll)
-      handleScroll()
-    }
-
-    // 加载当前展示的分类
-    if (Array.isArray(res.characters) && res.characters.length) {
-      // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
-      if (res.name in characterCache.value) {
-        const currentCharaterCache = characterCache.value[res.name]
-        if (targetPage <= currentCharaterCache.page) {
-          return
-        }
-        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-        currentCharaterCache.hasMore = res.has_more
-        currentCharaterCache.page = res.page
-      } else {
-        // 如果当前分类没有缓存，则创建缓存（新建缓存）
-        characterCache.value[res.name] = {
-          arr: res.characters,
-          hasMore: res.has_more,
-          page: res.page
-        }
+  const request = (async() => {
+    homeInflightCount.value += 1
+    try {
+      if (homeCategory.value) {
         currentCharaterArraryIx.value = categoryArray.value.findIndex(
-          (item) => item.name === res.name
+          (item) => item.name === homeCategory.value
         )
       }
+
+      const res = await getHomeData({
+        page: targetPage,
+        userId: user.value?.user_id
+      })
+
+      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
+      if (isUnmounted) return
+
+      // console.log('getHomeData 响应:', res)
+
+      const firstCategoryName = res.category[0].name
+      // 首次加载首页时，分类数据还未知，因此需要默认选中第一个。后续不应该再在该方法中改变activeCategory。
+      if (!activeCategory.value) {
+        const tmpName = firstCategoryName == res.name ? res.name : firstCategoryName
+        homeCategory.value = res.name
+        activeCategory.value = tmpName
+      }
+
+      // 加载所有分类
+      if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
+        categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
+        // categoryArray.value = [{name: res.name}, ...res.category]
+        res.category.forEach((item) => {
+          isLoadingArray.value.push({
+            name: item.name,
+            isLoading: false
+          })
+        })
+
+        const container = navScroll.value
+        container.addEventListener('scroll', handleScroll)
+        handleScroll()
+      }
+
+      // 加载当前展示的分类
+      if (Array.isArray(res.characters) && res.characters.length) {
+        // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
+        if (res.name in characterCache.value) {
+          const currentCharaterCache = characterCache.value[res.name]
+          if (targetPage <= currentCharaterCache.page) {
+            return
+          }
+          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.hasMore = res.has_more
+          currentCharaterCache.page = res.page
+        } else {
+          // 如果当前分类没有缓存，则创建缓存（新建缓存）
+          characterCache.value[res.name] = {
+            arr: res.characters,
+            hasMore: res.has_more,
+            page: res.page
+          }
+          currentCharaterArraryIx.value = categoryArray.value.findIndex(
+            (item) => item.name === res.name
+          )
+        }
+      }
+      if (activeCategory.value != res.name) {
+        await clickNav(activeCategory.value)
+      }
+    } catch (error) {
+      console.error('get 请求失败:', error)
+    } finally {
+      pendingHomeRequests.delete(requestKey)
+      // 组件已卸载时不再改动响应式状态，避免对已销毁实例的更新
+      if (!isUnmounted) {
+        homeInflightCount.value = Math.max(0, homeInflightCount.value - 1)
+      }
     }
-    if (activeCategory.value != res.name) {
-      await clickNav(activeCategory.value)
-    }
-  } catch (error) {
-    console.error('get 请求失败:', error)
-  } finally {
-    isHomeLoading.value = false
-  }
+  })()
+
+  pendingHomeRequests.set(requestKey, request)
+  return request
 }
 
 // 获取分类数据
 const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetCategory}:${targetPage}`
+  const pendingRequest = pendingCategoryRequests.get(requestKey)
+  if (pendingRequest) {
+    return pendingRequest
+  }
+
   const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
   let hasSendRequest = false
 
-  try {
-    if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
-      // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
-      return
-    }
-    targetCategoryFlag.isLoading = true
-    setIsLoading(true)
-    hasSendRequest = true
+  const request = (async() => {
+    try {
+      if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
+        // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
+        return
+      }
+      targetCategoryFlag.isLoading = true
+      setIsLoading(true)
+      hasSendRequest = true
 
-    currentCharaterArraryIx.value = categoryArray.value.findIndex(
-      (item) => item.name === targetCategory
-    )
+      currentCharaterArraryIx.value = categoryArray.value.findIndex(
+        (item) => item.name === targetCategory
+      )
 
-    const res = await getCategoryCharacter({
-      page: targetPage,
-      userId: user.value?.user_id,
-      type: targetCategory
-    })
-    // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
+      const res = await getCategoryCharacter({
+        page: targetPage,
+        userId: user.value?.user_id,
+        type: targetCategory
+      })
+      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
+      if (isUnmounted) return
+      // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
 
-    if (Array.isArray(res.characters) && res.characters.length) {
-      if (targetCategory in characterCache.value) {
-        const currentCharaterCache = characterCache.value[targetCategory]
-        // 请求重复检测，如果请求重复，则不进行缓存
-        if (targetPage <= currentCharaterCache.page) {
-          return
-        }
-        currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-        currentCharaterCache.hasMore = res.has_more
-        currentCharaterCache.page = res.page
-      } else {
-        characterCache.value[targetCategory] = {
-          arr: res.characters,
-          hasMore: res.has_more,
-          page: res.page
+      if (Array.isArray(res.characters) && res.characters.length) {
+        if (targetCategory in characterCache.value) {
+          const currentCharaterCache = characterCache.value[targetCategory]
+          // 请求重复检测，如果请求重复，则不进行缓存
+          if (targetPage <= currentCharaterCache.page) {
+            return
+          }
+          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.hasMore = res.has_more
+          currentCharaterCache.page = res.page
+        } else {
+          characterCache.value[targetCategory] = {
+            arr: res.characters,
+            hasMore: res.has_more,
+            page: res.page
+          }
         }
       }
+    } catch (error) {
+      console.error('get 请求失败:', error)
+    } finally {
+      pendingCategoryRequests.delete(requestKey)
+      if (!isUnmounted && hasSendRequest) {
+        targetCategoryFlag.isLoading = false
+      }
     }
-  } catch (error) {
-    console.error('get 请求失败:', error)
-  } finally {
-    if (hasSendRequest) {
-      targetCategoryFlag.isLoading = false
-    }
-  }
+  })()
+
+  pendingCategoryRequests.set(requestKey, request)
+  return request
 }
 
 // 加载更多数据的函数
@@ -537,6 +603,70 @@ const handleScroll = () => {
     canScrollLeft.value = scrollLeft > 0 // 左侧可滚动
     canScrollRight.value = hasHorizontalScroll && scrollLeft < scrollWidth - clientWidth - 1
   }
+}
+
+// 分类标签拖拽滑动：桌面端按住左键拖动 = 横向滚动。
+// 触摸端不接管（pointerType 不是 mouse 直接返回）：移动端本来就支持手指拖动，
+// 这里再改 scrollLeft 会和原生惯性滚动打架。
+const NAV_DRAG_THRESHOLD = 5 // 位移超过这个距离才算拖动，避免轻微抖动被当成拖动而吃掉点击
+const navDrag = {
+  pointerId: -1,
+  startX: 0,
+  lastX: 0,
+  moved: false
+}
+const isNavDragging = ref(false)
+
+const startNavDrag = (e: PointerEvent) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return
+  if (!navScroll.value) return
+
+  navDrag.pointerId = e.pointerId
+  navDrag.startX = e.clientX
+  navDrag.lastX = e.clientX
+  navDrag.moved = false
+  isNavDragging.value = true
+  // 监听挂 window 而不是用 setPointerCapture：捕获会把后续鼠标事件重定向到容器，
+  // 普通点击（按下即松开）也会被算在容器身上，分类标签就点不动了。
+  // 挂 window 同样能跟踪到容器外的移动，松手在页面外时再用 blur 兜底。
+  window.addEventListener('pointermove', moveNavDrag)
+  window.addEventListener('pointerup', endNavDrag)
+  window.addEventListener('pointercancel', endNavDrag)
+  window.addEventListener('blur', endNavDrag)
+}
+
+const moveNavDrag = (e: PointerEvent) => {
+  if (e.pointerId !== navDrag.pointerId) return
+  const container = navScroll.value as HTMLElement | null
+  if (!container) return
+
+  if (!navDrag.moved && Math.abs(e.clientX - navDrag.startX) > NAV_DRAG_THRESHOLD) {
+    navDrag.moved = true
+  }
+  const deltaX = e.clientX - navDrag.lastX
+  navDrag.lastX = e.clientX
+  if (!deltaX) return
+  // RTL 下 Chrome 的 scrollLeft 是负数，统一用「减去位移」表达，两个方向都对
+  container.scrollLeft -= deltaX
+}
+
+const endNavDrag = () => {
+  if (navDrag.pointerId === -1) return
+  navDrag.pointerId = -1
+  isNavDragging.value = false
+  window.removeEventListener('pointermove', moveNavDrag)
+  window.removeEventListener('pointerup', endNavDrag)
+  window.removeEventListener('pointercancel', endNavDrag)
+  window.removeEventListener('blur', endNavDrag)
+}
+
+// 拖动结束后浏览器还会补一次 click，如果放过去就会顺带跳到拖过的那个分类
+const suppressNavDragClick = (e: MouseEvent) => {
+  // detail === 0 是键盘（Enter）触发的 click，不是拖拽后的那次，不能拦
+  if (!navDrag.moved || e.detail === 0) return
+  navDrag.moved = false
+  e.preventDefault()
+  e.stopPropagation()
 }
 
 //分类栏滚动控制
@@ -677,6 +807,17 @@ window.addEventListener('scroll', () => {
         width: 100%;
         align-items: center;
         overflow-x: auto;
+
+        // 分类标签拖动中：给出「正在抓着」的反馈，并屏蔽文本选中
+        &.is-dragging {
+          cursor: grabbing;
+          user-select: none;
+
+          // 标签自身是 cursor:pointer，拖动时统一成 grabbing
+          .item {
+            cursor: grabbing;
+          }
+        }
 
         .item {
           padding: 0 20px;

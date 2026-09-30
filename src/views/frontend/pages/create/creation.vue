@@ -123,7 +123,9 @@
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat, userCreateOc } from '@/utils/api'
+import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
+import { EditPen } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -249,6 +251,9 @@ onActivated(() => {
       queryOCUser(1)
     }
     router.replace({ path: route.path })
+  } else {
+    sessionStorage.removeItem(CREATE_CENTER_LIST_STALE_KEY)
+    queryOCUser(1)
   }
   checkShowMore()
   checkPersonaShowMore()
@@ -717,10 +722,8 @@ const createNewChatData = async(character, loading) => {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          // 竖构图的人物图比卡片更瘦高，cover 会上下各切一刀：
-          // 居中切会把人物的头切掉（头在图片最上方）。卡片底部本来就盖着渐变遮罩和
-          // 名字/状态文字、露不出来，所以裁切基准放顶部，宁可切掉脚。
-          object-position: top;
+          // 卡片里的角色头像同样贴顶裁切，避免竖版图把头顶裁掉
+          object-position: center top;
           transition: transform 0.35s ease;
         }
 

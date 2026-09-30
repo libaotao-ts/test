@@ -15,6 +15,14 @@
           <div class="benefits-coins-count">{{ gems }}</div>
         </div>
       </div>
+      <!-- 每日签到卡片：对齐 iOS Benefits Center 置顶位置，未登录不显示 -->
+      <CheckInCard
+        v-if="user"
+        v-bind="checkInCardProps"
+        class="benefits-checkin-card"
+        @claim="handleCheckInClaim"
+        @get-more="handleCheckInGetMore"
+      />
       <!-- 每日任务 -->
       <div class="benefits-item" v-for="item in dialyTask" :key="item.task_id">
         <div class="benefits-item-icon"><img src="../../assets/pic/sublogo.png" alt="" /></div>
@@ -69,6 +77,8 @@
 
 <script setup>
 import defaultTaskIcon from '@/assets/pic/sublogo.png'
+import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
+import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { router } from '@/router'
 import { useMainStore } from '@/store/main'
@@ -77,7 +87,7 @@ import { getTask, getTaskReward } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { inject, onMounted, onUnmounted, computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
@@ -115,6 +125,32 @@ const resolveTaskIcon = (icon) => {
 const clickCoins = () => {
   setStore.showBenefits = false
   router.push('/store')
+}
+
+// === 每日签到卡片：与签到弹窗共用 useCheckIn 控制器，状态经当天缓存天然同步 ===
+const checkIn = useCheckIn({ trackPlace: 'gift_center' })
+
+const checkInCardProps = computed(() => ({
+  rewards: checkIn.rewards.value,
+  day: checkIn.checkinState.value.day,
+  isReceive: checkIn.checkinState.value.isReceive,
+  subscriptionReward: checkIn.subscriptionReward.value,
+  habitCardReward: checkIn.habitCardReward.value,
+  hasFullBenefits: checkIn.hasFullBenefits.value,
+  claiming: checkIn.claiming.value
+}))
+
+const handleCheckInClaim = async() => {
+  await checkIn.claimCheckIn()
+  // 领取成功后同步任务列表与头部余额显示（用户刷新由控制器统一负责）。
+  if (checkIn.checkinState.value.isReceive) await fetchTaskData()
+}
+
+const handleCheckInGetMore = () => {
+  setStore.showBenefits = false
+  if (route.fullPath !== '/store') {
+    router.push({ path: '/store' })
+  }
 }
 
 onMounted(async() => {
@@ -273,6 +309,10 @@ const claimTask = async(data) => {
       padding-top: 10px;
       overflow-y: auto;
       padding-bottom: 50px;
+
+      .benefits-checkin-card {
+        margin-bottom: 12px;
+      }
 
       .benefits-close-btn {
         position: sticky;

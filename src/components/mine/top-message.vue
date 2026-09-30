@@ -69,10 +69,25 @@ const logOut = async() => {
   setStore.showLogin = false
 }
 
-const productUser = computed(() => {
-  const str = user.value?.product.split('.').pop()
-  return str[0].toUpperCase() + str.slice(1)
-})
+const PRODUCT_PLAN_I18N_KEYS: Record<string, string> = {
+  sum3: 'newUserOffers.weeklyPro',
+  trial_week: 'newUserOffers.weeklyPro',
+  weekly: 'newUserOffers.weeklyPro',
+  monthly: 'store.setmeal.monthly',
+  semiannually: 'store.setmeal.semiannually',
+  yearly: 'store.setmeal.yearly'
+}
+
+// 订阅产品 ID（如 com.aismart.webchat.monthly → monthly）
+const productId = computed(() =>
+  String(user.value?.product || '').trim().toLowerCase().split('.').pop() || ''
+)
+// 计划名的多语言 key：翻译放到模板里做，切换语言时会跟着一起重新渲染
+const productPlanKey = computed(() => PRODUCT_PLAN_I18N_KEYS[productId.value] || '')
+// 没有对应 key 的产品回退成产品名（无法翻译）
+const productPlanFallback = computed(() =>
+  productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
+)
 
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
@@ -302,7 +317,7 @@ const avatarConfirm = async(data) => {
               <span>{{ t('chat.getPro') }}</span>
             </div>
             <div v-else class="pro pointer" @click="router.push('/store')">
-              {{ productUser }} {{ t('menu.plan') }}
+              {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
             </div>
           </div>
         </div>
@@ -631,12 +646,12 @@ const avatarConfirm = async(data) => {
           width: 56px;
           height: 56px;
           border-radius: 50%;
-          overflow: hidden;
           cursor: pointer;
 
           img {
             width: 100%;
             height: 100%;
+            border-radius: 50%;
             transition: opacity 0.2s;
           }
 

@@ -94,6 +94,15 @@ const previews = ref({
   url: ''
 })
 
+// 换了新图才清空旧预览，等 cropper 重新加载后由 realTime 回填；
+// 重复选同一张图时 imgUrl 不变，保留已有预览，避免左侧裁剪区重建造成的闪动
+watch(
+  () => props.imgUrl,
+  () => {
+    previews.value.url = ''
+  }
+)
+
 // 打开裁剪弹窗
 const openDialog = () => {
   showCropper.value = true

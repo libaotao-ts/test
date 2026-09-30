@@ -61,11 +61,17 @@ export const filterVideoTemplatesByReferenceCount = (templates, referenceCount =
   return list.filter(template => template?.multiple === true)
 }
 
-const normalizeReferenceUrls = referenceUrls =>
-  (Array.isArray(referenceUrls) ? referenceUrls : [referenceUrls])
-    .map(normalizeRemoteMediaUrl)
-    .filter(Boolean)
-    .slice(0, 2)
+// 参考图入参可能是单张字符串，也可能是参考图数组。这里统一拍平后只保留合法的
+// 远程 http(s) 地址，否则数组会被 normalizeRemoteMediaUrl 判为非法值丢掉，
+// 请求里就带不上参考图。
+const flattenRemoteUrls = (value, depth = 2) => {
+  if (depth < 0 || value === undefined || value === null) return []
+  if (Array.isArray(value)) return value.flatMap(item => flattenRemoteUrls(item, depth - 1))
+  const url = normalizeRemoteMediaUrl(value)
+  return url ? [url] : []
+}
+
+const normalizeReferenceUrls = referenceUrls => flattenRemoteUrls(referenceUrls).slice(0, 2)
 
 export const buildAiVideoRequest = ({
   userId = '',
@@ -102,8 +108,19 @@ export const validateAiVideoForm = ({
   return ''
 }
 
-export const getVideoPosterUrl = (task = {}, referenceUrls = []) =>
-  normalizeRemoteMediaUrl(task.posterUrl || '') || normalizeReferenceUrls(referenceUrls)[0] || ''
+/**
+ * 视频封面地址。
+ *
+ * 只认服务端返回的封面字段（poster / static_cover / thumbnail / cover / default_image），
+ * 拿不到就返回空串，交给 <video> 显示真实首帧（首帧兜底见 videoCoverFrame.js）。
+ *
+ * 绝不能用参考图兜底：参考图是「发起这次生成时带的图」，不是这条视频的封面。
+ * 退回去会让整列视频显示同一张参考图（角色封面 / 工作区此刻上传的图），
+ * 用户看到的就是「生成完影片后一上传图片，封面就变成了那张图片」。
+ *
+ * 口径与 aiCreationMediaUrlRefresher / saveMediaToHistory / characterMediaEntries 保持一致。
+ */
+export const getVideoPosterUrl = (task = {}) => normalizeRemoteMediaUrl(task?.posterUrl || '')
 
 export const sortCompletedVideoTasks = tasks =>
   [...(Array.isArray(tasks) ? tasks : [])].sort((left, right) =>
