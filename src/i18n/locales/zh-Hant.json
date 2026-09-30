@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "確認清除搜尋紀錄",
     "clearHistoryConfirmMessage": "清除後將無法恢復",
     "searchFavoriteAi": "搜尋你喜歡的 AI",
-    "noResult": "沒有搜尋結果"
+    "noResult": "沒有搜尋結果",
+    "noMore": "沒有更多結果了"
   },
   "gems": {
     "lowMessagesTitle": "糟糕，你的訊息快用完了~",

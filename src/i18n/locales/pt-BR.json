@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Confirmar para limpar histórico de pesquisa",
     "clearHistoryConfirmMessage": "Após limpar, não poderá ser restaurado",
     "searchFavoriteAi": "Procure seu AI favorito",
-    "noResult": "Nenhum resultado encontrado"
+    "noResult": "Nenhum resultado encontrado",
+    "noMore": "Não há mais resultados"
   },
   "gems": {
     "lowMessagesTitle": "Ops, você está quase sem mensagens~",

@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Confirmer l'effacement de l'historique",
     "clearHistoryConfirmMessage": "Après suppression, il ne pourra pas être restauré",
     "searchFavoriteAi": "Recherchez votre IA préférée",
-    "noResult": "Aucun résultat"
+    "noResult": "Aucun résultat",
+    "noMore": "Aucun autre résultat"
   },
   "gems": {
     "lowMessagesTitle": "Oups, vous manquez de messages~",

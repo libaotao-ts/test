@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Подтвердите очистку истории поиска",
     "clearHistoryConfirmMessage": "После очистки восстановить невозможно",
     "searchFavoriteAi": "Найдите любимый AI",
-    "noResult": "Результатов не найдено"
+    "noResult": "Результатов не найдено",
+    "noMore": "Больше результатов нет"
   },
   "gems": {
     "lowMessagesTitle": "Ой, у вас заканчиваются сообщения~",

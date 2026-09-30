@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Suchverlauf wirklich löschen",
     "clearHistoryConfirmMessage": "Nach dem Löschen kann er nicht wiederhergestellt werden",
     "searchFavoriteAi": "Suche deine Lieblings-KI",
-    "noResult": "Keine Suchergebnisse"
+    "noResult": "Keine Suchergebnisse",
+    "noMore": "Keine weiteren Ergebnisse"
   },
   "gems": {
     "lowMessagesTitle": "Ups, deine Nachrichten werden knapp~",

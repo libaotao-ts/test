@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "検索履歴を削除しますか？",
     "clearHistoryConfirmMessage": "削除後は復元できません",
     "searchFavoriteAi": "お気に入りのAIを検索",
-    "noResult": "検索結果がありません"
+    "noResult": "検索結果がありません",
+    "noMore": "これ以上結果はありません"
   },
   "gems": {
     "lowMessagesTitle": "メッセージが少なくなっています〜",

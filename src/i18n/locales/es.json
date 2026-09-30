@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Confirmar borrar historial de búsqueda",
     "clearHistoryConfirmMessage": "Después de borrarlo no se puede recuperar",
     "searchFavoriteAi": "Busca tu IA favorita",
-    "noResult": "Sin resultados"
+    "noResult": "Sin resultados",
+    "noMore": "No hay más resultados"
   },
   "gems": {
     "lowMessagesTitle": "Oops, te estás quedando sin mensajes~",

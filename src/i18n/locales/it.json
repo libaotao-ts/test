@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Conferma cancellazione cronologia ricerche",
     "clearHistoryConfirmMessage": "Dopo la cancellazione, non potrà essere ripristinata",
     "searchFavoriteAi": "Cerca la tua AI preferita",
-    "noResult": "Nessun risultato"
+    "noResult": "Nessun risultato",
+    "noMore": "Nessun altro risultato"
   },
   "gems": {
     "lowMessagesTitle": "Oops, stai finendo i messaggi~",

@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "تأكيد مسح سجل البحث",
     "clearHistoryConfirmMessage": "بعد المسح، لا يمكن استعادته",
     "searchFavoriteAi": "ابحث عن AI المفضل لديك",
-    "noResult": "لا توجد نتائج للبحث"
+    "noResult": "لا توجد نتائج للبحث",
+    "noMore": "لا توجد نتائج أخرى"
   },
   "gems": {
     "lowMessagesTitle": "أوه، انتهت رسائلك تقريبًا~",

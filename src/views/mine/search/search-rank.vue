@@ -30,6 +30,7 @@
       </div>
     </div>
     <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt="" /></div>
+    <div class="no-more-tip" v-else-if="isSearch">{{ $t('search.noMore') }}</div>
     <div ref="targetRef" class="bottom-loading"></div>
   </div>
   <div class="default-container" v-else>
@@ -59,6 +60,7 @@ const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
+let appendedByLoadMore = false // 标记 dataArr 的变化是否来自加载更多
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({
@@ -86,7 +88,8 @@ const props = defineProps({
 
 onMounted(() => {
   more.value = props.hasMore
-  morePage.value = props.page
+  const initPage = Number(props.page)
+  morePage.value = Number.isFinite(initPage) && initPage > 0 ? initPage : 1
   useIntersectionObserver(
     targetRef,
     ([{ isIntersecting }]) => {
@@ -101,9 +104,15 @@ onMounted(() => {
 watch(
   () => props.dataArr,
   (newVal) => {
-    if (newVal.length) {
-      more.value = props.hasMore
+    if (!newVal.length) return
+    // 加载更多造成的数据追加，保留当前翻页状态，不能被旧的 hasMore 覆盖
+    if (appendedByLoadMore) {
+      appendedByLoadMore = false
+      return
     }
+    // 新的搜索，页码从第一页重新开始
+    morePage.value = 1
+    more.value = props.hasMore
   }
 )
 
@@ -131,25 +140,41 @@ const changeUnlockFlag = async(data) => {
 
 // 加载更多数据的函数
 const loadMoreData = async() => {
-  if (more.value) {
-    if (isLoading.value) return
-    isLoading.value = true
-    searchCharacterFn(morePage.value + 1)
+  // has_more 为 false 说明已经到底，不再请求
+  if (!more.value) return
+  if (isLoading.value) return
+  const currentPage = Number(morePage.value)
+  if (!Number.isFinite(currentPage) || currentPage < 1) {
+    more.value = false
+    return
   }
+  isLoading.value = true
+  searchCharacterFn(currentPage + 1)
 }
 
 // 搜索角色
 const searchCharacterFn = async(page = 1) => {
+  const pageNum = Number(page)
+  if (!Number.isFinite(pageNum) || pageNum < 1) {
+    isLoading.value = false
+    more.value = false
+    return
+  }
+
   try {
     const res = await searchCharacter({
       userId: user.value?.user_id,
       keyword: props.keyword,
-      page: page
+      page: pageNum
     })
     if (Array.isArray(res.characters) && res.characters.length > 0) {
+      appendedByLoadMore = true
       emit('getMore', res.characters)
-      more.value = res.has_more
-      morePage.value = res.page
+    }
+    // has_more 为 true 时页码加一，下次滚动继续请求；为 false 时说明已经到底，停止请求
+    more.value = Boolean(res.has_more)
+    if (more.value) {
+      morePage.value = pageNum
     }
     isLoading.value = false
   } catch (error) {
@@ -307,6 +332,20 @@ const isPaid = (item) => {
         max-width: 100%;
         max-height: 100%;
       }
+    }
+
+    .no-more-tip {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 60px;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b3a6bf;
+      font-size: 14px;
+      pointer-events: none;
     }
 
     .bottom-loading {

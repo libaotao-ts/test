@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "Confirm to clear search history",
     "clearHistoryConfirmMessage": "After clearing, it cannot be restored",
     "searchFavoriteAi": "Search Your Favorite AI",
-    "noResult": "No search result"
+    "noResult": "No search result",
+    "noMore": "No more results"
   },
   "gems": {
     "lowMessagesTitle": "Oops, you're running low on messages~",

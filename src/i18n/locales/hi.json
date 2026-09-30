@@ -497,7 +497,8 @@
     "clearHistoryConfirmTitle": "खोज इतिहास साफ़ करने की पुष्टि करें",
     "clearHistoryConfirmMessage": "साफ़ करने के बाद इसे पुनर्स्थापित नहीं किया जा सकता",
     "searchFavoriteAi": "अपना पसंदीदा AI खोजें",
-    "noResult": "कोई खोज परिणाम नहीं"
+    "noResult": "कोई खोज परिणाम नहीं",
+    "noMore": "और परिणाम नहीं हैं"
   },
   "gems": {
     "lowMessagesTitle": "ओह, आपके संदेश कम हो रहे हैं~",
