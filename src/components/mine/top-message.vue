@@ -60,13 +60,10 @@ const gemHistoryLoading = ref(false)
 const toggleInfoMenu = () => {
   profileMenuOpen.value = false
   infoMenuOpen.value = !infoMenuOpen.value
-  // ⚠️ 临时排查日志：确认点击有没有走到这里、以及是否要发请求。排查完删掉。
-  console.log('[宝石详情] ① 点击铃铛，菜单展开状态 =', infoMenuOpen.value)
   if (!infoMenuOpen.value) return
   // 展开时是现拉的，没有预取，所以要有加载态兜住这段时间，
   // 否则会先闪一下「暂无通知」再跳出记录。
   gemHistoryLoading.value = true
-  console.log('[宝石详情] ② 准备调用 mainStore.queryUserHistory()')
   Promise.resolve(mainStore.queryUserHistory())
     .finally(() => { gemHistoryLoading.value = false })
 }
@@ -294,10 +291,12 @@ const avatarConfirm = async(data) => {
           <div class="msg scrollbar">
             <div class="item" v-for="i in gemHistory" :key="i.uuid">
               <div class="tit">{{ i.transaction_type }}</div>
-              <div class="date">{{ formatDate(i.ts) }}</div>
+              <div class="date">
+                <span class="bidi-value">{{ formatDate(i.ts) }}</span>
+              </div>
               <div class="coins">
                 <img src="@/assets/pic/coinsIcn.png" alt="" />
-                {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
+                <span class="bidi-value">{{ i.gems > 0 ? '+' : '' }}{{ i.gems }}</span>
               </div>
             </div>
             <div class="default-text" v-if="gemHistoryLoading">{{ t('common.loading') }}</div>
@@ -631,6 +630,17 @@ const avatarConfirm = async(data) => {
                 line-height: 22px;
               }
 
+              // 时间戳和金额都是「数字 + 符号」的纯数值串。阿拉伯语下整页是 RTL，
+              // bidi 会把它们重排：2026-09-30 11:06:39 显示成 11:06:39 2026-09-30，
+              // +15 / -50 显示成 15+ / 50-。
+              // 注意隔离的是内层 span 而不是 .date / .coins 本身：
+              // 直接给容器 direction:ltr 会连 text-align 和 flex 主轴一起翻过来，
+              // 时间和宝石图标就不再跟着 RTL 镜像了。
+              .bidi-value {
+                direction: ltr;
+                unicode-bidi: isolate;
+              }
+
               .date {
                 color: #878787;
                 height: 20px;
@@ -660,6 +670,13 @@ const avatarConfirm = async(data) => {
           }
         }
       }
+
+      // 同 .profile 的头像下拉：阿拉伯语下铃铛也在顶栏左侧，
+      // 锚 right:0 会把整个通知面板铺到视口外（实测宽 416px、左边超出 302px、只剩 27% 可见）
+      &:dir(rtl) > .infoList {
+        right: auto;
+        left: 0;
+      }
     }
 
     .profile {
@@ -675,6 +692,16 @@ const avatarConfirm = async(data) => {
       > .dropdown-menu {
         top: 100%;
         right: 0;
+      }
+
+      // 阿拉伯语下头像在顶栏最左边，菜单再锚 right:0 会整个往左铺出视口
+      // （实测 302px 的菜单有 238px 在屏幕外、只剩 21% 可见）。镜像成锚 left:0 往右展开。
+      // 注意不能用 inset-inline-end 直接替掉上面的 right：
+      // RTL 下它会同时留下 right:0 和 left:0，两边都被约束住，菜单会被压窄（302 → 173px）。
+      // 写法对齐同文件的 &:dir(rtl) .side-menu-icon。
+      &:dir(rtl) > .dropdown-menu {
+        right: auto;
+        left: 0;
       }
 
       > a {

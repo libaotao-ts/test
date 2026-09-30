@@ -559,6 +559,58 @@
       "semiannually": "6 Months",
       "yearly": "Yearly"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "Instant Gems",
+        "unlock_character_images": "Character Images Unlocked",
+        "extra_gems_daily": "Daily Bonus Gems",
+        "daily_inspiration_replies": "Daily Inspiration Replies",
+        "extra_gems_on_topup": "Extra Gems on Top-up",
+        "persona_limit": "Persona Limit",
+        "advanced_model": "Advanced Model",
+        "ad_free": "Ad-Free",
+        "personalized_profile": "Personalized Profile",
+        "custom_chat_wallpaper": "Custom Chat Wallpaper",
+        "exclusive_member_badge": "Exclusive Member Badge",
+        "custom_message_bubble_style": "Custom Message Bubble Style"
+      },
+      "tier": {
+        "basic": "Basic",
+        "premium": "Advanced",
+        "elite": "Elite"
+      },
+      "col": {
+        "benefit": "Benefits",
+        "basic": "Basic",
+        "premium": "Professional",
+        "elite": "Elite"
+      },
+      "period": {
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      },
+      "per": {
+        "weekly": "/wk",
+        "monthly": "/mo",
+        "yearly": "/yr"
+      },
+      "unit": {
+        "weekly": "week",
+        "monthly": "month",
+        "yearly": "year"
+      },
+      "note": {
+        "first": "First {unit} {firstPrice}, then {price}{per}.",
+        "bestValue": "Best value plan at {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent}% off",
+        "bestValue": "Best value"
+      },
+      "comingSoon": "This plan isn't available yet. Stay tuned!",
+      "cta": "Enjoy Now"
+    },
     "pricePerWeek": "{price}/Week",
     "enjoyNow": "Enjoy Now",
     "topUpNow": "Top Up Now",

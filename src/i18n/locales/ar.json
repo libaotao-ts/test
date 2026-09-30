@@ -559,6 +559,58 @@
       "semiannually": "نصف سنوي",
       "yearly": "سنوي"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "جواهر فورية",
+        "unlock_character_images": "فتح صور الشخصيات",
+        "extra_gems_daily": "جواهر إضافية يوميًا",
+        "daily_inspiration_replies": "ردود إلهام يومية",
+        "extra_gems_on_topup": "جواهر إضافية عند الشحن",
+        "persona_limit": "حد الشخصيات",
+        "advanced_model": "نموذج متقدم",
+        "ad_free": "بدون إعلانات",
+        "personalized_profile": "ملف شخصي مخصص",
+        "custom_chat_wallpaper": "خلفية دردشة مخصصة",
+        "exclusive_member_badge": "شارة عضو حصرية",
+        "custom_message_bubble_style": "نمط فقاعة رسائل مخصص"
+      },
+      "tier": {
+        "basic": "أساسي",
+        "premium": "متقدم",
+        "elite": "نخبة"
+      },
+      "col": {
+        "benefit": "المزايا",
+        "basic": "أساسي",
+        "premium": "احترافي",
+        "elite": "نخبة"
+      },
+      "period": {
+        "weekly": "أسبوعي",
+        "monthly": "شهري",
+        "yearly": "سنوي"
+      },
+      "per": {
+        "weekly": "/أسبوع",
+        "monthly": "/شهر",
+        "yearly": "/سنة"
+      },
+      "unit": {
+        "weekly": "أسبوع",
+        "monthly": "شهر",
+        "yearly": "سنة"
+      },
+      "note": {
+        "first": "السعر الابتدائي {firstPrice}، ثم {price}{per}.",
+        "bestValue": "أفضل خطة من حيث القيمة {price}{per}"
+      },
+      "badge": {
+        "discount": "خصم {percent}%",
+        "bestValue": "الأفضل قيمة"
+      },
+      "comingSoon": "هذه الخطة غير متاحة بعد. ترقبوا قريبًا!",
+      "cta": "استمتع الآن"
+    },
     "pricePerWeek": "{price}/أسبوع",
     "enjoyNow": "استمتع الآن",
     "topUpNow": "اشحن الآن",

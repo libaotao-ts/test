@@ -559,6 +559,58 @@
       "semiannually": "Semestriel",
       "yearly": "Annuel"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "Gemmes instantanées",
+        "unlock_character_images": "Images de personnage débloquées",
+        "extra_gems_daily": "Gemmes bonus quotidiennes",
+        "daily_inspiration_replies": "Réponses d'inspiration quotidiennes",
+        "extra_gems_on_topup": "Gemmes bonus lors du rechargement",
+        "persona_limit": "Limite de personas",
+        "advanced_model": "Modèle avancé",
+        "ad_free": "Sans publicité",
+        "personalized_profile": "Profil personnalisé",
+        "custom_chat_wallpaper": "Fond de chat personnalisé",
+        "exclusive_member_badge": "Badge de membre exclusif",
+        "custom_message_bubble_style": "Style de bulle de message personnalisé"
+      },
+      "tier": {
+        "basic": "Basique",
+        "premium": "Avancé",
+        "elite": "Élite"
+      },
+      "col": {
+        "benefit": "Avantages",
+        "basic": "Basique",
+        "premium": "Professionnel",
+        "elite": "Élite"
+      },
+      "period": {
+        "weekly": "Hebdomadaire",
+        "monthly": "Mensuel",
+        "yearly": "Annuel"
+      },
+      "per": {
+        "weekly": "/sem.",
+        "monthly": "/mois",
+        "yearly": "/an"
+      },
+      "unit": {
+        "weekly": "semaine",
+        "monthly": "mois",
+        "yearly": "année"
+      },
+      "note": {
+        "first": "Tarif de lancement {firstPrice}, puis {price}{per}.",
+        "bestValue": "Le meilleur rapport qualité-prix : {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent} % de réduction",
+        "bestValue": "Meilleure offre"
+      },
+      "comingSoon": "Cette offre n'est pas encore disponible. Restez à l'écoute !",
+      "cta": "Profiter maintenant"
+    },
     "pricePerWeek": "{price}/semaine",
     "enjoyNow": "Profiter maintenant",
     "topUpNow": "Recharger maintenant",

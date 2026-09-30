@@ -1,6 +1,6 @@
 <template>
   <!-- 订阅页 -->
-  <div class="store-page">
+  <div class="store-page" :class="{ 'is-gems-tab': activeTab === 'gems' }">
     <header>
       <div class="header-below">
         <div class="back-btn-wrapper">
@@ -98,82 +98,55 @@
             <div class="gems-main-col">
               <div class="gems-title">{{ t('store.getMoreGems') }}</div>
               <div class="gems-grid">
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 0 }" @click="isBelow ? handleGemClick(0) : selectedGem = 0">
-              <div class="gem-tag">
-                <span class="gem-tag-text">+100</span>
-                <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
-              </div>
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x200 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                  <div class="gem-original-price"><s>100 {{ t('gems.gemsUnit') }}</s></div>
+                <div
+                  v-for="(item, index) in config.GEM_SETMEAL.list"
+                  :key="item.name"
+                  class="gem-card"
+                  :class="{
+                    selected: !isBelow && selectedGem === index,
+                    // 有赠送角标的卡片要留出顶部空间，否则角标会压住居中的宝石数量
+                    'has-tag': item.data.showBonus
+                  }"
+                  @click="isBelow ? handleGemClick(index) : selectedGem = index"
+                >
+                  <!-- 赠送标签：显不显示由配置的 showBonus 决定 -->
+                  <div
+                    v-if="item.data.showBonus"
+                    class="gem-tag"
+                  >
+                    <span class="gem-tag-text">+{{ bonusText(item.data.bonus) }}</span>
+                    <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
+                  </div>
+                  <div class="gem-content">
+                    <div class="gem-info-left">
+                      <div class="gem-count">
+                        x{{ gemTotal(item) }}
+                        <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
+                      </div>
+                      <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
+                      <div class="gem-original-price" v-if="item.data.showBonus">
+                        <s>{{ item.data.gemCount }} {{ t('gems.gemsUnit') }}</s>
+                      </div>
+                    </div>
+                    <!-- 图片名由配置给，走 webpack 静态 require（写法和 GemSetmealItem 一致） -->
+                    <img
+                      class="gem-img"
+                      :src="require(`@/assets/images/${item.data.gemImgSrc}`)"
+                      alt=""
+                    />
+                  </div>
+                  <!-- 价格条本身就是下单按钮：点哪一档就买哪一档。
+                       不再需要「先选中、再点下面的立即充值」两步。
+                       @click.stop 是为了不让它顺带触发外层的「选中卡片」。 -->
+                  <div
+                    class="gem-price-bar"
+                    :class="{ active: isBelow || selectedGem === index }"
+                    role="button"
+                    :aria-label="`${item.data.price}`"
+                    @click.stop="handleGemClick(index)"
+                  >{{ item.data.price }}</div>
                 </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems7.png" alt="" />
               </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 0 }">$2.99</div>
-            </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 1 }" @click="isBelow ? handleGemClick(1) : selectedGem = 1">
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x600 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems7.png" alt="" />
-              </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 1 }">$4.99</div>
-            </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 2 }" @click="isBelow ? handleGemClick(2) : selectedGem = 2">
-              <div class="gem-tag gem-tag-left">
-                <span class="gem-tag-text">+1000</span>
-                <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
-              </div>
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x2500 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                  <div class="gem-original-price"><s>1500 {{ t('gems.gemsUnit') }}</s></div>
-                </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems7.png" alt="" />
-              </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 2 }">$9.99</div>
-            </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 3 }" @click="isBelow ? handleGemClick(3) : selectedGem = 3">
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x4000 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems7.png" alt="" />
-              </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 3 }">$14.99</div>
-            </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 4 }" @click="isBelow ? handleGemClick(4) : selectedGem = 4">
-              <div class="gem-tag gem-tag-left">
-                <span class="gem-tag-text">+5000</span>
-                <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
-              </div>
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x13000 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                  <div class="gem-original-price"><s>8000 {{ t('gems.gemsUnit') }}</s></div>
-                </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems8.png" alt="" />
-              </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 4 }">$24.99</div>
-            </div>
-            <div class="gem-card" :class="{ selected: !isBelow && selectedGem === 5 }" @click="isBelow ? handleGemClick(5) : selectedGem = 5">
-              <div class="gem-tag gem-tag-left">
-                <span class="gem-tag-text">+8000</span>
-                <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
-              </div>
-              <div class="gem-content">
-                <div class="gem-info-left">
-                  <div class="gem-count">x23000 <span class="gem-unit">{{ t('gems.gemsUnit') }}</span></div>
-                  <div class="gem-original-price"><s>15000 {{ t('gems.gemsUnit') }}</s></div>
-                </div>
-                <img class="gem-img" src="@/assets/images/subscribe/multi_gems8.png" alt="" />
-              </div>
-              <div class="gem-price-bar" :class="{ active: isBelow || selectedGem === 5 }">$29.99</div>
-            </div>
-              </div>
-              <button class="topup-btn" v-if="!isBelow" @click="handleTopUpClick">{{ t('store.topUpNow') }}</button>
             </div>
 
             <!-- 设计稿这里是「赚取任务栏」（签到/分享/邀请），暂不做。
@@ -204,6 +177,7 @@ import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useMainStore } from '@/store/main'
+import { storeToRefs } from 'pinia'
 import { ElLoading, ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref } from 'vue'
@@ -230,19 +204,36 @@ const switchTab = (tab) => {
   logEvent(`click_store_tab_${tab}`, {})
 }
 
-const planPrices = {
-  yearly: '$39.99',
-  semi: '$29.99',
-  month: '$9.99'
-}
 const planSetmealMap = {
   yearly: 'YearSetmeal',
   semi: 'SemiannualSetmeal',
   month: 'MonthSetmeal'
 }
+// 配置里的套餐名 → 页面内部用的档位 key（selectedPlan / planSetmealMap 都用它）
+const SETMEAL_PLAN_KEYS = {
+  YearSetmeal: 'yearly',
+  SemiannualSetmeal: 'semi',
+  MonthSetmeal: 'month'
+}
+// 档位 → 标题的 i18n key（配置里的 data.title 是英文的 "Yearly/Monthly"，不本地化）
+const PLAN_TITLE_I18N = {
+  yearly: 'store.setmeal.yearly',
+  semi: 'store.setmeal.semiannually',
+  month: 'store.setmeal.monthly'
+}
+// 各档的权益取值，顺序对应下面 planRows 的 7 行。
+// 这部分 remoteconfig 里没有（PREMIUM_SETMEAL 只有价格/周期），所以仍留在代码里。
+const PLAN_FEATURE_VALUES = {
+  yearly: ['check', '300', '200', 'check', 'check', 'check', 'check'],
+  semi: ['check', '100', '100', 'cross', 'check', 'check', 'check'],
+  month: ['check', 'cross', '10', 'cross', 'check', 'check', 'check']
+}
 
 const mainStore = useMainStore()
-const user = mainStore.user
+// 必须用 storeToRefs：mainStore.user 是靠「整体替换对象」更新的（store 里 this.user = res），
+// 写成 const user = mainStore.user 只是取了一次性快照 —— 登录态或余额刷新后页面不会跟着更新
+// （本页还是 keepAlive，问题更明显）。模板里的 {{ user?.gems }} 和下单时的登录判断都读它。
+const { user } = storeToRefs(mainStore)
 
 // Responsive layout
 const layoutMode = ref('desktop') // 'desktop' | 'tablet' | 'stacked' | 'mobile'
@@ -292,35 +283,60 @@ const unlimitedInspiration = computed(() => {
   return splitKeywordText(text)
 })
 
-// 三档套餐卡的数据。逐格对应原来的对比表（顺序、数值都没变），
-// 只是把「表格的列」改成「卡片的行」来渲染，所以这里写成行优先。
-// value 取 'check' 打勾 / 'cross' 打叉 / 其它字符串原样显示（300、200、10…）。
-const planCards = computed(() => {
-  const rows = [
-    { label: unlimitedMessages.value, yearly: 'check', semi: 'check', month: 'check' },
-    { label: { keyword: '', other: t('store.characterImages') }, yearly: '300', semi: '100', month: 'cross' },
-    { label: { keyword: '', other: t('store.power.gemsPerDay') }, yearly: '200', semi: '100', month: '10' },
-    { label: { keyword: '', other: t('store.power.moreModels') }, yearly: 'check', semi: 'cross', month: 'cross' },
-    { label: { keyword: '', other: t('store.power.proModel16k') }, yearly: 'check', semi: 'check', month: 'check' },
-    { label: unlimitedInspiration.value, yearly: 'check', semi: 'check', month: 'check' },
-    { label: { keyword: '', other: t('store.power.longTermMemory') }, yearly: 'check', semi: 'check', month: 'check' }
-  ]
-  return [
-    { key: 'yearly', name: t('store.setmeal.yearly'), price: planPrices.yearly, weekly: `$0.77/${t('store.weekly')}`, column: 'yearly' },
-    { key: 'semi', name: t('store.setmeal.semiannually'), price: planPrices.semi, weekly: `$1.15/${t('store.weekly')}`, column: 'semi' },
-    { key: 'month', name: t('store.setmeal.monthly'), price: planPrices.month, weekly: `$2.31/${t('store.weekly')}`, column: 'month' }
-  ].map(plan => ({
-    ...plan,
-    features: rows.map(row => ({ label: row.label, value: row[plan.column] }))
-  }))
-})
+// 把配置里的 "$0.77/Week" 换成按语言本地化的「$0.77/週」。
+// 只认 .../Week 这种格式（配置里就是这个格式），认不出就原样展示。
+const formatPriceDetail = (detail) => {
+  const matched = /^(.+)\/Week$/i.exec(String(detail || '').trim())
+  return matched ? t('store.pricePerWeek', { price: matched[1] }) : String(detail || '')
+}
+
+// 三档套餐卡的数据，**价格与周期全部来自 remoteconfig 的 PREMIUM_SETMEAL**，
+// 不再写死 —— 后台调价后页面展示会跟着变（原来写死 $39.99/$0.77 这些，
+// 远程改了价格就只有下单金额变、展示不变，会误导用户）。
+// 权益那 7 行配置里没有，取值见上面的 PLAN_FEATURE_VALUES。
+const planRows = computed(() => [
+  { label: unlimitedMessages.value },
+  { label: { keyword: '', other: t('store.characterImages') } },
+  { label: { keyword: '', other: t('store.power.gemsPerDay') } },
+  { label: { keyword: '', other: t('store.power.moreModels') } },
+  { label: { keyword: '', other: t('store.power.proModel16k') } },
+  { label: unlimitedInspiration.value },
+  { label: { keyword: '', other: t('store.power.longTermMemory') } }
+])
+
+const planCards = computed(() =>
+  (config.PREMIUM_SETMEAL?.list || []).map((setmeal) => {
+    const planKey = SETMEAL_PLAN_KEYS[setmeal.name] || setmeal.name
+    const values = PLAN_FEATURE_VALUES[planKey] || []
+    return {
+      key: planKey,
+      name: t(PLAN_TITLE_I18N[planKey] || 'store.subscriptionLevel'),
+      price: setmeal.data?.price || '',
+      weekly: formatPriceDetail(setmeal.data?.priceDetail),
+      features: planRows.value.map((row, index) => ({ label: row.label, value: values[index] || '' }))
+    }
+  })
+)
+
+// ---- 宝石礼包：卡片上的展示值全部来自 remoteconfig 的 GEM_SETMEAL ----
+// 卡片上那个总宝石数 = 基础数量 + 赠送。
+// 赠送只在 showBonus 为 true 时计入 —— 配置里 Medium 那档的 bonus 是 "+1000" 但
+// showBonus 是 false，说明它不计入总数（和后端实际到账口径一致）。
+const gemTotal = (item) => {
+  const base = Number(item?.data?.gemCount || 0)
+  const bonus = item?.data?.showBonus ? Number(item?.data?.bonus || 0) : 0
+  return base + bonus
+}
+
+// 配置里的 bonus 有的带 "+"（"+1000"）有的不带（"100"），展示时统一去掉再加
+const bonusText = (bonus) => String(bonus ?? '').replace(/^\+/, '')
 
 const handleEnjoyNowClick = async () => {
   const setmealName = planSetmealMap[selectedPlan.value]
   const setmeal = config.PREMIUM_SETMEAL.list.find((item) => item.name === setmealName)
   if (!setmeal?.interact_data?.setmealId) return
 
-  if (!user?.user_id) {
+  if (!user.value?.user_id) {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
   }
@@ -349,7 +365,7 @@ const handleEnjoyNowClick = async () => {
     })
 
     const payUrl = await createPayUrl({
-      user: user,
+      user: user.value,
       productId: setmeal.interact_data.setmealId,
       scene: 'subscription'
     })
@@ -376,7 +392,7 @@ const handleGemClick = async (index) => {
   const gemSetmeal = config.GEM_SETMEAL.list[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
-  if (!user?.user_id) {
+  if (!user.value?.user_id) {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
   }
@@ -405,68 +421,7 @@ const handleGemClick = async (index) => {
     })
 
     const payUrl = await createPayUrl({
-      user: user,
-      productId: gemSetmeal.interact_data.setmealId,
-      scene: 'gems'
-    })
-
-    logEvent('create_payment_success', {
-      scene: 'gems',
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: paymentMethod
-    })
-
-    navigateToPayment(payUrl, pendingPaymentWindow)
-  } catch (err) {
-    if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
-      pendingPaymentWindow.close()
-    }
-    console.error('failed to purchase', err)
-    logEvent('gems_purchase_error', {
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: getCurrentPaymentMethod(),
-      error_message: err?.message || 'unknown_error'
-    })
-    ElMessage({ showClose: true, message: err?.message || t('store.failedPurchase'), type: 'error' })
-  } finally {
-    Loading.close()
-  }
-}
-
-const handleTopUpClick = async () => {
-  const gemSetmeal = config.GEM_SETMEAL.list[selectedGem.value]
-  if (!gemSetmeal?.interact_data?.setmealId) return
-
-  if (!user?.user_id) {
-    ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
-    return
-  }
-
-  const Loading = ElLoading.service({
-    lock: true,
-    text: t('common.loading'),
-    background: 'rgba(0, 0, 0, 0.7)',
-    customClass: 'el-custom-loading'
-  })
-
-  const pendingPaymentWindow = openPendingPaymentWindow()
-
-  try {
-    const paymentMethod = getCurrentPaymentMethod()
-    logEvent('click_buy_gems', {
-      product: gemSetmeal.interact_data.setmealId,
-      payment_method: paymentMethod
-    })
-    ga4BeginCheckout({
-      itemId: gemSetmeal.interact_data.setmealId,
-      itemName: `${gemSetmeal.data.gemCount} Gems`,
-      category: 'gems',
-      priceStr: gemSetmeal.data.price ?? '',
-      paymentMethod
-    })
-
-    const payUrl = await createPayUrl({
-      user: user,
+      user: user.value,
       productId: gemSetmeal.interact_data.setmealId,
       scene: 'gems'
     })
@@ -528,7 +483,11 @@ const goBack = () => {
   safeBackNavigate({
     router,
     route,
-    defaultBasePath: 'home'
+    defaultBasePath: 'home',
+    // /store 与 /store1 是两个互为兄弟的商店页。从一页点进另一页后，
+    // 历史的上一页和 guard 记录的上一页都是那个兄弟页 —— 直接返回会在两页之间
+    // 来回弹。这里把两个都列为「不作为返回目标」，跳到再往前的稳定页。
+    skipRouteNames: ['store', 'store1']
   })
 }
 const deepEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -612,18 +571,33 @@ const handleTaskCenterClick = () => {
   .store-page {
     // 本页主题（设计稿的粉紫）。只在本页作用域内生效，不影响其它页面。
     --store-bg: #0b070d;
-    --store-accent: #ff2d78;
-    --store-accent-soft: #ff6aa8;
+    --store-accent: #8b5cf6;
+    --store-accent-soft: #a78bfa;
     --store-card-1: #4a2a12;
-    --store-card-2: #4d0f2c;
+    --store-card-2: #3b1d63;
     --store-card-3: #26262b;
     --store-muted: #9b8fa6;
+    // 页面顶部那一条的颜色。默认是纯色底；切到「获取更多宝石」时整页变渐变，
+    // 顶栏要跟着取渐变的第一个色标，否则顶栏和内容之间会横着一条明显的接缝。
+    --store-page-top: var(--store-bg);
 
     width: 100%;
     height: 100%;
     min-height: 100vh;
     overflow-x: hidden;
     background: var(--store-bg);
+    transition: background 0.25s ease;
+
+    // 「获取更多宝石」整页换成粉紫渐变（设计稿第二张就是渐变底）
+    &.is-gems-tab {
+      --store-page-top: #2b1a4d;
+      background: linear-gradient(
+        180deg,
+        var(--store-page-top) 0%,
+        #171029 45%,
+        var(--store-bg) 100%
+      );
+    }
 
 
     header {
@@ -661,7 +635,7 @@ const handleTaskCenterClick = () => {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background-color: var(--store-bg);
+        background-color: var(--store-page-top);
       }
 
       .back-btn-wrapper {
@@ -683,7 +657,7 @@ const handleTaskCenterClick = () => {
 
       .top-menu {
         z-index: 98;
-        background-color: var(--store-bg);
+        background-color: var(--store-page-top);
       }
     }
 
@@ -774,9 +748,9 @@ const handleTaskCenterClick = () => {
             background: linear-gradient(
               65.61deg,
               #ffffff 9.57%,
-              #ffd9e8 24.62%,
-              #ffb3d0 53.86%,
-              #ffe7f2 87.13%
+              #ddd6fe 24.62%,
+              #c4b5fd 53.86%,
+              #ede9fe 87.13%
             );
             background-clip: text;
             -webkit-background-clip: text;
@@ -791,7 +765,7 @@ const handleTaskCenterClick = () => {
             border-radius: 18px;
             color: white;
             font-size: calc(16px + 0.5vw);
-            background: linear-gradient(93.06deg, #ff6aa8 0.21%, #ff2d78 98.89%);
+            background: linear-gradient(93.06deg, #a78bfa 0.21%, #8b5cf6 98.89%);
           }
         }
 
@@ -831,7 +805,7 @@ const handleTaskCenterClick = () => {
           // 设计稿三张卡是平等的：选中只做轻微上浮 + 粉色描边，不做强烈的红字紫底
           &.selected {
             transform: translateY(-4px);
-            box-shadow: inset 0 0 0 2px var(--store-accent), 0 16px 34px -18px rgba(255, 45, 120, 0.75);
+            box-shadow: inset 0 0 0 2px var(--store-accent), 0 16px 34px -18px rgba(139, 92, 246, 0.75);
           }
 
           .plan-name {
@@ -935,10 +909,10 @@ const handleTaskCenterClick = () => {
           display: flex;
           align-items: center;
           gap: 16px;
-          border: 1px solid rgba(255, 45, 120, 0.28);
+          border: 1px solid rgba(139, 92, 246, 0.28);
           border-radius: 20px;
           background:
-            linear-gradient(100deg, rgba(255, 45, 120, 0.22), rgba(255, 45, 120, 0) 62%),
+            linear-gradient(100deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0) 62%),
             #170d13;
 
           .balance-gem-icon {
@@ -1006,6 +980,10 @@ const handleTaskCenterClick = () => {
           grid-template-rows: repeat(2, 1fr);
           gap: 12px;
           width: 96%;
+          // 整组收窄并居中：不限宽的话，大屏下每张卡会被拉到 400px 左右，
+          // 里面只有一张宝石图 + 数量 + 价格，显得又宽又空。
+          max-width: 720px;
+          margin: 0 auto;
         }
 
         .gem-card {
@@ -1026,18 +1004,19 @@ const handleTaskCenterClick = () => {
           }
 
           &.selected {
-            background: linear-gradient(to right, var(--store-accent), var(--store-accent-soft));
-            border: none;
-            padding: 2px;
-
-            .gem-tag {
-              top: -16px;
-              left: -6px;
-            }
+            // 关键：保留 2px 边框本身，只换「画法」。
+            // 角标是绝对定位的，基准是卡片的**内边距盒** —— 原来把 border 换成 padding，
+            // 基准就外移 2px，点击选中时角标会跟着往下右跳。这里用「双层背景」
+            // （内层铺满 padding-box、外层在 border-box 显色）拿到同样的渐变描边，
+            // 但边框宽度不变，基准稳定，角标不会再动。
+            border: 2px solid transparent;
+            background:
+              linear-gradient(#170d13, #170d13) padding-box,
+              linear-gradient(to right, var(--store-accent), var(--store-accent-soft)) border-box;
 
             .gem-content {
               background:
-            linear-gradient(100deg, rgba(255, 45, 120, 0.22), rgba(255, 45, 120, 0) 62%),
+            linear-gradient(100deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0) 62%),
             #170d13;
               // background-color: #1a1016;
               border-radius: 8px 8px 0 0;
@@ -1049,15 +1028,29 @@ const handleTaskCenterClick = () => {
             }
           }
 
+          // 有赠送角标的卡片：把内容整体下移，避开左上角那个角标。
+          // 一定要改「内容」的 padding，不能改卡片的 —— 卡片的 padding 被选中态
+          // 拿去当 2px 描边用了（.gem-card.selected { padding: 2px }），
+          // 改它会把这圈描边在顶部撑成一条很宽的紫色带。
+          &.has-tag .gem-content {
+            padding-top: 30px;
+          }
+
           .gem-tag {
             position: absolute;
             top: -18px;
             left: -8px;
             background: url('@/assets/images/subscribe/gem-bonus-tag.png') no-repeat center / contain;
             color: #333333;
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 700;
-            padding: 20px 28px 20px 22px;
+            // 原来 20px 28px 20px 22px：卡片收窄到 ~230px 后角标会压住内容，收小一档
+            padding: 14px 20px 14px 16px;
+            // 定宽 + 内容居中：旗子背景是 contain 居中等比缩放的，盒子宽度跟着文字长度
+            // 变（+100 短、+8000 长）时，图片缩放/居中结果就不同，看起来像没对齐。
+            // 用 em 让它在移动端（字号更小）自动跟着缩。
+            min-width: 7em;
+            justify-content: center;
             z-index: 1;
             display: flex;
             align-items: center;
@@ -1068,18 +1061,23 @@ const handleTaskCenterClick = () => {
             }
 
             .gem-tag-icon {
-              width: 20px;
-              height: 20px;
+              width: 16px;
+              height: 16px;
               object-fit: contain;
             }
           }
 
           .gem-content {
+            // 撑满卡片剩余高度：网格行是等高的，内容少的那几档（比如没赠送角标的）
+            // 会在内容与价格条之间留一段空白 —— 选中时那里会露出卡片的紫色底，
+            // 看起来像一条很宽的紫边。撑满之后这块由内容自己的底色覆盖。
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 34px;
-            padding: 12px 8px;
+            // 原来是 34px，卡片变窄后这个间距会把「数量」和「宝石图」撑得很散
+            gap: 10px;
+            padding: 10px 8px;
             width: 100%;
             min-width: 0;
           }
@@ -1118,7 +1116,9 @@ const handleTaskCenterClick = () => {
 
           .gem-price-bar {
             width: 100%;
-            background-color: var(--store-accent);
+            // 浅紫 → 浅粉的渐变底。底色是浅色，所以文字必须用深色，
+            // 否则白字压在这个渐变上几乎看不见。
+            background: linear-gradient(135deg, #C4B5FD, #FBCFE8);
             padding: 10px;
             display: flex;
             align-items: center;
@@ -1126,14 +1126,22 @@ const handleTaskCenterClick = () => {
             font-size: 22px;
             font-weight: 700;
             line-height: 1;
-            color: #ffffff;
-            transition: background-color 0.2s;
+            color: #2a1a24;
+            transition: background 0.2s, transform 0.2s;
             border-radius: 0 0 8px 8px;
             margin-top: auto;
+            // 价格条现在就是下单按钮，要给一点可点的暗示
+            cursor: pointer;
 
+            @media (hover: hover) {
+              &:hover {
+                background: linear-gradient(135deg, #D8CCFF, #FFE3F0);
+              }
+            }
+
+            // 选中态：同一渐变提亮一档（卡片本身还有一圈紫色描边，两者叠加够明显）
             &.active {
-              background: var(--store-accent-soft);
-              color: #ffffff;
+              background: linear-gradient(135deg, #D8CCFF, #FFE3F0);
             }
           }
         }
@@ -1142,7 +1150,7 @@ const handleTaskCenterClick = () => {
           display: flex;
           align-items: center;
           gap: 10px;
-          margin-top: 10px;
+          margin:10px auto 0;
           width: 96%;
         }
 
@@ -1163,26 +1171,6 @@ const handleTaskCenterClick = () => {
           flex: 0.6;
         }
 
-        .topup-btn {
-          width: 96%;
-          padding: 12px 24px;
-          border: none;
-          border-radius: 999px;
-          background: var(--store-accent);
-          color: #ffffff;
-          font-size: 26px;
-          font-weight: 700;
-          cursor: pointer;
-          margin-top: 10px;
-          margin-bottom: 8px;
-          transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
-
-          &:hover {
-            background: var(--store-accent-soft);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(255, 45, 120, 0.4);
-          }
-        }
       }
 
       .go-back-btn {
@@ -1214,21 +1202,6 @@ const handleTaskCenterClick = () => {
           .gems-grid .gem-card:nth-child(5) .gem-tag,
           .gems-grid .gem-card:nth-child(6) .gem-tag {
             top: -20px;
-            left: -10px;
-          }
-
-          // 选中时 border→padding 会让绝对定位的 tag 参照盒左移/上移 2px，
-          // 用更高优先级把 left/top 各补回 2px，避免 tag 在选中时发生偏移
-          .gems-grid .gem-card.selected:nth-child(1) .gem-tag,
-          .gems-grid .gem-card.selected:nth-child(3) .gem-tag {
-            top: -18px;
-            left: -6px;
-          }
-
-          .gems-grid .gem-card.selected:nth-child(5) .gem-tag,
-          .gems-grid .gem-card.selected:nth-child(6) .gem-tag {
-            top: -18px;
-            left: -8px;
           }
         }
       }
@@ -1297,6 +1270,22 @@ const handleTaskCenterClick = () => {
         .gems-balance-card {
           margin: 0 12px 16px;
           padding: 16px 18px;
+
+          // 手机上单行排不下：34px 的数字 + 标签 + 单位挤在一行会很局促。
+          // 改成设计稿那种两行 —— 标签独占一行，数字和单位换到第二行。
+          // 用 flex-wrap + 标签 width:100% 实现，不用改模板结构。
+          .balance-text {
+            flex-wrap: wrap;
+            gap: 2px 10px;
+
+            .balance-label {
+              width: 100%;
+            }
+
+            .balance-value {
+              font-size: 30px;
+            }
+          }
         }
 
         .top-menu {
@@ -1329,115 +1318,6 @@ const handleTaskCenterClick = () => {
           }
         }
 
-        .aiChat {
-          padding: 0;
-          overflow: hidden;
-
-          .comparison-table {
-            gap: 8px;
-            font-size: 12px;
-            overflow: hidden;
-          }
-
-          .table-header {
-            padding: 12px 8px;
-
-            .plan-name {
-              font-size: 14px;
-              word-break: break-word;
-            }
-
-            .plan-price {
-              font-size: 16px;
-            }
-          }
-
-          .table-column {
-            min-height: auto;
-            flex: 1;
-          }
-
-          .labels-column {
-            flex: 1.8;
-          }
-
-          .table-cell {
-            padding: 8px 4px;
-            font-size: 10px;
-            word-break: break-word;
-            overflow-wrap: break-word;
-            white-space: normal;
-            min-height: 36px;
-            box-sizing: border-box;
-          }
-
-          .label-cell {
-            padding-left: 6px;
-            word-break: break-word;
-            text-align: left;
-            display: block;
-            min-height: 32px;
-          }
-
-          .enjoy-btn {
-            font-size: 16px;
-            padding: 14px 24px;
-          }
-
-          .plan-name-cell {
-            font-size: 10px;
-            padding: 8px 4px;
-          }
-
-          .yearly-column,
-          .semi-column,
-          .month-column {
-            padding: 0 4px;
-            border-radius: 12px;
-
-            .table-cell:nth-child(2) {
-              font-size: 10px;
-              line-height: 1.3;
-              word-break: break-all;
-              overflow-wrap: break-word;
-            }
-
-          }
-
-          .lang-fr .yearly-column,
-          .lang-fr .semi-column,
-          .lang-fr .month-column {
-            .table-cell:nth-child(n+6) {
-              min-height: 48px;
-            }
-          }
-
-          .lang-es .yearly-column,
-          .lang-es .semi-column,
-          .lang-es .month-column,
-          .lang-pt .yearly-column,
-          .lang-pt .semi-column,
-          .lang-pt .month-column {
-            .table-cell {
-              min-height: 44px;
-            }
-          }
-
-          .lang-ru .yearly-column,
-          .lang-ru .semi-column,
-          .lang-ru .month-column {
-            .table-cell:nth-child(n+6) {
-              min-height: 48px;
-            }
-          }
-
-          .icon-check,
-          .icon-cross {
-            width: 22px;
-            height: 22px;
-            min-height: 22px;
-          }
-        }
 
         .moreGems {
           .gems-title {
@@ -1457,7 +1337,6 @@ const handleTaskCenterClick = () => {
             .gem-card:nth-child(5) .gem-tag,
             .gem-card:nth-child(6) .gem-tag {
               top: -10px;
-              left: -11px;
             }
           }
 
@@ -1465,11 +1344,6 @@ const handleTaskCenterClick = () => {
             min-height: 100px;
             border: 2px solid #a8b8f0;
             padding: 0;
-
-            &.selected .gem-tag {
-              top: -10px;
-              left: -8px;
-            }
 
             .gem-content {
               padding: 8px 8px 8px 16px;
@@ -1488,10 +1362,6 @@ const handleTaskCenterClick = () => {
               font-size: 12px;
               top: -12px;
               left: -6px;
-
-              &.gem-tag-left {
-                left: -10px;
-              }
 
               .gem-tag-icon {
                 width: 14px;
@@ -1528,8 +1398,9 @@ const handleTaskCenterClick = () => {
               line-height: 1 !important;
               padding: 8px !important;
               border-radius: 0 0 6px 6px !important;
-              background: linear-gradient(to right, #fffaee, #fffaee 50%, #48e1f9) !important;
-              color: #000000 !important;
+              // 和桌面端保持一致。这条带 !important，漏改会把桌面端的渐变覆盖回旧的青蓝色。
+              background: linear-gradient(135deg, #C4B5FD, #FBCFE8) !important;
+              color: #2a1a24 !important;
             }
           }
 
@@ -1558,90 +1429,6 @@ const handleTaskCenterClick = () => {
       }
     }
 
-    // Russian locale: reduce font sizes and allow wrapping
-    .lang-ru .plan-name-cell {
-      font-size: clamp(12px, 1.3vw, 20px) !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // 俄语 / 法语方案名较长：允许换行并缩小字号，避免溢出到相邻列
-    .lang-ru .yearly-column .plan-name-cell,
-    .lang-ru .semi-column .plan-name-cell,
-    .lang-ru .month-column .plan-name-cell,
-    .lang-fr .yearly-column .plan-name-cell,
-    .lang-fr .semi-column .plan-name-cell,
-    .lang-fr .month-column .plan-name-cell {
-      font-size: clamp(11px, 1.15vw, 18px) !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-      line-height: 1.2 !important;
-    }
-
-    .lang-ru .yearly-column .table-cell,
-    .lang-ru .semi-column .table-cell,
-    .lang-ru .month-column .table-cell {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // Russian: allow price cells to wrap
-    .lang-ru .yearly-column .table-cell:nth-child(2),
-    .lang-ru .semi-column .table-cell:nth-child(2),
-    .lang-ru .month-column .table-cell:nth-child(2) {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    .lang-ru .table-cell {
-      font-size: calc(9px + 0.28vw) !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    .lang-ru .label-cell {
-      font-size: calc(10px + 0.28vw) !important;
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // French locale: allow price cells to wrap
-    .lang-fr .table-cell {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // Italian locale: allow price cells to wrap
-    .lang-it .table-cell {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // Italian: allow plan columns to wrap
-    .lang-it .yearly-column .table-cell,
-    .lang-it .semi-column .table-cell,
-    .lang-it .month-column .table-cell {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
-
-    // Italian: allow price cells in plan columns to wrap
-    .lang-it .yearly-column .table-cell:nth-child(2),
-    .lang-it .semi-column .table-cell:nth-child(2),
-    .lang-it .month-column .table-cell:nth-child(2) {
-      white-space: normal !important;
-      word-break: break-word !important;
-      overflow-wrap: break-word !important;
-    }
   }
 
 </style>

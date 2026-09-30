@@ -1159,11 +1159,16 @@ const withCacheBust = (url, attempt) => {
 // 图床的 CORS 头不稳定、缓存里还可能存着坏副本，所以这里做多次重试，
 // 成功返回 data URL，全部失败返回 ''（调用方据此退回到「手动下载后重新选择」的引导）
 //
-// 重试次数：每次重试都会换一个缓存键、重新掷一次（实测新键拿到带 ACAO 副本的概率
-// 大约五到七成）。重试只发生在失败路径上，成功会立刻返回，所以加大次数的代价
-// 只体现在真的运气不好时多等几秒。
+// 重试次数分两种：
+// - 未签名 URL：每次重试都会换一个缓存键、重新掷一次（实测新键拿到带 ACAO 副本的概率
+//   大约五到七成），所以给足 5 次；
+// - 带签名 URL（sig/exp/token…）：加不了时间戳，withCacheBust 会原样返回同一个地址，
+//   重试换不到新副本、只是把退避时间叠加一遍（5 次约 5 秒）才落到「手动下载」兜底。
+//   这种只保留 2 次，够覆盖网络抖动即可。
 const downloadImageToLocal = async(url, retries = 5) => {
-  for (let attempt = 0; attempt < retries; attempt++) {
+  const isSignedUrl = /[?&](sig|exp|signature|token)=/i.test(url)
+  const maxAttempts = isSignedUrl ? Math.min(retries, 2) : retries
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const res = await fetch(withCacheBust(url, attempt))
       if (!res.ok) {
@@ -1924,8 +1929,16 @@ const submit = async() => {
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
       const returnRoute = returnTo ? router.resolve(returnTo) : null
       const backToChat = returnRoute?.name === 'chat'
-      // matched 为空说明 returnTo 指向不存在的路径（手改过地址栏等），交给下面的兜底
-      const canReturnToOrigin = Boolean(returnRoute?.matched?.length)
+      // returnTo 来自 URL query，属于外部可控输入，不能只看「路径能匹配到路由」：
+      // 像 /character/:id 这种带必填参数的页面，路径能匹配但参数缺失/失效时会落到空白页，
+      // 而这里是 replace —— 用户按返回键也回不到编辑表单了。
+      // 所以只认这几个已知的编辑入口，其余一律走下面的角色详情页兜底。
+      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
+      const canReturnToOrigin =
+        Boolean(returnRoute?.matched?.length) &&
+        RETURNABLE_ROUTE_NAMES.includes(String(returnRoute?.name || '')) &&
+        // character 页必须有角色 id，缺了就是无效目标
+        (returnRoute.name !== 'character' || Boolean(returnRoute.params?.characterId))
 
       if (result) {
         if (backToChat) {

@@ -559,6 +559,58 @@
       "semiannually": "अर्ध-वार्षिक",
       "yearly": "वार्षिक"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "तुरंत जेम्स",
+        "unlock_character_images": "कैरेक्टर इमेज अनलॉक",
+        "extra_gems_daily": "रोज़ाना अतिरिक्त जेम्स",
+        "daily_inspiration_replies": "रोज़ाना इंस्पिरेशन रिप्लाई",
+        "extra_gems_on_topup": "टॉप-अप पर अतिरिक्त जेम्स",
+        "persona_limit": "पर्सोना सीमा",
+        "advanced_model": "एडवांस मॉडल",
+        "ad_free": "विज्ञापन-मुक्त",
+        "personalized_profile": "पर्सनलाइज़्ड प्रोफ़ाइल",
+        "custom_chat_wallpaper": "कस्टम चैट वॉलपेपर",
+        "exclusive_member_badge": "एक्सक्लूसिव मेंबर बैज",
+        "custom_message_bubble_style": "कस्टम मैसेज बबल स्टाइल"
+      },
+      "tier": {
+        "basic": "बेसिक",
+        "premium": "एडवांस",
+        "elite": "एलीट"
+      },
+      "col": {
+        "benefit": "लाभ",
+        "basic": "बेसिक",
+        "premium": "प्रोफेशनल",
+        "elite": "एलीट"
+      },
+      "period": {
+        "weekly": "साप्ताहिक",
+        "monthly": "मासिक",
+        "yearly": "वार्षिक"
+      },
+      "per": {
+        "weekly": "/सप्ताह",
+        "monthly": "/माह",
+        "yearly": "/वर्ष"
+      },
+      "unit": {
+        "weekly": "सप्ताह",
+        "monthly": "महीना",
+        "yearly": "साल"
+      },
+      "note": {
+        "first": "शुरुआती कीमत {firstPrice}, फिर {price}{per}।",
+        "bestValue": "सबसे बेहतर वैल्यू प्लान {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent}% छूट",
+        "bestValue": "सबसे बढ़िया"
+      },
+      "comingSoon": "यह प्लान अभी उपलब्ध नहीं है। जल्द ही आ रहा है!",
+      "cta": "अभी आनंद लें"
+    },
     "pricePerWeek": "{price}/सप्ताह",
     "enjoyNow": "अभी आनंद लें",
     "topUpNow": "अभी रिचार्ज करें",

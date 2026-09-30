@@ -280,7 +280,7 @@ const routes = [
   {
     path: '/:lang?/store1',
     name: 'store1',
-    component: () => import('@/views/mine/store_old.vue'),
+    component: () => import('@/views/mine/store_new.vue'),
     meta: {
       keepAlive: true
     }
@@ -288,7 +288,7 @@ const routes = [
   {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store1.vue'),
+    component: () => import('@/views/mine/store_old.vue'),
     meta: {
       keepAlive: true
     }

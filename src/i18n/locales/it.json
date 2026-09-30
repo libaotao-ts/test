@@ -559,6 +559,58 @@
       "semiannually": "Semestrale",
       "yearly": "Annuale"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "Gemme immediate",
+        "unlock_character_images": "Immagini personaggio sbloccate",
+        "extra_gems_daily": "Gemme extra giornaliere",
+        "daily_inspiration_replies": "Risposte ispirazione giornaliere",
+        "extra_gems_on_topup": "Gemme extra alla ricarica",
+        "persona_limit": "Limite persona",
+        "advanced_model": "Modello avanzato",
+        "ad_free": "Senza pubblicità",
+        "personalized_profile": "Profilo personalizzato",
+        "custom_chat_wallpaper": "Sfondo chat personalizzato",
+        "exclusive_member_badge": "Badge membro esclusivo",
+        "custom_message_bubble_style": "Stile fumetto messaggio personalizzato"
+      },
+      "tier": {
+        "basic": "Base",
+        "premium": "Avanzato",
+        "elite": "Elite"
+      },
+      "col": {
+        "benefit": "Vantaggi",
+        "basic": "Base",
+        "premium": "Professionale",
+        "elite": "Elite"
+      },
+      "period": {
+        "weekly": "Settimanale",
+        "monthly": "Mensile",
+        "yearly": "Annuale"
+      },
+      "per": {
+        "weekly": "/sett.",
+        "monthly": "/mese",
+        "yearly": "/anno"
+      },
+      "unit": {
+        "weekly": "settimana",
+        "monthly": "mese",
+        "yearly": "anno"
+      },
+      "note": {
+        "first": "Prezzo iniziale {firstPrice}, poi {price}{per}.",
+        "bestValue": "Il piano con il miglior rapporto qualità-prezzo: {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent}% di sconto",
+        "bestValue": "Migliore offerta"
+      },
+      "comingSoon": "Questo piano non è ancora disponibile. Resta sintonizzato!",
+      "cta": "Godi ora"
+    },
     "pricePerWeek": "{price}/settimana",
     "enjoyNow": "Godi ora",
     "topUpNow": "Ricarica ora",

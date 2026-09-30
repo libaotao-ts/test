@@ -559,6 +559,58 @@
       "semiannually": "Раз в полгода",
       "yearly": "Ежегодно"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "Гемы сразу",
+        "unlock_character_images": "Разблокированные изображения персонажей",
+        "extra_gems_daily": "Дополнительные гемы ежедневно",
+        "daily_inspiration_replies": "Ежедневные ответы-вдохновения",
+        "extra_gems_on_topup": "Дополнительные гемы при пополнении",
+        "persona_limit": "Лимит персон",
+        "advanced_model": "Продвинутая модель",
+        "ad_free": "Без рекламы",
+        "personalized_profile": "Персональный профиль",
+        "custom_chat_wallpaper": "Свой фон чата",
+        "exclusive_member_badge": "Эксклюзивный значок участника",
+        "custom_message_bubble_style": "Свой стиль пузырей сообщений"
+      },
+      "tier": {
+        "basic": "Базовый",
+        "premium": "Продвинутый",
+        "elite": "Элитный"
+      },
+      "col": {
+        "benefit": "Преимущества",
+        "basic": "Базовый",
+        "premium": "Профессиональный",
+        "elite": "Элитный"
+      },
+      "period": {
+        "weekly": "Еженедельно",
+        "monthly": "Ежемесячно",
+        "yearly": "Ежегодно"
+      },
+      "per": {
+        "weekly": "/нед.",
+        "monthly": "/мес.",
+        "yearly": "/год"
+      },
+      "unit": {
+        "weekly": "неделя",
+        "monthly": "месяц",
+        "yearly": "год"
+      },
+      "note": {
+        "first": "Стартовая цена {firstPrice}, далее {price}{per}.",
+        "bestValue": "Самый выгодный тариф: {price}{per}"
+      },
+      "badge": {
+        "discount": "Скидка {percent}%",
+        "bestValue": "Лучшее предложение"
+      },
+      "comingSoon": "Этот тариф пока недоступен. Следите за обновлениями!",
+      "cta": "Наслаждайтесь"
+    },
     "pricePerWeek": "{price}/неделя",
     "enjoyNow": "Наслаждайтесь",
     "topUpNow": "Пополнить сейчас",

@@ -82,25 +82,18 @@ const userMainStoreHook = defineStore('main', {
     // 查询钻石记录
     async queryUserHistory() {
       const userId = this.user?.user_id
-      // ⚠️ 临时排查日志：下面每个提前 return 的分支都打了日志，
-      // 排查完连同这几条一起删掉。
-      console.log('[宝石详情] ③ queryUserHistory 被调用，userId =', userId)
       if (!userId) {
-        console.warn('[宝石详情] ③-失败 拿不到 userId，直接返回，不会发请求。user =', this.user)
         return
       }
 
       if (userHistoryRequestPromise) {
-        console.log('[宝石详情] ③-复用 已有在途请求，不再发新请求')
         return userHistoryRequestPromise
       }
 
       try {
-        console.log('[宝石详情] ④ 发起 POST /v3/ai/userHistory')
         userHistoryRequestPromise = getUserHistory({
           userId
         }).then((res) => {
-          console.log('[宝石详情] ⑤ 响应回来了，条数 =', Array.isArray(res) ? res.length : res)
           if (Array.isArray(res) && res.length > 0) {
             this.gemHistory = res
           }
@@ -109,7 +102,7 @@ const userMainStoreHook = defineStore('main', {
 
         return await userHistoryRequestPromise
       } catch (error) {
-        console.error('[宝石详情] ⑤-失败 UserHistory 请求失败:', error)
+        console.error('UserHistory 请求失败:', error)
       } finally {
         userHistoryRequestPromise = null
       }

@@ -559,6 +559,58 @@
       "semiannually": "半年ごと",
       "yearly": "年額"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "すぐにジェム獲得",
+        "unlock_character_images": "キャラクター画像の解放",
+        "extra_gems_daily": "毎日もらえる追加ジェム",
+        "daily_inspiration_replies": "毎日のインスピレーション返信",
+        "extra_gems_on_topup": "チャージ時の追加ジェム",
+        "persona_limit": "ペルソナ上限",
+        "advanced_model": "上位モデル",
+        "ad_free": "広告なし",
+        "personalized_profile": "プロフィールのカスタマイズ",
+        "custom_chat_wallpaper": "チャット壁紙のカスタマイズ",
+        "exclusive_member_badge": "限定メンバーバッジ",
+        "custom_message_bubble_style": "メッセージ吹き出しのカスタマイズ"
+      },
+      "tier": {
+        "basic": "ベーシック",
+        "premium": "アドバンス",
+        "elite": "エリート"
+      },
+      "col": {
+        "benefit": "特典",
+        "basic": "ベーシック",
+        "premium": "プロ",
+        "elite": "エリート"
+      },
+      "period": {
+        "weekly": "毎週",
+        "monthly": "月額",
+        "yearly": "年額"
+      },
+      "per": {
+        "weekly": "/週",
+        "monthly": "/月",
+        "yearly": "/年"
+      },
+      "unit": {
+        "weekly": "週",
+        "monthly": "ヶ月",
+        "yearly": "年"
+      },
+      "note": {
+        "first": "初回 {firstPrice}、以降 {price}{per}。",
+        "bestValue": "最もお得なプラン {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent}%オフ",
+        "bestValue": "一番お得"
+      },
+      "comingSoon": "このプランはまだご利用いただけません。今しばらくお待ちください。",
+      "cta": "今すぐ享受"
+    },
     "pricePerWeek": "{price}/週",
     "enjoyNow": "今すぐ享受",
     "topUpNow": "今すぐチャージ",

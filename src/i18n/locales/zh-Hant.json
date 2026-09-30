@@ -559,6 +559,58 @@
       "semiannually": "半年",
       "yearly": "年度"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "立即獲得寶石",
+        "unlock_character_images": "解鎖角色圖片",
+        "extra_gems_daily": "每日額外寶石",
+        "daily_inspiration_replies": "每日靈感回覆",
+        "extra_gems_on_topup": "儲值額外寶石",
+        "persona_limit": "人設上限",
+        "advanced_model": "進階模型",
+        "ad_free": "無廣告",
+        "personalized_profile": "個人化主頁",
+        "custom_chat_wallpaper": "自訂聊天壁紙",
+        "exclusive_member_badge": "專屬會員徽章",
+        "custom_message_bubble_style": "自訂訊息氣泡樣式"
+      },
+      "tier": {
+        "basic": "基本",
+        "premium": "高級",
+        "elite": "精英"
+      },
+      "col": {
+        "benefit": "權益",
+        "basic": "基本",
+        "premium": "專業版",
+        "elite": "精英"
+      },
+      "period": {
+        "weekly": "每週",
+        "monthly": "每月",
+        "yearly": "年繳"
+      },
+      "per": {
+        "weekly": "/週",
+        "monthly": "/月",
+        "yearly": "/年"
+      },
+      "unit": {
+        "weekly": "週",
+        "monthly": "個月",
+        "yearly": "年"
+      },
+      "note": {
+        "first": "首{unit} {firstPrice}，之後 {price}{per}。",
+        "bestValue": "最超值的訂閱方案 {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent}% 折扣",
+        "bestValue": "最超值"
+      },
+      "comingSoon": "此方案即將推出，敬請期待",
+      "cta": "立即暢享"
+    },
     "pricePerWeek": "{price}/週",
     "enjoyNow": "立即享受",
     "topUpNow": "立即充值",

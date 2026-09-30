@@ -559,6 +559,58 @@
       "semiannually": "Halbjährlich",
       "yearly": "Jährlich"
     },
+    "plan": {
+      "row": {
+        "get_gems_instantly": "Juwelen sofort",
+        "unlock_character_images": "Charakterbilder freigeschaltet",
+        "extra_gems_daily": "Täglich zusätzliche Juwelen",
+        "daily_inspiration_replies": "Tägliche Inspirations-Antworten",
+        "extra_gems_on_topup": "Extra-Juwelen beim Aufladen",
+        "persona_limit": "Persona-Limit",
+        "advanced_model": "Erweitertes Modell",
+        "ad_free": "Werbefrei",
+        "personalized_profile": "Personalisiertes Profil",
+        "custom_chat_wallpaper": "Eigener Chat-Hintergrund",
+        "exclusive_member_badge": "Exklusives Mitglieder-Abzeichen",
+        "custom_message_bubble_style": "Eigener Sprechblasen-Stil"
+      },
+      "tier": {
+        "basic": "Basis",
+        "premium": "Erweitert",
+        "elite": "Elite"
+      },
+      "col": {
+        "benefit": "Vorteile",
+        "basic": "Basis",
+        "premium": "Profi",
+        "elite": "Elite"
+      },
+      "period": {
+        "weekly": "Wöchentlich",
+        "monthly": "Monatlich",
+        "yearly": "Jährlich"
+      },
+      "per": {
+        "weekly": "/Woche",
+        "monthly": "/Monat",
+        "yearly": "/Jahr"
+      },
+      "unit": {
+        "weekly": "Woche",
+        "monthly": "Monat",
+        "yearly": "Jahr"
+      },
+      "note": {
+        "first": "Startpreis {firstPrice}, danach {price}{per}.",
+        "bestValue": "Bestes Preis-Leistungs-Verhältnis: {price}{per}"
+      },
+      "badge": {
+        "discount": "{percent} % Rabatt",
+        "bestValue": "Bestes Angebot"
+      },
+      "comingSoon": "Dieser Tarif ist noch nicht verfügbar. Bald mehr!",
+      "cta": "Jetzt genießen"
+    },
     "pricePerWeek": "{price}/Woche",
     "enjoyNow": "Jetzt genießen",
     "topUpNow": "Jetzt aufladen",

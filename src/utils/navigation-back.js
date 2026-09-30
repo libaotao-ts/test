@@ -17,10 +17,19 @@ const isValidInternalPath = (path, currentPath) => {
 
 export const getBackOriginKey = (key) => `${BACK_ORIGIN_PREFIX}${key}`
 
-export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '' }) => {
+export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '', skipRouteNames = [] }) => {
   const currentPath = route?.fullPath || ''
   const previousPath = window.history.state?.back
   const hasInAppHistory = isValidInternalPath(previousPath, currentPath)
+
+  // 有些页面互为兄弟（例如 /store 与 /store1）：从一页点进另一页后，
+  // 浏览器历史的上一页和 guard 记录的上一页都是那个兄弟页 —— 直接 back 会在两者之间来回弹，
+  // 连兜底目标也是它。命中 skipRouteNames 的路径一律不作为返回目标，继续往下找更早的稳定页。
+  const isSkippedPath = path => {
+    if (!skipRouteNames.length || !path) return false
+    const resolved = router?.resolve ? router.resolve(path) : null
+    return skipRouteNames.includes(String(resolved?.name || ''))
+  }
 
   const queryReturnPath = typeof route?.query?.returnTo === 'string' ? route.query.returnTo : ''
   const stickyPath = stickyKey ? sessionStorage.getItem(getBackOriginKey(stickyKey)) || '' : ''
@@ -57,17 +66,21 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     return
   }
 
-  if (hasInAppHistory && !isTransientCreateLoop && !isPreviousTransient) {
+  if (hasInAppHistory && !isTransientCreateLoop && !isPreviousTransient && !isSkippedPath(previousPath)) {
     router.back()
     return
   }
 
-  if (isValidInternalPath(lastStableInternalRoute, currentPath)) {
+  if (isValidInternalPath(lastStableInternalRoute, currentPath) && !isSkippedPath(lastStableInternalRoute)) {
     router.replace(lastStableInternalRoute)
     return
   }
 
-  if (!isTransientCreateLoop && isValidInternalPath(lastInternalRoute, currentPath)) {
+  if (
+    !isTransientCreateLoop
+    && isValidInternalPath(lastInternalRoute, currentPath)
+    && !isSkippedPath(lastInternalRoute)
+  ) {
     router.replace(lastInternalRoute)
     return
   }
