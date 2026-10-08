@@ -880,7 +880,7 @@ const handleTaskCenterClick = () => {
       // ---------- 顶部胶囊切换器 ----------
       .store-tabs {
         width: fit-content;
-        margin: 10px auto 18px;
+        margin: 1.2vw auto 18px;
         padding: 3px;
         display: flex;
         gap: 3px;
@@ -1521,7 +1521,7 @@ const handleTaskCenterClick = () => {
         // 窄屏：两个 tab 铺满、字号收一档
         .store-tabs {
           width: calc(100% - 24px);
-          margin: 10px auto 16px;
+          margin: 1.2vw auto 16px;
 
           .store-tab {
             flex: 1;

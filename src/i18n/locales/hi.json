@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "खोजें",
+    "story": "कहानियाँ",
     "createCenter": "सृजन केंद्र",
     "aiCreation": "AI निर्माण",
     "giftCenter": "उपहार केंद्र",
@@ -102,6 +103,22 @@
     "nameEmpty": "नाम खाली नहीं हो सकता",
     "namePlaceholder": "अपना नाम दर्ज करें",
     "editName": "नाम संपादित करें"
+  },
+  "story": {
+    "startYourStory": "अपनी कहानी शुरू करें",
+    "loading": "लोड हो रहा है…",
+    "empty": "अभी कोई कहानी नहीं",
+    "loadFailed": "लोड करने में विफल",
+    "noMore": "और नहीं",
+    "retry": "पुनः प्रयास करें",
+    "mute": "म्यूट",
+    "unmute": "अनम्यूट",
+    "menu": "मेन्यू खोलें",
+    "setupTitle": "कहानी सेटअप",
+    "enterTheater": "थिएटर में प्रवेश करें",
+    "reading": "पढ़ रहे हैं",
+    "preparing": "तैयार हो रहा है…",
+    "createFailed": "कहानी शुरू नहीं हो सकी। फिर से कोशिश करें।"
   },
   "aiCreation": {
     "title": "AI निर्माण",

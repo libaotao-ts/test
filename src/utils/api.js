@@ -34,6 +34,15 @@ export const getExploreCharacter = (params) => {
   })
 }
 
+// 获取随机角色（故事页竖屏视频流）
+// config 用于传 { silent: true } 关掉全局错误弹窗：故事页在黑屏上自己给内联重试，
+// 全局弹窗没有重试入口，弹出来只会把用户卡住。
+export const getRandomCharacters = (params, config = {}) => {
+  return http.get('/v3/ai/randomCharacters', {
+    ...params
+  }, config)
+}
+
 
 // 查询角色数据
 export const queryCharacter = (params) => {
@@ -64,10 +73,10 @@ export const switchChatProfile = (params) => {
 }
 
 // 用户与角色对话
-export const userChat = (params) => {
+export const userChat = (params, config = {}) => {
   return http.post('/v3/ai/chat', {
     ...params
-  })
+  }, config)
 }
 
 // 消息评价/反馈

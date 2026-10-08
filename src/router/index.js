@@ -260,6 +260,27 @@ const routes = [
     }
   },
   {
+    // 故事：竖屏全屏视频流，一次只展示一个角色的 video，上下滑动切换。
+    // 不缓存是刻意的：randomCharacters 每次返回的结果都是随机的，缓存住会看到旧的一批；
+    // 而且离开页面时必须真的 unmount，视频清理（断流）依赖 onUnmounted。
+    path: '/:lang?/story',
+    name: 'story',
+    component: () => import('@/views/frontend/pages/story/story.vue'),
+    meta: {
+      keepAlive: false
+    }
+  },
+  {
+    // 故事场景页：设定弹窗里调完 storymode 接口后跳过来。
+    // 渲染用的数据放在 notPresist 的 storyScene 里，所以刷新会丢 —— 页面自己会退回 /story。
+    path: '/:lang?/story/scene',
+    name: 'story-scene',
+    component: () => import('@/views/frontend/pages/story/StoryScene.vue'),
+    meta: {
+      keepAlive: false
+    }
+  },
+  {
     path: '/:lang?/market',
     name: 'market',
     component: () => import('@/views/frontend/pages/home/home.vue'),

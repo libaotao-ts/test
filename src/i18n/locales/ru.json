@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "Обзор",
+    "story": "Истории",
     "createCenter": "Центр создания",
     "aiCreation": "AI-творчество",
     "giftCenter": "Центр подарков",
@@ -102,6 +103,22 @@
     "nameEmpty": "Имя не может быть пустым",
     "namePlaceholder": "Введите имя",
     "editName": "Изменить имя"
+  },
+  "story": {
+    "startYourStory": "Начни свою историю",
+    "loading": "Загрузка…",
+    "empty": "Пока нет историй",
+    "loadFailed": "Не удалось загрузить",
+    "noMore": "Больше нет",
+    "retry": "Повторить",
+    "mute": "Без звука",
+    "unmute": "Включить звук",
+    "menu": "Открыть меню",
+    "setupTitle": "Настройка истории",
+    "enterTheater": "Войти в театр",
+    "reading": "Чтение",
+    "preparing": "Подготовка…",
+    "createFailed": "Не удалось начать историю. Попробуйте ещё раз."
   },
   "aiCreation": {
     "title": "AI-творчество",

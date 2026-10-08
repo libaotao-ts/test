@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "探索",
+    "story": "ストーリー",
     "createCenter": "作成センター",
     "aiCreation": "AI作成",
     "giftCenter": "ギフトセンター",
@@ -102,6 +103,22 @@
     "nameEmpty": "名前を入力してください",
     "namePlaceholder": "名前を入力",
     "editName": "名前を編集"
+  },
+  "story": {
+    "startYourStory": "あなたのストーリーを始める",
+    "loading": "読み込み中…",
+    "empty": "ストーリーがまだありません",
+    "loadFailed": "読み込みに失敗しました",
+    "noMore": "これ以上ありません",
+    "retry": "再試行",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "menu": "メニューを開く",
+    "setupTitle": "ストーリー設定",
+    "enterTheater": "劇場に入る",
+    "reading": "読書中",
+    "preparing": "準備中…",
+    "createFailed": "ストーリーを開始できませんでした。もう一度お試しください。"
   },
   "aiCreation": {
     "title": "AI作成",

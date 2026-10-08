@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "استكشاف",
+    "story": "القصص",
     "createCenter": "مركز الإنشاء",
     "aiCreation": "إنشاء بالذكاء الاصطناعي",
     "giftCenter": "مركز الهدايا",
@@ -102,6 +103,22 @@
     "nameEmpty": "لا يمكن أن يكون الاسم فارغًا",
     "namePlaceholder": "أدخل اسمك",
     "editName": "تعديل الاسم"
+  },
+  "story": {
+    "startYourStory": "ابدأ قصتك",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد قصص بعد",
+    "loadFailed": "فشل التحميل",
+    "noMore": "لا مزيد",
+    "retry": "إعادة المحاولة",
+    "mute": "كتم الصوت",
+    "unmute": "إلغاء كتم الصوت",
+    "menu": "فتح القائمة",
+    "setupTitle": "إعداد القصة",
+    "enterTheater": "ادخل المسرح",
+    "reading": "جارٍ القراءة",
+    "preparing": "جارٍ التحضير…",
+    "createFailed": "تعذّر بدء القصة. حاول مرة أخرى."
   },
   "aiCreation": {
     "title": "إنشاء بالذكاء الاصطناعي",

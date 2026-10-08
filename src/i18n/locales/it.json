@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "Esplora",
+    "story": "Storie",
     "createCenter": "Centro Creazione",
     "aiCreation": "Creazione AI",
     "giftCenter": "Centro Regali",
@@ -102,6 +103,22 @@
     "nameEmpty": "Il nome non può essere vuoto",
     "namePlaceholder": "Inserisci il tuo nome",
     "editName": "Modifica nome"
+  },
+  "story": {
+    "startYourStory": "Inizia la tua storia",
+    "loading": "Caricamento…",
+    "empty": "Nessuna storia per ora",
+    "loadFailed": "Caricamento non riuscito",
+    "noMore": "Nient’altro",
+    "retry": "Riprova",
+    "mute": "Disattiva audio",
+    "unmute": "Attiva audio",
+    "menu": "Apri menu",
+    "setupTitle": "Impostazione storia",
+    "enterTheater": "Entra nel teatro",
+    "reading": "In lettura",
+    "preparing": "Preparazione…",
+    "createFailed": "Impossibile avviare la storia. Riprova."
   },
   "aiCreation": {
     "title": "Creazione AI",

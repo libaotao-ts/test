@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "探索",
+    "story": "故事",
     "createCenter": "創作中心",
     "aiCreation": "AI 創作",
     "giftCenter": "禮物中心",
@@ -102,6 +103,22 @@
     "nameEmpty": "名稱不能為空",
     "namePlaceholder": "輸入名稱",
     "editName": "編輯名稱"
+  },
+  "story": {
+    "startYourStory": "開始你的故事",
+    "loading": "載入中…",
+    "empty": "暫時沒有故事",
+    "loadFailed": "載入失敗",
+    "noMore": "沒有更多了",
+    "retry": "重試",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "menu": "打開選單",
+    "setupTitle": "故事設定",
+    "enterTheater": "進入劇場",
+    "reading": "閱讀中",
+    "preparing": "正在準備…",
+    "createFailed": "無法開始故事，請再試一次。"
   },
   "aiCreation": {
     "title": "AI 創作",

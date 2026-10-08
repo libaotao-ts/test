@@ -79,6 +79,7 @@
   "menu": {
     "appName": "SoulTalk",
     "explore": "Entdecken",
+    "story": "Storys",
     "createCenter": "Erstellungszentrum",
     "aiCreation": "KI-Erstellung",
     "giftCenter": "Geschenkzentrum",
@@ -102,6 +103,22 @@
     "nameEmpty": "Name darf nicht leer sein",
     "namePlaceholder": "Namen eingeben",
     "editName": "Namen bearbeiten"
+  },
+  "story": {
+    "startYourStory": "Starte deine Geschichte",
+    "loading": "Wird geladen…",
+    "empty": "Noch keine Storys",
+    "loadFailed": "Laden fehlgeschlagen",
+    "noMore": "Keine weiteren",
+    "retry": "Erneut versuchen",
+    "mute": "Stummschalten",
+    "unmute": "Ton einschalten",
+    "menu": "Menü öffnen",
+    "setupTitle": "Story-Einrichtung",
+    "enterTheater": "Das Theater betreten",
+    "reading": "Liest",
+    "preparing": "Wird vorbereitet…",
+    "createFailed": "Story konnte nicht gestartet werden. Bitte erneut versuchen."
   },
   "aiCreation": {
     "title": "KI-Erstellung",
