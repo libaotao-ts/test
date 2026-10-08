@@ -6,6 +6,14 @@ export const getUserInfo = (params) => {
   return http.post('/v3/ai/userinfo', params)
 }
 
+// 创作者主页资料：userId 传来源角色 id，targetId 传创作者 user_id
+// 返回 { user_id, name, avatar, subscribed, subscription_type, following, followers, is_official }
+export const getCreatorProfile = (params) => {
+  return http.get('/v3/ai/profile', {
+    ...params
+  })
+}
+
 // 用户钻石记录
 export const getUserHistory = (params) => {
   return http.post('/v3/ai/userHistory', {
@@ -193,10 +201,11 @@ export const getHotSearchTags = (params) => {
 }
 
 // 搜索建议
-export const getSearchSuggest = (params) => {
+// config 用于透传 axios 原生配置（signal / maxRetry 等），不传时行为与之前一致
+export const getSearchSuggest = (params, config = {}) => {
   return http.get('/v3/ai/suggestions', {
     ...params
-  })
+  }, config)
 }
 
 // 搜索角色
@@ -463,6 +472,20 @@ export const unfavorite = async(params) => {
   })
 }
 
+//关注创作者（followerId 传来源角色 id，followeeId 传创作者 user_id）
+export const follow = async(params) => {
+  return http.post('/v3/ai/follow', {
+    ...params
+  })
+}
+
+//取消关注创作者
+export const unfollow = async(params) => {
+  return http.post('/v3/ai/unfollow', {
+    ...params
+  })
+}
+
 //获取角色主页图片
 export const generateImage = async(params) => {
   return http.get('/v3/ai/quickGenerateimageTemplates', {
@@ -495,4 +518,3 @@ export const deleteGenerateMedia = async(params) => {
 export const recallMessage = async(params) => {
   return http.delete('/v3/ai/deleteMessages', { data: { ...params } })
 }
-

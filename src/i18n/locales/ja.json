@@ -35,7 +35,19 @@
     "finish": "完了",
     "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください",
     "like": "いいね",
-    "favorite": "お気に入り"
+    "favorite": "お気に入り",
+    "creator": "作成者："
+  },
+  "creatorPage": {
+    "back": "戻る",
+    "more": "その他",
+    "roles": "キャラクター",
+    "favorites": "お気に入り",
+    "liked": "いいね済み",
+    "follow": "フォロー",
+    "followed": "フォロー中",
+    "fans": "フォロワー",
+    "empty": "まだコンテンツがありません"
   },
   "persona": {
     "createTitle": "あなたのペルソナを作成",

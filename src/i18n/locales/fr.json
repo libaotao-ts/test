@@ -35,7 +35,19 @@
     "finish": "Terminer",
     "unexpectedErrorTryLater": "Une erreur inattendue s'est produite, veuillez réessayer plus tard",
     "like": "J'aime",
-    "favorite": "Favori"
+    "favorite": "Favori",
+    "creator": "Créateur :"
+  },
+  "creatorPage": {
+    "back": "Retour",
+    "more": "Plus",
+    "roles": "Personnages",
+    "favorites": "Favoris",
+    "liked": "J'aime",
+    "follow": "Suivre",
+    "followed": "Abonné",
+    "fans": "Abonnés",
+    "empty": "Aucun contenu pour le moment"
   },
   "persona": {
     "createTitle": "Créez votre persona",

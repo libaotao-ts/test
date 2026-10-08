@@ -35,7 +35,19 @@
     "finish": "إنهاء",
     "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا",
     "like": "إعجاب",
-    "favorite": "إضافة إلى المفضلة"
+    "favorite": "إضافة إلى المفضلة",
+    "creator": "المُنشئ:"
+  },
+  "creatorPage": {
+    "back": "رجوع",
+    "more": "المزيد",
+    "roles": "الشخصيات",
+    "favorites": "المفضلة",
+    "liked": "الإعجابات",
+    "follow": "متابعة",
+    "followed": "تتابعه",
+    "fans": "المعجبون",
+    "empty": "لا يوجد محتوى بعد"
   },
   "persona": {
     "createTitle": "أنشئ شخصيتك",

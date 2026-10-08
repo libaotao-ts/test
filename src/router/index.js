@@ -315,6 +315,18 @@ const routes = [
     }
   },
   {
+    // 创作者主页。例如 /en/creator/{userId}
+    // 从角色主页的「创作者」入口进入，展示该创作者的资料与角色列表。
+    path: '/:lang?/creator/:userId',
+    name: 'creator',
+    component: () => import('@/views/mine/user/creator-info.vue'),
+    meta: {
+      keepAlive: false,
+      preserveBackOrigin: true,
+      backOriginKey: 'creator'
+    }
+  },
+  {
     path: '/:lang?/chat',
     name: 'chat',
     component: () => import('@/views/frontend/pages/chat/chat.vue'),

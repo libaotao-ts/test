@@ -578,7 +578,13 @@ const handleMediaError = async(event) => {
 // 拉取当前角色的官方照片、聊天生成图片、聊天生成视频
 const fetchCharacterMedia = async() => {
   const characterId = displayCharacter.value?.uuid
-  if (!characterId || !user.value?.user_id) return
+  if (!characterId || !user.value?.user_id) {
+    // 角色或用户信息还没就绪：切换角色的 watch 已经先把 isMediaLoading 打开
+    //（用来挡掉上一个角色的内容），这里必须复位，否则相册 / 影片 tab 会一直卡在
+    // 「加载中」——既不显示数据，也不显示「没有图片 / 没有视频」的空态文案。
+    isMediaLoading.value = false
+    return
+  }
   isMediaLoading.value = true
   try {
     const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })

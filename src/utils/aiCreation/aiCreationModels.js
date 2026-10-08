@@ -138,6 +138,12 @@ const mediaResourcePath = value => {
   }
 }
 
+// 签名 URL 一定带 exp / sig / signature / token 之类的查询参数（口径见 signedMediaUrl.js）。
+// 只有这类地址才存在「后端重新签发 → 同源同路径、查询串不同」的情况；
+// requestSnapshot.cover 之类可能只是普通兜底地址，不能拿来做同源同路径比对。
+const SIGNED_MEDIA_URL_PATTERN = /[?&](?:sig|exp|signature|token)=/i
+const isSignedMediaUrl = value => SIGNED_MEDIA_URL_PATTERN.test(String(value || ''))
+
 /**
  * 视频封面是不是「发起生成时带的参考图」。
  *
@@ -157,8 +163,12 @@ export const isReferenceImagePoster = (posterUrl, requestSnapshot = {}) => {
   if (references.includes(poster)) return true
 
   const posterPath = mediaResourcePath(poster)
-  return Boolean(posterPath) &&
-    references.some(reference => mediaResourcePath(reference) === posterPath)
+  if (!posterPath) return false
+  // 只对确认是签名地址的参考图做同源同路径比对：签名地址续期后会换 exp，只有 path 稳定。
+  // 非签名地址按完整地址比对即可，否则真实封面与某张兜底图恰好同路径时会被误判成参考图而清空。
+  return references.some(reference =>
+    isSignedMediaUrl(reference) && mediaResourcePath(reference) === posterPath
+  )
 }
 
 export const normalizeTaskResponse = (payload = {}, mediaType) => {

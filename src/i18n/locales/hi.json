@@ -35,7 +35,19 @@
     "finish": "समाप्त करें",
     "unexpectedErrorTryLater": "अप्रत्याशित त्रुटि हुई, कृपया बाद में पुनः प्रयास करें",
     "like": "पसंद",
-    "favorite": "पसंदीदा"
+    "favorite": "पसंदीदा",
+    "creator": "निर्माता:"
+  },
+  "creatorPage": {
+    "back": "वापस",
+    "more": "और",
+    "roles": "पात्र",
+    "favorites": "पसंदीदा",
+    "liked": "पसंद किए",
+    "follow": "फ़ॉलो करें",
+    "followed": "फ़ॉलो कर रहे हैं",
+    "fans": "फ़ॉलोअर",
+    "empty": "अभी कोई सामग्री नहीं"
   },
   "persona": {
     "createTitle": "अपना पर्सोना बनाएं",

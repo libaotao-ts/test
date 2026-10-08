@@ -35,7 +35,19 @@
     "finish": "Fine",
     "unexpectedErrorTryLater": "Si è verificato un errore imprevisto, riprova più tardi",
     "like": "Mi piace",
-    "favorite": "Preferito"
+    "favorite": "Preferito",
+    "creator": "Creatore:"
+  },
+  "creatorPage": {
+    "back": "Indietro",
+    "more": "Altro",
+    "roles": "Personaggi",
+    "favorites": "Preferiti",
+    "liked": "Mi piace",
+    "follow": "Segui",
+    "followed": "Seguito",
+    "fans": "Fan",
+    "empty": "Nessun contenuto"
   },
   "persona": {
     "createTitle": "Crea la tua persona",

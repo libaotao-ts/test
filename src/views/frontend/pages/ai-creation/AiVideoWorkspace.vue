@@ -302,6 +302,9 @@ const selectedVideoIdentity = computed(() => {
 
 const isPreviewVideoReady = ref(false)
 let previewRevealToken = 0
+// 记录当前播放器 DOM 里这段画面属于哪条任务：播放器元素被复用，
+// getAttribute('src') 在 DOM 更新前仍是旧地址，无法据此判断「有没有真的换片」。
+let previewVideoClientId = ''
 
 // 作废上一次「等首帧」的登记：换片、重载、卸载都要调用，避免旧登记揭错幕。
 const cancelPreviewReveal = () => {
@@ -317,6 +320,7 @@ const armPreviewReveal = () => {
   const identity = selectedVideoIdentity.value
   const expectedSrc = selectedCompletedVideo.value?.resultUrl || ''
   if (!expectedSrc) return
+  previewVideoClientId = selectedCompletedVideo.value?.clientId || ''
 
   cancelPreviewReveal()
   const token = previewRevealToken
@@ -368,11 +372,19 @@ const playSelectedVideo = async() => {
 
 watch(selectedVideoIdentity, async() => {
   // 播放器始终复用同一个元素：src 真的换了才需要重新等画面。
-  // 两条任务记录指向同一个地址时 src 不变，浏览器也不会再出帧，
-  // 这时保持可见，否则播放器会一直停在透明状态。
+  // 两种情况都算「没有真的换片」，保持可见，否则播放器会一直停在遮罩下：
+  // 1. 两条任务记录指向同一个地址（src 字符串相等，浏览器也不会再出帧）；
+  // 2. 同一条任务续期签名地址（clientId 不变，只有 URL 换了签名）——
+  //    此时 DOM 的 src 还没更新，用旧 src 和新地址比较必然不等，
+  //    会误走「等新首帧」分支，而那条路径等不到帧，只能 20s 超时兜底。
+  const task = selectedCompletedVideo.value
+  const currentClientId = task?.clientId || ''
+  const expectedSrc = task?.resultUrl || ''
   const video = previewVideo.value
-  const expectedSrc = selectedCompletedVideo.value?.resultUrl || ''
-  const srcUnchanged = Boolean(video && expectedSrc && video.getAttribute('src') === expectedSrc)
+  const srcUnchanged = Boolean(video) && Boolean(expectedSrc) && (
+    (currentClientId !== '' && currentClientId === previewVideoClientId) ||
+    video.getAttribute('src') === expectedSrc
+  )
   isPreviewVideoReady.value = srcUnchanged
   if (srcUnchanged) {
     cancelPreviewReveal()
@@ -381,6 +393,7 @@ watch(selectedVideoIdentity, async() => {
     await nextTick()
     armPreviewReveal()
   }
+  previewVideoClientId = currentClientId
   void playSelectedVideo()
 })
 

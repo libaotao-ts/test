@@ -71,7 +71,7 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
       completeCharacter = res?.[0] || (character as Character)
     }
 
-    createNewChatData(completeCharacter, loading)
+    await createNewChatData(completeCharacter, loading)
   } catch (error) {
     loading.close()
     console.error('进入角色聊天失败:', error)

@@ -35,7 +35,19 @@
     "finish": "Fertig",
     "unexpectedErrorTryLater": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut",
     "like": "Gefällt mir",
-    "favorite": "Favorit"
+    "favorite": "Favorit",
+    "creator": "Ersteller:"
+  },
+  "creatorPage": {
+    "back": "Zurück",
+    "more": "Mehr",
+    "roles": "Charaktere",
+    "favorites": "Favoriten",
+    "liked": "Gefällt mir",
+    "follow": "Folgen",
+    "followed": "Gefolgt",
+    "fans": "Fans",
+    "empty": "Noch keine Inhalte"
   },
   "persona": {
     "createTitle": "Erstelle deine Persona",

@@ -66,6 +66,30 @@
                     :favorite-label="$t('common.favorite')"
                     @change="handleNameActionChange"
                   />
+                  <div
+                    v-if="roleCreator"
+                    class="role-creator"
+                    :class="{ 'is-clickable': roleCreator.canOpen }"
+                    @click="openCreatorProfile"
+                  >
+                    <span class="role-creator-label">{{ $t('common.creator') }}</span>
+                    <img
+                      v-if="roleCreator.avatar"
+                      class="role-creator-avatar"
+                      :src="roleCreator.avatar"
+                      alt=""
+                    />
+                    <span class="role-creator-name">{{ roleCreator.name }}</span>
+                    <svg
+                      v-if="roleCreator.canOpen"
+                      class="role-creator-arrow"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </div>
                 </div>
               </div>
               <div class="action-btns">
@@ -521,6 +545,27 @@ const myVideoPreviewTask = ref(null)
 // 点赞 / 收藏各自的在途状态：互不阻塞，避免快速连点时第二次点击被丢弃
 const pendingInteractions = reactive({ like: false, favorite: false })
 
+// 创作者（characterGroups 返回的 user_info）：
+// - name 是 official 的走普通渲染：只展示名字，不跳转、不带右箭头；
+// - 其他的都可以点击进入创作者主页，并带右箭头；
+// - 有头像才渲染头像，没有头像不渲染。
+const roleCreator = computed(() => {
+  const info = roleCharacter.value?.user_info
+  if (!info || typeof info !== 'object') return null
+  const name = typeof info.name === 'string' ? info.name.trim() : ''
+  if (!name) return null
+  const avatar = typeof info.avatar === 'string' ? info.avatar.trim() : ''
+  const userId = info.user_id ? String(info.user_id) : ''
+  const isOfficial = name.toLowerCase() === 'official'
+  return {
+    name,
+    avatar,
+    userId,
+    isOfficial,
+    canOpen: !isOfficial && Boolean(userId)
+  }
+})
+
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
 const closeCreateDialog = () => { showCreateDialog.value = false }
@@ -604,6 +649,15 @@ const settleRoleMediaTasks = () => {
     .sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
     .map(buildCharacterMediaEntry)
     .filter(Boolean)
+
+  // 先从共享 store 摘除本角色的原始任务并落盘，再补录用户级历史：
+  // saveMediaToAiCreationHistory 内部会 hydrateForUser（可能切换用户作用域），
+  // 放在后面会让「摘除 + persist」作用到切换后的作用域 —— 本角色的任务摘不掉，
+  // 历史卡片写进别的用户作用域，还可能误删那个用户的任务。
+  const finishedClientIds = new Set(finished.map(task => task.clientId))
+  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
+  aiStore.persist()
+
   if (entries.length) {
     const taskIds = new Set(entries.map(entry => entry.taskId))
     generatedMediaEntries.value = [
@@ -635,10 +689,6 @@ const settleRoleMediaTasks = () => {
   )) {
     ElMessage.error(t('chat.failedStartGenerationTask'))
   }
-
-  const finishedClientIds = new Set(finished.map(task => task.clientId))
-  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
-  aiStore.persist()
 }
 
 watch(
@@ -703,6 +753,24 @@ const setFontSize = () => {
 const goBackToChat = () => {
   console.log('[role-info] goBackToChat called, pushing to /chat')
   router.push('/chat')
+}
+
+// 点击创作者：官方创作者（user_info 只有 name）不跳转；
+// 有名字和头像时进入该创作者的创作者主页。
+// name / avatar 顺带带过去，创作者主页可以直接渲染，接口返回后再校正。
+const openCreatorProfile = () => {
+  const creator = roleCreator.value
+  if (!creator?.canOpen) return
+  router.push({
+    name: 'creator',
+    params: { userId: creator.userId },
+    // 创作者资料接口要把「来源角色 id」作为 userId 传过去，这里一起带上
+    query: {
+      name: creator.name,
+      avatar: creator.avatar,
+      characterId: String(roleCharacter.value?.uuid || route.params.characterId || '')
+    }
+  })
 }
 
 // const safeBack = () => {
@@ -1561,6 +1629,61 @@ const clickCreateCharacter = () => {
                 justify-content: center;
                 gap: 10px;
                 margin-top: 6px;
+              }
+
+              // 创作者：名字 / 头像 + 名字 + 右箭头
+              .role-creator {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                font-size: 16px;
+                color: #fff;
+                line-height: 1.2;
+
+                &.is-clickable {
+                  cursor: pointer;
+                  transition: opacity 0.2s ease;
+
+                  &:hover {
+                    opacity: 0.82;
+                  }
+
+                  &:active {
+                    opacity: 0.68;
+                  }
+                }
+
+                .role-creator-label {
+                  color: #ffffffbf;
+                }
+
+                .role-creator-avatar {
+                  width: 24px;
+                  height: 24px;
+                  border-radius: 6px;
+                  object-fit: cover;
+                  flex-shrink: 0;
+                }
+
+                .role-creator-name {
+                  font-weight: 600;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                  max-width: 200px;
+                }
+
+                .role-creator-arrow {
+                  width: 18px;
+                  height: 18px;
+                  flex-shrink: 0;
+                  fill: none;
+                  stroke: currentColor;
+                  stroke-width: 2;
+                  stroke-linecap: round;
+                  stroke-linejoin: round;
+                }
               }
 
               p {

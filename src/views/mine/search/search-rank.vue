@@ -60,7 +60,8 @@ const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
-let appendedByLoadMore = false // 标记 dataArr 的变化是否来自加载更多
+let requestSeq = 0 // 每次发起「加载更多」请求自增，用于识别过期响应
+let appendedKeyword = null // 记录最近一次「加载更多追加」请求对应的关键词
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({
@@ -103,14 +104,13 @@ onMounted(() => {
 
 watch(
   () => props.dataArr,
-  (newVal) => {
-    if (!newVal.length) return
-    // 加载更多造成的数据追加，保留当前翻页状态，不能被旧的 hasMore 覆盖
-    if (appendedByLoadMore) {
-      appendedByLoadMore = false
-      return
-    }
-    // 新的搜索，页码从第一页重新开始
+  () => {
+    // 只有「发起追加请求时的关键词」与「当前关键词」一致，才认定这次 dataArr 变化来自加载更多
+    const isLoadMoreAppend = appendedKeyword !== null && appendedKeyword === props.keyword
+    appendedKeyword = null
+    // 加载更多造成的数据追加，保留当前翻页状态
+    if (isLoadMoreAppend) return
+    // 新的搜索（含空结果），页码从第一页重新开始，避免残留上一轮的翻页状态
     morePage.value = 1
     more.value = props.hasMore
   }
@@ -161,14 +161,23 @@ const searchCharacterFn = async(page = 1) => {
     return
   }
 
+  const seq = ++requestSeq
+  const requestKeyword = props.keyword
+
   try {
     const res = await searchCharacter({
       userId: user.value?.user_id,
-      keyword: props.keyword,
+      keyword: requestKeyword,
       page: pageNum
     })
+    // 响应返回时若已发起更新的请求，或关键词已切换（用户发起了新搜索），
+    // 则该响应已过期，丢弃以免把旧关键词的数据拼接进新搜索结果
+    if (seq !== requestSeq || requestKeyword !== props.keyword) {
+      isLoading.value = false
+      return
+    }
     if (Array.isArray(res.characters) && res.characters.length > 0) {
-      appendedByLoadMore = true
+      appendedKeyword = requestKeyword
       emit('getMore', res.characters)
     }
     // has_more 为 true 时页码加一，下次滚动继续请求；为 false 时说明已经到底，停止请求

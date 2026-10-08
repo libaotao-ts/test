@@ -1207,7 +1207,9 @@ const onPhotoClick = (type) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本
+// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本。
+// 带签名的 URL（sig / exp / signature / token）不能追加参数，否则签名直接失效，
+// 追加了也拿不到新副本 —— 这类 URL 的「重试」只是在等退避（见 downloadImageToLocal）。
 const withCacheBust = (url, attempt) => {
   if (attempt === 0) return url
   // 带签名的 URL 不能追加参数，否则签名失效
@@ -1215,11 +1217,17 @@ const withCacheBust = (url, attempt) => {
   return url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`
 }
 
+// 是否是带签名的媒体地址：这类地址追加参数会失效，且重试命中的还是同一个 CDN 缓存键
+const isSignedMediaUrl = (url) => /[?&](sig|exp|signature|token)=/i.test(url)
+
 // 将图片下载为本地 data URL
 // 部分 CDN（如 media.soultalk.cc）首次请求可能返回不带 CORS 头的缓存副本，
-// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''
+// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''。
+// 带签名的地址无法穿透缓存（withCacheBust 会原样返回），多试只会白等退避时间，
+// 所以这类地址只试一次，失败直接交给「手动下载」引导兜底。
 const downloadImageToLocal = async(url, retries = 3) => {
-  for (let attempt = 0; attempt < retries; attempt++) {
+  const maxAttempts = isSignedMediaUrl(url) ? 1 : retries
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const res = await fetch(withCacheBust(url, attempt))
       if (!res.ok) {
@@ -1239,7 +1247,7 @@ const downloadImageToLocal = async(url, retries = 3) => {
       console.warn(`下载图片失败（第 ${attempt + 1} 次）:`, url, error?.message)
     }
     // 指数退避后重试
-    if (attempt < retries - 1) await sleep(500 * (attempt + 1))
+    if (attempt < maxAttempts - 1) await sleep(500 * (attempt + 1))
   }
   return ''
 }
@@ -1968,7 +1976,10 @@ const submit = async() => {
       // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
       // 而不是被丢到创作中心。
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-      const backToChat = Boolean(returnTo) && router.resolve(returnTo).name === 'chat'
+      // returnTo 来自路由 query（外部可控）：只接受站内相对路径（'/' 开头且不是 '//'），
+      // 再要求它解析到的就是 chat 路由，避免被拼出站外地址或意外目标。
+      const isInternalPath = returnTo.startsWith('/') && !returnTo.startsWith('//')
+      const backToChat = isInternalPath && router.resolve(returnTo).name === 'chat'
 
       if (result) {
         if (backToChat) {

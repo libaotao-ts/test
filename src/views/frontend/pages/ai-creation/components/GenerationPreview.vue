@@ -405,6 +405,8 @@ onBeforeUnmount(() => {
 
 // 揭幕前的黑底遮罩：视频元素在「还没有帧」时露出的是视频层的白色底，
 // 只能用上层元素盖住；遮罩不吃指针事件，原生控件仍可点。
+// transition 只写在 &.is-hidden 上：写在基础规则上就是双向过渡，
+// 「遮罩盖回来」也要走 160ms，换片瞬间仍停在透明状态，等于没有兜底。
 .video-stage-cover {
   position: absolute;
   inset: 0;
@@ -412,10 +414,10 @@ onBeforeUnmount(() => {
   background: #000000;
   opacity: 1;
   pointer-events: none;
-  transition: opacity 160ms ease;
 
   &.is-hidden {
     opacity: 0;
+    transition: opacity 160ms ease;
   }
 }
 
@@ -434,10 +436,11 @@ onBeforeUnmount(() => {
   // 新实例在真实画面解码完成前保持透明：否则切换预览对象时，
   // 上一条视频留在舞台上的画面会短暂可见。
   opacity: 0;
-  transition: opacity 160ms ease;
 
+  // transition 同样只能写在 &.is-ready 上：隐藏必须当帧瞬时生效。
   &.is-ready {
     opacity: 1;
+    transition: opacity 160ms ease;
   }
 }
 

@@ -35,7 +35,19 @@
     "finish": "完成",
     "unexpectedErrorTryLater": "發生未知錯誤，請稍後再試",
     "like": "點讚",
-    "favorite": "收藏"
+    "favorite": "收藏",
+    "creator": "創作者："
+  },
+  "creatorPage": {
+    "back": "返回",
+    "more": "更多",
+    "roles": "角色",
+    "favorites": "收藏",
+    "liked": "已喜歡",
+    "follow": "關注",
+    "followed": "已關注",
+    "fans": "粉絲",
+    "empty": "暫無內容"
   },
   "persona": {
     "createTitle": "創建你的人設",
