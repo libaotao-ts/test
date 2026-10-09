@@ -42,11 +42,15 @@
     "back": "Back",
     "more": "More",
     "roles": "Characters",
+    "album": "Album",
     "favorites": "Favorites",
     "liked": "Liked",
+    "unfavorite": "Unfavorite",
+    "unlike": "Unlike",
     "follow": "Follow",
     "followed": "Following",
     "fans": "Fans",
+    "fansCount": "{count} Fans",
     "empty": "Nothing here yet"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "Name updated",
     "nameEmpty": "Name cannot be empty",
     "namePlaceholder": "Enter your name",
-    "editName": "Edit Name"
+    "editName": "Edit Name",
+    "personalCenter": "Personal Center"
   },
   "aiCreation": {
     "title": "AI Creation",

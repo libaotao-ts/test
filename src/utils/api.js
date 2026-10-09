@@ -14,6 +14,22 @@ export const getCreatorProfile = (params) => {
   })
 }
 
+// 创作者主页「已关注」列表：userId 传主页所属用户的 user_id
+// 返回 { data: [{ userId, name, avatar, stats: { following, followers, interactions }, subscribed }], page, has_more }
+export const getFollowingList = (params) => {
+  return http.get('/v3/ai/following', {
+    ...params
+  })
+}
+
+// 创作者主页「粉丝」列表：userId 传主页所属用户的 user_id
+// 返回结构同 getFollowingList
+export const getFollowersList = (params) => {
+  return http.get('/v3/ai/followers', {
+    ...params
+  })
+}
+
 // 用户钻石记录
 export const getUserHistory = (params) => {
   return http.post('/v3/ai/userHistory', {

@@ -61,7 +61,12 @@ const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
 let requestSeq = 0 // 每次发起「加载更多」请求自增，用于识别过期响应
-let appendedKeyword = null // 记录最近一次「加载更多追加」请求对应的关键词
+// 最近一次由本组件发起、等待被 dataArr 变化消费的「追加」标记：{ keyword, size }。
+// 必须是一次性的：登记 → 父组件 getMore 同步 concat → 紧随其后的那次 dataArr 变化消费掉它。
+// 如果用「关键词」这种常驻状态来判断，同关键词的重复搜索会被误判成加载更多追加。
+let pendingAppend = null
+// 上一次 dataArr 的条数：用来确认这次变化正好是「在旧列表尾部追加了 size 条」
+let lastListLength = 0
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({
@@ -87,6 +92,9 @@ const props = defineProps({
   }
 })
 
+// 初始列表长度：父组件持有 dataArr，加载更多就是在它的尾部 concat
+lastListLength = Array.isArray(props.dataArr) ? props.dataArr.length : 0
+
 onMounted(() => {
   more.value = props.hasMore
   const initPage = Number(props.page)
@@ -104,13 +112,22 @@ onMounted(() => {
 
 watch(
   () => props.dataArr,
-  () => {
-    // 只有「发起追加请求时的关键词」与「当前关键词」一致，才认定这次 dataArr 变化来自加载更多
-    const isLoadMoreAppend = appendedKeyword !== null && appendedKeyword === props.keyword
-    appendedKeyword = null
+  (list) => {
+    const pending = pendingAppend
+    // 一次性标记：不管这次是不是本次追加，都先作废，避免同关键词的新搜索被误判成追加
+    pendingAppend = null
+
+    const length = Array.isArray(list) ? list.length : 0
+    // 只有「紧跟本次 emit 的那次 dataArr 变化」+ 关键词一致 + 条数正好多出追加的条数，
+    // 才认定这次变化来自加载更多的追加；否则一律按「新的搜索」处理。
+    const isLoadMoreAppend = Boolean(pending) &&
+      pending.keyword === props.keyword &&
+      length === lastListLength + pending.size
+    lastListLength = length
+
     // 加载更多造成的数据追加，保留当前翻页状态
     if (isLoadMoreAppend) return
-    // 新的搜索（含空结果），页码从第一页重新开始，避免残留上一轮的翻页状态
+    // 新的搜索（含空结果、同关键词重复搜索），页码从第一页重新开始，避免残留上一轮的翻页状态
     morePage.value = 1
     more.value = props.hasMore
   }
@@ -163,6 +180,9 @@ const searchCharacterFn = async(page = 1) => {
 
   const seq = ++requestSeq
   const requestKeyword = props.keyword
+  // 记下发起请求时的列表引用：请求期间列表被整体替换（用户发起了新搜索 / 清空搜索），
+  // 这条响应就属于旧列表，不能再往新列表里追加
+  const listAtRequest = props.dataArr
 
   try {
     const res = await searchCharacter({
@@ -176,14 +196,28 @@ const searchCharacterFn = async(page = 1) => {
       isLoading.value = false
       return
     }
-    if (Array.isArray(res.characters) && res.characters.length > 0) {
-      appendedKeyword = requestKeyword
-      emit('getMore', res.characters)
+    // 同关键词的重复搜索不会被上面的关键词判断拦住（requestKeyword === props.keyword），
+    // 所以这里再比一次列表引用：列表已被替换说明这是上一轮的响应，直接丢弃。
+    // 否则会把上一页的旧数据追加进新搜索结果，还会让 watch 把这次新搜索误判成「加载更多追加」。
+    if (props.dataArr !== listAtRequest) {
+      isLoading.value = false
+      return
     }
-    // has_more 为 true 时页码加一，下次滚动继续请求；为 false 时说明已经到底，停止请求
-    more.value = Boolean(res.has_more)
-    if (more.value) {
-      morePage.value = pageNum
+    if (Array.isArray(res.characters) && res.characters.length > 0) {
+      // 先登记本次追加（一次性），再 emit：父组件在 getMore 里同步 concat，
+      // 紧随其后的那次 dataArr 变化才会被认成追加，消费后立即作废。
+      pendingAppend = { keyword: requestKeyword, size: res.characters.length }
+      emit('getMore', res.characters)
+      // has_more 为 true 时页码加一，下次滚动继续请求；为 false 时说明已经到底，停止请求
+      more.value = Boolean(res.has_more)
+      if (more.value) {
+        morePage.value = pageNum
+      }
+    } else {
+      // 空结果：没有可追加的数据，必须显式停止翻页。
+      // 否则 has_more 仍为 true 时，哨位停在视口里会一直触发 loadMore，
+      // 反复请求下一页造成死循环。
+      more.value = false
     }
     isLoading.value = false
   } catch (error) {

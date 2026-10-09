@@ -42,11 +42,15 @@
     "back": "返回",
     "more": "更多",
     "roles": "角色",
+    "album": "相冊",
     "favorites": "收藏",
     "liked": "已喜歡",
+    "unfavorite": "取消收藏",
+    "unlike": "取消喜歡",
     "follow": "關注",
     "followed": "已關注",
     "fans": "粉絲",
+    "fansCount": "{count} 位粉絲",
     "empty": "暫無內容"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "名稱已更新",
     "nameEmpty": "名稱不能為空",
     "namePlaceholder": "輸入名稱",
-    "editName": "編輯名稱"
+    "editName": "編輯名稱",
+    "personalCenter": "個人中心"
   },
   "aiCreation": {
     "title": "AI 創作",

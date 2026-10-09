@@ -42,11 +42,15 @@
     "back": "Назад",
     "more": "Ещё",
     "roles": "Персонажи",
+    "album": "Альбом",
     "favorites": "Избранное",
     "liked": "Понравившиеся",
+    "unfavorite": "Убрать из избранного",
+    "unlike": "Убрать лайк",
     "follow": "Подписаться",
     "followed": "Вы подписаны",
     "fans": "Подписчики",
+    "fansCount": "{count} подписчиков",
     "empty": "Пока ничего нет"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "Имя обновлено",
     "nameEmpty": "Имя не может быть пустым",
     "namePlaceholder": "Введите имя",
-    "editName": "Изменить имя"
+    "editName": "Изменить имя",
+    "personalCenter": "Личный кабинет"
   },
   "aiCreation": {
     "title": "AI-творчество",

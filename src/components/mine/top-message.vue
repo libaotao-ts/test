@@ -93,6 +93,24 @@ const openLanguageDialog = () => {
   showLanguageDialog.value = true
 }
 
+// 个人中心：跳到自己（当前登录用户）的创作者主页 creator-info.vue
+// 路由定义见 router/index.js 的 name: 'creator' -> /:lang?/creator/:userId
+const goPersonalCenter = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  router.push({
+    name: 'creator',
+    params: { userId: user.value.user_id },
+    // 带上已有资料，先渲染出来避免白屏（creator-info.vue 会读这两个 query 作为初始值）
+    query: {
+      name: user.value?.name || '',
+      avatar: user.value?.avatar || ''
+    }
+  })
+}
+
 // 修改头像
 const avatarImgUrl = ref('') // 待裁剪的 base64
 const avatarDialogVisible = ref(false) // 裁剪弹窗开关
@@ -344,6 +362,26 @@ const avatarConfirm = async(data) => {
             </svg>
           </div>
           <div class="user-item-title">{{ t('appLanguage.title') }}</div>
+        </div>
+        <!-- 个人中心：跳转 creator-info.vue -->
+        <div class="user-item pointer" @click="goPersonalCenter">
+          <div class="user-item-icon app-user-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="feather-icon"
+            >
+              <path d="M19 19a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2z"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="user-item-title">{{ t('menu.personalCenter') }}</div>
         </div>
         <!-- 登出或登录 -->
         <div class="user-item pointer" @click="isLoggedIn ? logOut() : setStore.showLogin = true">
@@ -771,7 +809,8 @@ const avatarConfirm = async(data) => {
             max-height: 100%;
           }
 
-          &.app-language-icon {
+          &.app-language-icon,
+          &.app-user-icon {
             display: flex;
             align-items: center;
             justify-content: center;

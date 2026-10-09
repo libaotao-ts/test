@@ -42,11 +42,15 @@
     "back": "戻る",
     "more": "その他",
     "roles": "キャラクター",
+    "album": "アルバム",
     "favorites": "お気に入り",
     "liked": "いいね済み",
+    "unfavorite": "お気に入り解除",
+    "unlike": "いいね解除",
     "follow": "フォロー",
     "followed": "フォロー中",
     "fans": "フォロワー",
+    "fansCount": "{count} フォロワー",
     "empty": "まだコンテンツがありません"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "名前を更新しました",
     "nameEmpty": "名前を入力してください",
     "namePlaceholder": "名前を入力",
-    "editName": "名前を編集"
+    "editName": "名前を編集",
+    "personalCenter": "マイページ"
   },
   "aiCreation": {
     "title": "AI作成",

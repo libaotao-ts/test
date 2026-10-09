@@ -42,11 +42,15 @@
     "back": "वापस",
     "more": "और",
     "roles": "पात्र",
+    "album": "एल्बम",
     "favorites": "पसंदीदा",
     "liked": "पसंद किए",
+    "unfavorite": "पसंदीदा हटाएँ",
+    "unlike": "लाइक हटाएँ",
     "follow": "फ़ॉलो करें",
     "followed": "फ़ॉलो कर रहे हैं",
     "fans": "फ़ॉलोअर",
+    "fansCount": "{count} फ़ॉलोअर",
     "empty": "अभी कोई सामग्री नहीं"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "नाम अपडेट किया गया",
     "nameEmpty": "नाम खाली नहीं हो सकता",
     "namePlaceholder": "अपना नाम दर्ज करें",
-    "editName": "नाम संपादित करें"
+    "editName": "नाम संपादित करें",
+    "personalCenter": "व्यक्तिगत केंद्र"
   },
   "aiCreation": {
     "title": "AI निर्माण",

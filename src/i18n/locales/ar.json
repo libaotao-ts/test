@@ -42,11 +42,15 @@
     "back": "رجوع",
     "more": "المزيد",
     "roles": "الشخصيات",
+    "album": "الألبوم",
     "favorites": "المفضلة",
     "liked": "الإعجابات",
+    "unfavorite": "إزالة من المفضلة",
+    "unlike": "إزالة الإعجاب",
     "follow": "متابعة",
     "followed": "تتابعه",
     "fans": "المعجبون",
+    "fansCount": "{count} متابع",
     "empty": "لا يوجد محتوى بعد"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "تم تحديث الاسم",
     "nameEmpty": "لا يمكن أن يكون الاسم فارغًا",
     "namePlaceholder": "أدخل اسمك",
-    "editName": "تعديل الاسم"
+    "editName": "تعديل الاسم",
+    "personalCenter": "المركز الشخصي"
   },
   "aiCreation": {
     "title": "إنشاء بالذكاء الاصطناعي",

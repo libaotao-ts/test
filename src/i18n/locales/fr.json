@@ -42,11 +42,15 @@
     "back": "Retour",
     "more": "Plus",
     "roles": "Personnages",
+    "album": "Album",
     "favorites": "Favoris",
     "liked": "J'aime",
+    "unfavorite": "Retirer des favoris",
+    "unlike": "Retirer le j'aime",
     "follow": "Suivre",
     "followed": "Abonné",
     "fans": "Abonnés",
+    "fansCount": "{count} abonnés",
     "empty": "Aucun contenu pour le moment"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "Nom mis à jour",
     "nameEmpty": "Le nom ne peut pas être vide",
     "namePlaceholder": "Entrez votre nom",
-    "editName": "Modifier le nom"
+    "editName": "Modifier le nom",
+    "personalCenter": "Centre personnel"
   },
   "aiCreation": {
     "title": "Création IA",

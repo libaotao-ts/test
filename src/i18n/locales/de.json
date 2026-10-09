@@ -42,11 +42,15 @@
     "back": "Zurück",
     "more": "Mehr",
     "roles": "Charaktere",
+    "album": "Album",
     "favorites": "Favoriten",
     "liked": "Gefällt mir",
+    "unfavorite": "Favorit entfernen",
+    "unlike": "Like entfernen",
     "follow": "Folgen",
     "followed": "Gefolgt",
     "fans": "Fans",
+    "fansCount": "{count} Fans",
     "empty": "Noch keine Inhalte"
   },
   "persona": {
@@ -98,7 +102,8 @@
     "nameUpdated": "Name aktualisiert",
     "nameEmpty": "Name darf nicht leer sein",
     "namePlaceholder": "Namen eingeben",
-    "editName": "Namen bearbeiten"
+    "editName": "Namen bearbeiten",
+    "personalCenter": "Persönlicher Bereich"
   },
   "aiCreation": {
     "title": "KI-Erstellung",
