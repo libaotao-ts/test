@@ -117,8 +117,19 @@
     "setupTitle": "إعداد القصة",
     "enterTheater": "ادخل المسرح",
     "reading": "جارٍ القراءة",
+    "writing": "جارٍ الكتابة",
     "preparing": "جارٍ التحضير…",
-    "createFailed": "تعذّر بدء القصة. حاول مرة أخرى."
+    "createFailed": "تعذّر بدء القصة. حاول مرة أخرى.",
+    "settings": "الإعدادات",
+    "bioLabel": "نبذة",
+    "greetingLabel": "الافتتاحية",
+    "descriptionLabel": "التفاصيل",
+    "branchStatus": "اختيار الفرع",
+    "chooseNext": "اختر خطوتك التالية",
+    "orTypeYourOwn": "أو اكتب جملتك الخاصة",
+    "inputPlaceholder": "اكتب رسالة…",
+    "choicesFailed": "تعذّر تحميل الخيارات. حاول مرة أخرى.",
+    "sendFailed": "تعذّر الإرسال. حاول مرة أخرى."
   },
   "aiCreation": {
     "title": "إنشاء بالذكاء الاصطناعي",

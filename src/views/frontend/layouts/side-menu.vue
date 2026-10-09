@@ -133,6 +133,7 @@ import { normalizeLanguage } from '@/i18n'
 import { router } from '@/router'
 import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
+import { getStorePath } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { logEvent } from '@/utils/logger'
@@ -218,7 +219,7 @@ const showGiftCenter = () => {
 }
 
 const goProCenter = () => {
-  pushRouter('/store')
+  pushRouter(getStorePath())
   logEvent('click_get_pro', {
     place: 'side_menu'
   })

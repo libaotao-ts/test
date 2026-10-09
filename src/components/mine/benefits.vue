@@ -85,6 +85,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { getTask, getTaskReward } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, computed, ref, watch } from 'vue'
@@ -124,7 +125,7 @@ const resolveTaskIcon = (icon) => {
 
 const clickCoins = () => {
   setStore.showBenefits = false
-  router.push('/store')
+  router.push(getStorePath())
 }
 
 // === 每日签到卡片：与签到弹窗共用 useCheckIn 控制器，状态经当天缓存天然同步 ===
@@ -148,8 +149,8 @@ const handleCheckInClaim = async() => {
 
 const handleCheckInGetMore = () => {
   setStore.showBenefits = false
-  if (route.fullPath !== '/store') {
-    router.push({ path: '/store' })
+  if (!isStoreRoute(route)) {
+    router.push({ path: getStorePath() })
   }
 }
 
@@ -211,8 +212,8 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
-    if (route.fullPath !== '/store') {
-      router.push({ path: '/store' })
+    if (!isStoreRoute(route)) {
+      router.push({ path: getStorePath() })
     }
     // router.push({
     //   path: '/store',

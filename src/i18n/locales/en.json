@@ -117,8 +117,19 @@
     "setupTitle": "Story Setup",
     "enterTheater": "Enter the theater",
     "reading": "Reading",
+    "writing": "Writing",
     "preparing": "Preparing…",
-    "createFailed": "Couldn't start the story. Please try again."
+    "createFailed": "Couldn't start the story. Please try again.",
+    "settings": "Settings",
+    "bioLabel": "Bio",
+    "greetingLabel": "Opening",
+    "descriptionLabel": "Details",
+    "branchStatus": "Branching",
+    "chooseNext": "Choose your next step",
+    "orTypeYourOwn": "Or type your own line",
+    "inputPlaceholder": "Type a message…",
+    "choicesFailed": "Couldn't load the choices. Please try again.",
+    "sendFailed": "Couldn't send. Please try again."
   },
   "aiCreation": {
     "title": "AI Creation",

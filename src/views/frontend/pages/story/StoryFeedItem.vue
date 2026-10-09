@@ -54,9 +54,11 @@ const hasVideo = computed(() => Boolean(props.character?.video) && !videoFailed.
 
 // 兜底图只走安全字段。photos[] 每一项都带 paid / price，
 // 退到 ultra_hd / large 这类会把付费锁图免费全屏放出来，所以一律不碰。
+// cover 优先于 webp_cover：两者是同一张画，但 webp_cover 被压成了 320x487 的低清版，
+// 体积反而是 cover 的 10~60 倍（实测一页 10 个角色：25.0MB vs 1.52MB）。
 const posterSrc = computed(() => {
   const c = props.character || {}
-  return c.webp_cover || c.cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
+  return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
 
 const imgSrc = ref(IMG_DEFAULT)

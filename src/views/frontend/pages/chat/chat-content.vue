@@ -148,7 +148,7 @@
                   {{ i.text }}
                 </p>
                 <!-- 消息模糊mask遮罩层 -->
-                <div v-if="item.masked" class="masked pointer" @click.stop="router.push('/store')">
+                <div v-if="item.masked" class="masked pointer" @click.stop="router.push(getStorePath())">
                   <div class="get_pro">
                     {{ $t('chat.getPro') }}
                   </div>
@@ -196,7 +196,7 @@
                   </div>
                 </div>
               </div>
-              <div class="spicy_pro pointer" v-if="item.masked" @click="router.push('/store')">
+              <div class="spicy_pro pointer" v-if="item.masked" @click="router.push(getStorePath())">
                 <div class="lft">
                   <img class="lft_f_img" src="@/assets/pic/star_left.png" alt="">
                   <img class="lft_r_img" src="@/assets/pic/star_right.png" alt="">
@@ -653,6 +653,7 @@ import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
+import { getStorePath } from '@/utils/storeEntry'
 import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
@@ -1575,7 +1576,7 @@ const regenerateInspirationAuReply = async(conversationId) => {
 
   // 权限不足，返回商店
   if (actionObj.action === 'action' && actionObj.type === 'store') {
-    router.push('/store')
+    router.push(getStorePath())
     return null
   }
 
@@ -1761,7 +1762,7 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
       const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
       if (isSubscribe || actionObj.type === 'store') {
         // 跳订阅 / 商店
-        router.push('/store')
+        router.push(getStorePath())
       } else {
         openGemsInsufficientPurchase()
       }
@@ -1864,7 +1865,7 @@ const chatAction = async(flag) => {
       const actionObj = parseActionParams(res.action)
       const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
       if (isSubscribe || actionObj.type === 'store') {
-        router.push('/store')
+        router.push(getStorePath())
       } else {
         setStore.showGemsDialog = true
       }
@@ -2221,7 +2222,7 @@ const changeModel = (data) => {
     characterStore.model = data.client_id
   } else {
     // 跳转到商店购买
-    router.push('/store')
+    router.push(getStorePath())
   }
   modelShow.value = false
 }
@@ -2703,7 +2704,7 @@ const clickGenerateImage = async() => {
 
   // 宝石不足，跳转商店
   if ((user.value?.gems ?? 0) < 50) {
-    router.push('/store')
+    router.push(getStorePath())
     return
   }
 

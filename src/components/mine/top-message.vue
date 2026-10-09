@@ -5,7 +5,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { onClickOutside, useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
@@ -14,6 +14,8 @@ import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
+import { ensureSubscriptionsConfig, isTieredSubscriptionProduct, resolveSubscriptionPlanName } from '@/utils/subscriptionPlans'
 import { ElLoading, ElMessage } from 'element-plus'
 
 useSetFontSize()
@@ -72,6 +74,10 @@ const toggleProfileMenu = () => {
   profileMenuOpen.value = !profileMenuOpen.value
 }
 
+// 商店有两个页面（旧的 /store 与新的 /store1），由 userinfo 的 use_old_subscription 决定，
+// 统一走 getStorePath()，别在这里写死路径
+const goStore = () => router.push(getStorePath())
+
 onClickOutside(infoMenuRef, () => { infoMenuOpen.value = false })
 onClickOutside(profileMenuRef, () => { profileMenuOpen.value = false })
 
@@ -118,6 +124,23 @@ const productPlanKey = computed(() => PRODUCT_PLAN_I18N_KEYS[productId.value] ||
 const productPlanFallback = computed(() =>
   productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
 )
+
+// 新版订阅（basic/premium/elite × weekly/monthly/yearly 共 9 档）在 remote 的
+// subscriptions_config 里各有自己的 name（如 BasicWeeklySetmeal），徽章直接显示它。
+// 上面那套「取 product 的最后一段」的老逻辑区分不出这三档 ——
+// basic.weekly / premium.weekly / elite.weekly 都会取到 weekly，显示成同一个 Weekly Pro。
+// 配置不在手边（本次会话还没进过商店页）时 resolveSubscriptionPlanName 返回空，自动落回老标签。
+const remotePlanName = ref('')
+const refreshRemotePlanName = async() => {
+  const product = user.value?.product
+  if (!isTieredSubscriptionProduct(product)) {
+    remotePlanName.value = ''
+    return
+  }
+  await ensureSubscriptionsConfig()
+  remotePlanName.value = resolveSubscriptionPlanName(product)
+}
+watch(() => user.value?.product, refreshRemotePlanName, { immediate: true })
 
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
@@ -250,11 +273,11 @@ const avatarConfirm = async(data) => {
   <div class="top-message">
     <!-- 侧边栏菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
-      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store' && route.name !== 'store1'" />
+      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && !isStoreRoute(route)" />
     </div>
     <!-- 礼包中心 -->
     <div
-      v-if="isBelow && route.name !== 'store' && route.name !== 'store1'"
+      v-if="isBelow && !isStoreRoute(route)"
       class="benefits-icon"
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
@@ -264,12 +287,12 @@ const avatarConfirm = async(data) => {
     <div class="search-icon pointer" @click="router.replace('/search')">
       <span class="top-bar-icon icon-search" />
     </div>
-    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">{{ t('chat.getPro') }}</div>
+    <div v-if="!isBelow" class="getPro pointer" @click="goStore">{{ t('chat.getPro') }}</div>
     <!-- 钻石余额 -->
     <div
       class="coins pointer"
       :class="isBelow ? 'isBlow-coins' : ''"
-      @click="router.push('/store')"
+      @click="goStore"
     >
       <img src="@/assets/pic/coinsIcn.png" alt="" />
       {{ user?.gems || 0 }}
@@ -345,16 +368,18 @@ const avatarConfirm = async(data) => {
             >
               {{ user?.name || '' }}
             </div>
-            <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store1')">
+            <div v-if="!user?.product" class="pro-img pointer" @click="goStore">
               <img src="@/assets/pic/pro-icon.png" alt="" />
               <span>{{ t('chat.getPro') }}</span>
             </div>
-            <div v-else class="pro pointer" @click="router.push('/store')">
-              {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
+            <div v-else class="pro pointer" @click="goStore">
+              <!-- 新版订阅直接显示 remote 里的 name（如 BasicWeeklySetmeal），不再拼「 Plan」 -->
+              <template v-if="remotePlanName">{{ remotePlanName }}</template>
+              <template v-else>{{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}</template>
             </div>
           </div>
         </div>
-        <div class="user-item pointer" @click="router.push('/store')">
+        <div class="user-item pointer" @click="goStore">
           <div class="user-item-icon app-pro"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
           <div class="user-item-title">{{ t('chat.getPro') }}</div>
         </div>

@@ -1,37 +1,59 @@
 <template>
   <div class="story-setup" role="dialog" aria-modal="true">
-    <div class="story-setup-mask" @click="onClose"></div>
+    <!-- 角色图铺满整屏当背景，不再塞在卡片里的框中。
+         用 <img> 而不是 CSS background-image：这样才有 error 事件可以兜底 -->
+    <img class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
+    <div class="story-setup-scrim"></div>
 
     <div class="story-setup-panel">
-      <div class="story-setup-bg" :style="bgStyle"></div>
-
-      <div class="story-setup-header">
-        <div class="story-setup-title">
-          <span class="story-setup-title-script">Story Setup</span>
-          <span class="story-setup-title-main">{{ $t('story.setupTitle') }}</span>
-        </div>
-        <button class="story-setup-close pointer" type="button" :aria-label="$t('common.close')" @click="onClose">
-          <img src="@/assets/pic/close.png" alt="" />
+      <div class="story-setup-top">
+        <button class="story-setup-back pointer" type="button" :aria-label="$t('common.close')" @click="onClose">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
         </button>
+
+        <img class="story-setup-avatar" :src="avatarSrc" alt="" @error="onAvatarError" />
+
+        <div class="story-setup-names">
+          <div class="story-setup-name">{{ name }}</div>
+          <div class="story-setup-sub">{{ $t('story.settings') }}</div>
+        </div>
       </div>
 
       <div class="story-setup-body">
         <div class="story-setup-card">
-          <div v-if="title" class="story-setup-heading">{{ title }}</div>
-          <p v-if="bio" class="story-setup-text">{{ bio }}</p>
-          <div v-if="greeting" class="story-setup-bubble">{{ greeting }}</div>
-          <img class="story-setup-image" :src="imageSrc" alt="" @error="onImgError" />
+          <div class="story-setup-tag">{{ $t('story.setupTitle') }}</div>
+          <h2 v-if="name" class="story-setup-title">{{ name }}</h2>
+
+          <div v-if="personality.length" class="story-setup-chips">
+            <span v-for="tag in personality" :key="tag" class="story-setup-chip">{{ tag }}</span>
+          </div>
+
+          <section v-if="bio" class="story-setup-section">
+            <div class="story-setup-label">{{ $t('story.bioLabel') }}</div>
+            <p class="story-setup-text">{{ bio }}</p>
+          </section>
+
+          <section v-if="greeting" class="story-setup-section">
+            <div class="story-setup-label">{{ $t('story.greetingLabel') }}</div>
+            <p class="story-setup-text">{{ greeting }}</p>
+          </section>
+
+          <!-- description 是结构化的角色档案（Name/Age/Personality/Background…），
+               通常最长，放最后；纯文本渲染，靠 white-space: pre-wrap 保留原本的换行 -->
+          <section v-if="description" class="story-setup-section">
+            <div class="story-setup-label">{{ $t('story.descriptionLabel') }}</div>
+            <p class="story-setup-text">{{ description }}</p>
+          </section>
         </div>
       </div>
 
       <div class="story-setup-footer">
         <p v-if="error" class="story-setup-error">{{ error }}</p>
         <button class="story-setup-enter pointer" type="button" :disabled="loading" @click="onEnter">
-          <span class="story-setup-spark" aria-hidden="true">✦</span>
-          <span class="story-setup-enter-text">
-            {{ loading ? $t('story.preparing') : $t('story.enterTheater') }}
-          </span>
-          <span class="story-setup-spark" aria-hidden="true">✦</span>
+          {{ loading ? $t('story.preparing') : $t('story.enterTheater') }}
         </button>
       </div>
     </div>
@@ -40,15 +62,15 @@
 
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
-import { getModel, userChat } from '@/utils/api'
+import { userChat } from '@/utils/api'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
-import { useCharacterInfo } from '@/store/info/index.ts'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
   // randomCharacters 返回的那个角色对象
@@ -62,7 +84,6 @@ useSetFontSize()
 const { t } = useI18n()
 const router = useRouter()
 const mainStore = useMainStore()
-const characterStore = useCharacterInfo()
 const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 
@@ -73,46 +94,37 @@ const error = ref('')
 // 不然会出现「用户已经关掉弹窗，页面却自己跳走了」。
 let requestToken = 0
 
-const imageSrc = ref(IMG_DEFAULT)
-const posterSrc = computed(() => {
+// 背景用 cover 而不是 webp_cover：两者是同一张图，但 webp_cover 被压成了
+// 320x487 的低清版本（实测 6 个角色都是），铺满全屏会明显发虚，
+// 而且体积反而是 cover 的 10~60 倍（1.8~3.4MB vs 57~231KB）。
+const backgroundSrc = ref(IMG_DEFAULT)
+const coverSrc = computed(() => {
   const c = props.character || {}
-  return c.webp_cover || c.cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
+  return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
-// 兜底图只走安全字段：photos[] 每项带 paid/price，退到 ultra_hd 会把付费锁图放出来
-watch(posterSrc, (value) => { imageSrc.value = value || IMG_DEFAULT }, { immediate: true })
+watch(coverSrc, (v) => { backgroundSrc.value = v || IMG_DEFAULT }, { immediate: true })
+const onBgError = () => { backgroundSrc.value = IMG_DEFAULT }
 
-const bgStyle = computed(() => ({ backgroundImage: `url("${imageSrc.value}")` }))
-
-// 标题优先取 description 里的 "Title:" 那一行，取不到退回角色名。
-// 这个映射是对着参考图猜的，看着不对改这里就行。
-const title = computed(() => {
-  const description = props.character?.description || ''
-  const matched = description.match(/^[ \t]*Title:[ \t]*(.+)$/im)
-  return matched?.[1]?.trim() || props.character?.name || ''
+const avatarSrc = ref(IMG_DEFAULT)
+const avatarSrcRaw = computed(() => {
+  const c = props.character || {}
+  return c.avatar || c.cover || IMG_DEFAULT
 })
+watch(avatarSrcRaw, (v) => { avatarSrc.value = v || IMG_DEFAULT }, { immediate: true })
 
+// 标题就是角色名（对齐参考图）
+const name = computed(() => props.character?.name || props.character?.original_name || '')
 const bio = computed(() => props.character?.bio || '')
+const description = computed(() => props.character?.description || '')
 const greeting = computed(() => props.character?.greeting || '')
+const personality = computed(() => {
+  const list = props.character?.personality
+  return Array.isArray(list) ? list.filter(Boolean) : []
+})
 
-const onImgError = () => { imageSrc.value = IMG_DEFAULT }
+const onAvatarError = () => { avatarSrc.value = IMG_DEFAULT }
 
-// 与聊天页保持一致（chat-content.vue:2193-2208）：按 id 升序取第一个当默认，
-// store 里已经有选择就沿用，保证两个页面用的是同一个 model。
-const resolveModel = async() => {
-  if (characterStore.model) return characterStore.model
-  try {
-    const res = await getModel()
-    if (!Array.isArray(res) || !res.length) return ''
-    res.sort((a, b) => a.id - b.id)
-    const clientId = res[0]?.client_id || ''
-    if (clientId) characterStore.model = clientId
-    return clientId
-  } catch (err) {
-    console.error('获取 model 列表失败:', err)
-    return ''
-  }
-}
-
+// model 的解析抽到了 useStoryModel.js，场景页也要用同一套
 const onEnter = async() => {
   if (loading.value || !props.character?.uuid) return
 
@@ -121,7 +133,7 @@ const onEnter = async() => {
   const token = ++requestToken
 
   try {
-    const model = await resolveModel()
+    const model = await resolveStoryModel()
     const res = await userChat(
       {
         storymode: true,
@@ -169,165 +181,203 @@ const onClose = () => {
     height: 100dvh;
     // 高于侧栏(99)和遮罩(90)：弹窗是模态的
     z-index: 120;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    overflow: hidden;
+    background: #000;
   }
 
-  .story-setup-mask {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.72);
-  }
-
+  // 桌面端把内容收在居中的一列里，否则一行文字会横跨 1440px，很难读
   .story-setup-panel {
     position: relative;
     width: 100%;
-    max-width: calc(560 / 16 * 1rem);
     height: 100%;
-    max-height: 100dvh;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+
+    @media (min-width: 768px) {
+      max-width: calc(600 / 16 * 1rem);
+    }
   }
 
-  // 角色图铺满整个弹窗底，压暗+模糊，保证上面的文字都读得清
   .story-setup-bg {
     position: absolute;
     top: 0;
     left: 0;
-    right: 0;
-    bottom: 0;
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-    filter: blur(14px) brightness(0.4);
-    transform: scale(1.1);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
   }
 
-  .story-setup-header {
+  // 压暗，保证上面卡片里的文字都读得清
+  .story-setup-scrim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(8, 6, 14, 0.28) 0%,
+      rgba(8, 6, 14, 0.66) 32%,
+      rgba(8, 6, 14, 0.88) 70%,
+      rgba(8, 6, 14, 0.95) 100%
+    );
+  }
+
+  .story-setup-top {
     position: relative;
+    z-index: 2;
     flex: 0 0 auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 18 / 16 * 1rem) calc(16 / 16 * 1rem) calc(12 / 16 * 1rem);
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: calc(10 / 16 * 1rem);
+    padding: calc(env(safe-area-inset-top, 0px) + 12 / 16 * 1rem) calc(14 / 16 * 1rem) calc(10 / 16 * 1rem);
 
-    .story-setup-title {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.15;
-
-      .story-setup-title-script {
-        font-family: Georgia, 'Times New Roman', serif;
-        font-style: italic;
-        font-size: calc(13 / 16 * 1rem);
-        letter-spacing: 0.12em;
-        color: rgba(255, 255, 255, 0.85);
-      }
-
-      .story-setup-title-main {
-        font-family: Georgia, 'Times New Roman', serif;
-        font-weight: 700;
-        font-size: calc(26 / 16 * 1rem);
-        letter-spacing: 0.02em;
-        color: #fff;
-      }
-    }
-
-    .story-setup-close {
-      position: absolute;
-      top: calc(env(safe-area-inset-top, 0px) + 16 / 16 * 1rem);
-      right: calc(16 / 16 * 1rem);
-      width: calc(36 / 16 * 1rem);
-      height: calc(36 / 16 * 1rem);
+    .story-setup-back {
+      flex: 0 0 auto;
+      width: calc(30 / 16 * 1rem);
+      height: calc(30 / 16 * 1rem);
       padding: 0;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.35);
+      border: 0;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
 
-      &:dir(rtl) {
-        right: auto;
-        left: calc(16 / 16 * 1rem);
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .story-setup-avatar {
+      flex: 0 0 auto;
+      width: calc(42 / 16 * 1rem);
+      height: calc(42 / 16 * 1rem);
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .story-setup-names {
+      flex: 1 1 auto;
+      min-width: 0;
+
+      .story-setup-name {
+        font-size: calc(17 / 16 * 1rem);
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
-      img {
-        width: 50%;
-        height: 50%;
-        object-fit: contain;
+      .story-setup-sub {
+        margin-top: calc(2 / 16 * 1rem);
+        font-size: calc(13 / 16 * 1rem);
+        color: rgba(255, 255, 255, 0.62);
       }
     }
   }
 
   .story-setup-body {
     position: relative;
+    z-index: 2;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 0 calc(16 / 16 * 1rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+    // 卡片自己就是滚动区的视觉边界，再挂一条系统滚动条很难看
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    padding: 0 calc(14 / 16 * 1rem);
+    // 给底部按钮让位，否则最后一段会被按钮压住
+    padding-bottom: calc(96 / 16 * 1rem);
   }
 
   .story-setup-card {
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: calc(20 / 16 * 1rem);
-    background: rgba(24, 22, 34, 0.62);
-    backdrop-filter: blur(8px);
-    padding: calc(20 / 16 * 1rem);
-    margin-bottom: calc(16 / 16 * 1rem);
+    border-radius: calc(24 / 16 * 1rem);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(18, 16, 26, 0.55);
+    backdrop-filter: blur(10px);
+    padding: calc(18 / 16 * 1rem);
 
-    .story-setup-heading {
-      font-family: Georgia, 'Times New Roman', serif;
-      font-weight: 700;
-      font-size: calc(20 / 16 * 1rem);
-      line-height: 1.35;
-      color: #fff;
-      text-align: center;
-      margin-bottom: calc(14 / 16 * 1rem);
-    }
-
-    .story-setup-text {
-      font-size: calc(14 / 16 * 1rem);
-      line-height: 1.7;
-      color: rgba(255, 255, 255, 0.86);
-      margin: 0 0 calc(14 / 16 * 1rem);
-      white-space: pre-wrap;
-    }
-
-    .story-setup-bubble {
-      font-size: calc(14 / 16 * 1rem);
-      line-height: 1.7;
-      color: rgba(255, 255, 255, 0.9);
+    .story-setup-tag {
+      display: inline-block;
+      padding: calc(5 / 16 * 1rem) calc(12 / 16 * 1rem);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: calc(14 / 16 * 1rem);
-      padding: calc(12 / 16 * 1rem) calc(14 / 16 * 1rem);
-      margin-bottom: calc(14 / 16 * 1rem);
-      white-space: pre-wrap;
+      font-size: calc(13 / 16 * 1rem);
+      color: rgba(255, 255, 255, 0.85);
     }
 
-    .story-setup-image {
-      display: block;
-      width: 100%;
-      border-radius: calc(14 / 16 * 1rem);
-      object-fit: cover;
+    .story-setup-title {
+      margin: calc(14 / 16 * 1rem) 0 0;
+      font-size: calc(30 / 16 * 1rem);
+      font-weight: 700;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .story-setup-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(8 / 16 * 1rem);
+      margin-top: calc(14 / 16 * 1rem);
+
+      .story-setup-chip {
+        padding: calc(5 / 16 * 1rem) calc(12 / 16 * 1rem);
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        font-size: calc(13 / 16 * 1rem);
+        color: rgba(255, 255, 255, 0.92);
+        white-space: nowrap;
+      }
+    }
+
+    .story-setup-section {
+      margin-top: calc(14 / 16 * 1rem);
+      border-radius: calc(16 / 16 * 1rem);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      padding: calc(14 / 16 * 1rem);
+
+      .story-setup-label {
+        margin-bottom: calc(8 / 16 * 1rem);
+        font-size: calc(13 / 16 * 1rem);
+        color: rgba(255, 255, 255, 0.55);
+      }
+
+      .story-setup-text {
+        margin: 0;
+        font-size: calc(15 / 16 * 1rem);
+        line-height: 1.75;
+        color: rgba(255, 255, 255, 0.92);
+        white-space: pre-wrap;
+      }
     }
   }
 
   .story-setup-footer {
-    position: relative;
-    flex: 0 0 auto;
-    padding: calc(10 / 16 * 1rem) calc(16 / 16 * 1rem)
-      calc(env(safe-area-inset-bottom, 0px) + 18 / 16 * 1rem);
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: calc(12 / 16 * 1rem) calc(14 / 16 * 1rem)
+      calc(env(safe-area-inset-bottom, 0px) + 16 / 16 * 1rem);
+    background: linear-gradient(to top, rgba(8, 6, 14, 0.96) 55%, rgba(8, 6, 14, 0));
 
     .story-setup-error {
       margin: 0 0 calc(10 / 16 * 1rem);
@@ -340,37 +390,24 @@ const onClose = () => {
     .story-setup-enter {
       width: 100%;
       height: calc(52 / 16 * 1rem);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: calc(10 / 16 * 1rem);
-      border-radius: 999px;
-      border: 1px solid rgba(255, 239, 99, 0.55);
-      background: rgba(20, 20, 39, 0.7);
+      border-radius: calc(14 / 16 * 1rem);
+      border: 1.5px solid rgba(232, 196, 122, 0.75);
+      background: rgba(20, 18, 28, 0.8);
       backdrop-filter: blur(6px);
+      font-size: calc(17 / 16 * 1rem);
+      font-weight: 600;
+      color: #f7efdc;
       cursor: pointer;
       transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
 
       &:hover:not(:disabled) {
-        background: rgba(20, 20, 39, 0.85);
-        border-color: #ffef63;
+        background: rgba(32, 28, 44, 0.9);
+        border-color: #e8c47a;
       }
 
       &:disabled {
         opacity: 0.6;
         cursor: default;
-      }
-
-      .story-setup-enter-text {
-        font-size: calc(17 / 16 * 1rem);
-        font-weight: 600;
-        color: #ffef63;
-      }
-
-      .story-setup-spark {
-        font-size: calc(12 / 16 * 1rem);
-        line-height: 1;
-        color: #ffef63;
       }
     }
   }

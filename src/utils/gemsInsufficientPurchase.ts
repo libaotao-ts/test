@@ -2,6 +2,7 @@ import { router } from '@/router'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits'
+import { getStorePath } from '@/utils/storeEntry'
 import { markGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers'
 
 /**
@@ -17,5 +18,5 @@ export const openGemsInsufficientPurchase = () => {
   }
 
   markGemsInsufficientStoreEntry()
-  void router.push('/store')
+  void router.push(getStorePath())
 }

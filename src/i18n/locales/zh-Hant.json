@@ -117,8 +117,19 @@
     "setupTitle": "故事設定",
     "enterTheater": "進入劇場",
     "reading": "閱讀中",
+    "writing": "撰寫中",
     "preparing": "正在準備…",
-    "createFailed": "無法開始故事，請再試一次。"
+    "createFailed": "無法開始故事，請再試一次。",
+    "settings": "設定",
+    "bioLabel": "簡介",
+    "greetingLabel": "開場白",
+    "descriptionLabel": "詳細設定",
+    "branchStatus": "分支選擇",
+    "chooseNext": "選擇你的下一步",
+    "orTypeYourOwn": "或輸入你自己的台詞",
+    "inputPlaceholder": "輸入訊息…",
+    "choicesFailed": "無法取得選項，請再試一次。",
+    "sendFailed": "發送失敗，請再試一次。"
   },
   "aiCreation": {
     "title": "AI 創作",

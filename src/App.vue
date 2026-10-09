@@ -6,6 +6,7 @@ import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewU
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
+import { getStorePath } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
@@ -210,7 +211,7 @@ watch(
 
 const handleCheckInClaimMore = () => {
   setStore.showCheckIn = false
-  router.push('/store')
+  router.push(getStorePath())
 }
 
 // const loginFn = () => {

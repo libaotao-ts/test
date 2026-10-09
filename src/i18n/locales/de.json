@@ -117,8 +117,19 @@
     "setupTitle": "Story-Einrichtung",
     "enterTheater": "Das Theater betreten",
     "reading": "Liest",
+    "writing": "Schreibt",
     "preparing": "Wird vorbereitet…",
-    "createFailed": "Story konnte nicht gestartet werden. Bitte erneut versuchen."
+    "createFailed": "Story konnte nicht gestartet werden. Bitte erneut versuchen.",
+    "settings": "Einstellungen",
+    "bioLabel": "Profil",
+    "greetingLabel": "Eröffnung",
+    "descriptionLabel": "Details",
+    "branchStatus": "Verzweigung",
+    "chooseNext": "Wähle deinen nächsten Schritt",
+    "orTypeYourOwn": "Oder gib deine eigene Zeile ein",
+    "inputPlaceholder": "Nachricht eingeben…",
+    "choicesFailed": "Optionen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "sendFailed": "Senden fehlgeschlagen. Bitte erneut versuchen."
   },
   "aiCreation": {
     "title": "KI-Erstellung",

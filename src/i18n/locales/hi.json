@@ -117,8 +117,19 @@
     "setupTitle": "कहानी सेटअप",
     "enterTheater": "थिएटर में प्रवेश करें",
     "reading": "पढ़ रहे हैं",
+    "writing": "लिख रहे हैं",
     "preparing": "तैयार हो रहा है…",
-    "createFailed": "कहानी शुरू नहीं हो सकी। फिर से कोशिश करें।"
+    "createFailed": "कहानी शुरू नहीं हो सकी। फिर से कोशिश करें।",
+    "settings": "सेटिंग्स",
+    "bioLabel": "परिचय",
+    "greetingLabel": "शुरुआत",
+    "descriptionLabel": "विवरण",
+    "branchStatus": "शाखा",
+    "chooseNext": "अपना अगला कदम चुनें",
+    "orTypeYourOwn": "या अपनी पंक्ति लिखें",
+    "inputPlaceholder": "संदेश लिखें…",
+    "choicesFailed": "विकल्प लोड नहीं हो सके। फिर से कोशिश करें।",
+    "sendFailed": "भेज नहीं सका। फिर से कोशिश करें।"
   },
   "aiCreation": {
     "title": "AI निर्माण",

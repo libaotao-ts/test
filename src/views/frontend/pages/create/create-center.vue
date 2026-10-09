@@ -410,6 +410,7 @@ import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHist
 import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { getStorePath } from '@/utils/storeEntry'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
@@ -898,7 +899,7 @@ const handleGenerateActionError = (error) => {
     // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次，
     // 未填完的内容照旧由表单缓存保留（组件卸载时正常落盘）
     skipLeaveConfirm = true
-    router.push('/store')
+    router.push(getStorePath())
     return true
   }
 

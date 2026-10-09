@@ -45,6 +45,7 @@
 import { settingStore } from '@/store/notPresist'
 import { router } from '@/router'
 import { getDiamondExchange } from '@/utils/api'
+import { getStorePath } from '@/utils/storeEntry'
 import { inject } from 'vue'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -76,7 +77,7 @@ const exchange_list = [
 
 const clickUpgrade = () => {
   setStore.showGemsDialog = false
-  router.push('/store')
+  router.push(getStorePath())
 }
 
 // 点击兑换消息

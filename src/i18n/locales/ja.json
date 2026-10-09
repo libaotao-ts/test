@@ -117,8 +117,19 @@
     "setupTitle": "ストーリー設定",
     "enterTheater": "劇場に入る",
     "reading": "読書中",
+    "writing": "執筆中",
     "preparing": "準備中…",
-    "createFailed": "ストーリーを開始できませんでした。もう一度お試しください。"
+    "createFailed": "ストーリーを開始できませんでした。もう一度お試しください。",
+    "settings": "設定",
+    "bioLabel": "プロフィール",
+    "greetingLabel": "オープニング",
+    "descriptionLabel": "詳細設定",
+    "branchStatus": "分岐選択",
+    "chooseNext": "次の一手を選ぶ",
+    "orTypeYourOwn": "自分でセリフを入力する",
+    "inputPlaceholder": "メッセージを入力…",
+    "choicesFailed": "選択肢を取得できませんでした。もう一度お試しください。",
+    "sendFailed": "送信できませんでした。もう一度お試しください。"
   },
   "aiCreation": {
     "title": "AI作成",

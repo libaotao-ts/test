@@ -117,8 +117,19 @@
     "setupTitle": "Impostazione storia",
     "enterTheater": "Entra nel teatro",
     "reading": "In lettura",
+    "writing": "In scrittura",
     "preparing": "Preparazione…",
-    "createFailed": "Impossibile avviare la storia. Riprova."
+    "createFailed": "Impossibile avviare la storia. Riprova.",
+    "settings": "Impostazioni",
+    "bioLabel": "Profilo",
+    "greetingLabel": "Apertura",
+    "descriptionLabel": "Dettagli",
+    "branchStatus": "Diramazione",
+    "chooseNext": "Scegli il prossimo passo",
+    "orTypeYourOwn": "Oppure scrivi la tua battuta",
+    "inputPlaceholder": "Scrivi un messaggio…",
+    "choicesFailed": "Impossibile caricare le opzioni. Riprova.",
+    "sendFailed": "Invio non riuscito. Riprova."
   },
   "aiCreation": {
     "title": "Creazione AI",

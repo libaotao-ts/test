@@ -117,8 +117,19 @@
     "setupTitle": "Configuración de la historia",
     "enterTheater": "Entrar al teatro",
     "reading": "Leyendo",
+    "writing": "Escribiendo",
     "preparing": "Preparando…",
-    "createFailed": "No se pudo iniciar la historia. Inténtalo de nuevo."
+    "createFailed": "No se pudo iniciar la historia. Inténtalo de nuevo.",
+    "settings": "Ajustes",
+    "bioLabel": "Perfil",
+    "greetingLabel": "Apertura",
+    "descriptionLabel": "Detalles",
+    "branchStatus": "Bifurcación",
+    "chooseNext": "Elige tu próximo paso",
+    "orTypeYourOwn": "O escribe tu propia línea",
+    "inputPlaceholder": "Escribe un mensaje…",
+    "choicesFailed": "No se pudieron cargar las opciones. Inténtalo de nuevo.",
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo."
   },
   "aiCreation": {
     "title": "Creación con IA",

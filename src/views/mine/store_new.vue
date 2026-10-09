@@ -40,7 +40,14 @@
         <!-- tab1：订阅套餐。档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合。
              权益、价格、首购价、主题色全部来自 remote 的 subscriptions_config，前端不写死业务数据。 -->
         <section v-show="activeTab === 'subscribe'" class="tab-panel aiChat">
-          <div class="plan-panel" :style="{ '--tier-color': activeHighlightColor }">
+          <div
+            class="plan-panel"
+            :style="{
+              '--tier-color': activeHighlightColor,
+              '--tier-color-soft': tierColorSoft,
+              '--tier-color-edge': tierColorEdge
+            }"
+          >
             <!-- 档位切换。指示器是独立的 span，放在按钮外层，
                  否则会被按钮自己的背景盖住；位移用 transform 而不是 left，避免移动端重排。 -->
             <div class="tier-tabs" role="tablist">
@@ -206,6 +213,7 @@ import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting, getNewUserEntitlements } from '@/utils/api'
+import { readField, setSubscriptionsConfig, toPayProductId } from '@/utils/subscriptionPlans'
 import { logEvent } from '@/utils/logger'
 import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
@@ -249,23 +257,9 @@ const TIER_CONFIG_KEY = {
 const selectedTier = ref('premium')
 const selectedPeriod = ref('yearly')
 
-// 后台可能给自定义字段加下划线前缀（如 _productId），两种形态都接受（同 newUserOfferState.mjs）
-const readField = (item, name) => item?.[name] ?? item?.[`_${name}`]
-
-// 支付系统认的商品 id 是 `com.aismart.webchat.<名字>` 这一套
-// （仓库里能确认的：yearly / semiannually / monthly / item1..6 / sum2 / sum3），
-// 而远程配置 subscriptions_config 里给的是短名（如 elite.yearly）。
-// 所以下单时要补上前缀；已经带前缀的值原样返回，重复调用也安全。
-//
-// 注意：basic/premium/elite × weekly/monthly/yearly 这 9 个新商品后端还没注册进
-// 支付白名单（Constant.AiProducts），注册好之前会返回 "Invalid product ID" ——
-// 那是后端配置问题，不是这里拼错。注册完成后这个映射无需改动。
-const PAY_PRODUCT_PREFIX = 'com.aismart.webchat.'
-const toPayProductId = (raw) => {
-  const value = String(raw ?? '').trim()
-  if (!value) return ''
-  return value.startsWith(PAY_PRODUCT_PREFIX) ? value : `${PAY_PRODUCT_PREFIX}${value}`
-}
+// readField / toPayProductId 挪到了 @/utils/subscriptionPlans：
+// 顶栏的「当前订阅」徽章也要按同一套前缀规则去 subscriptions_config 里匹配商品，
+// 两边共用一份实现，免得前缀改了只改一处。
 
 // 文案一律走本地 locale；远程只提供数值和 key。远程的 title 是中文整句，
 // 只在本地 key 缺失时兜底（仓库里新用户商品那套已经踩过一次远程覆盖 i18n 的坑）。
@@ -274,12 +268,6 @@ const localText = (key, fallback) => {
   return value === key ? (fallback || '') : value
 }
 
-const HIGHLIGHT_RE = /<highlight>(.*?)<\/highlight>/s
-const firstHighlight = (value) => {
-  const match = String(value ?? '').match(HIGHLIGHT_RE)
-  return match ? match[1] : ''
-}
-// durationPrice 只有第一个 <highlight> 是价格，所以能取出来时用本地单位重新拼，取不到才整段去掉标签兜底
 // 卡片下方那行「折算价」。配置里的 durationPrice / firstDurationPrice 是**折算到每周**的
 // （形如 $2.31/Week，九档全是 /Week），但原文是英文；这里只取里面的金额，
 // 后缀统一换成按语言本地化的「/週」。
@@ -478,6 +466,19 @@ const periodCards = computed(() =>
 const activeHighlightColor = computed(() =>
   readField(activeSetmeal.value, 'highlight_color') || readField(tierSetmeals.value[0], 'highlight_color') || '#CAD1FF'
 )
+
+// 档位色是 remote 下发的 hex，这里转成带透明度的 rgba 给选中列的底色用。
+// 用 color-mix() 少写这几行也行，但远程色值不可控（万一下发的是 8 位 hex 或色名就整条失效），
+// 在 JS 里转换能明确兜底。
+const hexToRgba = (hex, alpha) => {
+  const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex ?? '').trim())
+  if (!match) return ''
+  const [r, g, b] = match.slice(1).map((part) => parseInt(part, 16))
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+// 选中列的底色与描边：比原来只有「加粗变白」明显得多，而且跟着档位走
+const tierColorSoft = computed(() => hexToRgba(activeHighlightColor.value, 0.18) || 'rgba(255, 255, 255, 0.07)')
+const tierColorEdge = computed(() => hexToRgba(activeHighlightColor.value, 0.45) || 'rgba(255, 255, 255, 0.16)')
 
 const ctaLabel = computed(() => localText('store.plan.cta', readField(activeSetmeal.value, 'upgradeTitle')))
 
@@ -705,8 +706,10 @@ const storeSetting = async() => {
       }
     })
 
-    // subscriptions_config 不在 config 的 key 里，上面的 merge 循环接不住，必须显式接住
+    // subscriptions_config 不在 config 的 key 里，上面的 merge 循环接不住，必须显式接住。
+    // 同时写进共享缓存，顶栏的订阅徽章要用（见 utils/subscriptionPlans）。
     subscriptionsConfig.value = res?.subscriptions_config ?? null
+    setSubscriptionsConfig(subscriptionsConfig.value)
     applyDefaultSelection()
 
     parsePaymentMethod(res)
@@ -990,7 +993,7 @@ const handleTaskCenterClick = () => {
         // 旧设计专门有一整块 .lang-* 媒体查询来兜这件事，这里靠 min-height + 折行自己扛。
         .benefit-table {
           margin: 0 auto 20px;
-          border-radius: 20px;
+          // border-radius: 20px;
           // background: rgba(255, 255, 255, 0.03);
           overflow: hidden;
 
@@ -1028,14 +1031,21 @@ const handleTaskCenterClick = () => {
             hyphens: auto;
           }
 
-          // 当前档位那一列提亮，另外两列压暗，对比关系一眼能看出来
+          // 当前档位那一列提亮，另外两列压暗，对比关系一眼能看出来。
+          // 选中列给一层档位色底的圆角块：只靠字重和颜色在白字灰字之间差别太弱，
+          // 尤其在深色底 + 数值都是短字符串的时候（1.5k / 3 / 100）。
+          // 底色用档位色（basic 淡蓝 / premium 橙 / elite 粉），和档位指示器、
+          // 选中周期卡的描边是同一套颜色，切档时整页一起变。
           .benefit-col {
             color: rgba(255, 255, 255, 0.5);
-            transition: color 0.2s ease;
+            transition: color 0.2s ease, background-color 0.2s ease;
 
             &.is-active {
               color: #fff;
               font-weight: 600;
+              background: var(--tier-color-soft, rgba(255, 255, 255, 0.07));
+              border-radius: 10px;
+              box-shadow: inset 0 0 0 1px var(--tier-color-edge, rgba(255, 255, 255, 0.16));
             }
           }
 

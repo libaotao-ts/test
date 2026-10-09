@@ -117,8 +117,19 @@
     "setupTitle": "Настройка истории",
     "enterTheater": "Войти в театр",
     "reading": "Чтение",
+    "writing": "Написание",
     "preparing": "Подготовка…",
-    "createFailed": "Не удалось начать историю. Попробуйте ещё раз."
+    "createFailed": "Не удалось начать историю. Попробуйте ещё раз.",
+    "settings": "Настройки",
+    "bioLabel": "Профиль",
+    "greetingLabel": "Начало",
+    "descriptionLabel": "Подробности",
+    "branchStatus": "Ветвление",
+    "chooseNext": "Выберите следующий шаг",
+    "orTypeYourOwn": "Или введите свою реплику",
+    "inputPlaceholder": "Введите сообщение…",
+    "choicesFailed": "Не удалось загрузить варианты. Попробуйте ещё раз.",
+    "sendFailed": "Не удалось отправить. Попробуйте ещё раз."
   },
   "aiCreation": {
     "title": "AI-творчество",

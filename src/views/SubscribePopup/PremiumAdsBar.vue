@@ -10,6 +10,7 @@
 
 <script setup>
 import { settingStore } from '@/store/notPresist'
+import { getStorePath } from '@/utils/storeEntry'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import SimpleGradientText from '../../components/SimpleGradientText.vue'
@@ -19,7 +20,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 function gotoSubscribe() {
-  router.push('/store')
+  router.push(getStorePath())
   setStore.showGemsDialog = false
 }
 

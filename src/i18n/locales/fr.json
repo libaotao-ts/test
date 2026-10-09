@@ -117,8 +117,19 @@
     "setupTitle": "Configuration de l'histoire",
     "enterTheater": "Entrer dans le théâtre",
     "reading": "Lecture",
+    "writing": "Rédaction",
     "preparing": "Préparation…",
-    "createFailed": "Impossible de démarrer l'histoire. Réessaie."
+    "createFailed": "Impossible de démarrer l'histoire. Réessaie.",
+    "settings": "Réglages",
+    "bioLabel": "Profil",
+    "greetingLabel": "Ouverture",
+    "descriptionLabel": "Détails",
+    "branchStatus": "Embranchement",
+    "chooseNext": "Choisis ta prochaine étape",
+    "orTypeYourOwn": "Ou écris ta propre réplique",
+    "inputPlaceholder": "Écris un message…",
+    "choicesFailed": "Impossible de charger les options. Réessaie.",
+    "sendFailed": "Échec de l'envoi. Réessaie."
   },
   "aiCreation": {
     "title": "Création IA",
