@@ -639,6 +639,7 @@
         "bestValue": "一番お得"
       },
       "comingSoon": "このプランはまだご利用いただけません。今しばらくお待ちください。",
+      "total": "合計",
       "cta": "今すぐ享受"
     },
     "pricePerWeek": "{price}/週",

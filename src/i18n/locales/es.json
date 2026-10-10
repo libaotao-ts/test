@@ -639,6 +639,7 @@
         "bestValue": "Mejor opción"
       },
       "comingSoon": "Este plan aún no está disponible. ¡Pronto habrá novedades!",
+      "total": "Total",
       "cta": "Disfrutar ahora"
     },
     "pricePerWeek": "{price}/semana",

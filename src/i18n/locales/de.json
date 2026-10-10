@@ -639,6 +639,7 @@
         "bestValue": "Bestes Angebot"
       },
       "comingSoon": "Dieser Tarif ist noch nicht verfügbar. Bald mehr!",
+      "total": "Gesamt",
       "cta": "Jetzt genießen"
     },
     "pricePerWeek": "{price}/Woche",

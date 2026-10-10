@@ -16,7 +16,6 @@
            宝石 tab 的「储值额外宝石 +20%」角标也要用，挂到其中一个 section 上另一个就拿不到 -->
       <div
         class="store-main-layout"
-        :class="{ 'is-stacked': isStacked }"
         :style="{
           '--tier-color': activeHighlightColor,
           '--tier-color-soft': tierColorSoft,
@@ -49,16 +48,28 @@
 
         <!-- tab1：订阅套餐。档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合。
              权益、价格、首购价、主题色全部来自 remote 的 subscriptions_config，前端不写死业务数据。 -->
-        <section v-show="activeTab === 'subscribe'" class="tab-panel aiChat">
+        <section v-show="showSubscribePanel" class="tab-panel aiChat">
+          <!-- 三张档位底图各占一层，靠 opacity 交叉淡入淡出。
+               不能直接换 background-image —— 那个属性不可过渡，切档时整块底图会硬跳一下，
+               看着就是「闪」。分层之后既能淡入淡出，也顺带让三张图在首次渲染时就都解码好。 -->
+          <span
+            v-for="(bg, key) in TIER_BACKGROUNDS"
+            :key="key"
+            class="tier-bg-layer"
+            :class="{ 'is-on': selectedTier === key }"
+            :style="{ backgroundImage: `url(${bg})` }"
+            aria-hidden="true"
+          ></span>
+
           <div class="plan-panel">
-            <!-- 档位切换。指示器是独立的 span，放在按钮外层，
-                 否则会被按钮自己的背景盖住；位移用 transform 而不是 left，避免移动端重排。 -->
+            <div class="panel-title">
+              <span class="panel-title-mark" aria-hidden="true"></span>
+              {{ t('store.subscriptionLevel') }}
+            </div>
+
+            <!-- 档位切换：通栏三段式（设计稿），选中段用档位色底。
+                 不用滑动指示器了 —— 分段式本身方向中立，RTL 下不需要额外处理。 -->
             <div class="tier-tabs" role="tablist">
-              <span
-                class="tier-indicator"
-                :style="{ '--tier-index': selectedTierIndex }"
-                aria-hidden="true"
-              ></span>
               <button
                 v-for="tier in tierTabs"
                 :key="tier.key"
@@ -71,6 +82,37 @@
               >
                 {{ tier.label }}
               </button>
+            </div>
+
+            <!-- 计费周期。顺序按配置的 index 排（年→月→周），每张卡自带下单按钮，
+                 所以底下不再放一个总 CTA —— 那会和「买哪一张」对不上。 -->
+            <div class="period-cards">
+              <article
+                v-for="card in periodCards"
+                :key="card.key"
+                class="period-card"
+                :class="{ selected: selectedPeriod === card.key, 'is-disabled': card.disabled }"
+                :style="{ '--tier-color': card.highlightColor || activeHighlightColor }"
+                @click="selectedPeriod = card.key"
+              >
+                <span v-if="card.badge" class="period-badge">{{ card.badge }}</span>
+                <div class="period-name">{{ card.name }}</div>
+                <div class="period-price-row">
+                  <span class="period-per-week">{{ card.perWeek }}</span>
+                  <span v-if="card.total" class="period-total">
+                    <s>{{ card.total }}</s> {{ t('store.plan.total') }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="period-btn"
+                  :disabled="card.disabled"
+                  @click.stop="buyPeriod(card.key)"
+                >
+                  {{ ctaLabel }}
+                </button>
+                <div v-if="card.note" class="period-note">{{ card.note }}</div>
+              </article>
             </div>
 
             <!-- 权益对比。行数、顺序、三档数值都由 base_rights 决定：
@@ -98,112 +140,68 @@
                   <el-icon v-if="cell.type === 'check'" class="cell-check"><Check /></el-icon>
                   <el-icon v-else-if="cell.type === 'cross'" class="cell-cross"><Close /></el-icon>
                   <span v-else class="cell-text">{{ cell.value }}</span>
+                  <!-- 比上一档更好的行：remote 的 rights[].upgraded -->
+                  <span v-if="cell.upgraded" class="cell-up" aria-hidden="true">↑</span>
                 </div>
               </div>
             </div>
-
-            <!-- 计费周期。三张必须同时可见才能对比，所以窄屏也保持三列 -->
-            <div class="period-cards">
-              <article
-                v-for="card in periodCards"
-                :key="card.key"
-                class="period-card"
-                :class="{ selected: selectedPeriod === card.key, 'is-disabled': card.disabled }"
-                :style="{ '--tier-color': card.highlightColor || activeHighlightColor }"
-                @click="selectedPeriod = card.key"
-              >
-                <span v-if="card.badge" class="period-badge">{{ card.badge }}</span>
-                <div class="period-name">{{ card.name }}</div>
-                <div class="period-price">{{ card.price }}</div>
-                <div class="period-weekly">{{ card.duration }}</div>
-                <div v-if="card.note" class="period-note">{{ card.note }}</div>
-              </article>
-            </div>
-
-            <button type="button" class="cta-btn" @click="handleEnjoyNowClick">
-              <span class="cta-label">{{ ctaLabel }}</span>
-            </button>
           </div>
         </section>
 
-        <!-- tab2：获取更多宝石 -->
-        <section v-show="activeTab === 'gems'" class="tab-panel moreGems">
+        <!-- tab2：获取更多宝石（宽屏时是右栏） -->
+        <section v-show="showGemsPanel" class="tab-panel moreGems">
+          <div class="panel-title">
+            <span class="panel-title-mark" aria-hidden="true"></span>
+            {{ t('store.getMoreGems') }}
+          </div>
+
           <!-- 余额卡片 -->
           <div class="gems-balance-card">
             <img class="balance-gem-icon" src="@/assets/pic/coinsIcn.png" alt="" />
             <div class="balance-text">
               <span class="balance-label">{{ t('subscribe.balanceLabel') }}</span>
               <span class="balance-value">{{ user?.gems || 0 }}</span>
-              <span class="balance-unit">{{ t('gems.gemsUnit') }}</span>
+              <!-- <span class="balance-unit">{{ t('gems.gemsUnit') }}</span> -->
             </div>
           </div>
 
-          <div class="gems-columns">
-            <div class="gems-main-col">
-              <div class="gems-title">{{ t('store.getMoreGems') }}</div>
-              <div class="gems-grid">
-                <div
-                  v-for="(item, index) in gemPacks"
-                  :key="item.name"
-                  class="gem-card"
-                  :class="{
-                    selected: !isBelow && selectedGem === index,
-                    // 有赠送角标的卡片要留出顶部空间，否则角标会压住居中的宝石数量
-                    'has-tag': item.data.showBonus
-                  }"
-                  @click="isBelow ? handleGemClick(index) : selectedGem = index"
-                >
-                  <!-- 赠送标签：显不显示由配置的 showBonus 决定 -->
-                  <div
-                    v-if="item.data.showBonus"
-                    class="gem-tag"
-                  >
-                    <span class="gem-tag-text">+{{ bonusText(item.data.bonus) }}</span>
-                    <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
-                  </div>
-                  <!-- 订阅的「储值额外宝石」加成。赠送角标在左上，这个放右上，互不打架 -->
-                  <div v-if="topupBonus" class="gem-tag-topup">+{{ topupBonus }}</div>
-                  <div class="gem-content">
-                    <div class="gem-info-left">
-                      <div class="gem-count">
-                        x{{ gemFinalTotal(item) }}
-                        <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
-                      </div>
-                      <!-- 订阅加成的小字：写清算式，让上面那个数对得上 -->
-                      <div class="gem-topup-note" v-if="topupPercent">
-                        {{ gemTotal(item) }} × (1+{{ topupBonus }})
-                      </div>
-                      <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
-                      <div class="gem-original-price" v-if="item.data.showBonus">
-                        <s>{{ item.data.gemCount }} {{ t('gems.gemsUnit') }}</s>
-                      </div>
-                    </div>
-                    <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
-                    <img class="gem-img" :src="gemImage(item)" alt="" />
-                  </div>
-                  <!-- 价格条本身就是下单按钮：点哪一档就买哪一档。
-                       不再需要「先选中、再点下面的立即充值」两步。
-                       @click.stop 是为了不让它顺带触发外层的「选中卡片」。 -->
-                  <div
-                    class="gem-price-bar"
-                    :class="{ active: isBelow || selectedGem === index }"
-                    role="button"
-                    :aria-label="`${item.data.price}`"
-                    @click.stop="handleGemClick(index)"
-                  >{{ item.data.price }}</div>
-                </div>
-              </div>
-            </div>
+          <!-- 6 个钻石包，纵向一行一个：左图 + 数量 + 右侧价格。
+               整行就是下单目标，点哪一行买哪一档（不再有「先选中再点按钮」两步）。 -->
+          <div class="gem-rows">
+            <button
+              v-for="(item, index) in gemPacks"
+              :key="item.name"
+              type="button"
+              class="gem-row"
+              :class="{ selected: !isBelow && selectedGem === index }"
+              @click="handleGemClick(index)"
+            >
+              <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
+              <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
+              <img class="gem-row-img" :src="gemImage(item)" alt="" />
+              <span class="gem-row-info">
+                <span class="gem-row-count">
+                  x{{ gemFinalTotal(item) }}
+                  <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
+                </span>
+                <!-- 订阅加成的小字：写清算式，让上面那个数对得上 -->
+                <span class="gem-row-note" v-if="topupPercent">{{ gemTotal(item) }} × (1+{{ topupBonus }})</span>
+                <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
+                <s class="gem-row-base" v-if="item.data.showBonus">{{ item.data.gemCount }}</s>
+              </span>
+              <span class="gem-row-price">
+                <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
+                {{ item.data.price }}
+              </span>
+            </button>
+          </div>
 
-            <!-- 设计稿这里是「赚取任务栏」（签到/分享/邀请），暂不做。
-                 右列先放原有的兑换规则说明，保持信息不丢；不需要就删掉这个 aside。 -->
-            <aside class="gems-side-col">
-              <div class="gems-info-row">
-                <div class="gems-info-tag gems-info-tag-small" v-html="isBelow ? t('store.tradeRule.gemToMessage') : t('store.tradeRule.gemToMessage').replace('=', '<br/>=')"></div>
-                <div class="gems-info-tag" v-html="isBelow ? t('store.tradeRule.gemsForPhoto') : t('store.tradeRule.gemsForPhoto').replace('=', '<br/>=')"></div>
-                <div class="gems-info-tag" v-html="isBelow ? t('store.tradeRule.createAIVideos') : t('store.tradeRule.createAIVideos').replace(/ /, '<br/>')"></div>
-              </div>
-            </aside>
+          <!-- What Gems Do ?：标题用 remote 下发的，三条规则用已有的 i18n -->
+          <div class="gems-rule">
+            <div class="gems-rule-title" v-if="gemRuleTitle">{{ gemRuleTitle }}</div>
+            <div class="gems-rule-line">{{ t('store.tradeRule.gemToMessage') }}</div>
+            <div class="gems-rule-line">{{ t('store.tradeRule.gemsForPhoto') }}</div>
+            <div class="gems-rule-line">{{ t('store.tradeRule.createAIVideos') }}</div>
           </div>
         </section>
       </div>
@@ -214,9 +212,13 @@
 <script setup>
 import Good from '@/components/Good.vue'
 import TopMessage from '@/components/mine/top-message.vue'
+// 订阅面板的档位背景图。用静态 import 而不是动态 require：
+// 动态拼路径在文件缺失时会抛 "Cannot find module" 把面板搞白，静态 import 缺文件在构建期就报错。
+import tierBgBasic from '@/assets/pic/Groupbs.jpg'
+import tierBgPremium from '@/assets/pic/Grouppr.jpg'
+import tierBgElite from '@/assets/pic/Groupel.jpg'
 import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting, getNewUserEntitlements } from '@/utils/api'
 import {
   ensureSubscriptionsConfig,
@@ -247,7 +249,12 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const isBelow = useMediaQuery('(max-width: 767px)')
-const settingStore = useSettingStore()
+// ≥900 起两块面板并排显示，顶部那两个 tab 就藏起来；窄屏才回到「一次看一个」。
+// 用 computed 控制 v-show，而不是靠 CSS 去覆盖 v-show 写下的 inline display:none
+// （那样得靠 !important 硬顶，很容易在后面被别人改坏）。
+const isWideLayout = useMediaQuery('(min-width: 900px)')
+const showSubscribePanel = computed(() => isWideLayout.value || activeTab.value === 'subscribe')
+const showGemsPanel = computed(() => isWideLayout.value || activeTab.value === 'gems')
 const selectedGem = ref(0)
 
 // ---- 订阅套餐：档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合 ----
@@ -256,6 +263,15 @@ const subscriptionsConfig = ref(null)
 // 新版钻石档位。挂在 purchase_config 下面（不是顶层），2026-10 起才下发；
 // 没下发时 gemPacks 会回退到旧的 config.GEM_SETMEAL，页面不会空。
 const gemsConfig = ref(null)
+// purchase_config.other_config：目前只用到 gem_rule_title（「What Gems Do ?」的标题）
+const otherConfig = ref(null)
+
+// 设计稿指定的三张档位底图，跟着当前选中的档位切
+const TIER_BACKGROUNDS = {
+  basic: tierBgBasic,
+  premium: tierBgPremium,
+  elite: tierBgElite
+}
 
 // 首购资格。该字段名以后端为准；样例返回里暂时没有这一项，
 // 缺失或接口失败一律按「非首购」处理（对齐仓库既有的 fail-closed 基调，绝不会显示错价）。
@@ -309,29 +325,10 @@ const switchTab = (tab) => {
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 
-// Responsive layout
-const layoutMode = ref('desktop') // 'desktop' | 'tablet' | 'stacked' | 'mobile'
-
-// 断点必须与 <style> 里的 media query 保持一致,否则会出现样式叠加冲突:
-//   ≤767px → mobile(@media max-width:767px)
-//   768–899px → stacked(.is-stacked 类)
-//   900–1023px → tablet(@media 900–1023px)
-//   ≥1024px → desktop(@media min-width:1024px)
-const updateLayout = () => {
-  const width = window.innerWidth
-  if (width < 768) {
-    layoutMode.value = 'mobile'
-  } else if (width < 900) {
-    layoutMode.value = 'stacked'
-  } else if (width < 1024) {
-    layoutMode.value = 'tablet'
-  } else {
-    layoutMode.value = 'desktop'
-  }
-}
-
-const isStacked = computed(() => layoutMode.value === 'stacked')
-
+// 响应式完全交给 CSS media query（断点见 <style> 里的注释），JS 这边只需要
+// 知道「够不够宽到并排」——就是上面那个 isWideLayout。
+// 原来那套 layoutMode / updateLayout / isStacked 在样式里根本没有对应规则，
+// 是个空转的 resize 监听，这次一并删掉了。
 // 周期判定：productId 的后缀最可靠（basic.weekly → weekly），
 // 退回 name 里的关键字（BasicMonthSetmeal → month，注意不是 monthly）。
 const resolvePeriodKey = (setmeal) => {
@@ -371,12 +368,6 @@ const benefitHeadTitle = computed(() =>
   localText('store.plan.col.benefit', readField(uiConfig.value.benefits_header, 'title'))
 )
 
-// 档位指示器的选中下标，靠它做 translateX
-const selectedTierIndex = computed(() => {
-  const index = tierTabs.value.findIndex((item) => item.key === selectedTier.value)
-  return index < 0 ? 0 : index
-})
-
 // 当前档位的 3 条套餐。顺序沿用远程数组顺序（weekly → monthly → yearly，与设计稿一致）；
 // 远程另给了 index 字段，要改排序改这里一行即可。
 const tierSetmeals = computed(() => {
@@ -410,7 +401,13 @@ const benefitRows = computed(() => {
         const match = Array.isArray(rights)
           ? rights.find((item) => readField(item, 'key') === key)
           : null
-        return { tier, ...formatCell(fixed ? fixedValue : readField(match, 'value')) }
+        return {
+          tier,
+          // 比上一档更好的行打一个 ↑（设计稿里 Premium / Elite 列上那些小箭头）。
+          // 只有非 fixed 的行才有这个字段，fixed 的三档一样、本来就不该有箭头。
+          upgraded: !fixed && readField(match, 'upgraded') === true,
+          ...formatCell(fixed ? fixedValue : readField(match, 'value'))
+        }
       })
     }
   })
@@ -448,35 +445,48 @@ const badgeText = (raw, { discountAllowed = true } = {}) => {
 }
 
 const periodCards = computed(() =>
-  tierSetmeals.value.map((setmeal) => {
-    const periodKey = resolvePeriodKey(setmeal)
-    const firstPrice = readField(setmeal, 'firstPrice')
-    const price = readField(setmeal, 'price')
-    // 首购价只在「有资格 + 该周期确实配了首购价」时才用。
-    // 年缴三档的 firstPrice 都是空串，所以即便有资格也照常走正常价。
-    const useFirst = canBuyFirstSubscription.value && Boolean(firstPrice)
-    const durationRaw = useFirst
-      ? readField(setmeal, 'firstDurationPrice')
-      : readField(setmeal, 'durationPrice')
-    return {
-      key: periodKey,
-      name: localText(`store.plan.period.${periodKey}`, readField(setmeal, 'title')),
-      price: (useFirst ? firstPrice : price) || '',
-      duration: durationText(durationRaw),
-      note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note'), {
-        firstPrice: useFirst ? firstPrice : '',
-        price,
-        periodKey
-      }),
-      // 折扣角标跟首购资格走：没资格时不显示，避免「原价 + 60% OFF」这种误导
-      badge: badgeText(readField(setmeal, 'upgradeBtnRightMessage'), {
-        discountAllowed: canBuyFirstSubscription.value
-      }),
-      highlightColor: readField(setmeal, 'highlight_color') || '',
-      // 没有 productId 就是后端还没上这一档：置灰不可点
-      disabled: !readField(setmeal, 'productId')
-    }
-  })
+  // 接口数组原序是 周→月→年，设计稿是 年→月→周，所以按配置里的 _index 升序排
+  // （年缴 0 / 月缴 1 / 周缴 2）。缺字段的排到最后，不至于整块乱序。
+  [...tierSetmeals.value]
+    .sort((a, b) => {
+      const ia = Number(readField(a, 'index'))
+      const ib = Number(readField(b, 'index'))
+      return (Number.isFinite(ia) ? ia : Number.MAX_SAFE_INTEGER)
+        - (Number.isFinite(ib) ? ib : Number.MAX_SAFE_INTEGER)
+    })
+    .map((setmeal) => {
+      const periodKey = resolvePeriodKey(setmeal)
+      const firstPrice = readField(setmeal, 'firstPrice')
+      const price = readField(setmeal, 'price')
+      // 首购价只在「有资格 + 该周期确实配了首购价」时才用。
+      // 年缴三档的 firstPrice 都是空串，所以即便有资格也照常走正常价。
+      const useFirst = canBuyFirstSubscription.value && Boolean(firstPrice)
+      const durationRaw = useFirst
+        ? readField(setmeal, 'firstDurationPrice')
+        : readField(setmeal, 'durationPrice')
+      return {
+        key: periodKey,
+        name: localText(`store.plan.period.${periodKey}`, readField(setmeal, 'title')),
+        // 大号那行是「折算到每周」的价，右面跟一条划线的总价（$39.99 Total）
+        perWeek: durationText(durationRaw),
+        total: (useFirst ? firstPrice : price) || '',
+        perLabel: localText(`store.plan.per.${periodKey}`, ''),
+        price: (useFirst ? firstPrice : price) || '',
+        duration: durationText(durationRaw),
+        note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note'), {
+          firstPrice: useFirst ? firstPrice : '',
+          price,
+          periodKey
+        }),
+        // 折扣角标跟首购资格走：没资格时不显示，避免「原价 + 60% OFF」这种误导
+        badge: badgeText(readField(setmeal, 'upgradeBtnRightMessage'), {
+          discountAllowed: canBuyFirstSubscription.value
+        }),
+        highlightColor: readField(setmeal, 'highlight_color') || '',
+        // 没有 productId 就是后端还没上这一档：置灰不可点
+        disabled: !readField(setmeal, 'productId')
+      }
+    })
 )
 
 const activeHighlightColor = computed(() =>
@@ -498,7 +508,12 @@ const tierColorEdge = computed(() => hexToRgba(activeHighlightColor.value, 0.45)
 
 const ctaLabel = computed(() => localText('store.plan.cta', readField(activeSetmeal.value, 'upgradeTitle')))
 
-const handleEnjoyNowClick = async () => {
+// 钻石侧栏底部那块说明的标题，直接用 remote 下发的 other_config.gem_rule_title（线上是 "What Gems Do"）。
+// 本地 i18n 里没有对应 key —— 新增要同步 11 个语言文件，这一版先不擅自加。
+// 底部三条规则继续用已有的 store.tradeRule.*，那三个是翻译好的。
+const gemRuleTitle = computed(() => String(readField(otherConfig.value, 'gem_rule_title') ?? '').trim())
+
+const handleEnjoyNowClick = async() => {
   // ① 登录守卫必须在最前面。旧代码先查 setmeal 再查登录，
   //    未登录用户点到未配置的档位会被前面那条 return 静默吃掉，既没提示也没跳转。
   if (!user.value?.user_id) {
@@ -564,6 +579,13 @@ const handleEnjoyNowClick = async () => {
   } finally {
     Loading.close()
   }
+}
+
+// 计划卡上的下单按钮：先把选中周期切到这张卡，再走原来的下单流程。
+// handleEnjoyNowClick 是同步读 selectedPeriod 的，所以先赋值再调用即可，中间不需要 await。
+const buyPeriod = async(periodKey) => {
+  selectedPeriod.value = periodKey
+  await handleEnjoyNowClick()
 }
 
 // ---- 宝石礼包：卡片上的展示值全部来自 remoteconfig 的 GEM_SETMEAL ----
@@ -654,7 +676,7 @@ const gemFinalTotal = (item) => {
   return topupPercent.value > 0 ? Math.round(base * (1 + topupPercent.value / 100)) : base
 }
 
-const handleGemClick = async (index) => {
+const handleGemClick = async(index) => {
   const gemSetmeal = gemPacks.value[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
@@ -737,13 +759,10 @@ onMounted(async() => {
     place: 'store_page'
   })
   ga4ViewItemList('store', 'Store')
-  updateLayout()
-  window.addEventListener('resize', updateLayout)
 })
 
 onUnmounted(() => {
   syncPageScrollbarClass(false)
-  window.removeEventListener('resize', updateLayout)
 })
 
 const goBack = () => {
@@ -803,6 +822,7 @@ const storeSetting = async() => {
     setSubscriptionsConfig(subscriptionsConfig.value)
     // 新版钻石档位挂在 purchase_config 下面（不是顶层）
     gemsConfig.value = res?.purchase_config?.gems_config ?? null
+    otherConfig.value = res?.purchase_config?.other_config ?? null
     applyDefaultSelection()
 
     parsePaymentMethod(res)
@@ -862,9 +882,6 @@ const makeSetmealHasPowerItems = () => {
   })
 }
 
-const handleTaskCenterClick = () => {
-  settingStore.showBenefits = true
-}
 </script>
 
 <style lang="scss" scoped>
@@ -908,27 +925,6 @@ const handleTaskCenterClick = () => {
       justify-content: space-between;
       // min-width: 900px;
 
-      .logo {
-        height: 48px;
-        position: fixed;
-        top: 0;
-        left: 60px;
-        z-index: 99;
-
-        display: flex;
-        align-items: center;
-
-        .logo-icon {
-          width: 40px;
-          height: 40px;
-        }
-
-        .logo-text {
-          width: 80px;
-          height: 40px;
-        }
-      }
-
       .header-below {
         width: 100%;
         padding: 0 15px;
@@ -965,12 +961,39 @@ const handleTaskCenterClick = () => {
       position: relative;
       overflow-x: hidden;
 
-      // 改成 tab 结构后不再左右分栏：整页单列，两个面板各自排版
+      // 宽屏双栏（订阅 | 宝石），窄屏回到单列 + 顶部 tab。
+      // 断点沿用 store1.vue 那套：≥1024 是 60/40，900–1023 是 55/45，<900 单列。
       .store-main-layout {
         width: 100%;
         max-width: 1380px;
         margin: 0 auto;
         padding: 0 20px 24px;
+      }
+
+      // 两块面板的标题。设计稿左写 "Subscription"、右写 "Top Up Gems"，
+      // 这里复用已有的 store.subscriptionLevel / store.getMoreGems —— 措辞略有出入，
+      // 完全对齐要再新增 2 个 i18n key（要同步 11 个语言文件），等确认再说。
+      .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 16px;
+        font-size: 25px;
+        font-weight: 800;
+        font-style: italic;
+        letter-spacing: 0.5px;
+        color: #fff;
+
+        .panel-title-mark {
+          flex-shrink: 0;
+          width: 20px;
+          height: 20px;
+          background: var(--tier-color, var(--store-accent));
+          clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+          // 颜色跟 --tier-color 走。自定义属性本身不会过渡，但依赖它的属性会 ——
+          // 所以这里必须显式声明 transition，否则切档时这个菱形是「啪」一下换色的。
+          transition: background-color 0.15s ease;
+        }
       }
 
       // ---------- 顶部胶囊切换器 ----------
@@ -1012,62 +1035,81 @@ const handleTaskCenterClick = () => {
       }
 
       .aiChat {
-        margin-top: 6px;
-        padding: 0 8px 0 0;
+        position: relative;
+        padding: 20px;
+        border-radius: 18px;
+        background-color: #1d1d29;
+        overflow: hidden;
 
-        .plan-panel {
+        // 档位底图：三张各占一层，靠 opacity 过渡做交叉淡入淡出。
+        // background-image 本身不可过渡，直接换会整块硬跳 —— 那就是「切档闪一下」的来源。
+        .tier-bg-layer {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          background-size: cover;
+          background-position: center top;
+          background-repeat: no-repeat;
+          opacity: 0;
+          transition: opacity 0.35s ease;
+          pointer-events: none;
+
+          &.is-on {
+            opacity: 1;
+          }
+        }
+
+        // 暗化层。三张源图自己已经压过暗（人物很淡、右半边接近纯黑），
+        // 再叠厚遮罩会把立绘盖没，所以顶部留透明让图原样透出来，
+        // 到计划卡/权益表那一段才收成实底，保证表格白字不被图干扰。
+        &::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          background-image: linear-gradient(
+            180deg,
+            rgba(12, 12, 20, 0) 0%,
+            rgba(12, 12, 20, 0.18) 16%,
+            rgba(12, 12, 20, 0.72) 42%,
+            #1d1d29 62%
+          );
+          pointer-events: none;
+        }
+
+        > .plan-panel {
+          position: relative; // 压到 ::before 上面
+          z-index: 2;
           max-width: 1020px;
           margin: 0 auto;
         }
 
-        // ---------- 档位切换（基本 / 高级 / 精英） ----------
-        // 它下面还压着页面级的 .store-tabs（订阅 / 获取更多宝石），两个都是胶囊形。
-        // 这里刻意做得更大、选中态用实心档位色，免得看上去像「四个 tab 分成两组」。
+        // ---------- 档位切换：通栏三段式（设计稿） ----------
+        // 不再是胶囊 + 滑动指示器。分段式本身方向中立，RTL 下不需要额外处理，
+        // 之前那个 inset-inline-start 的镜像修复也就一并不需要了。
         .tier-tabs {
-          position: relative;
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          width: min(100%, 420px);
-          margin: 4px auto 20px;
-          padding: 4px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.05);
-
-          // 指示器必须是独立的 span 且放在按钮外层，否则会被按钮自己的背景盖住。
-          //
-          // 这里用逻辑属性 inset-inline-start，而不是 left + translateX：
-          // 阿拉伯语下 <html dir="rtl">（见 router/index.js 的 getDocumentDirection）会让
-          // grid 的列序左右翻转——Basic 跑最右、Elite 跑最左——但物理 left 仍停在最左边，
-          // translateX 也只会往右走，指示器就整个落到对面的档位上（点 Basic 高亮 Elite）。
-          // 逻辑属性在 LTR / RTL 下都对，不需要为阿拉伯语单独写一套规则。
-          // 代价是过渡的是布局属性而非合成层的 transform，但这只是个三格胶囊，
-          // 且只在点击时触发，实际开销可以忽略。
-          .tier-indicator {
-            position: absolute;
-            top: 4px;
-            bottom: 4px;
-            inset-inline-start: calc(4px + var(--tier-index, 0) * (100% - 8px) / 3);
-            width: calc((100% - 8px) / 3);
-            border-radius: 999px 999px 999px 999px / 999px 999px 999px 999px;
-            background: var(--tier-color, var(--store-accent));
-            transition: inset-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-            pointer-events: none;
-          }
+          margin: 0 0 20px;
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.06);
+          overflow: hidden;
 
           .tier-tab {
-            position: relative;
-            z-index: 1;
-            height: 38px;
+            height: 48px;
             border: none;
-            border-radius: 999px;
             background: transparent;
             color: var(--store-muted);
             font-size: 16px;
             font-weight: 600;
             white-space: nowrap;
             cursor: pointer;
-            transition: color 0.2s ease;
+            transition: background-color 0.15s ease, color 0.15s ease;
+
+            // 段与段之间的分隔线用逻辑属性，RTL 下自动跑到另一侧
+            & + .tier-tab {
+              border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
+            }
 
             @media (hover: hover) {
               &:hover {
@@ -1076,7 +1118,8 @@ const handleTaskCenterClick = () => {
             }
 
             &.active {
-              color: #11101a;
+              color: #fff;
+              background: var(--tier-color-soft, rgba(255, 255, 255, 0.12));
             }
           }
         }
@@ -1131,6 +1174,11 @@ const handleTaskCenterClick = () => {
           // 选中周期卡的描边是同一套颜色，切档时整页一起变。
           .benefit-col {
             color: rgba(255, 255, 255, 0.5);
+            // 改成 flex：值后面可能跟一个 ↑（upgraded），要一起居中
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
             // 显式给初值，过渡才有起点（否则从 none 到有值不插值）
             background-color: transparent;
             // 圆角常驻而不是只在选中时给：切走的那一刻圆角会先变回方形，
@@ -1148,6 +1196,14 @@ const handleTaskCenterClick = () => {
             }
           }
 
+          // 比上一档更好的行：remote 的 rights[].upgraded
+          .cell-up {
+            font-size: 13px;
+            line-height: 1;
+            color: var(--tier-color, var(--store-accent));
+            transition: color 0.15s ease;
+          }
+
           // 单元格里的值全是数值型（30k / 10% / ∞），同样按 LTR 单向渲染，
           // 免得阿拉伯语下和相邻的符号被 bidi 拆开重排
           .cell-text {
@@ -1158,6 +1214,7 @@ const handleTaskCenterClick = () => {
           .cell-check {
             color: var(--tier-color, var(--store-accent));
             font-size: 17px;
+            transition: color 0.15s ease;
           }
 
           .cell-cross {
@@ -1189,8 +1246,9 @@ const handleTaskCenterClick = () => {
           gap: 4px;
           padding: 18px 12px;
           border-radius: 18px;
-          background: rgba(255, 255, 255, 0.05);
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+          // 卡片压在立绘上，底太透会让卡里的字和背后的图打架，比原来实一点
+          background: rgba(18, 16, 26, 0.72);
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
           cursor: pointer;
           transition: box-shadow 0.2s ease, transform 0.2s ease;
 
@@ -1220,69 +1278,84 @@ const handleTaskCenterClick = () => {
             white-space: nowrap;
             direction: ltr;
             unicode-bidi: isolate;
+            // 底色也是 --tier-color，和上面同理必须显式过渡
+            transition: background-color 0.15s ease;
           }
 
           .period-name {
-            font-size: 15px;
-            font-weight: 600;
+            font-size: 16px;
+            font-weight: 700;
             color: #fff;
           }
 
-          .period-price {
-            font-size: 24px;
+          // 大号周价 + 右侧划线的总价，同一行（设计稿是 "$0.77 /Week | $39.99 Total"）
+          // 三列并排时每张卡只有 ~240px，周价 + 总价一行放不下，会自动折成两行 ——
+          // 折行时给足行距，否则 26px 的周价和下面那行小字会贴在一起像叠字。
+          .period-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 2px 8px;
+          }
+
+          .period-per-week {
+            font-size: 26px;
             font-weight: 700;
-            line-height: 1.2;
+            line-height: 1.15;
             color: #fff;
             direction: ltr;
             unicode-bidi: isolate;
+          }
+
+          .period-total {
+            font-size: 12px;
+            line-height: 1.3;
+            color: rgba(255, 255, 255, 0.5);
+            direction: ltr;
+            unicode-bidi: isolate;
+
+            s {
+              color: rgba(255, 255, 255, 0.38);
+            }
+          }
+
+          // 每张卡自带下单按钮。设计稿上没有底部的总 CTA —— 点哪张买哪张才对得上，
+          // 一个总按钮反而说不清买的是哪一档。
+          .period-btn {
+            width: 100%;
+            margin-top: 4px;
+            padding: 11px 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #ffffff 0%, #eceaff 100%);
+            color: #6d4bff;
+            font-size: 15px;
+            font-weight: 700;
+            white-space: normal;
+            cursor: pointer;
+            transition: filter 0.2s ease;
+
+            @media (hover: hover) {
+              &:hover {
+                filter: brightness(0.96);
+              }
+            }
+
+            &:disabled {
+              cursor: not-allowed;
+              filter: grayscale(0.6);
+            }
           }
 
           // 单价后缀在 ru / it 下远长于中文（$0.77/неделя），必须允许折行
-          .period-weekly {
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.6);
-            text-align: center;
-            white-space: normal;
-            overflow-wrap: anywhere;
-            direction: ltr;
-            unicode-bidi: isolate;
-          }
-
           .period-note {
-            margin-top: 4px;
+            margin-top: 2px;
             font-size: 12px;
             line-height: 1.3;
             color: rgba(255, 255, 255, 0.45);
             text-align: center;
             overflow-wrap: anywhere;
-          }
-        }
-
-        .cta-btn {
-          display: block;
-          width: 100%;
-          padding: 15px 24px;
-          border: none;
-          border-radius: 999px;
-          background: linear-gradient(180deg, #ffffff 0%, #eceaff 100%);
-          cursor: pointer;
-          transition: filter 0.2s ease, transform 0.2s ease;
-
-          @media (hover: hover) {
-            &:hover {
-              filter: brightness(0.96);
-              transform: translateY(-2px);
-            }
-          }
-
-          // 设计稿是浅底 + 渐变字：渐变打在文字上，按钮底色保持浅色
-          .cta-label {
-            font-size: 19px;
-            font-weight: 700;
-            color: transparent;
-            background: linear-gradient(93.06deg, #7b5cff 0.21%, #ff2d78 98.89%);
-            background-clip: text;
-            -webkit-background-clip: text;
           }
         }
       }
@@ -1343,293 +1416,181 @@ const handleTaskCenterClick = () => {
           }
         }
 
-        // ---- 左：宝石礼包 / 右：留白（现放兑换规则说明）----
-        .gems-columns {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 24px;
-        }
-
-        .gems-main-col {
-          min-width: 0;
+        // ---- 6 个钻石包：纵向一行一个（设计稿右栏）----
+        .gem-rows {
           display: flex;
           flex-direction: column;
-          align-items: center;
-        }
-
-        .gems-side-col {
-          min-width: 0;
-        }
-
-        .gems-title {
-          font-size: 30px;
-          font-weight: 700;
-          color: #fff;
-          margin-bottom: 12px;
-          text-align: center;
-        }
-
-        .gems-grid {
-          display: grid;
-          // 设计稿是 3 列 × 2 行
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          grid-template-rows: repeat(2, 1fr);
           gap: 12px;
-          width: 96%;
-          // 整组收窄并居中：不限宽的话，大屏下每张卡会被拉到 400px 左右，
-          // 里面只有一张宝石图 + 数量 + 价格，显得又宽又空。
-          max-width: 720px;
-          margin: 0 auto;
+          margin: 0 0 20px;
         }
 
-        .gem-card {
+        .gem-row {
           position: relative;
-          background-color: #1a1016;
-          border-radius: 10px;
+          width: 100%;
           display: flex;
-          flex-direction: column;
           align-items: center;
+          gap: 14px;
+          padding: 14px 16px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 14px;
+          background-color: #1a1016;
+          text-align: start;
           cursor: pointer;
-          transition: transform 0.2s;
-          border: 2px solid #33202b;
-          min-width: 0;
-          min-height: 120px;
-
-          &:hover {
-            transform: translateY(-2px);
-          }
+          transition: border-color 0.18s ease;
 
           &.selected {
-            // 关键：保留 2px 边框本身，只换「画法」。
-            // 角标是绝对定位的，基准是卡片的**内边距盒** —— 原来把 border 换成 padding，
-            // 基准就外移 2px，点击选中时角标会跟着往下右跳。这里用「双层背景」
-            // （内层铺满 padding-box、外层在 border-box 显色）拿到同样的渐变描边，
-            // 但边框宽度不变，基准稳定，角标不会再动。
-            border: 2px solid transparent;
-            background:
-              linear-gradient(#170d13, #170d13) padding-box,
-              linear-gradient(to right, var(--store-accent), var(--store-accent-soft)) border-box;
-
-            .gem-content {
-              background:
-            linear-gradient(100deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0) 62%),
-            #170d13;
-              // background-color: #1a1016;
-              border-radius: 8px 8px 0 0;
-            }
-
-            .gem-price-bar {
-              background-color: var(--store-accent);
-              border-radius: 0 0 8px 8px;
-            }
+            border-color: var(--tier-color, var(--store-accent));
           }
 
-          // 有赠送角标的卡片：把内容整体下移，避开左上角那个角标。
-          // 一定要改「内容」的 padding，不能改卡片的 —— 卡片的 padding 被选中态
-          // 拿去当 2px 描边用了（.gem-card.selected { padding: 2px }），
-          // 改它会把这圈描边在顶部撑成一条很宽的紫色带。
-          &.has-tag .gem-content {
-            padding-top: 30px;
-          }
-
-          .gem-tag {
-            position: absolute;
-            top: -18px;
-            left: -12px;
-            background: url('@/assets/images/subscribe/gem-bonus-tag.png') no-repeat center / contain;
-            color: #333333;
-            font-size: 13px;
-            font-weight: 700;
-            // 原来 20px 28px 20px 22px：卡片收窄到 ~230px 后角标会压住内容，收小一档
-            padding: 14px 20px 14px 16px;
-            // 定宽 + 内容居中：旗子背景是 contain 居中等比缩放的，盒子宽度跟着文字长度
-            // 变（+100 短、+8000 长）时，图片缩放/居中结果就不同，看起来像没对齐。
-            // 用 em 让它在移动端（字号更小）自动跟着缩。
-            min-width: 7em;
-            justify-content: center;
-            z-index: 1;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-
-            .gem-tag-text {
-              line-height: 1;
-            }
-
-            .gem-tag-icon {
-              width: 16px;
-              height: 16px;
-              object-fit: contain;
-            }
-          }
-
-          // 订阅的「储值额外宝石」加成，右上角一枚小胶囊。
-          // 用档位色（和订阅 tab 的选中列、周期卡描边同一套变量），
-          // 切档时这里也跟着变，一眼能看出「这个加成来自哪个档位」。
-          .gem-tag-topup {
-            position: absolute;
-            top: -8px;
-            right: -6px;
-            z-index: 2;
-            padding: 4px 9px;
-            border-radius: 999px;
-            background: var(--tier-color-soft, rgba(255, 255, 255, 0.12));
-            box-shadow: inset 0 0 0 1px var(--tier-color-edge, rgba(255, 255, 255, 0.24));
-            color: #fff;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1;
-            white-space: nowrap;
-            pointer-events: none;
-          }
-
-          .gem-content {
-            // 撑满卡片剩余高度：网格行是等高的，内容少的那几档（比如没赠送角标的）
-            // 会在内容与价格条之间留一段空白 —— 选中时那里会露出卡片的紫色底，
-            // 看起来像一条很宽的紫边。撑满之后这块由内容自己的底色覆盖。
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            // 原来是 34px，卡片变窄后这个间距会把「数量」和「宝石图」撑得很散
-            gap: 10px;
-            padding: 12px 8px;
-            width: 100%;
-            min-width: 0;
-          }
-
-          .gem-info-left {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            padding-top: 8px;
-            min-width: 0;
-            flex-shrink: 1;
-          }
-
-          .gem-count {
-            font-size: clamp(14px, 1.3vw, 18px);
-            font-weight: 800;
-            color: #ffffff;
-
-            .gem-unit {
-              font-weight: 300;
-            }
-          }
-
-          .gem-original-price {
-            font-size: 12px;
-            color: #999999;
-          }
-
-          // 订阅加成的小字算式（600 × (1+20%)）。用档位色，和右上角标、上方的总数呼应；
-          // 比划线的原始数量更亮一点，免得和「基础数量」那行混成一片。
-          .gem-topup-note {
-            font-size: 11px;
-            line-height: 1.3;
-            color: var(--tier-color, #ffffff);
-            opacity: 0.85;
-            white-space: nowrap;
-          }
-
-          .gem-img {
-            width: clamp(48px, 5vw, 88px);
-            height: clamp(48px, 5vw, 88px);
-            object-fit: contain;
-            flex-shrink: 0;
-          }
-
-          .gem-price-bar {
-            width: 100%;
-            // 浅紫 → 浅粉的渐变底。底色是浅色，所以文字必须用深色，
-            // 否则白字压在这个渐变上几乎看不见。
-            background: linear-gradient(135deg, #C4B5FD, #FBCFE8);
-            padding: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: 700;
-            line-height: 1;
-            color: #2a1a24;
-            transition: background 0.2s, transform 0.2s;
-            border-radius: 0 0 8px 8px;
-            margin-top: auto;
-            // 价格条现在就是下单按钮，要给一点可点的暗示
-            cursor: pointer;
-
-            @media (hover: hover) {
-              &:hover {
-                background: linear-gradient(135deg, #D8CCFF, #FFE3F0);
-              }
-            }
-
-            // 选中态：同一渐变提亮一档（卡片本身还有一圈紫色描边，两者叠加够明显）
-            &.active {
-              background: linear-gradient(135deg, #D8CCFF, #FFE3F0);
-              color: #2a1a24;
+          @media (hover: hover) {
+            &:hover {
+              border-color: rgba(255, 255, 255, 0.2);
             }
           }
         }
 
-        .gems-info-row {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin:10px auto 0;
-          width: 96%;
+        // 赠送旗标：压在宝石图左上角
+        .gem-row-tag {
+          position: absolute;
+          top: -8px;
+          inset-inline-start: 10px;
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: linear-gradient(180deg, #ffffff 0%, #d9e6ff 100%);
+          color: #1a1016;
+          font-size: 12px;
+          font-weight: 700;
+          direction: ltr;
+          unicode-bidi: isolate;
         }
 
-        .gems-info-tag {
-          background-color: #170d13;
-          border: 1px solid rgba(255, 255, 255, 0.06);
-          border-radius: 8px;
-          padding: 6px 10px;
-          color: var(--store-muted);
-          font-size: 14px;
-          text-align: center;
-          white-space: normal;
-          word-break: break-word;
+        .gem-row-img {
+          width: 56px;
+          height: 56px;
+          flex-shrink: 0;
+          object-fit: contain;
+        }
+
+        .gem-row-info {
           flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
         }
 
-        .gems-info-tag-small {
-          flex: 0.6;
+        .gem-row-count {
+          font-size: 20px;
+          font-weight: 700;
+          color: #fff;
+
+          .gem-unit {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--store-muted);
+          }
         }
 
+        // 订阅加成的小字算式（600 × (1+20%)）。数值型，按 LTR 单向渲染
+        .gem-row-note {
+          font-size: 11px;
+          color: var(--tier-color, #fff);
+          opacity: 0.85;
+          direction: ltr;
+          unicode-bidi: isolate;
+          transition: color 0.15s ease;
+        }
+
+        .gem-row-base {
+          font-size: 12px;
+          color: #8a8a9a;
+          direction: ltr;
+          unicode-bidi: isolate;
+        }
+
+        .gem-row-price {
+          flex-shrink: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 2px;
+          font-size: 22px;
+          font-weight: 700;
+          color: #fff;
+          direction: ltr;
+          unicode-bidi: isolate;
+        }
+
+        .gem-row-bonus {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--tier-color, #fff);
+          transition: color 0.15s ease;
+        }
+
+        // ---- What Gems Do ? ----
+        .gems-rule {
+          margin-top: 4px;
+          padding-top: 16px;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .gems-rule-title {
+          margin-bottom: 10px;
+          font-size: 18px;
+          font-weight: 700;
+          color: #fff;
+        }
+
+        .gems-rule-line {
+          font-size: 14px;
+          line-height: 1.9;
+          color: var(--store-muted);
+        }
       }
 
-      .go-back-btn {
-        position: absolute;
-        top: 10px;
-        right: 100px;
-      }
-
-      @media (min-width: 1024px) {
+      // ---------- 宽屏：左订阅 + 右宝石 ----------
+      // 断点沿用 store1.vue 那套：≥1024 是 60/40，900–1023 是 55/45，<900 回到单列 + 顶部 tab。
+      @media (min-width: 900px) {
         .store-main-layout {
+          display: flex;
+          gap: 20px;
+          align-items: stretch;
           max-width: 100%;
           margin-top: 0;
         }
 
-      
-        .moreGems .gems-columns {
-          margin: 0 auto;
-          width:68vw;
-          grid-template-columns: minmax(0, 2fr) ;
-          align-items: start;
+        // 两栏都露出来了，顶部那个胶囊切换就没用了
+        .store-tabs {
+          display: none;
+        }
+
+        .aiChat {
+          flex: 55;
+          min-width: 0;
+          margin-top: 0;
         }
 
         .moreGems {
-          .gems-grid .gem-card:nth-child(1) .gem-tag,
-          .gems-grid .gem-card:nth-child(3) .gem-tag {
-            top: -20px;
-          }
+          flex: 45;
+          min-width: 0;
+          margin-top: 0;
+          padding: 22px;
+          border-radius: 18px;
+          background-color: #1d1d29;
+        }
+      }
 
-          .gems-grid .gem-card:nth-child(5) .gem-tag,
-          .gems-grid .gem-card:nth-child(6) .gem-tag {
-            top: -20px;
-          }
+      @media (min-width: 1024px) {
+        // 右栏是「侧栏」不是第二主栏：按 60/40 分的话钻石行会被拉到 500px 上下，
+        // 一行里就一张小图标 + 两个数字，显得又宽又空，整页比例也失衡。
+        // 改成左栏吃掉剩余空间、右栏收在一个窄区间里（设计稿里它只占两成多）。
+        .aiChat {
+          flex: 1 1 auto;
+        }
+
+        .moreGems {
+          flex: 0 0 clamp(300px, 27%, 400px);
         }
       }
 
@@ -1647,6 +1608,12 @@ const handleTaskCenterClick = () => {
       @media (max-width: 899px) {
         .period-cards {
           gap: 10px;
+        }
+
+        // 这个宽度以下两栏收成单栏、靠顶部那两个 tab 切换，
+        // tab 上已经写着「订阅等级 / 获得更多宝石」了，面板标题再写一遍是重复的
+        .panel-title {
+          display: none;
         }
       }
 
@@ -1674,20 +1641,15 @@ const handleTaskCenterClick = () => {
           margin: 0 12px 16px;
           padding: 16px 18px;
 
-          // 手机上单行排不下：34px 的数字 + 标签 + 单位挤在一行会很局促。
-          // 改成设计稿那种两行 —— 标签独占一行，数字和单位换到第二行。
-          // 用 flex-wrap + 标签 width:100% 实现，不用改模板结构。
+          // 手机上单行排不下：30px 的数字 + 标签 + 单位挤一行很局促，
+          // 改成标签独占一行、数字和单位换到第二行。flex-wrap + 标签 width:100%，
+          // 不用改模板结构。
           .balance-text {
             flex-wrap: wrap;
             gap: 2px 10px;
 
-            .balance-label {
-              width: 100%;
-            }
-
-            .balance-value {
-              font-size: 30px;
-            }
+            .balance-label { width: 100%; }
+            .balance-value { font-size: 30px; }
           }
         }
 
@@ -1696,15 +1658,15 @@ const handleTaskCenterClick = () => {
         }
 
         .aiChat {
-          padding: 0;
+          padding: 12px 0 0;
+          border-radius: 0;
+
+          .panel-title { font-size: 20px; }
 
           .tier-tabs {
-            width: calc(100% - 24px);
             margin-bottom: 16px;
 
-            .tier-tab {
-              font-size: 15px;
-            }
+            .tier-tab { font-size: 15px; }
           }
 
           // 手机上 4 列对比表放不下。这里收成「权益 + 当前档位」两列 ——
@@ -1717,29 +1679,22 @@ const handleTaskCenterClick = () => {
               grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
             }
 
-            .benefit-cell {
-              padding: 8px 6px;
-            }
-
-            .benefit-row {
-              font-size: 14px;
-            }
+            .benefit-cell { padding: 8px 6px; }
+            .benefit-row { font-size: 14px; }
 
             .benefit-col {
               display: none;
 
-              &.is-active {
-                display: block;
-              }
+              // 必须是 flex 不能写 block —— 桌面端把 .benefit-col 改成了 flex 容器
+              // （值 + ↑ 要一起居中），这里覆盖 display 时得跟着改，否则箭头会掉到下一行。
+              &.is-active { display: flex; }
             }
           }
 
-          .period-cards {
-            gap: 8px;
-          }
+          .period-cards { gap: 8px; }
 
           .period-card {
-            padding: 14px 6px;
+            padding: 14px 8px;
             border-radius: 14px;
 
             .period-badge {
@@ -1747,137 +1702,39 @@ const handleTaskCenterClick = () => {
               padding: 2px 6px;
             }
 
-            .period-name {
-              font-size: 13px;
-            }
-
-            .period-price {
-              font-size: 18px;
-            }
+            .period-name { font-size: 13px; }
+            .period-per-week { font-size: 20px; }
 
             // ru / it 的单价后缀比中文长得多，窄卡里必须能折行
-            .period-weekly {
+            .period-total {
               font-size: 11px;
-              line-height: 1.2;
+              white-space: normal;
+              overflow-wrap: anywhere;
             }
 
-            .period-note {
-              font-size: 11px;
-            }
-          }
-
-          .cta-btn {
-            .cta-label {
-              font-size: 17px;
-            }
+            .period-btn { font-size: 13px; }
+            .period-note { font-size: 11px; }
           }
         }
 
         .moreGems {
-          .gems-title {
-            font-size: 32px;
-            word-break: break-word;
-            line-height: 1.1;
-            margin-bottom: 12px;
-          }
+          padding: 12px;
 
-          .gems-grid {
+          .panel-title { font-size: 20px; }
+
+          .gem-row {
             gap: 10px;
-
-            .gem-card:nth-child(1) .gem-tag,
-            .gem-card:nth-child(3) .gem-tag {
-              top: -10px;
-            }
-            .gem-card:nth-child(5) .gem-tag,
-            .gem-card:nth-child(6) .gem-tag {
-              top: -10px;
-            }
+            padding: 12px;
           }
 
-          .gem-card {
-            min-height: 100px;
-            border: 2px solid #33202b;
-            padding: 0;
-
-            .gem-content {
-              padding: 8px 8px 8px 16px;
-              gap: 2px;
-              background-color: #1d1d29;
-              border-radius: 8px 8px 0 0;
-            }
-
-            .gem-info-left {
-              padding-top: 14px;
-              padding-left: 0;
-            }
-
-            .gem-tag {
-              padding: 10px 14px 10px 12px;
-              font-size: 12px;
-              top: -12px;
-              left: -6px;
-
-              .gem-tag-icon {
-                width: 14px;
-                height: 14px;
-              }
-            }
-
-            .gem-count {
-              font-size: 12px;
-              white-space: nowrap;
-            }
-
-            .gem-original-price {
-              font-size: 10px;
-              margin-left: 0;
-              white-space: nowrap;
-            }
-
-            .gem-unit {
-              font-size: 10px;
-            }
-
-            .gem-img {
-              width: 52px;
-              height: 52px;
-              margin-left: 0;
-              margin-top: 6px;
-            }
-
-            .gem-price-bar,
-            &.selected .gem-price-bar,
-            .gem-price-bar.active {
-              font-size: 14px !important;
-              line-height: 1 !important;
-              padding: 8px !important;
-              border-radius: 0 0 6px 6px !important;
-              background: linear-gradient(135deg, #C4B5FD, #FBCFE8) !important;
-              color: #2a1a24 !important;
-            }
+          .gem-row-img {
+            width: 44px;
+            height: 44px;
           }
 
-          .gems-info-row {
-            gap: 8px;
-            flex-wrap: wrap;
-          }
-
-          .gems-info-tag {
-            font-size: 11px;
-            padding: 6px 8px;
-            word-break: break-word;
-            overflow-wrap: break-word;
-            flex: 1;
-            min-height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
-
-          .gems-info-tag-small {
-            flex: 1;
-          }
-
+          .gem-row-count { font-size: 17px; }
+          .gem-row-price { font-size: 18px; }
+          .gems-rule-line { font-size: 13px; }
         }
       }
     }
