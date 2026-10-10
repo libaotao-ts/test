@@ -129,7 +129,9 @@
     "orTypeYourOwn": "Ou écris ta propre réplique",
     "inputPlaceholder": "Écris un message…",
     "choicesFailed": "Impossible de charger les options. Réessaie.",
-    "sendFailed": "Échec de l'envoi. Réessaie."
+    "sendFailed": "Échec de l'envoi. Réessaie.",
+    "autoPlay": "Lecture automatique",
+    "autoStop": "Arrêter la lecture automatique"
   },
   "aiCreation": {
     "title": "Création IA",

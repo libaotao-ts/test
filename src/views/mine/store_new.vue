@@ -12,7 +12,17 @@
       </div>
     </header>
     <main>
-      <div class="store-main-layout" :class="{ 'is-stacked': isStacked }">
+      <!-- 档位色挂在两个 tab 的公共父节点上：订阅 tab 的选中列、周期卡描边要用，
+           宝石 tab 的「储值额外宝石 +20%」角标也要用，挂到其中一个 section 上另一个就拿不到 -->
+      <div
+        class="store-main-layout"
+        :class="{ 'is-stacked': isStacked }"
+        :style="{
+          '--tier-color': activeHighlightColor,
+          '--tier-color-soft': tierColorSoft,
+          '--tier-color-edge': tierColorEdge
+        }"
+      >
         <!-- 顶部胶囊切换：订阅 / 获取更多宝石 -->
         <div class="store-tabs" role="tablist">
           <button
@@ -40,14 +50,7 @@
         <!-- tab1：订阅套餐。档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合。
              权益、价格、首购价、主题色全部来自 remote 的 subscriptions_config，前端不写死业务数据。 -->
         <section v-show="activeTab === 'subscribe'" class="tab-panel aiChat">
-          <div
-            class="plan-panel"
-            :style="{
-              '--tier-color': activeHighlightColor,
-              '--tier-color-soft': tierColorSoft,
-              '--tier-color-edge': tierColorEdge
-            }"
-          >
+          <div class="plan-panel">
             <!-- 档位切换。指示器是独立的 span，放在按钮外层，
                  否则会被按钮自己的背景盖住；位移用 transform 而不是 left，避免移动端重排。 -->
             <div class="tier-tabs" role="tablist">
@@ -140,7 +143,7 @@
               <div class="gems-title">{{ t('store.getMoreGems') }}</div>
               <div class="gems-grid">
                 <div
-                  v-for="(item, index) in config.GEM_SETMEAL.list"
+                  v-for="(item, index) in gemPacks"
                   :key="item.name"
                   class="gem-card"
                   :class="{
@@ -158,23 +161,25 @@
                     <span class="gem-tag-text">+{{ bonusText(item.data.bonus) }}</span>
                     <img class="gem-tag-icon" src="@/assets/images/subscribe/gem3.png" alt="" />
                   </div>
+                  <!-- 订阅的「储值额外宝石」加成。赠送角标在左上，这个放右上，互不打架 -->
+                  <div v-if="topupBonus" class="gem-tag-topup">+{{ topupBonus }}</div>
                   <div class="gem-content">
                     <div class="gem-info-left">
                       <div class="gem-count">
-                        x{{ gemTotal(item) }}
+                        x{{ gemFinalTotal(item) }}
                         <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
+                      </div>
+                      <!-- 订阅加成的小字：写清算式，让上面那个数对得上 -->
+                      <div class="gem-topup-note" v-if="topupPercent">
+                        {{ gemTotal(item) }} × (1+{{ topupBonus }})
                       </div>
                       <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
                       <div class="gem-original-price" v-if="item.data.showBonus">
                         <s>{{ item.data.gemCount }} {{ t('gems.gemsUnit') }}</s>
                       </div>
                     </div>
-                    <!-- 图片名由配置给，走 webpack 静态 require（写法和 GemSetmealItem 一致） -->
-                    <img
-                      class="gem-img"
-                      :src="require(`@/assets/images/${item.data.gemImgSrc}`)"
-                      alt=""
-                    />
+                    <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
+                    <img class="gem-img" :src="gemImage(item)" alt="" />
                   </div>
                   <!-- 价格条本身就是下单按钮：点哪一档就买哪一档。
                        不再需要「先选中、再点下面的立即充值」两步。
@@ -213,7 +218,15 @@ import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { settingStore as useSettingStore } from '@/store/notPresist'
 import { getStoreSetting, getNewUserEntitlements } from '@/utils/api'
-import { readField, setSubscriptionsConfig, toPayProductId } from '@/utils/subscriptionPlans'
+import {
+  ensureSubscriptionsConfig,
+  isTieredSubscriptionProduct,
+  readField,
+  readSetmealRight,
+  resolveSubscriptionSetmeal,
+  setSubscriptionsConfig,
+  toPayProductId
+} from '@/utils/subscriptionPlans'
 import { logEvent } from '@/utils/logger'
 import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
@@ -222,7 +235,7 @@ import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading, ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { Check, Close } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -240,6 +253,9 @@ const selectedGem = ref(0)
 // ---- 订阅套餐：档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合 ----
 // 权益、价格、首购价、主题色全部由 remote 接口的 subscriptions_config 下发。
 const subscriptionsConfig = ref(null)
+// 新版钻石档位。挂在 purchase_config 下面（不是顶层），2026-10 起才下发；
+// 没下发时 gemPacks 会回退到旧的 config.GEM_SETMEAL，页面不会空。
+const gemsConfig = ref(null)
 
 // 首购资格。该字段名以后端为准；样例返回里暂时没有这一项，
 // 缺失或接口失败一律按「非首购」处理（对齐仓库既有的 fail-closed 基调，绝不会显示错价）。
@@ -560,11 +576,86 @@ const gemTotal = (item) => {
   return base + bonus
 }
 
+// 把 purchase_config.gems_config 的一条（扁平字段：price / gemCount / gemAdd /
+// gemImgSrc / imagesNum / isHot / productId）归一化成卡片模板一直在用的
+// GEM_SETMEAL 形状（{ name, data, interact_data }），这样模板和 handleGemClick 都不用改。
+// 两个字段名对不上：新版的 gemAdd 就是旧版的 bonus（都表示「额外赠送」），空串表示没赠送。
+const normalizeGemPack = (pack) => {
+  const gemAdd = String(readField(pack, 'gemAdd') ?? '').trim()
+  const productId = readField(pack, 'productId') || readField(pack, 'name')
+  return {
+    name: readField(pack, 'name') || productId,
+    data: {
+      price: readField(pack, 'price') || '',
+      gemCount: readField(pack, 'gemCount') || '0',
+      bonus: gemAdd,
+      showBonus: Boolean(gemAdd),
+      isHot: readField(pack, 'isHot') === true,
+      gemImgSrc: readField(pack, 'gemImgSrc') || '',
+      imagesNum: readField(pack, 'imagesNum') || ''
+    },
+    interact_data: {
+      // 配置里给的是短名（pack1），支付系统认的是 com.aismart.webchat.pack1
+      setmealId: toPayProductId(productId)
+    }
+  }
+}
+
+const gemPacks = computed(() => {
+  const fromRemote = gemsConfig.value
+  return Array.isArray(fromRemote) && fromRemote.length
+    ? fromRemote.map(normalizeGemPack)
+    : config.GEM_SETMEAL.list
+})
+
+// gems_config 里指的图片（subscribe/less_gem.png、new-subscribe/…、profile/…）
+// 现在仓库里一张都没有，直接 require 会抛 "Cannot find module" 把整张卡搞白。
+// 先用 require.context 查一遍，缺图就退回原来的宝石图，资源补齐后自动生效。
+// 注意用相对路径：require.context 不吃 @ 别名。
+const gemImageCtx = require.context('../../assets/images', true, /\.(png|webp|jpg)$/)
+const FALLBACK_GEM_IMG = 'subscribe/multi_gems1.webp'
+const gemImage = (item) => {
+  const src = String(item?.data?.gemImgSrc || '').replace(/^\/+/, '')
+  const key = `./${src}`
+  if (src && gemImageCtx.keys().includes(key)) return gemImageCtx(key)
+  return gemImageCtx.keys().includes(`./${FALLBACK_GEM_IMG}`) ? gemImageCtx(`./${FALLBACK_GEM_IMG}`) : ''
+}
+
 // 配置里的 bonus 有的带 "+"（"+1000"）有的不带（"100"），展示时统一去掉再加
 const bonusText = (bonus) => String(bonus ?? '').replace(/^\+/, '')
 
+// 「储值额外宝石」加成：订阅了新版订阅的用户，充值宝石时按档位额外送
+// （basic / premium 10%，elite 20%，来自 subscriptions_config 里该档的
+// extra_gems_on_topup 权益）。旧版订阅的配置里没有这一项，没订阅更没有 —— 一律不显示角标。
+const topupBonus = ref('')
+const refreshTopupBonus = async() => {
+  const product = user.value?.product
+  // 先用本地正则挡一道：旧版产品 / 未订阅不发请求（配置可能还没被商店页拉过）
+  if (!isTieredSubscriptionProduct(product)) {
+    topupBonus.value = ''
+    return
+  }
+  await ensureSubscriptionsConfig()
+  const match = resolveSubscriptionSetmeal(product)
+  topupBonus.value = match ? readSetmealRight(match.setmeal, 'extra_gems_on_topup') : ''
+}
+watch(() => user.value?.product, refreshTopupBonus, { immediate: true })
+
+// 「储值额外宝石」加成的百分比数值（20% → 20）。旧版订阅 / 未订阅时为 0。
+const topupPercent = computed(() => {
+  const match = /(\d+(?:\.\d+)?)\s*%/.exec(topupBonus.value)
+  return match ? Number(match[1]) : 0
+})
+
+// 到手数量：配置的「基础 + 赠送」先加起来（pack1 = 500 + 100 = 600），再乘订阅加成。
+// 没有加成时就是原来的 gemTotal，所以主数字这一处不需要再判条件。
+const gemFinalTotal = (item) => {
+  const base = gemTotal(item)
+  return topupPercent.value > 0 ? Math.round(base * (1 + topupPercent.value / 100)) : base
+}
+
 const handleGemClick = async (index) => {
-  const gemSetmeal = config.GEM_SETMEAL.list[index]
+  const gemSetmeal = gemPacks.value[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
   if (!user.value?.user_id) {
@@ -710,6 +801,8 @@ const storeSetting = async() => {
     // 同时写进共享缓存，顶栏的订阅徽章要用（见 utils/subscriptionPlans）。
     subscriptionsConfig.value = res?.subscriptions_config ?? null
     setSubscriptionsConfig(subscriptionsConfig.value)
+    // 新版钻石档位挂在 purchase_config 下面（不是顶层）
+    gemsConfig.value = res?.purchase_config?.gems_config ?? null
     applyDefaultSelection()
 
     parsePaymentMethod(res)
@@ -1038,13 +1131,19 @@ const handleTaskCenterClick = () => {
           // 选中周期卡的描边是同一套颜色，切档时整页一起变。
           .benefit-col {
             color: rgba(255, 255, 255, 0.5);
-            transition: color 0.2s ease, background-color 0.2s ease;
+            // 显式给初值，过渡才有起点（否则从 none 到有值不插值）
+            background-color: transparent;
+            // 圆角常驻而不是只在选中时给：切走的那一刻圆角会先变回方形，
+            // 而此时底色还在淡出，能看见「方块跳一下」。
+            border-radius: 10px;
+            // box-shadow 必须一起过渡。漏掉它的话描边会在切档的同一帧瞬间出现/消失，
+            // 而底色要 150ms 才淡完 —— 一个瞬变一个渐变，看上去就是「闪一下」。
+            transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 
             &.is-active {
               color: #fff;
               font-weight: 600;
-              background: var(--tier-color-soft, rgba(255, 255, 255, 0.07));
-              border-radius: 10px;
+              background-color: var(--tier-color-soft, rgba(255, 255, 255, 0.07));
               box-shadow: inset 0 0 0 1px var(--tier-color-edge, rgba(255, 255, 255, 0.16));
             }
           }
@@ -1364,6 +1463,26 @@ const handleTaskCenterClick = () => {
             }
           }
 
+          // 订阅的「储值额外宝石」加成，右上角一枚小胶囊。
+          // 用档位色（和订阅 tab 的选中列、周期卡描边同一套变量），
+          // 切档时这里也跟着变，一眼能看出「这个加成来自哪个档位」。
+          .gem-tag-topup {
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            z-index: 2;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--tier-color-soft, rgba(255, 255, 255, 0.12));
+            box-shadow: inset 0 0 0 1px var(--tier-color-edge, rgba(255, 255, 255, 0.24));
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+            white-space: nowrap;
+            pointer-events: none;
+          }
+
           .gem-content {
             // 撑满卡片剩余高度：网格行是等高的，内容少的那几档（比如没赠送角标的）
             // 会在内容与价格条之间留一段空白 —— 选中时那里会露出卡片的紫色底，
@@ -1402,6 +1521,16 @@ const handleTaskCenterClick = () => {
           .gem-original-price {
             font-size: 12px;
             color: #999999;
+          }
+
+          // 订阅加成的小字算式（600 × (1+20%)）。用档位色，和右上角标、上方的总数呼应；
+          // 比划线的原始数量更亮一点，免得和「基础数量」那行混成一片。
+          .gem-topup-note {
+            font-size: 11px;
+            line-height: 1.3;
+            color: var(--tier-color, #ffffff);
+            opacity: 0.85;
+            white-space: nowrap;
           }
 
           .gem-img {

@@ -129,7 +129,9 @@
     "orTypeYourOwn": "Oppure scrivi la tua battuta",
     "inputPlaceholder": "Scrivi un messaggio…",
     "choicesFailed": "Impossibile caricare le opzioni. Riprova.",
-    "sendFailed": "Invio non riuscito. Riprova."
+    "sendFailed": "Invio non riuscito. Riprova.",
+    "autoPlay": "Riproduzione automatica",
+    "autoStop": "Interrompi la riproduzione"
   },
   "aiCreation": {
     "title": "Creazione AI",

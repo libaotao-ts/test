@@ -129,7 +129,9 @@
     "orTypeYourOwn": "自分でセリフを入力する",
     "inputPlaceholder": "メッセージを入力…",
     "choicesFailed": "選択肢を取得できませんでした。もう一度お試しください。",
-    "sendFailed": "送信できませんでした。もう一度お試しください。"
+    "sendFailed": "送信できませんでした。もう一度お試しください。",
+    "autoPlay": "自動再生",
+    "autoStop": "自動再生を停止"
   },
   "aiCreation": {
     "title": "AI作成",

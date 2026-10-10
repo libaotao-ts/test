@@ -129,7 +129,9 @@
     "orTypeYourOwn": "Or type your own line",
     "inputPlaceholder": "Type a message…",
     "choicesFailed": "Couldn't load the choices. Please try again.",
-    "sendFailed": "Couldn't send. Please try again."
+    "sendFailed": "Couldn't send. Please try again.",
+    "autoPlay": "Auto play",
+    "autoStop": "Stop auto play"
   },
   "aiCreation": {
     "title": "AI Creation",

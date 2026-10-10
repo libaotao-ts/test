@@ -129,7 +129,9 @@
     "orTypeYourOwn": "Ou escreva sua própria fala",
     "inputPlaceholder": "Digite uma mensagem…",
     "choicesFailed": "Não foi possível carregar as opções. Tente de novo.",
-    "sendFailed": "Não foi possível enviar. Tente de novo."
+    "sendFailed": "Não foi possível enviar. Tente de novo.",
+    "autoPlay": "Reprodução automática",
+    "autoStop": "Parar a reprodução automática"
   },
   "aiCreation": {
     "title": "Criação com IA",

@@ -129,7 +129,9 @@
     "orTypeYourOwn": "Oder gib deine eigene Zeile ein",
     "inputPlaceholder": "Nachricht eingeben…",
     "choicesFailed": "Optionen konnten nicht geladen werden. Bitte erneut versuchen.",
-    "sendFailed": "Senden fehlgeschlagen. Bitte erneut versuchen."
+    "sendFailed": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+    "autoPlay": "Automatisch abspielen",
+    "autoStop": "Automatisches Abspielen stoppen"
   },
   "aiCreation": {
     "title": "KI-Erstellung",

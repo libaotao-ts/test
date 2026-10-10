@@ -86,11 +86,39 @@
         </div>
       </div>
 
-      <!-- 视觉占位：本轮不接功能 -->
       <div class="story-scene-toolbar">
-        <button v-for="tool in TOOLS" :key="tool" class="story-scene-tool" type="button" tabindex="-1" aria-hidden="true">
+        <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
+        <div v-if="speedMenuOpen" class="story-scene-speed">
+          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(1)">1x</button>
+          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(2)">2x</button>
+        </div>
+
+        <!-- 前四个仍是视觉占位 -->
+        <button
+          v-for="tool in PLACEHOLDER_TOOLS"
+          :key="tool"
+          class="story-scene-tool"
+          type="button"
+          tabindex="-1"
+          aria-hidden="true"
+        >
           <svg viewBox="0 0 24 24">
             <path :d="TOOL_PATHS[tool]" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- 最后一个：自动播放 / 停止 -->
+        <button
+          class="story-scene-tool pointer"
+          :class="{ 'is-active': autoSpeed > 0 }"
+          type="button"
+          :aria-label="autoSpeed ? $t('story.autoStop') : $t('story.autoPlay')"
+          @click="onPlayTap"
+        >
+          <svg viewBox="0 0 24 24">
+            <path v-if="autoSpeed" d="M8 6h8v12H8z" fill="currentColor" />
+            <path v-else :d="TOOL_PATHS.play" fill="none" stroke="currentColor" stroke-width="1.7"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
@@ -107,7 +135,7 @@ import { logEvent } from '@/utils/logger'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { resolveStoryModel } from './useStoryModel'
@@ -182,22 +210,16 @@ const onBack = () => {
   else router.replace('/story')
 }
 
-// 点底部文字 → 用 continue:true 推进一步。
-// 这一步的返回有两种形态（实测）：
-//   给 choices  → 说明轮到玩家做选择了，弹面板
-//   给 message  → 只是剧情往前推了一段，把底部文字顶掉即可
-const advanceStory = async() => {
-  if (busy.value || panelOpen.value) return
-
+// 拉下一拍。返回接口响应；失败返回 null 并写好内联错误。
+const fetchNextBeat = async() => {
   const conversation = scene.value.conversation
-  if (!conversation) return
+  if (!conversation) return null
 
   loadingChoices.value = true
   choicesError.value = ''
-
   try {
     const model = await resolveStoryModel()
-    const res = await userChat(
+    return await userChat(
       {
         storymode: true,
         userId: user.value?.user_id,
@@ -209,25 +231,99 @@ const advanceStory = async() => {
       // silent：失败在这块文字下面内联提示，不弹全局弹窗
       { silent: true }
     )
-
-    const list = Array.isArray(res?.choices) ? res.choices : []
-    if (list.length) {
-      choices.value = list
-      panelOpen.value = true
-      logEvent('story_choices_open', { conversation })
-    } else if (res?.message?.content) {
-      captionText.value = res.message.content
-      logEvent('story_advance', { conversation })
-    } else {
-      choicesError.value = t('story.choicesFailed')
-    }
   } catch (err) {
     console.error('推进故事失败:', err)
     choicesError.value = t('story.choicesFailed')
+    return null
   } finally {
     loadingChoices.value = false
   }
 }
+
+// 渲染一拍。返回 true = 剧情往前推了一段可以继续；false = 该停下来（给选项了 / 出错）
+const applyBeat = (res) => {
+  const list = Array.isArray(res?.choices) ? res.choices : []
+  const conversation = scene.value.conversation || ''
+
+  if (list.length) {
+    choices.value = list
+    panelOpen.value = true
+    logEvent('story_choices_open', { conversation })
+    return false
+  }
+  if (res?.message?.content) {
+    captionText.value = res.message.content
+    logEvent('story_advance', { conversation })
+    return true
+  }
+  choicesError.value = t('story.choicesFailed')
+  return false
+}
+
+// 点底部文字 → 手动推进一拍
+const advanceStory = async() => {
+  // 自动播放时由循环控制节奏，手动点不插手
+  if (busy.value || panelOpen.value || autoSpeed.value) return
+  const res = await fetchNextBeat()
+  if (res) applyBeat(res)
+}
+
+// --- 自动播放（工具条右侧的 ▶）---
+const autoSpeed = ref(0) // 0 关；1 / 2 = 倍速
+const speedMenuOpen = ref(false)
+let autoToken = 0
+let autoTimer = 0
+
+// 1x 下这一段的停留时间：按字数估，夹在 1.5~9 秒；2x 减半
+const readingMs = (text, speed) => {
+  const base = Math.min(1500 + String(text || '').length * 90, 9000)
+  return Math.round(base / (speed || 1))
+}
+
+const sleep = (ms) => new Promise((resolve) => { autoTimer = setTimeout(resolve, ms) })
+
+const stopAuto = () => {
+  autoToken += 1
+  autoSpeed.value = 0
+  clearTimeout(autoTimer)
+  autoTimer = 0
+}
+
+const runAuto = async(token) => {
+  while (token === autoToken && autoSpeed.value) {
+    const res = await fetchNextBeat()
+    if (token !== autoToken) return
+    if (!res) { stopAuto(); return }
+
+    // 给了选项说明轮到用户决策了，自动播放必须停下来
+    if (!applyBeat(res)) { stopAuto(); return }
+
+    await sleep(readingMs(captionText.value, autoSpeed.value))
+    if (token !== autoToken) return
+  }
+}
+
+const startAuto = (speed) => {
+  speedMenuOpen.value = false
+  autoToken += 1
+  autoSpeed.value = speed
+  logEvent('story_auto_start', { conversation: scene.value.conversation || '', speed })
+  runAuto(autoToken)
+}
+
+const onPlayTap = () => {
+  if (autoSpeed.value) {
+    stopAuto()
+    logEvent('story_auto_stop', { conversation: scene.value.conversation || '' })
+    return
+  }
+  speedMenuOpen.value = !speedMenuOpen.value
+}
+
+onBeforeUnmount(() => {
+  stopAuto()
+  speedMenuOpen.value = false
+})
 
 // 选中的那一句作为用户的 message 发出去，返回的新 message.content 顶掉底部文字
 const sendChoice = async(raw) => {
@@ -295,7 +391,8 @@ const onPickCustom = () => {
   sendChoice(customText.value)
 }
 
-const TOOLS = ['history', 'feather', 'sun', 'share', 'play']
+// 前四个还是视觉占位；play 变成了自动播放开关，单独渲染
+const PLACEHOLDER_TOOLS = ['history', 'feather', 'sun', 'share']
 const TOOL_PATHS = {
   history: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   feather: 'M19 5c-4 0-9 3-11 9l-3 6 6-3c6-2 9-7 9-11zM9 14l5-5',
@@ -617,6 +714,39 @@ const TOOL_PATHS = {
     background: rgba(12, 10, 18, 0.62);
     backdrop-filter: blur(4px);
 
+    .story-scene-speed {
+      position: absolute;
+      right: calc(14 / 16 * 1rem);
+      bottom: 100%;
+      margin-bottom: calc(8 / 16 * 1rem);
+      display: flex;
+      gap: calc(6 / 16 * 1rem);
+      padding: calc(6 / 16 * 1rem);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: calc(12 / 16 * 1rem);
+      background: rgba(18, 16, 26, 0.92);
+      backdrop-filter: blur(8px);
+
+      .story-scene-speed-item {
+        min-width: calc(46 / 16 * 1rem);
+        height: calc(34 / 16 * 1rem);
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: calc(8 / 16 * 1rem);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        font-size: calc(14 / 16 * 1rem);
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.16);
+          border-color: rgba(255, 239, 99, 0.5);
+        }
+      }
+    }
+
     .story-scene-tool {
       width: calc(34 / 16 * 1rem);
       height: calc(34 / 16 * 1rem);
@@ -633,6 +763,15 @@ const TOOL_PATHS = {
       svg {
         width: 100%;
         height: 100%;
+      }
+
+      // 只有自动播放那个按钮是可点的，其余四个仍是占位
+      &.pointer {
+        cursor: pointer;
+      }
+
+      &.is-active {
+        color: #ffef63;
       }
     }
   }

@@ -129,7 +129,9 @@
     "orTypeYourOwn": "或輸入你自己的台詞",
     "inputPlaceholder": "輸入訊息…",
     "choicesFailed": "無法取得選項，請再試一次。",
-    "sendFailed": "發送失敗，請再試一次。"
+    "sendFailed": "發送失敗，請再試一次。",
+    "autoPlay": "自動播放",
+    "autoStop": "停止自動播放"
   },
   "aiCreation": {
     "title": "AI 創作",

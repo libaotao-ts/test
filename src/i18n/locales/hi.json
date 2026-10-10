@@ -129,7 +129,9 @@
     "orTypeYourOwn": "या अपनी पंक्ति लिखें",
     "inputPlaceholder": "संदेश लिखें…",
     "choicesFailed": "विकल्प लोड नहीं हो सके। फिर से कोशिश करें।",
-    "sendFailed": "भेज नहीं सका। फिर से कोशिश करें।"
+    "sendFailed": "भेज नहीं सका। फिर से कोशिश करें।",
+    "autoPlay": "स्वतः चलाएँ",
+    "autoStop": "स्वतः चलाना बंद करें"
   },
   "aiCreation": {
     "title": "AI निर्माण",

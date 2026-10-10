@@ -129,7 +129,9 @@
     "orTypeYourOwn": "O escribe tu propia línea",
     "inputPlaceholder": "Escribe un mensaje…",
     "choicesFailed": "No se pudieron cargar las opciones. Inténtalo de nuevo.",
-    "sendFailed": "No se pudo enviar. Inténtalo de nuevo."
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo.",
+    "autoPlay": "Reproducción automática",
+    "autoStop": "Detener la reproducción"
   },
   "aiCreation": {
     "title": "Creación con IA",

@@ -48,19 +48,37 @@ export const isTieredSubscriptionProduct = (product) =>
   /^com\.aismart\.webchat\.[a-z0-9]+\.[a-z0-9]+$/i.test(String(product ?? '').trim())
 
 /**
- * 把用户的 product 映射到 subscriptions_config 里那条 setmeal 的 name（如 BasicWeeklySetmeal）。
- * 只在「两段式的新版订阅 + 配置已加载 + 确实匹配到」时返回，其余一律返回 ''，
- * 由调用方回退到老产品的标签逻辑。
+ * 把用户的 product 映射到 subscriptions_config 里的那条 setmeal。
+ * 只在「两段式的新版订阅 + 配置已加载 + 确实匹配到」时返回，其余一律 null，
+ * 由调用方回退到老产品的逻辑。
+ * @returns {{ tier: string, setmeal: object } | null} tier 为 basic / premium / elite
  */
-export const resolveSubscriptionPlanName = (product) => {
+export const resolveSubscriptionSetmeal = (product) => {
   const config = subscriptionsConfig.value
-  if (!config || !isTieredSubscriptionProduct(product)) return ''
+  if (!config || !isTieredSubscriptionProduct(product)) return null
   const wanted = String(product).trim().toLowerCase()
   for (const tierKey of TIER_CONFIG_KEYS) {
     const list = config[tierKey]
     if (!Array.isArray(list)) continue
     const hit = list.find((item) => toPayProductId(readField(item, 'productId')).toLowerCase() === wanted)
-    if (hit) return String(readField(hit, 'name') ?? '')
+    if (hit) return { tier: tierKey.replace('_config', ''), setmeal: hit }
   }
-  return ''
+  return null
+}
+
+/** 把用户的 product 映射到那条 setmeal 的 name（如 BasicWeeklySetmeal），匹配不到返回 '' */
+export const resolveSubscriptionPlanName = (product) => {
+  const match = resolveSubscriptionSetmeal(product)
+  return match ? String(readField(match.setmeal, 'name') ?? '') : ''
+}
+
+/**
+ * 取某条 setmeal 里某项权益的值（如 extra_gems_on_topup → "20%"）。
+ * 权益的 key 也是下划线形态混用的，两种都认。
+ */
+export const readSetmealRight = (setmeal, rightKey) => {
+  const rights = readField(setmeal, 'rights')
+  if (!Array.isArray(rights)) return ''
+  const hit = rights.find((item) => readField(item, 'key') === rightKey)
+  return hit ? String(readField(hit, 'value') ?? '') : ''
 }
