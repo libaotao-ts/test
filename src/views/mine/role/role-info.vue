@@ -488,6 +488,10 @@ import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
+import {
+  filterDeletedGeneratedMedia,
+  purgeGeneratedMediaCaches
+} from '@/utils/aiCreation/generatedMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
@@ -891,7 +895,12 @@ const persistMediaEntries = entries => {
 }
 
 const loadMediaEntries = () => {
-  generatedMediaEntries.value = readMediaEntries()
+  // 已删除的媒体不再展示：本地记录在删除时已清掉，这里再按删除标记兜一层，
+  // 避免别的入口删掉后本地缓存又被写回来的情况。
+  generatedMediaEntries.value = filterDeletedGeneratedMedia(
+    readMediaEntries(),
+    String(user.value?.user_id || '')
+  )
 }
 
 // 服务端媒体地址是带 exp 参数的签名 URL（实测有效期 1 小时，且服务端每次读取都会重新签发）。
@@ -1163,18 +1172,10 @@ const deleteMyMedia = async(card) => {
     )
     persistMediaEntries(generatedMediaEntries.value)
 
-    // 本页补录的 AI 创作历史记录同步摘掉：媒体已经删了，历史页不该再留一张取不到图的卡片
-    const externalHistoryClientIds = new Set(
-      aiStore.tasks
-        .filter(task =>
-          isExternalHistoryTask(task) && String(task.taskId || '') === taskId
-        )
-        .map(task => task.clientId)
-    )
-    if (externalHistoryClientIds.size) {
-      aiStore.tasks = aiStore.tasks.filter(task => !externalHistoryClientIds.has(task.clientId))
-      aiStore.persist()
-    }
+    // 同一条媒体还可能在其它角色的本地记录、AI 创作历史的本地任务里各有一份
+    //（本页补录的历史记录就是 external-* 任务），统一清掉并留下删除标记，
+    // 否则换个入口（个人中心相册 / 聊天侧栏 / AI 创作历史）又会看到它。
+    purgeGeneratedMediaCaches({ taskId, userId: user.value?.user_id })
 
     // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {

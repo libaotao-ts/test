@@ -51,7 +51,12 @@
     "followed": "Following",
     "fans": "Fans",
     "fansCount": "{count} Fans",
-    "empty": "Nothing here yet"
+    "empty": "Nothing here yet",
+    "viewAll": "View all",
+    "gems": "Gems",
+    "purchase": "Purchase",
+    "claimFreeGems": "Claim free gems",
+    "personaTitle": "Create your own persona"
   },
   "persona": {
     "createTitle": "Create Your Persona",

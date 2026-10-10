@@ -315,6 +315,18 @@ const isSameHistoryTaskAcrossSources = (localCard, remoteCard) => {
 }
 
 // 远端记录覆盖已同步的本地记录，本地只补充服务端尚未返回的完成任务。
+//
+// 注意：服务端只保证「按时间倒序返回」，并不下发时间戳，所以本地补充的卡片不能一律
+// 放在最前面。本地记录里既有刚生成、服务端还没落库的新卡片（本来就该在最前面），
+// 也有更早、要等后面几页才会返回的旧卡片——把它们也顶到最前面，首屏顺序就会错乱，
+// 表现为「一开始顺序不对，加载更多把重复项去掉之后顺序才对」。
+//
+// 这里用「本地卡片里能和服务端卡片匹配上的那些」当锚点：本地独有卡片按本地顺序
+// 插到相邻锚点之间，于是新卡片仍在最前面，旧卡片落到它该在的位置。
+// 一份都匹配不上（例如换了设备 / 换了账号）时退回旧行为：本地独有卡片放最前面。
+//
+// 入参约定：localItems 必须已经按时间倒序排好（两个调用方都是这么传的），
+// remoteItems 保持接口返回顺序。
 export const mergeLocalAndRemoteHistoryCards = (localItems = [], remoteItems = []) => {
   const remoteCards = Array.isArray(remoteItems) ? remoteItems.filter(Boolean) : []
   const uniqueLocalCards = []
@@ -324,12 +336,59 @@ export const mergeLocalAndRemoteHistoryCards = (localItems = [], remoteItems = [
     uniqueLocalCards.push(card)
   }
 
-  return [
-    ...uniqueLocalCards.filter(localCard =>
-      !remoteCards.some(remoteCard => isSameHistoryTaskAcrossSources(localCard, remoteCard))
-    ),
-    ...remoteCards
-  ]
+  if (!remoteCards.length) return uniqueLocalCards
+
+  const findRemoteIndex = (localCard, from = 0) => {
+    for (let index = from; index < remoteCards.length; index += 1) {
+      if (isSameHistoryTaskAcrossSources(localCard, remoteCards[index])) return index
+    }
+    return -1
+  }
+
+  // 锚点：本地第 localIndex 张 = 服务端第 remoteIndex 张
+  const anchors = []
+  uniqueLocalCards.forEach((localCard, localIndex) => {
+    const remoteIndex = findRemoteIndex(localCard)
+    if (remoteIndex >= 0) anchors.push({ localIndex, remoteIndex })
+  })
+
+  // 一条都对不上：保持旧行为，本地独有卡片放最前面
+  if (!anchors.length) return [...uniqueLocalCards, ...remoteCards]
+
+  const merged = []
+  const emittedRemoteIndexes = new Set()
+  let localCursor = 0
+  let remoteCursor = 0
+
+  const emitRemoteUpTo = (endIndex) => {
+    for (; remoteCursor < endIndex; remoteCursor += 1) {
+      if (emittedRemoteIndexes.has(remoteCursor)) continue
+      emittedRemoteIndexes.add(remoteCursor)
+      merged.push(remoteCards[remoteCursor])
+    }
+  }
+  const emitLocalOnlyBefore = (endLocalIndex) => {
+    for (; localCursor < endLocalIndex; localCursor += 1) {
+      const localCard = uniqueLocalCards[localCursor]
+      if (findRemoteIndex(localCard) >= 0) continue
+      merged.push(localCard)
+    }
+  }
+
+  anchors.forEach((anchor) => {
+    // 锚点对应的服务端卡片之前，先按服务端顺序补齐；本地独有卡片贴在锚点前面
+    emitRemoteUpTo(anchor.remoteIndex)
+    emitLocalOnlyBefore(anchor.localIndex)
+    if (remoteCursor <= anchor.remoteIndex) {
+      emitRemoteUpTo(anchor.remoteIndex + 1)
+    }
+    localCursor = Math.max(localCursor, anchor.localIndex + 1)
+  })
+
+  emitRemoteUpTo(remoteCards.length)
+  // 比服务端已返回内容还早、且服务端没有的本地记录，排在最后
+  emitLocalOnlyBefore(uniqueLocalCards.length)
+  return merged
 }
 
 export const resolveHistoryPage = (state = {}, page = {}, pageNumber = 1) => {

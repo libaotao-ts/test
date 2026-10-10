@@ -355,8 +355,14 @@
         <!-- ai功能弹窗 -->
         <div class="ai_pop" v-show="aiGenerate" ref="aiPopRef">
           <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
-          <h3>{{ character.gender.toLowerCase() == 'female' ? $t('chat.whatShouldSheDo') : $t('chat.whatShouldHeDo') }}</h3>
-          <p>{{ character.gender.toLowerCase() == 'female' ? $t('chat.tapMomentShe') : $t('chat.tapMomentHe') }}</p>
+          <!--
+            这里用 v-show，没展开也会参与渲染，所以性别必须走 characterGender（带兜底），
+            不能直接写 character.gender.toLowerCase()：会话里的角色资料可能是列表摘要数据
+            （个人主页的收藏 / 已喜歡列表只返回 uuid / name / cover / bio），读 undefined
+            会抛 TypeError，把整块聊天内容一起渲染不出来（右侧空白、左侧会话列表还在）。
+          -->
+          <h3>{{ isFemaleCharacter ? $t('chat.whatShouldSheDo') : $t('chat.whatShouldHeDo') }}</h3>
+          <p>{{ isFemaleCharacter ? $t('chat.tapMomentShe') : $t('chat.tapMomentHe') }}</p>
           <ul class="ai_photo" ref="scrollContainer"
             @wheel="handleWheel" @mousedown="startDrag"
             @mousemove="onDrag"
@@ -409,7 +415,7 @@
         <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift
             :avatar="character.cover || character.avatar"
-            :gender="character.gender.toLowerCase()"
+            :gender="characterGender"
             @close="GiftClose()"
             @has-sent-gift="hasSentGift"
           />
@@ -667,7 +673,7 @@ import { useI18n } from 'vue-i18n'
 import { getPageLoadMethod } from '@/utils/common.ts'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-// import { enterCharacterChatPage } from '@/shared/char.ts'
+import { needsCompleteCharacterInfo } from '@/shared/char.ts'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
@@ -730,6 +736,11 @@ const { t, locale } = useI18n()
 const isPageActive = ref(true)
 const runtimeCharacterInfo = ref(null)
 
+// 角色性别统一走这里：会话里的角色资料不一定完整（见 needsCompleteCharacterInfo），
+// 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
+const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
+const isFemaleCharacter = computed(() => characterGender.value === 'female')
+
 // 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
 const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
   if (!characterId || !user.value?.user_id) return null
@@ -759,6 +770,39 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
 
   return null
 }
+
+// 会话资料自愈：个人主页的收藏 / 已喜歡列表接口只返回 uuid / name / cover / bio 这类
+// 摘要字段，用它建出来的会话缺 gender、photos 等渲染必需字段（历史上已经产生的坏会话
+// 还留在本地 IndexedDB 里）。这里补一次完整资料写回会话，之后条件不再成立也就不会再请求。
+const incompleteInfoFetching = new Set()
+const ensureCompleteCharacterInfo = async(characterId = character.value?.uuid) => {
+  if (!characterId || !user.value?.user_id) return
+  // 资料已经是完整的（首页 / 角色主页进来的会话）就不用请求
+  if (!needsCompleteCharacterInfo(character.value)) return
+  // 同一个角色只补一次，避免多个入口同时触发重复请求
+  if (incompleteInfoFetching.has(characterId)) return
+  incompleteInfoFetching.add(characterId)
+
+  const info = await fetchRuntimeCharacterInfo(characterId, 1)
+  if (info?.uuid && character.value?.uuid === characterId) {
+    // 合并写回会话资料：右侧栏、AI 动作弹窗、礼物弹窗读的都是这份数据
+    characterStore.updateChatCharacterInfo(info, characterId)
+    // 补全成功就撤掉标记（条件不再成立，也不会再请求）；万一后端也缺字段则保留，
+    // 避免每次激活都重复打接口
+    if (!needsCompleteCharacterInfo(character.value)) incompleteInfoFetching.delete(characterId)
+    return
+  }
+  // 请求失败 / 期间切了角色：允许下次进入时再补一次
+  incompleteInfoFetching.delete(characterId)
+}
+
+watch(
+  () => [character.value?.uuid, user.value?.user_id],
+  ([characterId]) => {
+    if (characterId) ensureCompleteCharacterInfo(characterId)
+  },
+  { immediate: true }
+)
 
 // 签名图片（icdn1）过期时会加载失败，此时重新请求接口换取新地址
 const mediaRefreshGuard = createMediaRefreshGuard()
@@ -1389,6 +1433,8 @@ onActivated(() => {
   scrollToBottom()
   // 后台预请求当前语言的角色信息
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
+  // 会话资料不完整（列表摘要数据建的会话）时补全一次，避免聊天页渲染报错
+  ensureCompleteCharacterInfo(character.value.uuid)
 })
 
 onDeactivated(() => {
@@ -1537,9 +1583,17 @@ watch(() => user.value?.product, (newVal) => {
    * 滚动到聊天底部
    */
 const scrollToBottom = async() => {
-  if (!chat.value.init) return
+  // 滚动容器 .chat-content-main 在 v-if="character.uuid" 里面（见模板开头），
+  // 只有「当前会话存在」不代表这个 DOM 一定渲染了：会话在、但角色资料丢了 uuid 时
+  // （比如重启聊天/热门角色把对话的 info 换成了一份没有 uuid 的资料）容器根本不存在。
+  if (!chat.value.init || !character.value.uuid) return
   await nextTick()
-  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+  // nextTick 之前判断的、nextTick 之后才用，中间 DOM 可能已经变过：
+  // 切会话、删除/清空会话、退出登录、组件卸载都会让下面这个 ref 变成 null，
+  // 所以这里必须重新取一次再做空值判断（历史上这层保护是有的，后来被删掉了）。
+  const target = mainScroll.value
+  if (!target) return
+  target.scrollTop = target.scrollHeight
 }
 
 // 图片预览导航回调

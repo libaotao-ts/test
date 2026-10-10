@@ -1,8 +1,143 @@
 <template>
-  <div class="creator-page">
-    <div class="creator-shell">
-      <!-- 顶部操作栏：返回 -->
-      <header class="creator-header">
+  <div class="creator-page" :class="{ 'creator-page--center': isSelfProfile }">
+    <!-- 个人中心手机端：复用全局的侧边菜单抽屉，顶部栏的汉堡按钮可正常打开 -->
+    <side-menu v-if="isBelow" class="sidebar-menu" v-model="isShowSide"></side-menu>
+
+    <!-- 个人中心的顶部导航：直接复用全局的消息栏组件 -->
+    <TopMessage v-if="isSelfProfile" @showSideMenu="isShowSide = true" />
+
+    <div class="creator-shell" :class="{ 'creator-shell--center': isSelfProfile }">
+      <!-- 个人中心左侧栏：资料卡 + 宝石卡（只有本人主页显示） -->
+      <aside class="creator-side" v-if="isSelfProfile">
+        <section class="side-card side-card-profile">
+          <!-- 回退：返回进入个人中心之前的页面 -->
+          <button
+            type="button"
+            class="side-back pointer"
+            :aria-label="t('creatorPage.back')"
+            :title="t('creatorPage.back')"
+            @click="goBack"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M15 4.8 7.8 12 15 19.2" />
+            </svg>
+          </button>
+
+          <!-- 点头像更换头像：和顶部消息栏是同一份用户资料 -->
+          <div
+            class="side-avatar pointer"
+            role="button"
+            tabindex="0"
+            :aria-label="t('menu.changeAvatar')"
+            :title="t('menu.changeAvatar')"
+            @click="changeAvatar"
+            @keydown.enter.prevent="changeAvatar"
+            @keydown.space.prevent="changeAvatar"
+          >
+            <img v-if="creator.avatar" :src="creator.avatar" alt="" />
+            <span v-else class="side-avatar-fallback" aria-hidden="true">{{ creatorInitial }}</span>
+          </div>
+
+          <!-- 点名字改名字：Enter 保存、Esc 取消、失焦保存，和顶部消息栏一致 -->
+          <input
+            v-if="editingName"
+            ref="nameInputRef"
+            v-model="nameInput"
+            class="side-name-input"
+            type="text"
+            maxlength="30"
+            :placeholder="t('menu.namePlaceholder')"
+            @keydown.enter.prevent="saveNameOnEnter"
+            @keyup.esc="cancelEditName"
+            @blur="saveName"
+          />
+          <h1
+            v-else
+            class="side-name pointer"
+            :title="t('menu.editName')"
+            @click="startEditName"
+          >
+            <!-- 铅笔小图标：提示这个名字可以点击修改 -->
+            <svg class="side-name-edit-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+              <path d="M14.5 6.5l3 3" />
+            </svg>
+            <span class="side-name-text">{{ creator.name }}</span>
+          </h1>
+
+          <!-- 未订阅时展示升级入口，和顶部栏 / 侧边栏的「升級 Pro」保持一致 -->
+          <button
+            v-if="!isPro"
+            type="button"
+            class="side-pro pointer"
+            @click="router.push('/store')"
+          >
+            <svg class="side-pro-crown" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 7.2l4.4 3.4L12 4l4.6 6.6L21 7.2l-1.7 11.3H4.7L3 7.2z" />
+            </svg>
+            {{ t('chat.getPro') }}
+          </button>
+
+          <div class="side-divider" aria-hidden="true"></div>
+
+          <div class="side-stats">
+            <!-- 只有自己的主页才可点击，点开已关注列表 -->
+            <div
+              class="side-stat stat-clickable pointer"
+              role="button"
+              tabindex="0"
+              @click="openFollowDialogFromStat('following')"
+              @keydown.enter.prevent="openFollowDialogFromStat('following')"
+              @keydown.space.prevent="openFollowDialogFromStat('following')"
+            >
+              <span class="side-stat-value">{{ formatCount(stats.following) }}</span>
+              <span class="side-stat-label">{{ t('creatorPage.followed') }}</span>
+            </div>
+            <div class="side-stat-divider" aria-hidden="true"></div>
+            <!-- 只有自己的主页才可点击，点开粉丝列表 -->
+            <div
+              class="side-stat stat-clickable pointer"
+              role="button"
+              tabindex="0"
+              @click="openFollowDialogFromStat('followers')"
+              @keydown.enter.prevent="openFollowDialogFromStat('followers')"
+              @keydown.space.prevent="openFollowDialogFromStat('followers')"
+            >
+              <span class="side-stat-value">{{ formatCount(stats.fans) }}</span>
+              <span class="side-stat-label">{{ t('creatorPage.fans') }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 宝石卡：余额 + 购买 / 免费领取入口 -->
+        <section class="side-card side-card-gems">
+          <div class="gems-row">
+            <!-- 钻石图标和顶部消息栏用同一张图 -->
+            <img class="gems-icon" src="@/assets/pic/coinsIcn.png" alt="" />
+            <span class="gems-label">{{ t('creatorPage.gems') }}</span>
+            <span class="gems-value">{{ userGems }}</span>
+          </div>
+          <button type="button" class="gems-buy pointer" @click="router.push('/store')">
+            <span>{{ t('creatorPage.purchase') }}</span>
+            <svg class="gems-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 5.5 15.5 12 9 18.5" />
+            </svg>
+          </button>
+          <button type="button" class="gems-free pointer" @click="setStore.showBenefits = true">
+            <svg class="gems-gift" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M20 8h-1.5a3 3 0 0 0-2.6-4.5c-1.3 0-2.3.8-3.9 2.4-1.6-1.6-2.6-2.4-3.9-2.4A3 3 0 0 0 5.5 8H4a1 1 0 0 0-1 1v2.6h8V8h2v3.6h8V9a1 1 0 0 0-1-1zM11 19v-6.4H4V19a1 1 0 0 0 1 1h6zm2 1h6a1 1 0 0 0 1-1v-6.4h-7V20z" />
+            </svg>
+            <span>{{ t('creatorPage.claimFreeGems') }}</span>
+            <svg class="gems-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 5.5 15.5 12 9 18.5" />
+            </svg>
+          </button>
+        </section>
+      </aside>
+
+      <div class="creator-main">
+      <!-- 顶部操作栏：返回（别人的主页才有） -->
+      <header class="creator-header" v-if="!isSelfProfile">
         <button
           type="button"
           class="header-icon header-icon-back pointer"
@@ -16,7 +151,7 @@
       </header>
 
       <!-- 创作者资料 -->
-      <section class="creator-profile">
+      <section class="creator-profile" v-if="!isSelfProfile">
         <div class="creator-avatar">
           <img v-if="creator.avatar" :src="creator.avatar" alt="" />
           <span v-else class="creator-avatar-fallback" aria-hidden="true">{{ creatorInitial }}</span>
@@ -25,7 +160,7 @@
       </section>
 
       <!-- 关注数据 + 关注按钮 -->
-      <section class="creator-summary">
+      <section class="creator-summary" v-if="!isSelfProfile">
         <div class="summary-stats">
           <!-- 只有自己的主页才可点击，点开已关注列表；别人的主页点击不弹框、也不发请求 -->
           <div
@@ -66,6 +201,58 @@
         </button>
       </section>
 
+      <!-- 个人中心：我的人设（第一个是新增入口，和创作中心的「我的人设」一致） -->
+      <section class="persona-block" v-if="isSelfProfile">
+        <header class="persona-head">
+          <h2 class="persona-title">{{ t('creatorPage.personaTitle') }}</h2>
+          <button type="button" class="persona-view-all pointer" @click="goCreateCenter">
+            <span>{{ t('creatorPage.viewAll') }}</span>
+            <svg class="persona-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 5.5 15.5 12 9 18.5" />
+            </svg>
+          </button>
+        </header>
+
+        <!-- 除了滚轮 / 触控板，这里还支持按住鼠标左右拖动 -->
+        <div
+          ref="personaRowRef"
+          class="persona-row"
+          :class="{ 'is-dragging': personaDragging }"
+          @pointerdown="onPersonaDragStart"
+          @click.capture="onPersonaRowClickCapture"
+        >
+          <button
+            type="button"
+            class="persona-item persona-item-add pointer"
+            @click="goCreatePersona"
+          >
+            <span class="persona-thumb persona-thumb-add" aria-hidden="true">+</span>
+            <span class="persona-name">{{ t('create.add') }}</span>
+          </button>
+          <button
+            type="button"
+            class="persona-item pointer"
+            v-for="item in personaList"
+            :key="item.uuid || item.character_id || item.name"
+            :title="item.name"
+            @click="editPersona(item)"
+          >
+            <span class="persona-thumb">
+              <img
+                v-if="personaCoverOf(item)"
+                :src="personaCoverOf(item)"
+                alt=""
+                draggable="false"
+                loading="lazy"
+                decoding="async"
+              />
+              <span v-else class="persona-thumb-fallback" aria-hidden="true">{{ initialOf(item.name) }}</span>
+            </span>
+            <span class="persona-name">{{ item.name }}</span>
+          </button>
+        </div>
+      </section>
+
       <!-- 内容分页：角色 / 相册（仅本人）/ 收藏 / 已喜歡 -->
       <nav class="creator-tabs">
         <button
@@ -80,6 +267,8 @@
         </button>
       </nav>
 
+      <!-- 卡片区域：桌面端个人中心里这一块自己滚动，左侧资料卡固定 -->
+      <div class="creator-content">
       <!-- 角色卡片列表 -->
       <section class="creator-grid" v-if="showSkeleton || characters.length">
         <template v-if="showSkeleton">
@@ -89,9 +278,12 @@
         <template v-else-if="activeTab === 'album'">
           <div
             class="album-cell pointer"
+            :class="{ 'is-video-playing': hoverVideoCardId === card.clientId }"
             v-for="(card, index) in albumCards"
             :key="card.clientId || index"
             @click="openAlbumCard(card)"
+            @mouseenter="playAlbumVideo(card, $event)"
+            @mouseleave="stopAlbumVideo(card, $event)"
           >
             <template v-if="card.mediaType === MEDIA_TYPE.VIDEO">
               <video
@@ -102,6 +294,7 @@
                 preload="metadata"
                 muted
                 playsinline
+                loop
                 aria-hidden="true"
               ></video>
               <img
@@ -170,6 +363,7 @@
               :title="cardActionLabel"
               @click.stop="onCardAction(item)"
             >
+              <!-- 角色 = 垃圾桶删除，收藏 / 已喜歡 = 各自的收藏 / 喜歡图标 -->
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path :d="cardActionIconPath" />
               </svg>
@@ -177,7 +371,8 @@
             <div class="char-info">
               <div class="char-title">{{ item.name }}</div>
               <div class="char-meta">
-                <span class="meta-item">
+                <!-- 别人的主页保持原样：喜欢数 + 聊天数 + 浏览 -->
+                <span class="meta-item" v-if="!isSelfProfile">
                   <svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path
                       d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
@@ -185,13 +380,14 @@
                   </svg>
                   {{ formatCount(likesOf(item)) }}
                 </span>
+                <!-- 个人中心卡片下面展示聊天数，不再展示喜欢数 -->
                 <span class="meta-item">
                   <svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M20 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4v3.2L13.2 18H20a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" />
                   </svg>
                   {{ formatCount(chatsOf(item)) }}
                 </span>
-                <svg class="meta-eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <svg class="meta-eye" v-if="!isSelfProfile" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M12 5.5c-4.9 0-8.5 4.3-8.5 6.5s3.6 6.5 8.5 6.5 8.5-4.3 8.5-6.5-3.6-6.5-8.5-6.5z" />
                   <circle cx="12" cy="12" r="2.6" />
                 </svg>
@@ -221,10 +417,12 @@
           </template>
         </Sentinel>
       </div>
+      </div>
+      </div>
     </div>
 
     <!-- 已关注 / 粉丝列表弹框：两个列表共用一套结构，只在标题和右侧按钮状态上区分 -->
-    <div class="follow-dialog" v-if="followDialog.visible">
+    <div class="follow-dialog" v-if="followDialog.visible" @wheel="onFollowDialogWheel">
       <!-- 内容宽度与主页保持一致：max-width 640 + 左右 16 内边距 -->
       <div class="follow-dialog-panel">
         <header class="follow-dialog-header">
@@ -241,11 +439,18 @@
           <h2 class="follow-dialog-title">{{ followDialogTitle }}</h2>
         </header>
 
-        <div class="follow-dialog-body" @scroll="onFollowListScroll">
+        <div ref="followDialogBodyRef" class="follow-dialog-body" @scroll="onFollowListScroll">
+          <!-- 点整行进该用户的创作者主页；右侧关注按钮用 .stop 单独处理，不影响跳转 -->
           <div
             class="follow-row"
+            :class="{ 'follow-row-clickable pointer': item.userId }"
+            :role="item.userId ? 'link' : null"
+            :tabindex="item.userId ? 0 : null"
             v-for="item in followDialog.list"
             :key="item.userId"
+            @click="openUserProfile(item)"
+            @keydown.enter.prevent="openUserProfile(item)"
+            @keydown.space.prevent="openUserProfile(item)"
           >
             <div class="follow-avatar">
               <img v-if="item.avatar" :src="item.avatar" alt="" loading="lazy" decoding="async" />
@@ -262,7 +467,7 @@
               class="follow-action-btn"
               :class="{ 'is-following': item.subscribed }"
               :disabled="item.pending"
-              @click="toggleItemFollow(item)"
+              @click.stop="toggleItemFollow(item)"
             >
               {{ item.subscribed ? t('creatorPage.followed') : t('creatorPage.follow') }}
             </button>
@@ -296,17 +501,33 @@
       :open="Boolean(albumVideoTask)"
       @close="albumVideoTask = null"
     />
+
+    <!-- 更换头像的裁剪弹窗（与顶部消息栏同一套流程） -->
+    <ImgCorpper
+      v-model:dialogVisibleCorpper="avatarDialogVisible"
+      :imgUrl="avatarImgUrl"
+      @confirm="avatarConfirm"
+    />
   </div>
 </template>
 
 <script setup>
 import Sentinel from '@/components/Sentinel.vue'
+import TopMessage from '@/components/mine/top-message.vue'
+import SideMenu from '@/views/frontend/layouts/side-menu.vue'
+import ImgCorpper from '@/components/mine/img-corpper.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { clearInteractionIntent, markInteractionIntent, submitCharacterInteraction } from '@/shared/characterInteraction'
-import { clearFollowIntent, markFollowIntent, resolveFollowState } from '@/shared/creatorFollowIntent'
+import {
+  clearFollowIntent,
+  markFollowIntent,
+  readFollowedAtMap,
+  resolveFollowState
+} from '@/shared/creatorFollowIntent'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import {
   deleteAIGenMedia,
   deleteOcCharacter,
@@ -316,13 +537,25 @@ import {
   getCreatorProfile,
   getFollowersList,
   getFollowingList,
-  unfollow
+  unfollow,
+  updateUserInfo
 } from '@/utils/api'
 import { safeBackNavigate } from '@/utils/navigation-back'
-import { MEDIA_TYPE, normalizeHistoryCard } from '@/utils/aiCreation/aiCreationModels'
-import { ElMessage } from 'element-plus'
+import { base64ToFile } from '@/utils/global'
+import {
+  MEDIA_TYPE,
+  mergeLocalAndRemoteHistoryCards,
+  normalizeHistoryCard
+} from '@/utils/aiCreation/aiCreationModels'
+import {
+  filterDeletedGeneratedMedia,
+  purgeGeneratedMediaCaches,
+  readUserGeneratedMediaCards
+} from '@/utils/aiCreation/generatedMediaSync'
+import { useFileDialog, useMediaQuery } from '@vueuse/core'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -333,6 +566,10 @@ const characterStore = useCharacterInfo()
 const { chatArr } = storeToRefs(characterStore)
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
+const setStore = settingStore()
+// 手机端（和全局其它页面同一个断点）：控制侧边菜单抽屉
+const isBelow = useMediaQuery('(max-width: 767px)')
+const isShowSide = ref(false)
 
 // 从上个页面带过来的资料，先渲染出来避免白屏；接口返回后再覆盖。
 const readQueryText = (value) => (typeof value === 'string' ? value : '')
@@ -358,6 +595,264 @@ const stats = ref({ following: 0, fans: 0 })
 const isFollowing = ref(false)
 const isOfficial = ref(false)
 const followPending = ref(false)
+
+// 个人中心左侧资料卡：宝石余额与订阅状态都取当前登录用户
+const isPro = computed(() => Boolean(user.value?.product))
+const userGems = computed(() => Number(user.value?.gems) || 0)
+
+// ---- 个人中心：我的人设 ----
+// 和创作中心「我的人设」用同一个接口（characterCollection type 3），列表接口的
+// userId 同样传当前登录用户 user_id。
+const PERSONA_COLLECTION_TYPE = 3
+const personaList = ref([])
+
+const personaCoverOf = (item) =>
+  item?.avatar || item?.cover || item?.webp_cover || item?.thumbnail_cover || ''
+
+const fetchPersonaList = async() => {
+  const targetUserId = String(user.value?.user_id || creatorId.value || '')
+  if (!targetUserId) return
+  try {
+    const res = await getCharacterCollection({
+      userId: targetUserId,
+      type: PERSONA_COLLECTION_TYPE,
+      page: 1
+    })
+    personaList.value = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+  } catch (error) {
+    console.error('[creator-info] 获取我的人设失败:', error)
+    personaList.value = []
+  }
+}
+
+// ---- 我的人设：按住鼠标左右拖动 ----
+// 触屏 / 触控板的横向滚动是浏览器原生行为，这里只接管鼠标按下拖动。
+// 注意不能用 setPointerCapture：鼠标一按下就捕获指针，会让后续的 click 被重定向到
+// 这一行上，卡片自己的点击（新增 / 编辑）就再也收不到，表现成「点不动」。
+// 这里改成拖动期间在 window 上临时监听 move / up：既能拖出这一行，也不影响正常点击。
+const personaRowRef = ref(null)
+const personaDragging = ref(false)
+let personaDragState = null
+// 拖动松手后浏览器还会补一次 click，用这个锁把那次误触拦掉（避免直接进了编辑页）
+let personaDragClickLock = false
+
+const onPersonaDragStart = (event) => {
+  const el = personaRowRef.value
+  if (!el || event.pointerType !== 'mouse' || event.button !== 0) return
+  // 内容不足一屏、没有可滚动的部分时不进入拖动
+  if (el.scrollWidth <= el.clientWidth) return
+  if (personaDragState) return
+  // 清掉上一次拖动可能残留的点击锁：任何一次 click 前面都必然有一次 pointerdown，
+  // 在这里重置比用定时器更准，不会出现「拖完马上点一下却被吞掉」。
+  personaDragClickLock = false
+  personaDragState = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startScrollLeft: el.scrollLeft,
+    moved: false
+  }
+  personaDragging.value = true
+  window.addEventListener('pointermove', onPersonaDragMove)
+  window.addEventListener('pointerup', onPersonaDragEnd)
+  window.addEventListener('pointercancel', onPersonaDragEnd)
+}
+
+const onPersonaDragMove = (event) => {
+  const el = personaRowRef.value
+  const drag = personaDragState
+  if (!el || !drag || event.pointerId !== drag.pointerId) return
+  const deltaX = event.clientX - drag.startX
+  // 轻微抖动不算拖动，避免点卡片时被误判
+  if (!drag.moved && Math.abs(deltaX) < 4) return
+  drag.moved = true
+  el.scrollLeft = drag.startScrollLeft - deltaX
+  event.preventDefault()
+}
+
+const onPersonaDragEnd = (event) => {
+  const drag = personaDragState
+  if (!drag) return
+  if (event?.pointerId !== undefined && event.pointerId !== drag.pointerId) return
+  personaDragState = null
+  personaDragging.value = false
+  removePersonaDragListeners()
+  if (!drag.moved) return
+  // 拖动松手后浏览器还会补一次 click，锁掉它；这次 click 或下一次 pointerdown 会解锁
+  personaDragClickLock = true
+}
+
+const removePersonaDragListeners = () => {
+  window.removeEventListener('pointermove', onPersonaDragMove)
+  window.removeEventListener('pointerup', onPersonaDragEnd)
+  window.removeEventListener('pointercancel', onPersonaDragEnd)
+}
+
+// 在捕获阶段吞掉拖动后的那次 click：卡片自己的点击处理不会执行
+const onPersonaRowClickCapture = (event) => {
+  if (!personaDragClickLock) return
+  personaDragClickLock = false
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+// 页面卸载时把临时监听摘掉，避免组件没了还响应拖动
+onBeforeUnmount(() => {
+  removePersonaDragListeners()
+})
+
+// 查看全部：创作中心列表页（我的人设就在这一页）
+const goCreateCenter = () => {
+  router.push('/create')
+}
+
+// 新增人设：和创作中心的「新增」走同一个入口
+const goCreatePersona = () => {
+  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
+}
+
+// 点人设卡片：和创作中心点卡片一样，带着数据进编辑页
+const editPersona = (item) => {
+  if (!item) return
+  characterStore.curClone = item
+  router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
+}
+
+// ---- 个人中心：点头像换头像 / 点名字改名字 ----
+// 和顶部消息栏（top-message.vue）改的是同一份用户资料（mainStore.user），
+// 两处入口互通：这里改完顶部栏立即同步，顶部栏改完这里也会同步（见下面的 watch）。
+const avatarImgUrl = ref('')
+const avatarDialogVisible = ref(false)
+const { open: openAvatarPicker, onChange: onAvatarPicked } = useFileDialog({
+  accept: 'image/*',
+  multiple: false
+})
+
+const changeAvatar = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  openAvatarPicker()
+}
+
+onAvatarPicked((files) => {
+  const file = files?.[0]
+  if (!file) return
+  if (file.type.indexOf('image/') === -1) {
+    ElMessage.error(t('cropper.uploadImageTypeOnly'))
+    return
+  }
+  if (file.size / 1024 / 1024 > 5) {
+    ElMessage.error(t('create.imageSizeTooLarge'))
+    return
+  }
+  const reader = new FileReader()
+  reader.readAsDataURL(file)
+  reader.onload = () => {
+    avatarImgUrl.value = String(reader.result || '')
+    avatarDialogVisible.value = true
+  }
+})
+
+// 裁剪确认：把裁剪后的图片直接传给 updateUserinfo（后端负责上传并保存头像）
+const avatarConfirm = async(data) => {
+  if (!data) {
+    avatarDialogVisible.value = false
+    return
+  }
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+  try {
+    const file = base64ToFile(data, String(new Date().getTime()))
+    const userFormData = new FormData()
+    userFormData.append('userId', user.value.user_id)
+    userFormData.append('username', user.value.name || '') // username 为必填，传当前昵称避免被改动
+    userFormData.append('avatar', file)
+    const res = await updateUserInfo(userFormData)
+    const newAvatar = res?.avatar || res?.url
+    if (!newAvatar) throw new Error('update avatar failed')
+    mainStore.$state.user.avatar = newAvatar // 本地立即生效，顶部消息栏同步
+    ElMessage.success(t('menu.avatarUpdated'))
+  } catch (error) {
+    console.error('[creator-info] 修改头像失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    loading.close()
+    avatarDialogVisible.value = false
+  }
+}
+
+// 修改昵称：内联编辑，复用 updateUserInfo 接口
+const nameInput = ref('')
+const editingName = ref(false)
+const nameInputRef = ref(null)
+let savingName = false // 防止 Enter + blur 双触发重复提交
+
+const startEditName = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  nameInput.value = user.value?.name || creator.value.name || ''
+  editingName.value = true
+  nextTick(() => {
+    nameInputRef.value?.focus()
+    nameInputRef.value?.select()
+  })
+}
+
+const saveName = async() => {
+  if (!editingName.value || savingName) return
+  const newName = nameInput.value.trim()
+  editingName.value = false
+  if (!newName) {
+    ElMessage.error(t('menu.nameEmpty'))
+    return
+  }
+  if (newName === (user.value?.name || '')) return
+  savingName = true
+  try {
+    const formData = new FormData()
+    formData.append('userId', user.value.user_id)
+    formData.append('username', newName)
+    // avatar 不传：后端会保留已有头像（传 URL 字符串会被后端忽略）
+    await updateUserInfo(formData)
+    mainStore.$state.user.name = newName // 本地立即生效，顶部消息栏同步
+    ElMessage.success(t('menu.nameUpdated'))
+  } catch (error) {
+    console.error('[creator-info] 修改昵称失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    savingName = false
+  }
+}
+
+const cancelEditName = () => {
+  editingName.value = false
+}
+
+// 输入法组合期间（如中文选词）按 Enter 不触发保存
+const saveNameOnEnter = (e) => {
+  if (e.isComposing || e.keyCode === 229) return
+  saveName()
+}
+
+// 顶部消息栏改完名字 / 头像后，个人中心这边跟着刷新
+watch(
+  () => [user.value?.name, user.value?.avatar],
+  ([name, avatar]) => {
+    if (!isSelfProfile.value) return
+    if (!name && !avatar) return
+    creator.value = {
+      name: name || creator.value.name,
+      avatar: avatar || creator.value.avatar
+    }
+  }
+)
 
 const activeTab = ref('roles')
 const tabs = computed(() => {
@@ -431,7 +926,11 @@ const albumImageOf = (item) => {
 
 // 相册卡片：把历史接口的记录归一成 { mediaType, resultUrl, posterUrl, ... }，
 // 图片 / 视频走同一条链路，点击时再按类型分别进灯箱预览或全屏播放。
-const albumCards = computed(() =>
+// 服务端历史之外还要并上本地记录（本地任务 + 各角色的本地媒体记录）：
+// 刚在角色主页 / 聊天页 / AI 创作生成的内容往往还没落进历史接口，只读服务端会「生成完看不到」。
+const scopeUserId = computed(() => String(viewerId.value || creatorId.value || ''))
+
+const albumRemoteCards = computed(() =>
   tabState.album.list
     .map((item) => {
       const card = normalizeHistoryCard(item)
@@ -448,6 +947,14 @@ const albumCards = computed(() =>
     .filter((card) => Boolean(card.resultUrl || card.posterUrl))
 )
 
+const albumCards = computed(() => filterDeletedGeneratedMedia(
+  mergeLocalAndRemoteHistoryCards(
+    readUserGeneratedMediaCards(scopeUserId.value),
+    albumRemoteCards.value
+  ),
+  scopeUserId.value
+))
+
 // 图片格子取图：优先真实地址，视频兜底封面
 const albumCoverOf = (card) => card?.resultUrl || card?.posterUrl || ''
 
@@ -460,6 +967,8 @@ const albumVideoTask = ref(null)
 const openAlbumCard = (card) => {
   if (!card?.resultUrl) return
   if (card.mediaType === MEDIA_TYPE.VIDEO) {
+    // 打开全屏播放前先停下悬停预览，避免背景里继续播放 / 耗流量
+    stopHoverPlayback()
     albumVideoTask.value = card
     return
   }
@@ -472,6 +981,83 @@ const openAlbumCard = (card) => {
   albumLightboxIndex.value = index < 0 ? 0 : index
   albumLightboxVisible.value = true
 }
+
+// ---- 相册视频：鼠标悬停自动播放（与角色主页「我的视频」同一套观感）----
+// 静音 + 循环预览，移开暂停并回到封面帧；触屏设备（hover: hover 不成立）不自动播放，
+// 保持原来「点一下看全屏」的交互。
+const hoverVideoCardId = ref('')
+const HOVER_COVER_TIME = 0.1
+// 当前正在悬停播放的 <video>：切 tab / 卸载页面 / 卡片被删除时元素已经不在文档里，
+// DOM 上不会再触发 mouseleave，用它兜底暂停，避免视频在后台继续播放。
+let hoverVideoEl = null
+
+const canHoverPlay = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(hover: hover)').matches
+    : false
+
+// 暂停并回到封面帧，避免卡片停在播放中的画面
+const pauseAlbumVideo = (video) => {
+  if (!video) return
+  video.pause()
+  // 元数据未就绪时 seek 不会生效，交给 poster / 首帧兜底
+  if (video.readyState >= 1 /* HAVE_METADATA */) {
+    try {
+      video.currentTime = HOVER_COVER_TIME
+    } catch {
+      // 极少数浏览器在元数据边界仍会抛错，忽略即可
+    }
+  }
+}
+
+const stopHoverPlayback = () => {
+  pauseAlbumVideo(hoverVideoEl)
+  hoverVideoEl = null
+  hoverVideoCardId.value = ''
+}
+
+const playAlbumVideo = (card, event) => {
+  if (!card?.resultUrl || !canHoverPlay()) return
+  const video = event?.currentTarget?.querySelector('video')
+  if (!video) return
+
+  hoverVideoCardId.value = card.clientId
+  hoverVideoEl = video
+  video.muted = true
+  const played = video.play()
+  if (played && typeof played.then === 'function') {
+    played.then(() => {
+      // play() 落定时用户已经移开（标志已不属于本卡片）：回到暂停态并归位封面帧
+      if (hoverVideoCardId.value !== card.clientId) pauseAlbumVideo(video)
+    }).catch(() => {
+      // 被浏览器拒绝（解码失败 / 被 pause 打断等）时收起播放态，卡片回到封面
+      if (hoverVideoCardId.value === card.clientId) {
+        hoverVideoCardId.value = ''
+        if (hoverVideoEl === video) hoverVideoEl = null
+      }
+    })
+  }
+}
+
+const stopAlbumVideo = (card, event) => {
+  const video = event?.currentTarget?.querySelector('video') || hoverVideoEl
+  if (hoverVideoCardId.value === card?.clientId) hoverVideoCardId.value = ''
+  if (hoverVideoEl === video) hoverVideoEl = null
+  pauseAlbumVideo(video)
+}
+
+// 列表变化（删除卡片 / 重新加载）后，正在悬停播放的 <video> 已不在文档里就兜底停掉
+watch(
+  albumCards,
+  () => {
+    if (hoverVideoEl && !hoverVideoEl.isConnected) stopHoverPlayback()
+  },
+  { flush: 'post' }
+)
+
+onBeforeUnmount(() => {
+  stopHoverPlayback()
+})
 
 // ---- 本人主页卡片右上角的操作：角色删除 / 相册删除 / 取消收藏 / 取消喜欢 ----
 // 删除与取消都复用已有的接口与交互封装，不新增后端行为。
@@ -535,6 +1121,14 @@ const removeRoleCard = async(item) => {
     tabState.roles.list = tabState.roles.list.filter(
       (entry) => String(entry?.uuid || entry?.character_id || '') !== characterId
     )
+    // 同步移除聊天页左侧边栏里该角色的会话，与创作中心「我的创作」卡片的删除逻辑一致：
+    // 只调删除接口的话，本地会话还在，左侧边栏会一直留着这个已删除角色的聊天记录。
+    const targetChat = chatArr.value.find(
+      (chat) => String(chat?.info?.uuid || '') === characterId
+    )
+    if (targetChat?.init?.conversation) {
+      characterStore.removeChat(targetChat.init.conversation)
+    }
     ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
     console.error('[creator-info] 删除角色失败:', error)
@@ -559,6 +1153,9 @@ const removeAlbumCard = async(card) => {
       const normalized = normalizeHistoryCard(item)
       return String(normalized?.taskId || '') !== taskId
     })
+    // 这条媒体在角色主页 / 聊天侧栏读的是本地记录、AI 创作历史读的是本地任务，
+    // 只删接口不动本地缓存的话，换个入口又会看到它，这里统一清掉。
+    purgeGeneratedMediaCaches({ taskId, userId: scopeUserId.value })
     ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
     console.error('[creator-info] 删除相册内容失败:', error)
@@ -646,9 +1243,50 @@ const fetchCreatorProfile = async() => {
   }
 }
 
+// 创作者资料接口的 subscribed 不可靠：已经关注过的创作者再进来仍会返回未关注
+// （个人中心的「已关注」列表是准的，说明关系确实已经建立）。资料说「未关注」时，
+// 用我自己的关注列表复核一次：命中就按已关注展示，并记下「已确认」的意图，
+// 避免按钮显示成未关注、用户再点一次造成重复关注（粉丝数被重复 +1）。
+// 列表是分页的，这里最多翻几页；翻不到就维持资料接口的结论，不阻塞首屏渲染。
+const FOLLOW_STATE_VERIFY_MAX_PAGES = 3
+
+const verifyFollowStateFromFollowingList = async() => {
+  if (isFollowing.value || !followerId.value || !creatorId.value) return
+  // 自己的主页没有关注按钮，不需要校验
+  if (followerId.value === creatorId.value) return
+
+  for (let page = 1; page <= FOLLOW_STATE_VERIFY_MAX_PAGES; page += 1) {
+    let res
+    try {
+      res = await getFollowingList({ userId: followerId.value, page })
+    } catch (error) {
+      // 校验失败不改变现有状态：服务端不可用时维持资料接口的结论
+      console.warn('[creator-info] 校验关注状态失败:', error)
+      return
+    }
+    // 校验期间用户已经关注 / 取消，或切到了别的创作者主页：以最新状态为准
+    if (isFollowing.value || !creatorId.value) return
+
+    const rawList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const matched = rawList.some(item =>
+      String(item?.userId ?? item?.user_id ?? item?.id ?? '') === creatorId.value
+    )
+    if (matched) {
+      isFollowing.value = true
+      markFollowIntent(creatorId.value, true, { confirmed: true })
+      return
+    }
+    // 到底了就没必要继续翻页
+    if (!rawList.length || !(res?.has_more ?? res?.hasMore)) return
+  }
+}
+
 const fetchCharacters = async(tabKey, page) => {
   const state = tabState[tabKey]
   if (!creatorId.value || !state) return
+  // 路由复用时切到别的创作者主页，上一个用户的请求可能后返回：
+  // 记下发起时的 creatorId，返回后对不上就整份丢弃，避免把旧列表写进当前页面。
+  const requestCreatorId = creatorId.value
   state.loading = true
   try {
     if (tabKey === 'album') {
@@ -658,6 +1296,7 @@ const fetchCharacters = async(tabKey, page) => {
         userId: viewerId.value || creatorId.value,
         page
       })
+      if (creatorId.value !== requestCreatorId) return
       const list = Array.isArray(res)
         ? res
         : (res?.images || res?.list || res?.data || [])
@@ -677,6 +1316,7 @@ const fetchCharacters = async(tabKey, page) => {
       params.page = page
 
       const res = await getCharacterCollection(params)
+      if (creatorId.value !== requestCreatorId) return
       const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
       state.list = page <= 1 ? list : state.list.concat(list)
       state.hasMore = Boolean(res?.has_more)
@@ -686,8 +1326,10 @@ const fetchCharacters = async(tabKey, page) => {
     console.error('[creator-info] 获取创作者内容失败:', error)
     state.hasMore = false
   } finally {
-    state.loaded = true
-    state.loading = false
+    if (creatorId.value === requestCreatorId) {
+      state.loaded = true
+      state.loading = false
+    }
   }
 }
 
@@ -721,14 +1363,22 @@ watch(isSelfProfile, (self) => {
   }
 })
 
+// 个人中心：确认是本人主页后拉「我的人设」。登录后的用户资料是异步补上的，
+// isSelfProfile 可能先 false 再 true，所以这里用 watch 而不是只在 onMounted 里拉。
+watch(isSelfProfile, (self) => {
+  if (self) void fetchPersonaList()
+}, { immediate: true })
+
 // 点击角色：进入与该角色的聊天界面（和首页卡片走同一套逻辑）。
 // 用 push 进聊天，聊天页的返回按钮会 router.back()，正好回到创作者主页。
 const openCharacter = (item) => {
   const characterId = item?.uuid || item?.character_id || ''
   if (!characterId) return
-  // 列表数据没有封面时按「不完整角色」处理，建会话前先补一次完整资料
+  // 这个页面的卡片（角色 / 收藏 / 已喜歡）都来自列表接口，只有 uuid / name / cover / bio
+  // 这些摘要字段，缺 gender、photos 等聊天页渲染必需的字段。统一按「不完整角色」传给
+  // enterCharacterChatPage，建会话前先补一次完整资料，避免进聊天页右侧整块空白。
   enterCharacterChatPage(
-    { ...item, uuid: characterId, isMini: !coverOf(item) },
+    { ...item, uuid: characterId, isMini: true },
     chatArr.value
   )
 }
@@ -819,17 +1469,65 @@ const followersOfUser = (item) => {
   return readFirstNumber(item?.stats, ['followers', 'fans_count', 'follower_count', 'fans'])
 }
 
+// 关注列表要「后关注的排前面」。列表接口没有返回关注时间，所以优先用本地记下的
+// 关注时间（关注成功时写入，见 creatorFollowIntent.readFollowedAtMap）；
+// 万一后端以后带了关注时间字段，用它的值（跨设备也准）。两者都没有的老记录保持
+// 接口返回的相对顺序，排在后面（Array.prototype.sort 稳定）。
+const FOLLOWED_AT_FIELDS = [
+  'followed_at',
+  'followedAt',
+  'follow_time',
+  'followTime',
+  'subscribed_at',
+  'subscribedAt',
+  'subscribe_time',
+  'subscribeTime',
+  'subscription_time',
+  'subscriptionTime'
+]
+
+// 秒级 / 毫秒级时间戳、以及可解析的时间字符串都统一成毫秒
+const parseFollowedAt = (value) => {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value < 1e12 ? Math.round(value * 1000) : Math.round(value)
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const numeric = Number(value)
+    if (Number.isFinite(numeric)) return numeric < 1e12 ? Math.round(numeric * 1000) : Math.round(numeric)
+    const parsed = Date.parse(value)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  return 0
+}
+
+const followedAtFromServer = (item) => {
+  for (const field of FOLLOWED_AT_FIELDS) {
+    const at = parseFollowedAt(item?.[field])
+    if (at) return at
+  }
+  return 0
+}
+
 const normalizeFollowUser = (item) => ({
   userId: String(item?.userId ?? item?.user_id ?? item?.id ?? ''),
   name: item?.name || item?.nickname || '',
   avatar: item?.avatar || item?.avatar_url || '',
   followers: followersOfUser(item),
+  followedAt: followedAtFromServer(item),
   // 后端没给 subscribed 时按列表类型兜底：已关注列表默认已关注，粉丝列表默认未关注
   subscribed: typeof item?.subscribed === 'boolean'
     ? item.subscribed
     : followDialog.type === 'following',
   pending: false
 })
+
+// 只有「已关注」列表需要按关注时间倒序；粉丝列表保持接口顺序
+const sortFollowingListNewestFirst = (list, type) => {
+  if (type !== 'following' || list.length < 2) return list
+  const localFollowedAt = readFollowedAtMap()
+  const atOf = (item) => Number(item?.followedAt) || Number(localFollowedAt[item?.userId]) || 0
+  return [...list].sort((left, right) => atOf(right) - atOf(left))
+}
 
 const fetchFollowList = async(type, page) => {
   const targetUserId = creatorId.value || followerId.value
@@ -842,7 +1540,11 @@ const fetchFollowList = async(type, page) => {
       ? res.data
       : (Array.isArray(res) ? res : [])
     const list = rawList.map(normalizeFollowUser)
-    followDialog.list = page <= 1 ? list : followDialog.list.concat(list)
+    // 翻页是往后面追加，每次都按关注时间重排整份列表，保证「后关注的」一直在最上面
+    followDialog.list = sortFollowingListNewestFirst(
+      page <= 1 ? list : followDialog.list.concat(list),
+      type
+    )
     followDialog.hasMore = Boolean(res?.has_more ?? res?.hasMore)
     followDialog.page = page
   } catch (error) {
@@ -887,6 +1589,25 @@ const onFollowListScroll = (event) => {
   }
 }
 
+// 弹框是整屏浮层，但真正能滚的只有中间那一列列表：鼠标停在两侧留白 / 顶部返回栏上时，
+// 滚轮事件不会落到列表上，列表就滚不动。这里把浮层上的滚轮量转交给列表容器，
+// 保证「鼠标在盒子外也能滚」；落在列表内的滚轮保持浏览器默认行为，不重复处理。
+const followDialogBodyRef = ref(null)
+
+const onFollowDialogWheel = (event) => {
+  const el = followDialogBodyRef.value
+  if (!el) return
+  // 已经滚在列表里（含列表内的按钮等子元素）时交给浏览器默认滚动
+  if (event.target && el.contains(event.target)) return
+  if (el.scrollHeight <= el.clientHeight) return
+  // deltaMode 为 1 时 deltaY 的单位是「行」，换算成像素，避免滚得特别慢
+  const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+  if (!delta) return
+  event.preventDefault()
+  // 改 scrollTop 会触发列表自身的 scroll 事件，触底加载下一页的逻辑照常生效
+  el.scrollTop += delta
+}
+
 // 弹框里的关注 / 取消关注：复用主页同一套 follow / unfollow，
 // followerId 仍是当前登录用户，followeeId 换成列表里的目标用户。
 const toggleItemFollow = async(item) => {
@@ -894,8 +1615,16 @@ const toggleItemFollow = async(item) => {
   if (!followerId.value || item.userId === followerId.value) return
 
   const nextSubscribed = !item.subscribed
+  // 弹框里关注 / 取关的都是「我」和别人之间的关系，改的是我的关注数：
+  // 已关注列表里取关 = 我的关注数 -1，粉丝列表里回关 = +1。
+  // 这里同步更新资料卡的「已關注」，避免要重新进页面才看到变化。
+  const prevStats = { ...stats.value }
   item.subscribed = nextSubscribed
   item.pending = true
+  stats.value = {
+    ...stats.value,
+    following: Math.max(0, stats.value.following + (nextSubscribed ? 1 : -1))
+  }
   // 和主页关注按钮一致：记下意图，避免后端落库落后导致状态看起来没保存
   markFollowIntent(item.userId, nextSubscribed)
   try {
@@ -908,7 +1637,9 @@ const toggleItemFollow = async(item) => {
       throw new Error(res.message || 'follow request failed')
     }
   } catch (error) {
+    // 失败回滚：列表里的按钮状态和资料卡上的关注数一起还原
     item.subscribed = !nextSubscribed
+    stats.value = prevStats
     clearFollowIntent(item.userId)
     console.error('[creator-info] 关注列表操作失败:', error)
     const httpDialogShown = Boolean(error?.response) &&
@@ -933,6 +1664,36 @@ const goBack = () => {
 
 onMounted(async() => {
   await Promise.all([fetchCreatorProfile(), loadTab('roles')])
+  // 资料接口的关注状态不可靠，首屏渲染后再用「我的关注列表」核对一次
+  void verifyFollowStateFromFollowingList()
+})
+
+// creator 路由同名会复用组件实例：从 /creator/A 导航到 /creator/B 时组件不会重新挂载，
+// onMounted 不会再执行，若不处理就会一直显示上一个用户的资料与内容列表。
+// 这里监听 creatorId，切人时丢掉各 tab 的缓存（list / page / loaded / loading），
+// 再用和首屏同样的流程重新拉一次资料与「角色」tab。
+watch(creatorId, async() => {
+  // 路由复用时 creator 里的名字 / 头像仍是上一个人的，先按当前 query 还原，
+  // 和首次进入这个页面时的行为保持一致，接口返回后再覆盖。
+  creator.value = {
+    name: readQueryText(route.query.name),
+    avatar: readQueryText(route.query.avatar)
+  }
+  // 上一个用户的 tab 缓存全部作废，避免 loadTab 因 state.loaded === true 直接返回
+  Object.values(tabState).forEach((state) => {
+    state.list = []
+    state.hasMore = false
+    state.page = 0
+    state.loaded = false
+    state.loading = false
+  })
+  // 回到「角色」tab：切人后只有这个 tab 会被重新加载
+  activeTab.value = 'roles'
+  await Promise.all([fetchCreatorProfile(), loadTab('roles')])
+  // 切到自己主页时，一并刷新「我的人设」
+  if (isSelfProfile.value) void fetchPersonaList()
+  // 和首屏一致：资料接口的关注状态不可靠，渲染后再用「我的关注列表」核对一次
+  void verifyFollowStateFromFollowingList()
 })
 </script>
 
@@ -1247,6 +2008,11 @@ onMounted(async() => {
     object-position: center;
   }
 
+  // 悬停播放中：隐藏播放角标，直接看视频画面（与角色主页「我的视频」一致）
+  &.is-video-playing .album-play {
+    opacity: 0;
+  }
+
   // 视频角标：告诉用户这一格点开是播放而不是看图
   .album-play {
     position: absolute;
@@ -1260,6 +2026,7 @@ onMounted(async() => {
     background: rgba(0, 0, 0, 0.5);
     color: #fff;
     pointer-events: none;
+    transition: opacity 0.2s ease;
 
     svg {
       width: 16px;
@@ -1498,13 +2265,45 @@ onMounted(async() => {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  // 列表滚动条美化：细 + 半透明，跟弹层的深紫底色融合，不再露出系统默认的粗灰条。
+  // 只有不支持 ::-webkit-scrollbar 的浏览器（Firefox）才用标准属性：
+  // Safari 18.2+ 一旦 scrollbar-width/color 生效就会跳过下面的 ::-webkit-scrollbar 样式，
+  // 那样 Safari 上又会变成和 Chrome 不一样的滚动条。
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
 .follow-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 0;
+  // 右侧留出与滚动条之间的距离：滚动条是 6px 的窄条，原来按钮直接贴在它旁边。
+  // 只缩进右侧内容（按钮），border-bottom 仍然横跨整行，分割线长度不变。
+  padding: 14px 12px 14px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -1657,6 +2456,1018 @@ onMounted(async() => {
 
   .creator-tabs {
     gap: 26px;
+  }
+}
+
+/* ================= 个人中心（本人主页）布局 ================= */
+/* 顶部导航复用全局 TopMessage：桌面固定 70px、手机端 100px，这里把内容让出来 */
+.creator-page--center {
+  padding: 70px 0 64px;
+}
+
+/* 桌面端两栏：左侧资料 / 宝石卡，右侧人设 + 内容列表 */
+.creator-shell--center {
+  max-width: 1450px;
+  padding: 0 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+}
+
+.creator-side {
+  width: 378px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.side-card {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(40, 33, 55, 0.92) 0%, rgba(28, 22, 41, 0.92) 100%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.32);
+}
+
+/* ---- 资料卡 ---- */
+.side-card-profile {
+  padding: 26px 24px 0;
+  text-align: center;
+}
+
+/* 齿轮：编辑头像，位置和设计稿一样在卡片右上角 */
+.side-gear {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.82);
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+}
+
+/* 头像：外圈紫粉渐变描边 */
+.side-avatar {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  margin: 4px auto 0;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c08cff 0%, #ff8fd0 52%, #8a5cff 100%);
+  box-shadow: 0 0 36px rgba(168, 110, 255, 0.45);
+
+  img,
+  .side-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    overflow: hidden;
+    object-fit: cover;
+    background: #2a2338;
+  }
+
+  .side-avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.side-name {
+  margin: 20px 0 0;
+  /* 图标 + 名字排一行并整体居中，名字太长时仍然可以换行 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+  word-break: break-word;
+
+  .side-name-text {
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  /* 铅笔图标：淡淡的描边，提示可以点击改名 */
+  .side-name-edit-icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: rgba(255, 255, 255, 0.5);
+    transition: color 0.2s ease;
+  }
+
+  &:hover .side-name-edit-icon {
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+/* 点名字进入编辑态：输入框样式和名字保持一致，避免跳版 */
+.side-name-input {
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border: 1px solid rgba(166, 124, 255, 0.65);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+/* 回退按钮：资料卡左上角 */
+.side-back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.82);
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+}
+
+/* 未订阅时的升级入口：金色描边胶囊 */
+.side-pro {
+  margin: 16px auto 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border: 1px solid #e6bd72;
+  border-radius: 22px;
+  background: rgba(230, 189, 114, 0.08);
+  color: #f0cd8b;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: rgba(230, 189, 114, 0.16);
+  }
+
+  .side-pro-crown {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+}
+
+.side-divider {
+  height: 1px;
+  margin: 26px -24px 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* 关注 / 粉丝数据：左右各一半，中间竖分割线 */
+.side-stats {
+  display: flex;
+  align-items: center;
+  padding: 22px 0 26px;
+}
+
+.side-stat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  .side-stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-stat-label {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+.side-stat-divider {
+  width: 1px;
+  height: 44px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---- 宝石卡 ---- */
+.side-card-gems {
+  padding: 26px 24px 28px;
+}
+
+.gems-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .gems-icon {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: block;
+    object-fit: contain;
+  }
+
+  .gems-label {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .gems-value {
+    margin-left: auto;
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(90deg, #f472b6 0%, #c084fc 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+
+.gems-buy,
+.gems-free {
+  width: 100%;
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 25px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  transition: filter 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+.gems-buy {
+  margin-top: 24px;
+  border: none;
+  background: linear-gradient(93deg, #8b5cf6 0%, #a855f7 100%);
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.gems-free {
+  margin-top: 14px;
+  border: 1px solid rgba(167, 125, 255, 0.55);
+  background: rgba(255, 255, 255, 0.02);
+
+  &:hover {
+    background: rgba(167, 125, 255, 0.12);
+  }
+}
+
+.gems-chevron {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gems-gift {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: currentColor;
+  color: #c4a5ff;
+}
+
+/* ---- 右侧内容列 ---- */
+.creator-shell--center .creator-main {
+  flex: 1;
+  min-width: 0;
+  padding-top: 16px;
+}
+
+/* 我的人设：标题 + 查看全部 + 横向滚动的一排卡片 */
+.persona-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.persona-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.persona-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 17px;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.persona-chevron {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.persona-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 22px;
+  padding-bottom: 6px;
+  overflow-x: auto;
+
+  /* 滚动条和弹框列表一样压细，避免这一行出现粗灰条 */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  /* 按住鼠标拖动中：整行显示抓手光标，并禁止选中文字 */
+  &.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+
+    .persona-item {
+      cursor: grabbing;
+    }
+  }
+}
+
+.persona-item {
+  flex: none;
+  width: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+.persona-thumb {
+  width: 110px;
+  height: 110px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  display: grid;
+  place-items: center;
+
+  img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center top;
+    transition: transform 0.3s ease;
+  }
+
+  .persona-thumb-fallback {
+    font-size: 34px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.75);
+  }
+}
+
+.persona-item:hover .persona-thumb img {
+  transform: scale(1.05);
+}
+
+/* 新增人设：虚线框 + 加号 */
+.persona-thumb-add {
+  border: 1.5px dashed rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  font-size: 42px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.persona-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* 分页 tabs：字号更大，选中态是粉→黄渐变下划线 */
+.creator-shell--center .creator-tabs {
+  gap: 44px;
+  margin-top: 34px;
+
+  .tab-item {
+    padding: 0 2px 16px;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.6);
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    &.active {
+      color: #fff;
+      font-weight: 700;
+
+      &::after {
+        width: 48px;
+        height: 4px;
+        background: linear-gradient(90deg, #f472b6 0%, #fbbf24 100%);
+      }
+    }
+  }
+}
+
+/* 卡片网格：桌面 5 列，卡片更修长，信息只留名字 + 喜欢数 */
+.creator-shell--center .creator-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.creator-shell--center .char-card {
+  aspect-ratio: 228 / 390;
+  border-radius: 18px;
+
+  .char-info {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .char-title {
+    font-size: 18px;
+  }
+
+  .char-meta {
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 600;
+
+    .meta-icon {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+}
+
+/* 角色 / 收藏 / 喜歡 卡片右上角操作按钮：个人中心里给大一点的圆形底。
+   相册格子不在这里面，沿用下面原有的小尺寸，避免删除按钮在图片上过于抢眼 */
+.creator-shell--center .char-card .card-action {
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  background: rgba(0, 0, 0, 0.5);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .creator-shell--center {
+    padding: 0 24px;
+    gap: 20px;
+  }
+
+  .creator-side {
+    width: 330px;
+  }
+
+  .creator-shell--center .creator-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* 窄屏：资料卡和宝石卡横排在内容上方 */
+  .creator-shell--center {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .creator-side {
+    width: 100%;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .creator-side > .side-card {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .creator-shell--center .creator-main {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .creator-page--center {
+    padding-top: 100px;
+  }
+
+  .creator-shell--center {
+    padding: 0 16px;
+  }
+
+  .creator-side {
+    flex-direction: column;
+  }
+
+  .creator-shell--center .creator-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .creator-shell--center .char-card {
+    .char-title {
+      font-size: 15px;
+    }
+
+    .char-meta {
+      gap: 6px;
+      font-size: 14px;
+
+      .meta-icon {
+        width: 15px;
+        height: 15px;
+      }
+    }
+  }
+
+  .persona-title {
+    font-size: 22px;
+  }
+
+  .persona-item,
+  .persona-thumb {
+    width: 92px;
+  }
+
+  .persona-thumb {
+    height: 92px;
+  }
+
+  .persona-name {
+    max-width: 92px;
+  }
+
+  .creator-shell--center .creator-tabs {
+    gap: 28px;
+
+    .tab-item {
+      font-size: 18px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .creator-shell--center .creator-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 桌面端个人中心：左栏（资料卡 + 宝石卡）固定不动，
+   右栏的卡片区域（相册 / 喜欢 / 收藏 / 角色）自己滚动 */
+@media (min-width: 1025px) {
+  .creator-page--center {
+    /* 整页高度锁在一屏内，页面本身不再滚动 */
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 24px;
+  }
+
+  .creator-shell--center {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* 左栏：内容正常时不出现滚动条；屏幕偏矮、内容确实超高时才自己滚，避免被裁掉。
+     内边距 + 负外边距是为了给卡片阴影留出空间，卡片位置和两栏间距保持不变。 */
+  .creator-side {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    margin: -6px;
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+  }
+
+  /* 右栏：人设行 + tab 固定，下面的卡片区域占满剩余高度 */
+  .creator-shell--center .creator-main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding-top: 16px;
+  }
+
+  .creator-shell--center .creator-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* 滚动条占位用负外边距抵消，卡片宽度不会因为出现滚动条而跳动 */
+    padding-right: 10px;
+    margin-right: -10px;
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+
+  /* 人设行和 tab 不参与伸缩，高度始终由内容决定，只有卡片区滚动 */
+  .creator-shell--center .creator-main > .persona-block,
+  .creator-shell--center .creator-main > .creator-tabs {
+    flex: none;
+  }
+}
+
+/* 手机端兼容：整体单列排布，左栏两张卡收紧尺寸，按钮和字号按小屏缩放 */
+@media (max-width: 767px) {
+  .creator-page--center {
+    /* 顶部工具栏在手机端是 100px 高，再叠加刘海屏安全区，避免资料卡被盖住 */
+    padding-top: calc(100px + env(safe-area-inset-top));
+    /* 底部也给手势条留出空间 */
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .creator-shell--center {
+    padding: 0 16px;
+    gap: 18px;
+  }
+
+  .creator-side {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* ---- 资料卡 ---- */
+  .side-card-profile {
+    padding: 22px 18px 0;
+  }
+
+  .side-back {
+    top: 16px;
+    left: 16px;
+    width: 36px;
+    height: 36px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .side-avatar {
+    width: 140px;
+    height: 140px;
+
+    .side-avatar-fallback {
+      font-size: 46px;
+    }
+  }
+
+  .side-name {
+    margin-top: 16px;
+    font-size: 22px;
+    gap: 6px;
+  }
+
+  .side-name .side-name-edit-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .side-name-input {
+    margin-top: 16px;
+    font-size: 18px;
+  }
+
+  .side-pro {
+    height: 42px;
+    margin-top: 14px;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+
+  .side-divider {
+    margin: 22px -18px 0;
+  }
+
+  .side-stats {
+    padding: 18px 0 22px;
+  }
+
+  .side-stat {
+    .side-stat-value {
+      font-size: 22px;
+    }
+
+    .side-stat-label {
+      font-size: 13px;
+    }
+  }
+
+  .side-stat-divider {
+    height: 38px;
+  }
+
+  /* ---- 宝石卡 ---- */
+  .side-card-gems {
+    padding: 22px 18px 24px;
+  }
+
+  .gems-row {
+    .gems-icon {
+      width: 30px;
+      height: 30px;
+    }
+
+    .gems-label {
+      font-size: 20px;
+    }
+
+    .gems-value {
+      font-size: 26px;
+    }
+  }
+
+  .gems-buy {
+    margin-top: 20px;
+  }
+
+  .gems-free {
+    margin-top: 12px;
+  }
+
+  .gems-buy,
+  .gems-free {
+    height: 46px;
+    font-size: 16px;
+  }
+
+  /* 人设横滑在 iOS 上保留惯性滚动 */
+  .persona-row {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 卡片区域（角色 / 相册 / 收藏 / 喜欢）：手机端与「AI 创作中心 → 历史记录」保持一致——
+     两列、12px 间距、方图卡片，页面整体上下滚动，每张卡片都能完整展示。
+     这里用 flex + 50% 宽度（而不是只靠 grid），grid 用 display: contents 拆掉，
+     这样卡片一定是两列，不会再出现某一张卡占满整屏的情况。 */
+  .creator-shell--center .creator-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .creator-shell--center .creator-grid {
+    display: contents;
+  }
+
+  .creator-shell--center .char-card,
+  .creator-shell--center .album-cell {
+    width: calc(50% - 6px);
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+  }
+
+  /* 卡片文字、间距按小卡片收敛 */
+  .creator-shell--center .char-card {
+    .char-info {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+    }
+
+    .char-title {
+      font-size: 14px;
+    }
+
+    .char-meta {
+      gap: 5px;
+      margin-top: 5px;
+      font-size: 13px;
+
+      .meta-icon {
+        width: 13px;
+        height: 13px;
+      }
+    }
+  }
+
+  .creator-shell--center .album-cell {
+    border-radius: 14px;
+  }
+
+  /* 加载哨位和空状态各占一行，排在卡片下面 */
+  .creator-shell--center .creator-sentinel-wrap,
+  .creator-shell--center .creator-empty {
+    width: 100%;
+  }
+
+  /* 小卡片上的操作按钮同步缩小，避免盖住画面 */
+  .creator-shell--center .char-card .card-action,
+  .creator-shell--center .album-cell .card-action {
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  /* 小屏下 tab 间距和字号收紧，四个 tab 不会挤到换行 / 溢出 */
+  .creator-shell--center .creator-tabs {
+    gap: 18px;
+
+    .tab-item {
+      padding-bottom: 12px;
+      font-size: 16px;
+
+      &.active::after {
+        width: 34px;
+        height: 3px;
+      }
+    }
+  }
+
+  .persona-head {
+    gap: 10px;
+  }
+
+  .persona-title {
+    font-size: 20px;
+  }
+
+  .persona-view-all {
+    font-size: 15px;
   }
 }
 </style>

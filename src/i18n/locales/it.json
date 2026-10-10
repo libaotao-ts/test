@@ -51,7 +51,12 @@
     "followed": "Seguito",
     "fans": "Fan",
     "fansCount": "{count} fan",
-    "empty": "Nessun contenuto"
+    "empty": "Nessun contenuto",
+    "viewAll": "Vedi tutto",
+    "gems": "Gemme",
+    "purchase": "Acquista",
+    "claimFreeGems": "Ottieni gemme gratis",
+    "personaTitle": "Crea la tua persona"
   },
   "persona": {
     "createTitle": "Crea la tua persona",

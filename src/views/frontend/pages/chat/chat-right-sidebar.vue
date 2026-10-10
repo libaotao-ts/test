@@ -321,6 +321,10 @@ import { settingStore } from '@/store/notPresist'
 import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
+import {
+  filterDeletedGeneratedMedia,
+  purgeGeneratedMediaCaches
+} from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { parseActionParams } from '@/utils/global'
@@ -419,23 +423,17 @@ const mergeMediaCards = (primary, extra, urlFields) => {
 }
 
 const mergeLocalMediaCards = () => {
+  const scopeUserId = String(user.value?.user_id || '')
   const localCards = buildLocalMediaCards()
-  galleryImages.value = mergeMediaCards(galleryImages.value, localCards.images, ['large', 'image'])
-  galleryVideos.value = mergeMediaCards(galleryVideos.value, localCards.videos, ['video'])
+  galleryImages.value = filterDeletedGeneratedMedia(
+    mergeMediaCards(galleryImages.value, localCards.images, ['large', 'image']),
+    scopeUserId
+  )
+  galleryVideos.value = filterDeletedGeneratedMedia(
+    mergeMediaCards(galleryVideos.value, localCards.videos, ['video']),
+    scopeUserId
+  )
 }
-
-// 删除成功时同步摘掉本机记录，否则刷新后角色主页 / 侧栏会把这条又显示回来
-const removeLocalMediaEntry = (taskId) => {
-  const id = String(taskId || '')
-  if (!id) return
-  try {
-    const next = readLocalMediaEntries().filter(entry => String(entry?.taskId || '') !== id)
-    localStorage.setItem(localMediaStorageKey(), JSON.stringify(next))
-  } catch {
-    // 无痕模式等写不进去时忽略，只影响本机缓存
-  }
-}
-
 
 // 暂时无用的
 // const deleteGalleryItem = (item) => {
@@ -544,8 +542,9 @@ const deleteMedia = async(item, type) => {
       user_id: user.value?.user_id
     })
     if (res?.success) {
-      // 同步摘掉角色主页读取的那份本机记录，避免删除后又被本机缓存显示回来
-      removeLocalMediaEntry(item?.task_id)
+      // 这条媒体在角色主页 / 个人中心相册读的是本地记录、AI 创作历史读的是本地任务，
+      // 只删接口不动本地缓存的话，换个入口又会显示回来，这里统一清掉并留下删除标记
+      purgeGeneratedMediaCaches({ taskId: item?.task_id, userId: user.value?.user_id })
       ElMessage.success(t('chat.deleteSuccess'))
     } else {
       ElMessage.error(t('chat.deleteFailed'))

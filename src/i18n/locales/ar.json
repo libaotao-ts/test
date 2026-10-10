@@ -51,7 +51,12 @@
     "followed": "تتابعه",
     "fans": "المعجبون",
     "fansCount": "{count} متابع",
-    "empty": "لا يوجد محتوى بعد"
+    "empty": "لا يوجد محتوى بعد",
+    "viewAll": "عرض الكل",
+    "gems": "الجواهر",
+    "purchase": "شراء",
+    "claimFreeGems": "احصل على جواهر مجانية",
+    "personaTitle": "أنشئ شخصيتك الخاصة"
   },
   "persona": {
     "createTitle": "أنشئ شخصيتك",

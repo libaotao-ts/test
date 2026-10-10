@@ -15,6 +15,8 @@
       <div class="lock-box" v-if="isPaid(item)">
         <img src="@/assets/pic/lock-icon.png" alt="" />
       </div>
+      <!-- 右上角点赞 / 收藏：复用角色主页那套按钮 -->
+      <CharacterCardActions :item="item" />
       <div class="item-info">
         <div class="title-row">
           <div class="title" :title="item.name">{{ item.name }}</div>
@@ -41,6 +43,7 @@
 </template>
 
 <script setup>
+import CharacterCardActions from '@/components/CharacterCardActions.vue'
 import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -118,8 +121,6 @@ watch(
     pendingAppend = null
 
     const length = Array.isArray(list) ? list.length : 0
-    // 只有「紧跟本次 emit 的那次 dataArr 变化」+ 关键词一致 + 条数正好多出追加的条数，
-    // 才认定这次变化来自加载更多的追加；否则一律按「新的搜索」处理。
     const isLoadMoreAppend = Boolean(pending) &&
       pending.keyword === props.keyword &&
       length === lastListLength + pending.size

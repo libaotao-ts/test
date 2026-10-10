@@ -51,7 +51,12 @@
     "followed": "फ़ॉलो कर रहे हैं",
     "fans": "फ़ॉलोअर",
     "fansCount": "{count} फ़ॉलोअर",
-    "empty": "अभी कोई सामग्री नहीं"
+    "empty": "अभी कोई सामग्री नहीं",
+    "viewAll": "सभी देखें",
+    "gems": "जेम्स",
+    "purchase": "खरीदें",
+    "claimFreeGems": "मुफ़्त जेम्स पाएं",
+    "personaTitle": "अपना खास पर्सोना बनाएं"
   },
   "persona": {
     "createTitle": "अपना पर्सोना बनाएं",

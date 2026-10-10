@@ -139,6 +139,9 @@ const buildLabel = (label, countText, visible) =>
   flex: none;
   gap: 8px;
   line-height: 0;
+  // 手机端连续点按点赞 / 收藏会被浏览器当成双击，触发页面缩放。
+  // manipulation 只关掉双击缩放，保留滚动和双指缩放，不影响这两个按钮以外的行为。
+  touch-action: manipulation;
 
   .name-action-btn {
     width: 28px;
@@ -152,6 +155,7 @@ const buildLabel = (label, countText, visible) =>
     background: rgba(0, 0, 0, 0.35);
     color: #ffffff;
     cursor: pointer;
+    touch-action: manipulation;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;

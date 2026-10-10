@@ -27,6 +27,8 @@
         <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
+        <!-- 右上角点赞 / 收藏：复用角色主页那套按钮 -->
+        <CharacterCardActions :item="item" />
         <div class="item-info">
             <div class="title-row">
                 <div class="title" :title="item.name">{{ item.name }}</div>
@@ -44,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import CharacterCardActions from '@/components/CharacterCardActions.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({

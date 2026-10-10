@@ -51,7 +51,12 @@
     "followed": "已關注",
     "fans": "粉絲",
     "fansCount": "{count} 位粉絲",
-    "empty": "暫無內容"
+    "empty": "暫無內容",
+    "viewAll": "查看全部",
+    "gems": "寶石",
+    "purchase": "購買",
+    "claimFreeGems": "免費領取寶石",
+    "personaTitle": "創建你的專屬人設"
   },
   "persona": {
     "createTitle": "創建你的人設",

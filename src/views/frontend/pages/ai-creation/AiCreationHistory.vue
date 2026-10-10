@@ -193,6 +193,7 @@ import {
   createHistoryMediaIdentity,
   isCurrentHistoryMediaIdentity
 } from '@/utils/aiCreation/aiCreationHistoryController'
+import { filterDeletedGeneratedMedia } from '@/utils/aiCreation/generatedMediaSync'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
@@ -248,17 +249,25 @@ const visibleItems = computed(() => {
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
   const completedItems = aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
-      // 角色主页生成的图片 / 视频要进用户级创作历史（落库时带 source: 'character'）；
-      // 其余带 character 的记录（聊天页、编辑角色）仍由各自页面展示，不进这里。
+      // 角色主页 / 聊天页（含右侧栏生成）的图片、视频都要进用户级创作历史：
+      // 前者落库时带 source: 'character'，后者带 source: 'chat'；
+      // 其余带 character 的记录（编辑角色等）仍由各自页面展示，不进这里。
       .filter(task => {
         const snapshot = task?.requestSnapshot || {}
-        return snapshot.source === 'character' || !snapshot.character
+        return snapshot.source === 'character' ||
+          snapshot.source === 'chat' ||
+          !snapshot.character
       })
       .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
       .map(normalizeCompletedTaskHistoryCard)
       .filter(Boolean)
     : []
-  return mergeLocalAndRemoteHistoryCards(completedItems, items.value)
+  // 在别处（角色主页 / 个人中心相册 / 聊天侧栏）删掉的媒体，服务端历史可能还没更新，
+  // 本地任务也已经摘除：这里再按删除标记过滤一次，历史页不会留下取不到图的卡片。
+  return filterDeletedGeneratedMedia(
+    mergeLocalAndRemoteHistoryCards(completedItems, items.value),
+    activeUserId.value
+  )
 })
 
 const applyHistoryState = state => {

@@ -62,14 +62,21 @@ export const submitCharacterInteraction = async({ type, active, characterId }) =
  *
  * 这里把用户最后一次点击的意图按「用户 + 角色 + 维度」缓存在本地：
  * - 页面拿到服务端数据后，用本地意图覆盖（计数按 ±1 修正）
- * - 服务端追上（值一致）或缓存在 TTL 内没被确认时，自动清理，之后完全以服务端为准
+ * - 服务端追上（值一致）时这次就不再修正状态，但记录保留到 TTL：
+ *   keep-alive 的列表页可能长期停在旧快照上，靠它继续兜底；TTL 到期或用户再次点击时更新 / 清理
  * - 请求失败时调用方会清掉对应维度的意图，避免本地留下错误状态
  */
 
 const INTENT_STORAGE_PREFIX = 'characterInteractionIntent'
 
-// 本地意图最多保留 5 分钟：超过就认为服务端已经落库（或这次点击彻底失败），以服务端为准
-const INTENT_TTL_MS = 5 * 60 * 1000
+// 本地意图的兜底有效期。
+//
+// 不能设得太短：首页 / 搜索页这类列表是 keep-alive 的，回到页面时不会重新拉数据，
+// 卡片一直拿旧快照渲染。5 分钟时长的兜底会在这之后就失效，表现成
+// 「点完赞 / 收藏，过一会儿回到首页又变回未点赞、未收藏」（个人中心里其实已经有这张卡）。
+// 服务端数据一旦和本地意图一致就会停止修正（见 resolveInteractionState），
+// 用户再次点击也会覆盖旧意图，所以这里给一个较长的兜底时间即可。
+const INTENT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 // 单个用户最多缓存多少个角色的意图，避免 localStorage 无限增长
 const INTENT_MAX_CHARACTERS = 50
@@ -170,12 +177,10 @@ export const resolveInteractionState = ({ characterId, liked = false, favorited 
       storeChanged = true
       return
     }
-    // 服务端已经追上：本地意图完成使命，清掉
-    if (resolved[field] === Boolean(intent.value)) {
-      delete record[type]
-      storeChanged = true
-      return
-    }
+    // 服务端已经追上：这次不需要再修正状态（也不能重复加减计数）。
+    // 记录先留着：keep-alive 的列表页可能还停留在更旧的快照上，
+    // 靠它继续兜住用户刚点出来的状态；TTL 到期或用户再次点击时会自然更新 / 清理。
+    if (resolved[field] === Boolean(intent.value)) return
     // 服务端还没追上：按本地意图展示，并把计数补上/减掉
     resolved[field] = Boolean(intent.value)
     resolved[countField] = Math.max(0, resolved[countField] + (resolved[field] ? 1 : -1))
@@ -200,7 +205,7 @@ export const resolveInteractionState = ({ characterId, liked = false, favorited 
  * - 以调用方传入的状态为基准（通常是界面上正在显示的值），只补本地意图带来的差异，
  *   不回落服务端快照 —— 首页卡片这类组件的服务端快照可能比界面还旧，
  *   直接回落会把用户刚点出来的状态又抹回去；
- * - 不清缓存：意图留给其它页面用，由 resolveInteractionState 或 TTL 收尾。
+ * - 不清缓存：意图留给其它页面用，由 TTL 或用户下一次点击收尾。
  *
  * 用途：首页卡片被 keep-alive 缓存、不会重建，从角色主页点完赞 / 收藏回到首页时，
  * 需要在重新激活的那一刻补一次同步。

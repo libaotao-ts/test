@@ -51,7 +51,12 @@
     "followed": "フォロー中",
     "fans": "フォロワー",
     "fansCount": "{count} フォロワー",
-    "empty": "まだコンテンツがありません"
+    "empty": "まだコンテンツがありません",
+    "viewAll": "すべて見る",
+    "gems": "ジェム",
+    "purchase": "購入",
+    "claimFreeGems": "無料ジェムを受け取る",
+    "personaTitle": "あなただけのペルソナを作成"
   },
   "persona": {
     "createTitle": "あなたのペルソナを作成",
