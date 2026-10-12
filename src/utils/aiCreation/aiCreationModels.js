@@ -268,13 +268,20 @@ export const normalizeCompletedTaskHistoryCard = task => {
   const resultField = task.mediaType === MEDIA_TYPE.VIDEO
     ? { video: resultUrl }
     : { image: resultUrl }
-  return normalizeHistoryCard({
+  const card = normalizeHistoryCard({
     taskId: task.taskId,
     type: task.mediaType,
     ...resultField,
     cover: task.posterUrl,
     requestSnapshot: task.requestSnapshot
   })
+  if (!card) return null
+  // 排序时间统一取「完成时间，缺失时回落到创建时间」，与 store 持久化（state.js）、
+  // 角色媒体同步（characterMediaEntries.js）的口径一致。
+  // normalizeHistoryCard 不返回这个字段，所以在外面补上；缺了它调用方只能按 completedAt 排，
+  // 旧记录 completedAt 为 null 时会被当成 0 沉到列表末尾。
+  card.createdAt = Number(task.completedAt || task.createdAt || 0)
+  return card
 }
 
 export const getHistoryCardAliases = card => {

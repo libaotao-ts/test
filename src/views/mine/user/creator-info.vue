@@ -34,8 +34,8 @@
             @keydown.enter.prevent="changeAvatar"
             @keydown.space.prevent="changeAvatar"
           >
-            <img v-if="creator.avatar" :src="creator.avatar" alt="" />
-            <span v-else class="side-avatar-fallback" aria-hidden="true">{{ creatorInitial }}</span>
+            <!-- 没有头像时和右上角（top-message.vue）用同一个默认头像，不再显示名字首字母占位 -->
+            <img :src="creator.avatar || user?.avatar || userAvatar" alt="" />
           </div>
 
           <!-- 点名字改名字：Enter 保存、Esc 取消、失焦保存，和顶部消息栏一致 -->
@@ -70,13 +70,22 @@
             v-if="!isPro"
             type="button"
             class="side-pro pointer"
-            @click="router.push('/store')"
+            @click="goStore"
           >
             <svg class="side-pro-crown" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M3 7.2l4.4 3.4L12 4l4.6 6.6L21 7.2l-1.7 11.3H4.7L3 7.2z" />
             </svg>
             {{ t('chat.getPro') }}
           </button>
+          <!-- 已订阅：显示当前方案，和右上角（top-message.vue 头像下拉里的 .pro）
+               同一套文案与配色，不再是一片空白 -->
+          <div
+            v-else
+            class="side-pro-plan pointer"
+            @click="goStore"
+          >
+            {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
+          </div>
 
           <div class="side-divider" aria-hidden="true"></div>
 
@@ -117,7 +126,7 @@
             <span class="gems-label">{{ t('creatorPage.gems') }}</span>
             <span class="gems-value">{{ userGems }}</span>
           </div>
-          <button type="button" class="gems-buy pointer" @click="router.push('/store')">
+          <button type="button" class="gems-buy pointer" @click="goStore">
             <span>{{ t('creatorPage.purchase') }}</span>
             <svg class="gems-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M9 5.5 15.5 12 9 18.5" />
@@ -229,13 +238,18 @@
             <span class="persona-thumb persona-thumb-add" aria-hidden="true">+</span>
             <span class="persona-name">{{ t('create.add') }}</span>
           </button>
-          <button
-            type="button"
+          <!-- 卡片本体是 div + role=button：里面要再放一个删除按钮，
+               和同一个页面里角色卡片（div + 内部 button）的结构保持一致 -->
+          <div
+            role="button"
+            tabindex="0"
             class="persona-item pointer"
-            v-for="item in personaList"
+            v-for="item in sortedPersonaList"
             :key="item.uuid || item.character_id || item.name"
             :title="item.name"
             @click="editPersona(item)"
+            @keydown.enter.prevent="editPersona(item)"
+            @keydown.space.prevent="editPersona(item)"
           >
             <span class="persona-thumb">
               <img
@@ -249,7 +263,21 @@
               <span v-else class="persona-thumb-fallback" aria-hidden="true">{{ initialOf(item.name) }}</span>
             </span>
             <span class="persona-name">{{ item.name }}</span>
-          </button>
+            <!-- 右上角删除：和创作中心「我的人设」一致 —— 默认人设不给删，直接不渲染按钮 -->
+            <button
+              v-if="!item.is_default"
+              type="button"
+              class="persona-remove pointer"
+              :disabled="personaRemovingId === personaIdOf(item)"
+              :aria-label="t('common.delete')"
+              :title="t('common.delete')"
+              @click.stop="removePersona(item)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v6M14 11v6" />
+              </svg>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -330,7 +358,7 @@
               :title="cardActionLabel"
               @click.stop="onCardAction(card)"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <svg :viewBox="cardActionIconViewBox" aria-hidden="true" focusable="false">
                 <path :d="cardActionIconPath" />
               </svg>
             </button>
@@ -364,7 +392,7 @@
               @click.stop="onCardAction(item)"
             >
               <!-- 角色 = 垃圾桶删除，收藏 / 已喜歡 = 各自的收藏 / 喜歡图标 -->
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <svg :viewBox="cardActionIconViewBox" aria-hidden="true" focusable="false">
                 <path :d="cardActionIconPath" />
               </svg>
             </button>
@@ -397,7 +425,22 @@
         </template>
       </section>
 
-      <div class="creator-empty" v-else-if="!isLoading">{{ t('creatorPage.empty') }}</div>
+      <div class="creator-empty" v-else-if="!isLoading">
+        <!-- 本人主页、且「角色」列表为空：和创作中心的空状态保持一致
+             （同一张插画 + 同一句文案，文案里的「建立 / Create」就是去创建角色的入口，
+             跳转口径同创作中心的 clickCreate）。 -->
+        <template v-if="isSelfProfile && activeTab === 'roles'">
+          <div class="creator-empty-img">
+            <img src="@/assets/pic/creat-default.png" alt="" />
+          </div>
+          <div class="creator-empty-text">
+            {{ t('create.wantCompanionPrefix') }}
+            <span class="pointer" @click="goCreateCharacter">{{ t('create.create') }}</span>
+            {{ t('create.firstCharacterSuffix') }}
+          </div>
+        </template>
+        <span v-else>{{ t('creatorPage.empty') }}</span>
+      </div>
 
       <!-- 包一层容器：用来覆盖 Sentinel 组件自带的状态底色 -->
       <div class="creator-sentinel-wrap">
@@ -422,7 +465,16 @@
     </div>
 
     <!-- 已关注 / 粉丝列表弹框：两个列表共用一套结构，只在标题和右侧按钮状态上区分 -->
-    <div class="follow-dialog" v-if="followDialog.visible" @wheel="onFollowDialogWheel">
+    <!-- 只在「自己主页」显示：点击列表里的用户跳转到别人主页时，isSelfProfile 会变为 false，
+         弹框自动隐藏；回退回来后 isSelfProfile 恢复 true，弹框重新显示，不需要手动关再开。
+         用 visibility 隐藏（而不是 v-if 条件销毁）避免回退时重建 DOM 触发 opacity 入场动画，
+         导致先闪一下背后的个人主页。 -->
+    <div
+      class="follow-dialog"
+      v-if="followDialog.visible"
+      :class="{ 'follow-dialog--hidden': !isSelfProfile }"
+      @wheel="onFollowDialogWheel"
+    >
       <!-- 内容宽度与主页保持一致：max-width 640 + 左右 16 内边距 -->
       <div class="follow-dialog-panel">
         <header class="follow-dialog-header">
@@ -517,11 +569,15 @@ import TopMessage from '@/components/mine/top-message.vue'
 import SideMenu from '@/views/frontend/layouts/side-menu.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import userAvatar from '@/assets/pic/user_avatar.png'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { clearInteractionIntent, markInteractionIntent, submitCharacterInteraction } from '@/shared/characterInteraction'
 import {
   clearFollowIntent,
+  FOLLOW_SETTLE_WINDOW_MS,
   markFollowIntent,
+  readFollowedCreatorMap,
+  readFollowIntent,
   readFollowedAtMap,
   resolveFollowState
 } from '@/shared/creatorFollowIntent'
@@ -542,6 +598,7 @@ import {
 } from '@/utils/api'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { base64ToFile } from '@/utils/global'
+import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
 import {
   MEDIA_TYPE,
   mergeLocalAndRemoteHistoryCards,
@@ -595,10 +652,38 @@ const stats = ref({ following: 0, fans: 0 })
 const isFollowing = ref(false)
 const isOfficial = ref(false)
 const followPending = ref(false)
+// 关注状态版本号：用户每点一次关注 / 取关就 +1。
+// 「用我的关注列表后台核对状态」是异步的，结果回来时如果版本已经变了，
+// 说明用户在这段时间里又点过按钮了，那次核对基于的是旧快照，必须整份丢弃，
+// 否则会把用户刚点出来的状态（比如刚取关）又覆盖回「已关注」。
+let followActionVersion = 0
 
 // 个人中心左侧资料卡：宝石余额与订阅状态都取当前登录用户
 const isPro = computed(() => Boolean(user.value?.product))
 const userGems = computed(() => Number(user.value?.gems) || 0)
+// 去商店（购买宝石 / 订阅）：带上 returnTo，店铺页的返回按钮（以及支付流程走完后的返回）
+// 都回到个人中心，而不是落到历史兜底逻辑挑出来的别的页面。
+const goStore = () => {
+  router.push({ path: '/store', query: { returnTo: route.fullPath } })
+}
+// 已订阅时显示的方案名：口径和右上角（top-message.vue）完全一致 ——
+// user.product 形如 com.aismart.webchat.monthly，取最后一段查多语言 key，
+// 没有对应 key 的产品回退成产品名。
+const PRODUCT_PLAN_I18N_KEYS = {
+  sum3: 'newUserOffers.weeklyPro',
+  trial_week: 'newUserOffers.weeklyPro',
+  weekly: 'newUserOffers.weeklyPro',
+  monthly: 'store.setmeal.monthly',
+  semiannually: 'store.setmeal.semiannually',
+  yearly: 'store.setmeal.yearly'
+}
+const productId = computed(() =>
+  String(user.value?.product || '').trim().toLowerCase().split('.').pop() || ''
+)
+const productPlanKey = computed(() => PRODUCT_PLAN_I18N_KEYS[productId.value] || '')
+const productPlanFallback = computed(() =>
+  productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
+)
 
 // ---- 个人中心：我的人设 ----
 // 和创作中心「我的人设」用同一个接口（characterCollection type 3），列表接口的
@@ -608,6 +693,19 @@ const personaList = ref([])
 
 const personaCoverOf = (item) =>
   item?.avatar || item?.cover || item?.webp_cover || item?.thumbnail_cover || ''
+
+// 顺序必须和创作中心「我的人设」一致：默认人设排在最前，其余维持接口返回的顺序。
+// 创作中心里「设为默认人设」会把那个人设顶到最前（见 creation.vue 的 sortedPersonaList），
+// 这里用同一条规则，进去个人中心时重新拉一次列表，顺序就跟着一起变，两处不会对不上。
+const sortedPersonaList = computed(() => {
+  const list = personaList.value
+  const defaultIndex = list.findIndex((item) => item.is_default)
+  if (defaultIndex <= 0) return list
+  const sorted = [...list]
+  const [defaultPersona] = sorted.splice(defaultIndex, 1)
+  sorted.unshift(defaultPersona)
+  return sorted
+})
 
 const fetchPersonaList = async() => {
   const targetUserId = String(user.value?.user_id || creatorId.value || '')
@@ -710,11 +808,75 @@ const goCreatePersona = () => {
   router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
 }
 
+// 去创建角色：和创作中心的「点击创建」（creation.vue 的 clickCreate）同一个入口。
+// returnTo 是个人中心：创建页的返回 / 取消会回到这里，而不是被历史兜底逻辑带到别处。
+const goCreateCharacter = () => {
+  router.push({ path: '/create-center', query: { returnTo: route.fullPath } })
+}
+
 // 点人设卡片：和创作中心点卡片一样，带着数据进编辑页
 const editPersona = (item) => {
   if (!item) return
   characterStore.curClone = item
   router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
+}
+
+// ---- 我的人设：删除（行为和创作中心「我的人设」的删除完全一致）----
+// 正在删除的人设 id：处理中禁用按钮，避免重复提交
+const personaRemovingId = ref('')
+const personaIdOf = (item) => String(item?.uuid || item?.character_id || '')
+
+const removePersona = async(item) => {
+  const personaId = personaIdOf(item)
+  if (!personaId || personaRemovingId.value) return
+  // 默认人设不可删除（和创作中心一致）
+  if (item?.is_default) {
+    action({
+      title: t('common.warning'),
+      message: t('persona.cannotDeleteDefault'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  try {
+    const confirmed = await action({
+      title: t('common.delete'),
+      type: 'confuse',
+      message: t('create.deleteCharacterConfirm')
+    })
+    if (!confirmed) return
+
+    const loading = ElLoading.service({
+      lock: true,
+      text: t('common.loading'),
+      background: 'rgba(0, 0, 0, 0.7)',
+      customClass: 'el-custom-loading'
+    })
+    personaRemovingId.value = personaId
+    try {
+      const res = await deleteOcCharacter({
+        userId: user.value?.user_id,
+        characterId: personaId
+      })
+      // 后端可能返回 HTTP 200 但 success:false：必须显式抛错，
+      // 否则会出现「后端没删掉、本地却清理了」的不一致
+      if (!res?.success) {
+        throw new Error(res?.message || `delete persona failed: ${personaId}`)
+      }
+      // 删掉后清理各会话记录的人设，让这些会话回落到默认人设（同创作中心）
+      clearPersonaFromAllConversations(personaId)
+      personaList.value = personaList.value.filter((p) => personaIdOf(p) !== personaId)
+    } finally {
+      loading.close()
+      personaRemovingId.value = ''
+    }
+  } catch (error) {
+    console.error('[creator-info] 删除人设失败:', error)
+    // 用已存在且语义匹配的「删除失败」文案（create.deleteCharacterFailed 目前缺翻译）
+    ElMessage.error(t('chat.deleteFailed'))
+  }
 }
 
 // ---- 个人中心：点头像换头像 / 点名字改名字 ----
@@ -871,6 +1033,9 @@ const tabs = computed(() => {
 // characterCollection 的 type：角色 0 / 收藏 1 / 已喜歡 2（自己主页、别人的主页一致）。
 // 相册不走这个接口，单独用 userGeneratedImagesHistory。
 const COLLECTION_TAB_TYPE = { roles: 0, favorites: 1, liked: 2 }
+// 相册一次取完的分页上限：与 AI 创作历史页 loadAllHistory 的 100 页保持一致，
+// 避免服务端 hasMore 异常时无限翻页。
+const ALBUM_HISTORY_MAX_PAGES = 100
 const createTabState = () => ({ list: [], hasMore: false, page: 0, loaded: false, loading: false })
 
 // 每个 tab 各自维护列表 / 分页 / 是否已加载：来回切 tab 不会丢数据、也不会重复请求。
@@ -1068,13 +1233,21 @@ const cardActionPending = ref('')
 const cardKeyOf = (item) =>
   String(item?.uuid || item?.character_id || item?.taskId || item?.task_id || item?.clientId || '')
 
-// 图标与角色主页的点赞 / 收藏按钮保持一致（同一套 heart / star 形状）：
-// 收藏 tab 显示高亮的收藏（star），已喜歡 tab 显示高亮的喜歡（heart），
-// 角色 / 相册 tab 显示垃圾桶。点一下就取消对应状态并从列表里移走。
+// 收藏 / 已喜歡 tab 用的是设计提供的「取消」图标（形状里自带一道斜杠）：
+// 取消收藏 = 划线的星，取消点赞 = 划线的爱心；角色 / 相册 tab 显示垃圾桶。
+// 点一下就取消对应状态并从列表里移走。
 const CARD_ACTION_ICON = {
-  favorite: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
-  like: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  // 取消收藏：设计提供的实心图标（星 + 一道斜杠），坐标系是 1024×1024
+  favorite: 'M793.463467 652.629333a22.3232 22.3232 0 0 1-21.7088-27.784533c3.413333-13.9264 10.717867-26.624 21.026133-36.6592l175.786667-171.349333a31.880533 31.880533 0 0 0 8.192-33.314134 31.880533 31.880533 0 0 0-26.2144-22.1184l-242.8928-35.293866a77.141333 77.141333 0 0 1-58.094934-42.1888L540.8768 63.761067a31.880533 31.880533 0 0 0-29.149867-18.090667 31.9488 31.9488 0 0 0-29.149866 18.090667l-91.9552 186.368a22.3232 22.3232 0 1 1-40.072534-19.797334L442.5728 44.032c13.038933-26.487467 39.594667-43.008 69.154133-43.008 29.559467 0 56.1152 16.520533 69.2224 43.008L689.493333 264.192c4.778667 9.557333 13.9264 16.247467 24.576 17.749333l242.8928 35.362134c29.2864 4.232533 53.111467 24.3712 62.2592 52.497066a76.458667 76.458667 0 0 1-19.524266 79.0528l-175.786667 171.349334a32.494933 32.494933 0 0 0-8.874667 15.496533 22.3232 22.3232 0 0 1-21.572266 16.930133z m31.9488 313.685334c23.893333-17.339733 35.703467-46.2848 30.72-75.434667l-16.725334-97.0752a22.3232 22.3232 0 1 0-43.963733 7.509333l16.657067 97.143467a31.880533 31.880533 0 0 1-12.970667 31.744 31.880533 31.880533 0 0 1-34.2016 2.525867l-217.2928-114.2784a77.141333 77.141333 0 0 0-71.816533 0l-217.2928 114.2784a31.880533 31.880533 0 0 1-34.2016-2.525867 31.880533 31.880533 0 0 1-12.970667-31.744l41.506133-241.937067a77.141333 77.141333 0 0 0-22.186666-68.266666L54.8864 416.836267a31.880533 31.880533 0 0 1-8.192-33.3824 31.880533 31.880533 0 0 1 26.2144-22.1184l242.961067-35.293867a22.3232 22.3232 0 1 0-6.417067-44.168533l-242.961067 35.293866a76.663467 76.663467 0 0 0-62.2592 52.497067 76.458667 76.458667 0 0 0 19.524267 79.0528l175.786667 171.349333a32.768 32.768 0 0 1 9.352533 28.808534l-41.506133 241.937066c-4.983467 29.149867 6.7584 58.026667 30.72 75.434667 23.893333 17.408 55.022933 19.6608 81.237333 5.870933l217.224533-114.210133a32.494933 32.494933 0 0 1 30.3104 0l217.2928 114.210133a77.141333 77.141333 0 0 0 81.237334-5.870933z m121.0368-40.96a22.3232 22.3232 0 0 0-0.2048-31.5392L179.6096 133.802667a22.3232 22.3232 0 0 0-31.470933 31.744L914.773333 925.559467a22.254933 22.254933 0 0 0 31.607467-0.136534z',
+  // 取消点赞：设计提供的实心图标（心 + 一道斜杠），坐标系是 1169×1024
+  like: 'M818.870475 8.238134A347.649236 347.649236 0 0 0 584.907482 97.209976 351.768302 351.768302 0 0 0 164.762671 62.609815l59.314562 46.957361a277.625101 277.625101 0 0 1 335.292035 60.962188l27.185841 31.304908 27.18584-31.304908A272.68222 272.68222 0 0 1 818.870475 78.262269a266.915527 266.915527 0 0 1 270.21078 261.972647 264.444087 264.444087 0 0 1-61.786002 164.76267L890.542237 634.336283l57.666934 45.309735 129.338697-120.27675a329.525342 329.525342 0 0 0 82.381336-215.015286A337.763475 337.763475 0 0 0 818.870475 8.238134zM588.202735 906.19469L142.51971 509.116653a264.444087 264.444087 0 0 1-62.609815-164.762671 254.558327 254.558327 0 0 1 28.833468-116.981496l-56.843122-49.428801a322.111022 322.111022 0 0 0-43.662107 164.762671 329.525342 329.525342 0 0 0 82.381335 215.015285l507.469027 457.216412 49.428801-51.076428 184.534191-172.176991L771.0893 741.432019l-182.886565 164.762671z m378.954144-164.762671L102.976669 58.490748C77.438455 38.719228 45.309735 34.600161 32.128721 49.428801s0 44.485921 23.066774 65.081255l865.004022 686.236525c25.538214 20.595334 57.666935 24.714401 70.847949 9.061947s2.47144-43.662108-23.066774-68.376509z',
   remove: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v6M14 11v6'
+}
+// 每个操作的坐标系不同（删除是 24×24，设计给的取消收藏是 1024×1024、取消点赞是 1169×1024）
+const CARD_ACTION_VIEW_BOX = {
+  favorite: '0 0 1024 1024',
+  like: '0 0 1169 1024',
+  remove: '0 0 24 24'
 }
 
 // 当前 tab 对应的操作类型：角色 / 相册删除，收藏取消收藏，已喜歡取消喜歡
@@ -1086,6 +1259,9 @@ const cardActionKind = computed(() => {
 
 const cardActionClass = computed(() => `is-${cardActionKind.value}`)
 const cardActionIconPath = computed(() => CARD_ACTION_ICON[cardActionKind.value] || CARD_ACTION_ICON.remove)
+const cardActionIconViewBox = computed(() =>
+  CARD_ACTION_VIEW_BOX[cardActionKind.value] || CARD_ACTION_VIEW_BOX.remove
+)
 
 // 图标按钮的无障碍 / 悬浮文案：删除 / 取消收藏 / 取消喜歡
 const cardActionLabel = computed(() => {
@@ -1247,13 +1423,30 @@ const fetchCreatorProfile = async() => {
 // （个人中心的「已关注」列表是准的，说明关系确实已经建立）。资料说「未关注」时，
 // 用我自己的关注列表复核一次：命中就按已关注展示，并记下「已确认」的意图，
 // 避免按钮显示成未关注、用户再点一次造成重复关注（粉丝数被重复 +1）。
-// 列表是分页的，这里最多翻几页；翻不到就维持资料接口的结论，不阻塞首屏渲染。
+//
+// 反过来也要以列表为准：列表翻到底都没有这个创作者，说明服务端确实没有这条关系，
+// 这时要把按钮和本地残留的「已关注」意图一起纠正回来。否则只要本地意图里写着「已关注」，
+// 资料接口又永远追不上来（只会返回未关注），按钮就会一直卡在已关注 ——
+// 而个人中心的关注数、关注列表都是准的，看起来就自相矛盾。
+//
+// 列表是分页的，这里最多翻几页；没翻到底（列表比页数上限还长）就维持现状，
+// 不阻塞首屏渲染，也不拿「没翻到」当结论。
 const FOLLOW_STATE_VERIFY_MAX_PAGES = 3
 
 const verifyFollowStateFromFollowingList = async() => {
-  if (isFollowing.value || !followerId.value || !creatorId.value) return
+  if (!followerId.value || !creatorId.value) return
   // 自己的主页没有关注按钮，不需要校验
   if (followerId.value === creatorId.value) return
+
+  // 刚点过关注 / 取关：这次变更可能还没落库，列表快照不可信，
+  // 用它核对只会把用户刚点出来的状态改反（刚取关又被拉回「已关注」）。
+  // 本地意图的时间戳就是上次点击时间，等落库窗口过了再以列表为准。
+  const intentAt = Number(readFollowIntent(creatorId.value)?.at) || 0
+  if (Date.now() - intentAt <= FOLLOW_SETTLE_WINDOW_MS) return
+
+  // 发起核对时的版本：核对结果是按当时那份列表快照算的，
+  // 只要用户在中途点过按钮（版本变了），这次核对就不再可信。
+  const actionVersion = followActionVersion
 
   for (let page = 1; page <= FOLLOW_STATE_VERIFY_MAX_PAGES; page += 1) {
     let res
@@ -1264,10 +1457,17 @@ const verifyFollowStateFromFollowingList = async() => {
       console.warn('[creator-info] 校验关注状态失败:', error)
       return
     }
-    // 校验期间用户已经关注 / 取消，或切到了别的创作者主页：以最新状态为准
-    if (isFollowing.value || !creatorId.value) return
+    // 校验期间用户已经关注 / 取消，或切到了别的创作者主页：以最新状态为准。
+    // 用户点过按钮时不能只看 isFollowing：取关后它是 false，和「用户没动过」长得一样，
+    // 于是旧快照里的「已关注」会被写回去，按钮就卡在已关注、而服务端其实已经取关。
+    if (!creatorId.value || followActionVersion !== actionVersion) return
 
-    const rawList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+    const rawList = Array.isArray(res?.data)
+      ? res.data
+      : (Array.isArray(res) ? res : null)
+    // 响应不是列表时不下结论，避免把异常响应当成「列表里没有这个人」
+    if (!rawList) return
+
     const matched = rawList.some(item =>
       String(item?.userId ?? item?.user_id ?? item?.id ?? '') === creatorId.value
     )
@@ -1276,8 +1476,14 @@ const verifyFollowStateFromFollowingList = async() => {
       markFollowIntent(creatorId.value, true, { confirmed: true })
       return
     }
-    // 到底了就没必要继续翻页
-    if (!rawList.length || !(res?.has_more ?? res?.hasMore)) return
+    // 翻到底都没有命中：服务端确实没有这条关系，以列表为准把状态纠正回来。
+    // （本地意图里的「已关注」如果是对的，上一轮核对就会命中并把它刷新成 confirmed，
+    // 所以这里可以放心清掉它，避免按钮继续卡在已关注。）
+    if (!(res?.has_more ?? res?.hasMore)) {
+      clearFollowIntent(creatorId.value)
+      isFollowing.value = false
+      return
+    }
   }
 }
 
@@ -1291,20 +1497,47 @@ const fetchCharacters = async(tabKey, page) => {
   try {
     if (tabKey === 'album') {
       // 相册走「生成图片历史」接口：GET /v3/ai/userGeneratedImagesHistory?userId=&page=
-      // 返回里的 hasMore 决定还能不能往下翻页，为 false 就不再请求下一页。
-      const res = await getAiCreationHistory({
-        userId: viewerId.value || creatorId.value,
-        page
-      })
-      if (creatorId.value !== requestCreatorId) return
-      const list = Array.isArray(res)
-        ? res
-        : (res?.images || res?.list || res?.data || [])
-      state.list = page <= 1 ? list : state.list.concat(list)
-      state.hasMore = Array.isArray(res)
-        ? list.length > 0
-        : Boolean(res?.hasMore ?? res?.has_more)
-      state.page = page
+      // 进入 tab 时一次把分页取完再交给合并：mergeLocalAndRemoteHistoryCards 按「本地卡片
+      // 在远端的位置」决定本地独有卡片插在哪，远端只有第一页时这些卡片会被顶到最前，
+      // 翻页后又重排 —— 表现为滚动过程中顺序跳变。一次取完顺序才稳定。
+      let pageNo = 1
+      let list = []
+      let hasMore = false
+      for (;;) {
+        let res = null
+        try {
+          res = await getAiCreationHistory({
+            userId: viewerId.value || creatorId.value,
+            page: pageNo
+          })
+        } catch (error) {
+          // 中途失败不再置 hasMore，否则 sentinel 会再次触发 loadMore 从头重取，
+          // 已经取到的页会被冲掉。
+          console.error('[creator-info] 相册分页失败:', error)
+          hasMore = false
+          break
+        }
+        if (creatorId.value !== requestCreatorId) return
+        const pageList = Array.isArray(res)
+          ? res
+          : (res?.images || res?.list || res?.data || [])
+        list = pageNo <= 1 ? pageList : list.concat(pageList)
+        hasMore = Array.isArray(res)
+          ? pageList.length > 0
+          : Boolean(res?.hasMore ?? res?.has_more)
+        if (!hasMore) break
+        // 达到上限同样置 false：留着 true 的话 sentinel 会再次触发 loadMore，
+        // 而相册分支是「从第一页取到底」，会把已经取到的列表整体冲掉。
+        if (pageNo >= ALBUM_HISTORY_MAX_PAGES) {
+          hasMore = false
+          break
+        }
+        pageNo += 1
+      }
+      // 只在取完后赋值：中间态也赋的话页面会先渲染一遍错位顺序。
+      state.list = list
+      state.hasMore = hasMore
+      state.page = pageNo
     } else {
       // 角色 / 收藏 / 已喜歡 走 characterCollection，userId 必传：
       // userId = 当前登录用户 user_id（来自 /v3/ai/userinfo 的 user_id 字段）。
@@ -1411,14 +1644,25 @@ const toggleFollow = async() => {
   const nextFollowing = !isFollowing.value
   const prevStats = { ...stats.value }
 
+  // 用户又点了一次：让还在飞的「关注列表核对」作废
+  followActionVersion += 1
+
   // 乐观更新
   isFollowing.value = nextFollowing
   stats.value = {
     ...stats.value,
     fans: Math.max(0, stats.value.fans + (nextFollowing ? 1 : -1))
   }
-  // 记下这次意图：后端落库落后时，下次进主页仍按本地意图显示
-  markFollowIntent(creatorId.value, nextFollowing)
+  // 记下这次意图：后端落库落后时，下次进主页仍按本地意图显示；
+  // 同时带上他的展示信息，落到「已关注」列表的本地兜底里（列表接口慢时也能看到他）
+  markFollowIntent(creatorId.value, nextFollowing, {
+    profile: {
+      name: creator.value.name,
+      avatar: creator.value.avatar,
+      // 列表行展示的是粉丝数，用页面上的值（已包含这次的乐观 ±1）
+      followers: stats.value.fans
+    }
+  })
 
   followPending.value = true
   try {
@@ -1429,6 +1673,10 @@ const toggleFollow = async() => {
     stats.value = prevStats
     clearFollowIntent(creatorId.value)
     console.error('[creator-info] 关注操作失败:', error)
+    // 失败只是「这次请求没成功」，不代表服务端还是点击前的状态（比如取消关注其实
+    // 已经落库、只是响应没回来）。回滚后马上用关注列表核对一次，
+    // 避免按钮停在一个跟服务端对不上的状态（个人中心数量 / 列表却是对的）。
+    void verifyFollowStateFromFollowingList()
     // http.js 的响应拦截器只在「服务端有响应、非 silent、且没有 action 负载」时
     // 弹全局错误弹窗；只有它不弹的情况才需要本地补一次提示，避免同一次失败提示两次。
     const httpDialogShown = Boolean(error?.response) &&
@@ -1529,6 +1777,58 @@ const sortFollowingListNewestFirst = (list, type) => {
   return [...list].sort((left, right) => atOf(right) - atOf(left))
 }
 
+// ---- 「已关注」列表的本地兜底 ----
+// 关注 / 取关接口落库有延迟（连续点关注再取消时更明显），个人中心的
+// /v3/ai/following 可能还查不到刚关注的人，表现成「关注数量是对的、列表里却没有他」。
+// 点关注时本地已经记下了这个人和他的展示信息（见 creatorFollowIntent.markFollowIntent），
+// 这里在落库窗口内先把本地这条补进列表；服务端追上后同一 userId 由服务端那条顶替，
+// 过了窗口还查不到就说明这次关注没落库，兜底行也不再显示。
+const LOCAL_FOLLOW_FALLBACK_MAX = 20
+
+const localFollowedRows = () => {
+  const map = readFollowedCreatorMap()
+  const now = Date.now()
+  return Object.entries(map)
+    .filter(([userId, record]) => (
+      userId &&
+      // 没有名字的记录渲染出来是空行，不如不显示（老数据只有时间戳）
+      record?.name &&
+      record.at &&
+      now - record.at <= FOLLOW_SETTLE_WINDOW_MS
+    ))
+    .map(([userId, record]) => ({
+      userId,
+      name: record.name,
+      avatar: record.avatar,
+      followers: record.followers,
+      followedAt: record.at,
+      // 本地记的是「我关注了他」，所以这一行默认就是已关注
+      subscribed: true,
+      pending: false
+    }))
+    .sort((left, right) => right.followedAt - left.followedAt)
+    .slice(0, LOCAL_FOLLOW_FALLBACK_MAX)
+}
+
+// 本地兜底只补「已关注」列表，且不覆盖服务端已经返回的同一个人
+const withLocalFollowedRows = (list, type) => {
+  if (type !== 'following') return list
+  const existed = new Set(list.map((item) => item.userId))
+  const fallback = localFollowedRows().filter((item) => !existed.has(item.userId))
+  return fallback.concat(list)
+}
+
+// 翻页追加时按 userId 去重：本地兜底行和服务端分页里可能是同一个人
+const dedupeFollowUsers = (list) => {
+  const seen = new Set()
+  return list.filter((item) => {
+    if (!item.userId) return true
+    if (seen.has(item.userId)) return false
+    seen.add(item.userId)
+    return true
+  })
+}
+
 const fetchFollowList = async(type, page) => {
   const targetUserId = creatorId.value || followerId.value
   if (!targetUserId) return
@@ -1542,7 +1842,9 @@ const fetchFollowList = async(type, page) => {
     const list = rawList.map(normalizeFollowUser)
     // 翻页是往后面追加，每次都按关注时间重排整份列表，保证「后关注的」一直在最上面
     followDialog.list = sortFollowingListNewestFirst(
-      page <= 1 ? list : followDialog.list.concat(list),
+      page <= 1
+        ? withLocalFollowedRows(dedupeFollowUsers(list), type)
+        : dedupeFollowUsers(followDialog.list.concat(list)),
       type
     )
     followDialog.hasMore = Boolean(res?.has_more ?? res?.hasMore)
@@ -1578,6 +1880,31 @@ const openFollowDialogFromStat = (type) => {
 
 const closeFollowDialog = () => {
   followDialog.visible = false
+}
+
+// 点关注 / 粉丝列表里的某一行：进这个用户的创作者主页。
+// 参数口径和顶部栏「个人中心」入口（top-message.vue 的 goPersonalCenter）一致：
+// 点关注 / 粉丝列表里的某一行：进这个用户的创作者主页。
+// 参数口径和顶部栏「个人中心」入口（top-message.vue 的 goPersonalCenter）一致：
+// userId 就是列表项里的 user_id（也是关注接口的 followeeId），
+// name / avatar 顺带带过去，主页可以先把资料渲染出来，接口返回后再校正。
+// returnTo 指向个人中心：创作者主页的返回按钮优先用它（见 safeBackNavigate），
+// 否则会走「来源页」兜底逻辑，把人带回进入个人中心之前的那个页面。
+// 这一跳是同一条路由换 userId，组件实例会被复用（不会重新挂载）。
+// 弹框不再手动关闭：v-if 已绑定 isSelfProfile，路由切到别人主页时弹框自动隐藏；
+// 用户点回退回到自己主页后，isSelfProfile 恢复 true，弹框重新显示。
+const openUserProfile = (item) => {
+  const userId = String(item?.userId || '')
+  if (!userId) return
+  router.push({
+    name: 'creator',
+    params: { userId },
+    query: {
+      name: item?.name || '',
+      avatar: item?.avatar || '',
+      returnTo: route.fullPath
+    }
+  })
 }
 
 // 触底加载下一页：接近底部就补一页，loading / hasMore 在外面挡重复请求。
@@ -1625,8 +1952,11 @@ const toggleItemFollow = async(item) => {
     ...stats.value,
     following: Math.max(0, stats.value.following + (nextSubscribed ? 1 : -1))
   }
-  // 和主页关注按钮一致：记下意图，避免后端落库落后导致状态看起来没保存
-  markFollowIntent(item.userId, nextSubscribed)
+  // 和主页关注按钮一致：记下意图，避免后端落库落后导致状态看起来没保存；
+  // 同时把这一行的展示信息记下来，供「已关注」列表本地兜底用
+  markFollowIntent(item.userId, nextSubscribed, {
+    profile: { name: item.name, avatar: item.avatar, followers: item.followers }
+  })
   try {
     const request = nextSubscribed ? follow : unfollow
     const res = await request({
@@ -1713,6 +2043,7 @@ watch(creatorId, async() => {
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
+  margin-top: 3px;
 }
 
 .creator-header {
@@ -1952,13 +2283,15 @@ watch(creatorId, async() => {
     stroke-linejoin: round;
   }
 
-  // 收藏 / 喜歡：默认就是「已高亮」状态，配色与角色主页的 active 一致
+  // 收藏 / 喜歡：默认就是「已高亮」状态，配色与角色主页的 active 一致。
+  // 两个图标都是设计给的「取消」实心形状（自带一道斜杠），用填充渲染。
   &.is-favorite {
     background: rgba(244, 198, 128, 0.2);
     color: #f4c680;
 
     svg {
       fill: currentColor;
+      stroke: none;
     }
   }
 
@@ -1966,8 +2299,10 @@ watch(creatorId, async() => {
     background: rgba(255, 77, 109, 0.2);
     color: #ff4d6d;
 
+    // 这个「取消点赞」图标是设计给的实心形状（心 + 斜杠），用填充渲染
     svg {
       fill: currentColor;
+      stroke: none;
     }
   }
 
@@ -2137,6 +2472,30 @@ watch(creatorId, async() => {
   text-align: center;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.45);
+
+  // 本人主页的「角色」列表为空时，用创作中心那套空状态
+  // （creation.vue 的 .creation-default）：同一张插画 + 同一句文案，只是插画按原比例放大一点
+  .creator-empty-img {
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      width: 240px;
+      height: auto;
+    }
+  }
+
+  .creator-empty-text {
+    text-align: center;
+    color: #b3a6bf;
+    font-size: 16px;
+
+    span {
+      color: #826efe;
+    }
+  }
 }
 
 // Sentinel 组件自带红 / 蓝的状态底色（调试样式），这里覆盖掉，
@@ -2193,6 +2552,12 @@ watch(creatorId, async() => {
     linear-gradient(to bottom, #1b1430 0%, #10002a 68%, #10002a 100%);
   color: #fff;
   animation: follow-dialog-in 0.18s ease;
+}
+
+/* 在别人主页时隐藏弹框（不销毁 DOM），避免回退时重建触发 opacity 入场动画闪出主页 */
+.follow-dialog--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 内容列宽度对齐主页：max-width 640 + 左右 16 内边距 */
@@ -2463,6 +2828,20 @@ watch(creatorId, async() => {
 /* 顶部导航复用全局 TopMessage：桌面固定 70px、手机端 100px，这里把内容让出来 */
 .creator-page--center {
   padding: 70px 0 64px;
+  /* 顶部导航（TopMessage）是 fixed 的实色块：桌面 70px、手机 100px + 安全区。
+     页面背景原本是「顶部光晕 + 渐变」，和顶栏的 #141427 颜色对不上，
+     两者交界处就会出现一条很明显硬边。这里让背景在顶栏高度内保持同色，
+     再往下 48px 过渡回原来的渐变，接缝就没了（顶栏本身没改，其它页面不受影响）。 */
+  --creator-topbar-height: 70px;
+  background:
+    linear-gradient(
+      to bottom,
+      #141427 0,
+      #141427 var(--creator-topbar-height),
+      rgba(20, 20, 39, 0) calc(var(--creator-topbar-height) + 48px)
+    ),
+    radial-gradient(circle at 50% -12%, rgba(130, 110, 254, 0.22), transparent 52%),
+    linear-gradient(to bottom, #1b1430 0%, #10002a 68%, #10002a 100%);
 }
 
 /* 桌面端两栏：左侧资料 / 宝石卡，右侧人设 + 内容列表 */
@@ -2673,6 +3052,28 @@ watch(creatorId, async() => {
     width: 18px;
     height: 18px;
     fill: currentColor;
+  }
+}
+
+/* 已订阅的方案显示：配色 / 圆角 / 白字和右上角头像下拉里的方案标签一致，
+   尺寸按资料卡放大一档，和上面的「升級 Pro」胶囊保持同一种体量 */
+.side-pro-plan {
+  margin: 16px auto 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: linear-gradient(104.91deg, #5644e3 27.9%, #eac0fd 73.94%);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.9;
   }
 }
 
@@ -2900,6 +3301,7 @@ watch(creatorId, async() => {
 }
 
 .persona-item {
+  position: relative;
   flex: none;
   width: 110px;
   display: flex;
@@ -2910,6 +3312,58 @@ watch(creatorId, async() => {
   border: none;
   background: transparent;
   color: inherit;
+}
+
+/* 人设卡片右上角的删除按钮：和创作中心「我的人设」那颗小圆按钮是一个用途，
+   这里放在缩略图右上角，只有非默认人设会响应（默认人设点击会提示不可删除） */
+.persona-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:not(:disabled):hover {
+    background: rgba(0, 0, 0, 0.78);
+    transform: translateY(-1px);
+  }
+
+  &:not(:disabled):active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #826efe;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 
 .persona-thumb {
@@ -3062,6 +3516,12 @@ watch(creatorId, async() => {
   .creator-shell--center {
     flex-direction: column;
     gap: 24px;
+    /* 换成纵向布局后必须让子项撑满：
+       align-items: flex-start 是桌面左右两栏留下的，留着它主列会按内容宽度收缩 ——
+       人设那一行是横向滚动容器，它的 min-content 就是「全部人设的总宽」，
+       于是主列被撑得比屏幕还宽：卡片变成两张巨卡、右边被 body 的 overflow-x: hidden 裁掉，
+       人设行也因为没有溢出而滑不动。 */
+    align-items: stretch;
   }
 
   .creator-side {
@@ -3123,6 +3583,18 @@ watch(creatorId, async() => {
     width: 92px;
   }
 
+  .persona-remove {
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
   .persona-thumb {
     height: 92px;
   }
@@ -3172,7 +3644,7 @@ watch(creatorId, async() => {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
-    margin: -6px;
+    margin: 0px;
 
     @supports not selector(::-webkit-scrollbar) {
       scrollbar-width: thin;
@@ -3244,8 +3716,12 @@ watch(creatorId, async() => {
 /* 手机端兼容：整体单列排布，左栏两张卡收紧尺寸，按钮和字号按小屏缩放 */
 @media (max-width: 767px) {
   .creator-page--center {
-    /* 顶部工具栏在手机端是 100px 高，再叠加刘海屏安全区，避免资料卡被盖住 */
-    padding-top: calc(100px + env(safe-area-inset-top));
+    /* 顶部工具栏手机端 height: 100px，而它是 border-box（bootstrap 的
+       *,::before,::after{box-sizing:border-box}），刘海安全区已经包含在这 100px 里了。
+       这里再叠加 env(safe-area-inset-top) 就会多让出一个刘海高度的空白，所以只让 100px。
+       页面背景的同色区域（--creator-topbar-height）同上，必须和顶栏实际高度一致。 */
+    padding-top: 100px;
+    --creator-topbar-height: 100px;
     /* 底部也给手势条留出空间 */
     padding-bottom: calc(32px + env(safe-area-inset-bottom));
   }
@@ -3253,6 +3729,13 @@ watch(creatorId, async() => {
   .creator-shell--center {
     padding: 0 16px;
     gap: 18px;
+  }
+
+  /* 主列再兜一层：必须撑满屏幕，不能被内容（人设行）撑宽 */
+  .creator-shell--center .creator-main {
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
   }
 
   .creator-side {
@@ -3307,6 +3790,13 @@ watch(creatorId, async() => {
     margin-top: 14px;
     padding: 0 20px;
     font-size: 16px;
+  }
+
+  .side-pro-plan {
+    height: 42px;
+    margin-top: 14px;
+    padding: 0 22px;
+    font-size: 15px;
   }
 
   .side-divider {
@@ -3365,30 +3855,46 @@ watch(creatorId, async() => {
     font-size: 16px;
   }
 
-  /* 人设横滑在 iOS 上保留惯性滚动 */
+  /* 人设横滑：这一行自己就是横向滚动容器，宽度必须由父级约束住
+     （min-width: 0 + max-width: 100%），否则行会被内容撑宽，
+     表现成「右边几张人设被裁掉、而且左右滑不动」。 */
+  .creator-shell--center .persona-block,
+  .creator-shell--center .persona-row {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .persona-row {
+    /* 触屏上保留惯性滚动，并显式声明这一行横向可滑（纵向仍然滚页面） */
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
   }
 
   /* 卡片区域（角色 / 相册 / 收藏 / 喜欢）：手机端与「AI 创作中心 → 历史记录」保持一致——
      两列、12px 间距、方图卡片，页面整体上下滚动，每张卡片都能完整展示。
-     这里用 flex + 50% 宽度（而不是只靠 grid），grid 用 display: contents 拆掉，
-     这样卡片一定是两列，不会再出现某一张卡占满整屏的情况。 */
+     直接用两列网格、列宽 minmax(0, 1fr)，卡片宽度交给网格算：
+     比 flex + width: calc(50% - 6px) + gap 稳（后者两张卡加间距刚好 100%，
+     取整误差就会让第二张跑到容器右侧），也不再依赖 display: contents ——
+     老 WebView 不支持它时会退化成别的列数，卡片大小就不可控了。 */
   .creator-shell--center .creator-content {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
     margin-top: 16px;
   }
 
   .creator-shell--center .creator-grid {
-    display: contents;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0;
+    min-width: 0;
   }
 
   .creator-shell--center .char-card,
   .creator-shell--center .album-cell {
-    width: calc(50% - 6px);
+    width: auto;
+    max-width: 100%;
     aspect-ratio: 1 / 1;
     border-radius: 14px;
   }

@@ -62,20 +62,22 @@ export const submitCharacterInteraction = async({ type, active, characterId }) =
  *
  * 这里把用户最后一次点击的意图按「用户 + 角色 + 维度」缓存在本地：
  * - 页面拿到服务端数据后，用本地意图覆盖（计数按 ±1 修正）
- * - 服务端追上（值一致）时这次就不再修正状态，但记录保留到 TTL：
- *   keep-alive 的列表页可能长期停在旧快照上，靠它继续兜底；TTL 到期或用户再次点击时更新 / 清理
+ * - 详情页（角色主页 / 创作者主页）能拿到服务端状态，过了兜底有效期就以服务端为准
+ * - 首页 / 搜索页的列表接口不返回点赞 / 收藏状态，卡片始终以本地意图为准，高亮不会随时间失效
  * - 请求失败时调用方会清掉对应维度的意图，避免本地留下错误状态
  */
 
 const INTENT_STORAGE_PREFIX = 'characterInteractionIntent'
 
-// 本地意图的兜底有效期。
+// 本地意图在「能拿到服务端状态」的页面上的兜底有效期。
 //
-// 不能设得太短：首页 / 搜索页这类列表是 keep-alive 的，回到页面时不会重新拉数据，
-// 卡片一直拿旧快照渲染。5 分钟时长的兜底会在这之后就失效，表现成
-// 「点完赞 / 收藏，过一会儿回到首页又变回未点赞、未收藏」（个人中心里其实已经有这张卡）。
-// 服务端数据一旦和本地意图一致就会停止修正（见 resolveInteractionState），
-// 用户再次点击也会覆盖旧意图，所以这里给一个较长的兜底时间即可。
+// 只作用于角色主页 / 创作者主页这类详情页：它们每次都会重新读服务端数据，
+// 服务端追上本地意图后就不再修正，用户再次点击也会覆盖旧意图，所以过一段时间后
+// 以服务端为准即可自愈（比如在别的设备上取消了点赞 / 收藏）。
+//
+// 首页 / 搜索页不适用这个有效期：它们的列表接口不返回点赞 / 收藏状态，
+// 只能靠本地意图维持高亮，一旦按时间失效就会表现成
+// 「点完赞 / 收藏，过一会儿回到首页又变回未点赞、未收藏」。
 const INTENT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 // 单个用户最多缓存多少个角色的意图，避免 localStorage 无限增长
@@ -171,15 +173,12 @@ export const resolveInteractionState = ({ characterId, liked = false, favorited 
     const intent = record[type]
     if (!intent) return
 
-    // 过期：以服务端为准，清掉本地意图
-    if (now - (Number(intent.at) || 0) > INTENT_TTL_MS) {
-      delete record[type]
-      storeChanged = true
-      return
-    }
+    // 过了兜底有效期：详情页以服务端为准。
+    // 这里只跳过、不删记录：首页 / 搜索页的卡片没有服务端状态，还要继续用它维持高亮。
+    if (now - (Number(intent.at) || 0) > INTENT_TTL_MS) return
     // 服务端已经追上：这次不需要再修正状态（也不能重复加减计数）。
-    // 记录先留着：keep-alive 的列表页可能还停留在更旧的快照上，
-    // 靠它继续兜住用户刚点出来的状态；TTL 到期或用户再次点击时会自然更新 / 清理。
+    // 记录留着：keep-alive 的列表页可能还停留在更旧的快照上，
+    // 靠它继续兜住用户刚点出来的状态；用户再次点击时会自然更新。
     if (resolved[field] === Boolean(intent.value)) return
     // 服务端还没追上：按本地意图展示，并把计数补上/减掉
     resolved[field] = Boolean(intent.value)
@@ -205,7 +204,8 @@ export const resolveInteractionState = ({ characterId, liked = false, favorited 
  * - 以调用方传入的状态为基准（通常是界面上正在显示的值），只补本地意图带来的差异，
  *   不回落服务端快照 —— 首页卡片这类组件的服务端快照可能比界面还旧，
  *   直接回落会把用户刚点出来的状态又抹回去；
- * - 不清缓存：意图留给其它页面用，由 TTL 或用户下一次点击收尾。
+ * - 不清缓存、也不按时间失效：意图一直留给首页 / 搜索页的卡片用，
+ *   直到用户自己再点一次（或接口失败回滚）为止。
  *
  * 用途：首页卡片被 keep-alive 缓存、不会重建，从角色主页点完赞 / 收藏回到首页时，
  * 需要在重新激活的那一刻补一次同步。
@@ -225,13 +225,11 @@ export const applyPendingInteractionIntent = ({ characterId, liked = false, favo
   const record = readIntentStore(userId)[key]
   if (!record) return merged
 
-  const now = Date.now()
-
   const mergeIntent = (type, field, countField) => {
     const intent = record[type]
     if (!intent) return
-    // 过期意图不参与合并，留给 resolveInteractionState 清掉
-    if (now - (Number(intent.at) || 0) > INTENT_TTL_MS) return
+    // 不做时效判断：首页 / 搜索页的列表接口不返回点赞 / 收藏状态，
+    // 只有本地意图能撑住卡片高亮，按时间失效会让刚点出来的状态「过一阵子又变回去」。
     // 与当前状态一致：说明这次点击已经落在界面上，不能重复加减计数
     if (merged[field] === Boolean(intent.value)) return
 

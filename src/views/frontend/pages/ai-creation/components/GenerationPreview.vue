@@ -570,6 +570,20 @@ onBeforeUnmount(() => {
     padding-inline: 12px;
   }
 
+  .generation-preview .close-button {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 24px;
+
+    &,
+    &:focus,
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
   .preview-footer {
     padding-inline: 12px;
 

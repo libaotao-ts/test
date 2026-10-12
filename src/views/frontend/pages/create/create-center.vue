@@ -332,8 +332,11 @@
           </div>
         </template>
 
-        <!-- 设为默认人设（仅创建人设时可选） -->
-        <template v-if="isPersona && !isEdit">
+        <!-- 设为默认人设：新建时显示；编辑时只有「这个人设本身不是默认」才显示
+             （已经是默认的没什么可设的，整块隐藏）。
+             注意这里判断的是被编辑人设原本的状态，不是开关状态 —— 否则一打开开关，
+             这块就自己消失了 -->
+        <template v-if="isPersona && (!isEdit || !editingPersonaIsDefault)">
           <div class="create-title">
             <div class="create-text">{{ $t('persona.setDefault') }}</div>
           </div>
@@ -504,8 +507,13 @@ let isUnmounted = false
 onUnmounted(() => {
   isUnmounted = true
 })
-// 创建人设时是否设为默认人设（创建人设时默认打开）
-const isDefaultPersona = ref(true)
+// 是否设为默认人设：创建时默认打开；编辑时按被编辑人设当前的状态初始化
+// （在 setup 里就定好，避免首帧先按「默认打开」渲染、随后再闪一下）
+const isDefaultPersona = ref(
+  route.query.action === 'edit' && curClone.value?.entity_type === 'profile'
+    ? Boolean(curClone.value?.is_default)
+    : true
+)
 // 「用户是否已有人设」查询中：结果未知前不让用户改开关，
 // 否则查询返回「没有已有人设」时会把开关锁死在一个「关闭」的状态上
 const isCheckingPersonaDefault = ref(false)
@@ -514,6 +522,12 @@ const hasExistingPersona = ref(true)
 // 首次创建人设：开关锁死为「默认人设」
 const isDefaultPersonaLocked = computed(() =>
   isPersona.value && !isEdit.value && !hasExistingPersona.value
+)
+
+// 正在编辑的人设「原本」是不是默认人设：只用来决定「设为默认人设」这块要不要显示。
+// 不能用开关状态 isDefaultPersona —— 那是用户正在编辑的值，一打开开关这块就会自己消失。
+const editingPersonaIsDefault = computed(() =>
+  Boolean((curClone.value || cloneData.value)?.is_default)
 )
 
 const toggleDefaultPersona = () => {
@@ -577,6 +591,17 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   avatarUrl.value = draft.avatarUrl || ''
   // 编辑态下进入 AI 生成后返回，凭草稿里的 uuid 还原编辑态，避免退回成“新建”
   isEdit.value = Boolean(draft.uuid)
+  // 同理：编辑人设往返时草稿只带 uuid，这里用当前编辑对象还原「是否默认人设」，
+  // 否则开关会回落到默认打开的状态
+  const editingSource = curClone.value || cloneData.value
+  if (
+    isPersona.value &&
+    draft.uuid &&
+    String(editingSource?.uuid || '') === String(draft.uuid) &&
+    typeof editingSource?.is_default === 'boolean'
+  ) {
+    isDefaultPersona.value = editingSource.is_default
+  }
 
   if (selectedGeneration?.url) {
     cover.value = selectedGeneration.url
@@ -745,6 +770,11 @@ onMounted(() => {
     // 编辑：OC 用 curClone，探索页/克隆进入编辑态时用 cloneData 兜底
     isEdit.value = true
     fillFromCharacter(curClone.value || cloneData.value)
+    // 编辑人设：把开关还原成这个人设当前是不是默认，避免打开编辑就默认勾上、
+    // 一提交反而把非默认的人设改成了默认
+    if (isPersona.value) {
+      isDefaultPersona.value = Boolean((curClone.value || cloneData.value)?.is_default)
+    }
     // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     const expiring = findExpiringImage()
     if (expiring) promptReuploadExpiringImage(expiring)
@@ -773,8 +803,11 @@ onMounted(() => {
 
 // 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
 // 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
-// 注意：页面有表单缓存（见 createCenterFormCache），确认离开不等于丢弃 ——
-// 未提交的内容会在组件卸载时落盘，下次进「新建」自动回填，文案要和行为一致。
+// 提示文案必须和真实行为一致：
+// - 空白表单新建（走 createCenterFormCache）：未提交的内容会在组件卸载时落盘，
+//   下次进「新建」自动回填 → 「内容会保留」；
+// - 编辑 / 克隆进来的表单：内容由对应角色决定、不参与缓存（见 isRouteDrivenForm），
+//   离开就是丢弃这次修改 → 用底部「取消」按钮那套文案与语义（不保存）。
 onBeforeRouteLeave(async(to) => {
   const forceConfirm = confirmOnLeave
   // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
@@ -795,12 +828,17 @@ onBeforeRouteLeave(async(to) => {
   const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
   if (isSameSection && !forceConfirm) return true
 
-  return await action({
+  // 编辑 / 克隆表单离开即放弃这次修改，和「取消」按钮保持一致：文案相同，
+  // 也不要把内容缓存回去（点「更新」才会保存，返回/离开都不保存）。
+  const keepsDraftOnLeave = !isRouteDrivenForm.value
+  const confirmed = await action({
     title: t('create.tips'),
-    message: t('create.leaveConfirm'),
+    message: keepsDraftOnLeave ? t('create.leaveConfirm') : t('create.cancelWillDiscard'),
     type: 'confuse',
     confirmText: t('common.yes')
   })
+  if (confirmed && !keepsDraftOnLeave) formDiscarded = true
+  return confirmed
 })
 
 onBeforeUnmount(() => {
@@ -1986,25 +2024,33 @@ const submit = async() => {
           setStore.showChatRight = true
           router.replace(returnTo)
         } else if (editingId) {
-          // 更新成功后回到角色详情页看结果（详情页会重新拉一次接口）
-          router.push({
-            name: 'character',
-            params: {
-              lang: route.params.lang,
-              characterId: editingId
-            }
-          })
+          // 更新成功后不再跳角色主页：回到用户进来的那一页
+          //（个人中心 / 创作中心 / 角色主页），口径和同页的「取消」一致，
+          // returnTo 缺失或不是站内路径时才回落到创作中心。
+          safeBackNavigate({ router, route, defaultBasePath: 'create' })
         } else {
-          // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
-          // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
-          // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
-          localStorage.setItem('character', JSON.stringify(res))
-          router.push({
+          const creationCenterTarget = {
             path: '/create',
             query: {
               action: 'create'
             }
-          })
+          }
+          // 创建完成后停在哪，取决于从哪进来的：
+          // - 创作中心自己的入口（returnTo 就是创作中心，或没带来源信息）：留在创作中心，
+          //   把刚建好的角色插进列表（走 localStorage 那条既有链路）；
+          // - 个人中心等其它入口：回到进来的那一页（那一页自己会重新拉列表），
+          //   创建页这一层不留在历史里，返回按钮也就不会再退回这张已经提交过的空表单。
+          const cameFromCreationCenter = !isInternalPath
+            || router.resolve(returnTo).name === 'create'
+          if (cameFromCreationCenter) {
+            // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
+            // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
+            // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
+            localStorage.setItem('character', JSON.stringify(res))
+            router.push(creationCenterTarget)
+          } else {
+            router.replace(returnTo)
+          }
         }
       }
     } else {

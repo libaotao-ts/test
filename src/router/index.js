@@ -3,7 +3,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { getDocumentDirection } from '@/i18n/documentLanguage'
-import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey, isSameRoutePath } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
@@ -595,7 +595,13 @@ router.afterEach((to, from) => {
 
     if (to.meta?.preserveBackOrigin && !from.meta?.transientBackOrigin) {
       const backOriginKey = String(to.meta.backOriginKey || to.name || '')
-      if (backOriginKey) {
+      // 这次要去的页面正好是当前记着的「来源页」（如个人中心 → 某个用户主页 → 返回
+      // 个人中心）：说明这是一次「回到来源页」，不能把刚离开的那个同类型页面记成新的来源，
+      // 否则这个页面的返回按钮会又跳回它，来回形成死循环。
+      const recordedOrigin = backOriginKey
+        ? sessionStorage.getItem(getBackOriginKey(backOriginKey)) || ''
+        : ''
+      if (backOriginKey && !isSameRoutePath(to.fullPath, recordedOrigin)) {
         sessionStorage.setItem(getBackOriginKey(backOriginKey), from.fullPath)
       }
     }
