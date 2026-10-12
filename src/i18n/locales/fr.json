@@ -80,6 +80,7 @@
     "setDefaultSuccess": "Persona par défaut mis à jour",
     "setDefaultFailed": "Échec de la définition du persona par défaut",
     "cannotDeleteDefault": "Le persona par défaut ne peut pas être supprimé. Définissez-en un autre par défaut.",
+    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer ce persona ?",
     "setDefaultLockedGuide": "Votre premier persona sera automatiquement utilisé par défaut."
   },
   "menu": {

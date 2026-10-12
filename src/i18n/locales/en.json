@@ -80,6 +80,7 @@
     "setDefaultSuccess": "Default persona updated",
     "setDefaultFailed": "Failed to set default persona",
     "cannotDeleteDefault": "The default persona cannot be deleted. Set another persona as default first.",
+    "deleteConfirm": "Are you sure you want to delete this persona?",
     "setDefaultLockedGuide": "Your first persona is used as the default persona automatically."
   },
   "menu": {

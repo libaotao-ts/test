@@ -480,7 +480,7 @@ const clickDelete = async(data) => {
   const result = await action({
     title: t('common.delete'),
     type: 'confuse',
-    message: t('create.deleteCharacterConfirm')
+    message: t('persona.deleteConfirm')
   })
   if (result) {
     await deleteOC(data.uuid)

@@ -10,13 +10,13 @@
       <!-- 个人中心左侧栏：资料卡 + 宝石卡（只有本人主页显示） -->
       <aside class="creator-side" v-if="isSelfProfile">
         <section class="side-card side-card-profile">
-          <!-- 回退：返回进入个人中心之前的页面 -->
+          <!-- 回退：固定回首页（产品要求，不按来源页 / 历史记录兜底） -->
           <button
             type="button"
             class="side-back pointer"
             :aria-label="t('creatorPage.back')"
             :title="t('creatorPage.back')"
-            @click="goBack"
+            @click="goBackToHome"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M15 4.8 7.8 12 15 19.2" />
@@ -844,7 +844,7 @@ const removePersona = async(item) => {
     const confirmed = await action({
       title: t('common.delete'),
       type: 'confuse',
-      message: t('create.deleteCharacterConfirm')
+      message: t('persona.deleteConfirm')
     })
     if (!confirmed) return
 
@@ -1981,6 +1981,13 @@ const toggleItemFollow = async(item) => {
   } finally {
     item.pending = false
   }
+}
+
+// 个人中心左上角的回退：固定回首页，不走来源页 / 浏览历史兜底
+// （safeBackNavigate 会优先回到进入个人中心之前的那一页，产品要求这里直接回首页）。
+// 语言前缀由路由守卫补齐（/home -> /{lang}/home）。
+const goBackToHome = () => {
+  router.replace('/home')
 }
 
 const goBack = () => {

@@ -478,8 +478,17 @@ const removeHashQueryParam = (hash, key) => {
 router.beforeEach(async(to, from, next) => {
   // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
   // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
-  const matchedRedirect = to.matched[0]?.redirect
-  if (matchedRedirect && to.matched.length) {
+  //
+  // 判定口径必须和 vue-router 一致：redirect 只取「最后一个」匹配记录
+  //（vue-router 内部是 to.matched[to.matched.length - 1]，父路由的 redirect 只在访问父路径本身时生效）。
+  // 之前取 to.matched[0]（父路由），会把「父路由带 redirect + 有 children」的写法误判成发生了 redirect：
+  // AI 创作的父路由 /:lang?/ai-creation 既带 redirect（指向 image）又有 children，
+  // 于是访问 /ai-creation/video、/ai-creation/history 时都会被当成一次 redirect，
+  // 把 video / history 的路径写进 redirectBackOrigin —— 之后任何经 safeBackNavigate 的返回
+  // 都会优先被它劫持回 AI 创作页，而落地后又被重新写入，表现为「一直跳回 ai video」。
+  const lastMatched = to.matched[to.matched.length - 1]
+  const matchedRedirect = lastMatched?.redirect
+  if (matchedRedirect) {
     const redirectTarget = typeof matchedRedirect === 'function'
       ? matchedRedirect(to)
       : matchedRedirect
@@ -587,6 +596,15 @@ router.afterEach((to, from) => {
     && from.fullPath
     && from.fullPath !== to.fullPath
   ) {
+    // from 页面是通过 returnTo 跳转过来的，现在回到了 returnTo 指向的页面：
+    // 说明这是一次「返回」操作，不应该把 from 页面记录成 last route，
+    // 否则返回目标页再次点返回又会跳回 from 页面，形成死循环。
+    const returnTo = typeof from.query?.returnTo === 'string' ? from.query.returnTo : ''
+    if (returnTo) {
+      const returnToPath = returnTo.split('?')[0].split('#')[0]
+      if (to.path === returnToPath) return
+    }
+
     sessionStorage.setItem(LAST_INTERNAL_ROUTE_KEY, from.fullPath)
 
     if (!from.meta?.transientBackOrigin) {

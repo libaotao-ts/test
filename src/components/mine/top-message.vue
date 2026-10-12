@@ -93,6 +93,19 @@ const openLanguageDialog = () => {
   showLanguageDialog.value = true
 }
 
+/**
+ * 去商店（订阅 / 充值）。
+ *
+ * 必须带上来源页：商店页的返回按钮走 safeBackNavigate，第一条分支就是 route.query.returnTo。
+ * 不带的话它只能用「浏览器历史 + sessionStorage 兜底」猜，而这条链路上两个都不可靠：
+ * - 无语言前缀的 '/store' 会被前置守卫用 replace 补前缀，等于把「点订阅时所在的页面」这条记录覆写掉；
+ * - sessionStorage 里的 lastStableInternalRoute / redirectBackOrigin 可能是上一次遗留的值。
+ * 两者都会让返回跳到别处（典型表现：从 AI 创作点订阅，返回却回到 AI 创作的 video 页）。
+ */
+const goStore = () => {
+  router.push({ path: '/store', query: { returnTo: route.fullPath } })
+}
+
 // 个人中心：跳到自己（当前登录用户）的创作者主页 creator-info.vue
 // 路由定义见 router/index.js 的 name: 'creator' -> /:lang?/creator/:userId
 const goPersonalCenter = () => {
@@ -252,12 +265,12 @@ const avatarConfirm = async(data) => {
     <div class="search-icon pointer" @click="router.replace('/search')">
       <span class="top-bar-icon icon-search" />
     </div>
-    <div v-if="!isBelow" class="getPro pointer" @click="router.push('/store')">{{ t('chat.getPro') }}</div>
+    <div v-if="!isBelow" class="getPro pointer" @click="goStore">{{ t('chat.getPro') }}</div>
     <!-- 钻石余额 -->
     <div
       class="coins pointer"
       :class="isBelow ? 'isBlow-coins' : ''"
-      @click="router.push('/store')"
+      @click="goStore"
     >
       <img src="@/assets/pic/coinsIcn.png" alt="" />
       {{ user?.gems || 0 }}
@@ -330,16 +343,16 @@ const avatarConfirm = async(data) => {
             >
               {{ user?.name || '' }}
             </div>
-            <div v-if="!user?.product" class="pro-img pointer" @click="router.push('/store')">
+            <div v-if="!user?.product" class="pro-img pointer" @click="goStore">
               <img src="@/assets/pic/pro-icon.png" alt="" />
               <span>{{ t('chat.getPro') }}</span>
             </div>
-            <div v-else class="pro pointer" @click="router.push('/store')">
+            <div v-else class="pro pointer" @click="goStore">
               {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
             </div>
           </div>
         </div>
-        <div class="user-item pointer" @click="router.push('/store')">
+        <div class="user-item pointer" @click="goStore">
           <div class="user-item-icon app-pro"><img src="@/assets/pic/pro-icon.png" alt="" /></div>
           <div class="user-item-title">{{ t('chat.getPro') }}</div>
         </div>

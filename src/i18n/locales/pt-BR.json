@@ -80,6 +80,7 @@
     "setDefaultSuccess": "Persona padrão atualizada",
     "setDefaultFailed": "Falha ao definir a persona padrão",
     "cannotDeleteDefault": "A persona padrão não pode ser excluída. Defina outra como padrão primeiro.",
+    "deleteConfirm": "Tem certeza de que deseja excluir esta persona?",
     "setDefaultLockedGuide": "Sua primeira persona será usada automaticamente como padrão."
   },
   "menu": {

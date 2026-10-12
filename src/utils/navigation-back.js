@@ -50,8 +50,17 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
   const resolvedPrevious = hasInAppHistory && router?.resolve ? router.resolve(previousPath) : null
   const isPreviousTransient = resolvedPrevious?.meta?.transientBackOrigin === true
 
+  // replace 返回后 router.afterEach 会把「当前离开页」记成 last route，
+  // 导致返回目标页后再点返回又跳回当前页形成死循环。
+  // 所以每次 replace 后同步把记录修正为真正的目标路径。
+  const replaceReturn = (targetPath) => {
+    router.replace(targetPath)
+    sessionStorage.setItem(LAST_INTERNAL_ROUTE_KEY, targetPath)
+    sessionStorage.setItem(LAST_STABLE_INTERNAL_ROUTE_KEY, targetPath)
+  }
+
   if (isValidInternalPath(queryReturnPath, currentPath)) {
-    router.replace(queryReturnPath)
+    replaceReturn(queryReturnPath)
     return
   }
 
@@ -63,7 +72,7 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     && isSameRoutePath(previousPath, stickyPath)
 
   if (!previousIsStickyOrigin && isValidInternalPath(stickyPath, currentPath)) {
-    router.replace(stickyPath)
+    replaceReturn(stickyPath)
     return
   }
 
@@ -72,7 +81,7 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
   const redirectBackOrigin = sessionStorage.getItem(REDIRECT_BACK_ORIGIN_KEY) || ''
   if (isValidInternalPath(redirectBackOrigin, currentPath)) {
     sessionStorage.removeItem(REDIRECT_BACK_ORIGIN_KEY)
-    router.replace(redirectBackOrigin)
+    replaceReturn(redirectBackOrigin)
     return
   }
 
@@ -82,12 +91,12 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
   }
 
   if (isValidInternalPath(lastStableInternalRoute, currentPath)) {
-    router.replace(lastStableInternalRoute)
+    replaceReturn(lastStableInternalRoute)
     return
   }
 
   if (!isTransientCreateLoop && isValidInternalPath(lastInternalRoute, currentPath)) {
-    router.replace(lastInternalRoute)
+    replaceReturn(lastInternalRoute)
     return
   }
 

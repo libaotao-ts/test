@@ -80,6 +80,7 @@
     "setDefaultSuccess": "Persona predeterminada actualizada",
     "setDefaultFailed": "No se pudo establecer la persona predeterminada",
     "cannotDeleteDefault": "La persona predeterminada no se puede eliminar. Establece otra como predeterminada primero.",
+    "deleteConfirm": "¿Eliminar esta persona?",
     "setDefaultLockedGuide": "Tu primera persona se usará automáticamente como persona predeterminada."
   },
   "menu": {

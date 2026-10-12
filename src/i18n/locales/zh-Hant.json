@@ -80,6 +80,7 @@
     "setDefaultSuccess": "已更新預設人設",
     "setDefaultFailed": "設定預設人設失敗",
     "cannotDeleteDefault": "預設人設不可刪除，請先將其他人設設為預設。",
+    "deleteConfirm": "確定要刪除此人設嗎？",
     "setDefaultLockedGuide": "第一個人設會自動作為預設人設。"
   },
   "menu": {

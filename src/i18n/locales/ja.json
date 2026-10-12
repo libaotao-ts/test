@@ -80,6 +80,7 @@
     "setDefaultSuccess": "デフォルトペルソナを更新しました",
     "setDefaultFailed": "デフォルトペルソナの設定に失敗しました",
     "cannotDeleteDefault": "デフォルトペルソナは削除できません。先に別のペルソナをデフォルトに設定してください。",
+    "deleteConfirm": "このペルソナを削除しますか？",
     "setDefaultLockedGuide": "最初のペルソナは自動的にデフォルトになります。"
   },
   "menu": {

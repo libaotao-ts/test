@@ -80,6 +80,7 @@
     "setDefaultSuccess": "Standard-Persona aktualisiert",
     "setDefaultFailed": "Standard-Persona konnte nicht festgelegt werden",
     "cannotDeleteDefault": "Die Standard-Persona kann nicht gelöscht werden. Legen Sie zuerst eine andere als Standard fest.",
+    "deleteConfirm": "Bist du sicher, dass du diese Persona löschen möchtest?",
     "setDefaultLockedGuide": "Deine erste Persona wird automatisch als Standard-Persona verwendet."
   },
   "menu": {
