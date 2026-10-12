@@ -210,34 +210,52 @@ const onBack = () => {
   else router.replace('/story')
 }
 
+// 在途的「推进一拍」请求。用来让并发调用复用同一个请求，见下面 fetchNextBeat 的说明。
+let beatInflight = null
+
 // 拉下一拍。返回接口响应；失败返回 null 并写好内联错误。
 const fetchNextBeat = async() => {
   const conversation = scene.value.conversation
   if (!conversation) return null
 
+  // 复用在途请求，避免同一拍被推进两次。
+  // 这个接口是 userChat({ continue: true })，**会推进服务端剧情**，不是幂等查询 ——
+  // 重复发起会让故事多走一拍。而自动播放确实可能并发唤起 runAuto：比如播放中连点倍速
+  // （startAuto 会再起一个循环），前一个循环的请求此时还在途。
+  //
+  // 这里不用「有在途就返回 null」：runAuto 拿到 null 会走 `if (!res) stopAuto()`，
+  // 于是切换倍速会被误判成失败、把自动播放关掉。改成让后来者拿到同一个 promise，
+  // 两边都拿到这一拍的结果 —— 服务端只推进一次，节奏也不会断。
+  if (beatInflight) return beatInflight
+
   loadingChoices.value = true
   choicesError.value = ''
-  try {
-    const model = await resolveStoryModel()
-    return await userChat(
-      {
-        storymode: true,
-        userId: user.value?.user_id,
-        conversation,
-        model,
-        auto_gen: false,
-        continue: true
-      },
-      // silent：失败在这块文字下面内联提示，不弹全局弹窗
-      { silent: true }
-    )
-  } catch (err) {
-    console.error('推进故事失败:', err)
-    choicesError.value = t('story.choicesFailed')
-    return null
-  } finally {
-    loadingChoices.value = false
-  }
+  beatInflight = (async() => {
+    try {
+      const model = await resolveStoryModel()
+      return await userChat(
+        {
+          storymode: true,
+          userId: user.value?.user_id,
+          conversation,
+          model,
+          auto_gen: false,
+          continue: true
+        },
+        // silent：失败在这块文字下面内联提示，不弹全局弹窗
+        { silent: true }
+      )
+    } catch (err) {
+      console.error('推进故事失败:', err)
+      choicesError.value = t('story.choicesFailed')
+      return null
+    } finally {
+      loadingChoices.value = false
+      beatInflight = null
+    }
+  })()
+
+  return beatInflight
 }
 
 // 渲染一拍。返回 true = 剧情往前推了一段可以继续；false = 该停下来（给选项了 / 出错）

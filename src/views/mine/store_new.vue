@@ -100,7 +100,8 @@
                 <div class="period-price-row">
                   <span class="period-per-week">{{ card.perWeek }}</span>
                   <span v-if="card.total" class="period-total">
-                    <s>{{ card.total }}</s> {{ t('store.plan.total') }}
+                    <s v-if="card.originalTotal" class="period-was">{{ card.originalTotal }}</s>
+                    <span class="period-now">{{ card.total }}</span> {{ t('store.plan.total') }}
                   </span>
                 </div>
                 <button
@@ -174,7 +175,7 @@
               type="button"
               class="gem-row"
               :class="{ selected: !isBelow && selectedGem === index }"
-              @click="handleGemClick(index)"
+              @click="selectAndBuyGem(index)"
             >
               <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
               <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
@@ -235,7 +236,7 @@ import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, naviga
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-import { ElLoading, ElMessage } from 'element-plus'
+import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { Check, Close } from '@element-plus/icons-vue'
@@ -260,9 +261,7 @@ const selectedGem = ref(0)
 // ---- 订阅套餐：档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合 ----
 // 权益、价格、首购价、主题色全部由 remote 接口的 subscriptions_config 下发。
 const subscriptionsConfig = ref(null)
-// 新版钻石档位。挂在 purchase_config 下面（不是顶层），2026-10 起才下发；
-// 没下发时 gemPacks 会回退到旧的 config.GEM_SETMEAL，页面不会空。
-const gemsConfig = ref(null)
+
 // purchase_config.other_config：目前只用到 gem_rule_title（「What Gems Do ?」的标题）
 const otherConfig = ref(null)
 
@@ -415,20 +414,7 @@ const benefitRows = computed(() => {
 
 // 远程的 price_note / first_price_note 是整句中文（还带 <highlight> 标记）。
 // 和权益标题同理：这里按形态映射到本地 key，远程只负责判断「这一档有没有这条说明」。
-const noteText = (noteRaw, { firstPrice, price, periodKey }) => {
-  const raw = String(noteRaw ?? '').trim()
-  if (!raw) return ''
-  const key = firstPrice ? 'store.plan.note.first' : 'store.plan.note.bestValue'
-  const translated = firstPrice
-    ? t(key, {
-      unit: localText(`store.plan.unit.${periodKey}`, ''),
-      firstPrice,
-      price,
-      per: localText(`store.plan.per.${periodKey}`, '')
-    })
-    : t(key, { price, per: localText(`store.plan.per.${periodKey}`, '') })
-  return translated === key ? raw.replace(/<\/?highlight>/g, '') : translated
-}
+const noteText = (noteRaw) => String(noteRaw ?? '').replace(/<\/?highlight>/g, '').trim()
 
 // 角标：带百分号的按折扣渲染，其余（「最超值」）走 bestValue。
 // 折扣角标只在「有首购资格」时才显示 —— 没有资格时展示的是原价，
@@ -467,17 +453,16 @@ const periodCards = computed(() =>
       return {
         key: periodKey,
         name: localText(`store.plan.period.${periodKey}`, readField(setmeal, 'title')),
-        // 大号那行是「折算到每周」的价，右面跟一条划线的总价（$39.99 Total）
+        // 大号那行是「折算到每周」的价，右面跟一条总价（$39.99 總計）
         perWeek: durationText(durationRaw),
         total: (useFirst ? firstPrice : price) || '',
-        perLabel: localText(`store.plan.per.${periodKey}`, ''),
+        // 只有首购折扣时才有划线价 —— 划掉的必须是「原价」本身。
+        // 之前模板把 total 无条件套了 <s>，等于把用户真正要付的那个价划掉了，
+        // 年缴这种没有首购价的档位看着就像「$99.99 不算数」。
+        originalTotal: useFirst ? (price || '') : '',
         price: (useFirst ? firstPrice : price) || '',
         duration: durationText(durationRaw),
-        note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note'), {
-          firstPrice: useFirst ? firstPrice : '',
-          price,
-          periodKey
-        }),
+        note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note')),
         // 折扣角标跟首购资格走：没资格时不显示，避免「原价 + 60% OFF」这种误导
         badge: badgeText(readField(setmeal, 'upgradeBtnRightMessage'), {
           discountAllowed: canBuyFirstSubscription.value
@@ -598,42 +583,18 @@ const gemTotal = (item) => {
   return base + bonus
 }
 
-// 把 purchase_config.gems_config 的一条（扁平字段：price / gemCount / gemAdd /
-// gemImgSrc / imagesNum / isHot / productId）归一化成卡片模板一直在用的
-// GEM_SETMEAL 形状（{ name, data, interact_data }），这样模板和 handleGemClick 都不用改。
-// 两个字段名对不上：新版的 gemAdd 就是旧版的 bonus（都表示「额外赠送」），空串表示没赠送。
-const normalizeGemPack = (pack) => {
-  const gemAdd = String(readField(pack, 'gemAdd') ?? '').trim()
-  const productId = readField(pack, 'productId') || readField(pack, 'name')
-  return {
-    name: readField(pack, 'name') || productId,
-    data: {
-      price: readField(pack, 'price') || '',
-      gemCount: readField(pack, 'gemCount') || '0',
-      bonus: gemAdd,
-      showBonus: Boolean(gemAdd),
-      isHot: readField(pack, 'isHot') === true,
-      gemImgSrc: readField(pack, 'gemImgSrc') || '',
-      imagesNum: readField(pack, 'imagesNum') || ''
-    },
-    interact_data: {
-      // 配置里给的是短名（pack1），支付系统认的是 com.aismart.webchat.pack1
-      setmealId: toPayProductId(productId)
-    }
-  }
-}
+// 钻石档位用 config.GEM_SETMEAL（和 store1 / store_old 同一套数据）。
+// 它下发的 interact_data.setmealId 已经是 com.aismart.webchat.item1 这种全名，
+// 下单时不需要再拼前缀。
+//
+// 曾经切到过 purchase_config.gems_config（pack1~pack6）：那批的图片资源仓库里一张都没有、
+// 支付白名单也还没注册，所以先退回这一套。要再切回去的话，
+// 需要先把缺的图补进 src/assets/images/ 并在后端注册 pack1~pack6。
+const gemPacks = computed(() => config.GEM_SETMEAL.list)
 
-const gemPacks = computed(() => {
-  const fromRemote = gemsConfig.value
-  return Array.isArray(fromRemote) && fromRemote.length
-    ? fromRemote.map(normalizeGemPack)
-    : config.GEM_SETMEAL.list
-})
-
-// gems_config 里指的图片（subscribe/less_gem.png、new-subscribe/…、profile/…）
-// 现在仓库里一张都没有，直接 require 会抛 "Cannot find module" 把整张卡搞白。
-// 先用 require.context 查一遍，缺图就退回原来的宝石图，资源补齐后自动生效。
-// 注意用相对路径：require.context 不吃 @ 别名。
+// 兜底用的图片查找：配置里的 gemImgSrc 现在都能命中（subscribe/multi_gems*.webp），
+// 但万一以后远程换了个仓库里没有的名字，动态 require 会抛 "Cannot find module" 把整张卡搞白，
+// 所以先查一遍、缺图退回默认图。注意用相对路径：require.context 不吃 @ 别名。
 const gemImageCtx = require.context('../../assets/images', true, /\.(png|webp|jpg)$/)
 const FALLBACK_GEM_IMG = 'subscribe/multi_gems1.webp'
 const gemImage = (item) => {
@@ -676,6 +637,16 @@ const gemFinalTotal = (item) => {
   return topupPercent.value > 0 ? Math.round(base * (1 + topupPercent.value / 100)) : base
 }
 
+// 点整行 = 选中它 + 走下单流程。
+// 之前 row 的点击直接调 handleGemClick，而 selectedGem 从头到尾没人写过，
+// 所以那个高亮永远停在第一档上、点哪都没反应。
+// 选中态在「弹确认框之前」就更新 —— 用户取消后高亮也留在他刚点的那一档上，
+// 比弹回原来那档更符合直觉。
+const selectAndBuyGem = (index) => {
+  selectedGem.value = index
+  handleGemClick(index)
+}
+
 const handleGemClick = async(index) => {
   const gemSetmeal = gemPacks.value[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
@@ -683,6 +654,26 @@ const handleGemClick = async(index) => {
   if (!user.value?.user_id) {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
+  }
+
+  // 先确认再跳支付。宝石是直接扣钱的，点错一行就开支付窗太容易误触发。
+  // 文案复用已有 key（标题 common.confirm、按钮 subscribe.buyNow / common.cancel），
+  // 正文用「数量 + 单价」拼，不新增 i18n。
+  try {
+    await ElMessageBox.confirm(
+      `x${gemFinalTotal(gemSetmeal)} ${t('gems.gemsUnit')} · ${gemSetmeal.data.price}`,
+      t('common.confirm'),
+      {
+        confirmButtonText: t('subscribe.buyNow'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning',
+        // ElMessageBox 默认是浅色的，弹在深色的商店页上很跳。
+        // 用 customClass 把这一处调成深色（样式见文件末尾那段非 scoped 的 style）。
+        customClass: 'store-confirm-box'
+      }
+    )
+  } catch {
+    return // 取消
   }
 
   const Loading = ElLoading.service({
@@ -820,8 +811,7 @@ const storeSetting = async() => {
     // 同时写进共享缓存，顶栏的订阅徽章要用（见 utils/subscriptionPlans）。
     subscriptionsConfig.value = res?.subscriptions_config ?? null
     setSubscriptionsConfig(subscriptionsConfig.value)
-    // 新版钻石档位挂在 purchase_config 下面（不是顶层）
-    gemsConfig.value = res?.purchase_config?.gems_config ?? null
+    // purchase_config 挂在顶层响应里（不是 subscriptions_config 下面）
     otherConfig.value = res?.purchase_config?.other_config ?? null
     applyDefaultSelection()
 
@@ -1315,8 +1305,14 @@ const makeSetmealHasPowerItems = () => {
             direction: ltr;
             unicode-bidi: isolate;
 
-            s {
+            // 划线的是原价，当前价保持正常字重，别一起被划掉
+            .period-was {
               color: rgba(255, 255, 255, 0.38);
+              margin-inline-end: 4px;
+            }
+
+            .period-now {
+              color: rgba(255, 255, 255, 0.85);
             }
           }
 
@@ -1436,6 +1432,8 @@ const makeSetmealHasPowerItems = () => {
           background-color: #1a1016;
           text-align: start;
           cursor: pointer;
+          // 左上角的赠送角标是贴角的方块，靠卡片自己的圆角把它裁出弧度来
+          overflow: hidden;
           transition: border-color 0.18s ease;
 
           &.selected {
@@ -1449,17 +1447,23 @@ const makeSetmealHasPowerItems = () => {
           }
         }
 
-        // 赠送旗标：压在宝石图左上角
+        // 赠送角标：左上角的浅色斜角丝带（设计稿样式）。
+        // 贴死左上角、右侧用 clip-path 斜切一刀；外圈那点弧度是上面 .gem-row 的
+        // overflow:hidden 配合圆角裁出来的，所以角标自己不需要圆角。
         .gem-row-tag {
           position: absolute;
-          top: -8px;
-          inset-inline-start: 10px;
-          padding: 3px 9px;
-          border-radius: 999px;
-          background: linear-gradient(180deg, #ffffff 0%, #d9e6ff 100%);
+          inset-block-start: 0;
+          inset-inline-start: 0;
+          z-index: 2;
+          padding: 5px 24px 1px 12px;
+          background: linear-gradient(100deg, #ffffff 0%, #dbe7ff 100%);
           color: #1a1016;
-          font-size: 12px;
-          font-weight: 700;
+          font-size: 15px;
+          font-weight: 800;
+          line-height: 1.2;
+          white-space: nowrap;
+          clip-path: polygon(0 0, 100% 0, 76% 100%, 0 100%);
+          pointer-events: none;
           direction: ltr;
           unicode-bidi: isolate;
         }
@@ -1476,13 +1480,20 @@ const makeSetmealHasPowerItems = () => {
           min-width: 0;
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
+          // 兜底：下面几行都是 nowrap，一旦放不下会画到自己盒子外面、压在右边的价格上。
+          // 裁掉比叠在价格上强。
+          overflow: hidden;
         }
 
         .gem-row-count {
           font-size: 20px;
           font-weight: 700;
+          line-height: 1.2;
           color: #fff;
+          // 「x660 寶石」是个整体，中间那个空格会让它在窄行里断成两行
+          // （CJK 还会从词中间断，变成「x660 寶」/「石」），必须禁止换行
+          white-space: nowrap;
 
           .gem-unit {
             font-size: 13px;
@@ -1494,18 +1505,24 @@ const makeSetmealHasPowerItems = () => {
         // 订阅加成的小字算式（600 × (1+20%)）。数值型，按 LTR 单向渲染
         .gem-row-note {
           font-size: 11px;
+          line-height: 1.3;
           color: var(--tier-color, #fff);
           opacity: 0.85;
           direction: ltr;
           unicode-bidi: isolate;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
           transition: color 0.15s ease;
         }
 
         .gem-row-base {
           font-size: 12px;
+          line-height: 1.3;
           color: #8a8a9a;
           direction: ltr;
           unicode-bidi: isolate;
+          white-space: nowrap;
         }
 
         .gem-row-price {
@@ -1589,8 +1606,11 @@ const makeSetmealHasPowerItems = () => {
           flex: 1 1 auto;
         }
 
+        // 上下限写成 rem 而不是 px：postcss-pxtorem 不会转换 clamp() 里的 px，
+        // 写死 px 的话这里会变成「字号随视口放大、侧栏一直 400px」——
+        // 大屏上文字撑破行就是那么来的。rem 跟着根字号一起缩放，比例才稳定。
         .moreGems {
-          flex: 0 0 clamp(300px, 27%, 400px);
+          flex: 0 0 clamp(19rem, 27%, 25rem);
         }
       }
 
@@ -1614,6 +1634,18 @@ const makeSetmealHasPowerItems = () => {
         // tab 上已经写着「订阅等级 / 获得更多宝石」了，面板标题再写一遍是重复的
         .panel-title {
           display: none;
+        }
+
+        // 单栏时宝石面板会铺满整宽（768–899 那段有 700+px），
+        // 一行里变成「左边图标+数字、右边价格、中间一大片空」，比侧栏里难看得多。
+        // 把内容收窄居中，行宽维持在侧栏那个量级。
+        .moreGems {
+          .gems-balance-card,
+          .gem-rows,
+          .gems-rule {
+            max-width: 520px;
+            margin-inline: auto;
+          }
         }
       }
 
@@ -1723,20 +1755,119 @@ const makeSetmealHasPowerItems = () => {
           .panel-title { font-size: 20px; }
 
           .gem-row {
-            gap: 10px;
-            padding: 12px;
+            gap: 8px;
+            padding: 10px 12px;
           }
 
           .gem-row-img {
-            width: 44px;
-            height: 44px;
+            width: 40px;
+            height: 40px;
           }
 
-          .gem-row-count { font-size: 17px; }
-          .gem-row-price { font-size: 18px; }
+          .gem-row-tag {
+            padding: 4px 20px 4px 10px;
+            font-size: 13px;
+          }
+
+          .gem-row-count { font-size: 16px; }
+          .gem-row-note { font-size: 10px; }
+          .gem-row-base { font-size: 11px; }
+          .gem-row-price { font-size: 17px; }
+          .gem-row-bonus { font-size: 11px; }
           .gems-rule-line { font-size: 13px; }
         }
       }
     }
   }
+</style>
+
+<!--
+  购买确认框的深色主题。
+  这段**故意不写 scoped** —— ElMessageBox 是 teleport 到 body 的，
+  .vue 的 scoped 属性选择器根本够不到它。所有规则都收在 .store-confirm-box 这个
+  customClass 下，不会污染别处；也只有真的点过钻石才会加载。
+  accent 用硬编码的紫色而不是 var(--store-accent)：那个变量定义在 .store-page 上，
+  弹窗不在那棵子树里，取不到。
+-->
+<style lang="scss">
+.store-confirm-box {
+  padding: 22px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background-color: #1d1d29;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.85);
+
+  .el-message-box__header {
+    padding: 0 0 10px;
+  }
+
+  .el-message-box__title {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .el-message-box__headerbtn {
+    top: 16px;
+    right: 16px;
+
+    .el-message-box__close {
+      color: rgba(255, 255, 255, 0.55);
+
+      &:hover {
+        color: #fff;
+      }
+    }
+  }
+
+  .el-message-box__content {
+    padding: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 15px;
+  }
+
+  // 那个橙色感叹号图标在深底上很突兀，这一处不需要它
+  .el-message-box__status {
+    display: none;
+  }
+
+  .el-message-box__message {
+    padding: 0;
+  }
+
+  .el-message-box__btns {
+    padding: 20px 0 0;
+    gap: 10px;
+  }
+
+  // 两个按钮样式统一按深色重写，避免再去猜 element-plus 那串 --el-button-* 变量名
+  .el-button {
+    min-width: 96px;
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+
+    &:hover,
+    &:focus {
+      border-color: rgba(255, 255, 255, 0.3);
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    &.el-button--primary {
+      border-color: transparent;
+      background: linear-gradient(93.06deg, #8b5cf6 0%, #6d4bff 100%);
+      color: #fff;
+
+      &:hover,
+      &:focus {
+        background: linear-gradient(93.06deg, #9d70ff 0%, #7d5cff 100%);
+        color: #fff;
+      }
+    }
+  }
+}
 </style>
