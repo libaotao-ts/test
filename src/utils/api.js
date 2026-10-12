@@ -448,17 +448,24 @@ export const cryptoPay = async(userId, product) => {
   })
 }
 
-export const trackEvent = async(event) => {
-  // add user-agent and timezone info to event
-  Object.keys(event).forEach(key => {
-    if (event[key] === null) {
-      event[key] = {}
-    }
-    event[key].user_agent = navigator.userAgent
-    event[key].timezone = 'UTC' + new Date().getTimezoneOffset() / -60
+export const trackEvents = async(events) => {
+  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent
+  const timezone = 'UTC' + new Date().getTimezoneOffset() / -60
+
+  events.forEach((event) => {
+    Object.keys(event).forEach((key) => {
+      if (!event[key] || typeof event[key] !== 'object') {
+        event[key] = {}
+      }
+      event[key].user_agent = userAgent
+      event[key].timezone = timezone
+    })
   })
-  return http.post('/v3/ai/events', [event])
+
+  return http.post('/v3/ai/events', events)
 }
+
+export const trackEvent = async(event) => trackEvents([event])
 
 //点赞
 export const like = async(params) => {
