@@ -517,12 +517,20 @@ router.beforeEach(async(to, from, next) => {
     return
   }
 
+  // from 是初始路由（matched 为空）＝ 这是进站后的第一次导航：
+  // 此时补语言前缀用 replace，避免历史里留下一条「没有语言前缀、进来又会被重定向」的记录。
+  //
+  // app 内部的跳转必须用 push。侧边栏、Get Pro 等入口推的都是不带语言前缀的路径
+  // （如 '/store1'、'/chat'），它们都要走下面的分支补前缀 —— 若这里仍用 replace，
+  // 被替换掉的是「当前那一页」的历史记录，表现为：点进商店后按浏览器后退直接跳出站点。
+  const isFirstNavigation = from.matched.length === 0
+
   if (!rawRouteLang && to.path !== '/') {
     next({
       path: `/${preferredLanguage}${to.path}`,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }
@@ -533,7 +541,7 @@ router.beforeEach(async(to, from, next) => {
       path: `/${preferredLanguage}${pathWithoutLang}`,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }
@@ -544,7 +552,7 @@ router.beforeEach(async(to, from, next) => {
       path: canonicalPath,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }

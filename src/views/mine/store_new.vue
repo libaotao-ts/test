@@ -250,7 +250,7 @@ import { useRoute, useRouter } from 'vue-router'
 provide('HotIcon', Good)
 
 useSetFontSize()
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -423,9 +423,30 @@ const benefitRows = computed(() => {
   })
 })
 
-// 远程的 price_note / first_price_note 是整句中文（还带 <highlight> 标记）。
-// 和权益标题同理：这里按形态映射到本地 key，远程只负责判断「这一档有没有这条说明」。
-const noteText = (noteRaw) => String(noteRaw ?? '').replace(/<\/?highlight>/g, '').trim()
+// 远程的 price_note / first_price_note 是整句英文（还带 <highlight> 标记），形如
+//   The best-value subscription option.<highlight>$59.99/year.</highlight>
+//   First week <highlight>$2.99</highlight>, then $5.99/week.
+// 和权益标题同理：远程只负责判断「这一档有没有这条说明」并给出金额，
+// 句子本身按形态映射到本地 key 重排 —— 直接把整句渲染出去，en 以外的语言会看到英文原句。
+const NOTE_AMOUNT_RE = /[$€£¥]\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?/g
+
+const noteText = (noteRaw, { first = false, periodKey = '', price = '', firstPrice = '' } = {}) => {
+  const raw = String(noteRaw ?? '').replace(/<\/?highlight>/g, '').trim()
+  if (!raw) return ''
+  const key = first ? 'store.plan.note.first' : 'store.plan.note.bestValue'
+  // 本地缺 key 时退回远程原句，别把 key 名当文案渲染出去
+  if (!te(key)) return raw
+  // 「$59.99/year」的周期用 unit 的完整写法（en → /year），不用 store.plan.per.* 的缩写
+  // （en → /yr）：缩写跟在整句里容易被读成另一个价位的后缀。
+  const unit = localText(`store.plan.unit.${periodKey}`, '')
+  const per = unit ? `/${unit}` : ''
+  // 金额按出现顺序抠：最超值句只有一个，首购句是「先 X 后 Y」。
+  // 抠不出来（远程换了写法）就用配置里的价格 —— 显示本地价也比显示英文原句强。
+  const [firstAmount, secondAmount] = raw.match(NOTE_AMOUNT_RE) || []
+  return first
+    ? t(key, { unit, firstPrice: firstAmount || firstPrice, price: secondAmount || price, per })
+    : t(key, { price: firstAmount || price, per })
+}
 
 // 角标：带百分号的按折扣渲染，其余（「最超值」）走 bestValue。
 // 折扣角标只在「有首购资格」时才显示 —— 没有资格时展示的是原价，
@@ -473,7 +494,12 @@ const periodCards = computed(() =>
         originalTotal: useFirst ? (price || '') : '',
         price: (useFirst ? firstPrice : price) || '',
         duration: durationText(durationRaw),
-        note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note')),
+        note: noteText(useFirst ? readField(setmeal, 'first_price_note') : readField(setmeal, 'price_note'), {
+          first: useFirst,
+          periodKey,
+          price,
+          firstPrice
+        }),
         // 折扣角标跟首购资格走：没资格时不显示，避免「原价 + 60% OFF」这种误导
         badge: badgeText(readField(setmeal, 'upgradeBtnRightMessage'), {
           discountAllowed: canBuyFirstSubscription.value
