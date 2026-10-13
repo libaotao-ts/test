@@ -34,6 +34,15 @@
       <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
       <div v-if="!panelOpen" class="story-scene-caption" @click="advanceStory">
         <p class="story-scene-text">{{ captionText }}</p>
+        <!-- 有些拍会附带配图，跟着这一拍的正文一起显示 -->
+        <img
+          v-if="beatImage"
+          class="story-scene-image"
+          :src="beatImage"
+          alt=""
+          @click.stop
+          @error="onBeatImageError"
+        />
         <p v-if="choicesError" class="story-scene-hint is-error">{{ choicesError }}</p>
       </div>
 
@@ -93,7 +102,54 @@
           <button class="story-scene-speed-item pointer" type="button" @click="startAuto(2)">2x</button>
         </div>
 
-        <!-- 前四个仍是视觉占位 -->
+        <!-- 自己输入台词的弹层（羽毛笔唤起） -->
+        <div v-if="inputOpen" class="story-scene-typing">
+          <input
+            ref="inputRef"
+            v-model="customText"
+            class="story-scene-typing-field"
+            type="text"
+            :placeholder="$t('story.inputPlaceholder')"
+            @keyup.enter="submitCustom"
+          />
+          <button
+            class="story-scene-typing-send pointer"
+            type="button"
+            :disabled="busy"
+            :aria-label="$t('story.inputPlaceholder')"
+            @click="submitCustom"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 1 历史：占位 -->
+        <button class="story-scene-tool" type="button" tabindex="-1" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path :d="TOOL_PATHS.history" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- 2 羽毛笔：只有「閱讀中」能点（生成中 / 选项面板开着时禁用），点开自己输入台词 -->
+        <button
+          class="story-scene-tool"
+          :class="canType ? 'pointer' : 'is-locked'"
+          type="button"
+          :disabled="!canType"
+          :aria-label="$t('story.inputPlaceholder')"
+          @click="onFeatherTap"
+        >
+          <svg viewBox="0 0 24 24">
+            <path :d="TOOL_PATHS.feather" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- 3 亮度、4 分享：占位 -->
         <button
           v-for="tool in PLACEHOLDER_TOOLS"
           :key="tool"
@@ -108,7 +164,7 @@
           </svg>
         </button>
 
-        <!-- 最后一个：自动播放 / 停止 -->
+        <!-- 5 自动播放 / 停止 -->
         <button
           class="story-scene-tool pointer"
           :class="{ 'is-active': autoSpeed > 0 }"
@@ -156,6 +212,8 @@ const characterName = computed(() => character.value?.name || character.value?.o
 
 // 底部那段文字：初始是开场白，之后每次选完分支会被 AI 的新回复替换
 const captionText = ref('')
+// 当前这一拍附带的配图（不是每拍都有）
+const beatImage = ref('')
 watch(() => scene.value.opening?.content, (v) => { captionText.value = v || '' }, { immediate: true })
 
 const imageSrc = ref(IMG_DEFAULT)
@@ -178,6 +236,8 @@ watch(avatarSrcRaw, (v) => { avatarSrc.value = v || IMG_DEFAULT }, { immediate: 
 
 const onImgError = () => { imageSrc.value = IMG_DEFAULT }
 const onAvatarError = () => { avatarSrc.value = IMG_DEFAULT }
+// 配图挂了就直接不显示，别留个裂图占位
+const onBeatImageError = () => { beatImage.value = '' }
 
 const backdropStyle = computed(() => ({ '--story-scene-poster': `url("${imageSrc.value}")` }))
 
@@ -189,9 +249,14 @@ const sending = ref(false)
 const choicesError = ref('')
 const customText = ref('')
 const inputRef = ref(null)
+// 羽毛笔唤起的「自己输入台词」弹层
+const inputOpen = ref(false)
 
 // 拉选项和发选项都算在生成，顶栏都显示「撰寫中」
 const busy = computed(() => loadingChoices.value || sending.value)
+
+// 只有「閱讀中」才允许自己写台词：生成中不行，选项面板开着也不行（那个面板自己有输入框）
+const canType = computed(() => !busy.value && !panelOpen.value)
 
 // 顶栏状态三态：生成中是「撰寫中」，面板开着是「分支選擇」，平时是「閱讀中」
 const statusText = computed(() => {
@@ -266,11 +331,15 @@ const applyBeat = (res) => {
   if (list.length) {
     choices.value = list
     panelOpen.value = true
+    // 选项面板自己有输入框，羽毛笔那个弹层要收起来，别叠在一起
+    inputOpen.value = false
     logEvent('story_choices_open', { conversation })
     return false
   }
   if (res?.message?.content) {
     captionText.value = res.message.content
+    // 接口有时会在顶层带一张配图（和 conversation/finished 同级），跟着这一拍显示
+    beatImage.value = res.image || res.message.image || ''
     logEvent('story_advance', { conversation })
     return true
   }
@@ -341,6 +410,7 @@ const onPlayTap = () => {
 onBeforeUnmount(() => {
   stopAuto()
   speedMenuOpen.value = false
+  inputOpen.value = false
 })
 
 // 选中的那一句作为用户的 message 发出去，返回的新 message.content 顶掉底部文字
@@ -409,8 +479,30 @@ const onPickCustom = () => {
   sendChoice(customText.value)
 }
 
-// 前四个还是视觉占位；play 变成了自动播放开关，单独渲染
-const PLACEHOLDER_TOOLS = ['history', 'feather', 'sun', 'share']
+// --- 工具条第二个图标（羽毛笔）：自己写一句台词 ---
+const onFeatherTap = () => {
+  if (!canType.value) return
+  // 自动播放中点它 = 接管，先把自动停掉再开输入
+  if (autoSpeed.value) stopAuto()
+  inputOpen.value = !inputOpen.value
+  if (inputOpen.value) nextTick(() => inputRef.value?.focus())
+}
+
+const submitCustom = () => {
+  if (!customText.value.trim()) {
+    inputRef.value?.focus()
+    return
+  }
+  logEvent('story_choice_pick', {
+    choice: 'toolbar_input',
+    conversation: scene.value.conversation || ''
+  })
+  inputOpen.value = false
+  sendChoice(customText.value)
+}
+
+// 剩下这三个还是视觉占位；羽毛笔和 play 单独渲染
+const PLACEHOLDER_TOOLS = ['sun', 'share']
 const TOOL_PATHS = {
   history: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   feather: 'M19 5c-4 0-9 3-11 9l-3 6 6-3c6-2 9-7 9-11zM9 14l5-5',
@@ -568,6 +660,17 @@ const TOOL_PATHS = {
       line-height: 1.75;
       color: #fff;
       white-space: pre-wrap;
+    }
+
+    // 这一拍的配图：靠左，压在正文下方
+    .story-scene-image {
+      display: block;
+      margin: calc(12 / 16 * 1rem) auto 0 0;
+      max-width: 46%;
+      max-height: 34dvh;
+      border-radius: calc(12 / 16 * 1rem);
+      object-fit: contain;
+      cursor: default;
     }
 
     .story-scene-hint {
@@ -765,6 +868,63 @@ const TOOL_PATHS = {
       }
     }
 
+    // 羽毛笔唤起的输入条，和倍速菜单一样贴在工具条上方
+    .story-scene-typing {
+      position: absolute;
+      left: calc(14 / 16 * 1rem);
+      right: calc(14 / 16 * 1rem);
+      bottom: 100%;
+      margin-bottom: calc(8 / 16 * 1rem);
+      display: flex;
+      align-items: center;
+      gap: calc(8 / 16 * 1rem);
+      padding: calc(8 / 16 * 1rem) calc(12 / 16 * 1rem);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: calc(14 / 16 * 1rem);
+      background: rgba(18, 16, 26, 0.94);
+      backdrop-filter: blur(8px);
+
+      .story-scene-typing-field {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: calc(38 / 16 * 1rem);
+        border: 0;
+        background: transparent;
+        color: #fff;
+        font-size: calc(15 / 16 * 1rem);
+        outline: none;
+
+        &::placeholder {
+          color: rgba(255, 255, 255, 0.45);
+        }
+      }
+
+      .story-scene-typing-send {
+        flex: 0 0 auto;
+        width: calc(34 / 16 * 1rem);
+        height: calc(34 / 16 * 1rem);
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        svg {
+          width: 55%;
+          height: 55%;
+        }
+
+        &:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
+      }
+    }
+
     .story-scene-tool {
       width: calc(34 / 16 * 1rem);
       height: calc(34 / 16 * 1rem);
@@ -783,9 +943,15 @@ const TOOL_PATHS = {
         height: 100%;
       }
 
-      // 只有自动播放那个按钮是可点的，其余四个仍是占位
+      // 可点的两个：羽毛笔、播放/停止
       &.pointer {
         cursor: pointer;
+      }
+
+      // 生成中 / 选项面板开着时，羽毛笔禁用
+      &.is-locked {
+        opacity: 0.35;
+        cursor: default;
       }
 
       &.is-active {

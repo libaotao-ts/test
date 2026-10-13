@@ -180,19 +180,24 @@
               <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
               <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
               <img class="gem-row-img" :src="gemImage(item)" alt="" />
-              <span class="gem-row-info">
-                <span class="gem-row-count">
-                  x{{ gemFinalTotal(item) }}
-                  <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
+              <!-- 数量和价格包在同一个 body 里：宽度不够时价格会折到这层的下一行，
+                   也就是正好落在「x23000」下面；如果只把价格当行的兄弟节点，
+                   折行后会跑到最左边（宝石图下方），对不上。 -->
+              <span class="gem-row-body">
+                <span class="gem-row-info">
+                  <span class="gem-row-count">
+                    x{{ gemFinalTotal(item) }}
+                    <span class="gem-unit">{{ t('gems.gemsUnit') }}</span>
+                  </span>
+                  <!-- 订阅加成的小字：写清算式，让上面那个数对得上 -->
+                  <span class="gem-row-note" v-if="topupPercent">{{ gemTotal(item) }} × (1+{{ topupBonus }})</span>
+                  <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
+                  <s class="gem-row-base" v-if="item.data.showBonus">{{ item.data.gemCount }}</s>
                 </span>
-                <!-- 订阅加成的小字：写清算式，让上面那个数对得上 -->
-                <span class="gem-row-note" v-if="topupPercent">{{ gemTotal(item) }} × (1+{{ topupBonus }})</span>
-                <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
-                <s class="gem-row-base" v-if="item.data.showBonus">{{ item.data.gemCount }}</s>
-              </span>
-              <span class="gem-row-price">
-                <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
-                {{ item.data.price }}
+                <span class="gem-row-price">
+                  <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
+                  {{ item.data.price }}
+                </span>
               </span>
             </button>
           </div>
@@ -276,6 +281,12 @@ const TIER_BACKGROUNDS = {
 // 缺失或接口失败一律按「非首购」处理（对齐仓库既有的 fail-closed 基调，绝不会显示错价）。
 const FIRST_SUBSCRIPTION_ENTITLEMENT = 'can_buy_first_subscription'
 const canBuyFirstSubscription = ref(false)
+
+// ⚠️ 临时开关（2026-10-13）：后端 whop 的首购档还没配好，先把「首购价」这条线整个关掉：
+// 计划卡只显示正常价、不显示折扣角标、也不显示首购说明 ——
+// 否则用户看到折扣价、点下去却下不了单。
+// 后端就绪后把这里改成 true 即可，取资格的代码原样都在。
+const USE_FIRST_PURCHASE_PRICE = false
 
 const TIER_KEYS = ['basic', 'premium', 'elite']
 const PERIOD_KEYS = ['weekly', 'monthly', 'yearly']
@@ -845,6 +856,11 @@ const applyDefaultSelection = () => {
 // 首购资格。失败或字段缺失一律按「非首购」处理，绝不沿用上一次的结果
 // （换号后不能带着上个账号的资格，对齐 /v3/ai/entitlements 的既有语义）。
 const loadSubscriptionEntitlement = async() => {
+  // 开关关掉时连请求都不发（见上面 USE_FIRST_PURCHASE_PRICE 的说明）
+  if (!USE_FIRST_PURCHASE_PRICE) {
+    canBuyFirstSubscription.value = false
+    return
+  }
   if (!user.value?.user_id) {
     canBuyFirstSubscription.value = false
     return
@@ -1475,8 +1491,20 @@ const makeSetmealHasPowerItems = () => {
           object-fit: contain;
         }
 
-        .gem-row-info {
+        // 数量和价格同属这一层：够宽时价格靠右排在同一行，
+        // 不够宽时折到下一行 —— 因为折行的基准是这里（紧挨着宝石图之后），
+        // 价格就正好落在数量下面，而不是跑到整行最左边。
+        .gem-row-body {
           flex: 1;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 4px 12px;
+          flex-wrap: wrap;
+        }
+
+        .gem-row-info {
           min-width: 0;
           display: flex;
           flex-direction: column;
@@ -1526,9 +1554,13 @@ const makeSetmealHasPowerItems = () => {
         }
 
         .gem-row-price {
-          flex-shrink: 0;
+          flex: 0 0 auto;
           display: flex;
           flex-direction: column;
+          // 内部右对齐：没折行时「+10%」压在价格上方对齐，看着整齐。
+          // 位置交给 .gem-row-body 的 space-between —— 同一行时被推到最右，
+          // 折行后那一行只有它一个，自然落在数量正下方（不要再加 margin-auto，
+          // 那会把它顶到卡片最右边，和上方的数量脱开）。
           align-items: flex-end;
           gap: 2px;
           font-size: 22px;
