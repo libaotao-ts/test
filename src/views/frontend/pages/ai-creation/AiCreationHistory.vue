@@ -3,7 +3,7 @@
     <header class="history-header">
       <h1>{{ t('aiCreation.history') }}</h1>
       <span
-        v-if="pageState === 'loading' && displayItems.length"
+        v-if="pageState === 'loading' && visibleItems.length"
         class="history-refreshing"
         role="status"
       >
@@ -12,10 +12,9 @@
     </header>
 
     <!-- 首屏明确区分加载、失败和空数据；已有卡片时保留内容并在后台刷新。 -->
-    <!-- 远端列表取完（定序）之前不铺网格：分页中间态的顺序不是最终顺序，上屏后再改就会跳变。 -->
-    <!-- 定序前使用与真实卡片同尺寸的 Skeleton，避免文字占位切换为网格时发生跳变。 -->
+    <!-- 首屏没有任何卡片时先用与真实卡片同尺寸的 Skeleton，避免文字占位切换为网格时发生跳变。 -->
     <div
-      v-if="pageState === 'loading' && !displayItems.length"
+      v-if="pageState === 'loading' && !visibleItems.length"
       class="history-grid history-skeleton-grid"
       role="status"
       :aria-label="t('common.loading')"
@@ -41,7 +40,7 @@
       <!-- 卡片点击只改变选中态，右上角按钮才进入媒体预览。 -->
       <div class="history-grid" aria-live="polite">
         <article
-          v-for="card in displayItems"
+          v-for="card in visibleItems"
           :key="card.clientId"
           class="history-card"
           :class="{ selected: selectedCardId === card.clientId }"
@@ -182,7 +181,7 @@ import MediaPreviewButton from './components/MediaPreviewButton.vue'
  * - 展示图片/视频封面、视频卡片内播放、媒体加载失败与重试状态。
  * - 保持“卡片点击仅选中、播放按钮仅控制当前视频、预览按钮打开全屏”的分流交互。
  * - 将历史提示词排队写入对应 Image 或 Video 工作区。
- * - 只在远端列表取完后把定序结果铺到网格，分页中间态不上屏（否则顺序会跳变两次）。
+ * - 首屏一到就先铺网格，剩余分页在后台继续取回，不再等全部分页取完才展示。
  *
  * 边界：分页竞态和取消由 historyController 处理；全屏播放生命周期交给 GenerationPreview。
  */
@@ -201,20 +200,17 @@ const cachedFirstPageItems = hasCachedFirstPage && Array.isArray(cachedFirstPage
   ? cachedFirstPage.items.map(item => ({ ...item }))
   : []
 /**
- * 网格只渲染「已定序」的远端列表。
- *
- * 合并顺序依赖「本地独有卡片落在远端列表的哪个位置」，而远端只按时间倒序返回、不带时间戳：
- * 远端只剩第一页时，本地独有卡片（尤其是较旧、要等后面几页才返回的那些）只能先被摆到
- * 末尾或最前，后续分页返回后再挪到真实位置 —— 这就是「进入历史记录时图片顺序变化两次」的来源。
- * 所以分页中间态不上屏：先取完得到定序结果，再一次性铺满网格。
+ * 分页结果逐页上屏：首屏一到就渲染，后续分页在后台补齐。
+ * 之前是「取完所有分页才铺网格」，记录越多首屏等待越久；这里改为渐进展示。
  */
-const hasSettledHistoryCache = hasCachedFirstPage && !cachedFirstPage.hasMore
-const settledItems = ref(hasSettledHistoryCache ? cachedFirstPageItems : [])
-const isDisplaySettled = ref(hasSettledHistoryCache)
-const pageState = ref(hasSettledHistoryCache
+const pageState = ref(hasCachedFirstPage
   ? (cachedFirstPageItems.length ? 'success' : 'empty')
   : 'loading')
 const items = ref(cachedFirstPageItems)
+// 真正用来渲染的远端列表：刷新时 controller 会用新的第一页替换 items，
+// 直接上屏会出现「先显示全量 → 缩回第一页 → 再慢慢长回来」的闪动。
+// 所以它只增不减，等分页补齐到当前长度、或确认没有下一页时再整体采用新结果。
+const displayedRemoteItems = ref(cachedFirstPageItems)
 const currentPage = ref(1)
 const hasMore = ref(hasCachedFirstPage ? Boolean(cachedFirstPage.hasMore) : true)
 const isLoadingMore = ref(false)
@@ -232,11 +228,14 @@ let pendingPlayback = null
 
 // ---------- 本地任务与服务端历史合并 ----------
 const visibleItems = computed(() => {
+  // 首屏远端结果还没回来时先不并入本地任务：只按本地时间排的结果和服务端顺序不一致，
+  // 先上屏会让同一批卡片在首屏到达后再换位。首屏（通常一次请求）返回后即可并入。
+  const isWaitingForFirstPage = pageState.value === 'loading' && !displayedRemoteItems.value.length
   // 服务端历史可能晚于任务完成写入；完整任务 ID 优先，缺少 ID 时才按精确 URL 去重。
-  // 本地已完成任务（例如刚在 Create Center 生成完）在首屏列表定序后立刻并入；
+  // 本地已完成任务（例如刚在 Create Center 生成完）在首屏列表到达后立刻并入；
   // 重复项由 mergeLocalAndRemoteHistoryCards 按 taskId/URL 去重。
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
-  const completedItems = aiStore.activeUserId === activeUserId.value
+  const completedItems = !isWaitingForFirstPage && aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
       // 角色主页 / 聊天页（含右侧栏生成）的图片、视频都要进用户级创作历史：
       // 前者落库时带 source: 'character'，后者带 source: 'chat'；
@@ -259,27 +258,18 @@ const visibleItems = computed(() => {
   // 在别处（角色主页 / 个人中心相册 / 聊天侧栏）删掉的媒体，服务端历史可能还没更新，
   // 本地任务也已经摘除：这里再按删除标记过滤一次，历史页不会留下取不到图的卡片。
   return filterDeletedGeneratedMedia(
-    mergeLocalAndRemoteHistoryCards(completedItems, settledItems.value),
+    mergeLocalAndRemoteHistoryCards(completedItems, displayedRemoteItems.value),
     activeUserId.value
   )
 })
 
-// 网格的实际渲染源：定序之前一张卡片都不铺，避免中间态顺序上屏。
-const displayItems = computed(() => (isDisplaySettled.value ? visibleItems.value : []))
-
-/**
- * 把当前远端列表定为可渲染快照。
- *
- * items 会随分页逐页增长，直接渲染等于把「本地卡片被临时摆在末尾 / 最前」的中间态上屏；
- * 只有一轮取数结束（取完所有分页、或确认没有下一页、或本轮结束）后的列表才是最终顺序。
- */
-const settleDisplayItems = () => {
-  settledItems.value = Array.isArray(items.value) ? [...items.value] : []
-  isDisplaySettled.value = true
-}
-
 const applyHistoryState = state => {
   items.value = state.items
+  // 只在「分页补齐到不短于当前展示长度」或「已经没有下一页」时替换展示列表，
+  // 这样刷新过程里既不会闪回第一页，也能在数据真的变少时正确收敛。
+  if (!state.hasMore || state.items.length >= displayedRemoteItems.value.length) {
+    displayedRemoteItems.value = state.items
+  }
   currentPage.value = state.currentPage
   hasMore.value = state.hasMore
   pageState.value = state.pageState
@@ -322,8 +312,8 @@ const loadFirstPage = async() => {
 const loadMore = () => historyController.loadMore()
 
 /**
- * 历史页不再需要手动「加载更多」：进入后先把首屏读出，再自动把剩余分页全部取回，
- * 这样网格直接展示该用户的完整创作记录。
+ * 历史页不再需要手动「加载更多」：进入后首屏一到就先铺网格，剩余分页在后台继续取回补齐。
+ * 关键点是「不阻塞展示」——以前要等所有分页取完才 settle 上屏，记录越多首屏越慢。
  */
 const loadAllHistory = async() => {
   const firstState = await loadFirstPage()
@@ -339,11 +329,8 @@ const loadAllHistory = async() => {
     }
   }
 
-  // 一轮取数结束才把定序结果铺到网格：中间分页先上屏的话，顺序还会再变一次。
-  settleDisplayItems()
-
   if (pageState.value === 'success') {
-    // 缓存完整结果，下次进入历史页时直接回放全部记录。
+    // 全部取完后缓存完整结果，下次进入历史页直接回放，不用再逐页翻。
     aiStore.setHistoryFirstPageCache(items.value, hasMore.value)
   }
 }
@@ -589,11 +576,10 @@ watch(
       mediaErrorIdentities.value = {}
       mediaReloadKeys.value = {}
       readyMediaIdentities.value = {}
-      // 定序快照同样要丢弃：否则新账号会先看到上一账号的远端历史，等取完再整体换掉。
-      settledItems.value = []
-      isDisplaySettled.value = false
+      // 展示列表同样要清空：否则新账号会先看到上一账号的远端历史，等首屏回来再整体换掉。
+      displayedRemoteItems.value = []
     }
-    // 已有 Layout 预取结果时仍继续加载，首屏缓存只负责让完整列表更快出现。
+    // 已有 Layout 预取结果时仍继续加载，首屏缓存只负责让列表更快出现。
     loadAllHistory()
   },
   { immediate: true }

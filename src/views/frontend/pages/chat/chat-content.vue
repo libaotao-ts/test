@@ -675,6 +675,8 @@ import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { needsCompleteCharacterInfo } from '@/shared/char.ts'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
 import _ from 'lodash'
@@ -1749,7 +1751,11 @@ const gotoRole = () => {
     characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
   }
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
-  router.push('/character/' + character.value.uuid)
+  const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
+  router.push({
+    name: 'character',
+    params: { lang , characterId: character.value.uuid }
+  })
 }
 
 /**
@@ -2192,7 +2198,6 @@ const clickRestart = async() => {
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
     if (characterStore.chat.init && false) {
-      resolve(characterStore.chat.init)
     } else {
       userChat({
         userId: user.value?.user_id,
@@ -2210,7 +2215,6 @@ const clickRestart = async() => {
   const characterInfo = new Promise((resolve, reject) => {
     // 如果当前角色数据存在，则直接使用，使用本地数据
     if (characterStore.character && false) {
-      resolve(characterStore.character)
     } else {
       queryCharacter({
         userId: user.value?.user_id,
@@ -2400,9 +2404,20 @@ const dataList = computed(() => {
 // 分页请求
 const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async(currentData) => {
   if (aiType.value == 'photo') {
-    const genderNum = genderMap[character.value.gender.toLowerCase()]
+    // 性别统一走 characterGender 兜底：会话资料可能来自列表摘要数据（缺 gender），
+    // 自愈请求 ensureCompleteCharacterInfo 返回之前直接读 character.value.gender 会抛 TypeError。
+    const genderNum = genderMap[characterGender.value]
+    if (typeof genderNum !== 'number') {
+      // 性别缺失 / 不在映射表里：留一条日志便于定位，下面改为展示全部模板，
+      // 不猜一个默认性别（猜错会露出错误性别的模板，比多展示几条更难排查）。
+      console.warn('[chat-content] AI 模板缺少可用性别，改为展示全部模板，gender =', character.value?.gender)
+    }
     const res = await quickGenerateImageTemplates(user.value.user_id)
-    const filtered = res.filter((t) => t.gender == genderNum)
+    // 性别未知（genderNum 为 undefined）时不按性别筛：否则 filter 会把模板全部滤掉，
+    // 弹窗看起来就是空白的。宁可多展示几条，也不要空白。
+    const filtered = typeof genderNum === 'number'
+      ? res.filter((t) => t.gender == genderNum)
+      : res
 
     return { list: filtered, page: 1, has_more: false }
   } else {
@@ -2420,7 +2435,7 @@ const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = u
   isNoMore: (res) => !res.has_more,
   onSuccess: async(res) => {
     if (aiType.value == 'photo') {
-      const name = character.value.gender.toLowerCase() == 'male' ? 'ai-image-male.png' : 'ai-image.png'
+      const name = characterGender.value === 'male' ? 'ai-image-male.png' : 'ai-image.png'
       firstItem.value.cover = await importImage(name)
     } else {
       nextTick(() => initIntersectionObserver())

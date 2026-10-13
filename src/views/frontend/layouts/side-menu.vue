@@ -518,13 +518,13 @@ onBeforeUnmount(() => {
       }
     }
 
-    .gift {
-      border: 2px solid #826efe;
+    // .gift {
+    //   // border: 2px solid #826efe;
 
-      &:hover {
-        background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
-      }
-    }
+    //   &:hover {
+    //     background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
+    //   }
+    // }
 
     .side-menu-app-download {
       position: absolute;

@@ -574,7 +574,9 @@ import { enterCharacterChatPage } from '@/shared/char.ts'
 import { clearInteractionIntent, markInteractionIntent, submitCharacterInteraction } from '@/shared/characterInteraction'
 import {
   clearFollowIntent,
+  clearFollowCountPending,
   FOLLOW_SETTLE_WINDOW_MS,
+  markFollowCountPending,
   markFollowIntent,
   readFollowedCreatorMap,
   readFollowIntent,
@@ -1033,9 +1035,6 @@ const tabs = computed(() => {
 // characterCollection 的 type：角色 0 / 收藏 1 / 已喜歡 2（自己主页、别人的主页一致）。
 // 相册不走这个接口，单独用 userGeneratedImagesHistory。
 const COLLECTION_TAB_TYPE = { roles: 0, favorites: 1, liked: 2 }
-// 相册一次取完的分页上限：与 AI 创作历史页 loadAllHistory 的 100 页保持一致，
-// 避免服务端 hasMore 异常时无限翻页。
-const ALBUM_HISTORY_MAX_PAGES = 100
 const createTabState = () => ({ list: [], hasMore: false, page: 0, loaded: false, loading: false })
 
 // 每个 tab 各自维护列表 / 分页 / 是否已加载：来回切 tab 不会丢数据、也不会重复请求。
@@ -1222,6 +1221,8 @@ watch(
 
 onBeforeUnmount(() => {
   stopHoverPlayback()
+  // 停止关注 / 取关后的列表轮询（见 confirmFollowStateFromFollowingList）
+  followConfirmAborted = true
 })
 
 // ---- 本人主页卡片右上角的操作：角色删除 / 相册删除 / 取消收藏 / 取消喜欢 ----
@@ -1497,47 +1498,27 @@ const fetchCharacters = async(tabKey, page) => {
   try {
     if (tabKey === 'album') {
       // 相册走「生成图片历史」接口：GET /v3/ai/userGeneratedImagesHistory?userId=&page=
-      // 进入 tab 时一次把分页取完再交给合并：mergeLocalAndRemoteHistoryCards 按「本地卡片
-      // 在远端的位置」决定本地独有卡片插在哪，远端只有第一页时这些卡片会被顶到最前，
-      // 翻页后又重排 —— 表现为滚动过程中顺序跳变。一次取完顺序才稳定。
-      let pageNo = 1
-      let list = []
-      let hasMore = false
-      for (;;) {
-        let res = null
-        try {
-          res = await getAiCreationHistory({
-            userId: viewerId.value || creatorId.value,
-            page: pageNo
-          })
-        } catch (error) {
-          // 中途失败不再置 hasMore，否则 sentinel 会再次触发 loadMore 从头重取，
-          // 已经取到的页会被冲掉。
-          console.error('[creator-info] 相册分页失败:', error)
-          hasMore = false
-          break
-        }
-        if (creatorId.value !== requestCreatorId) return
-        const pageList = Array.isArray(res)
-          ? res
-          : (res?.images || res?.list || res?.data || [])
-        list = pageNo <= 1 ? pageList : list.concat(pageList)
-        hasMore = Array.isArray(res)
-          ? pageList.length > 0
-          : Boolean(res?.hasMore ?? res?.has_more)
-        if (!hasMore) break
-        // 达到上限同样置 false：留着 true 的话 sentinel 会再次触发 loadMore，
-        // 而相册分支是「从第一页取到底」，会把已经取到的列表整体冲掉。
-        if (pageNo >= ALBUM_HISTORY_MAX_PAGES) {
-          hasMore = false
-          break
-        }
-        pageNo += 1
-      }
-      // 只在取完后赋值：中间态也赋的话页面会先渲染一遍错位顺序。
-      state.list = list
-      state.hasMore = hasMore
-      state.page = pageNo
+      // 按页取（和角色 / 收藏 / 已喜歡 同一套）：首屏只取第 1 页，回来就上屏，
+      // 后续分页交给 sentinel 触底加载（loadMore → fetchCharacters('album', page + 1)）。
+      // 以前是从第 1 页串行循环取到 hasMore 为 false 才赋值，记录一多首屏就要等
+      // 十几次串行往返、期间页面一片空白；改成按页取之后首屏只等一次请求。
+      const res = await getAiCreationHistory({
+        userId: viewerId.value || creatorId.value,
+        page
+      })
+      if (creatorId.value !== requestCreatorId) return
+      const pageList = Array.isArray(res)
+        ? res
+        : (res?.images || res?.list || res?.data || [])
+      // 逐页追加，每页回来就渲染，滚动过程中不断补齐。
+      // 本地独有卡片（刚生成、还没落进历史接口的那些）由 mergeLocalAndRemoteHistoryCards
+      // 按「远端已加载集合」里的锚点插入：新卡片稳定在最前，较旧的本地卡片要等它所在的
+      // 分页加载后才归位 —— 这是渐进加载固有的取舍，口径和 AI 创作历史页一致。
+      state.list = page <= 1 ? pageList : state.list.concat(pageList)
+      state.hasMore = Array.isArray(res)
+        ? pageList.length > 0
+        : Boolean(res?.hasMore ?? res?.has_more)
+      state.page = page
     } else {
       // 角色 / 收藏 / 已喜歡 走 characterCollection，userId 必传：
       // userId = 当前登录用户 user_id（来自 /v3/ai/userinfo 的 user_id 字段）。
@@ -1633,6 +1614,75 @@ const submitFollow = async(nextFollowing) => {
   }
 }
 
+// ---- 点击关注 / 取关后的服务端确认 ----
+// 关注 / 取关接口只返回 { success }，且落库有延迟（连续点更明显）：请求返回不代表
+// 服务端状态已经稳定，这时放开按钮再点一下，很容易让服务端的最终状态和用户看到的不一致。
+// 所以点完之后按钮保持禁用，轮询 /v3/ai/following，等它的口径和这次操作对齐再解锁：
+// 关注 → 列表里出现他；取关 → 列表里不再有他。
+const FOLLOW_CONFIRM_POLL_INTERVAL_MS = 1000
+// 兜底超时：接口一直不追平时不能让按钮永久禁用
+const FOLLOW_CONFIRM_TIMEOUT_MS = 20000
+// 最多翻几页找人：列表按时间倒序，刚建立 / 解除的关系一般就在前几页
+const FOLLOW_CONFIRM_MAX_PAGES = 3
+// 离开当前创作者主页（路由切换 / 组件卸载）后停止轮询，不再改任何状态
+let followConfirmAborted = false
+
+// 扫我的关注列表前几页，找目标创作者：
+// - presence：'matched' 在列表里；'absent' 翻到底都没有；'unknown' 翻页上限内没到底 / 响应异常，不下结论
+// - item：命中时把列表里那一行一起带回来 —— 它的 followers 就是服务端算上这次关系之后的粉丝数，
+//   正好拿来当主页粉丝数的权威值（个人中心的关注列表用的也是这一个数）
+const readFollowingListPresence = async(requestCreatorId) => {
+  for (let page = 1; page <= FOLLOW_CONFIRM_MAX_PAGES; page += 1) {
+    const res = await getFollowingList({ userId: followerId.value, page })
+    const rawList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : null)
+    if (!rawList) return { presence: 'unknown', item: null }
+    const matched = rawList.find(item =>
+      String(item?.userId ?? item?.user_id ?? item?.id ?? '') === requestCreatorId
+    )
+    if (matched) return { presence: 'matched', item: matched }
+    if (!(res?.has_more ?? res?.hasMore)) return { presence: 'absent', item: null }
+  }
+  return { presence: 'unknown', item: null }
+}
+
+// 等关注列表和这次操作对齐，返回列表里命中的那一行（没命中 / 超时 / 中途离开返回 null）。
+const confirmFollowStateFromFollowingList = async(expectFollowing, requestCreatorId) => {
+  const deadline = Date.now() + FOLLOW_CONFIRM_TIMEOUT_MS
+  for (;;) {
+    if (followConfirmAborted || creatorId.value !== requestCreatorId) return null
+
+    let presence = 'unknown'
+    let matchedItem = null
+    try {
+      const result = await readFollowingListPresence(requestCreatorId)
+      presence = result.presence
+      matchedItem = result.item
+    } catch (error) {
+      // 接口失败不下结论，等下一次轮询；仍由下面的超时兜底解锁
+      console.warn('[creator-info] 确认关注状态失败:', error)
+    }
+    if (followConfirmAborted || creatorId.value !== requestCreatorId) return null
+
+    // 关注：列表里已经出现他；取关：列表里已经不在了。两种情况都说明服务端跟上了这次操作。
+    const settled = expectFollowing ? presence === 'matched' : presence !== 'matched'
+    if (settled) return matchedItem
+
+    if (Date.now() >= deadline) return null
+    await new Promise(resolve => setTimeout(resolve, FOLLOW_CONFIRM_POLL_INTERVAL_MS))
+    if (followConfirmAborted || creatorId.value !== requestCreatorId) return null
+  }
+}
+
+// 关注列表行里的粉丝数：列表接口没有统一 schema，顶层和 stats 里都取一次。
+// 用「字段是否存在」判断而不是 `> 0`：粉丝数真的是 0 时也要能采用。
+const listRowFansOf = (item) => {
+  if (!item || typeof item !== 'object') return null
+  const raw = item.followers ?? item.fans_count ?? item.follower_count ?? item.fans ??
+    item.stats?.followers ?? item.stats?.fans_count ?? item.stats?.follower_count ?? item.stats?.fans
+  const value = Number(raw)
+  return Number.isFinite(value) && value >= 0 ? value : null
+}
+
 const toggleFollow = async() => {
   if (followPending.value) return
   // 未登录 / 缺少创作者 id 时拿不到完整参数，不做任何状态变更
@@ -1667,11 +1717,35 @@ const toggleFollow = async() => {
   followPending.value = true
   try {
     await submitFollow(nextFollowing)
+    // 记下这次的「粉丝数预支」：服务端 followers 是滞后更新的，用户点完立马退出去再进来时
+    // 它还是旧值。在服务端把这次关注 / 取关算进去之前，重新进这个主页继续用乐观值渲染
+    // （见 resolveFollowState 的第 2 段）；等 followers 追上后自动清掉这条记录。
+    markFollowCountPending(creatorId.value, nextFollowing ? 1 : -1, prevStats.fans)
+    // 请求返回不算完：等 /v3/ai/following 的口径和这次点击对齐后再解锁按钮
+    // （关注 → 列表里出现他，取关 → 列表里不再有他），避免连点把服务端状态点乱。
+    //
+    // 顺手把粉丝数收敛到「关注列表」的口径：上面那一下乐观 ±1 先持续显示，
+    // 列表核对到之后就用它那一行的 followers 覆盖 —— 个人中心的关注列表渲染的也是这个数，
+    // 两处从此同源，不会再出现「主页比列表多 1」。
+    //
+    // 但采用有个前提：列表那一行的 followers 必须「已经算上这次关注」。
+    // 列表行的计数来自服务端聚合，可能比关系本身晚一点更新 —— 这时它给的是点击前的旧值，
+    // 直接采用就会把刚 +1 的乐观值顶回去（表现成「点完关注立刻回退」）。
+    // 所以只在 listFans > 点击前的值 时采用（说明服务端确实把你算进去了）；
+    // 没命中 / 计数还没追上 / 超时，都保持乐观值不动，等下次重新拉资料自然收敛。
+    // 取关方向拿不到权威值（列表里已经没有他了），乐观 -1 同样留着。
+    const confirmedItem = await confirmFollowStateFromFollowingList(nextFollowing, creatorId.value)
+    const listFans = listRowFansOf(confirmedItem)
+    if (nextFollowing && listFans !== null && listFans > prevStats.fans) {
+      stats.value = { ...stats.value, fans: listFans }
+    }
   } catch (error) {
     // 失败回滚
     isFollowing.value = !nextFollowing
     stats.value = prevStats
     clearFollowIntent(creatorId.value)
+    // 这次点击没生效，预支也要一起撤掉，否则下次进主页还会凭它多算一个
+    clearFollowCountPending(creatorId.value)
     console.error('[creator-info] 关注操作失败:', error)
     // 失败只是「这次请求没成功」，不代表服务端还是点击前的状态（比如取消关注其实
     // 已经落库、只是响应没回来）。回滚后马上用关注列表核对一次，
@@ -1983,10 +2057,18 @@ const toggleItemFollow = async(item) => {
   }
 }
 
-// 个人中心左上角的回退：固定回首页，不走来源页 / 浏览历史兜底
-// （safeBackNavigate 会优先回到进入个人中心之前的那一页，产品要求这里直接回首页）。
+// 个人中心左上角的回退：回到进入个人中心之前的那一页。
+// 来源页由顶部栏入口（top-message.vue 的 goPersonalCenter）通过 returnTo 带过来：
+// 从首页进来回首页，从创作中心进来回创作中心，从 AI 创作进来回 AI 创作。
+// 没有来源信息时兜底回首页，和以前的表现一致。
 // 语言前缀由路由守卫补齐（/home -> /{lang}/home）。
 const goBackToHome = () => {
+  const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+  const returnToPath = returnTo.split('?')[0].split('#')[0]
+  if (returnTo.startsWith('/') && returnToPath !== route.path) {
+    router.replace(returnTo)
+    return
+  }
   router.replace('/home')
 }
 

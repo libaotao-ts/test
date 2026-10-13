@@ -14,6 +14,7 @@ import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ElLoading, ElMessage } from 'element-plus'
 
 useSetFontSize()
@@ -102,24 +103,35 @@ const openLanguageDialog = () => {
  * - sessionStorage 里的 lastStableInternalRoute / redirectBackOrigin 可能是上一次遗留的值。
  * 两者都会让返回跳到别处（典型表现：从 AI 创作点订阅，返回却回到 AI 创作的 video 页）。
  */
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+
 const goStore = () => {
-  router.push({ path: '/store', query: { returnTo: route.fullPath } })
+  router.push({ path: `/${lang}/store`, query: { returnTo: route.fullPath } })
 }
 
 // 个人中心：跳到自己（当前登录用户）的创作者主页 creator-info.vue
 // 路由定义见 router/index.js 的 name: 'creator' -> /:lang?/creator/:userId
+// 带上 returnTo（当前所在页），个人中心的返回按钮据此回到进入前的那一页：
+// 从首页进来回首页，从创作中心进来回创作中心，从 AI 创作进来回 AI 创作。
+// 已经在个人中心时不再记录来源，避免 returnTo 指向个人中心自身。
 const goPersonalCenter = () => {
   if (!user.value?.user_id) {
     setStore.showLogin = true
     return
   }
+  // 必须显式带上语言前缀：name: 'creator' 生成的是不带前缀的 '/creator/xxx'，
+  // 路由守卫会拿它和 '/en/creator/xxx' 做一次 next({ ..., replace: true }) 的改写，
+  // 而守卫里的 replace 发生在 push 提交之前，等于把「当前页」这条历史记录直接覆盖掉，
+  // 结果浏览器自带的返回按钮退不回上一页（直接跳出站外）。带上 lang 后守卫不再改写，
+  // push 正常入栈，浏览器返回就回到进入个人中心之前的那一页。
   router.push({
     name: 'creator',
-    params: { userId: user.value.user_id },
+    params: { lang,userId: user.value.user_id },
     // 带上已有资料，先渲染出来避免白屏（creator-info.vue 会读这两个 query 作为初始值）
     query: {
       name: user.value?.name || '',
-      avatar: user.value?.avatar || ''
+      avatar: user.value?.avatar || '',
+      ...(route.name === 'creator' ? {} : { returnTo: route.fullPath })
     }
   })
 }

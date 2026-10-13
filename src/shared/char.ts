@@ -1,8 +1,10 @@
 import { router } from "@/router"
 import { useCharacterInfo } from "@/store/info/index.ts"
 import { ElLoading } from "element-plus"
-import { queryCharacter, userChat } from '@/utils/api'
+import { quarySku, queryCharacter, userChat } from '@/utils/api'
 import { useMainStore } from "@/store/main"
+import { parseActionParams } from "@/utils/global"
+import { settingStore as useSettingStore } from "@/store/notPresist"
 import type { Ref } from "vue"
 import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
@@ -71,8 +73,19 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
   }
 }
 
+/**
+ * 进入一个还没有本地会话的角色。
+ *
+ * 两步（并行发，避免多一次串行往返）：
+ * 1. 补资料：列表给的是摘要数据（缺 gender / photos 等渲染必需字段），直接建会话会让
+ *    聊天页右侧整块空白，所以缺字段时先拉一次完整资料；
+ * 2. 付费校验：查这个角色的 sku 是否已付费，未付费不建会话，改为弹解锁弹窗
+ *    （unlockPhotoDialogModel + unlockTargetType: 'character'，由 unlock-photo.vue 承接）。
+ *    这一步曾经在「统一进入聊天逻辑」那次改动里被整体删掉，导致付费角色可以免解锁直接进聊天。
+ */
 const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
   const mainStore = useMainStore()
+  const settingStore = useSettingStore()
 
   if (!mainStore.user?.user_id) {
     console.warn("user not login")
@@ -91,20 +104,45 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
     // （个人主页的收藏 / 已喜歡卡片：uuid / name / cover / bio）。
     // 后者的封面让 isMini 判断为 false，但资料仍然缺 gender 等渲染必需字段，
     // 直接建会话会让聊天页右侧整块空白，所以这里按「缺字段」而不是只看 isMini 来补资料。
-    let completeCharacter = character as Character
-    if (character.isMini || needsCompleteCharacterInfo(character)) {
-      const res = await queryCharacter({
-        userId: mainStore.user.user_id,
-        characterId: [character.uuid]
-      })
-      // 接口可能返回不完整 / 空的角色资料（缺 uuid）。这种不能拿来当会话的 info：
-      // 缺 uuid 时退回调用方传进来的角色（它一定带 uuid），缺的其它字段由聊天页
-      // 的会话资料自愈逻辑再补。
-      const fetched = Array.isArray(res) ? res[0] : null
-      completeCharacter = fetched?.uuid ? fetched : (character as Character)
+    const needCompleteInfo = character.isMini || needsCompleteCharacterInfo(character)
+    const completeCharacterPromise = needCompleteInfo
+      ? queryCharacter({ userId: mainStore.user.user_id, characterId: [character.uuid] })
+      : null
+
+    // 付费校验：和资料请求并行，避免多一次串行往返。
+    // sku 缺失时回落到 uuid：本项目里角色的商品 sku 就是它的 uuid
+    // （见 router 里 chat?character=xxx 的注释、首页卡片的 skuList 匹配口径），
+    // 而个人主页的收藏 / 已喜歡卡片只带 uuid，不带 sku。
+    const paySku = character.sku || character.uuid
+    const skuPromise = quarySku({
+      userId: mainStore.user.user_id,
+      sku: paySku
+    })
+
+    const [skuRes, completeCharacterRes] = await Promise.all([skuPromise, completeCharacterPromise])
+    // 接口可能返回不完整 / 空的角色资料（缺 uuid）。这种不能拿来当会话的 info：
+    // 缺 uuid 时退回调用方传进来的角色（它一定带 uuid），缺的其它字段由聊天页
+    // 的会话资料自愈逻辑再补。
+    const fetched = Array.isArray(completeCharacterRes) ? completeCharacterRes[0] : null
+    const completeCharacter = fetched?.uuid ? fetched : (character as Character)
+
+    // 已付费：正常建会话进聊天
+    if (skuRes?.paid) {
+      await createNewChatData(completeCharacter, loading)
+      return
     }
 
-    await createNewChatData(completeCharacter, loading)
+    // 未付费：不建会话，弹解锁弹窗（文案 / 价格都来自接口返回的 action）。
+    // action 里没有 title 时旧写法 obj.title.match 会抛 TypeError，这里统一兜底成空串。
+    const actionParams = parseActionParams(skuRes?.action)
+    const priceMatches = String(actionParams.title || '').match(/\d+/g)
+    const needPayGems = priceMatches ? Number(priceMatches[0]) : null
+    settingStore.unlockPhotoDialogModel.coverImg = completeCharacter.cover
+    settingStore.unlockPhotoDialogModel.targetSku = skuRes?.sku || paySku
+    settingStore.unlockPhotoDialogModel.needPayGems = needPayGems || 50
+    settingStore.unlockPhotoDialogModel.unlockTargetType = 'character'
+    settingStore.unlockPhotoDialogModel.showFlag = true
+    loading.close()
   } catch (error) {
     loading.close()
     console.error('进入角色聊天失败:', error)

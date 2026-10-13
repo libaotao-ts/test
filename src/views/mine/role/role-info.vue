@@ -512,6 +512,7 @@ import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
 
@@ -762,17 +763,21 @@ const goBackToChat = () => {
 // 点击创作者：官方创作者（user_info 只有 name）不跳转；
 // 有名字和头像时进入该创作者的创作者主页。
 // name / avatar 顺带带过去，创作者主页可以直接渲染，接口返回后再校正。
+// returnTo 带上角色主页本身：创作者就是自己时这一跳进的是个人中心（creator-info 的本人态），
+// 个人中心的返回按钮按 returnTo 回退，才能正确退回到这个角色的主页。
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
 const openCreatorProfile = () => {
   const creator = roleCreator.value
   if (!creator?.canOpen) return
   router.push({
     name: 'creator',
-    params: { userId: creator.userId },
+    params: { lang, userId: creator.userId },
     // 创作者资料接口要把「来源角色 id」作为 userId 传过去，这里一起带上
     query: {
       name: creator.name,
       avatar: creator.avatar,
-      characterId: String(roleCharacter.value?.uuid || route.params.characterId || '')
+      characterId: String(roleCharacter.value?.uuid || route.params.characterId || ''),
+      returnTo: route.fullPath
     }
   })
 }
