@@ -273,7 +273,7 @@ const unlimitedInspiration = computed(() => {
   return splitKeywordText(text)
 })
 
-const handleEnjoyNowClick = async () => {
+const handleEnjoyNowClick = async() => {
   const setmealName = planSetmealMap[selectedPlan.value]
   const setmeal = config.PREMIUM_SETMEAL.list.find((item) => item.name === setmealName)
   if (!setmeal?.interact_data?.setmealId) return
@@ -324,7 +324,7 @@ const handleEnjoyNowClick = async () => {
   }
 }
 
-const handleGemClick = async (index) => {
+const handleGemClick = async(index) => {
   const gemSetmeal = config.GEM_SETMEAL.list[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
@@ -385,7 +385,7 @@ const handleGemClick = async (index) => {
   }
 }
 
-const handleTopUpClick = async () => {
+const handleTopUpClick = async() => {
   const gemSetmeal = config.GEM_SETMEAL.list[selectedGem.value]
   if (!gemSetmeal?.interact_data?.setmealId) return
 

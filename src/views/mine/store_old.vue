@@ -331,7 +331,7 @@ const gemTotal = (item) => {
 // 配置里的 bonus 有的带 "+"（"+1000"）有的不带（"100"），展示时统一去掉再加
 const bonusText = (bonus) => String(bonus ?? '').replace(/^\+/, '')
 
-const handleEnjoyNowClick = async () => {
+const handleEnjoyNowClick = async() => {
   const setmealName = planSetmealMap[selectedPlan.value]
   const setmeal = config.PREMIUM_SETMEAL.list.find((item) => item.name === setmealName)
   if (!setmeal?.interact_data?.setmealId) return
@@ -388,7 +388,7 @@ const handlePlanBuy = async(planKey) => {
   await handleEnjoyNowClick()
 }
 
-const handleGemClick = async (index) => {
+const handleGemClick = async(index) => {
   const gemSetmeal = config.GEM_SETMEAL.list[index]
   if (!gemSetmeal?.interact_data?.setmealId) return
 
@@ -1185,7 +1185,7 @@ const handleTaskCenterClick = () => {
           margin-top: 0;
         }
 
-      
+
         .moreGems .gems-columns {
           margin: 0 auto;
           width:68vw;

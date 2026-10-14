@@ -21,7 +21,7 @@ const service = axios.create({
 })
 
 const commonHeaders = () => {
-    return {
+  return {
     // 'x-user-id': String(localStorage.getItem('currentUserId') || ''),
     'x-uuid': getUuid(),
     'x-client-time': new Date().getTime(),
@@ -155,7 +155,7 @@ const http = {
         .catch((error) => reject(error))
     })
   },
-  delete: (url, config={}) => {
+  delete: (url, config = {}) => {
     return new Promise((resolve, reject) => {
       service
         .delete(url, splitBusinessConfig(config))

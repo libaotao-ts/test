@@ -94,7 +94,7 @@
           >
             {{ $t('chat.rolePlay') }}
           </a>
-         
+
         </div>
       </nav>
       <!-- 标签内容 -->
@@ -339,7 +339,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 
-const isPersonaLoaded = ref(false) 
+const isPersonaLoaded = ref(false)
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -577,7 +577,7 @@ const fetchCharacterMedia = async() => {
   try {
     const res = await queryCharacter({ userId: user.value.user_id, characterId: [characterId] })
     const info = Array.isArray(res) ? res[0] : null
-    console.log('fetchCharacterMedia111', characterId, info,res)
+    console.log('fetchCharacterMedia111', characterId, info, res)
     if (info) {
       officialPhotos.value = Array.isArray(info.photos) ? info.photos : []
       galleryImages.value = Array.isArray(info.gallery) ? info.gallery : []
@@ -684,7 +684,7 @@ const fetchPersonaList = async() => {
 
     // 1. 兜底空数组，防止模板报错
     personaList.value = []
-    
+
     // 2. 用户提示
     if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
       ElMessage.error('网络连接异常，请检查网络后重试')
@@ -695,7 +695,7 @@ const fetchPersonaList = async() => {
       ElMessage.error('获取人设列表失败，请稍后重试')
     }
 
-  }finally {
+  } finally {
     isPersonaLoaded.value = true
   }
 }
@@ -839,7 +839,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
     setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
     setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
-//  fetchCharacterMedia() // 点击图片后刷新官方照片列表，确保解锁状态同步
+  //  fetchCharacterMedia() // 点击图片后刷新官方照片列表，确保解锁状态同步
 
   logEvent('click_photo', {
     characterId: displayCharacter.value.uuid

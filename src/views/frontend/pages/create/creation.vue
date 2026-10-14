@@ -458,25 +458,25 @@ const clickDelete = async(data) => {
     return
   }
 
-  try{
-  const result = await action({
-    title: t('common.delete'),
-    type: 'confuse',
-    message: t('create.deleteCharacterConfirm')
-  })
-  if (result) {
-    await deleteOC(data.uuid)
-    // 删除后清理各会话的记录，使这些会话回落到默认人设
-    clearPersonaFromConversations(data.uuid)
-    personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
-  }else {
+  try {
+    const result = await action({
+      title: t('common.delete'),
+      type: 'confuse',
+      message: t('create.deleteCharacterConfirm')
+    })
+    if (result) {
+      await deleteOC(data.uuid)
+      // 删除后清理各会话的记录，使这些会话回落到默认人设
+      clearPersonaFromConversations(data.uuid)
+      personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
+    } else {
     // ElMessage.error(t('create.deleteCharacterCancel'))
-       console.log('delete canceled')
-  }
-   } catch (error) {
+      console.log('delete canceled')
+    }
+  } catch (error) {
     console.error('delete character failed:', error)
     ElMessage.error(t('create.deleteCharacterFailed') || '删除失败，请重试')
-   }
+  }
 }
 
 // 点击编辑
@@ -493,12 +493,12 @@ const clickEdit = (data) => {
 
 // 记录已刷新过图片的角色，避免重复请求
 const refreshImgIds = new Set()
-// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新 
+// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新
 // 现在如果图片加载失败，只拉取一次，避免频繁请求
 const handleImgError = async(item) => {
   const characterId = item?.uuid
   if (!characterId || !user.value?.user_id || refreshImgIds.has(characterId)) return
-  
+
   refreshImgIds.add(characterId)
 
   try {
@@ -512,13 +512,12 @@ const handleImgError = async(item) => {
       if (info.avatar) item.avatar = info.avatar
     }
     refreshImgIds.delete(characterId)
-  } catch (error) { 
+  } catch (error) {
     refreshImgIds.delete(characterId)
     ElMessage.error(t('create.refreshCreationImageFailed') || '刷新创作图片失败，请重试')
     console.error('refresh creation image url failed:', error)
   }
 }
-
 
 
 // 判断审核状态

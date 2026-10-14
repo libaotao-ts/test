@@ -392,6 +392,7 @@ const runAuto = async(token) => {
 
 const startAuto = (speed) => {
   speedMenuOpen.value = false
+  inputOpen.value = false
   autoToken += 1
   autoSpeed.value = speed
   logEvent('story_auto_start', { conversation: scene.value.conversation || '', speed })
@@ -404,6 +405,7 @@ const onPlayTap = () => {
     logEvent('story_auto_stop', { conversation: scene.value.conversation || '' })
     return
   }
+  inputOpen.value = false
   speedMenuOpen.value = !speedMenuOpen.value
 }
 
@@ -484,6 +486,7 @@ const onFeatherTap = () => {
   if (!canType.value) return
   // 自动播放中点它 = 接管，先把自动停掉再开输入
   if (autoSpeed.value) stopAuto()
+  speedMenuOpen.value = false
   inputOpen.value = !inputOpen.value
   if (inputOpen.value) nextTick(() => inputRef.value?.focus())
 }

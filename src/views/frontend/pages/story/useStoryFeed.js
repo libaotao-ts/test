@@ -32,8 +32,8 @@ export const useStoryFeed = () => {
   const tailError = ref(false)
   const isLoadingMore = ref(false)
 
-  // windowIndex 决定哪几张卡片挂 <video>（最多当前 ±1），要跟手、即时更新；
-  // playIndex 决定播哪一个，延后到滚动停稳。
+  // windowIndex 决定哪几张卡片挂 <video>（最多当前 ±2），要跟手、即时更新；
+  // playIndex 决定播哪一个，延后到滚动停稳。窗口内当前及下一张会主动预加载。
   const windowIndex = ref(0)
   const playIndex = ref(0)
   const isMuted = ref(true)
@@ -110,7 +110,7 @@ export const useStoryFeed = () => {
       playIndex.value = next
     }, SCROLL_SETTLE_MS)
 
-    // 提前三张开始拉下一页：卡片只挂 ±1 个 video，三张的余量够了
+    // 提前三张开始拉下一页：卡片只挂 ±2 个 video，余量更充足
     if (!tailError.value && hasMore.value && next >= characters.value.length - 3) {
       fetchNext()
     }

@@ -533,7 +533,7 @@
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
-     
+
       <div
         class="right-btn pointer"
         @click="openChatGroup"
@@ -1994,7 +1994,7 @@ const recallMessage = async() => {
 
   // 调用删除接口
   try {
-    await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
+    await deleteMessages({ data: { conversationId: conversationId, messageId: messageId } })
   } catch (error) {
     console.error('删除消息失败:', error)
     // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，

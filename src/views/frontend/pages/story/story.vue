@@ -16,7 +16,8 @@
         class="feed-item"
         :character="character"
         :active="index === playIndex"
-        :mount-video="Math.abs(index - windowIndex) <= 1"
+        :mount-video="Math.abs(index - windowIndex) <= 2"
+        :preload-video="Math.abs(index - windowIndex) <= 1"
         :muted="isMuted"
         @start="onStart"
       />

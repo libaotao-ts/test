@@ -142,7 +142,7 @@ const userMainStoreHook = defineStore('main', {
     }
   },
 
-  getters: {},
+  getters: {}
   // persist: true
 })
 

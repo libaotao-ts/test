@@ -10,7 +10,13 @@
       loop
       playsinline
       webkit-playsinline
-      preload="metadata"
+      :preload="preloadVideo ? 'auto' : 'metadata'"
+      @loadeddata="onLoadedData"
+      @canplay="onMediaReady"
+      @progress="onMediaReady"
+      @playing="onPlaying"
+      @waiting="onWaiting"
+      @stalled="onWaiting"
       @error="onVideoError"
     ></video>
     <img
@@ -20,6 +26,10 @@
       alt=""
       @error="onImgError"
     />
+
+    <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
+      <span class="story-video-spinner"></span>
+    </div>
 
     <div class="story-cta-layer">
       <button class="story-cta" type="button" @click="emit('start', character)">
@@ -39,8 +49,10 @@ const props = defineProps({
   character: { type: Object, required: true },
   // 是否是当前这一屏（决定播还是停）
   active: { type: Boolean, default: false },
-  // 是否挂 <video>（只给当前 ±1 挂，控制并发下载数）
+  // 是否挂 <video>（当前及相邻 ±2 张挂载，控制并发下载数）
   mountVideo: { type: Boolean, default: false },
+  // 当前或下一张视频主动预加载正文；其他保留在窗口内的卡只取元数据
+  preloadVideo: { type: Boolean, default: false },
   muted: { type: Boolean, default: true }
 })
 
@@ -63,6 +75,12 @@ const posterSrc = computed(() => {
 
 const imgSrc = ref(IMG_DEFAULT)
 watch(posterSrc, (value) => { imgSrc.value = value || IMG_DEFAULT }, { immediate: true })
+const videoPlaying = ref(false)
+
+const showVideoLoading = computed(() => Boolean(
+  hasVideo.value && props.mountVideo && props.active && !videoFailed.value
+  && !videoPlaying.value && !document.hidden
+))
 
 // 宽屏下的模糊背景用同一张 poster，用 CSS 变量传进去，避免在样式里拼字符串
 const posterVarStyle = computed(() => ({
@@ -70,19 +88,86 @@ const posterVarStyle = computed(() => ({
 }))
 
 const onImgError = () => { imgSrc.value = IMG_DEFAULT }
-const onVideoError = () => { videoFailed.value = true }
 
-const playGuarded = (video) => {
+let playPromise = null
+let playToken = 0
+let isTearingDown = false
+
+const isCurrentVideo = (video) => {
+  if (!video || video !== videoRef.value || !props.mountVideo || isTearingDown) return false
+  return video.getAttribute('src') === String(props.character?.video || '')
+}
+
+const canStartPlayback = (video) => {
+  const haveFutureData = typeof video.HAVE_FUTURE_DATA === 'number' ? video.HAVE_FUTURE_DATA : 3
+  return video.readyState >= haveFutureData
+}
+
+const invalidatePlay = () => {
+  playToken += 1
+  playPromise = null
+}
+
+const attemptPlay = () => {
+  const video = videoRef.value
+  if (!isCurrentVideo(video) || !props.active || document.hidden) return
+
+  video.muted = props.muted
+  if (!video.paused || playPromise || !canStartPlayback(video)) return
+
+  const token = playToken
+  let played
   try {
-    const played = video.play()
-    // iOS 低电量模式下 play() 直接 reject；快速甩动时被暂停的 video 也会 reject。
-    // 不 catch 会在控制台冒未捕获的 promise，且画面看起来像卡死（实际停在 poster）。
-    if (played && typeof played.then === 'function') {
-      played.catch(() => {})
-    }
+    played = video.play()
   } catch {
-    // 忽略：停在 poster 即可
+    return
   }
+
+  if (!played || typeof played.then !== 'function') return
+
+  const pending = Promise.resolve(played).then(
+    () => {
+      if (playPromise === pending) playPromise = null
+    },
+    () => {
+      // Autoplay policy and rapid scroll transitions can reject play(); the
+      // next media readiness event can try again if this item is still active.
+      if (playPromise === pending) playPromise = null
+      if (token !== playToken) return
+    }
+  )
+  playPromise = pending
+}
+
+const onVideoError = (event) => {
+  const video = event.currentTarget
+  if (!isCurrentVideo(video)) return
+  invalidatePlay()
+  videoPlaying.value = false
+  videoFailed.value = true
+}
+
+const onMediaReady = (event) => {
+  if (!isCurrentVideo(event.currentTarget)) return
+  attemptPlay()
+}
+
+const onLoadedData = (event) => {
+  if (!isCurrentVideo(event.currentTarget)) return
+  videoPlaying.value = false
+  attemptPlay()
+}
+
+const onPlaying = (event) => {
+  if (!isCurrentVideo(event.currentTarget)) return
+  videoPlaying.value = true
+}
+
+// waiting/stalled are transient native buffering states. Keep src and the
+// existing buffer intact; the browser continues its Range requests naturally.
+const onWaiting = (event) => {
+  if (!isCurrentVideo(event.currentTarget)) return
+  videoPlaying.value = false
 }
 
 const syncPlayback = () => {
@@ -93,18 +178,20 @@ const syncPlayback = () => {
   // 非静音自动播放会被浏览器拦掉），后续跟随页面上的开关。
   video.muted = props.muted
 
-  if (props.active && !document.hidden) {
-    playGuarded(video)
+  if (props.active && props.mountVideo && !document.hidden) {
+    attemptPlay()
   } else {
+    invalidatePlay()
+    videoPlaying.value = false
     video.pause()
   }
 }
 
 // videoRef 从 null 变成元素的那一次也会触发，正好覆盖「首次挂载」和
-// 「滑动后新进入 ±1 窗口」两种情况。flush post 保证 ref 已经指向真实元素。
-watch([() => props.active, () => props.muted, videoRef], syncPlayback, { flush: 'post' })
+// 「滑动后新进入 ±2 窗口」两种情况。flush post 保证 ref 已经指向真实元素。
+watch([() => props.active, () => props.mountVideo, () => props.muted, videoRef], syncPlayback, { flush: 'post' })
 
-// 离开 ±1 窗口时摘掉 <video>。watcher 默认 pre flush，会在 DOM 更新（元素被移除）
+// 离开 ±2 窗口时摘掉 <video>。watcher 默认 pre flush，会在 DOM 更新（元素被移除）
 // 之前执行，所以这时候还来得及断流。
 watch(() => props.mountVideo, (mounted) => {
   if (mounted) return
@@ -112,12 +199,17 @@ watch(() => props.mountVideo, (mounted) => {
 })
 
 const teardownVideo = () => {
+  invalidatePlay()
+  videoPlaying.value = false
   const video = videoRef.value
   if (!video) return
+
+  isTearingDown = true
   video.pause()
   // 只 pause 不会中断已经在跑的下载，清掉 src 再 load() 才是真正断流
   video.removeAttribute('src')
   video.load()
+  isTearingDown = false
 }
 
 // 切到后台/别的标签页时停掉，否则会一直偷偷拉 mp4
@@ -148,6 +240,29 @@ onBeforeUnmount(teardownVideo)
       height: 100%;
       object-fit: cover;
     }
+  }
+
+  .story-video-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .story-video-spinner {
+    width: 42px;
+    height: 42px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffef63;
+    border-radius: 50%;
+    animation: story-video-spin 0.8s linear infinite;
+  }
+
+  @keyframes story-video-spin {
+    to { transform: rotate(360deg); }
   }
 
   // 按钮层铺满整屏但本身不吃手势（否则拖拽/点击都会被它拦掉），

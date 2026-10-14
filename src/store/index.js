@@ -40,7 +40,7 @@ const createSpecificPersistencePlugin = (storeIds = []) => {
     store.$isHydrated = false
     store.$_hydratePromise = null
 
-    const hydrateStore = async () => {
+    const hydrateStore = async() => {
       if (store.$_hydratePromise) return store.$_hydratePromise
 
       store.$_hydratePromise = localForage.getItem(store.$id)

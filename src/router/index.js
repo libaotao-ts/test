@@ -373,7 +373,7 @@ const routes = [
     name: 'create',
     component: () => import('@/views/frontend/pages/create/create.vue'),
     meta: {
-      keepAlive: true,
+      keepAlive: true
     }
   },
   {

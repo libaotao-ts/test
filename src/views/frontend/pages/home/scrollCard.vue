@@ -66,7 +66,7 @@ const { t } = useI18n()
 
 const props = defineProps({
   item: {
-        type: Object as () => {
+    type: Object as () => {
             uuid?: string;
             thumbnail_cover?: string;
             webp_cover?: string;

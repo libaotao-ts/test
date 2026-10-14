@@ -178,7 +178,7 @@ const EAGER_CARD_COUNT = 6
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const { chatArr } = storeToRefs(characterStore)
-const { user, skuList} = storeToRefs(mainStore)
+const { user, skuList } = storeToRefs(mainStore)
 const settingStore = useSettingStore()
 const { t } = useI18n()
 

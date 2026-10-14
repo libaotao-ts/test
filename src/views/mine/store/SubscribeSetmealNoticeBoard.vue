@@ -89,7 +89,7 @@ const POWER_CONTENT_I18N_MAP: Record<string, string> = {
 // that don't exactly match any known format. Ordered most-specific first.
 const POWER_CONTENT_PARTIAL_MAP: [string, string][] = [
   ['Unlimited Character Images', 'store.power.unlimitedCharImages'],
-  ['100000', 'store.power.gemsBonus300'],
+  ['100000', 'store.power.gemsBonus300']
 ]
 
 /** Translate power content string using i18n, with fallback to original string */

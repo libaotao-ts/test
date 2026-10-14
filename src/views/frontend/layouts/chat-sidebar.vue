@@ -167,12 +167,12 @@ const chatGroupArr = computed(() => {
   // 先根据搜索关键词过滤
   const filtered = keyword.value.trim()
     ? chatArr.value.filter((role) => {
-        if (role.info.name) {
-          return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-        } else {
-          return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-        }
-      })
+      if (role.info.name) {
+        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+      } else {
+        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+      }
+    })
     : chatArr.value
 
   // 置顶对话优先渲染，再渲染未置顶的对话

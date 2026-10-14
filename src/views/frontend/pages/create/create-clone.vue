@@ -162,7 +162,7 @@ const clickBack = () => {
 // })
 const curClone = ref(null)
 const ocArr = ref([])
-const initData = async () => {
+const initData = async() => {
   // 等待 store 从 IndexedDB 恢复持久化数据
   await store.$hydrate()
   // 优先从 store 读取（避免 URL 查询参数过长导致 HTTP 431）

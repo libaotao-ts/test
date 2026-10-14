@@ -428,7 +428,7 @@ const benefitRows = computed(() => {
 //   First week <highlight>$2.99</highlight>, then $5.99/week.
 // 和权益标题同理：远程只负责判断「这一档有没有这条说明」并给出金额，
 // 句子本身按形态映射到本地 key 重排 —— 直接把整句渲染出去，en 以外的语言会看到英文原句。
-const NOTE_AMOUNT_RE = /[$€£¥]\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?/g
+const NOTE_AMOUNT_RE = /[$€£¥]\s*\d+(?:,\d{3})*(?:\.\d+)?/g
 
 const noteText = (noteRaw, { first = false, periodKey = '', price = '', firstPrice = '' } = {}) => {
   const raw = String(noteRaw ?? '').replace(/<\/?highlight>/g, '').trim()
