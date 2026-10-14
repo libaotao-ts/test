@@ -14,16 +14,14 @@ export const getCreatorProfile = (params) => {
   })
 }
 
-// 创作者主页「已关注」列表：userId 传主页所属用户的 user_id
-// 返回 { data: [{ userId, name, avatar, stats: { following, followers, interactions }, subscribed }], page, has_more }
+// 创作者主页
 export const getFollowingList = (params) => {
   return http.get('/v3/ai/following', {
     ...params
   })
 }
 
-// 创作者主页「粉丝」列表：userId 传主页所属用户的 user_id
-// 返回结构同 getFollowingList
+// 粉丝列表
 export const getFollowersList = (params) => {
   return http.get('/v3/ai/followers', {
     ...params
@@ -111,6 +109,13 @@ export const submitReport = (params) => {
 // 删除消息（撤回）：删除指定用户消息及其之后的所有消息
 export const deleteMessages = (params) => {
   return http.delete('/v3/ai/deleteMessages', {
+    ...params
+  })
+}
+
+//编辑聊天时发送的消息
+export const editMessage = (params) => {
+  return http.patch('/v3/ai/chat/message', {
     ...params
   })
 }
@@ -461,10 +466,8 @@ export const trackEvents = async(events) => {
       event[key].timezone = timezone
     })
   })
-
   return http.post('/v3/ai/events', events)
 }
-
 export const trackEvent = async(event) => trackEvents([event])
 
 //点赞
@@ -540,4 +543,18 @@ export const deleteGenerateMedia = async(params) => {
 //聊天页面单条消息撤回
 export const recallMessage = async(params) => {
   return http.delete('/v3/ai/deleteMessages', { data: { ...params } })
+}
+
+// feedback发送消息
+export const sendFeedbackMessage = async(params) => {
+  return http.post('/v2/api/create', {
+    ...params
+  })
+}
+
+//获取feedback消息列表
+export const getFeedbackMessageList = async(params) => {
+  return http.get('/v2/api/feedbackbyname', {
+    ...params
+  })
 }

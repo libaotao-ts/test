@@ -731,5 +731,19 @@
     "rewardsOnlyToday": "Belohnungen nur heute verfügbar",
     "success": "Check-in erfolgreich",
     "retryLater": "Bitte versuche es später erneut."
+  },
+  "feedback": {
+    "title": "Wir freuen uns über Ihr Feedback",
+    "formTitle": "Feedback-Formular",
+    "viewReplies": "Antworten ansehen",
+    "hint": "Klicken Sie oben rechts, um die Antworten zu sehen",
+    "userId": "Benutzer-ID",
+    "message": "Nachricht",
+    "messageRequired": "Nachricht ist erforderlich",
+    "messageMinLength": "Die Nachricht muss mindestens 10 Zeichen enthalten",
+    "submit": "FEEDBACK SENDEN",
+    "sendSuccess": "Vielen Dank! Ihr Feedback wurde erfolgreich gesendet.",
+    "mailbox": "Postfach",
+    "empty": "Noch keine Einträge"
   }
 }

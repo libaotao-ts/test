@@ -131,6 +131,7 @@ import { storeToRefs } from 'pinia'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
 
@@ -207,10 +208,18 @@ const goProCenter = () => {
     place: 'side_menu'
   })
 }
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
 
 const openContactUs = () => {
   const userId = user.value?.user_id || ''
-  window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
+  router.push({
+    name: 'feedback',
+    params: {
+      lang,
+      userId
+    }
+  })
+  // window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
 }
 
 const pushRouter = (path, query = null) => {

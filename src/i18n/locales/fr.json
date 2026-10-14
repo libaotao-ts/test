@@ -731,5 +731,19 @@
     "rewardsOnlyToday": "Récompenses disponibles aujourd'hui seulement",
     "success": "Check-in réussi",
     "retryLater": "Veuillez réessayer plus tard."
+  },
+  "feedback": {
+    "title": "Nous sommes ravis de recevoir vos commentaires",
+    "formTitle": "Formulaire de commentaires",
+    "viewReplies": "Voir les réponses",
+    "hint": "Cliquez en haut à droite pour voir les réponses",
+    "userId": "ID utilisateur",
+    "message": "Message",
+    "messageRequired": "Le message est obligatoire",
+    "messageMinLength": "Le message doit contenir au moins 10 caractères",
+    "submit": "ENVOYER LES COMMENTAIRES",
+    "sendSuccess": "Merci ! Vos commentaires ont bien été envoyés.",
+    "mailbox": "Boîte de réception",
+    "empty": "Aucun enregistrement pour le moment"
   }
 }

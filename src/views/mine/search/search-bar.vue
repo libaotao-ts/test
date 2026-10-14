@@ -145,8 +145,6 @@ const handleKeyup = async(e) => {
 // 监听搜索关键词变化
 // 输入法组字期间（拼音还没上屏）input 会带着旧的关键词连续触发，
 // 这里直接跳过；等 compositionend 补发的那次 input 再发请求。
-// 例外：组字期间关键词已经被清空（例如边组字边点「清除」按钮）时要兜底走完，
-// 否则这次 input 被 isComposing 拦掉，下拉会停在打开状态（关键词空了列表还挂着）。
 const inputSearch = (e) => {
   if (e?.isComposing && keywords.value) return
   if (keywords.value) {
@@ -250,7 +248,6 @@ const clickSearchInfo = async(item) => {
     padding: 15px 15px 5px 15px;
 
     .search-bar {
-      // width: 100%;
       height: 44px;
       border-radius: 22px;
       background-color: rgba(255, 255, 255, 0.1);

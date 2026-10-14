@@ -327,6 +327,14 @@ const routes = [
     }
   },
   {
+    path: '/:lang?/feedback/:userId',
+    name: 'feedback',
+    component: () => import('@/views/mine/feedback/feedback.vue'),
+    meta: {
+      keepAlive: false,
+    }
+  },
+  {
     path: '/:lang?/chat',
     name: 'chat',
     component: () => import('@/views/frontend/pages/chat/chat.vue'),
@@ -478,14 +486,6 @@ const removeHashQueryParam = (hash, key) => {
 router.beforeEach(async(to, from, next) => {
   // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
   // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
-  //
-  // 判定口径必须和 vue-router 一致：redirect 只取「最后一个」匹配记录
-  //（vue-router 内部是 to.matched[to.matched.length - 1]，父路由的 redirect 只在访问父路径本身时生效）。
-  // 之前取 to.matched[0]（父路由），会把「父路由带 redirect + 有 children」的写法误判成发生了 redirect：
-  // AI 创作的父路由 /:lang?/ai-creation 既带 redirect（指向 image）又有 children，
-  // 于是访问 /ai-creation/video、/ai-creation/history 时都会被当成一次 redirect，
-  // 把 video / history 的路径写进 redirectBackOrigin —— 之后任何经 safeBackNavigate 的返回
-  // 都会优先被它劫持回 AI 创作页，而落地后又被重新写入，表现为「一直跳回 ai video」。
   const lastMatched = to.matched[to.matched.length - 1]
   const matchedRedirect = lastMatched?.redirect
   if (matchedRedirect) {

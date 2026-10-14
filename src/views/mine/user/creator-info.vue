@@ -1618,7 +1618,8 @@ const submitFollow = async(nextFollowing) => {
 // 关注 / 取关接口只返回 { success }，且落库有延迟（连续点更明显）：请求返回不代表
 // 服务端状态已经稳定，这时放开按钮再点一下，很容易让服务端的最终状态和用户看到的不一致。
 // 所以点完之后按钮保持禁用，轮询 /v3/ai/following，等它的口径和这次操作对齐再解锁：
-// 关注 → 列表里出现他；取关 → 列表里不再有他。
+// 关注 → 列表里出现他；取关 → 翻到底确实不在他（presence === 'absent'）。
+// 'unknown'（翻页上限内没到底 / 响应异常）两边都不算确认，继续轮询，交给 20s 超时兜底解锁。
 const FOLLOW_CONFIRM_POLL_INTERVAL_MS = 1000
 // 兜底超时：接口一直不追平时不能让按钮永久禁用
 const FOLLOW_CONFIRM_TIMEOUT_MS = 20000
@@ -1663,8 +1664,11 @@ const confirmFollowStateFromFollowingList = async(expectFollowing, requestCreato
     }
     if (followConfirmAborted || creatorId.value !== requestCreatorId) return null
 
-    // 关注：列表里已经出现他；取关：列表里已经不在了。两种情况都说明服务端跟上了这次操作。
-    const settled = expectFollowing ? presence === 'matched' : presence !== 'matched'
+    // 关注：列表里已经出现他；取关：翻到底确实不在了。只有这两种情况才说明服务端跟上了这次操作。
+    // 取关方向不能用 `presence !== 'matched'`：'unknown' 是「翻页上限内没到底 / 响应异常」，
+    // 也就是没有结论，当成已确认会立刻解锁按钮 —— 关系还在后面的页里（关注的人多）时，
+    // 用户再点一下关注，服务端状态就被点成反的。这里和关注方向一样继续轮询，由超时兜底解锁。
+    const settled = expectFollowing ? presence === 'matched' : presence === 'absent'
     if (settled) return matchedItem
 
     if (Date.now() >= deadline) return null
@@ -1722,7 +1726,8 @@ const toggleFollow = async() => {
     // （见 resolveFollowState 的第 2 段）；等 followers 追上后自动清掉这条记录。
     markFollowCountPending(creatorId.value, nextFollowing ? 1 : -1, prevStats.fans)
     // 请求返回不算完：等 /v3/ai/following 的口径和这次点击对齐后再解锁按钮
-    // （关注 → 列表里出现他，取关 → 列表里不再有他），避免连点把服务端状态点乱。
+    // （关注 → 列表里出现他，取关 → 翻到底确实不在他；说不清就继续等，超时兜底），
+    // 避免连点把服务端状态点乱。
     //
     // 顺手把粉丝数收敛到「关注列表」的口径：上面那一下乐观 ±1 先持续显示，
     // 列表核对到之后就用它那一行的 followers 覆盖 —— 个人中心的关注列表渲染的也是这个数，

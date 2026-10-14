@@ -731,5 +731,19 @@
     "rewardsOnlyToday": "獎勵僅今日有效",
     "success": "簽到成功",
     "retryLater": "請稍後再試。"
+  },
+  "feedback": {
+    "title": "我們很樂意聽取您的意見回饋",
+    "formTitle": "意見回饋表單",
+    "viewReplies": "查看回覆",
+    "hint": "點擊右上角查看回覆",
+    "userId": "使用者 ID",
+    "message": "訊息內容",
+    "messageRequired": "請填寫訊息內容",
+    "messageMinLength": "訊息內容至少需要 10 個字元",
+    "submit": "送出意見回饋",
+    "sendSuccess": "感謝您！您的意見回饋已成功送出。",
+    "mailbox": "信箱",
+    "empty": "尚無紀錄"
   }
 }

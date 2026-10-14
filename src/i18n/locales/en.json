@@ -731,5 +731,19 @@
     "rewardsOnlyToday": "Rewards only available today",
     "success": "Check-in successful",
     "retryLater": "Please try again later."
+  },
+  "feedback": {
+    "title": "We're happy to hear your feedback",
+    "formTitle": "Feedback Form",
+    "viewReplies": "View replies",
+    "hint": "Click the top right corner to view replies",
+    "userId": "User ID",
+    "message": "Message",
+    "messageRequired": "Message is required",
+    "messageMinLength": "Message must contain at least 10 characters",
+    "submit": "SUBMIT FEEDBACK",
+    "sendSuccess": "Thank you! Your feedback has been sent successfully.",
+    "mailbox": "Mailbox",
+    "empty": "No records yet"
   }
 }

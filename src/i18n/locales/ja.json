@@ -731,5 +731,19 @@
     "rewardsOnlyToday": "報酬は本日限定",
     "success": "チェックイン完了",
     "retryLater": "後ほど再試行してください。"
+  },
+  "feedback": {
+    "title": "ご意見・ご感想をお待ちしています",
+    "formTitle": "フィードバックフォーム",
+    "viewReplies": "返信を表示",
+    "hint": "右上をクリックすると返信を確認できます",
+    "userId": "ユーザーID",
+    "message": "メッセージ",
+    "messageRequired": "メッセージを入力してください",
+    "messageMinLength": "メッセージは10文字以上で入力してください",
+    "submit": "フィードバックを送信",
+    "sendSuccess": "ありがとうございます！フィードバックを送信しました。",
+    "mailbox": "メールボックス",
+    "empty": "記録はまだありません"
   }
 }

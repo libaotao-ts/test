@@ -74,13 +74,49 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
 }
 
 /**
+ * 把接口给的 paid 归一成布尔；拿不到明确值时返回 null（无法判定）。
+ * 这里不直接取真值：后端若把 paid 返回成 'false' 这种字符串，Boolean('false') 会是 true，
+ * 反而把未付费的角色放进来。
+ */
+const toPaidFlag = (value: unknown): boolean | null => {
+  if (typeof value === 'boolean') return value
+  if (value === 1 || value === '1' || value === 'true') return true
+  if (value === 0 || value === '0' || value === 'false') return false
+  return null
+}
+
+/**
+ * 判定角色是否已付费，返回三态：true 已付费 / false 未付费 / null 无法判定。
+ *
+ * 优先信 /v3/ai/product 的返回，但它对「无商品记录（免费）的角色」可能返回空对象或
+ * 缺 paid 字段，这时不能直接当成未付费（免费角色会被误拦在解锁弹窗外），
+ * 要回落到 mainStore.skuList —— 也就是首页卡片 notPaid 用的那份数据：
+ * 列表里有数据但查不到这个角色，就说明它是免费的。
+ * 两边都给不出结论时返回 null，由调用方决定（当前策略是放行，宁可漏拦也不误拦）。
+ */
+export const resolveCharacterPaid = (skuRes: any, paySku: string, skuList: any): boolean | null => {
+  const fromApi = toPaidFlag(skuRes?.paid)
+  if (fromApi !== null) return fromApi
+
+  const list = Array.isArray(skuList) ? skuList : []
+  const matched = list.find((item) => item?.sku === paySku)
+  const fromList = toPaidFlag(matched?.paid)
+  if (fromList !== null) return fromList
+  // 与首页 notPaid 同口径：商品列表里有数据但查不到该角色 = 免费
+  if (list.length > 0 && !matched) return false
+
+  return null
+}
+
+/**
  * 进入一个还没有本地会话的角色。
  *
  * 两步（并行发，避免多一次串行往返）：
  * 1. 补资料：列表给的是摘要数据（缺 gender / photos 等渲染必需字段），直接建会话会让
  *    聊天页右侧整块空白，所以缺字段时先拉一次完整资料；
- * 2. 付费校验：查这个角色的 sku 是否已付费，未付费不建会话，改为弹解锁弹窗
- *    （unlockPhotoDialogModel + unlockTargetType: 'character'，由 unlock-photo.vue 承接）。
+ * 2. 付费校验：只有明确判出「未付费」时才不建会话，改为弹解锁弹窗
+ *    （unlockPhotoDialogModel + unlockTargetType: 'character'，由 unlock-photo.vue 承接）；
+ *    接口说不清时回落到 skuList，仍无结论则放行（详见 resolveCharacterPaid）。
  *    这一步曾经在「统一进入聊天逻辑」那次改动里被整体删掉，导致付费角色可以免解锁直接进聊天。
  */
 const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
@@ -126,13 +162,19 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
     const fetched = Array.isArray(completeCharacterRes) ? completeCharacterRes[0] : null
     const completeCharacter = fetched?.uuid ? fetched : (character as Character)
 
-    // 已付费：正常建会话进聊天
-    if (skuRes?.paid) {
+    // 付费判定：只有「明确未付费」才拦去解锁，其余（已付费 / 无法判定）都正常建会话进聊天。
+    // 无法判定时放行是有意为之 —— 接口对免费角色可能返回空对象或缺 paid 字段，
+    // 旧写法 `if (skuRes?.paid)` 会把这种免费角色当成未付费，弹解锁窗把用户挡在聊天外面。
+    const paid = resolveCharacterPaid(skuRes, paySku, mainStore.skuList)
+    if (paid !== false) {
+      if (paid === null) {
+        console.warn('付费状态无法判定，按免费放行:', { sku: paySku, skuRes })
+      }
       await createNewChatData(completeCharacter, loading)
       return
     }
 
-    // 未付费：不建会话，弹解锁弹窗（文案 / 价格都来自接口返回的 action）。
+    // 明确未付费：不建会话，弹解锁弹窗（文案 / 价格都来自接口返回的 action）。
     // action 里没有 title 时旧写法 obj.title.match 会抛 TypeError，这里统一兜底成空串。
     const actionParams = parseActionParams(skuRes?.action)
     const priceMatches = String(actionParams.title || '').match(/\d+/g)

@@ -81,24 +81,20 @@
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
           <div class="chat-message-box">
-            <!-- 消息文本内容 -->
-            <div class="chat-message-text">
-              <p
-                v-for="i in splitText(chat.init.message.content)"
-                :key="i.text"
-                :class="i.type === 3 ? 'text2' : ''"
-              >
-                {{ i.text }}
-              </p>
-            </div>
-            <!-- 消息图片 -->
-            <div
-              class="chat-message-image pointer"
-              @click="clickImage(chat.init.image)"
-              v-if="chat.init.image"
-            >
-              <img :src="chat.init.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
-            </div>
+            <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, mockGreetingBlocks || chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
+              <div v-if="block.type === 'text'" class="chat-message-text">
+                <p
+                  v-for="(i, textIndex) in splitText(block.text)"
+                  :key="`${textIndex}-${i.text}`"
+                  :class="i.type === 3 ? 'text2' : ''"
+                >
+                  {{ i.text }}
+                </p>
+              </div>
+              <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url)">
+                <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
+              </div>
+            </template>
           </div>
         </div>
 
@@ -135,39 +131,36 @@
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
             <div class="chat-message-box">
-              <div
-                v-if="item.message"
-                class="chat-message-text pointer"
-                @click="openMsgAction(index, $event, 'ai')"
-              >
-                <p
-                  v-for="i in splitText(item.message.content)"
-                  :key="i.text"
-                  :class="i.type === 3 ? 'text2' : ''"
+              <template v-for="(block, blockIndex) in getMessageBlocks(item.message, item.image, item.greeting_blocks)" :key="`${index}-${block.type}-${blockIndex}`">
+                <div
+                  v-if="block.type === 'text'"
+                  class="chat-message-text pointer"
+                  @click="openMsgAction(index, $event, 'ai')"
                 >
-                  {{ i.text }}
-                </p>
-                <!-- 消息模糊mask遮罩层 -->
-                <div v-if="item.masked" class="masked pointer" @click.stop="router.push('/store')">
-                  <div class="get_pro">
-                    {{ $t('chat.getPro') }}
+                  <p
+                    v-for="(i, textIndex) in splitText(block.text)"
+                    :key="`${textIndex}-${i.text}`"
+                    :class="i.type === 3 ? 'text2' : ''"
+                  >
+                    {{ i.text }}
+                  </p>
+                  <!-- 消息模糊mask遮罩层 -->
+                  <div v-if="item.masked" class="masked pointer" @click.stop="router.push('/store')">
+                    <div class="get_pro">
+                      {{ $t('chat.getPro') }}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <!-- 消息图片（可能需要付费解锁） -->
-              <div
-                class="chat-message-image pointer"
-                @click="clickImage(item.image, item.paid, item)"
-                v-if="item.image"
-              >
-                <img :src="item.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
-                <!-- 未付费时显示锁定图标 -->
-                <div class="img-lock" v-if="!item.paid">
-                  <el-icon size="26">
-                    <Lock />
-                  </el-icon>
+                <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url, item.paid, item)">
+                  <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
+                  <!-- 未付费时显示锁定图标 -->
+                  <div class="img-lock" v-if="!item.paid">
+                    <el-icon size="26">
+                      <Lock />
+                    </el-icon>
+                  </div>
                 </div>
-              </div>
+              </template>
               <!-- ai任务部分 -->
               <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
                 <div v-if="item?.taskImg" style="position: relative;height: 100%;">
@@ -210,7 +203,7 @@
               <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
                 class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions && item.message?.content && !item.taskImg && !item.taskVideo && !item.image"
+                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions && getMessageBlocks(item.message, item.image, item.greeting_blocks).some(block => block.type === 'text') && !item.taskImg && !item.taskVideo && !item.image"
               >
                 <div class="re-btns-left" v-if="lastAiMessage">
                   <div
@@ -273,6 +266,7 @@
                 : 'translate(-50%, calc(-100% - 8px))'
             }"
           >
+            <div class="msg-action-item pointer" @click="openEditMessage">{{ $t('persona.edit') }}</div>
             <div class="msg-action-item pointer" @click="copyMessage">{{ $t('chat.copy') }}</div>
             <div
               v-if="msgAction.role !== 'ai'"
@@ -280,6 +274,28 @@
               @click="recallMessage"
             >
               {{ $t('chat.recall') }}
+            </div>
+          </div>
+        </Teleport>
+
+        <!-- 消息编辑弹窗 -->
+        <Teleport to="body">
+          <div v-if="editMessageDialog.visible" class="message-edit-overlay">
+            <div class="message-edit-dialog" role="dialog" aria-modal="true" @click.stop>
+              <textarea
+                v-model="editMessageDialog.content"
+                class="message-edit-textarea"
+                :disabled="editMessageDialog.saving"
+                autofocus
+              ></textarea>
+              <div class="message-edit-actions">
+                <button type="button" class="message-edit-cancel" :disabled="editMessageDialog.saving" @click="closeEditMessage">
+                  {{ $t('common.cancel') }}
+                </button>
+                <button type="button" class="message-edit-save" :disabled="editMessageDialog.saving" @click="saveEditedMessage">
+                  {{ $t('common.save') }}
+                </button>
+              </div>
             </div>
           </div>
         </Teleport>
@@ -653,7 +669,7 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages,
+import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages, editMessage,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
@@ -1286,6 +1302,26 @@ const setInspirationLoading = (conversationId, loading) => {
 const showDownloadBanner = ref(false)
 const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
 
+// 开发测试用：访问聊天页时追加 ?mockGreetingBlocks=1，即可用混合内容模拟开场白。
+// 不修改接口、不写入 store，移除 query 参数后立即恢复真实数据。
+const mockGreetingBlocks = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockGreetingBlocks') === '1'
+  ? [
+      { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
+      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+      { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
+      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+
+    ]
+  : null
+
+const editMessageDialog = ref({
+  visible: false,
+  index: -1,
+  role: '',
+  content: '',
+  saving: false
+})
+
 // 点赞/点踩状态持久化：按 characterId 记录最新消息是点赞、点踩还是无状态
 const LIKE_STORAGE_KEY = 'chat_message_like_state'
 const likeState = ref('') // 'like' | 'dislike' | ''
@@ -1758,6 +1794,39 @@ const gotoRole = () => {
   })
 }
 
+// 将新旧消息格式统一为可渲染的内容块：
+// blocks/content_blocks/greeting_blocks 优先，旧版 content + image 作为兜底。
+const getMessageBlocks = (message, fallbackImage = '', directBlocks = null) => {
+  const source = message || {}
+  const blocks = Array.isArray(directBlocks)
+    ? directBlocks
+    : source.blocks || source.content_blocks || source.greeting_blocks
+
+  if (Array.isArray(blocks) && blocks.length) {
+    return blocks.flatMap((block) => {
+      if (block?.type === 'text' && typeof block.text === 'string') {
+        return [{ type: 'text', text: block.text }]
+      }
+      if (block?.type === 'image' && typeof block.url === 'string' && block.url) {
+        return [{ type: 'image', url: block.url }]
+      }
+      return []
+    })
+  }
+
+  const normalized = []
+  if (typeof source.content === 'string' && source.content) {
+    normalized.push({ type: 'text', text: source.content })
+  }
+
+  const image = source.image || fallbackImage
+  if (typeof image === 'string' && image) {
+    normalized.push({ type: 'image', url: image })
+  }
+
+  return normalized
+}
+
 /**
    * 文本分割函数 - 解析消息中的格式化标记
    * @param {string} text - 原始文本
@@ -2038,6 +2107,83 @@ const closeMsgAction = () => {
   msgAction.value = null
 }
 
+const openEditMessage = () => {
+  const index = msgAction.value?.index
+  const role = msgAction.value?.role
+  if (index === undefined || index === null) return
+
+  const item = chat.value.messages[index]
+  const messageData = role === 'ai' ? item?.message : item
+  const content = typeof messageData?.content === 'string'
+    ? messageData.content
+    : getMessageBlocks(messageData).filter(block => block.type === 'text').map(block => block.text).join('\n')
+  if (!item || typeof content !== 'string') return
+
+  editMessageDialog.value = {
+    visible: true,
+    index,
+    role,
+    content,
+    saving: false
+  }
+  closeMsgAction()
+}
+
+const closeEditMessage = () => {
+  if (editMessageDialog.value.saving) return
+  editMessageDialog.value.visible = false
+}
+
+const saveEditedMessage = async() => {
+  const dialog = editMessageDialog.value
+  if (dialog.saving || dialog.index < 0) return
+
+  const content = dialog.content.trim()
+  if (!content) {
+    ElMessage.warning(t('common.clear'))
+    return
+  }
+
+  const item = chat.value.messages[dialog.index]
+  const conversationId = chat.value.init?.conversation || ''
+  const messageId = dialog.role === 'ai' ? item?.message?.id : item?.id
+  if (!messageId || !conversationId) {
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    return
+  }
+
+  dialog.saving = true
+  try {
+    await editMessage({
+      conversationId,
+      messageId,
+      content
+    })
+
+    const messageData = dialog.role === 'ai' ? item.message : item
+    if (Array.isArray(messageData.blocks) || Array.isArray(messageData.content_blocks) || Array.isArray(messageData.greeting_blocks)) {
+      const blockKey = Array.isArray(messageData.blocks)
+        ? 'blocks'
+        : Array.isArray(messageData.content_blocks)
+          ? 'content_blocks'
+          : 'greeting_blocks'
+      messageData[blockKey] = [{ type: 'text', text: content }]
+      delete messageData.content
+      delete messageData.image
+    } else {
+      messageData.content = content
+    }
+    characterStore.updateCharacterMessage(chat.value.messages, conversationId)
+    editMessageDialog.value.visible = false
+    ElMessage.success(t('common.save'))
+  } catch (error) {
+    console.error('编辑消息失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    dialog.saving = false
+  }
+}
+
 // 复制消息内容（用户消息取 content，角色消息取 message.content）
 const copyMessage = async() => {
   const index = msgAction.value?.index
@@ -2045,7 +2191,10 @@ const copyMessage = async() => {
   closeMsgAction()
   if (index === undefined || index === null) return
   const item = chat.value.messages[index]
-  const content = role === 'ai' ? (item?.message?.content || '') : (item?.content || '')
+  const messageData = role === 'ai' ? item?.message : item
+  const content = typeof messageData?.content === 'string'
+    ? messageData.content
+    : getMessageBlocks(messageData, role === 'ai' ? item?.image : '').filter(block => block.type === 'text').map(block => block.text).join('\n')
   if (!content) return
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -4463,6 +4612,68 @@ const PhotoClick = (img, Index) => {
       &.msg-action-recall {
         color: #ff6b6b;
       }
+    }
+  }
+
+  .message-edit-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .message-edit-dialog {
+    width: min(100%, 520px);
+    padding: 20px;
+    border-radius: 12px;
+    background: #2e2738;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .message-edit-textarea {
+    display: block;
+    width: 100%;
+    min-height: 160px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #81758f;
+    border-radius: 8px;
+    outline: none;
+    background: #1b1820;
+    color: #fff;
+    font: inherit;
+    resize: vertical;
+  }
+
+  .message-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+
+    button {
+      padding: 8px 18px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+    }
+
+    .message-edit-cancel {
+      background: #62586d;
+    }
+
+    .message-edit-save {
+      background: #8c63df;
     }
   }
 </style>

@@ -163,6 +163,14 @@ const http = {
         .catch((error) => reject(error))
     })
   },
+  patch: (url, data, config = {}) => {
+  return new Promise((resolve, reject) => {
+    service
+      .patch(url, data, splitBusinessConfig(config))
+      .then((response) => resolve(response.data))
+      .catch((error) => reject(error))
+  })
+},
   commonHeaders: commonHeaders // stupid but necessary to expose commonHeaders for external use
 }
 
