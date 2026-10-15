@@ -97,7 +97,30 @@ const characterInfoHook = defineStore('info', {
     updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find((item) => item.init.conversation === conversationId)
       if (target) {
-        target.init.messageNew = newChat
+        const response = newChat as any
+        target.init.messageNew = response.message
+          ? { ...response.message }
+          : { greeting_blocks: response.greeting_blocks, id: response.id, ts: response.ts }
+      }
+    },
+    // 根据当前会话剩余消息刷新会话列表预览，编辑/撤回消息后使用。
+    refreshChatPreview(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init.conversation === id)
+      if (!target) return
+
+      const latest = [...(target.messages || [])].reverse().find((item: any) => {
+        if (item?.type) return false
+        const message = item?.message || item
+        return typeof message?.content === 'string' ||
+          Array.isArray(message?.greeting_blocks)
+      })
+      if (latest) {
+        target.init.messageNew = {
+          ...(latest.message || latest)
+        }
+      } else {
+        delete target.init.messageNew
       }
     },
     changeChat(conversationId: string, refreshInspirationAutoReply = true) {

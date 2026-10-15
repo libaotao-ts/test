@@ -744,6 +744,7 @@
     "submit": "INVIA FEEDBACK",
     "sendSuccess": "Grazie! Il tuo feedback è stato inviato correttamente.",
     "mailbox": "Posta in arrivo",
-    "empty": "Nessun record per ora"
+    "empty": "Nessun record per ora",
+    "notYours": "Puoi visualizzare o inviare solo il tuo feedback."
   }
 }

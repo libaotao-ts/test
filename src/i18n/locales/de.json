@@ -744,6 +744,7 @@
     "submit": "FEEDBACK SENDEN",
     "sendSuccess": "Vielen Dank! Ihr Feedback wurde erfolgreich gesendet.",
     "mailbox": "Postfach",
-    "empty": "Noch keine Einträge"
+    "empty": "Noch keine Einträge",
+    "notYours": "Sie können nur Ihr eigenes Feedback ansehen oder senden."
   }
 }

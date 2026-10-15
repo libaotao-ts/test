@@ -744,6 +744,7 @@
     "submit": "SUBMIT FEEDBACK",
     "sendSuccess": "Thank you! Your feedback has been sent successfully.",
     "mailbox": "Mailbox",
-    "empty": "No records yet"
+    "empty": "No records yet",
+    "notYours": "You can only view or submit your own feedback."
   }
 }

@@ -744,6 +744,7 @@
     "submit": "ENVOYER LES COMMENTAIRES",
     "sendSuccess": "Merci ! Vos commentaires ont bien été envoyés.",
     "mailbox": "Boîte de réception",
-    "empty": "Aucun enregistrement pour le moment"
+    "empty": "Aucun enregistrement pour le moment",
+    "notYours": "Vous ne pouvez consulter ou envoyer que vos propres commentaires."
   }
 }

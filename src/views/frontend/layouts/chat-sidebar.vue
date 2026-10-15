@@ -75,7 +75,7 @@
           </div>
           <div class="item-right-box">
             <div class="item-message">
-              {{ item.init.messageNew ? item.init.messageNew.content : item.init.message.content }}
+              {{ getPreviewText(item) }}
             </div>
             <div class="item-delete-btn" @click.stop="clickDelete(ix)">
               <span class="item-delete-icon" />
@@ -158,6 +158,23 @@ const isPinned = (item) => {
 // 未读回复数（0 表示没有未读）。点开对应会话时由 store 清掉。
 const unreadCount = (item) => Number(unreadCounts.value?.[item.init?.conversation] || 0)
 const formatUnreadCount = (count) => (count > 99 ? '99+' : String(count))
+
+const getPreviewBlocks = (message) => {
+  const source = message || {}
+  const blocks = Array.isArray(source.greeting_blocks) && source.greeting_blocks.length
+    ? source.greeting_blocks
+    : null
+  if (blocks) return blocks
+  return typeof source.content === 'string' ? [{ type: 'text', text: source.content }] : []
+}
+
+const getPreviewText = (item) => {
+  const message = item.init?.messageNew || item.init?.message || item.init || {}
+  return getPreviewBlocks(message)
+    .filter(block => block?.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text)
+    .join('\n')
+}
 
 const clickPin = (item) => {
   characterStore.togglePinChat(item.init?.conversation)

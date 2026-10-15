@@ -1,12 +1,16 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { getFeedbackMessageList, sendFeedbackMessage } from '@/utils/api'
+import { useMainStore } from '@/store/main'
+import { safeBackNavigate } from '@/utils/navigation-back'
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
+const mainStore = useMainStore()
 const userId = computed(() => {
 	const value = route.params.userId
 	return Array.isArray(value) ? (value[0] || '') : (value || '')
@@ -36,6 +40,51 @@ const isMessageValid = computed(() => message.value.trim().length >= 10)
 const validateMessage = () => {
 	messageTouched.value = true
 }
+
+// 当前登录用户 id：store 里的 user_id 优先（/v3/ai/userinfo 返回，游客模式也会有一个游客 id），
+// 拿不到时用 localStorage.currentUserId —— 它也是 http.js 组装 x-user-id 的那份数据。
+const currentUserId = computed(() => {
+	if (typeof window === 'undefined') return ''
+	return String(mainStore.user?.user_id || localStorage.getItem('currentUserId') || '')
+})
+
+/**
+ * URL 上的 userId 是否就是当前登录用户本人。
+ *
+ * 这个页面是公开路由（/:lang?/feedback/:userId），userId 直接拿来做接口的 name 参数，
+ * 所以前端这里挡一层做防御纵深：不是本人的 id 就不发任何请求。
+ * 注意真正的鉴权必须在后端 —— 由它校验 x-user-id 与请求里的 name 是否属于同一个人，
+ * 前端拦不住伪造的请求。这里只是让正常用户少走一条越权路径。
+ *
+ * 三态：true 一致；false 明确不一致（要拦）；null 还判不了（两边有一边为空），不拦。
+ */
+const isOwnFeedback = computed(() => {
+	if (!userId.value || !currentUserId.value) return null
+	return userId.value === currentUserId.value
+})
+
+let notOwnFeedbackWarned = false
+// 确认不是本人时拦住请求并提示一次（只提示一次，避免每次交互都弹）
+const blockedByNotOwnFeedback = () => {
+	if (isOwnFeedback.value !== false) return false
+	if (!notOwnFeedbackWarned) {
+		notOwnFeedbackWarned = true
+		console.warn('[feedback] URL 上的 userId 不是当前登录用户，已拦截请求:', {
+			urlUserId: userId.value,
+			currentUserId: currentUserId.value
+		})
+		ElMessage.error(t('feedback.notYours'))
+	}
+	return true
+}
+
+// 用户信息是异步的：进页面时如果还判不出来（store 里没有 user、localStorage 也没有），
+// 等它到位后再判一次；确认不是本人时，把可能已经按 URL 上那个 id 拉回来的列表清掉。
+watch(isOwnFeedback, (value) => {
+	if (value !== false) return
+	blockedByNotOwnFeedback()
+	historyMessages.value = []
+})
 
 // 返回体是一条反馈记录，也可能是记录数组，每条记录内部才是消息列表
 const pickRecordList = (res) => {
@@ -82,6 +131,8 @@ const buildHistory = (res) => pickMessageList(res)
 // 进页面和打开弹框都走这个：一次请求同时拿到 isReply 和历史上报记录
 const fetchFeedbackHistory = async () => {
 	if (!userId.value) return
+	// URL 上的 id 不是当前登录用户：不请求，避免越权把别人的反馈记录拉回来
+	if (blockedByNotOwnFeedback()) return
 	isHistoryLoading.value = true
 	try {
 		const res = await getFeedbackMessageList({ name: userId.value })
@@ -95,6 +146,8 @@ const fetchFeedbackHistory = async () => {
 }
 
 const openMailbox = () => {
+	// 同上：不是本人的 id 就不打开信箱（里面只会是别人的记录 / 空列表）
+	if (blockedByNotOwnFeedback()) return
 	isMailboxOpen.value = true
 	fetchFeedbackHistory()
 }
@@ -103,9 +156,24 @@ const closeMailbox = () => {
 	isMailboxOpen.value = false
 }
 
+// 左上角返回：走项目统一的安全回退。历史里没有站内上一页时回落到首页，
+// 直接 router.back() 在带 redirect 的链路上会跳到错的页面（见 utils/navigation-back.js）
+const goBack = () => {
+	safeBackNavigate({
+		router,
+		route,
+		defaultBasePath: 'home'
+	})
+}
+
 const handleSubmit = async () => {
 	validateMessage()
 	if (!isMessageValid.value || isSending.value) return
+	// 兜底：URL 上没拿到 userId 就没有提交对象，避免以空 name 发一条无效数据
+	// （正常进不来：路由上 userId 是必填段，空 id 连页面都匹配不上，这里只是防御）
+	if (!userId.value) return
+	// 兜底：不是本人的 id 时不允许冒名提交（按钮本身也会是禁用态）
+	if (blockedByNotOwnFeedback()) return
 	isSending.value = true
 	try {
 		await sendFeedbackMessage({
@@ -119,6 +187,7 @@ const handleSubmit = async () => {
 		messageTouched.value = false
 	} catch (error) {
 		console.error('sendFeedbackMessage error:', error)
+		ElMessage({ message: t('feedback.sendFailed'), type: 'error' })
 	} finally {
 		isSending.value = false
 	}
@@ -129,6 +198,18 @@ onMounted(fetchFeedbackHistory)
 
 <template>
 	<main class="feedback-page">
+		<button
+			type="button"
+			class="page-back pointer"
+			:aria-label="t('creatorPage.back')"
+			:title="t('creatorPage.back')"
+			@click="goBack"
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<path d="M15 4.8 7.8 12 15 19.2"></path>
+			</svg>
+		</button>
+
 		<h1>{{ t('feedback.title') }}</h1>
 
 		<section class="feedback-card" :aria-label="t('feedback.formTitle')">
@@ -141,10 +222,16 @@ onMounted(fetchFeedbackHistory)
 			</button>
 
 			<div class="form-heading">
-				<span class="heading-icon" aria-hidden="true">▤</span>
+				<svg class="heading-icon" viewBox="0 0 1024 1024" aria-hidden="true">
+					<path d="M160 128h704A96 96 0 0 1 960 224v490.944a96 96 0 0 1-96 96H640.64l-102.528 152.128a32 32 0 0 1-53.312-0.256l-99.84-151.872H160a96 96 0 0 1-96-96V224A96 96 0 0 1 160 128z m480.64 618.944h223.36a32 32 0 0 0 32-32V224a32 32 0 0 0-32-32h-704a32 32 0 0 0-32 32v490.944a32 32 0 0 0 32 32h225.024a64 64 0 0 1 53.44 28.8l73.408 111.744 75.712-112.32a64 64 0 0 1 53.056-28.16z" fill="#1296db"></path>
+					<path d="M224 320m32 0l512 0q32 0 32 32l0 0q0 32-32 32l-512 0q-32 0-32-32l0 0q0-32 32-32Z" fill="#1296db"></path>
+					<path d="M224 512m32 0l256 0q32 0 32 32l0 0q0 32-32 32l-256 0q-32 0-32-32l0 0q0-32 32-32Z" fill="#1296db"></path>
+				</svg>
 				<h2>{{ t('feedback.formTitle') }}</h2>
 			</div>
-			<p class="form-hint">{{ t('feedback.hint') }}</p>
+			<p class="form-hint" :class="{ 'is-blocked': isOwnFeedback === false }">
+				{{ isOwnFeedback === false ? t('feedback.notYours') : t('feedback.hint') }}
+			</p>
 
 			<label class="input-field">
 				<svg class="field-icon user-icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -167,7 +254,7 @@ onMounted(fetchFeedbackHistory)
 			<button
 				class="submit-button"
 				type="button"
-				:disabled="!isMessageValid || isSending"
+				:disabled="!isMessageValid || isSending || isOwnFeedback === false"
 				@click="handleSubmit"
 			>
 				<span class="submit-icon" aria-hidden="true">➤</span>
@@ -213,6 +300,7 @@ onMounted(fetchFeedbackHistory)
 
 <style lang="scss" scoped>
 .feedback-page {
+	position: relative;
 	min-height: 100vh;
 	box-sizing: border-box;
 	padding: 96px 24px 80px;
@@ -220,6 +308,40 @@ onMounted(fetchFeedbackHistory)
 	background: linear-gradient(110deg, #627ee6 0%, #7860ba 100%);
 	font-family: Arial, Helvetica, sans-serif;
 	color: #333;
+}
+
+/* 左上角返回：和 creator-info 的头像按钮同一套观感（白色描边箭头 + 悬浮圆底） */
+.page-back {
+	position: absolute;
+	top: 24px;
+	left: 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+	transition: background-color 0.2s ease;
+
+	&:hover {
+		background: rgba(255, 255, 255, 0.1);
+	}
+
+	svg {
+		display: block;
+		width: 24px;
+		height: 24px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
 }
 
 h1 {
@@ -279,12 +401,9 @@ h1 {
 }
 
 .heading-icon {
+	display: block;
 	width: 24px;
-	height: 20px;
-	border-radius: 2px;
-	background: #2196ed;
-	color: #fff;
-	font-size: 16px;
+	height: 24px;
 }
 
 h2 {
@@ -299,6 +418,10 @@ h2 {
 	color: #999;
 	font-size: 14px;
 	text-align: center;
+}
+
+.form-hint.is-blocked {
+	color: #ff4b4b;
 }
 
 .input-field {
@@ -620,6 +743,11 @@ h2 {
 @media (max-width: 600px) {
 	.feedback-page {
 		padding: 56px 16px 40px;
+	}
+
+	.page-back {
+		top: 12px;
+		left: 12px;
 	}
 
 	h1 {

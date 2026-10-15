@@ -1794,13 +1794,14 @@ const gotoRole = () => {
   })
 }
 
-// 将新旧消息格式统一为可渲染的内容块：
-// blocks/content_blocks/greeting_blocks 优先，旧版 content + image 作为兜底。
+// 将接口返回的 message / greeting_blocks 统一为可渲染的内容块。
 const getMessageBlocks = (message, fallbackImage = '', directBlocks = null) => {
   const source = message || {}
-  const blocks = Array.isArray(directBlocks)
+  const blocks = Array.isArray(directBlocks) && directBlocks.length
     ? directBlocks
-    : source.blocks || source.content_blocks || source.greeting_blocks
+    : Array.isArray(source.greeting_blocks) && source.greeting_blocks.length
+      ? source.greeting_blocks
+      : null
 
   if (Array.isArray(blocks) && blocks.length) {
     return blocks.flatMap((block) => {
@@ -1976,7 +1977,7 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
     }, curConversationId)
     // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
     // 让用户在外面的会话列表里能看到最新回复的摘要。
-    characterStore.updateChat({ ...res.message }, curConversationId)
+    characterStore.updateChat(res, curConversationId)
     // 把当前会话移到列表第一位
     characterStore.moveConversationToFirst(curConversationId)
     // 只有回复仍属于用户正在看的会话时才滚到底：已经切到别的角色时，这次回复
@@ -2062,7 +2063,7 @@ const chatAction = async(flag) => {
       ts: new Date().getTime(),
       ...res
     }, curConversationId)
-    characterStore.updateChat({ ...res.message }, curConversationId)
+    characterStore.updateChat(res, curConversationId)
     characterStore.moveConversationToFirst(curConversationId)
     // 同 chatMessage：后台会话的回复不抢当前会话的滚动位置
     if (characterStore.curConversationId === curConversationId) scrollToBottom()
@@ -2113,7 +2114,7 @@ const openEditMessage = () => {
   if (index === undefined || index === null) return
 
   const item = chat.value.messages[index]
-  const messageData = role === 'ai' ? item?.message : item
+  const messageData = role === 'ai' ? item?.message || item : item
   const content = typeof messageData?.content === 'string'
     ? messageData.content
     : getMessageBlocks(messageData).filter(block => block.type === 'text').map(block => block.text).join('\n')
@@ -2134,6 +2135,49 @@ const closeEditMessage = () => {
   editMessageDialog.value.visible = false
 }
 
+/**
+ * 编辑保存后把新文本写回消息。
+ *
+ * greeting_blocks（新格式）里可能混着图片等非文本 block，而编辑框里只有文本：
+ * 这里只替换 text block，其它 block 原地保留 —— 早期写法是把整组 blocks 覆盖成单个
+ * text block（还顺手 delete 了 image），编辑一次文字就会把同一条消息里的图片静默删掉：
+ * 渲染时 getMessageBlocks 还能从 image block 读到图，写回去就没了，属于纯数据丢失。
+ * 换语言时改 greeting_blocks 用的是同一套口径（见 utils/localizedData.js）。
+ */
+const applyEditedContent = (messageData, content) => {
+  if (!Array.isArray(messageData?.greeting_blocks)) {
+    messageData.content = content
+    return
+  }
+
+  const blocks = messageData.greeting_blocks
+  const textIndex = blocks.findIndex((block) => block?.type === 'text')
+  const nextBlocks = []
+  blocks.forEach((block, index) => {
+    // 编辑框里的内容是所有文本块拼起来的，写回时合并到第一处文本块的位置
+    if (block?.type === 'text') {
+      if (index === textIndex) nextBlocks.push({ type: 'text', text: content })
+      return
+    }
+    nextBlocks.push(block)
+  })
+
+  if (textIndex < 0) {
+    // 原本没有文本块（只有图片，或者干脆是空数组）：文本插到最前面
+    nextBlocks.unshift({ type: 'text', text: content })
+    // blocks 为空时渲染走的是 content + image 的兜底分支，图片只存在于 message.image：
+    // 把它落成 image block，否则文本块一写进去、blocks 变成非空，兜底分支失效，图片就消失了
+    if (!blocks.length && typeof messageData.image === 'string' && messageData.image) {
+      nextBlocks.push({ type: 'image', url: messageData.image })
+    }
+  }
+
+  messageData.greeting_blocks = nextBlocks
+  // content / image 是旧格式字段，blocks 生效后不该再留着（留着下次编辑会读回旧的 content）
+  delete messageData.content
+  delete messageData.image
+}
+
 const saveEditedMessage = async() => {
   const dialog = editMessageDialog.value
   if (dialog.saving || dialog.index < 0) return
@@ -2146,7 +2190,7 @@ const saveEditedMessage = async() => {
 
   const item = chat.value.messages[dialog.index]
   const conversationId = chat.value.init?.conversation || ''
-  const messageId = dialog.role === 'ai' ? item?.message?.id : item?.id
+  const messageId = dialog.role === 'ai' ? (item?.message?.id || item?.id) : item?.id
   if (!messageId || !conversationId) {
     ElMessage.error(t('common.unexpectedErrorTryLater'))
     return
@@ -2160,20 +2204,10 @@ const saveEditedMessage = async() => {
       content
     })
 
-    const messageData = dialog.role === 'ai' ? item.message : item
-    if (Array.isArray(messageData.blocks) || Array.isArray(messageData.content_blocks) || Array.isArray(messageData.greeting_blocks)) {
-      const blockKey = Array.isArray(messageData.blocks)
-        ? 'blocks'
-        : Array.isArray(messageData.content_blocks)
-          ? 'content_blocks'
-          : 'greeting_blocks'
-      messageData[blockKey] = [{ type: 'text', text: content }]
-      delete messageData.content
-      delete messageData.image
-    } else {
-      messageData.content = content
-    }
+    const messageData = dialog.role === 'ai' ? (item.message || item) : item
+    applyEditedContent(messageData, content)
     characterStore.updateCharacterMessage(chat.value.messages, conversationId)
+    characterStore.refreshChatPreview(conversationId)
     editMessageDialog.value.visible = false
     ElMessage.success(t('common.save'))
   } catch (error) {
@@ -2191,7 +2225,7 @@ const copyMessage = async() => {
   closeMsgAction()
   if (index === undefined || index === null) return
   const item = chat.value.messages[index]
-  const messageData = role === 'ai' ? item?.message : item
+  const messageData = role === 'ai' ? (item?.message || item) : item
   const content = typeof messageData?.content === 'string'
     ? messageData.content
     : getMessageBlocks(messageData, role === 'ai' ? item?.image : '').filter(block => block.type === 'text').map(block => block.text).join('\n')
@@ -2253,6 +2287,7 @@ const recallMessage = async() => {
     targetChat.messages.slice(0, index),
     conversationId
   )
+  characterStore.refreshChatPreview(conversationId)
 
   // 调用删除接口
   try {
@@ -2264,6 +2299,7 @@ const recallMessage = async() => {
     // 从 targetChat 现取 messages（乐观截断已把该字段换成新数组），
     // 并始终回滚到原对话，不受当前选中对话变化影响
     targetChat.messages.splice(index, 0, ...removedMessages)
+    characterStore.refreshChatPreview(conversationId)
     ElMessage.error(t('chat.recallFailed'))
   }
 }
@@ -2922,7 +2958,7 @@ const sendGift = async(giftid) => {
       ts: new Date().getTime(),
       ...res
     })
-    characterStore.updateChat({ ...res.message }, characterStore.curConversationId)
+    characterStore.updateChat(res, characterStore.curConversationId)
     characterStore.moveConversationToFirst(chat.value.init.conversation)
     scrollToBottom()
     mainStore.updateUser()

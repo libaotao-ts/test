@@ -744,6 +744,7 @@
     "submit": "ENVIAR COMENTARIOS",
     "sendSuccess": "¡Gracias! Tus comentarios se enviaron correctamente.",
     "mailbox": "Bandeja de entrada",
-    "empty": "Todavía no hay registros"
+    "empty": "Todavía no hay registros",
+    "notYours": "Solo puedes ver o enviar tus propios comentarios."
   }
 }

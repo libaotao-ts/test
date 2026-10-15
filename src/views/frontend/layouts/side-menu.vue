@@ -126,6 +126,7 @@ import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadP
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { logEvent } from '@/utils/logger'
+import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
@@ -135,7 +136,7 @@ import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
 
-const { locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const setStore = settingStore()
 const mainStore = useMainStore()
@@ -208,14 +209,23 @@ const goProCenter = () => {
     place: 'side_menu'
   })
 }
-const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
-
 const openContactUs = () => {
   const userId = user.value?.user_id || ''
+  // 反馈页的 userId 是路由必填段（/:lang?/feedback/:userId）：空字符串不会「跳过去少个参数」，
+  // 而是让 router.push 直接抛 Missing required param "userId"，按钮看着像点不动，
+  // 只在控制台留一条错。拿不到登录用户时先提示，不要带着空 id 跳。
+  if (!userId) {
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
   router.push({
     name: 'feedback',
     params: {
-      lang,
+      // 语言必须在这里现算，不能放组件顶层：
+      // side-menu 会被 keep-alive 的页面复用（下面有 onActivated / onDeactivated），
+      // setup 一辈子只跑一次，顶层取到的 lang 在切换语言后会一直是旧值，
+      // 点「联系我们」就会跳到上一个语言的反馈页。同 openAppDownload 的写法。
+      lang: resolveSupportedLanguage(route.params.lang) || getPreferredLanguage(),
       userId
     }
   })
