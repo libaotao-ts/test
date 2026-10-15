@@ -32,7 +32,7 @@
       <div class="story-scene-spacer"></div>
 
       <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
-      <div v-if="!panelOpen" class="story-scene-caption" @click="advanceStory">
+      <div v-if="!panelOpen" class="story-scene-caption" :class="{ 'is-generating': busy }" @click="advanceStory">
         <p class="story-scene-text">{{ captionText }}</p>
         <!-- 有些拍会附带配图，跟着这一拍的正文一起显示 -->
         <img
@@ -44,9 +44,13 @@
           @error="onBeatImageError"
         />
         <p v-if="choicesError" class="story-scene-hint is-error">{{ choicesError }}</p>
+        <div v-if="busy" class="story-scene-generating" aria-live="polite" @click.stop>
+          <span class="story-scene-generating-spinner" aria-hidden="true"></span>
+          <span>{{ $t('story.writing') }}</span>
+        </div>
       </div>
 
-      <div v-else class="story-scene-choices">
+      <div v-else class="story-scene-choices" :class="{ 'is-generating': busy }">
         <div class="story-scene-choices-head">
           <div class="story-scene-choices-title">{{ $t('story.chooseNext') }}</div>
           <div class="story-scene-choices-sub">{{ $t('story.orTypeYourOwn') }}</div>
@@ -93,6 +97,11 @@
             </svg>
           </button>
         </div>
+
+        <div v-if="busy" class="story-scene-generating" aria-live="polite" @click.stop>
+          <span class="story-scene-generating-spinner" aria-hidden="true"></span>
+          <span>{{ $t('story.writing') }}</span>
+        </div>
       </div>
 
       <div class="story-scene-toolbar">
@@ -126,9 +135,9 @@
           </button>
         </div>
 
-        <!-- 1 历史：占位 -->
-        <button class="story-scene-tool" type="button" tabindex="-1" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
+        <!-- 1 历史：打开剧场会话历史 -->
+        <button class="story-scene-tool pointer" type="button" :aria-label="$t('story.historyTitle')" @click="onHistoryTap">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path :d="TOOL_PATHS.history" fill="none" stroke="currentColor" stroke-width="1.7"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -149,17 +158,24 @@
           </svg>
         </button>
 
-        <!-- 3 亮度、4 分享：占位 -->
+        <!-- 3 設定：人設、模型、場景圖與桌布 -->
         <button
-          v-for="tool in PLACEHOLDER_TOOLS"
-          :key="tool"
-          class="story-scene-tool"
+          class="story-scene-tool pointer"
+          :class="{ 'is-active': settingsOpen }"
           type="button"
-          tabindex="-1"
-          aria-hidden="true"
+          :aria-label="$t('story.settings')"
+          @click="onSettingsTap"
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="TOOL_PATHS.sun" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- 4 分享：暂时保留视觉占位 -->
+        <button class="story-scene-tool" type="button" tabindex="-1" aria-hidden="true">
           <svg viewBox="0 0 24 24">
-            <path :d="TOOL_PATHS[tool]" fill="none" stroke="currentColor" stroke-width="1.7"
+            <path :d="TOOL_PATHS.share" fill="none" stroke="currentColor" stroke-width="1.7"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
@@ -180,12 +196,56 @@
         </button>
       </div>
     </div>
+
+    <story-history-panel
+      :visible="historyOpen"
+      :sessions="historySessions"
+      :loading="historyLoading"
+      :error="historyError"
+      :opening-id="openingSessionId"
+      :detail-record="historyDetailRecord"
+      :detail-loading="historyDetailLoading"
+      :detail-error="historyDetailError"
+      @close="closeHistory"
+      @retry="historyDetailRecord ? loadHistoryDetail(historyDetailItem) : loadHistory()"
+      @view="viewHistorySession"
+      @resume="resumeHistorySession"
+      @back="closeHistoryDetail"
+      @delete="deleteHistorySession"
+    />
+
+    <story-settings-panel
+      :visible="settingsOpen"
+      :personas="personas"
+      :selected-persona-id="selectedPersonaId"
+      :models="models"
+      :selected-model="storyModel"
+      :auto-scene-image="autoSceneImage"
+      :custom-background="Boolean(customBackgroundSrc)"
+      :busy="busy || settingsBusy"
+      :persona-loading="personaLoading"
+      :model-loading="modelLoading"
+      :uploading="uploading"
+      :persona-error="personaError"
+      :model-error="modelError"
+      :upload-error="uploadError"
+      @close="settingsOpen = false"
+      @select-persona="selectPersona"
+      @select-model="selectModel"
+      @update:auto-scene-image="autoSceneImage = $event"
+      @upload="uploadBackground"
+      @restore="restoreBackground"
+    />
   </div>
 </template>
 
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
-import { userChat } from '@/utils/api'
+import { ElMessageBox } from 'element-plus'
+import { getCharacterCollection, getModel, queryCharacter, switchChatProfile, uploadImage, userChat } from '@/utils/api'
+import { createMediaRefreshGuard, getFailedImageUrl } from '@/utils/mediaUrl'
+import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
+import { getStorePath } from '@/utils/storeEntry'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { logEvent } from '@/utils/logger'
 import { useMainStore } from '@/store/main'
@@ -193,13 +253,25 @@ import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { resolveStoryModel } from './useStoryModel'
+import StoryHistoryPanel from './StoryHistoryPanel.vue'
+import StorySettingsPanel from './StorySettingsPanel.vue'
+import {
+  deleteStorySession,
+  getStorySession,
+  listStorySessions,
+  resolveStoryScope,
+  saveStorySession,
+  updateStoryRecordSnapshot
+} from '@/utils/story/storySessionRepository'
+import { readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 
 useSetFontSize()
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
@@ -218,6 +290,35 @@ watch(() => scene.value.opening?.content, (v) => { captionText.value = v || '' }
 
 const imageSrc = ref(IMG_DEFAULT)
 const avatarSrc = ref(IMG_DEFAULT)
+const customBackgroundSrc = ref('')
+const settingsOpen = ref(false)
+const historyOpen = ref(false)
+const historySessions = ref([])
+const historyLoading = ref(false)
+const historyError = ref('')
+const openingSessionId = ref('')
+const historyScope = ref('')
+const sessionRecord = ref(null)
+const sessionGeneration = ref(0)
+// 历史详情：列表里点开某条会话时读取的完整记录（含逐条消息），与「恢复」分开
+const historyDetailItem = ref(null)
+const historyDetailRecord = ref(null)
+const historyDetailLoading = ref(false)
+const historyDetailError = ref('')
+// 角色图片签名过期时的「同角色只刷新一次」守卫
+const mediaRefreshGuard = createMediaRefreshGuard()
+const autoSceneImage = ref(false)
+const storyModel = ref('')
+const personas = ref([])
+const selectedPersonaId = ref('')
+const models = ref([])
+const personaLoading = ref(false)
+const modelLoading = ref(false)
+const settingsBusy = ref(false)
+const uploading = ref(false)
+const personaError = ref('')
+const modelError = ref('')
+const uploadError = ref('')
 
 // 背景用 cover：它和 webp_cover 是同一张画，但 webp_cover 被压成了 320x487 的低清版
 // （实测体积反而是 cover 的 10~60 倍），铺满全屏会明显发虚
@@ -225,23 +326,403 @@ const posterSrc = computed(() => {
   const c = character.value || {}
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
+const displayedBackgroundSrc = computed(() => customBackgroundSrc.value || posterSrc.value)
 const avatarSrcRaw = computed(() => {
   const c = character.value || {}
   return c.avatar || c.cover || IMG_DEFAULT
 })
 
 // 兜底图只走安全字段：photos[] 每项带 paid/price，退到 ultra_hd 会把付费锁图放出来
-watch(posterSrc, (v) => { imageSrc.value = v || IMG_DEFAULT }, { immediate: true })
+watch(displayedBackgroundSrc, (v) => { imageSrc.value = v || IMG_DEFAULT }, { immediate: true })
 watch(avatarSrcRaw, (v) => { avatarSrc.value = v || IMG_DEFAULT }, { immediate: true })
+watch([autoSceneImage, customBackgroundSrc], () => { persistSession() })
+watch(() => route.query.sessionId, async(value) => {
+  const sessionId = String(value || '')
+  if (!sessionId || sessionId === sessionRecord.value?.sessionId) return
+  const generation = ++sessionGeneration.value
+  stopAuto()
+  try {
+    const record = await getStorySession(historyScope.value, sessionId)
+    // 迟到响应不能覆盖更新的会话
+    if (generation !== sessionGeneration.value) return
+    if (record) applySessionRecord(record)
+    else goToStoryFeed()
+  } catch (err) {
+    console.error('切换故事会话失败:', err)
+  }
+})
 
-const onImgError = () => { imageSrc.value = IMG_DEFAULT }
-const onAvatarError = () => { avatarSrc.value = IMG_DEFAULT }
+const onImgError = (event) => {
+  // 自定义桌布挂了 → 退回角色原图（此时 posterSrc 是另一个地址，会触发重新加载）
+  if (customBackgroundSrc.value) {
+    imageSrc.value = posterSrc.value || IMG_DEFAULT
+    return
+  }
+  // 角色封面是短时效签名地址，过期后必然 403：换一次新地址，别直接停在占位图
+  refreshCharacterMedia(getFailedImageUrl(event)).then((refreshed) => {
+    if (!refreshed) imageSrc.value = IMG_DEFAULT
+  })
+}
+
+const onAvatarError = (event) => {
+  refreshCharacterMedia(getFailedImageUrl(event)).then((refreshed) => {
+    if (!refreshed) avatarSrc.value = IMG_DEFAULT
+  })
+}
 // 配图挂了就直接不显示，别留个裂图占位
 const onBeatImageError = () => { beatImage.value = '' }
 
+// 角色的 cover/avatar 是服务端下发的远程地址（常见为带 exp/sig 的短时效签名地址），
+// 过期后图片 403。加载失败时重新请求角色信息换一套新地址，并写回当前会话快照 ——
+// 否则这个会话每次打开都是黑图。不按域名做白名单：角色图域名以后可能变，
+// 用「同角色只刷新一次」的守卫控制住请求量即可。
+const refreshCharacterMedia = async(failedUrl) => {
+  const uuid = character.value?.uuid
+  const userId = user.value?.user_id
+  // 失败的就是占位图本身时不再刷新，否则会打转
+  if (!uuid || !userId || !failedUrl || failedUrl === IMG_DEFAULT) return false
+  if (!mediaRefreshGuard.shouldRefresh(uuid)) return false
+
+  try {
+    const res = await queryCharacter({ userId, characterId: [uuid] })
+    const info = Array.isArray(res) ? res[0] : null
+    if (!info) return false
+
+    const current = character.value || {}
+    const fresh = {
+      ...current,
+      cover: info.cover || current.cover,
+      webp_cover: info.webp_cover || current.webp_cover,
+      thumbnail_cover: info.thumbnail_cover || current.thumbnail_cover,
+      avatar: info.avatar || current.avatar
+    }
+    // 同时更新「当前渲染」和「本地快照」：快照里的旧地址下次打开还会失败
+    setStore.storyScene = { ...(setStore.storyScene || {}), character: fresh }
+    if (sessionRecord.value) persistSession({ character: fresh })
+    return true
+  } catch (err) {
+    console.error('刷新角色图片地址失败:', err)
+    return false
+  }
+}
+
 const backdropStyle = computed(() => ({ '--story-scene-poster': `url("${imageSrc.value}")` }))
 
-// --- 分支选择 ---
+const onSettingsTap = () => {
+  speedMenuOpen.value = false
+  inputOpen.value = false
+  if (autoSpeed.value) stopAuto()
+  settingsOpen.value = !settingsOpen.value
+  if (settingsOpen.value) loadSettingsData()
+}
+
+// 历史图标：直接展示「当前这个会话」的对话记录（不是先给列表）。
+// 现阶段一个角色只有一个会话，列表没有意义；返回键留给以后多会话分支用。
+const onHistoryTap = async() => {
+  speedMenuOpen.value = false
+  inputOpen.value = false
+  settingsOpen.value = false
+  if (autoSpeed.value) stopAuto()
+  historyOpen.value = true
+  historyDetailError.value = ''
+  const current = sessionRecord.value
+  if (!current) {
+    loadHistory()
+    return
+  }
+  historyDetailItem.value = { sessionId: current.sessionId }
+  await loadHistoryDetail(historyDetailItem.value)
+}
+
+const loadHistory = async() => {
+  historyLoading.value = true
+  historyError.value = ''
+  try {
+    historySessions.value = await listStorySessions(historyScope.value)
+  } catch (err) {
+    console.error('加载故事历史失败:', err)
+    historyError.value = t('story.historyLoadFailed')
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+const deleteHistorySession = async(item) => {
+  try {
+    await ElMessageBox.confirm(t('story.historyDeleteConfirm'), t('story.historyDelete'), {
+      confirmButtonText: t('common.ok'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await deleteStorySession(historyScope.value, item.sessionId)
+    historySessions.value = historySessions.value.filter((entry) => entry.sessionId !== item.sessionId)
+  } catch {
+    // cancel or deletion failure leaves the history list unchanged
+  }
+}
+
+const applySessionRecord = (record) => {
+  sessionRecord.value = record
+  const openingEvent = record.events?.find((event) => event.type === 'opening')
+  setStore.storyScene = {
+    ...(setStore.storyScene || {}),
+    character: record.character,
+    conversation: record.conversationId,
+    topic: record.topic || [],
+    opening: openingEvent ? { content: openingEvent.content || '', image: openingEvent.image || '' } : { content: record.ui?.captionText || '' },
+    sessionId: record.sessionId,
+    model: record.model,
+    settings: record.settings,
+    persona: record.persona
+  }
+  captionText.value = record.ui?.captionText || openingEvent?.content || ''
+  // 老记录可能没有 ui.beatImage，退回开场事件带的图，保证图片不丢
+  beatImage.value = record.ui?.beatImage || openingEvent?.image || ''
+  choices.value = Array.isArray(record.ui?.choices) ? record.ui.choices : []
+  panelOpen.value = Boolean(record.ui?.panelOpen)
+  inputOpen.value = false
+  customText.value = ''
+  storyModel.value = record.model || ''
+  autoSceneImage.value = Boolean(record.settings?.autoSceneImage)
+  customBackgroundSrc.value = record.settings?.customBackgroundSrc || ''
+  selectedPersonaId.value = record.persona?.id || ''
+}
+
+const goToScene = (sessionId) => router.replace({
+  name: 'story-scene',
+  params: route.params.lang ? { lang: route.params.lang } : {},
+  query: { ...route.query, sessionId }
+})
+
+// 只查看：读取完整记录给面板展示逐条消息，不动当前剧场、不改路由
+const viewHistorySession = async(item) => {
+  historyDetailItem.value = item
+  await loadHistoryDetail(item)
+}
+
+const loadHistoryDetail = async(item) => {
+  if (!item?.sessionId) return
+  historyDetailLoading.value = true
+  historyDetailError.value = ''
+  historyDetailRecord.value = null
+  try {
+    const record = await getStorySession(historyScope.value, item.sessionId)
+    if (!record) throw new Error('story session missing')
+    historyDetailRecord.value = record
+  } catch (err) {
+    console.error('读取故事详情失败:', err)
+    historyDetailError.value = t('story.historyRestoreFailed')
+  } finally {
+    historyDetailLoading.value = false
+  }
+}
+
+const closeHistoryDetail = () => {
+  historyDetailItem.value = null
+  historyDetailRecord.value = null
+  historyDetailError.value = ''
+  // 从历史图标直接进详情时没有列表可回，返回键就等于关掉面板
+  if (!historySessions.value.length) historyOpen.value = false
+}
+
+const closeHistory = () => {
+  historyOpen.value = false
+  closeHistoryDetail()
+}
+
+// 恢复：把这条会话装载进剧场并同步路由
+const resumeHistorySession = async(item) => {
+  const sessionId = item?.sessionId || historyDetailRecord.value?.sessionId
+  if (!sessionId || openingSessionId.value) return
+  openingSessionId.value = sessionId
+  sessionGeneration.value += 1
+  stopAuto()
+  try {
+    const record = await getStorySession(historyScope.value, sessionId)
+    if (!record) throw new Error('story session missing')
+    await flushSessionPersistence()
+    applySessionRecord(record)
+    closeHistory()
+    goToScene(sessionId)
+  } catch (err) {
+    console.error('恢复故事历史失败:', err)
+    historyDetailError.value = t('story.historyRestoreFailed')
+  } finally {
+    openingSessionId.value = ''
+  }
+}
+
+const restoreBackground = () => {
+  customBackgroundSrc.value = ''
+  uploadError.value = ''
+  persistSession()
+}
+
+// 本地草稿：所有事件/UI 改动先同步写到这里，再排队落库。
+// 之前 persistSession 和 appendSessionEvent 各自读一次 sessionRecord 快照再保存，
+// 两个并发调用会用一个旧快照覆盖另一个 —— 用户事件和 AI 回复互相丢。改成单一草稿 + 串行队列。
+let saveChain = Promise.resolve()
+
+const persistSession = async(patch = {}) => {
+  const current = sessionRecord.value
+  if (!current || !historyScope.value) return
+  const next = updateStoryRecordSnapshot(current, {
+    ...patch,
+    model: storyModel.value,
+    settings: {
+      ...(current.settings || {}),
+      autoSceneImage: autoSceneImage.value,
+      customBackgroundSrc: customBackgroundSrc.value
+    },
+    ui: {
+      ...(current.ui || {}),
+      captionText: captionText.value,
+      beatImage: beatImage.value,
+      choices: choices.value,
+      panelOpen: panelOpen.value,
+      inputOpen: false,
+      autoSpeed: autoSpeed.value
+    }
+  })
+  // 先更新内存草稿：下一次 appendSessionEvent 基于最新 events，不会覆盖这次事件
+  sessionRecord.value = next
+  const savedSessionId = next.sessionId
+  saveChain = saveChain.then(async() => {
+    try {
+      const saved = await saveStorySession(historyScope.value, next)
+      // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
+      if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
+    } catch (err) {
+      console.error('保存故事历史失败:', err)
+    }
+  })
+  return saveChain
+}
+
+// 离开页面前等落库完成，避免 fire-and-forget 保存被 unmount 打断
+const flushSessionPersistence = () => saveChain.catch(() => undefined)
+
+const appendSessionEvent = (event) => {
+  const current = sessionRecord.value
+  if (!current) return Promise.resolve()
+  return persistSession({
+    events: [...(current.events || []), { id: `${current.sessionId}:${Date.now()}:${Math.random()}`, ts: Date.now(), image: '', choices: [], ...event }]
+  })
+}
+
+const uploadBackground = async(file) => {
+  if (!file || uploading.value) return
+  if (!/^image\/(png|jpe?g|webp)$/i.test(file.type) || file.size > 5 * 1024 * 1024) {
+    uploadError.value = t('story.settingsUploadInvalid')
+    return
+  }
+  uploading.value = true
+  uploadError.value = ''
+  try {
+    const formData = new FormData()
+    formData.append('image', file)
+    const res = await uploadImage(formData)
+    if (!res?.url) throw new Error('upload url missing')
+    customBackgroundSrc.value = res.url
+    await persistSession()
+  } catch (err) {
+    console.error('上传故事桌布失败:', err)
+    uploadError.value = t('story.settingsUploadFailed')
+  } finally {
+    uploading.value = false
+  }
+}
+
+const loadModels = async() => {
+  if (models.value.length || modelLoading.value) return
+  modelLoading.value = true
+  modelError.value = ''
+  try {
+    const result = await getModel()
+    models.value = Array.isArray(result) ? [...result].sort((a, b) => Number(a.id) - Number(b.id)) : []
+  } catch (err) {
+    console.error('获取故事模型失败:', err)
+    modelError.value = t('story.settingsModelFailed')
+  } finally {
+    modelLoading.value = false
+  }
+}
+
+const loadPersonas = async() => {
+  if (personas.value.length || personaLoading.value) return
+  const userId = user.value?.user_id
+  const conversation = scene.value.conversation
+  if (!userId || !conversation) return
+  personaLoading.value = true
+  personaError.value = ''
+  try {
+    const result = await getCharacterCollection({ userId, type: 3, page: 1 })
+    personas.value = Array.isArray(result?.data) ? result.data : []
+    const saved = readPersonaMap()[conversation]
+    const current = personas.value.find((item) => item.uuid === saved)
+      || personas.value.find((item) => item.is_default)
+      || personas.value[0]
+    selectedPersonaId.value = current?.uuid || ''
+    if (current && !saved) writePersonaByConversation(conversation, current.uuid)
+  } catch (err) {
+    console.error('获取故事人设失败:', err)
+    personaError.value = t('story.settingsPersonaFailed')
+  } finally {
+    personaLoading.value = false
+  }
+}
+
+const loadSettingsData = async() => {
+  if (!storyModel.value) storyModel.value = await resolveStoryModel()
+  loadModels()
+  loadPersonas()
+}
+
+const selectModel = (model) => {
+  if (!model?.client_id || busy.value || settingsBusy.value) return
+  if (model.paid || hasFullSubscriptionBenefits(user.value?.product)) {
+    storyModel.value = model.client_id
+    modelError.value = ''
+    persistSession()
+    return
+  }
+  ElMessageBox.confirm(t('story.settingsModelLocked'), t('story.settingsModel'), {
+    confirmButtonText: t('subscribe.buyNow'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  }).then(() => router.push(getStorePath())).catch(() => {
+    // 用户取消模型解锁跳转
+  })
+}
+
+const selectPersona = async(persona) => {
+  const conversation = scene.value.conversation
+  if (!persona?.uuid || !conversation || persona.uuid === selectedPersonaId.value || busy.value || settingsBusy.value) return
+  settingsBusy.value = true
+  personaError.value = ''
+  try {
+    await ElMessageBox.confirm(t('persona.switchConfirm'), t('persona.switchTitle'), {
+      confirmButtonText: t('common.ok'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    const result = await switchChatProfile({ profileId: persona.uuid, conversationId: conversation })
+    if (!result?.success && result?.success !== undefined) throw new Error('persona switch failed')
+    selectedPersonaId.value = persona.uuid
+    writePersonaByConversation(conversation, persona.uuid)
+    await persistSession({ persona: { id: persona.uuid, name: persona.name || persona.original_name || '' } })
+  } catch (err) {
+    if (err === 'cancel' || err === 'close') {
+      settingsBusy.value = false
+      return
+    }
+    console.error('切换故事人设失败:', err)
+    personaError.value = t('story.settingsPersonaFailed')
+  } finally {
+    settingsBusy.value = false
+  }
+}
+
 const choices = ref([])
 const panelOpen = ref(false)
 const loadingChoices = ref(false)
@@ -265,14 +746,46 @@ const statusText = computed(() => {
   return t('story.reading')
 })
 
-// 刷新会丢：storyScene 存在非持久化的 store 里，没有会话数据就回故事流
-onMounted(() => {
-  if (!ready.value) router.replace('/story')
+const goToStoryFeed = () => router.replace({
+  name: 'story',
+  params: route.params.lang ? { lang: route.params.lang } : {}
+})
+
+// route 上的 sessionId 是唯一权威：刷新/深链都从这里恢复
+onMounted(async() => {
+  historyScope.value = resolveStoryScope(user.value?.user_id)
+  const generation = ++sessionGeneration.value
+  const routeSessionId = String(route.query.sessionId || '')
+  if (routeSessionId) {
+    const record = await getStorySession(historyScope.value, routeSessionId)
+    if (generation !== sessionGeneration.value) return
+    if (record) {
+      applySessionRecord(record)
+      loadHistory()
+      return
+    }
+    // 记录已不存在（被删/索引损坏）：不要渲染上一个内存会话，直接回故事流
+    goToStoryFeed()
+    return
+  }
+  // 兼容旧 handoff：内存里有会话就按它 hydrate，并把 URL 补成带 sessionId 的规范形式
+  if (ready.value && scene.value.sessionId) {
+    const record = await getStorySession(historyScope.value, scene.value.sessionId)
+    if (generation !== sessionGeneration.value) return
+    if (record) {
+      applySessionRecord(record)
+      goToScene(record.sessionId)
+      loadHistory()
+      return
+    }
+  }
+  goToStoryFeed()
 })
 
 const onBack = () => {
+  flushSessionPersistence()
   if (window.history.state?.back) router.back()
-  else router.replace('/story')
+  else router.replace({ name: 'story', params: route.params.lang ? { lang: route.params.lang } : {} })
 }
 
 // 在途的「推进一拍」请求。用来让并发调用复用同一个请求，见下面 fetchNextBeat 的说明。
@@ -297,14 +810,14 @@ const fetchNextBeat = async() => {
   choicesError.value = ''
   beatInflight = (async() => {
     try {
-      const model = await resolveStoryModel()
+      if (!storyModel.value) storyModel.value = await resolveStoryModel()
       return await userChat(
         {
           storymode: true,
           userId: user.value?.user_id,
           conversation,
-          model,
-          auto_gen: false,
+          model: storyModel.value,
+          auto_gen: autoSceneImage.value,
           continue: true
         },
         // silent：失败在这块文字下面内联提示，不弹全局弹窗
@@ -324,16 +837,17 @@ const fetchNextBeat = async() => {
 }
 
 // 渲染一拍。返回 true = 剧情往前推了一段可以继续；false = 该停下来（给选项了 / 出错）
-const applyBeat = (res) => {
+const applyBeat = async(res) => {
   const list = Array.isArray(res?.choices) ? res.choices : []
   const conversation = scene.value.conversation || ''
 
   if (list.length) {
     choices.value = list
     panelOpen.value = true
-    // 选项面板自己有输入框，羽毛笔那个弹层要收起来，别叠在一起
     inputOpen.value = false
     logEvent('story_choices_open', { conversation })
+    // 事件 + UI 一次落库，避免并发保存互相覆盖
+    await appendSessionEvent({ type: 'choices', role: 'assistant', content: '', choices: list })
     return false
   }
   if (res?.message?.content) {
@@ -341,6 +855,7 @@ const applyBeat = (res) => {
     // 接口有时会在顶层带一张配图（和 conversation/finished 同级），跟着这一拍显示
     beatImage.value = res.image || res.message.image || ''
     logEvent('story_advance', { conversation })
+    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: res.message.content, image: beatImage.value })
     return true
   }
   choicesError.value = t('story.choicesFailed')
@@ -352,7 +867,7 @@ const advanceStory = async() => {
   // 自动播放时由循环控制节奏，手动点不插手
   if (busy.value || panelOpen.value || autoSpeed.value) return
   const res = await fetchNextBeat()
-  if (res) applyBeat(res)
+  if (res) await applyBeat(res)
 }
 
 // --- 自动播放（工具条右侧的 ▶）---
@@ -382,8 +897,9 @@ const runAuto = async(token) => {
     if (token !== autoToken) return
     if (!res) { stopAuto(); return }
 
-    // 给了选项说明轮到用户决策了，自动播放必须停下来
-    if (!applyBeat(res)) { stopAuto(); return }
+    // 给了选项说明轮到用户决策了，自动播放必须停下来。
+    // applyBeat 现在是异步的（要等事件落库），必须 await 才能真正拿到 true/false。
+    if (!await applyBeat(res)) { stopAuto(); return }
 
     await sleep(readingMs(captionText.value, autoSpeed.value))
     if (token !== autoToken) return
@@ -413,10 +929,15 @@ onBeforeUnmount(() => {
   stopAuto()
   speedMenuOpen.value = false
   inputOpen.value = false
+  settingsOpen.value = false
+  // 离开前把排队中的保存跑完，别让 fire-and-forget 保存被卸载打断
+  flushSessionPersistence()
 })
 
-// 选中的那一句作为用户的 message 发出去，返回的新 message.content 顶掉底部文字
-const sendChoice = async(raw) => {
+// 选中的那一句作为用户的 message 发出去，返回的新 message.content 顶掉底部文字。
+// 用户事件在这里统一记录一次（带 source 区分预设选项/面板输入/工具条输入），
+// 避免各调用点各写一次、并保证「用户事件 → AI 回复」的写入顺序。
+const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
   const text = String(raw || '').trim()
   if (!text || busy.value) return
 
@@ -427,25 +948,33 @@ const sendChoice = async(raw) => {
   choicesError.value = ''
 
   try {
-    const model = await resolveStoryModel()
+    await appendSessionEvent({
+      type: source === 'choice' ? 'user-choice' : 'user-custom',
+      role: 'user',
+      content: text,
+      choiceId,
+      source
+    })
+
+    if (!storyModel.value) storyModel.value = await resolveStoryModel()
     const res = await userChat(
       {
         storymode: true,
         userId: user.value?.user_id,
         conversation,
-        model,
-        auto_gen: false,
+        model: storyModel.value,
+        auto_gen: autoSceneImage.value,
         message: { content: text, ts: Date.now() }
       },
       { silent: true }
     )
 
     if (res?.message?.content) captionText.value = res.message.content
-
     // 收起面板并清掉这一轮选项；下次点底部文字会重新拉一轮
     panelOpen.value = false
     choices.value = []
     customText.value = ''
+    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: res?.message?.content || '', image: res?.image || res?.message?.image || '' })
     logEvent('story_choice_sent', { conversation })
   } catch (err) {
     console.error('发送分支选择失败:', err)
@@ -466,7 +995,7 @@ const onPick = (choice) => {
     choice: choice?.id || '',
     conversation: scene.value.conversation || ''
   })
-  sendChoice(choice?.text)
+  sendChoice(choice?.text, { source: 'choice', choiceId: choice?.id || '' })
 }
 
 const onPickCustom = () => {
@@ -478,7 +1007,7 @@ const onPickCustom = () => {
     choice: 'choice_custom',
     conversation: scene.value.conversation || ''
   })
-  sendChoice(customText.value)
+  sendChoice(customText.value, { source: 'panel' })
 }
 
 // --- 工具条第二个图标（羽毛笔）：自己写一句台词 ---
@@ -501,11 +1030,11 @@ const submitCustom = () => {
     conversation: scene.value.conversation || ''
   })
   inputOpen.value = false
-  sendChoice(customText.value)
+  // 工具条输入之前没有记事件，历史详情里会缺这条用户消息
+  sendChoice(customText.value, { source: 'toolbar' })
 }
 
 // 剩下这三个还是视觉占位；羽毛笔和 play 单独渲染
-const PLACEHOLDER_TOOLS = ['sun', 'share']
 const TOOL_PATHS = {
   history: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   feather: 'M19 5c-4 0-9 3-11 9l-3 6 6-3c6-2 9-7 9-11zM9 14l5-5',
@@ -684,6 +1213,36 @@ const TOOL_PATHS = {
       &.is-error {
         color: #ff8a8a;
       }
+    }
+
+    .story-scene-generating {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      background: rgba(8, 7, 12, 0.58);
+      backdrop-filter: blur(3px);
+      color: #fff;
+      font-size: calc(14 / 16 * 1rem);
+      font-weight: 600;
+      cursor: wait;
+      pointer-events: auto;
+    }
+
+    .story-scene-generating-spinner {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffef63;
+      border-radius: 50%;
+      animation: story-scene-generating-spin 0.8s linear infinite;
+    }
+
+    @keyframes story-scene-generating-spin {
+      to { transform: rotate(360deg); }
     }
   }
 

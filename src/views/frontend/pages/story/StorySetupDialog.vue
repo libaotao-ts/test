@@ -63,13 +63,20 @@
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { userChat } from '@/utils/api'
+import {
+  createStorySessionId,
+  createStorySessionRecord,
+  findLatestStorySessionByCharacter,
+  resolveStoryScope,
+  saveStorySession
+} from '@/utils/story/storySessionRepository'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
@@ -83,9 +90,17 @@ useSetFontSize()
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const mainStore = useMainStore()
 const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
+
+// 用命名路由 + lang 参数跳转：硬编码 '/story/scene' 会丢掉语言前缀
+const goToScene = (sessionId) => router.push({
+  name: 'story-scene',
+  params: route.params.lang ? { lang: route.params.lang } : {},
+  query: { sessionId }
+})
 
 const loading = ref(false)
 const error = ref('')
@@ -133,6 +148,18 @@ const onEnter = async() => {
   const token = ++requestToken
 
   try {
+    const scope = resolveStoryScope(user.value?.user_id)
+
+    // 进弹窗后、真正建会话前再查一次：从 feed 点进来时已经查过，但用户可能在弹窗停留期间
+    // 另一个标签页/入口已经为该角色建过会话，这里挡住「重复建会话」。
+    const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid)
+    if (token !== requestToken) return
+    if (existing?.sessionId) {
+      goToScene(existing.sessionId)
+      emit('close')
+      return
+    }
+
     const model = await resolveStoryModel()
     const res = await userChat(
       {
@@ -149,14 +176,31 @@ const onEnter = async() => {
 
     if (token !== requestToken) return
 
+    const sessionId = createStorySessionId()
+    const openingMessage = res?.message || null
+    const openingImage = res?.image || res?.message?.image || ''
+    const sessionRecord = createStorySessionRecord({
+      scope,
+      userId: user.value?.user_id,
+      sessionId,
+      character: props.character,
+      conversationId: res?.conversation || '',
+      model,
+      topic: Array.isArray(res?.topic) ? res.topic : [],
+      opening: openingMessage ? { ...openingMessage, image: openingImage } : { content: '', image: openingImage }
+    })
+    await saveStorySession(scope, sessionRecord)
+
     setStore.storyScene = {
       character: props.character,
       conversation: res?.conversation || '',
       topic: Array.isArray(res?.topic) ? res.topic : [],
-      opening: res?.message || null
+      opening: openingMessage,
+      sessionId,
+      model
     }
 
-    router.push('/story/scene')
+    goToScene(sessionId)
   } catch (err) {
     console.error('开始故事失败:', err)
     if (token === requestToken) error.value = t('story.createFailed')

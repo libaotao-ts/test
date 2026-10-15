@@ -271,8 +271,8 @@ const routes = [
     }
   },
   {
-    // 故事场景页：设定弹窗里调完 storymode 接口后跳过来。
-    // 渲染用的数据放在 notPresist 的 storyScene 里，所以刷新会丢 —— 页面自己会退回 /story。
+    // 渲染用的会话快照存放在 story-session IndexedDB 仓库，query 只传 sessionId；
+    // 刷新时页面先尝试 hydrate 本地记录，找不到才回故事流。
     path: '/:lang?/story/scene',
     name: 'story-scene',
     component: () => import('@/views/frontend/pages/story/StoryScene.vue'),

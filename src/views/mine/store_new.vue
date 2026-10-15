@@ -396,10 +396,21 @@ const activeSetmeal = computed(() => setmealFor(selectedTier.value, selectedPeri
 
 // 权益对比表。base_rights 是 12 行全量清单，但各档的 rights 只有 6 行 ——
 // 剩下 6 行标了 fixed: true、三档共用，值直接取 base_rights 里的。两张表必须合起来看。
+
+// 暂不上架的几行：远程配置里有、但这次先不出现在对比表上（产品以后可能启用）。
+// 只在前端滤掉，不动后端配置 —— 要恢复就把对应的 key 从这个数组里删掉。
+const HIDDEN_BENEFIT_KEYS = [
+  'ad_free',
+  'personalized_profile',
+  'custom_chat_wallpaper',
+  'custom_message_bubble_style'
+]
+
 const benefitRows = computed(() => {
   const baseRights = subscriptionsConfig.value?.base_rights
   if (!Array.isArray(baseRights)) return []
-  return baseRights.map((right) => {
+  const visibleRights = baseRights.filter((right) => !HIDDEN_BENEFIT_KEYS.includes(readField(right, 'key')))
+  return visibleRights.map((right) => {
     const key = readField(right, 'key')
     const fixed = readField(right, 'fixed') === true
     const fixedValue = readField(right, 'value')

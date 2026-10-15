@@ -106,15 +106,29 @@
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import StoryFeedItem from './StoryFeedItem.vue'
 import StorySetupDialog from './StorySetupDialog.vue'
 import { useStoryFeed } from './useStoryFeed'
+import { useMainStore } from '@/store/main'
+import { findLatestStorySessionByCharacter, resolveStoryScope } from '@/utils/story/storySessionRepository'
 
 useSetFontSize()
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
 
 const isShowSide = ref(false)
 // 当前打开设定弹窗的角色；null 表示弹窗关闭
 const setupCharacter = ref(null)
+// 正在查历史会话的角色 uuid：防止连点开多个弹窗 / 重复请求
+const startingUuid = ref('')
 
 const {
   feedRef,
@@ -133,12 +147,34 @@ const {
   toggleMute
 } = useStoryFeed()
 
-// 打开设定弹窗；真正的建会话请求在 StorySetupDialog 里，
-// 拿到会话后由它跳到 /story/scene
-const onStart = (character) => {
-  if (!character?.uuid) return
-  setupCharacter.value = character
+const goToScene = (sessionId) => router.push({
+  name: 'story-scene',
+  params: route.params.lang ? { lang: route.params.lang } : {},
+  query: { sessionId }
+})
+
+// 点「開始你的故事」：先看这个角色有没有存过的剧场会话。
+// 有 → 直接回到上次流程（不建新会话、不请求接口）；没有 → 才开设定弹窗新建。
+const onStart = async(character) => {
+  if (!character?.uuid || startingUuid.value) return
   logEvent('click_story_start', { character: character.uuid })
+  startingUuid.value = character.uuid
+  try {
+    const scope = resolveStoryScope(user.value?.user_id)
+    const latest = await findLatestStorySessionByCharacter(scope, character.uuid)
+    if (latest?.sessionId) {
+      logEvent('story_resume_from_feed', { character: character.uuid, conversation: latest.conversationId || '' })
+      goToScene(latest.sessionId)
+      return
+    }
+    setupCharacter.value = character
+  } catch (err) {
+    // 读取历史失败时不能当成「没有历史」直接建新会话 —— 那样会凭空多出一个会话。
+    console.error('查询剧场历史失败:', err)
+    ElMessage({ showClose: true, message: t('story.historyLoadFailed'), type: 'error' })
+  } finally {
+    startingUuid.value = ''
+  }
 }
 </script>
 
