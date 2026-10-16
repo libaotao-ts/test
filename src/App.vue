@@ -6,7 +6,7 @@ import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewU
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
-import { getStorePath } from '@/utils/storeEntry'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
@@ -17,6 +17,7 @@ import './global.css'
 import { settingStore } from './store/notPresist'
 import { useI18n } from 'vue-i18n'
 import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -124,6 +125,15 @@ watch(
 const checkIn = useCheckIn()
 const newUserOffers = useNewUserOffers()
 const claimedCheckInUserId = ref('')
+// 「领取更多」跳 store 时先把签到弹窗收起来（避免盖在 store 上），
+// 这里记下「去商店之前在哪一页」，由下面的路由 watch 在用户真的回到那一页时把弹窗恢复出来。
+//
+// 记的是 fullPath 而不是布尔值 / 路由名：只有回到原来那一页才算「回来」。
+// 用布尔值的话，条件就只剩「离开 store」——在商店页点顶栏去个人中心这种中途跳转
+// 也会被当成回来了，签到弹窗会弹到个人中心上（而它的口径是只在首页出现）。
+// 用路由名代替路径也不行：/home、/market、/category/x 是三个不同页面但共用 home.vue，
+// /store 与 /store1 是两条路径，带不带语言前缀又是同名不同路径。
+const checkInStoreOrigin = ref('')
 
 // === 阶段 3B：宝石不足阶梯 ===
 // Web 的 showGemsDialog 所有开启点都是宝石不足场景，弹窗由开到关时尝试 sum2→sum3 阶梯推荐；
@@ -210,9 +220,47 @@ watch(
 )
 
 const handleCheckInClaimMore = () => {
+  // 只收起、不丢弃：回到来源页时（见下面的路由 watch）要把签到弹窗恢复出来，
+  // 弹窗内容由 useCheckIn 控制器保留，和离开前一致。
+  if (!setStore.showCheckIn) return
+  // 记下来源页（带语言前缀的完整路径），回来时按它判断
+  checkInStoreOrigin.value = route.fullPath
   setStore.showCheckIn = false
-  router.push(getStorePath())
+  // 带上语言前缀 + returnTo：不带前缀的话路由守卫会用 next({ ..., replace: true }) 补前缀，
+  // 而守卫的 replace 发生在 push 提交之前，会把「来源页」这条历史记录直接覆盖掉，
+  // 商店页自己的返回按钮（store1.vue 的 goBack → safeBackNavigate）就找不到 returnTo、
+  // 退不回来源页。带上 lang，守卫不再改写，push 正常入栈。
+  // 去哪个商店页由 getStorePath() 按 use_old_subscription 决定（见 utils/storeEntry.js）。
+  const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+  router.push({
+    path: `/${lang}${getStorePath()}`,
+    query: { returnTo: route.fullPath }
+  })
 }
+
+// 从 store 回到来源页后恢复签到弹窗。
+// 落到别的页面（例如在商店页点顶栏去了个人中心）不算「回来」：不弹，标记继续留着，
+// 等用户真的回到来源页再恢复，避免签到弹窗弹到非来源页上。
+// 若返回时已有别的弹窗在显示，就不抢它们的层级（与 maybeShowCheckIn 的口径一致）。
+watch(
+  () => route.fullPath,
+  fullPath => {
+    const origin = checkInStoreOrigin.value
+    // 没记来源（弹窗没开着就点了领取更多）或还在商店页：不处理
+    if (!origin || isStoreRoute(route)) return
+    // 只认「回到来源页」这一种情况，其余落点一律不动
+    if (fullPath !== origin) return
+    checkInStoreOrigin.value = ''
+    if (
+      setStore.showLogin
+      || setStore.showGemsDialog
+      || setStore.showBenefits
+      || newUserOffers.activeOfferId.value
+      || newUserOffers.gemRewardVisible.value
+    ) return
+    setStore.showCheckIn = true
+  }
+)
 
 // const loginFn = () => {
 //     const url = window.location.href;

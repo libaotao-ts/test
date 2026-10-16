@@ -13,7 +13,14 @@
       <svg-icon class="close-btn" icon="fork" size="20px" @click="handlePopupToggle" />
     </div>
   </div>
-  <SimpleCover :isShow="settingStore.showGemsDialog" @coverClick="handleCoverClick" />
+  <!-- 遮罩要和弹窗一起抬到「生成图片 / 视频」弹框（z-index 2100）之上：
+       订阅用户宝石不足时，宝石弹窗如果压在生成弹框下面会被生成弹框盖住。
+       SimpleCover 自身是 z-index 99，这里用内联样式覆盖（内联样式优先于类里的值）。 -->
+  <SimpleCover
+    :isShow="settingStore.showGemsDialog"
+    style="z-index: 2190"
+    @coverClick="handleCoverClick"
+  />
 </template>
 
 <script setup lang="ts">
@@ -63,7 +70,9 @@ const handleCoverClick = () => {
     bottom: 50%;
     left: 50%;
     transform: translate(-50%, 50%);
-    z-index: 1000;
+    // 必须高于角色主页的生成图片 / 视频弹框（.generate-media-mask 的 2100），
+    // 否则订阅用户宝石不足时，这个弹窗会被生成弹框盖住。
+    z-index: 2200;
     border-radius: 25px;
 
     .subscribe-popup {

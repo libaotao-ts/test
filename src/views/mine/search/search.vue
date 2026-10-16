@@ -264,7 +264,9 @@ onUnmounted(() => {
         position: absolute;
         left: 15vw;
         top: 50px;
-        z-index: 10;
+        // 必须高于搜索结果卡片右上角的点赞/收藏按钮（z-index: 10），
+        // 否则下拉建议会被卡片按钮盖住
+        z-index: 20;
       }
 
       .search-title {

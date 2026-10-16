@@ -12,7 +12,7 @@
     </header>
 
     <!-- 首屏明确区分加载、失败和空数据；已有卡片时保留内容并在后台刷新。 -->
-    <!-- 首次无缓存时使用与真实卡片同尺寸的 Skeleton，避免文字占位切换为网格时发生跳变。 -->
+    <!-- 首屏没有任何卡片时先用与真实卡片同尺寸的 Skeleton，避免文字占位切换为网格时发生跳变。 -->
     <div
       v-if="pageState === 'loading' && !visibleItems.length"
       class="history-grid history-skeleton-grid"
@@ -28,7 +28,7 @@
     <!-- 首次请求失败状态 -->
     <div v-else-if="pageState === 'error' && !visibleItems.length" class="history-message" role="alert">
       <p>{{ t('common.unexpectedErrorTryLater') }}</p>
-      <button type="button" @click="loadFirstPage">{{ t('aiCreation.retry') }}</button>
+      <button type="button" @click="loadAllHistory">{{ t('aiCreation.retry') }}</button>
     </div>
 
     <!-- 服务端和当前用户本地任务都没有记录时的空状态 -->
@@ -137,30 +137,6 @@
           </div>
         </article>
       </div>
-
-      <!-- 首屏重试和加载更多重试使用独立状态，避免分页失败清空已展示历史。 -->
-      <div v-if="pageState === 'error'" class="history-pagination">
-        <p class="load-more-error" role="alert">{{ t('common.unexpectedErrorTryLater') }}</p>
-        <button class="load-more-button" type="button" @click="loadFirstPage">
-          {{ t('aiCreation.retry') }}
-        </button>
-      </div>
-      <div v-else-if="pageState !== 'loading'" class="history-pagination">
-        <p v-if="loadMoreError" class="load-more-error" role="alert">
-          {{ t('common.unexpectedErrorTryLater') }}
-        </p>
-        <button
-          v-if="hasMore"
-          class="load-more-button"
-          data-testid="history-load-more"
-          type="button"
-          :disabled="isLoadingMore"
-          @click="loadMore"
-        >
-          {{ isLoadingMore ? t('common.loading') : t(loadMoreError ? 'aiCreation.retry' : 'aiCreation.loadMore') }}
-        </button>
-        <p v-else class="no-more">{{ t('aiCreation.noMore') }}</p>
-      </div>
     </template>
 
     <!-- 全屏预览负责媒体播放和提示词复用，History 只负责选中预览对象与目标路由。 -->
@@ -193,7 +169,7 @@ import {
   createHistoryMediaIdentity,
   isCurrentHistoryMediaIdentity
 } from '@/utils/aiCreation/aiCreationHistoryController'
-import { isCharacterScopedTask } from '@/utils/aiCreation/saveMediaToHistory'
+import { filterDeletedGeneratedMedia } from '@/utils/aiCreation/generatedMediaSync'
 import GenerationPreview from './components/GenerationPreview.vue'
 import MediaPreviewButton from './components/MediaPreviewButton.vue'
 
@@ -205,6 +181,7 @@ import MediaPreviewButton from './components/MediaPreviewButton.vue'
  * - 展示图片/视频封面、视频卡片内播放、媒体加载失败与重试状态。
  * - 保持“卡片点击仅选中、播放按钮仅控制当前视频、预览按钮打开全屏”的分流交互。
  * - 将历史提示词排队写入对应 Image 或 Video 工作区。
+ * - 首屏一到就先铺网格，剩余分页在后台继续取回，不再等全部分页取完才展示。
  *
  * 边界：分页竞态和取消由 historyController 处理；全屏播放生命周期交给 GenerationPreview。
  */
@@ -222,10 +199,18 @@ const hasCachedFirstPage = aiStore.activeUserId === initialStoreUserId &&
 const cachedFirstPageItems = hasCachedFirstPage && Array.isArray(cachedFirstPage.items)
   ? cachedFirstPage.items.map(item => ({ ...item }))
   : []
+/**
+ * 分页结果逐页上屏：首屏一到就渲染，后续分页在后台补齐。
+ * 之前是「取完所有分页才铺网格」，记录越多首屏等待越久；这里改为渐进展示。
+ */
 const pageState = ref(hasCachedFirstPage
   ? (cachedFirstPageItems.length ? 'success' : 'empty')
   : 'loading')
 const items = ref(cachedFirstPageItems)
+// 真正用来渲染的远端列表：刷新时 controller 会用新的第一页替换 items，
+// 直接上屏会出现「先显示全量 → 缩回第一页 → 再慢慢长回来」的闪动。
+// 所以它只增不减，等分页补齐到当前长度、或确认没有下一页时再整体采用新结果。
+const displayedRemoteItems = ref(cachedFirstPageItems)
 const currentPage = ref(1)
 const hasMore = ref(hasCachedFirstPage ? Boolean(cachedFirstPage.hasMore) : true)
 const isLoadingMore = ref(false)
@@ -243,26 +228,48 @@ let pendingPlayback = null
 
 // ---------- 本地任务与服务端历史合并 ----------
 const visibleItems = computed(() => {
+  // 首屏远端结果还没回来时先不并入本地任务：只按本地时间排的结果和服务端顺序不一致，
+  // 先上屏会让同一批卡片在首屏到达后再换位。首屏（通常一次请求）返回后即可并入。
+  const isWaitingForFirstPage = pageState.value === 'loading' && !displayedRemoteItems.value.length
   // 服务端历史可能晚于任务完成写入；完整任务 ID 优先，缺少 ID 时才按精确 URL 去重。
-  // 本地已完成任务必须立即展示（例如刚在 Create Center 生成完），
-  // 因此不等首屏接口返回；重复项由 mergeLocalAndRemoteHistoryCards 按 taskId/URL 去重。
+  // 本地已完成任务（例如刚在 Create Center 生成完）在首屏列表到达后立刻并入；
+  // 重复项由 mergeLocalAndRemoteHistoryCards 按 taskId/URL 去重。
   // 仅合并当前用户的本地任务，用户切换期间不展示旧 Store 作用域内容。
-  const completedItems = aiStore.activeUserId === activeUserId.value
+  const completedItems = !isWaitingForFirstPage && aiStore.activeUserId === activeUserId.value
     ? [...aiStore.tasks]
-      // 角色主页的生成任务由角色页自己消费，不出现在用户级创作历史里。
-      // 判定走 isCharacterScopedTask 而不是直接看 requestSnapshot.character：
-      // 聊天页 / 创作中心的补录记录同样带 character，一刀切会让聊天页生成的
-      // 图片和视频在历史页里一条都看不到。
-      .filter(task => !isCharacterScopedTask(task))
-      .sort((left, right) => (right.completedAt || 0) - (left.completedAt || 0))
+      // 角色主页 / 聊天页（含右侧栏生成）的图片、视频都要进用户级创作历史：
+      // 前者落库时带 source: 'character'，后者带 source: 'chat'；
+      // 其余带 character 的记录（编辑角色等）仍由各自页面展示，不进这里。
+      .filter(task => {
+        const snapshot = task?.requestSnapshot || {}
+        return snapshot.source === 'character' ||
+          snapshot.source === 'chat' ||
+          !snapshot.character
+      })
+      // 排序键取「完成时间，缺失时回落到创建时间」：只用 completedAt 的话，
+      // 旧记录（completedAt 为 null）会被当成 0 沉到末尾，与个人中心相册的顺序对不上。
+      .sort((left, right) =>
+        Number(right.completedAt || right.createdAt || 0) -
+        Number(left.completedAt || left.createdAt || 0)
+      )
       .map(normalizeCompletedTaskHistoryCard)
       .filter(Boolean)
     : []
-  return mergeLocalAndRemoteHistoryCards(completedItems, items.value)
+  // 在别处（角色主页 / 个人中心相册 / 聊天侧栏）删掉的媒体，服务端历史可能还没更新，
+  // 本地任务也已经摘除：这里再按删除标记过滤一次，历史页不会留下取不到图的卡片。
+  return filterDeletedGeneratedMedia(
+    mergeLocalAndRemoteHistoryCards(completedItems, displayedRemoteItems.value),
+    activeUserId.value
+  )
 })
 
 const applyHistoryState = state => {
   items.value = state.items
+  // 只在「分页补齐到不短于当前展示长度」或「已经没有下一页」时替换展示列表，
+  // 这样刷新过程里既不会闪回第一页，也能在数据真的变少时正确收敛。
+  if (!state.hasMore || state.items.length >= displayedRemoteItems.value.length) {
+    displayedRemoteItems.value = state.items
+  }
   currentPage.value = state.currentPage
   hasMore.value = state.hasMore
   pageState.value = state.pageState
@@ -303,6 +310,30 @@ const loadFirstPage = async() => {
   return state
 }
 const loadMore = () => historyController.loadMore()
+
+/**
+ * 历史页不再需要手动「加载更多」：进入后首屏一到就先铺网格，剩余分页在后台继续取回补齐。
+ * 关键点是「不阻塞展示」——以前要等所有分页取完才 settle 上屏，记录越多首屏越慢。
+ */
+const loadAllHistory = async() => {
+  const firstState = await loadFirstPage()
+  // 首屏失败（含未登录）或接口已明确没有下一页时无需继续翻页。
+  if (firstState.pageState === 'success' && firstState.hasMore) {
+    let loadedPages = 1
+    while (hasMore.value && loadedPages < 100) {
+      loadedPages += 1
+      const loadedCount = items.value.length
+      const nextState = await loadMore()
+      // 分页失败或该页没有带来新记录时结束，避免无效循环。
+      if (!nextState.hasMore || nextState.items.length === loadedCount) break
+    }
+  }
+
+  if (pageState.value === 'success') {
+    // 全部取完后缓存完整结果，下次进入历史页直接回放，不用再逐页翻。
+    aiStore.setHistoryFirstPageCache(items.value, hasMore.value)
+  }
+}
 
 // ---------- 媒体封面、选中与预览 ----------
 const getMediaIdentity = card => createHistoryMediaIdentity(
@@ -545,10 +576,11 @@ watch(
       mediaErrorIdentities.value = {}
       mediaReloadKeys.value = {}
       readyMediaIdentities.value = {}
+      // 展示列表同样要清空：否则新账号会先看到上一账号的远端历史，等首屏回来再整体换掉。
+      displayedRemoteItems.value = []
     }
-    // 当前用户已有 Layout 预取结果时直接保留 seed，避免 immediate 回调重新进入 loading。
-    if (previousUserId === undefined && hasCachedFirstPage) return
-    loadFirstPage()
+    // 已有 Layout 预取结果时仍继续加载，首屏缓存只负责让列表更快出现。
+    loadAllHistory()
   },
   { immediate: true }
 )

@@ -27,22 +27,11 @@
         <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
+        <!-- 右上角点赞 / 收藏：复用角色主页那套按钮 -->
+        <CharacterCardActions :item="item" />
         <div class="item-info">
             <div class="title-row">
                 <div class="title" :title="item.name">{{ item.name }}</div>
-                <CharacterNameActions
-                    variant="overlay"
-                    size="sm"
-                    :liked="interaction.liked"
-                    :favorited="interaction.favorited"
-                    :like-count="interaction.likes"
-                    :favorite-count="interaction.favorites"
-                    :disabled-like="pendingInteractions.like"
-                    :disabled-favorite="pendingInteractions.favorite"
-                    :like-label="t('common.like')"
-                    :favorite-label="t('common.favorite')"
-                    @change="handleNameActionChange"
-                />
             </div>
             <div class="tags">
             <template v-for="(i, index) in displayTags" :key="index">
@@ -57,12 +46,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import CharacterNameActions from '@/components/CharacterNameActions.vue'
-import { applyPendingInteractionIntent, clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
-
-const { t } = useI18n()
+import CharacterCardActions from '@/components/CharacterCardActions.vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
   item: {
@@ -92,95 +77,6 @@ const props = defineProps({
     default: false
   }
 })
-
-// 服务端可能落后于本地那次点击：先用本地意图修正初始状态
-const interaction = reactive(resolveInteractionState({
-  characterId: props.item.uuid,
-  liked: props.item.is_like,
-  favorited: props.item.is_favorite,
-  likes: props.item.stats?.likes ?? 0,
-  favorites: props.item.stats?.favorites ?? 0
-}))
-// 点赞 / 收藏各自的在途状态：互不阻塞，快速连点两个按钮时不会丢请求
-const pendingInteractions = reactive({ like: false, favorite: false })
-
-// 首页被 keep-alive 缓存：从角色主页点完赞 / 收藏回来时卡片不会重建，
-// 这里在页面重新激活时把本地还没被服务端确认的点击意图再叠加一次，
-// 让卡片上的状态和数量跟角色主页保持一致（服务端追上后意图会自动清理）。
-const syncInteractionIntent = () => {
-  const merged = applyPendingInteractionIntent({
-    characterId: props.item.uuid,
-    liked: interaction.liked,
-    favorited: interaction.favorited,
-    likes: interaction.likes,
-    favorites: interaction.favorites
-  })
-  interaction.liked = merged.liked
-  interaction.favorited = merged.favorited
-  interaction.likes = merged.likes
-  interaction.favorites = merged.favorites
-}
-
-onActivated(syncInteractionIntent)
-
-// 首页「热门」列表的接口不带点赞 / 收藏字段，列表加载后会用角色详情接口补一次
-// （见 home-cate 的 hydrateMissingInteractions）。补上之后卡片跟着刷新一次，
-// 否则数量会一直停在 0；有本地未确认的点击时仍以本地意图为准。
-watch(
-  () => [
-    props.item.is_like,
-    props.item.is_favorite,
-    props.item.stats?.likes,
-    props.item.stats?.favorites
-  ],
-  () => {
-    const resolved = resolveInteractionState({
-      characterId: props.item.uuid,
-      liked: props.item.is_like,
-      favorited: props.item.is_favorite,
-      likes: props.item.stats?.likes ?? 0,
-      favorites: props.item.stats?.favorites ?? 0
-    })
-    interaction.liked = resolved.liked
-    interaction.favorited = resolved.favorited
-    interaction.likes = resolved.likes
-    interaction.favorites = resolved.favorites
-  }
-)
-
-const handleNameActionChange = async({ type, active, count }) => {
-  if (pendingInteractions[type]) return
-
-  const isLike = type === 'like'
-  const previous = isLike
-    ? { liked: interaction.liked, likes: interaction.likes }
-    : { favorited: interaction.favorited, favorites: interaction.favorites }
-
-  if (isLike) {
-    interaction.liked = active
-    interaction.likes = count
-  } else {
-    interaction.favorited = active
-    interaction.favorites = count
-  }
-
-  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
-  markInteractionIntent(props.item.uuid, type, active)
-
-  pendingInteractions[type] = true
-  const { ok } = await submitCharacterInteraction({
-    type,
-    active,
-    characterId: props.item.uuid
-  })
-  pendingInteractions[type] = false
-
-  // 只回滚失败的那一项
-  if (!ok) {
-    clearInteractionIntent(props.item.uuid, type)
-    Object.assign(interaction, previous)
-  }
-}
 
 const preferWebp = ref(false)
 const cardRef = ref<HTMLElement | null>(null)

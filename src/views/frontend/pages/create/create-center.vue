@@ -172,7 +172,7 @@
               <el-icon @click="removeTag(i)">
                 <CloseBold />
               </el-icon>
-              {{ tagLabel(i) }}
+              {{ i }}
             </div>
           </div>
           <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
@@ -210,7 +210,7 @@
                 <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
                   <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
                 </div>
-                <div class="select-name">{{ tagLabel(i.name) }}</div>
+                <div class="select-name">{{ i.name }}</div>
                 <div class="select-right">
                   <img src="@/assets/pic/fire.png" alt="" />
                   <span>{{ i.count }}</span>
@@ -332,8 +332,11 @@
           </div>
         </template>
 
-        <!-- 设为默认人设（仅创建人设时可选） -->
-        <template v-if="isPersona && !isEdit">
+        <!-- 设为默认人设：新建时显示；编辑时只有「这个人设本身不是默认」才显示
+             （已经是默认的没什么可设的，整块隐藏）。
+             注意这里判断的是被编辑人设原本的状态，不是开关状态 —— 否则一打开开关，
+             这块就自己消失了 -->
+        <template v-if="isPersona && (!isEdit || !editingPersonaIsDefault)">
           <div class="create-title">
             <div class="create-text">{{ $t('persona.setDefault') }}</div>
           </div>
@@ -432,7 +435,7 @@ const { user } = storeToRefs(mainStore)
 const { cloneData, curClone } = storeToRefs(store)
 const action = inject('actionDialog') // action弹窗
 const router = useRouter()
-const { t, te } = useI18n()
+const { t } = useI18n()
 
 // 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）
 const safeBack = () => {
@@ -501,8 +504,13 @@ let isUnmounted = false
 onUnmounted(() => {
   isUnmounted = true
 })
-// 创建人设时是否设为默认人设（创建人设时默认打开）
-const isDefaultPersona = ref(true)
+// 是否设为默认人设：创建时默认打开；编辑时按被编辑人设当前的状态初始化
+// （在 setup 里就定好，避免首帧先按「默认打开」渲染、随后再闪一下）
+const isDefaultPersona = ref(
+  route.query.action === 'edit' && curClone.value?.entity_type === 'profile'
+    ? Boolean(curClone.value?.is_default)
+    : true
+)
 // 「用户是否已有人设」查询中：结果未知前不让用户改开关，
 // 否则查询返回「没有已有人设」时会把开关锁死在一个「关闭」的状态上
 const isCheckingPersonaDefault = ref(false)
@@ -511,6 +519,12 @@ const hasExistingPersona = ref(true)
 // 首次创建人设：开关锁死为「默认人设」
 const isDefaultPersonaLocked = computed(() =>
   isPersona.value && !isEdit.value && !hasExistingPersona.value
+)
+
+// 正在编辑的人设「原本」是不是默认人设：只用来决定「设为默认人设」这块要不要显示。
+// 不能用开关状态 isDefaultPersona —— 那是用户正在编辑的值，一打开开关这块就会自己消失。
+const editingPersonaIsDefault = computed(() =>
+  Boolean((curClone.value || cloneData.value)?.is_default)
 )
 
 const toggleDefaultPersona = () => {
@@ -574,6 +588,17 @@ const restoreDraft = ({ draft, selectedGeneration }) => {
   avatarUrl.value = draft.avatarUrl || ''
   // 编辑态下进入 AI 生成后返回，凭草稿里的 uuid 还原编辑态，避免退回成“新建”
   isEdit.value = Boolean(draft.uuid)
+  // 同理：编辑人设往返时草稿只带 uuid，这里用当前编辑对象还原「是否默认人设」，
+  // 否则开关会回落到默认打开的状态
+  const editingSource = curClone.value || cloneData.value
+  if (
+    isPersona.value &&
+    draft.uuid &&
+    String(editingSource?.uuid || '') === String(draft.uuid) &&
+    typeof editingSource?.is_default === 'boolean'
+  ) {
+    isDefaultPersona.value = editingSource.is_default
+  }
 
   if (selectedGeneration?.url) {
     cover.value = selectedGeneration.url
@@ -610,8 +635,6 @@ const fillFromCharacter = (data) => {
 }
 
 
-// 离开页面即丢弃表单：本页不做任何缓存 / 回填，未提交的内容只在本次停留期间存在，
-// 点返回、侧边栏跳转、点取消都会丢掉（弹窗文案与这个行为保持一致）。
 // 表单是否已提交成功：提交后跳转会走同一个路由守卫，靠它放行而不是弹确认
 let formSubmitted = false
 // 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
@@ -691,6 +714,11 @@ onMounted(() => {
     // 编辑：OC 用 curClone，探索页/克隆进入编辑态时用 cloneData 兜底
     isEdit.value = true
     fillFromCharacter(curClone.value || cloneData.value)
+    // 编辑人设：把开关还原成这个人设当前是不是默认，避免打开编辑就默认勾上、
+    // 一提交反而把非默认的人设改成了默认
+    if (isPersona.value) {
+      isDefaultPersona.value = Boolean((curClone.value || cloneData.value)?.is_default)
+    }
     // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     const expiring = findExpiringImage()
     if (expiring) promptReuploadExpiringImage(expiring)
@@ -896,8 +924,9 @@ const handleGenerateActionError = (error) => {
     return true
   }
   if (obj.action === 'store') {
-    // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次，
-    // 未填完的内容照旧由表单缓存保留（组件卸载时正常落盘）
+    // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次。
+    // 本页不缓存表单，跳过去之后未填完的内容就没了 —— 这是钻石不足这条链路上
+    // 预期内的代价（用户得先充值才能继续）。
     skipLeaveConfirm = true
     router.push(getStorePath())
     return true
@@ -1135,20 +1164,9 @@ const onPhotoClick = (type) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// 重试时给未签名的 URL 加时间戳，换一个 CDN 缓存键，绕开那份「没有 CORS 头」的副本。
-//
-// 背景（实测 img4ai.emarachat.ai，链路是 浏览器 → Cloudflare → CloudFront → 源站）：
-// 每个图片 URL 在 CDN 上只缓存一份副本，副本带不带 Access-Control-Allow-Origin 在
-// 「种进去」那一刻就定了，之后对该 URL 是粘性的 —— 实测同一个缓存键连续请求结果一致
-// （要么一直有、要么一直没有），换一个缓存键才会重新掷一次。响应又没有 Vary，
-// 所以这份副本对所有人、所有浏览器生效。
-// 一旦某个 URL 被缓存成不带 ACAO 的副本，之后所有 fetch（也就是所有裁剪尝试）在
-// cache-control: max-age=14400 到期前都会失败 —— 这是「有时候裁剪不了、过一阵又好了」
-// 的来源。最可能把它种进去的是不带 Origin 的请求（<img> 的 no-cors 加载），
-// 因为源站只在有 Origin 时才回这个头。
-//
-// 所以第一次仍用原 URL —— 命中好副本时直接成功，也不浪费浏览器缓存；
-// 失败后再换缓存键重试（每换一次就是一次新的机会，见下面 retries 的取值）。
+// 重试时给未签名的 URL 加时间戳，绕开 CDN 缓存的「无 CORS 头」副本。
+// 带签名的 URL（sig / exp / signature / token）不能追加参数，否则签名直接失效，
+// 追加了也拿不到新副本 —— 这类 URL 的「重试」只是在等退避（见 downloadImageToLocal）。
 const withCacheBust = (url, attempt) => {
   if (attempt === 0) return url
   // 带签名的 URL 不能追加参数，否则签名失效
@@ -1156,19 +1174,16 @@ const withCacheBust = (url, attempt) => {
   return url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`
 }
 
+// 是否是带签名的媒体地址：这类地址追加参数会失效，且重试命中的还是同一个 CDN 缓存键
+const isSignedMediaUrl = (url) => /[?&](sig|exp|signature|token)=/i.test(url)
+
 // 将图片下载为本地 data URL
-// 图床的 CORS 头不稳定、缓存里还可能存着坏副本，所以这里做多次重试，
-// 成功返回 data URL，全部失败返回 ''（调用方据此退回到「手动下载后重新选择」的引导）
-//
-// 重试次数分两种：
-// - 未签名 URL：每次重试都会换一个缓存键、重新掷一次（实测新键拿到带 ACAO 副本的概率
-//   大约五到七成），所以给足 5 次；
-// - 带签名 URL（sig/exp/token…）：加不了时间戳，withCacheBust 会原样返回同一个地址，
-//   重试换不到新副本、只是把退避时间叠加一遍（5 次约 5 秒）才落到「手动下载」兜底。
-//   这种只保留 2 次，够覆盖网络抖动即可。
-const downloadImageToLocal = async(url, retries = 5) => {
-  const isSignedUrl = /[?&](sig|exp|signature|token)=/i.test(url)
-  const maxAttempts = isSignedUrl ? Math.min(retries, 2) : retries
+// 部分 CDN（如 media.soultalk.cc）首次请求可能返回不带 CORS 头的缓存副本，
+// 这里做多次重试 + 缓存穿透，成功返回 data URL，全部失败返回 ''。
+// 带签名的地址无法穿透缓存（withCacheBust 会原样返回），多试只会白等退避时间，
+// 所以这类地址只试一次，失败直接交给「手动下载」引导兜底。
+const downloadImageToLocal = async(url, retries = 3) => {
+  const maxAttempts = isSignedMediaUrl(url) ? 1 : retries
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const res = await fetch(withCacheBust(url, attempt))
@@ -1189,7 +1204,7 @@ const downloadImageToLocal = async(url, retries = 5) => {
       console.warn(`下载图片失败（第 ${attempt + 1} 次）:`, url, error?.message)
     }
     // 指数退避后重试
-    if (attempt < retries - 1) await sleep(500 * (attempt + 1))
+    if (attempt < maxAttempts - 1) await sleep(500 * (attempt + 1))
   }
   return ''
 }
@@ -1520,24 +1535,6 @@ const getTagsList = async() => {
   }
 }
 
-/**
- * 标签名的显示文案。
- *
- * 标签字典接口（/v3/ai/cteated-tags）只返回英文 name + count，不做多语言，
- * 所以标签名的本地化放在前端：命中 i18n 的 tag.* 就用当前语言，
- * 查不到（后端新增标签、用户手写的标签）原样显示，不会出现空白。
- * 注意只影响「显示」：选中值、提交给服务端的仍然是英文 name，保证各语言下数据一致。
- */
-const tagLabel = (name) => {
-  const value = String(name || '')
-  if (!value) return ''
-  // 后端将来若像分类接口那样补了 localized_name，优先用它
-  const hit = tagsArr.value.find(item => item?.name === value)
-  if (hit?.localized_name) return hit.localized_name
-  const key = `tag.${value}`
-  return te(key) ? t(key) : value
-}
-
 // 选择标签
 const clickTags = (data) => {
   const index = tags.value.findIndex((item) => item === data.name)
@@ -1565,6 +1562,11 @@ const AI_WRITE_FIELD_TYPE = {
   background: '5',
   dialogue: '6'
 }
+
+// create-text 是后端整段角色文案的 LLM 生成，实测单次就要 20~35s（编辑态入参更全时更慢）。
+// 原来 30s 的硬超时会把仍在生成的请求掐断，统一落到 catch 里的「生成失败，请重试」。
+// 放宽到 90s（仍低于 http.js 里 100s 的全局上限），让慢不再等于失败。
+const AI_WRITE_TIMEOUT_MS = 90000
 
 // 点击AI生成文字
 const clickAiWrite = (field) => {
@@ -1646,7 +1648,7 @@ const aiWrite = async(data) => {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => {
     abortController.abort()
-  }, 30000)
+  }, AI_WRITE_TIMEOUT_MS)
 
   try {
     const res = await getAiText(
@@ -1655,7 +1657,7 @@ const aiWrite = async(data) => {
         character: data.character
       },
       {
-        timeout: 30000,
+        timeout: AI_WRITE_TIMEOUT_MS,
         maxRetry: 0,
         signal: abortController.signal,
         silent: true
@@ -1928,12 +1930,16 @@ const submit = async() => {
       // 以前只特判了聊天页，其余一律跳角色详情页，于是从创作中心点「编辑」进来、
       // 改完点更新，人会被丢到角色页而不是回到创作中心。
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-      const returnRoute = returnTo ? router.resolve(returnTo) : null
+      
+       // 1. 采用同事的安全校验：returnTo 来自路由 query（外部可控）
+      // 只接受站内相对路径（'/' 开头且不是 '//'），避免被拼出站外地址（开放重定向漏洞）。
+      const isInternalPath = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')
+      const returnRoute = isInternalPath ? router.resolve(returnTo) : null
+      
+      // 2. 保留你的返回逻辑：判断是否是 chat
       const backToChat = returnRoute?.name === 'chat'
-      // returnTo 来自 URL query，属于外部可控输入，不能只看「路径能匹配到路由」：
-      // 像 /character/:id 这种带必填参数的页面，路径能匹配但参数缺失/失效时会落到空白页，
-      // 而这里是 replace —— 用户按返回键也回不到编辑表单了。
-      // 所以只认这几个已知的编辑入口，其余一律走下面的角色详情页兜底。
+      
+      // 3. 保留你的白名单和参数缺失兜底逻辑（用户按返回键回不到表单的防御）
       const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
       const canReturnToOrigin =
         Boolean(returnRoute?.matched?.length) &&
@@ -1951,25 +1957,33 @@ const submit = async() => {
           // 只作用于「更新」分支，新建流程仍走下面的列表插入逻辑。
           router.replace(returnTo)
         } else if (editingId) {
-          // 拿不到来源（直接打开或刷新过编辑页）时才回角色详情页看结果（详情页会重新拉一次接口）
-          router.push({
-            name: 'character',
-            params: {
-              lang: route.params.lang,
-              characterId: editingId
-            }
-          })
+          // 更新成功后不再跳角色主页：回到用户进来的那一页
+          //（个人中心 / 创作中心 / 角色主页），口径和同页的「取消」一致，
+          // returnTo 缺失或不是站内路径时才回落到创作中心。
+          safeBackNavigate({ router, route, defaultBasePath: 'create' })
         } else {
-          // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
-          // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
-          // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
-          localStorage.setItem('character', JSON.stringify(res))
-          router.push({
+          const creationCenterTarget = {
             path: '/create',
             query: {
               action: 'create'
             }
-          })
+          }
+          // 创建完成后停在哪，取决于从哪进来的：
+          // - 创作中心自己的入口（returnTo 就是创作中心，或没带来源信息）：留在创作中心，
+          //   把刚建好的角色插进列表（走 localStorage 那条既有链路）；
+          // - 个人中心等其它入口：回到进来的那一页（那一页自己会重新拉列表），
+          //   创建页这一层不留在历史里，返回按钮也就不会再退回这张已经提交过的空表单。
+          const cameFromCreationCenter = !isInternalPath
+            || router.resolve(returnTo).name === 'create'
+          if (cameFromCreationCenter) {
+            // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
+            // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
+            // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
+            localStorage.setItem('character', JSON.stringify(res))
+            router.push(creationCenterTarget)
+          } else {
+            router.replace(returnTo)
+          }
         }
       }
     } else {

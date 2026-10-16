@@ -95,6 +95,22 @@ export const normalizeMediaUrl = (payload = {}, mediaType) =>
     ? firstRemoteUrl([payload.video, payload.url, payload.mp4])
     : firstRemoteUrl([payload.image, payload.url, payload.video, payload.mp4])
 
+// 拍平嵌套数组后收集全部合法远端地址（用于「封面是不是参考图」这类包含判断）。
+// 深度给到 3：外层包装 + 参考图数组 + 偶发的再包一层，都要能挖到。
+const collectRemoteUrls = (value, depth = 3) => {
+  if (depth < 0 || value === undefined || value === null) return []
+  if (Array.isArray(value)) return value.flatMap(item => collectRemoteUrls(item, depth - 1))
+  const url = normalizeRemoteMediaUrl(value)
+  return url ? [url] : []
+}
+
+/**
+ * 候选链里不能出现 request.image / payload.requestSnapshot?.image：
+ * 视频请求只带 image、不带 cover（见 buildAiVideoRequest），一旦把参考图算成封面，
+ * 工作区里所有视频卡片都会显示同一张参考图。
+ * 图片请求同时带 cover 和 image（AiImageWorkspace.vue 的 cover: referenceUrl），
+ * 去掉 image 不影响「生成中显示参考图占位」。
+ */
 export const normalizePosterUrl = (payload = {}, request = {}) =>
   firstRemoteUrl([
     payload.poster,
@@ -107,12 +123,53 @@ export const normalizePosterUrl = (payload = {}, request = {}) =>
     request.poster,
     request.static_cover,
     request.cover,
-    request.image,
     payload.requestSnapshot?.poster,
     payload.requestSnapshot?.static_cover,
-    payload.requestSnapshot?.cover,
-    payload.requestSnapshot?.image
+    payload.requestSnapshot?.cover
   ])
+
+// 同源同路径：签名 URL 每次读取都会换 exp / 签名，只有 origin + pathname 是稳定身份。
+const mediaResourcePath = value => {
+  try {
+    const url = new URL(value)
+    return `${url.origin}${url.pathname}`
+  } catch {
+    return ''
+  }
+}
+
+// 签名 URL 一定带 exp / sig / signature / token 之类的查询参数（口径见 signedMediaUrl.js）。
+// 只有这类地址才存在「后端重新签发 → 同源同路径、查询串不同」的情况；
+// requestSnapshot.cover 之类可能只是普通兜底地址，不能拿来做同源同路径比对。
+const SIGNED_MEDIA_URL_PATTERN = /[?&](?:sig|exp|signature|token)=/i
+const isSignedMediaUrl = value => SIGNED_MEDIA_URL_PATTERN.test(String(value || ''))
+
+/**
+ * 视频封面是不是「发起生成时带的参考图」。
+ *
+ * 旧版本把 request.image / requestSnapshot.image 放进了 normalizePosterUrl 的候选链，
+ * 于是本地已持久化的视频任务 posterUrl 可能就是参考图。这类值不是这条视频的封面，
+ * 加载时需要清掉，否则整列视频会一直显示同一张参考图。
+ *
+ * 只比对完整地址会漏掉「同一张图换了签名」：角色主页「让他动起来」带进来的参考图是带
+ * exp 的签名地址，后端存下来再读出来会重新签发（同源同路径、查询串不同），于是这类
+ * 影片的封面会留下来 —— 表现为只有从角色页生成的影片会闪出那张角色大图。
+ * 签名/有效期只体现在查询串里，路径才是图片本身的身份，所以这里同时比对同源同路径。
+ */
+export const isReferenceImagePoster = (posterUrl, requestSnapshot = {}) => {
+  const poster = normalizeRemoteMediaUrl(posterUrl)
+  if (!poster) return false
+  const references = collectRemoteUrls([requestSnapshot?.image, requestSnapshot?.cover])
+  if (references.includes(poster)) return true
+
+  const posterPath = mediaResourcePath(poster)
+  if (!posterPath) return false
+  // 只对确认是签名地址的参考图做同源同路径比对：签名地址续期后会换 exp，只有 path 稳定。
+  // 非签名地址按完整地址比对即可，否则真实封面与某张兜底图恰好同路径时会被误判成参考图而清空。
+  return references.some(reference =>
+    isSignedMediaUrl(reference) && mediaResourcePath(reference) === posterPath
+  )
+}
 
 export const normalizeTaskResponse = (payload = {}, mediaType) => {
   const resultUrl = normalizeMediaUrl(payload, mediaType)
@@ -211,13 +268,20 @@ export const normalizeCompletedTaskHistoryCard = task => {
   const resultField = task.mediaType === MEDIA_TYPE.VIDEO
     ? { video: resultUrl }
     : { image: resultUrl }
-  return normalizeHistoryCard({
+  const card = normalizeHistoryCard({
     taskId: task.taskId,
     type: task.mediaType,
     ...resultField,
     cover: task.posterUrl,
     requestSnapshot: task.requestSnapshot
   })
+  if (!card) return null
+  // 排序时间统一取「完成时间，缺失时回落到创建时间」，与 store 持久化（state.js）、
+  // 角色媒体同步（characterMediaEntries.js）的口径一致。
+  // normalizeHistoryCard 不返回这个字段，所以在外面补上；缺了它调用方只能按 completedAt 排，
+  // 旧记录 completedAt 为 null 时会被当成 0 沉到列表末尾。
+  card.createdAt = Number(task.completedAt || task.createdAt || 0)
+  return card
 }
 
 export const getHistoryCardAliases = card => {
@@ -258,6 +322,18 @@ const isSameHistoryTaskAcrossSources = (localCard, remoteCard) => {
 }
 
 // 远端记录覆盖已同步的本地记录，本地只补充服务端尚未返回的完成任务。
+//
+// 注意：服务端只保证「按时间倒序返回」，并不下发时间戳，所以本地补充的卡片不能一律
+// 放在最前面。本地记录里既有刚生成、服务端还没落库的新卡片（本来就该在最前面），
+// 也有更早、要等后面几页才会返回的旧卡片——把它们也顶到最前面，首屏顺序就会错乱，
+// 表现为「一开始顺序不对，加载更多把重复项去掉之后顺序才对」。
+//
+// 这里用「本地卡片里能和服务端卡片匹配上的那些」当锚点：本地独有卡片按本地顺序
+// 插到相邻锚点之间，于是新卡片仍在最前面，旧卡片落到它该在的位置。
+// 一份都匹配不上（例如换了设备 / 换了账号）时退回旧行为：本地独有卡片放最前面。
+//
+// 入参约定：localItems 必须已经按时间倒序排好（两个调用方都是这么传的），
+// remoteItems 保持接口返回顺序。
 export const mergeLocalAndRemoteHistoryCards = (localItems = [], remoteItems = []) => {
   const remoteCards = Array.isArray(remoteItems) ? remoteItems.filter(Boolean) : []
   const uniqueLocalCards = []
@@ -267,12 +343,59 @@ export const mergeLocalAndRemoteHistoryCards = (localItems = [], remoteItems = [
     uniqueLocalCards.push(card)
   }
 
-  return [
-    ...uniqueLocalCards.filter(localCard =>
-      !remoteCards.some(remoteCard => isSameHistoryTaskAcrossSources(localCard, remoteCard))
-    ),
-    ...remoteCards
-  ]
+  if (!remoteCards.length) return uniqueLocalCards
+
+  const findRemoteIndex = (localCard, from = 0) => {
+    for (let index = from; index < remoteCards.length; index += 1) {
+      if (isSameHistoryTaskAcrossSources(localCard, remoteCards[index])) return index
+    }
+    return -1
+  }
+
+  // 锚点：本地第 localIndex 张 = 服务端第 remoteIndex 张
+  const anchors = []
+  uniqueLocalCards.forEach((localCard, localIndex) => {
+    const remoteIndex = findRemoteIndex(localCard)
+    if (remoteIndex >= 0) anchors.push({ localIndex, remoteIndex })
+  })
+
+  // 一条都对不上：保持旧行为，本地独有卡片放最前面
+  if (!anchors.length) return [...uniqueLocalCards, ...remoteCards]
+
+  const merged = []
+  const emittedRemoteIndexes = new Set()
+  let localCursor = 0
+  let remoteCursor = 0
+
+  const emitRemoteUpTo = (endIndex) => {
+    for (; remoteCursor < endIndex; remoteCursor += 1) {
+      if (emittedRemoteIndexes.has(remoteCursor)) continue
+      emittedRemoteIndexes.add(remoteCursor)
+      merged.push(remoteCards[remoteCursor])
+    }
+  }
+  const emitLocalOnlyBefore = (endLocalIndex) => {
+    for (; localCursor < endLocalIndex; localCursor += 1) {
+      const localCard = uniqueLocalCards[localCursor]
+      if (findRemoteIndex(localCard) >= 0) continue
+      merged.push(localCard)
+    }
+  }
+
+  anchors.forEach((anchor) => {
+    // 锚点对应的服务端卡片之前，先按服务端顺序补齐；本地独有卡片贴在锚点前面
+    emitRemoteUpTo(anchor.remoteIndex)
+    emitLocalOnlyBefore(anchor.localIndex)
+    if (remoteCursor <= anchor.remoteIndex) {
+      emitRemoteUpTo(anchor.remoteIndex + 1)
+    }
+    localCursor = Math.max(localCursor, anchor.localIndex + 1)
+  })
+
+  emitRemoteUpTo(remoteCards.length)
+  // 比服务端已返回内容还早、且服务端没有的本地记录，排在最后
+  emitLocalOnlyBefore(uniqueLocalCards.length)
+  return merged
 }
 
 export const resolveHistoryPage = (state = {}, page = {}, pageNumber = 1) => {

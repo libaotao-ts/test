@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "Girl",
-    "Anime": "Anime",
-    "Game": "Game",
-    "Happy": "Happy",
-    "enthusiastic": "Enthusiastic",
-    "optimistic": "Optimistic",
-    "confident": "Confident",
-    "pessimistic": "Pessimistic",
-    "Male": "Male",
-    "Novel": "Novel",
-    "OC": "OC",
-    "Love": "Love",
-    "Popular": "Popular"
-  },
   "settings": {
     "language": "Language"
   },
@@ -50,7 +35,28 @@
     "finish": "Finish",
     "unexpectedErrorTryLater": "An unexpected error happened, please try again later",
     "like": "Like",
-    "favorite": "Favorite"
+    "favorite": "Favorite",
+    "creator": "Creator:"
+  },
+  "creatorPage": {
+    "back": "Back",
+    "more": "More",
+    "roles": "Characters",
+    "album": "Album",
+    "favorites": "Favorites",
+    "liked": "Liked",
+    "unfavorite": "Unfavorite",
+    "unlike": "Unlike",
+    "follow": "Follow",
+    "followed": "Following",
+    "fans": "Fans",
+    "fansCount": "{count} Fans",
+    "empty": "Nothing here yet",
+    "viewAll": "View all",
+    "gems": "Gems",
+    "purchase": "Purchase",
+    "claimFreeGems": "Claim free gems",
+    "personaTitle": "Create your own persona"
   },
   "persona": {
     "createTitle": "Create Your Persona",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "Default persona updated",
     "setDefaultFailed": "Failed to set default persona",
     "cannotDeleteDefault": "The default persona cannot be deleted. Set another persona as default first.",
+    "deleteConfirm": "Are you sure you want to delete this persona?",
     "setDefaultLockedGuide": "Your first persona is used as the default persona automatically."
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "Name updated",
     "nameEmpty": "Name cannot be empty",
     "namePlaceholder": "Enter your name",
-    "editName": "Edit Name"
+    "editName": "Edit Name",
+    "personalCenter": "Personal Center"
   },
   "story": {
     "startYourStory": "Start Your Story",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "Confirm to clear search history",
     "clearHistoryConfirmMessage": "After clearing, it cannot be restored",
     "searchFavoriteAi": "Search Your Favorite AI",
-    "noResult": "No search result"
+    "noResult": "No search result",
+    "noMore": "No more results"
   },
   "gems": {
     "lowMessagesTitle": "Oops, you're running low on messages~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "Rewards only available today",
     "success": "Check-in successful",
     "retryLater": "Please try again later."
+  },
+  "feedback": {
+    "title": "We're happy to hear your feedback",
+    "formTitle": "Feedback Form",
+    "viewReplies": "View replies",
+    "hint": "Click the top right corner to view replies",
+    "userId": "User ID",
+    "message": "Message",
+    "messageRequired": "Message is required",
+    "messageMinLength": "Message must contain at least 10 characters",
+    "submit": "SUBMIT FEEDBACK",
+    "sendSuccess": "Thank you! Your feedback has been sent successfully.",
+    "mailbox": "Mailbox",
+    "empty": "No records yet"
   }
 }

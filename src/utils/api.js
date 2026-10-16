@@ -6,6 +6,28 @@ export const getUserInfo = (params) => {
   return http.post('/v3/ai/userinfo', params)
 }
 
+// 创作者主页资料：userId 传来源角色 id，targetId 传创作者 user_id
+// 返回 { user_id, name, avatar, subscribed, subscription_type, following, followers, is_official }
+export const getCreatorProfile = (params) => {
+  return http.get('/v3/ai/profile', {
+    ...params
+  })
+}
+
+// 创作者主页
+export const getFollowingList = (params) => {
+  return http.get('/v3/ai/following', {
+    ...params
+  })
+}
+
+// 粉丝列表
+export const getFollowersList = (params) => {
+  return http.get('/v3/ai/followers', {
+    ...params
+  })
+}
+
 // 用户钻石记录
 export const getUserHistory = (params) => {
   return http.post('/v3/ai/userHistory', {
@@ -96,6 +118,13 @@ export const submitReport = (params) => {
 // 删除消息（撤回）：删除指定用户消息及其之后的所有消息
 export const deleteMessages = (params) => {
   return http.delete('/v3/ai/deleteMessages', {
+    ...params
+  })
+}
+
+//编辑聊天时发送的消息
+export const editMessage = (params) => {
+  return http.patch('/v3/ai/chat/message', {
     ...params
   })
 }
@@ -202,10 +231,11 @@ export const getHotSearchTags = (params) => {
 }
 
 // 搜索建议
-export const getSearchSuggest = (params) => {
+// config 用于透传 axios 原生配置（signal / maxRetry 等），不传时行为与之前一致
+export const getSearchSuggest = (params, config = {}) => {
   return http.get('/v3/ai/suggestions', {
     ...params
-  })
+  }, config)
 }
 
 // 搜索角色
@@ -432,17 +462,22 @@ export const cryptoPay = async(userId, product) => {
   })
 }
 
-export const trackEvent = async(event) => {
-  // add user-agent and timezone info to event
-  Object.keys(event).forEach(key => {
-    if (event[key] === null) {
-      event[key] = {}
-    }
-    event[key].user_agent = navigator.userAgent
-    event[key].timezone = 'UTC' + new Date().getTimezoneOffset() / -60
+export const trackEvents = async(events) => {
+  const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent
+  const timezone = 'UTC' + new Date().getTimezoneOffset() / -60
+
+  events.forEach((event) => {
+    Object.keys(event).forEach((key) => {
+      if (!event[key] || typeof event[key] !== 'object') {
+        event[key] = {}
+      }
+      event[key].user_agent = userAgent
+      event[key].timezone = timezone
+    })
   })
-  return http.post('/v3/ai/events', [event])
+  return http.post('/v3/ai/events', events)
 }
+export const trackEvent = async(event) => trackEvents([event])
 
 //点赞
 export const like = async(params) => {
@@ -468,6 +503,20 @@ export const unlike = async(params) => {
 //取消收藏
 export const unfavorite = async(params) => {
   return http.post('/v3/ai/unfavorite', {
+    ...params
+  })
+}
+
+//关注创作者（followerId 传来源角色 id，followeeId 传创作者 user_id）
+export const follow = async(params) => {
+  return http.post('/v3/ai/follow', {
+    ...params
+  })
+}
+
+//取消关注创作者
+export const unfollow = async(params) => {
+  return http.post('/v3/ai/unfollow', {
     ...params
   })
 }
@@ -505,3 +554,16 @@ export const recallMessage = async(params) => {
   return http.delete('/v3/ai/deleteMessages', { data: { ...params } })
 }
 
+// feedback发送消息
+export const sendFeedbackMessage = async(params) => {
+  return http.post('/v2/api/create', {
+    ...params
+  })
+}
+
+//获取feedback消息列表
+export const getFeedbackMessageList = async(params) => {
+  return http.get('/v2/api/feedbackbyname', {
+    ...params
+  })
+}

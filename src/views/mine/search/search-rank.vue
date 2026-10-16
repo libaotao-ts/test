@@ -15,23 +15,11 @@
       <div class="lock-box" v-if="isPaid(item)">
         <img src="@/assets/pic/lock-icon.png" alt="" />
       </div>
+      <!-- 右上角点赞 / 收藏：复用角色主页那套按钮 -->
+      <CharacterCardActions :item="item" />
       <div class="item-info">
-        <!-- 角色名 + 点赞/收藏按钮组：按钮只做布局样式，@click.stop 避免触发整卡跳转 -->
         <div class="title-row">
           <div class="title" :title="item.name">{{ item.name }}</div>
-          <CharacterNameActions
-            variant="overlay"
-            size="sm"
-            :liked="getInteraction(item).liked"
-            :favorited="getInteraction(item).favorited"
-            :like-count="getInteraction(item).likes"
-            :favorite-count="getInteraction(item).favorites"
-            :disabled-like="isInteractionPending(item.uuid, 'like')"
-            :disabled-favorite="isInteractionPending(item.uuid, 'favorite')"
-            :like-label="$t('common.like')"
-            :favorite-label="$t('common.favorite')"
-            @change="(payload) => handleNameActionChange(item, payload)"
-          />
         </div>
         <div class="tags">
           <template v-for="(i, index) in item.personality">
@@ -44,6 +32,7 @@
       </div>
     </div>
     <div class="loading-img" v-if="more"><img src="@/assets/pic/loading.svg" alt="" /></div>
+    <div class="no-more-tip" v-else-if="isSearch">{{ $t('search.noMore') }}</div>
     <div ref="targetRef" class="bottom-loading"></div>
   </div>
   <div class="default-container" v-else>
@@ -54,6 +43,7 @@
 </template>
 
 <script setup>
+import CharacterCardActions from '@/components/CharacterCardActions.vue'
 import { createNewChatData, enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
@@ -62,9 +52,7 @@ import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { defineEmits, defineProps, onMounted, reactive, ref, watch } from 'vue'
-import CharacterNameActions from '@/components/CharacterNameActions.vue'
-import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { defineEmits, defineProps, onMounted, ref, watch } from 'vue'
 
 const store = useCharacterInfo()
 const mainStore = useMainStore()
@@ -75,91 +63,13 @@ const targetRef = ref(null)
 const isLoading = ref(false)
 const more = ref(false)
 const morePage = ref(1)
-
-// 每个角色一份点赞/收藏的本地状态（列表接口暂不返回，接口补上后会自动带上初始值）
-const interactionMap = reactive({})
-// 在途锁按「角色 + 类型」区分：点赞和收藏互不阻塞
-const pendingInteractions = reactive({})
-const isInteractionPending = (uuid, type) => Boolean(uuid && pendingInteractions[`${uuid}:${type}`])
-
-const getInteraction = (item) => {
-  const key = item?.uuid
-  if (!key) return { liked: false, favorited: false, likes: 0, favorites: 0 }
-  // 渲染阶段只读取，不写入 map，避免渲染过程中改状态
-  return interactionMap[key] || {
-    liked: Boolean(item.is_like),
-    favorited: Boolean(item.is_favorite),
-    likes: item.stats?.likes ?? 0,
-    favorites: item.stats?.favorites ?? 0
-  }
-}
-
-// 列表接口暂时不返回点赞/收藏状态：列表更新时用本地意图补上最近一次点击的结果。
-// 服务端追上后 resolveInteractionState 会返回服务端值，并清掉本地缓存。
-watch(
-  () => props.dataArr,
-  (list) => {
-    (Array.isArray(list) ? list : []).forEach((item) => {
-      const key = item?.uuid
-      if (!key || interactionMap[key]) return
-      const resolved = resolveInteractionState({
-        characterId: key,
-        liked: item.is_like,
-        favorited: item.is_favorite,
-        likes: item.stats?.likes ?? 0,
-        favorites: item.stats?.favorites ?? 0
-      })
-      // 只有本地意图确实改变了展示值时才落 map，避免无谓写入
-      if (resolved.liked !== Boolean(item.is_like) || resolved.favorited !== Boolean(item.is_favorite)) {
-        interactionMap[key] = { ...resolved }
-      }
-    })
-  },
-  { immediate: true }
-)
-
-// 点赞/收藏：先本地乐观更新，再提交接口；失败回滚该角色的状态
-const handleNameActionChange = async(item, { type, active, count }) => {
-  const key = item?.uuid
-  if (!key || isInteractionPending(key, type)) return
-
-  // 交互时才把该角色的状态落到 map，后续渲染直接复用
-  if (!interactionMap[key]) {
-    interactionMap[key] = {
-      liked: Boolean(item.is_like),
-      favorited: Boolean(item.is_favorite),
-      likes: item.stats?.likes ?? 0,
-      favorites: item.stats?.favorites ?? 0
-    }
-  }
-  const state = interactionMap[key]
-  const isLike = type === 'like'
-  const previous = isLike
-    ? { liked: state.liked, likes: state.likes }
-    : { favorited: state.favorited, favorites: state.favorites }
-
-  if (isLike) {
-    state.liked = active
-    state.likes = count
-  } else {
-    state.favorited = active
-    state.favorites = count
-  }
-
-  // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
-  markInteractionIntent(key, type, active)
-
-  const pendingKey = `${key}:${type}`
-  pendingInteractions[pendingKey] = true
-  const { ok } = await submitCharacterInteraction({ type, active, characterId: key })
-  delete pendingInteractions[pendingKey]
-
-  // 只回滚失败的那一项
-  if (!ok) {
-    clearInteractionIntent(key, type)
-    Object.assign(state, previous)
-  }
-}
+let requestSeq = 0 // 每次发起「加载更多」请求自增，用于识别过期响应
+// 最近一次由本组件发起、等待被 dataArr 变化消费的「追加」标记：{ keyword, size }。
+// 必须是一次性的：登记 → 父组件 getMore 同步 concat → 紧随其后的那次 dataArr 变化消费掉它。
+// 如果用「关键词」这种常驻状态来判断，同关键词的重复搜索会被误判成加载更多追加。
+let pendingAppend = null
+// 上一次 dataArr 的条数：用来确认这次变化正好是「在旧列表尾部追加了 size 条」
+let lastListLength = 0
 
 const emit = defineEmits(['getMore'])
 const props = defineProps({
@@ -185,9 +95,13 @@ const props = defineProps({
   }
 })
 
+// 初始列表长度：父组件持有 dataArr，加载更多就是在它的尾部 concat
+lastListLength = Array.isArray(props.dataArr) ? props.dataArr.length : 0
+
 onMounted(() => {
   more.value = props.hasMore
-  morePage.value = props.page
+  const initPage = Number(props.page)
+  morePage.value = Number.isFinite(initPage) && initPage > 0 ? initPage : 1
   useIntersectionObserver(
     targetRef,
     ([{ isIntersecting }]) => {
@@ -201,10 +115,22 @@ onMounted(() => {
 
 watch(
   () => props.dataArr,
-  (newVal) => {
-    if (newVal.length) {
-      more.value = props.hasMore
-    }
+  (list) => {
+    const pending = pendingAppend
+    // 一次性标记：不管这次是不是本次追加，都先作废，避免同关键词的新搜索被误判成追加
+    pendingAppend = null
+
+    const length = Array.isArray(list) ? list.length : 0
+    const isLoadMoreAppend = Boolean(pending) &&
+      pending.keyword === props.keyword &&
+      length === lastListLength + pending.size
+    lastListLength = length
+
+    // 加载更多造成的数据追加，保留当前翻页状态
+    if (isLoadMoreAppend) return
+    // 新的搜索（含空结果、同关键词重复搜索），页码从第一页重新开始，避免残留上一轮的翻页状态
+    morePage.value = 1
+    more.value = props.hasMore
   }
 )
 
@@ -232,25 +158,67 @@ const changeUnlockFlag = async(data) => {
 
 // 加载更多数据的函数
 const loadMoreData = async() => {
-  if (more.value) {
-    if (isLoading.value) return
-    isLoading.value = true
-    searchCharacterFn(morePage.value + 1)
+  // has_more 为 false 说明已经到底，不再请求
+  if (!more.value) return
+  if (isLoading.value) return
+  const currentPage = Number(morePage.value)
+  if (!Number.isFinite(currentPage) || currentPage < 1) {
+    more.value = false
+    return
   }
+  isLoading.value = true
+  searchCharacterFn(currentPage + 1)
 }
 
 // 搜索角色
 const searchCharacterFn = async(page = 1) => {
+  const pageNum = Number(page)
+  if (!Number.isFinite(pageNum) || pageNum < 1) {
+    isLoading.value = false
+    more.value = false
+    return
+  }
+
+  const seq = ++requestSeq
+  const requestKeyword = props.keyword
+  // 记下发起请求时的列表引用：请求期间列表被整体替换（用户发起了新搜索 / 清空搜索），
+  // 这条响应就属于旧列表，不能再往新列表里追加
+  const listAtRequest = props.dataArr
+
   try {
     const res = await searchCharacter({
       userId: user.value?.user_id,
-      keyword: props.keyword,
-      page: page
+      keyword: requestKeyword,
+      page: pageNum
     })
+    // 响应返回时若已发起更新的请求，或关键词已切换（用户发起了新搜索），
+    // 则该响应已过期，丢弃以免把旧关键词的数据拼接进新搜索结果
+    if (seq !== requestSeq || requestKeyword !== props.keyword) {
+      isLoading.value = false
+      return
+    }
+    // 同关键词的重复搜索不会被上面的关键词判断拦住（requestKeyword === props.keyword），
+    // 所以这里再比一次列表引用：列表已被替换说明这是上一轮的响应，直接丢弃。
+    // 否则会把上一页的旧数据追加进新搜索结果，还会让 watch 把这次新搜索误判成「加载更多追加」。
+    if (props.dataArr !== listAtRequest) {
+      isLoading.value = false
+      return
+    }
     if (Array.isArray(res.characters) && res.characters.length > 0) {
+      // 先登记本次追加（一次性），再 emit：父组件在 getMore 里同步 concat，
+      // 紧随其后的那次 dataArr 变化才会被认成追加，消费后立即作废。
+      pendingAppend = { keyword: requestKeyword, size: res.characters.length }
       emit('getMore', res.characters)
-      more.value = res.has_more
-      morePage.value = res.page
+      // has_more 为 true 时页码加一，下次滚动继续请求；为 false 时说明已经到底，停止请求
+      more.value = Boolean(res.has_more)
+      if (more.value) {
+        morePage.value = pageNum
+      }
+    } else {
+      // 空结果：没有可追加的数据，必须显式停止翻页。
+      // 否则 has_more 仍为 true 时，哨位停在视口里会一直触发 loadMore，
+      // 反复请求下一页造成死循环。
+      more.value = false
     }
     isLoading.value = false
   } catch (error) {
@@ -408,6 +376,20 @@ const isPaid = (item) => {
         max-width: 100%;
         max-height: 100%;
       }
+    }
+
+    .no-more-tip {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 60px;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b3a6bf;
+      font-size: 14px;
+      pointer-events: none;
     }
 
     .bottom-loading {

@@ -81,24 +81,20 @@
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
           <div class="chat-message-box">
-            <!-- 消息文本内容 -->
-            <div class="chat-message-text">
-              <p
-                v-for="i in splitText(chat.init.message.content)"
-                :key="i.text"
-                :class="i.type === 3 ? 'text2' : ''"
-              >
-                {{ i.text }}
-              </p>
-            </div>
-            <!-- 消息图片 -->
-            <div
-              class="chat-message-image pointer"
-              @click="clickImage(chat.init.image)"
-              v-if="chat.init.image"
-            >
-              <img :src="chat.init.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
-            </div>
+            <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, mockGreetingBlocks || chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
+              <div v-if="block.type === 'text'" class="chat-message-text">
+                <p
+                  v-for="(i, textIndex) in splitText(block.text)"
+                  :key="`${textIndex}-${i.text}`"
+                  :class="i.type === 3 ? 'text2' : ''"
+                >
+                  {{ i.text }}
+                </p>
+              </div>
+              <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url)">
+                <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
+              </div>
+            </template>
           </div>
         </div>
 
@@ -135,39 +131,36 @@
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
             <div class="chat-message-box">
-              <div
-                v-if="item.message"
-                class="chat-message-text pointer"
-                @click="openMsgAction(index, $event, 'ai')"
-              >
-                <p
-                  v-for="i in splitText(item.message.content)"
-                  :key="i.text"
-                  :class="i.type === 3 ? 'text2' : ''"
+              <template v-for="(block, blockIndex) in getMessageBlocks(item.message, item.image, item.greeting_blocks)" :key="`${index}-${block.type}-${blockIndex}`">
+                <div
+                  v-if="block.type === 'text'"
+                  class="chat-message-text pointer"
+                  @click="openMsgAction(index, $event, 'ai')"
                 >
-                  {{ i.text }}
-                </p>
-                <!-- 消息模糊mask遮罩层 -->
-                <div v-if="item.masked" class="masked pointer" @click.stop="router.push(getStorePath())">
-                  <div class="get_pro">
-                    {{ $t('chat.getPro') }}
+                  <p
+                    v-for="(i, textIndex) in splitText(block.text)"
+                    :key="`${textIndex}-${i.text}`"
+                    :class="i.type === 3 ? 'text2' : ''"
+                  >
+                    {{ i.text }}
+                  </p>
+                  <!-- 消息模糊mask遮罩层 -->
+                  <div v-if="item.masked" class="masked pointer" @click.stop="router.push(getStorePath())">
+                    <div class="get_pro">
+                      {{ $t('chat.getPro') }}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <!-- 消息图片（可能需要付费解锁） -->
-              <div
-                class="chat-message-image pointer"
-                @click="clickImage(item.image, item.paid, item)"
-                v-if="item.image"
-              >
-                <img :src="item.image" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
-                <!-- 未付费时显示锁定图标 -->
-                <div class="img-lock" v-if="!item.paid">
-                  <el-icon size="26">
-                    <Lock />
-                  </el-icon>
+                <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url, item.paid, item)">
+                  <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
+                  <!-- 未付费时显示锁定图标 -->
+                  <div class="img-lock" v-if="!item.paid">
+                    <el-icon size="26">
+                      <Lock />
+                    </el-icon>
+                  </div>
                 </div>
-              </div>
+              </template>
               <!-- ai任务部分 -->
               <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
                 <div v-if="item?.taskImg" style="position: relative;height: 100%;">
@@ -210,7 +203,7 @@
               <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
                 class="re-btns"
-                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions && item.message?.content && !item.taskImg && !item.taskVideo && !item.image"
+                v-if="index + 1 === chat.messages.length && !item.masked && !messageLoading && !item.hideActions && getMessageBlocks(item.message, item.image, item.greeting_blocks).some(block => block.type === 'text') && !item.taskImg && !item.taskVideo && !item.image"
               >
                 <div class="re-btns-left" v-if="lastAiMessage">
                   <div
@@ -273,6 +266,7 @@
                 : 'translate(-50%, calc(-100% - 8px))'
             }"
           >
+            <div class="msg-action-item pointer" @click="openEditMessage">{{ $t('persona.edit') }}</div>
             <div class="msg-action-item pointer" @click="copyMessage">{{ $t('chat.copy') }}</div>
             <div
               v-if="msgAction.role !== 'ai'"
@@ -280,6 +274,28 @@
               @click="recallMessage"
             >
               {{ $t('chat.recall') }}
+            </div>
+          </div>
+        </Teleport>
+
+        <!-- 消息编辑弹窗 -->
+        <Teleport to="body">
+          <div v-if="editMessageDialog.visible" class="message-edit-overlay">
+            <div class="message-edit-dialog" role="dialog" aria-modal="true" @click.stop>
+              <textarea
+                v-model="editMessageDialog.content"
+                class="message-edit-textarea"
+                :disabled="editMessageDialog.saving"
+                autofocus
+              ></textarea>
+              <div class="message-edit-actions">
+                <button type="button" class="message-edit-cancel" :disabled="editMessageDialog.saving" @click="closeEditMessage">
+                  {{ $t('common.cancel') }}
+                </button>
+                <button type="button" class="message-edit-save" :disabled="editMessageDialog.saving" @click="saveEditedMessage">
+                  {{ $t('common.save') }}
+                </button>
+              </div>
             </div>
           </div>
         </Teleport>
@@ -330,33 +346,34 @@
           </div>
         </div>
 
-        <!-- 模型选择弹窗 -->
-        <div
-          class="model-container no-select pointer"
-          v-show="modelShow"
-          :class="[isMobel ? 'model-mobel' : '']"
-        >
-          <div
-            class="model-item"
-            v-for="item in modelArr"
-            :key="item.id"
-            @mousedown="changeModel(item)"
-          >
-            <div class="model-item-img pointer">
-              <img :src="model === item.client_id ? item.checked : item.unchecked" alt="" />
-            </div>
-            <div class="model-item-right">
-              <div class="model-item-title">{{ item.title }}</div>
-              <div class="model-item-sub">{{ item.subtitle }}</div>
-            </div>
-          </div>
-        </div>
+        <!-- 模型选择面板 -->
+        <ModelPanel
+          :visible="modelShow"
+          :models="modelArr"
+          :selected-model="currentModelId"
+          :current-conversation-tokens="currentConversationTokens"
+          :memory-min="currentModelMemoryMin"
+          :memory-max="currentModelMemoryMax"
+          :background="character.cover || character.avatar"
+          :apply-to-all="Boolean(allCharactersModelId)"
+          :memory-value="currentMemoryLimit"
+          :saving="modelSaving"
+          :loading="modelLoading"
+          @close="modelShow = false"
+          @save="handleModelPanelSave"
+        />
 
         <!-- ai功能弹窗 -->
         <div class="ai_pop" v-show="aiGenerate" ref="aiPopRef">
           <img class="ai_close" src="@/assets/pic/ai-close.png" alt="" @click="aiGenerate = false">
-          <h3>{{ character.gender.toLowerCase() == 'female' ? $t('chat.whatShouldSheDo') : $t('chat.whatShouldHeDo') }}</h3>
-          <p>{{ character.gender.toLowerCase() == 'female' ? $t('chat.tapMomentShe') : $t('chat.tapMomentHe') }}</p>
+          <!--
+            这里用 v-show，没展开也会参与渲染，所以性别必须走 characterGender（带兜底），
+            不能直接写 character.gender.toLowerCase()：会话里的角色资料可能是列表摘要数据
+            （个人主页的收藏 / 已喜歡列表只返回 uuid / name / cover / bio），读 undefined
+            会抛 TypeError，把整块聊天内容一起渲染不出来（右侧空白、左侧会话列表还在）。
+          -->
+          <h3>{{ isFemaleCharacter ? $t('chat.whatShouldSheDo') : $t('chat.whatShouldHeDo') }}</h3>
+          <p>{{ isFemaleCharacter ? $t('chat.tapMomentShe') : $t('chat.tapMomentHe') }}</p>
           <ul class="ai_photo" ref="scrollContainer"
             @wheel="handleWheel" @mousedown="startDrag"
             @mousemove="onDrag"
@@ -409,7 +426,7 @@
         <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift
             :avatar="character.cover || character.avatar"
-            :gender="character.gender.toLowerCase()"
+            :gender="characterGender"
             @close="GiftClose()"
             @has-sent-gift="hasSentGift"
           />
@@ -459,11 +476,11 @@
               class="footer-header-item pointer"
               tabindex="0"
               @click="clickModel"
-              @blur="modelShow = false"
             >
               <div class="footer-header-icon">
-                <!-- <img src="@/assets/pic/model-icon.png" /> -->
-                 <img :src="checkedImg" alt="">
+                <img src="@/assets/pic/model-icon.png" alt="model" />
+                <!-- 因为model接口中只返回clientid没有返回checked图片url -->
+                 <!-- <img :src="checkedImg" alt=""> -->
               </div>
               <div class="footer-header-name">{{ $t('chat.model') }}</div>
             </div>
@@ -647,12 +664,11 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages,
+import { generateInspirationAutoReply, getModel, changeModels, quarySku, queryCharacter, userChat, deleteMessages, editMessage,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
-import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
 import { getStorePath } from '@/utils/storeEntry'
 import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
@@ -668,8 +684,10 @@ import { useI18n } from 'vue-i18n'
 import { getPageLoadMethod } from '@/utils/common.ts'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
-// import { enterCharacterChatPage } from '@/shared/char.ts'
+import { needsCompleteCharacterInfo } from '@/shared/char.ts'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
 import _ from 'lodash'
@@ -714,6 +732,8 @@ const handleHide = () => {
 
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
+import ModelPanel from './ModelPanel.vue'
+import modelIcon from '@/assets/pic/model-icon.png'
 import { useTemplateRef } from 'vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
@@ -731,6 +751,11 @@ const { t, locale } = useI18n()
 const isPageActive = ref(true)
 const runtimeCharacterInfo = ref(null)
 
+// 角色性别统一走这里：会话里的角色资料不一定完整（见 needsCompleteCharacterInfo），
+// 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
+const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
+const isFemaleCharacter = computed(() => characterGender.value === 'female')
+
 // 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
 const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
   if (!characterId || !user.value?.user_id) return null
@@ -743,6 +768,10 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
     const info = Array.isArray(res) ? res[0] : null
 
     if (info?.uuid) {
+      // 请求期间用户可能已经切到别的角色：这份信息属于上一个角色，直接丢掉，
+      // 否则右侧边栏会整个退回上一个角色（头图 + 官方/相簿/影片 一起变），
+      // 看起来就像"当前会话里出现了别的角色的资料和媒体"。
+      if (character.value?.uuid !== characterId) return null
       runtimeCharacterInfo.value = info
       return info
     }
@@ -756,6 +785,39 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retr
 
   return null
 }
+
+// 会话资料自愈：个人主页的收藏 / 已喜歡列表接口只返回 uuid / name / cover / bio 这类
+// 摘要字段，用它建出来的会话缺 gender、photos 等渲染必需字段（历史上已经产生的坏会话
+// 还留在本地 IndexedDB 里）。这里补一次完整资料写回会话，之后条件不再成立也就不会再请求。
+const incompleteInfoFetching = new Set()
+const ensureCompleteCharacterInfo = async(characterId = character.value?.uuid) => {
+  if (!characterId || !user.value?.user_id) return
+  // 资料已经是完整的（首页 / 角色主页进来的会话）就不用请求
+  if (!needsCompleteCharacterInfo(character.value)) return
+  // 同一个角色只补一次，避免多个入口同时触发重复请求
+  if (incompleteInfoFetching.has(characterId)) return
+  incompleteInfoFetching.add(characterId)
+
+  const info = await fetchRuntimeCharacterInfo(characterId, 1)
+  if (info?.uuid && character.value?.uuid === characterId) {
+    // 合并写回会话资料：右侧栏、AI 动作弹窗、礼物弹窗读的都是这份数据
+    characterStore.updateChatCharacterInfo(info, characterId)
+    // 补全成功就撤掉标记（条件不再成立，也不会再请求）；万一后端也缺字段则保留，
+    // 避免每次激活都重复打接口
+    if (!needsCompleteCharacterInfo(character.value)) incompleteInfoFetching.delete(characterId)
+    return
+  }
+  // 请求失败 / 期间切了角色：允许下次进入时再补一次
+  incompleteInfoFetching.delete(characterId)
+}
+
+watch(
+  () => [character.value?.uuid, user.value?.user_id],
+  ([characterId]) => {
+    if (characterId) ensureCompleteCharacterInfo(characterId)
+  },
+  { immediate: true }
+)
 
 // 签名图片（icdn1）过期时会加载失败，此时重新请求接口换取新地址
 const mediaRefreshGuard = createMediaRefreshGuard()
@@ -779,6 +841,9 @@ const refreshCharacterMediaUrls = async() => {
       avatar: info.avatar,
       cover: info.cover
     }, characterId)
+    // 切换角色后不要再用上一个角色的结果覆盖，否则右侧栏会整个退回上一个角色；
+    // 返回 null 也让调用方跳过"按这批数据重映射聊天图片地址"的步骤。
+    if (character.value?.uuid !== characterId) return null
     // 同时更新右侧边栏的实时数据
     runtimeCharacterInfo.value = info
     return info
@@ -897,9 +962,12 @@ const updatePreviewItemError = (taskId, conversationId = '') => {
 }
 
 // 聊天页生成的图片/视频同步写入角色主页的本地媒体记录（key、结构与 role-info 保持一致）
-const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt }) => {
+const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt, ownerCharacter }) => {
   const userId = String(user.value?.user_id || '')
-  const characterId = String(character.value?.uuid || '')
+  // 归属「任务所属角色」而不是当前打开的会话：生成期间切走会话时两者不是同一个角色，
+  // 用当前角色会把 A 的生成结果写进 B 的角色主页列表。
+  const targetCharacter = ownerCharacter || character.value
+  const characterId = String(targetCharacter?.uuid || '')
   if (!userId || !characterId || !taskId || !resultUrl) return
 
   const storageKey = `char-media:${userId}:${characterId}`
@@ -916,7 +984,7 @@ const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt })
       // 角色封面不是这条视频的封面，写进去会让角色主页整列视频都显示同一张图；
       // 拿不到海报时留空，卡片会退回显示视频首帧。
       posterUrl: isImage
-        ? String(character.value?.cover || posterUrl || '')
+        ? String(targetCharacter?.cover || posterUrl || '')
         : String(posterUrl || ''),
       prompt: String(prompt || '')
     }
@@ -969,7 +1037,15 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
 
   // 聊天页生成的图片/视频（模板按钮、情景生图、make it move）都同步到角色主页对应列表，最新的排在最前
   if (videoUrl) {
-    appendRoleMediaEntry({ taskId, isImage, resultUrl: videoUrl, posterUrl, prompt: msg.prompt })
+    appendRoleMediaEntry({
+      taskId,
+      isImage,
+      resultUrl: videoUrl,
+      posterUrl,
+      prompt: msg.prompt,
+      // 与上面刷新 gallery 同一个口径：写的是「任务所属角色」的角色主页列表
+      ownerCharacter: owner?.info || character.value
+    })
   }
 }
 
@@ -1005,8 +1081,31 @@ const POLLING_CONFIG = {
   TIMEOUT: 5000            // 单次超时时间 5s
 }
 
-// 轮询任务状态
+// 轮询注册表：taskId -> true。同一 taskId 同时只允许存在一条轮询循环。
+// 原来 startPolling 内部没有任何去重，而 initChatMessageState 在每次 onActivated
+// 都会为同一个未完成任务再调一次 startPolling，于是同一条任务被并发轮询：
+// 请求量翻倍、进度被后来的循环重置回 0（1018 行的无条件写入）、
+// 先耗尽重试的那条循环会把任务误标为失败。
+const activePollings = new Map()
+
+// 轮询任务状态（外层只做去重与注册表维护，循环逻辑见 runPollingLoop）
 const startPolling = async(taskId, isImage) => {
+  if (!taskId) return
+  if (activePollings.has(taskId)) {
+    console.log("[Polling] Already polling, skip duplicate start for:", taskId)
+    return
+  }
+  activePollings.set(taskId, true)
+  try {
+    await runPollingLoop(taskId, isImage)
+  } finally {
+    // 无论正常结束、break、return 还是抛异常，都必须释放注册表，
+    // 否则该 taskId 之后再也无法启动轮询。
+    activePollings.delete(taskId)
+  }
+}
+
+const runPollingLoop = async(taskId, isImage) => {
   console.log("[Polling] Start polling for taskId:", taskId)
   // 记下任务所属的会话：轮询期间用户可能切到别的会话，之后的进度/结果都要写回这条会话
   const ownerConversation = chat.value?.init?.conversation || ''
@@ -1200,6 +1299,26 @@ const setInspirationLoading = (conversationId, loading) => {
 const showDownloadBanner = ref(false)
 const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
 
+// 开发测试用：访问聊天页时追加 ?mockGreetingBlocks=1，即可用混合内容模拟开场白。
+// 不修改接口、不写入 store，移除 query 参数后立即恢复真实数据。
+const mockGreetingBlocks = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockGreetingBlocks') === '1'
+  ? [
+      { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
+      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+      { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
+      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+
+    ]
+  : null
+
+const editMessageDialog = ref({
+  visible: false,
+  index: -1,
+  role: '',
+  content: '',
+  saving: false
+})
+
 // 点赞/点踩状态持久化：按 characterId 记录最新消息是点赞、点踩还是无状态
 const LIKE_STORAGE_KEY = 'chat_message_like_state'
 const likeState = ref('') // 'like' | 'dislike' | ''
@@ -1246,8 +1365,55 @@ watch(
   { immediate: true }
 )
 
-const modelShow = ref(false) // 模型选择弹窗显示状态
+const modelShow = ref(false) // 模型选择面板显示状态
+const modelLoading = ref(false)
+const modelSaving = ref(false)
+const modelMemoryConfig = ref({
+  memory_slider: {},
+  current_conversation_tokens: 0,
+  current_conversation_model_id: '',
+  models: []
+})
 const inputRef = ref(null) // 输入框引用
+
+const modelArr = computed(() => Array.isArray(modelMemoryConfig.value.models)
+  ? modelMemoryConfig.value.models
+  : [])
+const allCharactersModelId = computed(() => characterStore.allCharactersModelId)
+const currentModelId = computed(() => characterStore.getConversationModel(chat.value?.init?.conversation) || model.value)
+const currentModel = computed(() => modelArr.value.find(item => item.client_id === currentModelId.value) || {})
+const currentConversationTokens = computed(() => modelMemoryConfig.value.current_conversation_tokens || 0)
+const currentModelMemoryMin = computed(() => modelMemoryConfig.value.memory_slider?.min ?? currentModel.value.memory_min ?? currentModel.value.min ?? 0)
+const currentModelMemoryMax = computed(() => modelMemoryConfig.value.memory_slider?.max ?? currentModel.value.memory_max ?? currentModel.value.max ?? 0)
+const currentMemoryLimit = computed(() => characterStore.getConversationMemoryLimit(chat.value?.init?.conversation))
+
+const ensureConversationModel = (conversationId = '') => {
+  if (!conversationId) return ''
+  const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
+  if (target?.model) return target.model
+
+  const modelId = characterStore.allCharactersModelId
+    || characterStore.model
+    || modelMemoryConfig.value.current_conversation_model_id
+    || modelArr.value[0]?.client_id
+  if (modelId) characterStore.setConversationModel(modelId, conversationId)
+  return modelId || ''
+}
+
+watch(
+  [() => chat.value?.init?.conversation, () => modelArr.value.length, () => characterStore.allCharactersModelId],
+  ([conversationId]) => ensureConversationModel(conversationId),
+  { immediate: true }
+)
+
+const saveModelConfig = (config) => {
+  if (!config || !Array.isArray(config.models)) return
+  modelMemoryConfig.value = {
+    ...config,
+    models: [...config.models].sort((a, b) => Number(a.id) - Number(b.id))
+  }
+  characterStore.setModelCatalog(modelMemoryConfig.value)
+}
 
 const closeDownloadBanner = () => {
   showDownloadBanner.value = false
@@ -1302,13 +1468,9 @@ const lockFn = (state) => {
 // 注入对话框服务
 const action = inject('actionDialog')
 
-// 模型列表
-const modelArr = ref([])
-//当前选中模型索引监听
-import defaultImg from '@/assets/pic/loading.svg'
 const checkedImg = computed(() => {
-  const index = modelArr.value.findIndex((item) => item.client_id === model.value)
-  return index !== -1 ? modelArr.value[index].checked : defaultImg
+  const selected = currentModel.value
+  return selected.checked || selected.unchecked || selected.icon || modelIcon
 })
 
 //灵感提示显示控制状态
@@ -1333,10 +1495,13 @@ const closeInspiration = () => {
 // 组件挂载时初始化
 onMounted(async() => {
   await mainStore.$hydrate()
-  // await modelList()
+  await characterStore.$hydrate()
+  await modelList()
   scrollToBottom()
   // 点击聊天区域之外的地方收起撤回小框
   document.addEventListener('click', closeRecallMenu)
+  // 键盘收起后把视口钉回原位
+  document.body.addEventListener('focusout', handleBodyFocusOut)
 })
 
 
@@ -1347,6 +1512,8 @@ onActivated(() => {
   scrollToBottom()
   // 后台预请求当前语言的角色信息
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
+  // 会话资料不完整（列表摘要数据建的会话）时补全一次，避免聊天页渲染报错
+  ensureCompleteCharacterInfo(character.value.uuid)
 })
 
 onDeactivated(() => {
@@ -1356,6 +1523,13 @@ onDeactivated(() => {
 onUnmounted(() => {
   isPageActive.value = false
   document.removeEventListener('click', closeRecallMenu)
+  // 键盘收起监听必须成对注销：只注册不注销会在组件重建时往 document.body 上叠加
+  // 一个永远拿不回来的监听器（见 handleBodyFocusOut 的注释）。
+  document.body.removeEventListener('focusout', handleBodyFocusOut)
+  // IntersectionObserver 不 disconnect 会继续持有已脱离文档的 video 节点，
+  // 使这些节点连同 observer 本身都无法被回收。
+  videoObserver?.disconnect()
+  videoObserver = null
 })
 
 watch(
@@ -1375,10 +1549,14 @@ watch(
   { immediate: true }
 )
 
-// 键盘收起时，触发页面滚动
-document.body.addEventListener('focusout', () => {
+// 键盘收起时，触发页面滚动。
+// 必须是具名函数并与注册成对（onMounted 注册 / onUnmounted 注销）：
+// 原先写成 <script setup> 顶层的匿名监听，既拿不到引用无法移除，
+// 又会在组件每次重建时（keep-alive 的 :max="5" 淘汰后会重建）再叠加一个，
+// 而 document.body 的寿命等于页面寿命，泄漏永不回收。
+const handleBodyFocusOut = () => {
   window.scrollTo(0, window.scrollY)
-})
+}
 
 // 屏幕尺寸变化处理
 const handleWidthChange = () => {
@@ -1484,9 +1662,17 @@ watch(() => user.value?.product, (newVal) => {
    * 滚动到聊天底部
    */
 const scrollToBottom = async() => {
-  if (!chat.value.init) return
+  // 滚动容器 .chat-content-main 在 v-if="character.uuid" 里面（见模板开头），
+  // 只有「当前会话存在」不代表这个 DOM 一定渲染了：会话在、但角色资料丢了 uuid 时
+  // （比如重启聊天/热门角色把对话的 info 换成了一份没有 uuid 的资料）容器根本不存在。
+  if (!chat.value.init || !character.value.uuid) return
   await nextTick()
-  mainScroll.value.scrollTop = mainScroll.value.scrollHeight
+  // nextTick 之前判断的、nextTick 之后才用，中间 DOM 可能已经变过：
+  // 切会话、删除/清空会话、退出登录、组件卸载都会让下面这个 ref 变成 null，
+  // 所以这里必须重新取一次再做空值判断（历史上这层保护是有的，后来被删掉了）。
+  const target = mainScroll.value
+  if (!target) return
+  target.scrollTop = target.scrollHeight
 }
 
 // 图片预览导航回调
@@ -1629,7 +1815,7 @@ const clickIdea = async() => {
    */
 const clickModel = () => {
   aiGenerate.value = false
-  modelShow.value = !modelShow.value
+  modelShow.value = true
   closeInspiration()
 }
 
@@ -1642,7 +1828,44 @@ const gotoRole = () => {
     characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
   }
   fetchRuntimeCharacterInfo(character.value.uuid, 1)
-  router.push('/character/' + character.value.uuid)
+  const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
+  router.push({
+    name: 'character',
+    params: { lang , characterId: character.value.uuid }
+  })
+}
+
+// 将新旧消息格式统一为可渲染的内容块：
+// blocks/content_blocks/greeting_blocks 优先，旧版 content + image 作为兜底。
+const getMessageBlocks = (message, fallbackImage = '', directBlocks = null) => {
+  const source = message || {}
+  const blocks = Array.isArray(directBlocks)
+    ? directBlocks
+    : source.blocks || source.content_blocks || source.greeting_blocks
+
+  if (Array.isArray(blocks) && blocks.length) {
+    return blocks.flatMap((block) => {
+      if (block?.type === 'text' && typeof block.text === 'string') {
+        return [{ type: 'text', text: block.text }]
+      }
+      if (block?.type === 'image' && typeof block.url === 'string' && block.url) {
+        return [{ type: 'image', url: block.url }]
+      }
+      return []
+    })
+  }
+
+  const normalized = []
+  if (typeof source.content === 'string' && source.content) {
+    normalized.push({ type: 'text', text: source.content })
+  }
+
+  const image = source.image || fallbackImage
+  if (typeof image === 'string' && image) {
+    normalized.push({ type: 'image', url: image })
+  }
+
+  return normalized
 }
 
 /**
@@ -1748,7 +1971,7 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
         content: message.trim(),
         ts: new Date().getTime()
       },
-      model: model.value
+      model: currentModelId.value
     }
 
     const res = await userChat(params)
@@ -1849,7 +2072,7 @@ const chatAction = async(flag) => {
   const params = {
     userId: user.value.user_id,
     conversation: chat.value.init.conversation,
-    model: model.value
+    model: currentModelId.value
   }
   if (flag === 'continue') {
     params.continue = true
@@ -1925,6 +2148,83 @@ const closeMsgAction = () => {
   msgAction.value = null
 }
 
+const openEditMessage = () => {
+  const index = msgAction.value?.index
+  const role = msgAction.value?.role
+  if (index === undefined || index === null) return
+
+  const item = chat.value.messages[index]
+  const messageData = role === 'ai' ? item?.message : item
+  const content = typeof messageData?.content === 'string'
+    ? messageData.content
+    : getMessageBlocks(messageData).filter(block => block.type === 'text').map(block => block.text).join('\n')
+  if (!item || typeof content !== 'string') return
+
+  editMessageDialog.value = {
+    visible: true,
+    index,
+    role,
+    content,
+    saving: false
+  }
+  closeMsgAction()
+}
+
+const closeEditMessage = () => {
+  if (editMessageDialog.value.saving) return
+  editMessageDialog.value.visible = false
+}
+
+const saveEditedMessage = async() => {
+  const dialog = editMessageDialog.value
+  if (dialog.saving || dialog.index < 0) return
+
+  const content = dialog.content.trim()
+  if (!content) {
+    ElMessage.warning(t('common.clear'))
+    return
+  }
+
+  const item = chat.value.messages[dialog.index]
+  const conversationId = chat.value.init?.conversation || ''
+  const messageId = dialog.role === 'ai' ? item?.message?.id : item?.id
+  if (!messageId || !conversationId) {
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    return
+  }
+
+  dialog.saving = true
+  try {
+    await editMessage({
+      conversationId,
+      messageId,
+      content
+    })
+
+    const messageData = dialog.role === 'ai' ? item.message : item
+    if (Array.isArray(messageData.blocks) || Array.isArray(messageData.content_blocks) || Array.isArray(messageData.greeting_blocks)) {
+      const blockKey = Array.isArray(messageData.blocks)
+        ? 'blocks'
+        : Array.isArray(messageData.content_blocks)
+          ? 'content_blocks'
+          : 'greeting_blocks'
+      messageData[blockKey] = [{ type: 'text', text: content }]
+      delete messageData.content
+      delete messageData.image
+    } else {
+      messageData.content = content
+    }
+    characterStore.updateCharacterMessage(chat.value.messages, conversationId)
+    editMessageDialog.value.visible = false
+    ElMessage.success(t('common.save'))
+  } catch (error) {
+    console.error('编辑消息失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    dialog.saving = false
+  }
+}
+
 // 复制消息内容（用户消息取 content，角色消息取 message.content）
 const copyMessage = async() => {
   const index = msgAction.value?.index
@@ -1932,7 +2232,10 @@ const copyMessage = async() => {
   closeMsgAction()
   if (index === undefined || index === null) return
   const item = chat.value.messages[index]
-  const content = role === 'ai' ? (item?.message?.content || '') : (item?.content || '')
+  const messageData = role === 'ai' ? item?.message : item
+  const content = typeof messageData?.content === 'string'
+    ? messageData.content
+    : getMessageBlocks(messageData, role === 'ai' ? item?.image : '').filter(block => block.type === 'text').map(block => block.text).join('\n')
   if (!content) return
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -2085,7 +2388,6 @@ const clickRestart = async() => {
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
     if (characterStore.chat.init && false) {
-      resolve(characterStore.chat.init)
     } else {
       userChat({
         userId: user.value?.user_id,
@@ -2103,7 +2405,6 @@ const clickRestart = async() => {
   const characterInfo = new Promise((resolve, reject) => {
     // 如果当前角色数据存在，则直接使用，使用本地数据
     if (characterStore.character && false) {
-      resolve(characterStore.character)
     } else {
       queryCharacter({
         userId: user.value?.user_id,
@@ -2190,41 +2491,69 @@ const clickContinueMessage = async() => {
   }
 }
 
-//获取模型列表
 const modelList = async() => {
+  const cached = characterStore.modelCatalog
+  if (cached && Array.isArray(cached.models) && cached.models.length) saveModelConfig(cached)
+
+  modelLoading.value = true
   try {
     const res = await getModel()
-    if (Array.isArray(res) && res.length > 0) {
-      console.log('input--> model.value', model.value)
-      res.sort((a, b) => a.id - b.id)
-      if (!model.value) {
-        characterStore.model = res[0].client_id
-      }
-      modelArr.value = res
-    }
-    console.log('get model 响应:', res)
+    const config = Array.isArray(res)
+      ? { models: res, memory_slider: {}, current_conversation_tokens: 0, current_conversation_model_id: '' }
+      : res
+    if (!config || !Array.isArray(config.models) || !config.models.length) return
+
+    saveModelConfig(config)
+    const validIds = new Set(modelArr.value.map(item => item.client_id))
+    const conversationId = chat.value?.init?.conversation || ''
+    const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
+    const preferred = target?.model || characterStore.allCharactersModelId || characterStore.model
+    const nextModel = validIds.has(preferred)
+      ? preferred
+      : validIds.has(config.current_conversation_model_id)
+        ? config.current_conversation_model_id
+        : modelArr.value[0]?.client_id
+    if (nextModel && !target?.model) characterStore.setConversationModel(nextModel, conversationId)
   } catch (error) {
     console.error('get model 请求失败:', error)
+  } finally {
+    modelLoading.value = false
   }
 }
 
-modelList()
-/**
-   * 切换模型
-   * @param {Object} data - 模型数据
-   */
-const changeModel = (data) => {
-  if (data.paid) {
-    // 模型已付费，直接切换
-    characterStore.model = data.client_id
-  } else if (hasFullSubscriptionBenefits(user.value?.product)) {
-    // 与 iOS 一致：周卡只包含有限权益，不能解锁付费模型切换。
-    characterStore.model = data.client_id
-  } else {
-    // 跳转到商店购买
-    router.push(getStorePath())
+const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
+  const conversationId = chat.value?.init?.conversation || ''
+  const normalizedModelId = String(modelId || '').trim()
+  const normalizedMemoryLimit = Number(memoryLimit)
+  if (!conversationId || !normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || modelSaving.value) return
+
+  modelSaving.value = true
+  try {
+    const result = await changeModels({
+      conversationId,
+      memoryLimit: normalizedMemoryLimit,
+      modelId: normalizedModelId,
+      applyToAll: Boolean(applyToAll)
+    }, { silent: true })
+
+    if (result?.success !== true) {
+      throw new Error(result?.message || '模型设置保存失败')
+    }
+
+    if (applyToAll) {
+      characterStore.applyModelToAll(normalizedModelId)
+    } else {
+      characterStore.applyModelToAll(null)
+      characterStore.setConversationModel(normalizedModelId, conversationId)
+    }
+    characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+    modelShow.value = false
+  } catch (error) {
+    console.error('保存模型设置失败:', error)
+    ElMessage.error(error?.message || t('network.errorRefreshTry'))
+  } finally {
+    modelSaving.value = false
   }
-  modelShow.value = false
 }
 
 /**
@@ -2293,9 +2622,20 @@ const dataList = computed(() => {
 // 分页请求
 const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async(currentData) => {
   if (aiType.value == 'photo') {
-    const genderNum = genderMap[character.value.gender.toLowerCase()]
+    // 性别统一走 characterGender 兜底：会话资料可能来自列表摘要数据（缺 gender），
+    // 自愈请求 ensureCompleteCharacterInfo 返回之前直接读 character.value.gender 会抛 TypeError。
+    const genderNum = genderMap[characterGender.value]
+    if (typeof genderNum !== 'number') {
+      // 性别缺失 / 不在映射表里：留一条日志便于定位，下面改为展示全部模板，
+      // 不猜一个默认性别（猜错会露出错误性别的模板，比多展示几条更难排查）。
+      console.warn('[chat-content] AI 模板缺少可用性别，改为展示全部模板，gender =', character.value?.gender)
+    }
     const res = await quickGenerateImageTemplates(user.value.user_id)
-    const filtered = res.filter((t) => t.gender == genderNum)
+    // 性别未知（genderNum 为 undefined）时不按性别筛：否则 filter 会把模板全部滤掉，
+    // 弹窗看起来就是空白的。宁可多展示几条，也不要空白。
+    const filtered = typeof genderNum === 'number'
+      ? res.filter((t) => t.gender == genderNum)
+      : res
 
     return { list: filtered, page: 1, has_more: false }
   } else {
@@ -2313,7 +2653,7 @@ const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = u
   isNoMore: (res) => !res.has_more,
   onSuccess: async(res) => {
     if (aiType.value == 'photo') {
-      const name = character.value.gender.toLowerCase() == 'male' ? 'ai-image-male.png' : 'ai-image.png'
+      const name = characterGender.value === 'male' ? 'ai-image-male.png' : 'ai-image.png'
       firstItem.value.cover = await importImage(name)
     } else {
       nextTick(() => initIntersectionObserver())
@@ -2372,6 +2712,9 @@ watch([aiListReady, loadingMore], async([newAiListReady, newLoadingMore]) => {
 })
 
 let videoObserver = null
+// 记录每个 video 元素当前挂着的 canplay 处理器，用于重新进入视口时先摘掉旧的。
+// 用 WeakMap 是为了不阻塞 video 元素被回收。
+const videoCanplayHandlers = new WeakMap()
 const initIntersectionObserver = () => {
   if (videoObserver) videoObserver.disconnect()
 
@@ -2382,11 +2725,22 @@ const initIntersectionObserver = () => {
       if (entry.isIntersecting) {
         if (video.paused) {
           // ios中，只有自动播放的视频会进行预加载？为了避免直接播放导致poster和play间的闪烁，我们先使用load加载video数据，等数据好了再play
-          video.addEventListener('canplay', (e) => {
-            (e.target).play().catch(err => {
+          // 先摘掉上一次进入视口时挂的处理器：滚出视口时下面的 video.pause() 会把 paused
+          // 改回 true，所以每次重新滚入都会走到这里。不摘就会在同一个 video 上不断叠加监听器，
+          // 而下面的 video.load() 会重新触发 canplay，导致一次 canplay 触发 N 次 play()。
+          // 注意不能只依赖 { once: true }：once 仅在 canplay 真的触发时回收，
+          // 媒体加载失败时 canplay 不触发，监听器会留下来。
+          const previousOnCanplay = videoCanplayHandlers.get(video)
+          if (previousOnCanplay) video.removeEventListener('canplay', previousOnCanplay)
+
+          const onCanplay = (e) => {
+            videoCanplayHandlers.delete(video)
+            e.target.play().catch(err => {
               if (err.name !== 'AbortError') console.warn('Video play aborted', err)
             })
-          })
+          }
+          videoCanplayHandlers.set(video, onCanplay)
+          video.addEventListener('canplay', onCanplay, { once: true })
           video.load()
         }
       } else {
@@ -2626,7 +2980,7 @@ const sendGift = async(giftid) => {
   const params = {
     userId: user.value.user_id,
     conversation: chat.value.init.conversation,
-    model: model.value,
+    model: currentModelId.value,
     giftId: giftid
   }
   try {
@@ -3554,52 +3908,6 @@ const PhotoClick = (img, Index) => {
           }
         }
 
-        .model-container {
-          position: absolute;
-          width: 240px;
-          background-color: #2e2738;
-          bottom: 130px;
-          left: 55px;
-          padding: 5px;
-          border-radius: 10px;
-
-          &:dir(rtl) {
-            left: auto;
-            right: 55px;
-          }
-
-          .model-item {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            .model-item-img {
-              width: 70px;
-              height: 70px;
-              background-image: url('@/assets/pic/model-bg.png');
-              background-size: 100% 100%;
-              background-repeat: no-repeat;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-
-              img {
-                max-width: 40%;
-                max-height: 40%;
-              }
-            }
-
-            .model-item-right {
-              .model-item-title {
-              }
-
-              .model-item-sub {
-                color: #e4dcf4;
-                font-size: 12px;
-              }
-            }
-          }
-        }
-
         .chat-footer {
           width: 100%;
           // height: 120px;
@@ -4141,11 +4449,6 @@ const PhotoClick = (img, Index) => {
       }
     }
 
-    .model-mobel {
-      bottom: 160px;
-    }
-  }
-
   .right-sidebar {
     width: 362px;
     height: 100dvh;
@@ -4282,6 +4585,7 @@ const PhotoClick = (img, Index) => {
       }
     }
   }
+  }
 </style>
 
 <style lang="scss">
@@ -4327,6 +4631,68 @@ const PhotoClick = (img, Index) => {
       &.msg-action-recall {
         color: #ff6b6b;
       }
+    }
+  }
+
+  .message-edit-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .message-edit-dialog {
+    width: min(100%, 520px);
+    padding: 20px;
+    border-radius: 12px;
+    background: #2e2738;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .message-edit-textarea {
+    display: block;
+    width: 100%;
+    min-height: 160px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #81758f;
+    border-radius: 8px;
+    outline: none;
+    background: #1b1820;
+    color: #fff;
+    font: inherit;
+    resize: vertical;
+  }
+
+  .message-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+
+    button {
+      padding: 8px 18px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+    }
+
+    .message-edit-cancel {
+      background: #62586d;
+    }
+
+    .message-edit-save {
+      background: #8c63df;
     }
   }
 </style>

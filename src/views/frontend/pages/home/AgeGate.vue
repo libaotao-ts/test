@@ -1,6 +1,8 @@
 <template>
   <Transition name="fade">
-    <div class="age-gate-overlay" v-if="visible" @click.self="handleClose">
+    <!-- 刻意不绑定遮罩点击关闭：年龄确认只能通过「确认 / 离开」两个按钮关闭，
+         点旁边的空白区域不做任何事。 -->
+    <div class="age-gate-overlay" v-if="visible">
       <div class="age-gate-container">
         <!-- 图片区域 -->
         <div class="age-gate-image-wrapper">
@@ -43,11 +45,6 @@ const visible = computed({
   set: (value) => emit('update:modelValue', value)
 })
 
-const handleClose = () => {
-  visible.value = false
-  emit('close')
-}
-
 const handleConfirm = () => {
   visible.value = false
   emit('confirm')
@@ -71,7 +68,9 @@ const handleLeave = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  // 必须高于每日签到 / 新用户阶梯这些整屏弹窗（z-index 100100）：
+  // 未确认年龄之前，年龄确认不能被它们盖在下面。
+  z-index: 100200;
 }
 
 .age-gate-container {

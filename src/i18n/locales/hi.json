@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "लड़की",
-    "Anime": "एनीमे",
-    "Game": "गेम",
-    "Happy": "खुश",
-    "enthusiastic": "उत्साही",
-    "optimistic": "आशावादी",
-    "confident": "आत्मविश्वासी",
-    "pessimistic": "निराशावादी",
-    "Male": "पुरुष",
-    "Novel": "उपन्यास",
-    "OC": "OC",
-    "Love": "प्यार",
-    "Popular": "लोकप्रिय"
-  },
   "settings": {
     "language": "भाषा"
   },
@@ -50,7 +35,28 @@
     "finish": "समाप्त करें",
     "unexpectedErrorTryLater": "अप्रत्याशित त्रुटि हुई, कृपया बाद में पुनः प्रयास करें",
     "like": "पसंद",
-    "favorite": "पसंदीदा"
+    "favorite": "पसंदीदा",
+    "creator": "निर्माता:"
+  },
+  "creatorPage": {
+    "back": "वापस",
+    "more": "और",
+    "roles": "पात्र",
+    "album": "एल्बम",
+    "favorites": "पसंदीदा",
+    "liked": "पसंद किए",
+    "unfavorite": "पसंदीदा हटाएँ",
+    "unlike": "लाइक हटाएँ",
+    "follow": "फ़ॉलो करें",
+    "followed": "फ़ॉलो कर रहे हैं",
+    "fans": "फ़ॉलोअर",
+    "fansCount": "{count} फ़ॉलोअर",
+    "empty": "अभी कोई सामग्री नहीं",
+    "viewAll": "सभी देखें",
+    "gems": "जेम्स",
+    "purchase": "खरीदें",
+    "claimFreeGems": "मुफ़्त जेम्स पाएं",
+    "personaTitle": "अपना खास पर्सोना बनाएं"
   },
   "persona": {
     "createTitle": "अपना पर्सोना बनाएं",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "डिफ़ॉल्ट पर्सोना अपडेट हो गया",
     "setDefaultFailed": "डिफ़ॉल्ट पर्सोना सेट करने में विफल",
     "cannotDeleteDefault": "डिफ़ॉल्ट पर्सोना हटाया नहीं जा सकता। पहले किसी अन्य को डिफ़ॉल्ट बनाएं।",
+    "deleteConfirm": "क्या आप वाकई इस पर्सोना को हटाना चाहते हैं?",
     "setDefaultLockedGuide": "आपका पहला पर्सोना अपने आप डिफ़ॉल्ट बन जाएगा।"
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "नाम अपडेट किया गया",
     "nameEmpty": "नाम खाली नहीं हो सकता",
     "namePlaceholder": "अपना नाम दर्ज करें",
-    "editName": "नाम संपादित करें"
+    "editName": "नाम संपादित करें",
+    "personalCenter": "व्यक्तिगत केंद्र"
   },
   "story": {
     "startYourStory": "अपनी कहानी शुरू करें",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "खोज इतिहास साफ़ करने की पुष्टि करें",
     "clearHistoryConfirmMessage": "साफ़ करने के बाद इसे पुनर्स्थापित नहीं किया जा सकता",
     "searchFavoriteAi": "अपना पसंदीदा AI खोजें",
-    "noResult": "कोई खोज परिणाम नहीं"
+    "noResult": "कोई खोज परिणाम नहीं",
+    "noMore": "और परिणाम नहीं हैं"
   },
   "gems": {
     "lowMessagesTitle": "ओह, आपके संदेश कम हो रहे हैं~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "पुरस्कार केवल आज उपलब्ध",
     "success": "चेक-इन सफल",
     "retryLater": "कृपया बाद में फिर से प्रयास करें।"
+  },
+  "feedback": {
+    "title": "हमें आपकी प्रतिक्रिया जानकर खुशी होगी",
+    "formTitle": "फ़ीडबैक फ़ॉर्म",
+    "viewReplies": "जवाब देखें",
+    "hint": "जवाब देखने के लिए ऊपर दाएँ कोने पर क्लिक करें",
+    "userId": "यूज़र आईडी",
+    "message": "संदेश",
+    "messageRequired": "संदेश आवश्यक है",
+    "messageMinLength": "संदेश में कम से कम 10 अक्षर होने चाहिए",
+    "submit": "फ़ीडबैक भेजें",
+    "sendSuccess": "धन्यवाद! आपका फ़ीडबैक सफलतापूर्वक भेज दिया गया है।",
+    "mailbox": "मेलबॉक्स",
+    "empty": "अभी कोई रिकॉर्ड नहीं"
   }
 }

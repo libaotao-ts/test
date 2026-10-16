@@ -122,7 +122,7 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat, userCreateOc } from '@/utils/api'
+import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat } from '@/utils/api'
 import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { EditPen } from '@element-plus/icons-vue'
@@ -292,29 +292,50 @@ const queryOC = async(page = 1) => {
 }
 
 // 获取用户创建的OC数据
+// 我的创作：和「个人中心 → 角色」用同一个接口（characterCollection type 0），
+// 两处看到的角色完全一致（同一个人的同一份数据）。
+//
+// 注意这个接口返回的是列表用的摘要字段（uuid / name / 封面 / 状态 …），
+// 所以：
+// - 封面统一映射到 avatar / cover 上，卡片和「刷新图片」逻辑照旧能用；
+// - 缺少 review_status 时按「可聊天」处理（和个人中心角色列表一致：点卡片直接进聊天，不卡状态）；
+// - 编辑要用的完整资料由 clickEdit 按 uuid 再拉一次。
 const queryOCUser = async(page = 1) => {
   try {
-    // 底部加载圈只为「还没有内容的首次加载」和「翻页追加」显示。
+       // 底部加载圈只为「还没有内容的首次加载」和「翻页追加」显示。
     // page=1 且列表已有数据时是后台刷新（编辑/创建返回、从探索页切回来都会触发），
     // 卡片已经渲染着，再闪一个圈纯属噪音 —— 这正是那个出现在卡片下方的圆圈。
     userLoading.value = page > 1 || !ocUserArr.value.length
-    const res = await userCreateOc({
+    const res = await getCharacterCollection({
       userId: user.value?.user_id,
+      type: 0,
       page
     })
+    const rawList = Array.isArray(res?.data)
+      ? res.data
+      : (Array.isArray(res) ? res : [])
+    const characters = rawList.map((item) => ({
+      ...item,
+      uuid: String(item?.uuid || item?.character_id || ''),
+      avatar: item?.avatar || item?.cover || item?.webp_cover || item?.thumbnail_cover || '',
+      cover: item?.cover || item?.webp_cover || item?.thumbnail_cover || item?.avatar || '',
+      review_status: item?.review_status || 'approved'
+    }))
 
-    if (Array.isArray(res.characters) && res.characters.length > 0) {
+    if (characters.length > 0) {
       if (page === 1) {
-        ocUserArr.value = res.characters
+        ocUserArr.value = characters
       } else {
-        ocUserArr.value = ocUserArr.value.concat(res.characters)
+        ocUserArr.value = ocUserArr.value.concat(characters)
       }
 
-      isUserMore.value = res.has_more
-      userMorePage.value = res.page
+      isUserMore.value = Boolean(res?.has_more ?? res?.hasMore)
+      userMorePage.value = Number(res?.page) || page
     } else {
       if (page === 1) {
         ocUserArr.value = []
+        isUserMore.value = false
+        userMorePage.value = 1
       }
     }
   } catch (error) {
@@ -462,7 +483,7 @@ const clickDelete = async(data) => {
     const result = await action({
       title: t('common.delete'),
       type: 'confuse',
-      message: t('create.deleteCharacterConfirm')
+      message: t('persona.deleteConfirm')
     })
     if (result) {
       await deleteOC(data.uuid)
@@ -479,9 +500,33 @@ const clickDelete = async(data) => {
   }
 }
 
-// 点击编辑
-const clickEdit = (data) => {
-  store.curClone = data
+// 点击编辑：列表接口（characterCollection）只返回摘要字段，而编辑页要用完整资料
+// （简介 / 性格 / 背景 / 对话风格 / 可见性 …），所以先按 uuid 拉一次完整角色再进编辑页；
+// 拉取失败时回落到列表项，至少 uuid / 名字还在，不至于点不动。
+const clickEdit = async(data) => {
+  const uuid = String(data?.uuid || data?.character_id || '')
+  if (!uuid) return
+
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+  try {
+    const res = await queryCharacter({
+      userId: user.value?.user_id,
+      characterId: [uuid]
+    })
+    const info = Array.isArray(res) ? res[0] : null
+    store.curClone = info?.uuid ? info : { ...data, uuid }
+  } catch (error) {
+    console.error('获取角色详情失败:', error)
+    store.curClone = { ...data, uuid }
+  } finally {
+    loading.close()
+  }
+
   router.push({
     path: '/create-center',
     query: {

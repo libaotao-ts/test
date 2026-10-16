@@ -1,4 +1,4 @@
-import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { MEDIA_TYPE, isReferenceImagePoster } from '@/utils/aiCreation/aiCreationModels'
 
 /**
  * 角色本地媒体记录：角色主页（role-info.vue）、聊天页（chat-content.vue）和
@@ -35,6 +35,8 @@ const firstMediaReference = value => {
  * 视频封面只认后端真实返回的海报：poster 等于发起任务时带的参考图时，
  * 说明它只是 normalizePosterUrl 的 request.image 兜底值（角色封面 / 上传的参考图），
  * 不是这条视频的封面，留空交给卡片显示首帧，否则整列视频卡片会是同一张角色封面。
+ * 「等于参考图」由 isReferenceImagePoster 统一判断：签名 URL 续期后同源同路径也要算同一张，
+ * 否则「让他动起来」这种带签名参考图的影片会保住角色大图当封面。
  */
 export const buildCharacterMediaEntry = (task = {}) => {
   const taskId = String(task.taskId || '')
@@ -53,7 +55,7 @@ export const buildCharacterMediaEntry = (task = {}) => {
     mediaType,
     resultUrl,
     posterUrl: mediaType === MEDIA_TYPE.VIDEO
-      ? (posterUrl && !references.includes(posterUrl) ? posterUrl : '')
+      ? (posterUrl && !isReferenceImagePoster(posterUrl, task.requestSnapshot) ? posterUrl : '')
       : (posterUrl || references[0] || ''),
     prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || '')
   }
@@ -63,10 +65,18 @@ export const buildCharacterMediaEntry = (task = {}) => {
  * 把生成的图片 / 视频补写进角色本地媒体记录（按 taskId 去重、最新的排最前）。
  * 返回本次真正新增的记录（可能为空数组），调用方不需要关心去重和容量裁剪。
  */
+// 「后生成的排在最前」不能依赖 store 里的任务顺序：多个任务并发完成时，
+// 传进来的数组是创建顺序（旧的在前），直接写入会让旧结果排在新结果前面。
+// 统一按完成时间倒序（缺失时回落到创建时间），保证一次同步进来的多条也是新的在前。
+const taskSettledAt = task => Number(task?.completedAt || task?.createdAt || 0)
+
+const sortTasksNewestFirst = tasks =>
+  [...tasks].sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
+
 export const appendCharacterMediaEntries = (userId, characterId, tasks = []) => {
   if (!characterId) return []
 
-  const entries = (Array.isArray(tasks) ? tasks : [])
+  const entries = sortTasksNewestFirst(Array.isArray(tasks) ? tasks : [])
     .map(buildCharacterMediaEntry)
     .filter(Boolean)
   if (!entries.length) return []

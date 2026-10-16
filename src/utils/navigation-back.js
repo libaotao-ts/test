@@ -15,6 +15,18 @@ const isValidInternalPath = (path, currentPath) => {
   return typeof path === 'string' && path.startsWith('/') && path !== currentPath
 }
 
+// 只比路径本身（忽略 query / hash / 结尾斜杠），用来判断两个位置是不是同一个页面。
+// 页面之间的互相跳转（如个人中心 → 某个用户主页）靠它区分「去一个新页面」和「返回来源页」。
+export const isSameRoutePath = (left, right) => {
+  const normalize = (value) => {
+    const path = String(value || '').split('?')[0].split('#')[0]
+    return path.length > 1 ? path.replace(/\/+$/, '') : path
+  }
+  const leftPath = normalize(left)
+  const rightPath = normalize(right)
+  return Boolean(leftPath) && Boolean(rightPath) && leftPath === rightPath
+}
+
 export const getBackOriginKey = (key) => `${BACK_ORIGIN_PREFIX}${key}`
 
 export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '', skipRouteNames = [] }) => {
@@ -47,13 +59,29 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
   const resolvedPrevious = hasInAppHistory && router?.resolve ? router.resolve(previousPath) : null
   const isPreviousTransient = resolvedPrevious?.meta?.transientBackOrigin === true
 
+  // replace 返回后 router.afterEach 会把「当前离开页」记成 last route，
+  // 导致返回目标页后再点返回又跳回当前页形成死循环。
+  // 所以每次 replace 后同步把记录修正为真正的目标路径。
+  const replaceReturn = (targetPath) => {
+    router.replace(targetPath)
+    sessionStorage.setItem(LAST_INTERNAL_ROUTE_KEY, targetPath)
+    sessionStorage.setItem(LAST_STABLE_INTERNAL_ROUTE_KEY, targetPath)
+  }
+
   if (isValidInternalPath(queryReturnPath, currentPath)) {
-    router.replace(queryReturnPath)
+    replaceReturn(queryReturnPath)
     return
   }
 
-  if (isValidInternalPath(stickyPath, currentPath)) {
-    router.replace(stickyPath)
+  // 上一页就是记录下来的「来源页」时，不要用 replace —— 那会把当前页覆盖成来源页，
+  // 历史里就出现两条一样的记录（「个人中心 → 某个用户主页 → 返回」之后再点返回
+  // 会出现一次「按了没反应」）。这种情况交给下面的 router.back() 走真正的返回。
+  const previousIsStickyOrigin = hasInAppHistory
+    && !isPreviousTransient
+    && isSameRoutePath(previousPath, stickyPath)
+
+  if (!previousIsStickyOrigin && isValidInternalPath(stickyPath, currentPath)) {
+    replaceReturn(stickyPath)
     return
   }
 
@@ -62,7 +90,7 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
   const redirectBackOrigin = sessionStorage.getItem(REDIRECT_BACK_ORIGIN_KEY) || ''
   if (isValidInternalPath(redirectBackOrigin, currentPath)) {
     sessionStorage.removeItem(REDIRECT_BACK_ORIGIN_KEY)
-    router.replace(redirectBackOrigin)
+    replaceReturn(redirectBackOrigin)
     return
   }
 
@@ -70,9 +98,8 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     router.back()
     return
   }
-
   if (isValidInternalPath(lastStableInternalRoute, currentPath) && !isSkippedPath(lastStableInternalRoute)) {
-    router.replace(lastStableInternalRoute)
+    replaceReturn(lastStableInternalRoute)
     return
   }
 
@@ -81,7 +108,7 @@ export const safeBackNavigate = ({ router, route, defaultBasePath, stickyKey = '
     && isValidInternalPath(lastInternalRoute, currentPath)
     && !isSkippedPath(lastInternalRoute)
   ) {
-    router.replace(lastInternalRoute)
+    replaceReturn(lastInternalRoute)
     return
   }
 

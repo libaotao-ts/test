@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "Ragazza",
-    "Anime": "Anime",
-    "Game": "Gioco",
-    "Happy": "Felice",
-    "enthusiastic": "Entusiasta",
-    "optimistic": "Ottimista",
-    "confident": "Sicuro di sé",
-    "pessimistic": "Pessimista",
-    "Male": "Maschile",
-    "Novel": "Romanzo",
-    "OC": "OC",
-    "Love": "Amore",
-    "Popular": "Popolare"
-  },
   "settings": {
     "language": "Lingua"
   },
@@ -50,7 +35,28 @@
     "finish": "Fine",
     "unexpectedErrorTryLater": "Si è verificato un errore imprevisto, riprova più tardi",
     "like": "Mi piace",
-    "favorite": "Preferito"
+    "favorite": "Preferito",
+    "creator": "Creatore:"
+  },
+  "creatorPage": {
+    "back": "Indietro",
+    "more": "Altro",
+    "roles": "Personaggi",
+    "album": "Album",
+    "favorites": "Preferiti",
+    "liked": "Mi piace",
+    "unfavorite": "Rimuovi dai preferiti",
+    "unlike": "Rimuovi like",
+    "follow": "Segui",
+    "followed": "Seguito",
+    "fans": "Fan",
+    "fansCount": "{count} fan",
+    "empty": "Nessun contenuto",
+    "viewAll": "Vedi tutto",
+    "gems": "Gemme",
+    "purchase": "Acquista",
+    "claimFreeGems": "Ottieni gemme gratis",
+    "personaTitle": "Crea la tua persona"
   },
   "persona": {
     "createTitle": "Crea la tua persona",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "Persona predefinita aggiornata",
     "setDefaultFailed": "Impossibile impostare la persona predefinita",
     "cannotDeleteDefault": "La persona predefinita non può essere eliminata. Imposta prima un'altra come predefinita.",
+    "deleteConfirm": "Sei sicuro di voler eliminare questa persona?",
     "setDefaultLockedGuide": "La tua prima persona verrà usata automaticamente come predefinita."
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "Nome aggiornato",
     "nameEmpty": "Il nome non può essere vuoto",
     "namePlaceholder": "Inserisci il tuo nome",
-    "editName": "Modifica nome"
+    "editName": "Modifica nome",
+    "personalCenter": "Centro personale"
   },
   "story": {
     "startYourStory": "Inizia la tua storia",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "Conferma cancellazione cronologia ricerche",
     "clearHistoryConfirmMessage": "Dopo la cancellazione, non potrà essere ripristinata",
     "searchFavoriteAi": "Cerca la tua AI preferita",
-    "noResult": "Nessun risultato"
+    "noResult": "Nessun risultato",
+    "noMore": "Nessun altro risultato"
   },
   "gems": {
     "lowMessagesTitle": "Oops, stai finendo i messaggi~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "Premi disponibili solo oggi",
     "success": "Check-in riuscito",
     "retryLater": "Riprova più tardi."
+  },
+  "feedback": {
+    "title": "Siamo felici di ricevere il tuo feedback",
+    "formTitle": "Modulo di feedback",
+    "viewReplies": "Visualizza risposte",
+    "hint": "Clicca in alto a destra per vedere le risposte",
+    "userId": "ID utente",
+    "message": "Messaggio",
+    "messageRequired": "Il messaggio è obbligatorio",
+    "messageMinLength": "Il messaggio deve contenere almeno 10 caratteri",
+    "submit": "INVIA FEEDBACK",
+    "sendSuccess": "Grazie! Il tuo feedback è stato inviato correttamente.",
+    "mailbox": "Posta in arrivo",
+    "empty": "Nessun record per ora"
   }
 }

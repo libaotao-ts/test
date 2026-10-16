@@ -16,6 +16,7 @@ import { updateUserInfo } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { ensureSubscriptionsConfig, isTieredSubscriptionProduct, resolveSubscriptionPlanName } from '@/utils/subscriptionPlans'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ElLoading, ElMessage } from 'element-plus'
 
 useSetFontSize()
@@ -75,8 +76,7 @@ const toggleProfileMenu = () => {
 }
 
 // 商店有两个页面（旧的 /store 与新的 /store1），由 userinfo 的 use_old_subscription 决定，
-// 统一走 getStorePath()，别在这里写死路径
-const goStore = () => router.push(getStorePath())
+// 统一走 getStorePath()，别在这里写死路径（goStore 见文件下方）
 
 onClickOutside(infoMenuRef, () => { infoMenuOpen.value = false })
 onClickOutside(profileMenuRef, () => { profileMenuOpen.value = false })
@@ -144,6 +144,48 @@ watch(() => user.value?.product, refreshRemotePlanName, { immediate: true })
 
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
+}
+
+/**
+ * 去商店（订阅 / 充值）。
+ *
+ * 必须带上来源页：商店页的返回按钮走 safeBackNavigate，第一条分支就是 route.query.returnTo。
+ * 不带的话它只能用「浏览器历史 + sessionStorage 兜底」猜，而这条链路上两个都不可靠：
+ * - 无语言前缀的 '/store' 会被前置守卫用 replace 补前缀，等于把「点订阅时所在的页面」这条记录覆写掉；
+ * - sessionStorage 里的 lastStableInternalRoute / redirectBackOrigin 可能是上一次遗留的值。
+ * 两者都会让返回跳到别处（典型表现：从 AI 创作点订阅，返回却回到 AI 创作的 video 页）。
+ */
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+
+const goStore = () => {
+  router.push({ path: `/${lang}${getStorePath()}`, query: { returnTo: route.fullPath } })
+}
+
+// 个人中心：跳到自己（当前登录用户）的创作者主页 creator-info.vue
+// 路由定义见 router/index.js 的 name: 'creator' -> /:lang?/creator/:userId
+// 带上 returnTo（当前所在页），个人中心的返回按钮据此回到进入前的那一页：
+// 从首页进来回首页，从创作中心进来回创作中心，从 AI 创作进来回 AI 创作。
+// 已经在个人中心时不再记录来源，避免 returnTo 指向个人中心自身。
+const goPersonalCenter = () => {
+  if (!user.value?.user_id) {
+    setStore.showLogin = true
+    return
+  }
+  // 必须显式带上语言前缀：name: 'creator' 生成的是不带前缀的 '/creator/xxx'，
+  // 路由守卫会拿它和 '/en/creator/xxx' 做一次 next({ ..., replace: true }) 的改写，
+  // 而守卫里的 replace 发生在 push 提交之前，等于把「当前页」这条历史记录直接覆盖掉，
+  // 结果浏览器自带的返回按钮退不回上一页（直接跳出站外）。带上 lang 后守卫不再改写，
+  // push 正常入栈，浏览器返回就回到进入个人中心之前的那一页。
+  router.push({
+    name: 'creator',
+    params: { lang,userId: user.value.user_id },
+    // 带上已有资料，先渲染出来避免白屏（creator-info.vue 会读这两个 query 作为初始值）
+    query: {
+      name: user.value?.name || '',
+      avatar: user.value?.avatar || '',
+      ...(route.name === 'creator' ? {} : { returnTo: route.fullPath })
+    }
+  })
 }
 
 // 修改头像
@@ -319,7 +361,7 @@ const avatarConfirm = async(data) => {
               </div>
               <div class="coins">
                 <img src="@/assets/pic/coinsIcn.png" alt="" />
-                <span class="bidi-value">{{ i.gems > 0 ? '+' : '' }}{{ i.gems }}</span>
+                <span class="bidi-value">{{ i.gems > 0 ? '+' : '' }}{{ Math.floor(i.gems) }}</span>
               </div>
             </div>
             <div class="default-text" v-if="gemHistoryLoading">{{ t('common.loading') }}</div>
@@ -402,6 +444,26 @@ const avatarConfirm = async(data) => {
             </svg>
           </div>
           <div class="user-item-title">{{ t('appLanguage.title') }}</div>
+        </div>
+        <!-- 个人中心：跳转 creator-info.vue -->
+        <div class="user-item pointer" @click="goPersonalCenter">
+          <div class="user-item-icon app-user-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="feather-icon"
+            >
+              <path d="M19 19a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2z"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="user-item-title">{{ t('menu.personalCenter') }}</div>
         </div>
         <!-- 登出或登录 -->
         <div class="user-item pointer" @click="isLoggedIn ? logOut() : setStore.showLogin = true">
@@ -748,12 +810,12 @@ const avatarConfirm = async(data) => {
           width: 56px;
           height: 56px;
           border-radius: 50%;
-          overflow: hidden;
           cursor: pointer;
 
           img {
             width: 100%;
             height: 100%;
+            border-radius: 50%;
             transition: opacity 0.2s;
           }
 
@@ -873,7 +935,8 @@ const avatarConfirm = async(data) => {
             max-height: 100%;
           }
 
-          &.app-language-icon {
+          &.app-language-icon,
+          &.app-user-icon {
             display: flex;
             align-items: center;
             justify-content: center;

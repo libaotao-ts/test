@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "少女",
-    "Anime": "動漫",
-    "Game": "遊戲",
-    "Happy": "開朗",
-    "enthusiastic": "熱情",
-    "optimistic": "樂觀",
-    "confident": "自信",
-    "pessimistic": "悲觀",
-    "Male": "男性",
-    "Novel": "小說",
-    "OC": "原創角色",
-    "Love": "戀愛",
-    "Popular": "人氣"
-  },
   "settings": {
     "language": "語言"
   },
@@ -50,7 +35,28 @@
     "finish": "完成",
     "unexpectedErrorTryLater": "發生未知錯誤，請稍後再試",
     "like": "點讚",
-    "favorite": "收藏"
+    "favorite": "收藏",
+    "creator": "創作者："
+  },
+  "creatorPage": {
+    "back": "返回",
+    "more": "更多",
+    "roles": "角色",
+    "album": "相冊",
+    "favorites": "收藏",
+    "liked": "已喜歡",
+    "unfavorite": "取消收藏",
+    "unlike": "取消喜歡",
+    "follow": "關注",
+    "followed": "已關注",
+    "fans": "粉絲",
+    "fansCount": "{count} 位粉絲",
+    "empty": "暫無內容",
+    "viewAll": "查看全部",
+    "gems": "寶石",
+    "purchase": "購買",
+    "claimFreeGems": "免費領取寶石",
+    "personaTitle": "創建你的專屬人設"
   },
   "persona": {
     "createTitle": "創建你的人設",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "已更新預設人設",
     "setDefaultFailed": "設定預設人設失敗",
     "cannotDeleteDefault": "預設人設不可刪除，請先將其他人設設為預設。",
+    "deleteConfirm": "確定要刪除此人設嗎？",
     "setDefaultLockedGuide": "第一個人設會自動作為預設人設。"
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "名稱已更新",
     "nameEmpty": "名稱不能為空",
     "namePlaceholder": "輸入名稱",
-    "editName": "編輯名稱"
+    "editName": "編輯名稱",
+    "personalCenter": "個人中心"
   },
   "story": {
     "startYourStory": "開始你的故事",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "確認清除搜尋紀錄",
     "clearHistoryConfirmMessage": "清除後將無法恢復",
     "searchFavoriteAi": "搜尋你喜歡的 AI",
-    "noResult": "沒有搜尋結果"
+    "noResult": "沒有搜尋結果",
+    "noMore": "沒有更多結果了"
   },
   "gems": {
     "lowMessagesTitle": "糟糕，你的訊息快用完了~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "獎勵僅今日有效",
     "success": "簽到成功",
     "retryLater": "請稍後再試。"
+  },
+  "feedback": {
+    "title": "我們很樂意聽取您的意見回饋",
+    "formTitle": "意見回饋表單",
+    "viewReplies": "查看回覆",
+    "hint": "點擊右上角查看回覆",
+    "userId": "使用者 ID",
+    "message": "訊息內容",
+    "messageRequired": "請填寫訊息內容",
+    "messageMinLength": "訊息內容至少需要 10 個字元",
+    "submit": "送出意見回饋",
+    "sendSuccess": "感謝您！您的意見回饋已成功送出。",
+    "mailbox": "信箱",
+    "empty": "尚無紀錄"
   }
 }

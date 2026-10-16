@@ -142,6 +142,7 @@ import { storeToRefs } from 'pinia'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
 
@@ -219,18 +220,27 @@ const showGiftCenter = () => {
 }
 
 const goProCenter = () => {
-  pushRouter(getStorePath())
+  // 同顶栏订阅入口：带上来源页，商店页返回时能确定回到这里（详见 top-message.vue 的 goStore）
+  pushRouter(getStorePath(), { returnTo: route.fullPath })
   logEvent('click_get_pro', {
     place: 'side_menu'
   })
 }
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
 
 const openContactUs = () => {
   const userId = user.value?.user_id || ''
-  window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
+  router.push({
+    name: 'feedback',
+    params: {
+      lang,
+      userId
+    }
+  })
+  // window.open(`https://talk.aichat100.com/soultalk/?userid=${userId}`, '_blank')
 }
 
-const pushRouter = (path) => {
+const pushRouter = (path, query = null) => {
   const isChatRoute = route.name === 'chat' || route.name === 'chat-sidebar'
   const isLeavingChat = path !== '/chat' && path !== '/chat-sidebar'
 
@@ -242,7 +252,7 @@ const pushRouter = (path) => {
   if (isMobel.value && path === '/chat') {
     router.push('/chat-sidebar')
   } else {
-    router.push(path)
+    router.push(query ? { path, query } : path)
   }
 }
 
@@ -563,13 +573,13 @@ onBeforeUnmount(() => {
       }
     }
 
-    .gift {
-      border: 2px solid #826efe;
+    // .gift {
+    //   // border: 2px solid #826efe;
 
-      &:hover {
-        background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
-      }
-    }
+    //   &:hover {
+    //     background: linear-gradient(90deg, #664a8d 0%, #12091e 100%);
+    //   }
+    // }
 
     .side-menu-app-download {
       position: absolute;

@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "فتاة",
-    "Anime": "أنمي",
-    "Game": "لعبة",
-    "Happy": "سعيد",
-    "enthusiastic": "متحمس",
-    "optimistic": "متفائل",
-    "confident": "واثق",
-    "pessimistic": "متشائم",
-    "Male": "ذكر",
-    "Novel": "رواية",
-    "OC": "OC",
-    "Love": "حب",
-    "Popular": "شائع"
-  },
   "settings": {
     "language": "اللغة"
   },
@@ -50,7 +35,28 @@
     "finish": "إنهاء",
     "unexpectedErrorTryLater": "حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى لاحقًا",
     "like": "إعجاب",
-    "favorite": "إضافة إلى المفضلة"
+    "favorite": "إضافة إلى المفضلة",
+    "creator": "المُنشئ:"
+  },
+  "creatorPage": {
+    "back": "رجوع",
+    "more": "المزيد",
+    "roles": "الشخصيات",
+    "album": "الألبوم",
+    "favorites": "المفضلة",
+    "liked": "الإعجابات",
+    "unfavorite": "إزالة من المفضلة",
+    "unlike": "إزالة الإعجاب",
+    "follow": "متابعة",
+    "followed": "تتابعه",
+    "fans": "المعجبون",
+    "fansCount": "{count} متابع",
+    "empty": "لا يوجد محتوى بعد",
+    "viewAll": "عرض الكل",
+    "gems": "الجواهر",
+    "purchase": "شراء",
+    "claimFreeGems": "احصل على جواهر مجانية",
+    "personaTitle": "أنشئ شخصيتك الخاصة"
   },
   "persona": {
     "createTitle": "أنشئ شخصيتك",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "تم تحديث الشخصية الافتراضية",
     "setDefaultFailed": "فشل تعيين الشخصية الافتراضية",
     "cannotDeleteDefault": "لا يمكن حذف الشخصية الافتراضية. عيّن شخصية أخرى كافتراضية أولاً.",
+    "deleteConfirm": "هل أنت متأكد من حذف هذه الشخصية؟",
     "setDefaultLockedGuide": "سيتم استخدام شخصيتك الأولى كشخصية افتراضية تلقائيًا."
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "تم تحديث الاسم",
     "nameEmpty": "لا يمكن أن يكون الاسم فارغًا",
     "namePlaceholder": "أدخل اسمك",
-    "editName": "تعديل الاسم"
+    "editName": "تعديل الاسم",
+    "personalCenter": "المركز الشخصي"
   },
   "story": {
     "startYourStory": "ابدأ قصتك",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "تأكيد مسح سجل البحث",
     "clearHistoryConfirmMessage": "بعد المسح، لا يمكن استعادته",
     "searchFavoriteAi": "ابحث عن AI المفضل لديك",
-    "noResult": "لا توجد نتائج للبحث"
+    "noResult": "لا توجد نتائج للبحث",
+    "noMore": "لا توجد نتائج أخرى"
   },
   "gems": {
     "lowMessagesTitle": "أوه، انتهت رسائلك تقريبًا~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "الجوائز متاحة اليوم فقط",
     "success": "تم تسجيل الوصول بنجاح",
     "retryLater": "يرجى المحاولة لاحقًا."
+  },
+  "feedback": {
+    "title": "يسعدنا سماع ملاحظاتك",
+    "formTitle": "نموذج الملاحظات",
+    "viewReplies": "عرض الردود",
+    "hint": "انقر على الزاوية العلوية اليمنى لعرض الردود",
+    "userId": "معرّف المستخدم",
+    "message": "الرسالة",
+    "messageRequired": "الرسالة مطلوبة",
+    "messageMinLength": "يجب أن تحتوي الرسالة على 10 أحرف على الأقل",
+    "submit": "إرسال الملاحظات",
+    "sendSuccess": "شكرًا لك! تم إرسال ملاحظاتك بنجاح.",
+    "mailbox": "صندوق الرسائل",
+    "empty": "لا توجد سجلات حتى الآن"
   }
 }

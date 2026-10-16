@@ -11,16 +11,18 @@
 <script setup>
 import { settingStore } from '@/store/notPresist'
 import { getStorePath } from '@/utils/storeEntry'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import SimpleGradientText from '../../components/SimpleGradientText.vue'
 const setStore = settingStore()
 const { t } = useI18n()
 
 const router = useRouter()
+const route = useRoute()
 
 function gotoSubscribe() {
-  router.push(getStorePath())
+  // 带上来源页：商店页返回按钮优先回这里，不依赖浏览器历史 / sessionStorage 兜底
+  router.push({ path: getStorePath(), query: { returnTo: route.fullPath } })
   setStore.showGemsDialog = false
 }
 

@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "少女",
-    "Anime": "アニメ",
-    "Game": "ゲーム",
-    "Happy": "明るい",
-    "enthusiastic": "情熱的",
-    "optimistic": "楽観的",
-    "confident": "自信家",
-    "pessimistic": "悲観的",
-    "Male": "男性",
-    "Novel": "小説",
-    "OC": "OC",
-    "Love": "恋愛",
-    "Popular": "人気"
-  },
   "settings": {
     "language": "言語"
   },
@@ -50,7 +35,28 @@
     "finish": "完了",
     "unexpectedErrorTryLater": "予期しないエラーが発生しました。後でもう一度お試しください",
     "like": "いいね",
-    "favorite": "お気に入り"
+    "favorite": "お気に入り",
+    "creator": "作成者："
+  },
+  "creatorPage": {
+    "back": "戻る",
+    "more": "その他",
+    "roles": "キャラクター",
+    "album": "アルバム",
+    "favorites": "お気に入り",
+    "liked": "いいね済み",
+    "unfavorite": "お気に入り解除",
+    "unlike": "いいね解除",
+    "follow": "フォロー",
+    "followed": "フォロー中",
+    "fans": "フォロワー",
+    "fansCount": "{count} フォロワー",
+    "empty": "まだコンテンツがありません",
+    "viewAll": "すべて見る",
+    "gems": "ジェム",
+    "purchase": "購入",
+    "claimFreeGems": "無料ジェムを受け取る",
+    "personaTitle": "あなただけのペルソナを作成"
   },
   "persona": {
     "createTitle": "あなたのペルソナを作成",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "デフォルトペルソナを更新しました",
     "setDefaultFailed": "デフォルトペルソナの設定に失敗しました",
     "cannotDeleteDefault": "デフォルトペルソナは削除できません。先に別のペルソナをデフォルトに設定してください。",
+    "deleteConfirm": "このペルソナを削除しますか？",
     "setDefaultLockedGuide": "最初のペルソナは自動的にデフォルトになります。"
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "名前を更新しました",
     "nameEmpty": "名前を入力してください",
     "namePlaceholder": "名前を入力",
-    "editName": "名前を編集"
+    "editName": "名前を編集",
+    "personalCenter": "マイページ"
   },
   "story": {
     "startYourStory": "あなたのストーリーを始める",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "検索履歴を削除しますか？",
     "clearHistoryConfirmMessage": "削除後は復元できません",
     "searchFavoriteAi": "お気に入りのAIを検索",
-    "noResult": "検索結果がありません"
+    "noResult": "検索結果がありません",
+    "noMore": "これ以上結果はありません"
   },
   "gems": {
     "lowMessagesTitle": "メッセージが少なくなっています〜",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "報酬は本日限定",
     "success": "チェックイン完了",
     "retryLater": "後ほど再試行してください。"
+  },
+  "feedback": {
+    "title": "ご意見・ご感想をお待ちしています",
+    "formTitle": "フィードバックフォーム",
+    "viewReplies": "返信を表示",
+    "hint": "右上をクリックすると返信を確認できます",
+    "userId": "ユーザーID",
+    "message": "メッセージ",
+    "messageRequired": "メッセージを入力してください",
+    "messageMinLength": "メッセージは10文字以上で入力してください",
+    "submit": "フィードバックを送信",
+    "sendSuccess": "ありがとうございます！フィードバックを送信しました。",
+    "mailbox": "メールボックス",
+    "empty": "記録はまだありません"
   }
 }

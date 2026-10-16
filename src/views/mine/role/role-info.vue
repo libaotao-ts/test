@@ -66,6 +66,30 @@
                     :favorite-label="$t('common.favorite')"
                     @change="handleNameActionChange"
                   />
+                  <div
+                    v-if="roleCreator"
+                    class="role-creator"
+                    :class="{ 'is-clickable': roleCreator.canOpen }"
+                    @click="openCreatorProfile"
+                  >
+                    <span class="role-creator-label">{{ $t('common.creator') }}</span>
+                    <img
+                      v-if="roleCreator.avatar"
+                      class="role-creator-avatar"
+                      :src="roleCreator.avatar"
+                      alt=""
+                    />
+                    <span class="role-creator-name">{{ roleCreator.name }}</span>
+                    <svg
+                      v-if="roleCreator.canOpen"
+                      class="role-creator-arrow"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </div>
                 </div>
               </div>
               <div class="action-btns">
@@ -76,13 +100,6 @@
                 >
                   {{ t('create.create') }}
                 </div>
-                <!-- <div
-                  class="clone-btn pointer"
-                  @click="clickClone"
-                  v-if="route.params.characterId === character.uuid"
-                >
-                  {{ t('role.clone') }}
-                </div> -->
                 <div
                   class="chat-btn pointer"
                   @click="clickChat"
@@ -469,7 +486,12 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
+import {
+  filterDeletedGeneratedMedia,
+  purgeGeneratedMediaCaches
+} from '@/utils/aiCreation/generatedMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
@@ -490,6 +512,7 @@ import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
 import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
 
@@ -526,6 +549,27 @@ const myVideoPreviewTask = ref(null)
 
 // 点赞 / 收藏各自的在途状态：互不阻塞，避免快速连点时第二次点击被丢弃
 const pendingInteractions = reactive({ like: false, favorite: false })
+
+// 创作者（characterGroups 返回的 user_info）：
+// - name 是 official 的走普通渲染：只展示名字，不跳转、不带右箭头；
+// - 其他的都可以点击进入创作者主页，并带右箭头；
+// - 有头像才渲染头像，没有头像不渲染。
+const roleCreator = computed(() => {
+  const info = roleCharacter.value?.user_info
+  if (!info || typeof info !== 'object') return null
+  const name = typeof info.name === 'string' ? info.name.trim() : ''
+  if (!name) return null
+  const avatar = typeof info.avatar === 'string' ? info.avatar.trim() : ''
+  const userId = info.user_id ? String(info.user_id) : ''
+  const isOfficial = name.toLowerCase() === 'official'
+  return {
+    name,
+    avatar,
+    userId,
+    isOfficial,
+    canOpen: !isOfficial && Boolean(userId)
+  }
+})
 
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
@@ -565,13 +609,20 @@ const goAiCreation = (mediaType = 'image') => {
   })
 }
 
-// 生成结果只归属当前角色：按「用户 + 角色」写在本地，不进入用户级创作历史
+// 生成结果既归属当前角色（本地媒体列表），也会补录一条用户级 AI 创作历史记录
 const generatedMediaEntries = ref([])
+
+// AI 创作历史记录由 saveMediaToAiCreationHistory 补录，clientId 固定为 external-*。
+// 它们是用户级历史，不能被角色主页的「结算」逻辑摘掉，否则一进角色页历史卡片就消失。
+const isExternalHistoryTask = task => String(task?.clientId || '').startsWith('external-')
 
 // 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
 const roleMediaTasks = computed(() => {
   const uuid = roleCharacter.value?.uuid
-  return uuid ? aiStore.tasks.filter(task => task.requestSnapshot?.character === uuid) : []
+  if (!uuid) return []
+  return aiStore.tasks.filter(task =>
+    !isExternalHistoryTask(task) && task.requestSnapshot?.character === uuid
+  )
 })
 const activeMediaTasks = computed(() =>
   roleMediaTasks.value.filter(task =>
@@ -585,18 +636,33 @@ const pendingImageTasks = computed(() =>
 const pendingVideoTasks = computed(() =>
   activeMediaTasks.value.filter(task => task.mediaType === MEDIA_TYPE.VIDEO)
 )
-// 任务结束后落地到角色本地记录，并从共享 store 摘掉，避免出现在用户级创作历史里
+// 任务完成后要落两处：角色本地媒体记录（本页「图片 / 视频」列表）+ 用户级 AI 创作历史。
+// 落完再把本次归属的原始任务从共享 store 摘掉，避免重复结算 / 重复提示。
+const taskSettledAt = task => Number(task?.completedAt || task?.createdAt || 0)
+
 const settleRoleMediaTasks = () => {
   const finished = roleMediaTasks.value.filter(task =>
     [TASK_STATUS.COMPLETED, TASK_STATUS.FAILED, TASK_STATUS.POLLING_INTERRUPTED].includes(task.status)
   )
   if (!finished.length) return
 
+  // 「后生成的排在最前」：同一批完成的任务先按完成时间倒序，再整体前置到列表头部；
+  // 不能直接用 store 顺序（那是创建顺序），否则并发完成时旧结果会排在新结果前面。
+  // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
   const entries = finished
     .filter(task => task.status === TASK_STATUS.COMPLETED && task.resultUrl)
-    // 记录结构由 characterMediaEntries 统一构造：AI 创作页同步回来的是同一份数据。
+    .sort((left, right) => taskSettledAt(right) - taskSettledAt(left))
     .map(buildCharacterMediaEntry)
     .filter(Boolean)
+
+  // 先从共享 store 摘除本角色的原始任务并落盘，再补录用户级历史：
+  // saveMediaToAiCreationHistory 内部会 hydrateForUser（可能切换用户作用域），
+  // 放在后面会让「摘除 + persist」作用到切换后的作用域 —— 本角色的任务摘不掉，
+  // 历史卡片写进别的用户作用域，还可能误删那个用户的任务。
+  const finishedClientIds = new Set(finished.map(task => task.clientId))
+  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
+  aiStore.persist()
+
   if (entries.length) {
     const taskIds = new Set(entries.map(entry => entry.taskId))
     generatedMediaEntries.value = [
@@ -604,6 +670,23 @@ const settleRoleMediaTasks = () => {
       ...generatedMediaEntries.value.filter(entry => !taskIds.has(entry.taskId))
     ]
     persistMediaEntries(generatedMediaEntries.value)
+
+    // 补录进 AI 创作历史，与聊天页 / 创作中心走同一条链路（按 taskId 幂等，不会重复写卡片）。
+    const historyUserId = String(user.value?.user_id || '')
+    entries.forEach(entry => {
+      saveMediaToAiCreationHistory({
+        taskId: entry.taskId,
+        url: entry.resultUrl,
+        payload: {
+          userId: historyUserId,
+          character: String(roleCharacter.value?.uuid || ''),
+          source: 'character',
+          description: entry.prompt || ''
+        },
+        mediaType: entry.mediaType,
+        userId: historyUserId
+      })
+    })
   }
   // submit_error 已由宝石不足的引导弹窗兜住，不再重复提示
   if (finished.some(task =>
@@ -611,10 +694,6 @@ const settleRoleMediaTasks = () => {
   )) {
     ElMessage.error(t('chat.failedStartGenerationTask'))
   }
-
-  const finishedClientIds = new Set(finished.map(task => task.clientId))
-  aiStore.tasks = aiStore.tasks.filter(task => !finishedClientIds.has(task.clientId))
-  aiStore.persist()
 }
 
 watch(
@@ -679,6 +758,28 @@ const setFontSize = () => {
 const goBackToChat = () => {
   console.log('[role-info] goBackToChat called, pushing to /chat')
   router.push('/chat')
+}
+
+// 点击创作者：官方创作者（user_info 只有 name）不跳转；
+// 有名字和头像时进入该创作者的创作者主页。
+// name / avatar 顺带带过去，创作者主页可以直接渲染，接口返回后再校正。
+// returnTo 带上角色主页本身：创作者就是自己时这一跳进的是个人中心（creator-info 的本人态），
+// 个人中心的返回按钮按 returnTo 回退，才能正确退回到这个角色的主页。
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+const openCreatorProfile = () => {
+  const creator = roleCreator.value
+  if (!creator?.canOpen) return
+  router.push({
+    name: 'creator',
+    params: { lang, userId: creator.userId },
+    // 创作者资料接口要把「来源角色 id」作为 userId 传过去，这里一起带上
+    query: {
+      name: creator.name,
+      avatar: creator.avatar,
+      characterId: String(roleCharacter.value?.uuid || route.params.characterId || ''),
+      returnTo: route.fullPath
+    }
+  })
 }
 
 // const safeBack = () => {
@@ -799,7 +900,12 @@ const persistMediaEntries = entries => {
 }
 
 const loadMediaEntries = () => {
-  generatedMediaEntries.value = readMediaEntries()
+  // 已删除的媒体不再展示：本地记录在删除时已清掉，这里再按删除标记兜一层，
+  // 避免别的入口删掉后本地缓存又被写回来的情况。
+  generatedMediaEntries.value = filterDeletedGeneratedMedia(
+    readMediaEntries(),
+    String(user.value?.user_id || '')
+  )
 }
 
 // 服务端媒体地址是带 exp 参数的签名 URL（实测有效期 1 小时，且服务端每次读取都会重新签发）。
@@ -1071,6 +1177,11 @@ const deleteMyMedia = async(card) => {
     )
     persistMediaEntries(generatedMediaEntries.value)
 
+    // 同一条媒体还可能在其它角色的本地记录、AI 创作历史的本地任务里各有一份
+    //（本页补录的历史记录就是 external-* 任务），统一清掉并留下删除标记，
+    // 否则换个入口（个人中心相册 / 聊天侧栏 / AI 创作历史）又会看到它。
+    purgeGeneratedMediaCaches({ taskId, userId: user.value?.user_id })
+
     // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
       myVideoPreviewTask.value = null
@@ -1244,18 +1355,6 @@ const genderImg = (data) => {
   return genderIconMap[str] || maleIcon
 }
 
-// 点击克隆
-const clickClone = () => {
-  store.setCloneData(roleCharacter.value)
-  router.push({
-    path: '/create-center',
-    query: {
-      action: 'clone',
-      // 返回按钮回到当前角色主页，而不是被历史兜底逻辑带到别处
-      returnTo: route.fullPath
-    }
-  })
-}
 const clickChat = () => {
   enterCharacterChatPage(roleCharacter.value, chatArr.value)
 }
@@ -1301,7 +1400,7 @@ const clickEditCharacter = () => {
     query: {
       action: isMine ? 'edit' : 'clone',
       characterId: target?.uuid,
-      // 取消/返回时回到当前角色主页（与同页的 clickClone 保持一致）
+      // 取消/返回时回到当前角色主页（与同页的 clickCreateCharacter 保持一致）
       returnTo: route.fullPath
     }
   })
@@ -1321,7 +1420,7 @@ const clickCreateCharacter = () => {
     query: {
       action: 'create',
       owned: '1',
-      // 取消/返回时回到当前角色主页，口径和同页的 clickClone / clickEditCharacter 一致：
+      // 取消/返回时回到当前角色主页，口径和同页的 clickEditCharacter 一致：
       // 显式带上来源，不依赖 window.history.state 的历史回退。
       returnTo: route.fullPath
     }
@@ -1538,6 +1637,61 @@ const clickCreateCharacter = () => {
                 margin-top: 6px;
               }
 
+              // 创作者：名字 / 头像 + 名字 + 右箭头
+              .role-creator {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                font-size: 16px;
+                color: #fff;
+                line-height: 1.2;
+
+                &.is-clickable {
+                  cursor: pointer;
+                  transition: opacity 0.2s ease;
+
+                  &:hover {
+                    opacity: 0.82;
+                  }
+
+                  &:active {
+                    opacity: 0.68;
+                  }
+                }
+
+                .role-creator-label {
+                  color: #ffffffbf;
+                }
+
+                .role-creator-avatar {
+                  width: 24px;
+                  height: 24px;
+                  border-radius: 6px;
+                  object-fit: cover;
+                  flex-shrink: 0;
+                }
+
+                .role-creator-name {
+                  font-weight: 600;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                  max-width: 200px;
+                }
+
+                .role-creator-arrow {
+                  width: 18px;
+                  height: 18px;
+                  flex-shrink: 0;
+                  fill: none;
+                  stroke: currentColor;
+                  stroke-width: 2;
+                  stroke-linecap: round;
+                  stroke-linejoin: round;
+                }
+              }
+
               p {
                 font-size: 20px;
                 font-weight: 700;
@@ -1569,25 +1723,7 @@ const clickCreateCharacter = () => {
               color: white;
             }
 
-            .clone-btn {
-              min-width: 80px;
-              height: 36px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              border: 1px solid #fff;
-              border-radius: 18px;
-              font-size: 18px;
-              white-space: nowrap;
-              padding: 0 18px;
-              color: #fff;
-            }
-
-            .clone-btn:hover {
-              background-color: rgba(0, 0, 0, 0.2);
-            }
-
-            // 创建：与克隆同尺寸的次级按钮，用半透明底和克隆的白描边区分开
+            // 创建：次级按钮，用半透明底和聊天按钮的实色底区分开
             .create-btn {
               min-width: 80px;
               height: 36px;
@@ -1610,14 +1746,13 @@ const clickCreateCharacter = () => {
               background-color: rgba(255, 255, 255, 0.28);
             }
 
-            // 三个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
+            // 两个按钮并排后在窄屏容易顶到左侧返回键，整体压缩一档
             @media (max-width: 768px) {
               .action-btns {
                 right: 12px;
                 gap: 8px;
 
                 .create-btn,
-                .clone-btn,
                 .chat-btn {
                   min-width: 64px;
                   height: 32px;

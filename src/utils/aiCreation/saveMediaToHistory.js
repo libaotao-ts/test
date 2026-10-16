@@ -68,6 +68,30 @@ export const saveMediaToAiCreationHistory = ({
       return false
     }
 
+    // 作用域守卫：store 已经绑定在另一个真实用户上时，hydrateForUser 会整体切换用户作用域，
+    // 把这条记录写进别人的历史，还会让调用方后续按旧作用域做的摘除 / 持久化作用在错误的数据上
+    //（表现为「本角色的任务摘不掉、别人的任务被误删」）。这时直接拒绝，不改任何作用域。
+    // 只有 guest / 空作用域（首屏还没 hydrate）才允许切到真实用户。
+    const activeUserId = String(aiStore.activeUserId || '')
+    // 比较口径必须和 activeUserId 一致：调用方（chat-content / create-center）传进来的
+    // user_id 可能是数字，直接 !== 会把 "123" 和 123 判成两个用户，导致本用户的写入被拒；
+    // 反过来也可能放过真实的越权写入。这里同样 String() 归一化后再比。
+    const resolvedUserIdKey = String(resolvedUserId || '')
+    const isRealUserId = value => Boolean(value) && value !== 'guest'
+    if (
+      isRealUserId(activeUserId) &&
+      isRealUserId(resolvedUserIdKey) &&
+      activeUserId !== resolvedUserIdKey
+    ) {
+      console.warn('[AI创作历史] 跳过写入，用户作用域不一致:', {
+        taskId,
+        mediaType,
+        activeUserId,
+        resolvedUserId: resolvedUserIdKey
+      })
+      return false
+    }
+
     aiStore.hydrateForUser(resolvedUserId)
 
     const now = Date.now()

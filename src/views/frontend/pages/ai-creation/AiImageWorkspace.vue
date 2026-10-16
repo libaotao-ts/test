@@ -335,7 +335,15 @@ const usesIndependentPaneScrolling = useMediaQuery('(min-width: 960px)')
 const paneScrollbarOptions = computed(() => ({
   minScrollbarLength: 40,
   suppressScrollX: true,
-  wheelPropagation: !usesIndependentPaneScrolling.value
+  wheelPropagation: !usesIndependentPaneScrolling.value,
+  // 移动端（<960px）两个面板的高度=内容高度，滚动由页面(document)负责。
+  // 这时必须去掉 perfect-scrollbar 的 touch 处理器：它会绑定 touchstart/touchmove，
+  // 并在纵向手势里 preventDefault 把手势吃掉（它的「已到极值」判断用
+  // scrollHeight 与 Math.floor(rect.height) 比较，差 1px 就不成立），
+  // 表现为「手机端页面无法向下滑动」。桌面端面板有固定高度、面板内部滚动，保持默认。
+  ...(usesIndependentPaneScrolling.value
+    ? {}
+    : { handlers: ['click-rail', 'drag-thumb', 'keyboard', 'wheel'] })
 }))
 
 if (!taskManager) {
@@ -1169,6 +1177,16 @@ legend,
   white-space: nowrap;
 }
 
+// 移动 / 平板单列布局（<960px）：面板高度=内容高度、由页面(document)滚动。
+// perfect-scrollbar 会给容器强制 overflow: hidden（.ps 的 !important 规则），
+// 这一层在部分 iOS 上会把纵向滑动手势挡在面板里，页面就滚不动了；
+// 这里放开裁剪，让手势交给页面。（桌面端仍由面板内部滚动，不受影响。）
+@media (max-width: 959px) {
+  .ai-pane-scroll {
+    overflow: visible !important;
+  }
+}
+
 @media (min-width: 960px) {
   .ai-image-workspace {
     height: calc(100dvh - 143px);
@@ -1295,9 +1313,12 @@ legend,
 	  }
 	}
 
-	@media (max-height: 600px) {
-	  .controls-pane {
-	    max-height: 55dvh;
-	  }
-	}
+// 面板限高只在桌面端有意义（桌面上面板内部滚动，限高把结果区让出来）；
+// 移动 / 平板上面板没有内部滚动，限高 + 父级 overflow: hidden 会把表单下半部分
+// 裁掉、而且滚不到，所以这条规则只在 >=960px 生效。
+@media (min-width: 960px) and (max-height: 600px) {
+  .controls-pane {
+    max-height: 55dvh;
+  }
+}
 </style>

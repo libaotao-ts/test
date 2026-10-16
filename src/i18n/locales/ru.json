@@ -7,21 +7,6 @@
     "googleAlt": "Google",
     "appleAlt": "Apple"
   },
-  "tag": {
-    "Girl": "Девушка",
-    "Anime": "Аниме",
-    "Game": "Игра",
-    "Happy": "Весёлый",
-    "enthusiastic": "Энтузиаст",
-    "optimistic": "Оптимист",
-    "confident": "Уверенный",
-    "pessimistic": "Пессимист",
-    "Male": "Мужчина",
-    "Novel": "Роман",
-    "OC": "OC",
-    "Love": "Любовь",
-    "Popular": "Популярный"
-  },
   "settings": {
     "language": "Язык"
   },
@@ -50,7 +35,28 @@
     "finish": "Готово",
     "unexpectedErrorTryLater": "Произошла непредвиденная ошибка, попробуйте позже",
     "like": "Нравится",
-    "favorite": "В избранное"
+    "favorite": "В избранное",
+    "creator": "Автор:"
+  },
+  "creatorPage": {
+    "back": "Назад",
+    "more": "Ещё",
+    "roles": "Персонажи",
+    "album": "Альбом",
+    "favorites": "Избранное",
+    "liked": "Понравившиеся",
+    "unfavorite": "Убрать из избранного",
+    "unlike": "Убрать лайк",
+    "follow": "Подписаться",
+    "followed": "Вы подписаны",
+    "fans": "Подписчики",
+    "fansCount": "{count} подписчиков",
+    "empty": "Пока ничего нет",
+    "viewAll": "Смотреть все",
+    "gems": "Гемы",
+    "purchase": "Купить",
+    "claimFreeGems": "Получить гемы бесплатно",
+    "personaTitle": "Создайте свою персону"
   },
   "persona": {
     "createTitle": "Создайте свою персону",
@@ -74,6 +80,7 @@
     "setDefaultSuccess": "Персона по умолчанию обновлена",
     "setDefaultFailed": "Не удалось задать персону по умолчанию",
     "cannotDeleteDefault": "Персону по умолчанию нельзя удалить. Сначала назначьте другую.",
+    "deleteConfirm": "Удалить эту персону?",
     "setDefaultLockedGuide": "Ваша первая персона автоматически станет персоной по умолчанию."
   },
   "menu": {
@@ -102,7 +109,8 @@
     "nameUpdated": "Имя обновлено",
     "nameEmpty": "Имя не может быть пустым",
     "namePlaceholder": "Введите имя",
-    "editName": "Изменить имя"
+    "editName": "Изменить имя",
+    "personalCenter": "Личный кабинет"
   },
   "story": {
     "startYourStory": "Начни свою историю",
@@ -583,7 +591,8 @@
     "clearHistoryConfirmTitle": "Подтвердите очистку истории поиска",
     "clearHistoryConfirmMessage": "После очистки восстановить невозможно",
     "searchFavoriteAi": "Найдите любимый AI",
-    "noResult": "Результатов не найдено"
+    "noResult": "Результатов не найдено",
+    "noMore": "Больше результатов нет"
   },
   "gems": {
     "lowMessagesTitle": "Ой, у вас заканчиваются сообщения~",
@@ -846,5 +855,19 @@
     "rewardsOnlyToday": "Награды только сегодня",
     "success": "Регистрация выполнена",
     "retryLater": "Попробуйте позже"
+  },
+  "feedback": {
+    "title": "Мы рады узнать ваше мнение",
+    "formTitle": "Форма обратной связи",
+    "viewReplies": "Посмотреть ответы",
+    "hint": "Нажмите в правом верхнем углу, чтобы посмотреть ответы",
+    "userId": "ID пользователя",
+    "message": "Сообщение",
+    "messageRequired": "Сообщение обязательно",
+    "messageMinLength": "Сообщение должно содержать не менее 10 символов",
+    "submit": "ОТПРАВИТЬ ОТЗЫВ",
+    "sendSuccess": "Спасибо! Ваш отзыв успешно отправлен.",
+    "mailbox": "Почтовый ящик",
+    "empty": "Записей пока нет"
   }
 }

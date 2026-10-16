@@ -34,10 +34,6 @@ const ChatSidebar = defineAsyncComponent(() => import('@/views/frontend/layouts/
 const ChatContent = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-content.vue'))
 const ChatRightSidebar = defineAsyncComponent(() => import('@/views/frontend/pages/chat/chat-right-sidebar.vue'))
 
-// UI 样式分层约定：布局/工具类用 Bootstrap 5，组件用 Element Plus。
-// 原先还引了 bootstrap-vue(Bootstrap 4) 的 CSS，它在 BS5 之后加载、
-// 会覆盖 BS5 的 .form-control / .dropdown-menu / .nav-link 等同名类，
-// 造成"样式来源不可预测"；而项目里没有任何 BS4 专有类名在用，故移除。
 import 'bootstrap/dist/css/bootstrap.min.css'
 import '@/assets/css/app.css'
 

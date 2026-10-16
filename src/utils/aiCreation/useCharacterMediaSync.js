@@ -25,6 +25,12 @@ export const useCharacterMediaSync = ({ onSynced } = {}) => {
 
   // 任务归属：createdAt 之前最近登记的那条；登记的 startedAt 比任务创建时间晚的都不算。
   const resolveTargetForTask = task => {
+    // 任务自己已经写明归属（角色主页对话框生成、聊天页补录的历史记录）时，绝不能再按时间
+    // 把它算到别的角色头上。否则角色主页点过「自定义」留下的那条归属登记会一直生效，
+    // 之后别的角色的完成结果只要时间更晚就会被写进这个角色主页 —— 表现为「A 角色主页
+    // 出现 B 角色生成的图片 / 视频」。这类任务各自有页面直接写入，不依赖这里的归属推断。
+    if (String(task?.requestSnapshot?.character || '')) return null
+
     const targets = Array.isArray(aiStore.pendingCharacterMediaTargets)
       ? aiStore.pendingCharacterMediaTargets
       : []

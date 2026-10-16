@@ -3,7 +3,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import i18n, { getPreferredLanguage, resolveSupportedLanguage, setAppLanguage, SUPPORTED_LANGUAGES } from '@/i18n'
 import { getDocumentDirection } from '@/i18n/documentLanguage'
-import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey } from '@/utils/navigation-back'
+import { LAST_INTERNAL_ROUTE_KEY, LAST_STABLE_INTERNAL_ROUTE_KEY, REDIRECT_BACK_ORIGIN_KEY, getBackOriginKey, isSameRoutePath } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { ga4DiscardPendingPurchase, ga4FlushPurchase, ga4FlushPurchaseFail, ga4FlushPurchaseCancel } from '@/utils/ga4.ts'
 import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
@@ -336,6 +336,26 @@ const routes = [
     }
   },
   {
+    // 创作者主页。例如 /en/creator/{userId}
+    // 从角色主页的「创作者」入口进入，展示该创作者的资料与角色列表。
+    path: '/:lang?/creator/:userId',
+    name: 'creator',
+    component: () => import('@/views/mine/user/creator-info.vue'),
+    meta: {
+      keepAlive: false,
+      preserveBackOrigin: true,
+      backOriginKey: 'creator'
+    }
+  },
+  {
+    path: '/:lang?/feedback/:userId',
+    name: 'feedback',
+    component: () => import('@/views/mine/feedback/feedback.vue'),
+    meta: {
+      keepAlive: false,
+    }
+  },
+  {
     path: '/:lang?/chat',
     name: 'chat',
     component: () => import('@/views/frontend/pages/chat/chat.vue'),
@@ -487,8 +507,9 @@ const removeHashQueryParam = (hash, key) => {
 router.beforeEach(async(to, from, next) => {
   // Vue Router 的 redirect 内部使用 replace，导致浏览器历史中跳过 redirect 来源页面。
   // 在 redirect 发生前将目标路径存入 sessionStorage，供 safeBackNavigate 作为返回目标。
-  const matchedRedirect = to.matched[0]?.redirect
-  if (matchedRedirect && to.matched.length) {
+  const lastMatched = to.matched[to.matched.length - 1]
+  const matchedRedirect = lastMatched?.redirect
+  if (matchedRedirect) {
     const redirectTarget = typeof matchedRedirect === 'function'
       ? matchedRedirect(to)
       : matchedRedirect
@@ -604,6 +625,15 @@ router.afterEach((to, from) => {
     && from.fullPath
     && from.fullPath !== to.fullPath
   ) {
+    // from 页面是通过 returnTo 跳转过来的，现在回到了 returnTo 指向的页面：
+    // 说明这是一次「返回」操作，不应该把 from 页面记录成 last route，
+    // 否则返回目标页再次点返回又会跳回 from 页面，形成死循环。
+    const returnTo = typeof from.query?.returnTo === 'string' ? from.query.returnTo : ''
+    if (returnTo) {
+      const returnToPath = returnTo.split('?')[0].split('#')[0]
+      if (to.path === returnToPath) return
+    }
+
     sessionStorage.setItem(LAST_INTERNAL_ROUTE_KEY, from.fullPath)
 
     if (!from.meta?.transientBackOrigin) {
@@ -612,7 +642,13 @@ router.afterEach((to, from) => {
 
     if (to.meta?.preserveBackOrigin && !from.meta?.transientBackOrigin) {
       const backOriginKey = String(to.meta.backOriginKey || to.name || '')
-      if (backOriginKey) {
+      // 这次要去的页面正好是当前记着的「来源页」（如个人中心 → 某个用户主页 → 返回
+      // 个人中心）：说明这是一次「回到来源页」，不能把刚离开的那个同类型页面记成新的来源，
+      // 否则这个页面的返回按钮会又跳回它，来回形成死循环。
+      const recordedOrigin = backOriginKey
+        ? sessionStorage.getItem(getBackOriginKey(backOriginKey)) || ''
+        : ''
+      if (backOriginKey && !isSameRoutePath(to.fullPath, recordedOrigin)) {
         sessionStorage.setItem(getBackOriginKey(backOriginKey), from.fullPath)
       }
     }
