@@ -697,6 +697,9 @@
     "topUpNow": "Recargar ahora",
     "weekly": "Semanal",
     "unlimited": "Ilimitado",
+    "gemsRule": {
+      "title": "¿Qué hacen las gemas?"
+    },
     "tradeRule": {
       "gemToMessage": "1 gema = 1 mensaje",
       "gemsForCharImage": "50 gemas por una imagen de personaje",

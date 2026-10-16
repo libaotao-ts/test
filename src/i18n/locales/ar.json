@@ -697,6 +697,9 @@
     "topUpNow": "اشحن الآن",
     "weekly": "أسبوعي",
     "unlimited": "غير محدود",
+    "gemsRule": {
+      "title": "ما الذي تفعله الجواهر"
+    },
     "tradeRule": {
       "gemToMessage": "1 جوهرة = رسالة واحدة",
       "gemsForCharImage": "50 جوهرة لصورة شخصية واحدة",

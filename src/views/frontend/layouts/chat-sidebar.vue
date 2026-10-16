@@ -152,16 +152,18 @@ const goHome = () => {
   router.replace(`/${normalizedLang}/home`)
 }
 
+const conversationIdOf = (item) => item?.conversation ?? item?.init?.conversation
+
 const isPinned = (item) => {
-  return pinnedConversationIds.value.includes(item.init?.conversation)
+  return pinnedConversationIds.value.includes(conversationIdOf(item))
 }
 
 // 未读回复数（0 表示没有未读）。点开对应会话时由 store 清掉。
-const unreadCount = (item) => Number(unreadCounts.value?.[item.init?.conversation] || 0)
+const unreadCount = (item) => Number(unreadCounts.value?.[conversationIdOf(item)] || 0)
 const formatUnreadCount = (count) => (count > 99 ? '99+' : String(count))
 
 const clickPin = (item) => {
-  characterStore.togglePinChat(item.init?.conversation)
+  characterStore.togglePinChat(conversationIdOf(item))
 }
 
 const chatGroupArr = computed(() => {

@@ -178,6 +178,9 @@
               @click="selectAndBuyGem(index)"
             >
               <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
+              <!-- 订阅加成角标：固定在右上角，和左上角的赠送丝带一左一右对称。
+                   以前它混在价格那一列里，位置随内容浮动，看着很乱。 -->
+              <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
               <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
               <img class="gem-row-img" :src="gemImage(item)" alt="" />
               <!-- 数量和价格包在同一个 body 里：宽度不够时价格会折到这层的下一行，
@@ -194,10 +197,7 @@
                   <!-- 划线的是基础数量，和赠送一起构成上面那个总数 -->
                   <s class="gem-row-base" v-if="item.data.showBonus">{{ item.data.gemCount }}</s>
                 </span>
-                <span class="gem-row-price">
-                  <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
-                  {{ item.data.price }}
-                </span>
+                <span class="gem-row-price">{{ item.data.price }}</span>
               </span>
             </button>
           </div>
@@ -277,16 +277,10 @@ const TIER_BACKGROUNDS = {
   elite: tierBgElite
 }
 
-// 首购资格。该字段名以后端为准；样例返回里暂时没有这一项，
-// 缺失或接口失败一律按「非首购」处理（对齐仓库既有的 fail-closed 基调，绝不会显示错价）。
+// 首购资格。字段缺失或接口失败一律按「非首购」处理
+// （对齐仓库既有的 fail-closed 基调，绝不会显示错价）。
 const FIRST_SUBSCRIPTION_ENTITLEMENT = 'can_buy_first_subscription'
 const canBuyFirstSubscription = ref(false)
-
-// ⚠️ 临时开关（2026-10-13）：后端 whop 的首购档还没配好，先把「首购价」这条线整个关掉：
-// 计划卡只显示正常价、不显示折扣角标、也不显示首购说明 ——
-// 否则用户看到折扣价、点下去却下不了单。
-// 后端就绪后把这里改成 true 即可，取资格的代码原样都在。
-const USE_FIRST_PURCHASE_PRICE = false
 
 const TIER_KEYS = ['basic', 'premium', 'elite']
 const PERIOD_KEYS = ['weekly', 'monthly', 'yearly']
@@ -405,6 +399,7 @@ const HIDDEN_BENEFIT_KEYS = [
   'custom_chat_wallpaper',
   'custom_message_bubble_style'
 ]
+const PERSONA_LIMIT_DISPLAY_VALUE = '∞'
 
 const benefitRows = computed(() => {
   const baseRights = subscriptionsConfig.value?.base_rights
@@ -424,10 +419,12 @@ const benefitRows = computed(() => {
           : null
         return {
           tier,
-          // 比上一档更好的行打一个 ↑（设计稿里 Premium / Elite 列上那些小箭头）。
-          // 只有非 fixed 的行才有这个字段，fixed 的三档一样、本来就不该有箭头。
-          upgraded: !fixed && readField(match, 'upgraded') === true,
-          ...formatCell(fixed ? fixedValue : readField(match, 'value'))
+          // 前端暂时把人设上限统一展示为无限，后端 persona_limit 先不参与展示。
+          // 三档都相同，因此这一行也不显示「升级」箭头。
+          upgraded: key !== 'persona_limit' && !fixed && readField(match, 'upgraded') === true,
+          ...formatCell(key === 'persona_limit'
+            ? PERSONA_LIMIT_DISPLAY_VALUE
+            : (fixed ? fixedValue : readField(match, 'value')))
         }
       })
     }
@@ -541,10 +538,13 @@ const tierColorEdge = computed(() => hexToRgba(activeHighlightColor.value, 0.45)
 
 const ctaLabel = computed(() => localText('store.plan.cta', readField(activeSetmeal.value, 'upgradeTitle')))
 
-// 钻石侧栏底部那块说明的标题，直接用 remote 下发的 other_config.gem_rule_title（线上是 "What Gems Do"）。
-// 本地 i18n 里没有对应 key —— 新增要同步 11 个语言文件，这一版先不擅自加。
-// 底部三条规则继续用已有的 store.tradeRule.*，那三个是翻译好的。
-const gemRuleTitle = computed(() => String(readField(otherConfig.value, 'gem_rule_title') ?? '').trim())
+// ---- What Gems Do ----
+// 优先使用本地翻译；如果某个环境/旧 locale 尚未补上 key，再回退到 remote 标题。
+// 底部三条规则继续使用已有的 store.tradeRule.*，这三个 key 已同步到 11 个语言文件。
+const gemRuleTitle = computed(() => {
+  const remoteTitle = String(readField(otherConfig.value, 'gem_rule_title') ?? '').trim()
+  return localText('store.gemsRule.title', remoteTitle)
+})
 
 const handleEnjoyNowClick = async() => {
   // ① 登录守卫必须在最前面。旧代码先查 setmeal 再查登录，
@@ -672,6 +672,37 @@ const refreshTopupBonus = async() => {
 }
 watch(() => user.value?.product, refreshTopupBonus, { immediate: true })
 
+// Whop 付完会带着 checkout_status 回到本页（本页就是支付回跳的落地页）。
+// 此时第三方支付刚通知后端、后端还没写完库，直接拉到的 user 往往还是旧的 product ——
+// 只拉一次的表现就是：钻石到账了（余额来自同一次 userinfo），但「储值额外宝石」
+// 的加成角标要手动刷新一下才出现。
+// 所以照 /home 那套做法：立即刷一次，3 秒后再补一次并重新解析加成；
+// 同时把 query 清掉，免得用户手动刷新时又跑一遍。
+const handlePaymentReturn = async() => {
+  const hasCallback = typeof route.query.checkout_status === 'string'
+    || typeof route.query.status === 'string'
+  if (!hasCallback) return
+
+  const cleanUrl = new URL(window.location.href)
+  cleanUrl.search = ''
+  window.history.replaceState({}, '', cleanUrl.toString())
+
+  try {
+    await mainStore.updateUser()
+    await refreshTopupBonus()
+  } catch (error) {
+    console.warn('[store] 支付回跳后刷新用户失败，先按原数据展示', error)
+  }
+
+  setTimeout(() => {
+    mainStore.updateUser()
+      .then(() => refreshTopupBonus())
+      .catch((error) => {
+        console.warn('[store] 支付回跳补刷用户数据失败', error)
+      })
+  }, 3000)
+}
+
 // 「储值额外宝石」加成的百分比数值（20% → 20）。旧版订阅 / 未订阅时为 0。
 const topupPercent = computed(() => {
   const match = /(\d+(?:\.\d+)?)\s*%/.exec(topupBonus.value)
@@ -793,6 +824,8 @@ onMounted(async() => {
   makeSetmealHasPowerItems()
   // 配置和首购资格互不依赖，并行拉；default_product 的解析在 storeSetting 内部完成
   await Promise.all([storeSetting(), loadSubscriptionEntitlement()])
+  // 支付回跳时再补一次用户数据（见 handlePaymentReturn 的说明），不阻塞首屏
+  void handlePaymentReturn()
   logEvent('view_store_page', {
     payment_method: config.PAYMENT_SWITCH.method,
     place: 'store_page'
@@ -893,11 +926,6 @@ const applyDefaultSelection = () => {
 // 首购资格。失败或字段缺失一律按「非首购」处理，绝不沿用上一次的结果
 // （换号后不能带着上个账号的资格，对齐 /v3/ai/entitlements 的既有语义）。
 const loadSubscriptionEntitlement = async() => {
-  // 开关关掉时连请求都不发（见上面 USE_FIRST_PURCHASE_PRICE 的说明）
-  if (!USE_FIRST_PURCHASE_PRICE) {
-    canBuyFirstSubscription.value = false
-    return
-  }
   if (!user.value?.user_id) {
     canBuyFirstSubscription.value = false
     return
@@ -1105,6 +1133,16 @@ const makeSetmealHasPowerItems = () => {
         // 暗化层。三张源图自己已经压过暗（人物很淡、右半边接近纯黑），
         // 再叠厚遮罩会把立绘盖没，所以顶部留透明让图原样透出来，
         // 到计划卡/权益表那一段才收成实底，保证表格白字不被图干扰。
+        //
+        // 这里曾经叠过四角径向遮罩，用来盖住源图自带的白边。那套办法治不了本：
+        // 白边是图片宽度的固定比例，图片被 cover 拉得越大白边越大，
+        // 而遮罩写的是固定 px —— 全屏（面板 2000px 以上）时白边能长到 50~60px，
+        // 固定 39px 的遮罩核心根本盖不住。现在白边已经在源图里裁掉了
+        // （三张图四周各裁 32px，见 Groupbs / Grouppr / Groupel），遮罩也就不需要了。
+        //
+        // 另外：这里不要再写 border-radius。.aiChat 是 overflow: hidden + 圆角，
+        // 已经会把这一层裁成圆角；遮罩再画一次圆角，它的抗锯齿边缘会变成半透明，
+        // 底下任何浅色像素都会从那条弧线上透出来，看着像勾了一条白边。
         &::before {
           content: '';
           position: absolute;
@@ -1594,10 +1632,10 @@ const makeSetmealHasPowerItems = () => {
           flex: 0 0 auto;
           display: flex;
           flex-direction: column;
-          // 内部右对齐：没折行时「+10%」压在价格上方对齐，看着整齐。
-          // 位置交给 .gem-row-body 的 space-between —— 同一行时被推到最右，
+          // 价格的位置交给 .gem-row-body 的 space-between —— 同一行时被推到最右，
           // 折行后那一行只有它一个，自然落在数量正下方（不要再加 margin-auto，
           // 那会把它顶到卡片最右边，和上方的数量脱开）。
+          // 订阅加成的「+10%」以前也在这个列里，现在挪去右上角当角标了。
           align-items: flex-end;
           gap: 2px;
           font-size: 22px;
@@ -1607,11 +1645,27 @@ const makeSetmealHasPowerItems = () => {
           unicode-bidi: isolate;
         }
 
+        // 订阅加成角标：固定在右上角，和左上角的 .gem-row-tag 一左一右。
+        // 这里不做成丝带而用描边胶囊 —— 一张卡上摆两个实心丝带太吵，
+        // 加成只是个提示，颜色沿用档位色就够了。
         .gem-row-bonus {
+          position: absolute;
+          inset-block-start: 6px;
+          inset-inline-end: 8px;
+          z-index: 2;
+          padding: 1px 8px;
+          //border: 1px solid var(--tier-color, var(--store-accent));
+          border-radius: 999px;
+          color: var(--tier-color, var(--store-accent));
           font-size: 12px;
-          font-weight: 600;
-          color: var(--tier-color, #fff);
-          transition: color 0.15s ease;
+          font-weight: 700;
+          line-height: 1.5;
+          white-space: nowrap;
+          pointer-events: none;
+          // 数值型内容，按 LTR 单向渲染，RTL 下不会被当成双向文本重排
+          direction: ltr;
+          unicode-bidi: isolate;
+          transition: color 0.15s ease, border-color 0.15s ease;
         }
 
         // ---- What Gems Do ? ----
@@ -1643,7 +1697,9 @@ const makeSetmealHasPowerItems = () => {
           gap: 20px;
           align-items: stretch;
           max-width: 100%;
-          margin-top: 0;
+          // 面板不要贴着顶部导航栏：留出和卡片一致的呼吸空间，
+          // 否则两块面板的圆角会和 header 的直角叠在一起，看着像没有圆角。
+          margin-top: 20px;
         }
 
         // 两栏都露出来了，顶部那个胶囊切换就没用了
@@ -1655,6 +1711,7 @@ const makeSetmealHasPowerItems = () => {
           flex: 55;
           min-width: 0;
           margin-top: 0;
+          border-radius: 24px;
         }
 
         .moreGems {
@@ -1662,7 +1719,8 @@ const makeSetmealHasPowerItems = () => {
           min-width: 0;
           margin-top: 0;
           padding: 22px;
-          border-radius: 18px;
+          border-radius: 24px;
+          overflow: hidden;
           background-color: #1d1d29;
         }
       }
@@ -1686,7 +1744,7 @@ const makeSetmealHasPowerItems = () => {
       @media (min-width: 900px) and (max-width: 1023px) {
         .store-main-layout {
           max-width: 100%;
-          margin-top: 0;
+          margin-top: 20px;
           padding: 0 10px 24px;
         }
       }

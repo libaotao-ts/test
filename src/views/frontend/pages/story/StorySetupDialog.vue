@@ -62,6 +62,7 @@
 
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
+import { parseActionParams } from '@/utils/global'
 import { userChat } from '@/utils/api'
 import {
   createStorySessionId,
@@ -77,6 +78,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
+import { getStorePath } from '@/utils/storeEntry'
 import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
@@ -101,6 +103,11 @@ const goToScene = (sessionId) => router.push({
   params: route.params.lang ? { lang: route.params.lang } : {},
   query: { sessionId }
 })
+
+const goToStoreFromAction = () => {
+  const lang = typeof route.params.lang === 'string' ? `/${route.params.lang}` : ''
+  router.push(`${lang}${getStorePath()}`)
+}
 
 const loading = ref(false)
 const error = ref('')
@@ -173,6 +180,11 @@ const onEnter = async() => {
       // 弹出来只会盖住这个弹窗。
       { silent: true }
     )
+
+    if (parseActionParams(res?.action).type === 'store') {
+      goToStoreFromAction()
+      return
+    }
 
     if (token !== requestToken) return
 

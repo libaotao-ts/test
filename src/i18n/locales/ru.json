@@ -697,6 +697,9 @@
     "topUpNow": "Пополнить сейчас",
     "weekly": "Еженедельно",
     "unlimited": "Безлимитно",
+    "gemsRule": {
+      "title": "Что дают гемы?"
+    },
     "tradeRule": {
       "gemToMessage": "1 гем = 1 сообщение",
       "gemsForCharImage": "50 гемов за одно изображение персонажа",

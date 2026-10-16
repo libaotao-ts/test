@@ -14,10 +14,14 @@ export const resolveStoryModel = async() => {
 
   try {
     const res = await getModel()
-    if (!Array.isArray(res) || !res.length) return ''
-    res.sort((a, b) => a.id - b.id)
-    const clientId = res[0]?.client_id || ''
-    if (clientId) characterStore.model = clientId
+    const catalog = Array.isArray(res) ? { models: res } : res
+    if (!Array.isArray(catalog?.models) || !catalog.models.length) return ''
+    const models = [...catalog.models].sort((a, b) => Number(a.id) - Number(b.id))
+    const clientId = models[0]?.client_id || ''
+    if (clientId) {
+      characterStore.model = clientId
+      characterStore.setModelCatalog?.({ ...catalog, models })
+    }
     return clientId
   } catch (err) {
     console.error('获取 model 列表失败:', err)

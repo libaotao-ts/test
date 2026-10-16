@@ -18,6 +18,17 @@ const characterInfoHook = defineStore('info', {
     inspirationAutoReply: {
       byConversation: {} as Record<string, string[]>
     },
+    // 当前账号最近一次模型接口返回的配置，随 info store 一起持久化到 IndexedDB。
+    modelCatalog: {
+      memory_slider: {},
+      current_conversation_tokens: 0,
+      current_conversation_model_id: '',
+      models: []
+    } as any,
+    // 非空时表示把该模型套用到了所有角色会话。
+    allCharactersModelId: null as string | null,
+    // 每个会话保存的记忆上限；面板取消时不写入，只有点击储存才更新。
+    conversationMemoryLimits: {} as Record<string, number>,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -89,10 +100,51 @@ const characterInfoHook = defineStore('info', {
       this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
     addChat(newChat: Chat) {
+      // 全局套用只是临时覆盖层；新会话仍保存自己的基础模型，关闭套用后不受影响。
+      const defaultModel = this.model
+      if (defaultModel && !(newChat as any).model) {
+        (newChat as any).model = defaultModel
+      }
       this.chatArr.unshift(newChat)
       this.curConversationId = newChat.init.conversation
       this.setInspiration(newChat.init.conversation, newChat.init.topic)
       this.markConversationRead(newChat.init.conversation)
+    },
+    getConversationModel(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      return this.allCharactersModelId || target?.model || this.model || ''
+    },
+    getConversationBaseModel(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      return target?.model || this.model || ''
+    },
+    setConversationModel(modelId: string, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (!id || !modelId) return
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      if (target) target.model = modelId
+      this.model = modelId
+    },
+    setModelCatalog(catalog: any) {
+      if (!catalog || !Array.isArray(catalog.models)) return
+      this.modelCatalog = {
+        ...catalog,
+        models: catalog.models.map((item: any) => ({ ...item }))
+      }
+    },
+    applyModelToAll(modelId: string | null) {
+      this.allCharactersModelId = modelId || null
+    },
+    getConversationMemoryLimit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Number(this.conversationMemoryLimits[id] || 0)
+    },
+    setConversationMemoryLimit(limit: number, conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (!id || !Number.isFinite(Number(limit))) return
+      this.conversationMemoryLimits[id] = Number(limit)
     },
     updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find((item) => item.init.conversation === conversationId)
@@ -140,6 +192,7 @@ const characterInfoHook = defineStore('info', {
       if (index !== -1) {
         this.chatArr.splice(index, 1)
         this.unpinChat(conversationId)
+        delete this.conversationMemoryLimits[conversationId]
         // 会话都删了，别在列表里留一个再也点不掉的未读角标
         this.markConversationRead(conversationId)
         if (conversationId === this.curConversationId) {
@@ -174,6 +227,7 @@ const characterInfoHook = defineStore('info', {
       this.pinnedConversationIds = []
       this.curConversationId = ''
       this.unreadCounts = {}
+      this.conversationMemoryLimits = {}
       this.clearAllInspiration()
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
@@ -348,6 +402,14 @@ const characterInfoHook = defineStore('info', {
         this.unreadCounts = {};
         this.inspirationAutoReply = { byConversation: {} };
         this.model = '';
+        this.modelCatalog = {
+          memory_slider: {},
+          current_conversation_tokens: 0,
+          current_conversation_model_id: '',
+          models: []
+        };
+        this.allCharactersModelId = null;
+        this.conversationMemoryLimits = {};
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){

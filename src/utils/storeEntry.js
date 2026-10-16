@@ -6,7 +6,8 @@ import { useMainStore } from '@/store/main'
 // 全仓库所有「进商店」的入口都必须走这里，否则同一个用户在「点 Pro」和「买宝石」
 // 两条路上会看到两套不同设计。
 //
-// 判的是**字段是否存在**，不是它的值 —— `use_old_subscription: false` 也算「有字段」，走旧页。
+// 判的是**字段的值**：`use_old_subscription` 存在且为 true 才走旧页；
+// 没有这个字段、或值为 false，都走新页。
 // 后端字段命名可能带 _ 前缀（见 docs 里 new_user_purchase_config 的约定），两种形态都认。
 export const STORE_ROUTE_NAMES = ['store', 'store1']
 
@@ -15,7 +16,7 @@ const OLD_SUBSCRIPTION_FIELDS = ['use_old_subscription', '_use_old_subscription'
 export const getStorePath = () => {
   const user = useMainStore().user
   // user 还没加载（未登录 / 首次进页）时按「没有字段」处理，走新页
-  const useOld = !!user && OLD_SUBSCRIPTION_FIELDS.some((field) => field in user)
+  const useOld = !!user && OLD_SUBSCRIPTION_FIELDS.some((field) => Boolean(user[field]))
   return useOld ? '/store' : '/store1'
 }
 

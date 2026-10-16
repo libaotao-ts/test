@@ -129,7 +129,14 @@ export const editMessage = (params) => {
   })
 }
 
-// 获取模型列表
+// 更新聊天会话使用的模型和记忆上限
+export const changeModels = (params, config = {}) => {
+  return http.post('/v3/ai/changeModels', {
+    ...params
+  }, config)
+}
+
+// 获取模型列表/记忆配置
 export const getModel = () => {
   return http.get('/v3/ai/models')
 }

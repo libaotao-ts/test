@@ -697,6 +697,9 @@
     "topUpNow": "今すぐチャージ",
     "weekly": "毎週",
     "unlimited": "無制限",
+    "gemsRule": {
+      "title": "ジェムでできること"
+    },
     "tradeRule": {
       "gemToMessage": "1ジェム = 1メッセージ",
       "gemsForCharImage": "キャラクター画像1枚につき50ジェム",

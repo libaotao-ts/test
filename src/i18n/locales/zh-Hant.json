@@ -697,6 +697,9 @@
     "topUpNow": "立即充值",
     "weekly": "每週",
     "unlimited": "無限",
+    "gemsRule": {
+      "title": "寶石可以做什麼"
+    },
     "tradeRule": {
       "gemToMessage": "1 顆寶石 = 1 則訊息",
       "gemsForCharImage": "1 張角色圖片需 50 顆寶石",

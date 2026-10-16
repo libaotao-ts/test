@@ -697,6 +697,9 @@
     "topUpNow": "Recharger maintenant",
     "weekly": "Hebdomadaire",
     "unlimited": "Illimité",
+    "gemsRule": {
+      "title": "À quoi servent les gemmes ?"
+    },
     "tradeRule": {
       "gemToMessage": "1 gemme = 1 message",
       "gemsForCharImage": "50 gemmes pour une image de personnage",

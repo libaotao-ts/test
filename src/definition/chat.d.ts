@@ -36,4 +36,5 @@ export interface Chat {
   init: Conversation;
   messages: (MessageType1 | MessageType2)[];
   ts: TS_TYPE;
+  model?: string;
 }

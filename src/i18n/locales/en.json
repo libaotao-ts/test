@@ -697,6 +697,9 @@
     "topUpNow": "Top Up Now",
     "weekly": "Weekly",
     "unlimited": "Unlimited",
+    "gemsRule": {
+      "title": "What Gems Do"
+    },
     "tradeRule": {
       "gemToMessage": "1 gem = 1 message",
       "gemsForCharImage": "50 gems for one character image",

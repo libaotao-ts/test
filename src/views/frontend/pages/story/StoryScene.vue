@@ -242,9 +242,9 @@
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { ElMessageBox } from 'element-plus'
+import { parseActionParams } from '@/utils/global'
 import { getCharacterCollection, getModel, queryCharacter, switchChatProfile, uploadImage, userChat } from '@/utils/api'
 import { createMediaRefreshGuard, getFailedImageUrl } from '@/utils/mediaUrl'
-import { hasFullSubscriptionBenefits } from '@/utils/subscriptionBenefits'
 import { getStorePath } from '@/utils/storeEntry'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { logEvent } from '@/utils/logger'
@@ -552,6 +552,23 @@ const resumeHistorySession = async(item) => {
   }
 }
 
+const goToStoreFromAction = () => {
+  const lang = typeof route.params.lang === 'string' ? `/${route.params.lang}` : ''
+  router.push(`${lang}${getStorePath()}`)
+}
+
+const handleStoryChatAction = (action) => {
+  const parsed = parseActionParams(action)
+  if (parsed.type !== 'store') return false
+  goToStoreFromAction()
+  return true
+}
+
+const applyChatResponseAction = (res) => {
+  if (!res?.action) return false
+  return handleStoryChatAction(res.action)
+}
+
 const restoreBackground = () => {
   customBackgroundSrc.value = ''
   uploadError.value = ''
@@ -562,10 +579,12 @@ const restoreBackground = () => {
 // 之前 persistSession 和 appendSessionEvent 各自读一次 sessionRecord 快照再保存，
 // 两个并发调用会用一个旧快照覆盖另一个 —— 用户事件和 AI 回复互相丢。改成单一草稿 + 串行队列。
 let saveChain = Promise.resolve()
+// 保存任务保留一份未吞异常的 Promise，供离开页面前的 flush 感知最后一次保存失败。
+let lastSave = Promise.resolve()
 
-const persistSession = async(patch = {}) => {
+const persistSession = (patch = {}) => {
   const current = sessionRecord.value
-  if (!current || !historyScope.value) return
+  if (!current || !historyScope.value) return Promise.resolve()
   const next = updateStoryRecordSnapshot(current, {
     ...patch,
     model: storyModel.value,
@@ -587,26 +606,55 @@ const persistSession = async(patch = {}) => {
   // 先更新内存草稿：下一次 appendSessionEvent 基于最新 events，不会覆盖这次事件
   sessionRecord.value = next
   const savedSessionId = next.sessionId
-  saveChain = saveChain.then(async() => {
-    try {
-      const saved = await saveStorySession(historyScope.value, next)
-      // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
-      if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
-    } catch (err) {
-      console.error('保存故事历史失败:', err)
-    }
+  // raw 保留失败信息给当前调用方；saveChain 只保留已处理的尾部，保证后续保存和
+  // 未 await 的调用不会被一次失败打断。这个结构与 storySessionRepository 的队列语义一致。
+  const raw = saveChain.then(async() => {
+    const saved = await saveStorySession(historyScope.value, next)
+    // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
+    if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
+    return saved
   })
-  return saveChain
+  lastSave = raw
+  saveChain = raw.catch(() => undefined)
+  return raw
 }
 
-// 离开页面前等落库完成，避免 fire-and-forget 保存被 unmount 打断
-const flushSessionPersistence = () => saveChain.catch(() => undefined)
+// 离开页面前等落库完成，同时显式记录最后一次保存失败。
+const flushSessionPersistence = () => lastSave.catch((err) => {
+  console.error('保存故事历史失败(flush):', err)
+  return undefined
+})
 
 const appendSessionEvent = (event) => {
   const current = sessionRecord.value
-  if (!current) return Promise.resolve()
+  if (!current) return Promise.resolve(null)
+  const entry = {
+    id: `${current.sessionId}:${Date.now()}:${Math.random()}`,
+    ts: Date.now(),
+    image: '',
+    choices: [],
+    ...event
+  }
+  // 返回本条事件（含 id），失败时由调用方仍可按 id 精确补偿；普通乐观保存失败
+  // 只记录日志并保留当前草稿，避免自动播放等 fire-and-forget 调用产生未处理 rejection。
   return persistSession({
-    events: [...(current.events || []), { id: `${current.sessionId}:${Date.now()}:${Math.random()}`, ts: Date.now(), image: '', choices: [], ...event }]
+    events: [...(current.events || []), entry]
+  }).then(() => entry).catch((err) => {
+    console.error('保存故事历史失败:', err)
+    return entry
+  })
+}
+
+// 精确回滚一条事件：按 id 过滤当前草稿，不能用 slice(0, -1)，因为期间可能已追加别的事件。
+const removeSessionEvent = (eventId) => {
+  const current = sessionRecord.value
+  if (!current || !eventId) return Promise.resolve()
+  const events = current.events || []
+  const remaining = events.filter((item) => item?.id !== eventId)
+  if (remaining.length === events.length) return Promise.resolve()
+  return persistSession({ events: remaining }).catch((err) => {
+    console.error('回滚用户事件失败:', err)
+    return undefined
   })
 }
 
@@ -639,7 +687,10 @@ const loadModels = async() => {
   modelError.value = ''
   try {
     const result = await getModel()
-    models.value = Array.isArray(result) ? [...result].sort((a, b) => Number(a.id) - Number(b.id)) : []
+    const catalog = Array.isArray(result) ? { models: result } : result
+    models.value = Array.isArray(catalog?.models)
+      ? [...catalog.models].sort((a, b) => Number(a.id) - Number(b.id))
+      : []
   } catch (err) {
     console.error('获取故事模型失败:', err)
     modelError.value = t('story.settingsModelFailed')
@@ -680,19 +731,9 @@ const loadSettingsData = async() => {
 
 const selectModel = (model) => {
   if (!model?.client_id || busy.value || settingsBusy.value) return
-  if (model.paid || hasFullSubscriptionBenefits(user.value?.product)) {
-    storyModel.value = model.client_id
-    modelError.value = ''
-    persistSession()
-    return
-  }
-  ElMessageBox.confirm(t('story.settingsModelLocked'), t('story.settingsModel'), {
-    confirmButtonText: t('subscribe.buyNow'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  }).then(() => router.push(getStorePath())).catch(() => {
-    // 用户取消模型解锁跳转
-  })
+  storyModel.value = model.client_id
+  modelError.value = ''
+  persistSession()
 }
 
 const selectPersona = async(persona) => {
@@ -811,7 +852,7 @@ const fetchNextBeat = async() => {
   beatInflight = (async() => {
     try {
       if (!storyModel.value) storyModel.value = await resolveStoryModel()
-      return await userChat(
+      const response = await userChat(
         {
           storymode: true,
           userId: user.value?.user_id,
@@ -820,9 +861,13 @@ const fetchNextBeat = async() => {
           auto_gen: autoSceneImage.value,
           continue: true
         },
-        // silent：失败在这块文字下面内联提示，不弹全局弹窗
         { silent: true }
       )
+      if (applyChatResponseAction(response)) {
+        stopAuto()
+        return null
+      }
+      return response
     } catch (err) {
       console.error('推进故事失败:', err)
       choicesError.value = t('story.choicesFailed')
@@ -836,8 +881,17 @@ const fetchNextBeat = async() => {
   return beatInflight
 }
 
-// 渲染一拍。返回 true = 剧情往前推了一段可以继续；false = 该停下来（给选项了 / 出错）
+// 渲染一拍。返回 true = 剧情往前推了一段可以继续；false = 该停下来（给选项了 / 出错）。
+// 同一次接口响应可能被自动播放循环和手动点击同时拿到（两者共用 beatInflight 的在途 promise），
+// 用 WeakSet 保证每个响应只渲染/落库一次 —— 否则历史里会出现两条一样的 AI 消息。
+const appliedBeats = new WeakSet()
+
 const applyBeat = async(res) => {
+  if (!res || typeof res !== 'object' || appliedBeats.has(res)) {
+    return Boolean(res?.message?.content) && !res?.choices?.length
+  }
+  appliedBeats.add(res)
+
   const list = Array.isArray(res?.choices) ? res.choices : []
   const conversation = scene.value.conversation || ''
 
@@ -894,12 +948,16 @@ const stopAuto = () => {
 const runAuto = async(token) => {
   while (token === autoToken && autoSpeed.value) {
     const res = await fetchNextBeat()
-    if (token !== autoToken) return
     if (!res) { stopAuto(); return }
 
+    // 关键：continue:true 已经在服务端推进了一拍，响应到手就必须渲染出来。
+    // 不能因为「用户刚点了停止」（autoToken 变了）就把响应丢掉 ——
+    // 那样服务端剧情前进了、页面上却什么都没变，等于凭空丢一拍。
+    // token 只用来决定「这一拍渲染完之后还要不要继续循环」。
+    const canContinue = await applyBeat(res)
+    if (token !== autoToken) return
     // 给了选项说明轮到用户决策了，自动播放必须停下来。
-    // applyBeat 现在是异步的（要等事件落库），必须 await 才能真正拿到 true/false。
-    if (!await applyBeat(res)) { stopAuto(); return }
+    if (!canContinue) { stopAuto(); return }
 
     await sleep(readingMs(captionText.value, autoSpeed.value))
     if (token !== autoToken) return
@@ -947,14 +1005,16 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
   sending.value = true
   choicesError.value = ''
 
+  let userEventId = ''
   try {
-    await appendSessionEvent({
+    const userEvent = await appendSessionEvent({
       type: source === 'choice' ? 'user-choice' : 'user-custom',
       role: 'user',
       content: text,
       choiceId,
       source
     })
+    userEventId = userEvent?.id || ''
 
     if (!storyModel.value) storyModel.value = await resolveStoryModel()
     const res = await userChat(
@@ -978,6 +1038,8 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     logEvent('story_choice_sent', { conversation })
   } catch (err) {
     console.error('发送分支选择失败:', err)
+    // 发送失败：按事件 id 精确回滚刚乐观写入的用户事件，避免留下孤儿事件或重试重复。
+    await removeSessionEvent(userEventId)
     // 面板留着，用户可以直接重选
     choicesError.value = t('story.sendFailed')
   } finally {

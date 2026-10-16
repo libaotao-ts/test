@@ -697,6 +697,9 @@
     "topUpNow": "अभी रिचार्ज करें",
     "weekly": "साप्ताहिक",
     "unlimited": "असीमित",
+    "gemsRule": {
+      "title": "जेम्स क्या करते हैं?"
+    },
     "tradeRule": {
       "gemToMessage": "1 जेम = 1 संदेश",
       "gemsForCharImage": "एक कैरेक्टर छवि के लिए 50 जेम्स",

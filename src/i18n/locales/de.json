@@ -697,6 +697,9 @@
     "topUpNow": "Jetzt aufladen",
     "weekly": "Wöchentlich",
     "unlimited": "Unbegrenzt",
+    "gemsRule": {
+      "title": "Wofür sind Juwelen da?"
+    },
     "tradeRule": {
       "gemToMessage": "1 Juwel = 1 Nachricht",
       "gemsForCharImage": "50 Juwelen für ein Charakterbild",
