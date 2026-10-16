@@ -261,6 +261,7 @@
     "prologue": "プロローグ",
     "aiCharactersForYou": "あなたのためのAIキャラクター〜",
     "editThisCharacter": "このキャラクターを編集",
+    "copyThisCharacter": "このキャラクターを複製",
     "createNewCharacter": "新しいキャラクターを作成"
   },
   "aboutus": {
@@ -387,6 +388,10 @@
     "spicyMessageTip": "このメッセージはSpicyチャットからのものです",
     "whatShouldSheDo": "彼女はどうするべき？",
     "whatShouldHeDo": "彼はどうするべき？",
+    "sceneToImageAuto": "シーンから画像へ（自動）",
+    "sceneToImageDescription": "ストーリーの没入感を高めるビジュアル要素を自動生成します。画像1枚につき50ジェム、動画1本につき100ジェムが必要です。この機能はいつでもオフにできます。",
+    "applyToAllCharacters": "すべてのキャラクターに適用",
+    "enableAutoImage": "有効にする",
     "tapMomentShe": "好きな瞬間をタップすると、彼女が即座に演じます。",
     "tapMomentHe": "好きな瞬間をタップすると、彼が即座に演じます。",
     "free": "無料",
@@ -516,6 +521,7 @@
   "search": {
     "historyTitle": "検索履歴",
     "hotTitle": "人気検索",
+    "createRoleCta": "今すぐキャラクターを作成！",
     "recommendedTitle": "おすすめランキング",
     "clearHistoryConfirmTitle": "検索履歴を削除しますか？",
     "clearHistoryConfirmMessage": "削除後は復元できません",
@@ -743,6 +749,7 @@
     "messageMinLength": "メッセージは10文字以上で入力してください",
     "submit": "フィードバックを送信",
     "sendSuccess": "ありがとうございます！フィードバックを送信しました。",
+    "sendFailed": "送信に失敗しました。しばらくしてからもう一度お試しください。",
     "mailbox": "メールボックス",
     "empty": "記録はまだありません",
     "notYours": "ご自身のフィードバックのみ表示・送信できます。"

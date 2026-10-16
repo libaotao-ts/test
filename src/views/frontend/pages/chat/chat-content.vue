@@ -512,6 +512,17 @@
               </div>
               <div class="footer-header-name">{{ $t('chat.gift') }}</div>
             </div>
+            <!-- 创建按钮 -->
+            <div
+              class="footer-header-item pointer"
+              tabindex="0"
+              @click="openCreateDialog"
+            >
+              <div class="footer-header-icon" >
+                <img src="@/assets/pic/add.png" alt="" style="width: 26px;height: 26px;">
+              </div>
+              <div class="footer-header-name">{{ $t('create.create') }}</div>
+            </div>
           </div>
 
           <!-- 输入框区域 -->
@@ -555,7 +566,7 @@
 
     <!-- 默认页面 - 未选中角色时显示热门角色 -->
     <div class="chat-default" v-else>
-     
+
       <div
         class="right-btn pointer"
         @click="openChatGroup"
@@ -624,6 +635,7 @@
                 @lockFn="(state) => lockFn(state)"
                 @PhotoClick="PhotoClick"
                 @startPolling="startPolling"
+                @auto-gem-change="autoGemEnabled = $event"
               >
               </chat-right-sidebar>
             </perfect-scrollbar>
@@ -649,6 +661,40 @@
 
   <!-- 图片解锁弹窗 -->
   <UnlockPhoto @changeUnlockFlag="setStore.unlockPhotoDialogModel.showFlag = false" @unlocked="fetchRuntimeCharacterInfo(character.uuid, 1)" />
+
+  <!-- 创建入口弹窗：复制此角色 / 创建新角色 / 取消 -->
+  <transition name="chat-create-dialog-fade">
+    <div
+      v-if="showCreateDialog"
+      class="chat-create-dialog-mask"
+      @click.self="closeCreateDialog"
+    >
+      <div class="chat-create-dialog" role="dialog" aria-modal="true">
+        <div class="chat-create-dialog-options">
+          <button type="button" class="chat-create-dialog-btn is-copy pointer" @click="clickCharacterEntry">
+            <span>{{ isMyCharacter ? t('role.editThisCharacter') : t('role.copyThisCharacter') }}</span>
+            <!-- 复制别人的角色要消耗 100 钻石，按钮旁先给出价格提示；编辑自己的角色不收费 -->
+            <span v-if="!isMyCharacter" class="chat-create-dialog-price">
+              <img src="@/assets/pic/coins.png" alt="" />
+              <span>100</span>
+            </span>
+          </button>
+          <button type="button" class="chat-create-dialog-btn is-create pointer" @click="clickCreateNewCharacter">
+            {{ t('role.createNewCharacter') }}
+          </button>
+        </div>
+        <div class="chat-create-dialog-footer">
+          <button
+            type="button"
+            class="chat-create-dialog-cancel pointer"
+            @click="closeCreateDialog"
+          >
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </transition>
 
   <!-- 更换语言功能已注释 -->
   <!-- <LanguageSelector
@@ -758,6 +804,13 @@ const runtimeCharacterInfo = ref(null)
 // 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
 const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
 const isFemaleCharacter = computed(() => characterGender.value === 'female')
+
+// 复制 / 编辑的判据：角色是当前用户自己建的 → 编辑，否则才是复制。
+// 口径与角色主页一致（role-info 的 isMyCharacter）；会话资料缺 user_id 时用运行时补全的那份兜底。
+const isMyCharacter = computed(() => {
+  const ownerId = character.value?.user_id || runtimeCharacterInfo.value?.user_id || ''
+  return Boolean(ownerId) && String(ownerId) === String(user.value?.user_id || '')
+})
 
 // 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
 const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
@@ -1288,6 +1341,7 @@ const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
 const messageLoading = ref(false) // 消息加载状态
+const autoGemEnabled = ref(false) // 是否启用自动生图
 // 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
 const inspirationLoadingByConversation = ref({})
 const isInspirationLoading = (conversationId) =>
@@ -1306,12 +1360,12 @@ const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 
 // 不修改接口、不写入 store，移除 query 参数后立即恢复真实数据。
 const mockGreetingBlocks = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockGreetingBlocks') === '1'
   ? [
-      { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
-      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
-      { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
-      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+    { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
+    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+    { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
+    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' }
 
-    ]
+  ]
   : null
 
 const editMessageDialog = ref({
@@ -1790,7 +1844,7 @@ const gotoRole = () => {
   const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
   router.push({
     name: 'character',
-    params: { lang , characterId: character.value.uuid }
+    params: { lang, characterId: character.value.uuid }
   })
 }
 
@@ -1931,7 +1985,8 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
         content: message.trim(),
         ts: new Date().getTime()
       },
-      model: model.value
+      model: model.value,
+      auto_gen: autoGemEnabled.value
     }
 
     const res = await userChat(params)
@@ -2152,6 +2207,7 @@ const applyEditedContent = (messageData, content) => {
 
   const blocks = messageData.greeting_blocks
   const textIndex = blocks.findIndex((block) => block?.type === 'text')
+  const hasImageBlock = blocks.some((block) => block?.type === 'image' && block?.url)
   const nextBlocks = []
   blocks.forEach((block, index) => {
     // 编辑框里的内容是所有文本块拼起来的，写回时合并到第一处文本块的位置
@@ -2165,11 +2221,12 @@ const applyEditedContent = (messageData, content) => {
   if (textIndex < 0) {
     // 原本没有文本块（只有图片，或者干脆是空数组）：文本插到最前面
     nextBlocks.unshift({ type: 'text', text: content })
-    // blocks 为空时渲染走的是 content + image 的兜底分支，图片只存在于 message.image：
-    // 把它落成 image block，否则文本块一写进去、blocks 变成非空，兜底分支失效，图片就消失了
-    if (!blocks.length && typeof messageData.image === 'string' && messageData.image) {
-      nextBlocks.push({ type: 'image', url: messageData.image })
-    }
+  }
+
+  // 兼容旧格式图片字段：如果 blocks 中还没有图片，但顶层 image 有值，
+  // 先迁移成 image block，再删除旧字段，避免编辑文本时图片静默丢失。
+  if (!hasImageBlock && typeof messageData.image === 'string' && messageData.image) {
+    nextBlocks.push({ type: 'image', url: messageData.image })
   }
 
   messageData.greeting_blocks = nextBlocks
@@ -2291,7 +2348,7 @@ const recallMessage = async() => {
 
   // 调用删除接口
   try {
-    await deleteMessages( {data:{ conversationId: conversationId, messageId: messageId }} )
+    await deleteMessages({ data: { conversationId: conversationId, messageId: messageId } })
   } catch (error) {
     console.error('删除消息失败:', error)
     // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，
@@ -2922,6 +2979,94 @@ const hasSentGift = (gift) => {
   GiftShow.value = false
   sendGiftMessage(gift)
 }
+
+// 创建入口弹窗：复制此角色（消耗 100 钻石）/ 创建新角色 / 取消
+// 复制角色（source_type=clone）后端固定扣 100 钻石，入口处按这个数先拦一道余额
+const COPY_CHARACTER_GEMS = 100
+const showCreateDialog = ref(false)
+const openCreateDialog = () => {
+  showCreateDialog.value = true
+}
+const closeCreateDialog = () => {
+  showCreateDialog.value = false
+}
+
+// 复制此角色：和角色主页「编辑此角色」的克隆分支同一套动作（缓存 curClone / cloneData 后进创作中心），
+// 区别是多带一个 source_type=clone —— 后端据此按「热门角色」计价扣 100 钻石，
+// create-center 提交时会把该参数透传给 /v3/ai/create-character。
+const clickCopyThisCharacter = () => {
+  const target = character.value
+  if (!target?.uuid) return
+
+  closeCreateDialog()
+  // 复制要花 100 钻石：余额不够就别进创作中心白填一遍表单了，直接走充值的入口
+  // （和角色主页/生成图片同一套口径，见 utils/gemsInsufficientPurchase）
+  if ((user.value?.gems ?? 0) < COPY_CHARACTER_GEMS) {
+    openGemsInsufficientPurchase()
+    return
+  }
+  characterStore.setCloneData(target)
+  characterStore.curClone = target
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'clone',
+      characterId: target.uuid,
+      source_type: 'clone',
+      returnTo: router.currentRoute.value.fullPath
+    }
+  })
+}
+
+// 编辑自己的角色：走创作中心的编辑态（和角色主页的「编辑此角色」同一套），
+// 不带 source_type，也就不会扣那 100 钻石
+const clickEditThisCharacter = () => {
+  const target = character.value
+  if (!target?.uuid) return
+
+  closeCreateDialog()
+  characterStore.setCloneData(target)
+  characterStore.curClone = target
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'edit',
+      characterId: target.uuid,
+      returnTo: router.currentRoute.value.fullPath
+    }
+  })
+}
+
+// 弹窗第一个按钮：自己的角色是「编辑」，别人的角色才是「复制」（要花 100 钻石）
+const clickCharacterEntry = () => {
+  if (isMyCharacter.value) {
+    clickEditThisCharacter()
+    return
+  }
+  clickCopyThisCharacter()
+}
+
+// 创建新角色：逻辑与角色主页的「创建新角色」一致（未登录先弹登录，再进创作中心的新建态）
+const clickCreateNewCharacter = () => {
+  if (!user.value?.user_id) {
+    closeCreateDialog()
+    setStore.showLogin = true
+    ElMessage.warning(t('store.userNotLoggedIn'))
+    return
+  }
+
+  closeCreateDialog()
+  characterStore.setCloneData(null)
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'create',
+      owned: '1',
+      returnTo: router.currentRoute.value.fullPath
+    }
+  })
+}
+
 //发送礼物消息
 const sendGiftMessage = async(gift) => {
   // AI 回复中不允许再发送礼物，避免列表里插入一条实际没发出去的消息
@@ -4601,6 +4746,152 @@ const PhotoClick = (img, Index) => {
       &:hover {
         background: rgba(255, 255, 255, 0.3);
       }
+    }
+  }
+
+  /* ---------- 创建入口弹窗：复制此角色 / 创建新角色 / 取消 ---------- */
+  .chat-create-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .chat-create-dialog {
+    width: 320px;
+    max-width: 100%;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    background: #20182e;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .chat-create-dialog-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-create-dialog-btn {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    // 复制此角色：次级按钮，半透明底
+    &.is-copy {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    &.is-copy:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    // 创建新角色：主操作，用主题紫和上面拉开层级
+    &.is-create {
+      background: linear-gradient(135deg, #826efe, #a48bff);
+    }
+
+    &.is-create:hover {
+      opacity: 0.9;
+    }
+  }
+
+  /* 复制按钮旁的 100 钻石价格提示 */
+  .chat-create-dialog-price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 10px;
+    flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffd995;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+
+    img {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex: none;
+    }
+  }
+
+  // 取消单独一行，加一条分隔线弱化处理
+  .chat-create-dialog-footer {
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .chat-create-dialog-cancel {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: #bba9d8;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  .chat-create-dialog-fade-enter-active,
+  .chat-create-dialog-fade-leave-active {
+    transition: opacity 0.2s ease;
+  }
+
+  .chat-create-dialog-fade-enter-from,
+  .chat-create-dialog-fade-leave-to {
+    opacity: 0;
+  }
+
+  @media (max-width: 767px) {
+    .chat-create-dialog {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+    }
+
+    .chat-create-dialog-btn {
+      min-height: 48px;
     }
   }
 </style>

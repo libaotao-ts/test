@@ -261,6 +261,7 @@
     "prologue": "Prolog",
     "aiCharactersForYou": "KI-Charaktere für dich~",
     "editThisCharacter": "Diesen Charakter bearbeiten",
+    "copyThisCharacter": "Diesen Charakter kopieren",
     "createNewCharacter": "Neuen Charakter erstellen"
   },
   "aboutus": {
@@ -387,6 +388,10 @@
     "spicyMessageTip": "Diese Nachricht stammt aus dem Spicy-Chat",
     "whatShouldSheDo": "Was sollte sie tun?",
     "whatShouldHeDo": "Was sollte er tun?",
+    "sceneToImageAuto": "Szene-zu-Bild (Automatisch)",
+    "sceneToImageDescription": "Erstelle automatisch immersive visuelle Elemente für die Geschichte. Jedes Bild kostet 50 Edelsteine und jedes Video 100 Edelsteine. Du kannst diese Funktion jederzeit deaktivieren.",
+    "applyToAllCharacters": "Auf alle Charaktere anwenden",
+    "enableAutoImage": "Aktivieren",
     "tapMomentShe": "Tippe auf einen Moment, der dir gefällt – sie wird ihn sofort nachspielen.",
     "tapMomentHe": "Tippe auf einen Moment, der dir gefällt – er wird ihn sofort nachspielen.",
     "free": "Kostenlos",
@@ -516,6 +521,7 @@
   "search": {
     "historyTitle": "Suchverlauf",
     "hotTitle": "Beliebte Suche",
+    "createRoleCta": "Erstelle jetzt deinen Charakter!",
     "recommendedTitle": "Empfohlenes Ranking",
     "clearHistoryConfirmTitle": "Suchverlauf wirklich löschen",
     "clearHistoryConfirmMessage": "Nach dem Löschen kann er nicht wiederhergestellt werden",
@@ -743,6 +749,7 @@
     "messageMinLength": "Die Nachricht muss mindestens 10 Zeichen enthalten",
     "submit": "FEEDBACK SENDEN",
     "sendSuccess": "Vielen Dank! Ihr Feedback wurde erfolgreich gesendet.",
+    "sendFailed": "Senden fehlgeschlagen. Bitte versuchen Sie es später erneut.",
     "mailbox": "Postfach",
     "empty": "Noch keine Einträge",
     "notYours": "Sie können nur Ihr eigenes Feedback ansehen oder senden."

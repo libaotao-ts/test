@@ -75,6 +75,49 @@
           </div>
         </div>
 
+        <!-- 去创作中心创建角色 -->
+        <div class="create-role-entry pointer" @click="goCreateCenter">
+          <svg class="create-role-icon" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="createRoleIconGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFEDBE" />
+                <stop offset="100%" stop-color="#E0B166" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="6" width="34" height="34" rx="11" fill="url(#createRoleIconGold)" />
+            <path d="M19 15v16M11 23h16" stroke="#1E1912" stroke-width="4.4" stroke-linecap="round" />
+            <path
+              d="M38 5.6c.7 2.4 1.9 3.6 4.3 4.3-2.4.7-3.6 1.9-4.3 4.3-.7-2.4-1.9-3.6-4.3-4.3 2.4-.7 3.6-1.9 4.3-4.3Z"
+              fill="#FFEDBE"
+            />
+          </svg>
+          <span class="create-role-text">{{ $t('search.createRoleCta') }}</span>
+          <svg class="create-role-arrow" viewBox="0 0 30 24" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="createRoleArrowGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFEDBE" />
+                <stop offset="100%" stop-color="#DDAE5E" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M3.5 3.5 12 12l-8.5 8.5"
+              fill="none"
+              stroke="url(#createRoleArrowGold)"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M15.5 3.5 24 12l-8.5 8.5"
+              fill="none"
+              stroke="url(#createRoleArrowGold)"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
         <!-- 推荐角色 -->
         <div class="search-title">{{ $t('search.recommendedTitle') }}</div>
       </div>
@@ -113,6 +156,7 @@ import { useRoute, useRouter } from 'vue-router'
 import SearchBar from './search-bar.vue'
 import SearchRank from './search-rank.vue'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 const router = useRouter()
 const route = useRoute()
@@ -203,6 +247,14 @@ const initSearchData = async() => {
 // 点击搜索Tags
 const clickSearchText = (data) => {
   searchText.value = data
+}
+
+const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+
+
+// 进入创作中心创建角色（带上来源，返回时回到搜索页）
+const goCreateCenter = () => {
+  router.push({ path: `/${lang}/create-center`, query: { returnTo: route.fullPath } })
 }
 
 // 刷新热门搜索词：走热门词专用接口 GET /v3/ai/hotsearch，
@@ -422,6 +474,66 @@ onUnmounted(() => {
           background-color: #5e5469;
         }
       }
+
+      /* 热门搜索下方的「立即创建你的角色」入口：跳转创作中心 */
+      .create-role-entry {
+        width: 100%;
+        min-height: 64px;
+        margin-top: 5px;
+        padding: 10px 24px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background:
+          radial-gradient(120% 200% at 6% 50%, rgba(255, 226, 160, 0.14) 0%, rgba(255, 226, 160, 0) 62%),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.5) 100%);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+        .create-role-icon {
+          width: 34px;
+          height: 34px;
+          flex: none;
+          display: block;
+        }
+
+        .create-role-text {
+          font-size: 24px;
+          font-weight: 800;
+          line-height: 1.2;
+          white-space: nowrap;
+          /* background-clip: text 不支持时的兜底金色 */
+          color: #ecc682;
+          background: linear-gradient(180deg, #fff1c8 0%, #e8c47e 52%, #d0a04f 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .create-role-arrow {
+          width: 26px;
+          height: 21px;
+          flex: none;
+          display: block;
+        }
+
+        &:hover {
+          border-color: rgba(255, 233, 176, 0.45);
+          box-shadow: 0 0 12px rgba(255, 220, 150, 0.12);
+        }
+
+        &:dir(rtl) {
+          background:
+            radial-gradient(120% 200% at 94% 50%, rgba(255, 226, 160, 0.14) 0%, rgba(255, 226, 160, 0) 62%),
+            linear-gradient(270deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.5) 100%);
+
+          .create-role-arrow {
+            transform: scaleX(-1);
+          }
+        }
+      }
     }
   }
 
@@ -443,6 +555,28 @@ onUnmounted(() => {
       margin-left: 0;
       &:dir(rtl) {
         margin-right: 0;
+      }
+    }
+
+    .search-container main .create-role-entry {
+      min-height: 50px;
+      padding: 8px 14px;
+      gap: 8px;
+      border-radius: 14px;
+
+      .create-role-icon {
+        width: 26px;
+        height: 26px;
+      }
+
+      .create-role-text {
+        font-size: 15px;
+        white-space: normal;
+      }
+
+      .create-role-arrow {
+        width: 18px;
+        height: 15px;
       }
     }
   }

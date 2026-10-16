@@ -33,6 +33,32 @@
         </div>
       </div>
     </div>
+    <div class="auto-gem-toggle-row">
+      <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
+      <button
+        type="button"
+        class="auto-gem-toggle"
+        :class="{ active: autoGemEnabled }"
+        :aria-pressed="autoGemEnabled"
+        :aria-label="$t('chat.sceneToImageAuto')"
+        @click="toggleAutoGem"
+      >
+        <span class="auto-gem-toggle-thumb"></span>
+      </button>
+    </div>
+    <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
+      <div class="auto-gem-dialog" role="dialog" aria-modal="true">
+        <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
+        <label class="auto-gem-all-characters">
+          <input v-model="applyAutoGemToAll" type="checkbox" />
+          <span>{{ $t('chat.applyToAllCharacters') }}</span>
+        </label>
+        <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
+          {{ $t('chat.enableAutoImage') }}
+        </button>
+      </div>
+      <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
+    </div>
   </div>
   <!-- 栏目 -->
   <div class="right-sidebar-head share-media">
@@ -775,7 +801,88 @@ const switchPersona = async(persona) => {
   }
 }
 
-const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change'])
+const autoGemEnabled = ref(false)
+const showAutoGemDialog = ref(false)
+const applyAutoGemToAll = ref(false)
+const AUTO_GEM_ALL_KEY = 'chat-auto-gem-all-characters'
+const AUTO_GEM_CHARACTER_KEY = 'chat-auto-gem-by-character'
+
+const readAutoGemAllPreference = () => {
+  try {
+    return localStorage.getItem(AUTO_GEM_ALL_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+const writeAutoGemAllPreference = (enabled) => {
+  try {
+    localStorage.setItem(AUTO_GEM_ALL_KEY, String(enabled))
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
+const readAutoGemCharacterPreferences = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(AUTO_GEM_CHARACTER_KEY) || '{}')
+    return value && typeof value === 'object' ? value : {}
+  } catch {
+    return {}
+  }
+}
+
+const writeAutoGemCharacterPreference = (characterId, enabled) => {
+  if (!characterId) return
+  try {
+    const preferences = readAutoGemCharacterPreferences()
+    preferences[characterId] = enabled
+    localStorage.setItem(AUTO_GEM_CHARACTER_KEY, JSON.stringify(preferences))
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
+const syncAutoGemForCharacter = () => {
+  const characterId = displayCharacter.value?.uuid
+  if (!characterId) return
+
+  const preferences = readAutoGemCharacterPreferences()
+  const hasCharacterPreference = Object.prototype.hasOwnProperty.call(preferences, characterId)
+  autoGemEnabled.value = hasCharacterPreference
+    ? Boolean(preferences[characterId])
+    : readAutoGemAllPreference()
+  emit('auto-gem-change', autoGemEnabled.value)
+}
+
+const confirmAutoGemDialog = () => {
+  writeAutoGemAllPreference(applyAutoGemToAll.value)
+  showAutoGemDialog.value = false
+}
+
+const cancelAutoGemDialog = () => {
+  autoGemEnabled.value = false
+  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
+  showAutoGemDialog.value = false
+  emit('auto-gem-change', false)
+}
+
+const toggleAutoGem = () => {
+  autoGemEnabled.value = !autoGemEnabled.value
+  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, autoGemEnabled.value)
+  if (autoGemEnabled.value) {
+    applyAutoGemToAll.value = readAutoGemAllPreference()
+    showAutoGemDialog.value = true
+  }
+  emit('auto-gem-change', autoGemEnabled.value)
+}
+
+watch(
+  () => displayCharacter.value?.uuid,
+  syncAutoGemForCharacter,
+  { immediate: true }
+)
 watch(
   () => route.fullPath,
   (newPath, oldPath) => {
@@ -793,7 +900,6 @@ onMounted(() => {
   if (!displayCharacter.value.uuid) {
     handleClick()
   }
-
   // 获取第一个选项卡的 DOM 元素
   const firstTabEl = document.querySelector('#nav-tab a:first-child')
   if (firstTabEl) {
@@ -1072,6 +1178,120 @@ const handleClick = myClickHandler
 </script>
 
 <style lang="scss" scoped>
+  .auto-gem-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 16px 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .auto-gem-toggle-label {
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .auto-gem-toggle {
+    position: relative;
+    width: 52px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #625b67;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .auto-gem-toggle.active {
+    background: #f6c86f;
+  }
+
+  .auto-gem-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease;
+  }
+
+  .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(22px);
+  }
+
+  .auto-gem-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .auto-gem-dialog {
+    width: min(88%, 520px);
+    padding: 32px 24px 24px;
+    border: 1px solid rgba(246, 200, 111, 0.55);
+    border-radius: 18px;
+    background: #17131e;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    text-align: center;
+  }
+
+  .auto-gem-dialog-text {
+    margin: 0 auto 24px;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .auto-gem-all-characters {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .auto-gem-all-characters input {
+    width: 20px;
+    height: 20px;
+    accent-color: #f6c86f;
+  }
+
+  .auto-gem-confirm {
+    width: 85%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 999px;
+    background: #f6c86f;
+    color: #3d2610;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .auto-gem-dialog-close {
+    position: absolute;
+    top: calc(50% + 170px);
+    left: 50%;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 38px;
+    line-height: 1;
+    transform: translateX(-50%);
+    cursor: pointer;
+  }
+
 
 .persona-loading {
   display: flex;

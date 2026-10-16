@@ -261,6 +261,7 @@
     "prologue": "序章",
     "aiCharactersForYou": "為你推薦的 AI 角色～",
     "editThisCharacter": "編輯此角色",
+    "copyThisCharacter": "複製此角色",
     "createNewCharacter": "建立新角色"
   },
   "aboutus": {
@@ -387,6 +388,10 @@
     "spicyMessageTip": "此訊息來自 Spicy 聊天",
     "whatShouldSheDo": "她該怎麼做？",
     "whatShouldHeDo": "他該怎麼做？",
+    "sceneToImageAuto": "場景轉圖片（自動）",
+    "sceneToImageDescription": "故事可自動生成沉浸式視覺元素。每張圖片消耗 50 顆寶石，每部影片消耗 100 顆寶石。你可以隨時關閉此功能。",
+    "applyToAllCharacters": "套用至所有角色",
+    "enableAutoImage": "讓它成真",
     "tapMomentShe": "點擊你喜歡的時刻－她會立即演出。",
     "tapMomentHe": "點擊你喜歡的時刻－他會立即演出。",
     "free": "免費",
@@ -516,6 +521,7 @@
   "search": {
     "historyTitle": "搜尋紀錄",
     "hotTitle": "熱門搜尋",
+    "createRoleCta": "立即創建你的角色！",
     "recommendedTitle": "推薦排行",
     "clearHistoryConfirmTitle": "確認清除搜尋紀錄",
     "clearHistoryConfirmMessage": "清除後將無法恢復",
@@ -743,6 +749,7 @@
     "messageMinLength": "訊息內容至少需要 10 個字元",
     "submit": "送出意見回饋",
     "sendSuccess": "感謝您！您的意見回饋已成功送出。",
+    "sendFailed": "送出失敗，請稍後再試。",
     "mailbox": "信箱",
     "empty": "尚無紀錄",
     "notYours": "只能查看或送出您自己的意見回饋。"

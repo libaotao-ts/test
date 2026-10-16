@@ -1967,6 +1967,12 @@ const submit = async() => {
   try {
     // 编辑：带上 uuid 调更新接口；新建：走创建接口
     const editingId = editingCharacterId.value || (isEdit.value ? String(curClone.value?.uuid || '') : '')
+    // 聊天页「复制此角色」入口会带 source_type=clone：显式透传给创建接口，
+    // 后端据此按「热门角色」计价扣 100 钻石。只在新建时带，编辑走 update 接口不带。
+    // 其它入口（角色主页克隆、创作中心新建等）不带这个 query，行为不变。
+    if (!editingId && String(route.query.source_type || '') === 'clone') {
+      obj.source_type = 'clone'
+    }
     const res = editingId
       ? await updateOcCharacter({ ...obj, uuid: editingId })
       : await addOcCharacter(obj)
@@ -1979,6 +1985,12 @@ const submit = async() => {
       formSubmitted = true
       if (!isRouteDrivenForm.value) {
         clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
+      }
+
+      // 复制角色（source_type=clone）会扣 100 钻石：成功后同步一次用户信息，
+      // 顶栏/首页的钻石数跟着一起更新，不用再手动刷新页面
+      if (obj.source_type === 'clone') {
+        await mainStore.updateUser()
       }
 
       // 创建人设成功且用户还没有昵称时，把人设名设置为昵称

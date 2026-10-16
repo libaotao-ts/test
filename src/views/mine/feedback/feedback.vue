@@ -84,7 +84,7 @@ watch(isOwnFeedback, (value) => {
 	if (value !== false) return
 	blockedByNotOwnFeedback()
 	historyMessages.value = []
-})
+}, { immediate: true })
 
 // 返回体是一条反馈记录，也可能是记录数组，每条记录内部才是消息列表
 const pickRecordList = (res) => {

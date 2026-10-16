@@ -261,6 +261,7 @@
     "prologue": "Prólogo",
     "aiCharactersForYou": "Personajes AI Para Ti~",
     "editThisCharacter": "Editar este personaje",
+    "copyThisCharacter": "Copiar este personaje",
     "createNewCharacter": "Crear personaje nuevo"
   },
   "aboutus": {
@@ -387,6 +388,10 @@
     "spicyMessageTip": "Este mensaje es de chat picante",
     "whatShouldSheDo": "¿Qué debería hacer ella?",
     "whatShouldHeDo": "¿Qué debería hacer él?",
+    "sceneToImageAuto": "De escena a imagen (automático)",
+    "sceneToImageDescription": "Genera automáticamente elementos visuales inmersivos para la historia. Cada imagen cuesta 50 gemas y cada vídeo cuesta 100 gemas. Puedes desactivar esta función en cualquier momento.",
+    "applyToAllCharacters": "Aplicar a todos los personajes",
+    "enableAutoImage": "Activar",
     "tapMomentShe": "Toca un momento que te guste - ella lo actuará al instante.",
     "tapMomentHe": "Toca un momento que te guste - él lo actuará al instante.",
     "free": "Gratis",
@@ -516,6 +521,7 @@
   "search": {
     "historyTitle": "Historial de búsqueda",
     "hotTitle": "Búsquedas populares",
+    "createRoleCta": "¡Crea tu personaje ahora!",
     "recommendedTitle": "Ranking recomendado",
     "clearHistoryConfirmTitle": "Confirmar borrar historial de búsqueda",
     "clearHistoryConfirmMessage": "Después de borrarlo no se puede recuperar",
@@ -743,6 +749,7 @@
     "messageMinLength": "El mensaje debe tener al menos 10 caracteres",
     "submit": "ENVIAR COMENTARIOS",
     "sendSuccess": "¡Gracias! Tus comentarios se enviaron correctamente.",
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo más tarde.",
     "mailbox": "Bandeja de entrada",
     "empty": "Todavía no hay registros",
     "notYours": "Solo puedes ver o enviar tus propios comentarios."
