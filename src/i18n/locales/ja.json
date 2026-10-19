@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "最初のメッセージを送ってジェムを獲得。何を話せばいいかわからない？チャットのインスピレーションを使おう。",
+    "firstMessageRewardIconAlt": "ジェム報酬",
+    "useInspiration": "アイデアを試す",
     "review": {
       "like": "いいね",
       "title": "この返信はいかがでしたか？",
@@ -479,6 +482,7 @@
     "deleteFailed": "削除に失敗しました",
     "chatPersona": "チャットペルソナ",
     "report": {
+      "button": "報告",
       "title": "報告する",
       "contentLabel": "報告内容",
       "descriptionLabel": "報告の説明",
@@ -488,6 +492,11 @@
       "submit": "報告を送信",
       "submitting": "送信中...",
       "thanks": "ご報告ありがとうございます。確認いたします。",
+      "selectAtLeastOne": "少なくとも1つ選択してください",
+      "enterDescription": "説明を入力してください",
+      "maxTags": "最大3つまで選択できます",
+      "sendSuccess": "報告を送信しました",
+      "sendFailed": "報告の送信に失敗しました",
       "tags": {
         "politicallySensitive": "政治的に敏感",
         "obscenityPornography": "わいせつ・ポルノ",

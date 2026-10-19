@@ -1990,7 +1990,13 @@ const submit = async() => {
       // 复制角色（source_type=clone）会扣 100 钻石：成功后同步一次用户信息，
       // 顶栏/首页的钻石数跟着一起更新，不用再手动刷新页面
       if (obj.source_type === 'clone') {
-        await mainStore.updateUser()
+        try {
+          await mainStore.updateUser()
+        } catch (error) {
+          // 角色此时已经创建成功，用户信息同步失败不能回滚创建结果，
+          // 也不能让外层 catch 误报「创建失败」。
+          console.error('创建角色后同步用户信息失败:', error)
+        }
       }
 
       // 创建人设成功且用户还没有昵称时，把人设名设置为昵称

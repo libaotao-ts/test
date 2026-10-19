@@ -80,21 +80,43 @@
           <div class="chat-message-avatar">
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
-          <div class="chat-message-box">
-            <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, mockGreetingBlocks || chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
-              <div v-if="block.type === 'text'" class="chat-message-text">
-                <p
-                  v-for="(i, textIndex) in splitText(block.text)"
-                  :key="`${textIndex}-${i.text}`"
-                  :class="i.type === 3 ? 'text2' : ''"
-                >
-                  {{ i.text }}
-                </p>
-              </div>
-              <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url)">
-                <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
-              </div>
-            </template>
+          <div class="chat-message-column">
+            <div class="chat-message-box">
+              <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, mockGreetingBlocks || chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
+                <div v-if="block.type === 'text'" class="chat-message-text">
+                  <p
+                    v-for="(i, textIndex) in splitText(block.text)"
+                    :key="`${textIndex}-${i.text}`"
+                    :class="i.type === 3 ? 'text2' : ''"
+                  >
+                    {{ i.text }}
+                  </p>
+                </div>
+                <div v-else-if="block.type === 'image'" class="chat-message-image pointer" @click="clickImage(block.url)">
+                  <img :src="block.url" :alt="$t('chat.imageAlt')" @error="handleMediaError" />
+                </div>
+              </template>
+            </div>
+
+            <!-- 首条消息奖励提示：显示在打招呼下方，并与消息气泡左侧对齐 -->
+            <div
+              v-if="shouldShowMessageRewardPrompt"
+              class="first-message-reward pointer"
+              role="button"
+              tabindex="0"
+              @click="clickIdea"
+              @keydown.enter="clickIdea"
+            >
+              <img
+                class="first-message-reward-icon"
+                src="@/assets/images/new-user-offers/gem-reward-envelope.webp"
+                :alt="$t('chat.firstMessageRewardIconAlt')"
+              />
+              <span class="first-message-reward-text">
+                {{ $t('chat.firstMessageReward') }}
+              </span>
+              <span class="first-message-reward-arrow" aria-hidden="true">✦</span>
+            </div>
           </div>
         </div>
 
@@ -716,7 +738,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages, editMessage,
-  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
+  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
@@ -795,6 +817,13 @@ const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(ch
 const { user } = storeToRefs(mainStore)
 const attrs = useAttrs()
 const { t, locale } = useI18n()
+
+const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
+const MESSAGE_REWARD_CLAIMED_KEY = 'chat_first_message_reward_claimed'
+const messageRewardRequestsInFlight = new Set()
+const messageRewardClaimed = ref(false)
+
+const getMessageRewardStorageKey = (key, userId) => `${key}_${String(userId || '').trim()}`
 
 // 页面活跃状态
 const isPageActive = ref(true)
@@ -1462,6 +1491,50 @@ const hasMessage = computed(() => {
   return  message.value.replaceAll('*', '').trim().length > 0
 })
 
+// 初始角色问候语不算用户消息；用户发送首条消息后隐藏奖励提示。
+const hasUserSentMessage = computed(() => {
+  return chat.value?.messages?.some(
+    item => item.type === CONVERSATION_MESSAGE_TYPE.USER
+  ) ?? false
+})
+
+const shouldShowMessageRewardPrompt = computed(() => {
+  const userId = String(user.value?.user_id || '').trim()
+  if (!userId) return false
+  return !messageRewardClaimed.value
+    && !localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
+})
+
+const claimFirstMessageReward = async(messageId) => {
+  const userId = String(user.value?.user_id || '').trim()
+  if (!userId || (messageId === undefined || messageId === null)) return null
+
+  const requestKey = getMessageRewardStorageKey(MESSAGE_REWARD_REQUESTED_KEY, userId)
+  if (localStorage.getItem(requestKey) || messageRewardRequestsInFlight.has(userId)) return null
+
+  // 只允许当前用户请求一次；接口成功后再记录已领取，避免失败时永久丢失奖励。
+  messageRewardRequestsInFlight.add(userId)
+  localStorage.setItem(requestKey, '1')
+  try {
+    const reward = await claimMessageReward({ userId, taskId: messageId })
+    if (reward?.isReceive === true) {
+      localStorage.setItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId), '1')
+      messageRewardClaimed.value = true
+      // 接口的 gems 字段是领取后的账户余额，弹框展示本次奖励固定为 10。
+      setStore.rewardGemsCount = 10
+      setStore.showGetGems = true
+      void mainStore.updateUser()
+      return reward
+    }
+  } catch (error) {
+    localStorage.removeItem(requestKey)
+    console.error('领取首条消息奖励失败:', error)
+  } finally {
+    messageRewardRequestsInFlight.delete(userId)
+  }
+  return null
+}
+
 // 最后一条可评价的 AI 回复（有 message.id 的回复消息）
 const lastAiMessage = computed(() => {
   return [...chat.value.messages].reverse().find(
@@ -1723,10 +1796,13 @@ const sendMessage = () => {
     ts: new Date().getTime(),
     type: CONVERSATION_MESSAGE_TYPE.USER
   })
+  const isFirstUserMessage = chat.value.messages.filter(
+    item => item.type === CONVERSATION_MESSAGE_TYPE.USER
+  ).length === 1
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(trimmedMessage, { countAsUserMessage: true })
+  chatMessage(trimmedMessage, { countAsUserMessage: true, isFirstUserMessage })
   message.value = ''
   // 发送后清除当前对话的草稿
   delete draftMessages[chat.value.init?.conversation]
@@ -1960,7 +2036,7 @@ const dateFormate = (date) => {
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
+const chatMessage = async(message, { countAsUserMessage = false, isFirstUserMessage = false } = {}) => {
   if (messageLoading.value) return
   const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
   messageLoading.value = true
@@ -2030,6 +2106,11 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
       ts: new Date().getTime(),
       ...res
     }, curConversationId)
+
+    // 第一条消息的 AI 回复完成后领取一次消息奖励；奖励状态按用户保存，所有角色共用。
+    if (isFirstUserMessage && countAsUserMessage && !res.action) {
+      await claimFirstMessageReward(0)
+    }
     // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
     // 让用户在外面的会话列表里能看到最新回复的摘要。
     characterStore.updateChat(res, curConversationId)
@@ -3606,10 +3687,104 @@ const PhotoClick = (img, Index) => {
             }
           }
 
-          .chat-message-box {
+          .chat-message-column {
             height: auto;
             max-width: 70%;
 
+            .chat-message-box {
+              height: auto;
+              max-width: 100%;
+            }
+          }
+        }
+
+        .chat-message-column {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .first-message-reward {
+          position: relative;
+          display: flex;
+          align-items: center;
+          // 独立于 .chat-message-box，固定自身宽度，不影响打招呼气泡。
+          width: 420px;
+          min-width: 420px;
+          max-width: 420px;
+          box-sizing: border-box;
+          min-height: 34px;
+          // 头像宽 50px + 头像与消息气泡间距 10px。
+          margin: 8px 0 0;
+          padding: 3px 26px 3px 30px;
+          overflow: hidden;
+          border: 1px solid rgba(219, 167, 255, 0.5);
+          border-radius: 9px;
+          background: linear-gradient(100deg, #271a48 0%, #56327a 55%, #211738 100%);
+          box-shadow: 0 0 14px rgba(185, 91, 255, 0.3);
+          color: #fff;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+          &:hover,
+          &:focus-visible {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(207, 116, 255, 0.55);
+            outline: none;
+          }
+
+          .first-message-reward-glow {
+            position: absolute;
+            inset: -40px 0;
+            width: 100%;
+            height: 140px;
+            opacity: 0.28;
+            pointer-events: none;
+          }
+
+          .first-message-reward-icon {
+            position: absolute;
+            z-index: 1;
+            left: 2px;
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+          }
+
+          .first-message-reward-text {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            font-size: 12px;
+            line-height: 1.25;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+            padding-left: 5px;
+          }
+
+          .first-message-reward-action {
+            position: relative;
+            z-index: 1;
+            margin-left: 8px;
+            color: #f3caff;
+            font-size: 11px;
+            white-space: nowrap;
+          }
+
+          .first-message-reward-arrow {
+            position: absolute;
+            right: 8px;
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 0 0 8px #fff;
+
+            &:dir(rtl) {
+              right: auto;
+              left: 8px;
+            }
+          }
+        }
+
+        .chat-receive-message {
+          .chat-message-box {
             .chat-message-text {
               padding: 10px;
               background-color: #665096;

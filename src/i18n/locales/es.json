@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Envía tu primer mensaje y consigue gemas. ¿No sabes qué decir? Usa la inspiración del chat.",
+    "firstMessageRewardIconAlt": "Recompensa de gemas",
+    "useInspiration": "Probar una idea",
     "review": {
       "like": "Me gusta",
       "title": "¿Qué te pareció esta respuesta?",
@@ -479,6 +482,7 @@
     "deleteFailed": "Error al eliminar",
     "chatPersona": "Personaje de chat",
     "report": {
+      "button": "Reportar",
       "title": "Reportar Contenido",
       "contentLabel": "Contenido del Reporte",
       "descriptionLabel": "Descripción del Reporte",
@@ -488,6 +492,11 @@
       "submit": "Enviar Reporte",
       "submitting": "Enviando...",
       "thanks": "Gracias por tu reporte. Lo revisaremos pronto.",
+      "selectAtLeastOne": "Selecciona al menos un elemento",
+      "enterDescription": "Introduce una descripción",
+      "maxTags": "Puedes seleccionar hasta tres elementos",
+      "sendSuccess": "Informe enviado",
+      "sendFailed": "Error al enviar el informe",
       "tags": {
         "politicallySensitive": "Políticamente sensible",
         "obscenityPornography": "Obscenidad y pornografía",

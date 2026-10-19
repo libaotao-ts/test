@@ -262,7 +262,8 @@
     "aiCharactersForYou": "AI Characters For You~",
     "editThisCharacter": "Edit this character",
     "copyThisCharacter": "Copy this character",
-    "createNewCharacter": "Create new character"
+    "createNewCharacter": "Create new character",
+    "shareCharacter": "Share"
   },
   "aboutus": {
     "aboutTitle": "About Us",
@@ -329,6 +330,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Send your first message and get gems. Not sure what to say? Use chat inspiration.",
+    "firstMessageRewardIconAlt": "Gem reward",
+    "useInspiration": "Try an idea",
     "review": {
       "like": "Like",
       "title": "How was this reply?",
@@ -479,6 +483,7 @@
     "deleteFailed": "Delete failed",
     "chatPersona": "Chat Persona",
     "report": {
+      "button": "Report",
       "title": "Report Content",
       "contentLabel": "Report Content",
       "descriptionLabel": "Report Description",
@@ -488,6 +493,11 @@
       "submit": "Submit Report",
       "submitting": "Submitting...",
       "thanks": "Thank you for your report. We will review it shortly.",
+      "selectAtLeastOne": "Please select at least one item",
+      "enterDescription": "Please enter a description",
+      "maxTags": "You can select up to three items",
+      "sendSuccess": "Report sent successfully",
+      "sendFailed": "Failed to send report",
       "tags": {
         "politicallySensitive": "Politically sensitive",
         "obscenityPornography": "Obscenity and pornography",

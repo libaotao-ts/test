@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "अपना पहला संदेश भेजें और जेम्स पाएं। समझ नहीं आ रहा क्या कहें? चैट इंस्पिरेशन का उपयोग करें।",
+    "firstMessageRewardIconAlt": "जेम इनाम",
+    "useInspiration": "एक आइडिया आज़माएं",
     "review": {
       "like": "पसंद करें",
       "title": "यह उत्तर कैसा रहा?",
@@ -479,6 +482,7 @@
     "deleteFailed": "हटाना विफल",
     "chatPersona": "चैट पर्सोना",
     "report": {
+      "button": "रिपोर्ट",
       "title": "सामग्री की रिपोर्ट करें",
       "contentLabel": "रिपोर्ट सामग्री",
       "descriptionLabel": "रिपोर्ट विवरण",
@@ -488,6 +492,11 @@
       "submit": "रिपोर्ट सबमिट करें",
       "submitting": "सबमिट हो रहा है...",
       "thanks": "आपकी रिपोर्ट के लिए धन्यवाद। हम इसे जल्द ही समीक्षा करेंगे।",
+      "selectAtLeastOne": "कृपया कम से कम एक आइटम चुनें",
+      "enterDescription": "कृपया विवरण दर्ज करें",
+      "maxTags": "आप अधिकतम तीन आइटम चुन सकते हैं",
+      "sendSuccess": "रिपोर्ट भेजी गई",
+      "sendFailed": "रिपोर्ट भेजने में विफल",
       "tags": {
         "politicallySensitive": "राजनीतिक रूप से संवेदनशील",
         "obscenityPornography": "अश्लीलता और पोर्नोग्राफी",

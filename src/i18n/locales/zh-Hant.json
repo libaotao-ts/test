@@ -262,7 +262,8 @@
     "aiCharactersForYou": "為你推薦的 AI 角色～",
     "editThisCharacter": "編輯此角色",
     "copyThisCharacter": "複製此角色",
-    "createNewCharacter": "建立新角色"
+    "createNewCharacter": "建立新角色",
+    "shareCharacter": "分享"
   },
   "aboutus": {
     "aboutTitle": "關於我們",
@@ -329,6 +330,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "發送您的第一條訊息並獲得寶石，不知道要說什麼？使用聊天靈感",
+    "firstMessageRewardIconAlt": "寶石獎勵",
+    "useInspiration": "試試靈感",
     "review": {
       "like": "點讚",
       "title": "這則回覆如何？",
@@ -479,6 +483,7 @@
     "deleteFailed": "刪除失敗",
     "chatPersona": "聊天人設",
     "report": {
+      "button": "舉報",
       "title": "舉報內容",
       "contentLabel": "舉報內容",
       "descriptionLabel": "舉報描述",
@@ -488,6 +493,11 @@
       "submit": "提交舉報",
       "submitting": "提交中...",
       "thanks": "感謝您的舉報，我們將盡快審核。",
+      "selectAtLeastOne": "請至少選擇一個項目",
+      "enterDescription": "請輸入描述",
+      "maxTags": "最多只能選擇三個項目",
+      "sendSuccess": "舉報已發送",
+      "sendFailed": "舉報發送失敗",
       "tags": {
         "politicallySensitive": "政治敏感",
         "obscenityPornography": "色情淫穢",

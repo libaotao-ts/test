@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Sende deine erste Nachricht und erhalte Juwelen. Nicht sicher, was du sagen sollst? Nutze die Chat-Inspiration.",
+    "firstMessageRewardIconAlt": "Juwelen-Belohnung",
+    "useInspiration": "Idee ausprobieren",
     "review": {
       "like": "Gefällt mir",
       "title": "Wie war diese Antwort?",
@@ -479,6 +482,7 @@
     "deleteFailed": "Löschen fehlgeschlagen",
     "chatPersona": "Chat-Persona",
     "report": {
+      "button": "Melden",
       "title": "Inhalt melden",
       "contentLabel": "Meldeinhalt",
       "descriptionLabel": "Meldebeschreibung",
@@ -488,6 +492,11 @@
       "submit": "Meldung senden",
       "submitting": "Wird gesendet...",
       "thanks": "Vielen Dank für Ihre Meldung. Wir werden sie in Kürze überprüfen.",
+      "selectAtLeastOne": "Bitte wählen Sie mindestens ein Element aus",
+      "enterDescription": "Bitte geben Sie eine Beschreibung ein",
+      "maxTags": "Sie können höchstens drei Elemente auswählen",
+      "sendSuccess": "Meldung gesendet",
+      "sendFailed": "Meldung konnte nicht gesendet werden",
       "tags": {
         "politicallySensitive": "Politisch sensibel",
         "obscenityPornography": "Obszönität und Pornografie",

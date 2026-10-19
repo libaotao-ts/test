@@ -93,6 +93,16 @@
                 </div>
               </div>
               <div class="action-btns">
+                <!-- 分享按钮 -->
+                <div
+                  class="share-btn pointer"
+                  role="button"
+                  tabindex="0"
+                  @click="shareCharacter"
+                  @keydown.enter="shareCharacter"
+                >
+                  {{ t('role.shareCharacter') }}
+                </div>
                 <div
                   class="create-btn pointer"
                   @click="openCreateDialog"
@@ -579,6 +589,51 @@ const roleCreator = computed(() => {
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
 const closeCreateDialog = () => { showCreateDialog.value = false }
+
+const shareCharacter = async() => {
+  const characterId = String(route.params.characterId || roleCharacter.value?.uuid || '').trim()
+  if (!characterId) return
+
+  const shareUrl = window.location.href
+  const shareData = {
+    title: roleCharacter.value?.name || roleCharacter.value?.theme || t('role.shareCharacter'),
+    text: roleCharacter.value?.bio || '',
+    url: shareUrl
+  }
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData)
+      return
+    }
+
+    // Clipboard API 只在 HTTPS / localhost 等安全上下文中可用，
+    // HTTP、部分浏览器或隐私模式下 navigator.clipboard 可能不存在，使用兼容方案兜底。
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.top = '0'
+      textarea.style.left = '-9999px'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.focus()
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (!copied) throw new Error('复制失败')
+    }
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      console.error('分享角色失败:', error)
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  }
+}
 
 // Images / Videos 里的 + New：只负责开关弹窗和默认 tab，生成流程由 handleGenerateMedia 承接
 const showGenerateMediaDialog = ref(false)
@@ -1740,6 +1795,26 @@ const clickCreateCharacter = () => {
               color: white;
             }
 
+            .share-btn {
+              min-width: 80px;
+              height: 36px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 0 18px;
+              border: 1px solid rgba(255, 255, 255, 0.55);
+              border-radius: 18px;
+              font-size: 18px;
+              white-space: nowrap;
+              color: #fff;
+              background: rgba(255, 255, 255, 0.08);
+              transition: background-color 0.2s ease;
+            }
+
+            .share-btn:hover {
+              background-color: rgba(255, 255, 255, 0.2);
+            }
+
             // 创建：次级按钮，用半透明底和聊天按钮的实色底区分开
             .create-btn {
               min-width: 80px;
@@ -1769,6 +1844,7 @@ const clickCreateCharacter = () => {
                 right: 12px;
                 gap: 8px;
 
+                .share-btn,
                 .create-btn,
                 .chat-btn {
                   min-width: 64px;

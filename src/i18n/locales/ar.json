@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "أرسل رسالتك الأولى واحصل على جواهر. لا تعرف ماذا تقول؟ استخدم إلهام الدردشة.",
+    "firstMessageRewardIconAlt": "مكافأة الجواهر",
+    "useInspiration": "جرّب فكرة",
     "review": {
       "like": "أعجبني",
       "title": "ما رأيك في هذا الرد؟",
@@ -479,6 +482,7 @@
     "deleteFailed": "فشل الحذف",
     "chatPersona": "شخصية الدردشة",
     "report": {
+      "button": "إبلاغ",
       "title": "الإبلاغ عن محتوى",
       "contentLabel": "محتوى البلاغ",
       "descriptionLabel": "وصف البلاغ",
@@ -488,6 +492,11 @@
       "submit": "إرسال البلاغ",
       "submitting": "جارٍ الإرسال...",
       "thanks": "شكرًا على بلاغك. سنراجعه قريبًا.",
+      "selectAtLeastOne": "يرجى اختيار عنصر واحد على الأقل",
+      "enterDescription": "يرجى إدخال الوصف",
+      "maxTags": "يمكنك اختيار ثلاثة عناصر كحد أقصى",
+      "sendSuccess": "تم إرسال البلاغ",
+      "sendFailed": "فشل إرسال البلاغ",
       "tags": {
         "politicallySensitive": "حساس سياسيًا",
         "obscenityPornography": "الفحش وال pornographie",

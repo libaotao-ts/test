@@ -329,6 +329,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Invia il tuo primo messaggio e ottieni gemme. Non sai cosa dire? Usa l'ispirazione della chat.",
+    "firstMessageRewardIconAlt": "Ricompensa in gemme",
+    "useInspiration": "Prova un'idea",
     "review": {
       "like": "Mi piace",
       "title": "Come ti è sembrata questa risposta?",
@@ -479,6 +482,7 @@
     "deleteFailed": "Eliminazione non riuscita",
     "chatPersona": "Persona chat",
     "report": {
+      "button": "Segnala",
       "title": "Segnala Contenuto",
       "contentLabel": "Contenuto della Segnalazione",
       "descriptionLabel": "Descrizione della Segnalazione",
@@ -488,6 +492,11 @@
       "submit": "Invia Segnalazione",
       "submitting": "Invio...",
       "thanks": "Grazie per la tua segnalazione. La esamineremo a breve.",
+      "selectAtLeastOne": "Seleziona almeno un elemento",
+      "enterDescription": "Inserisci una descrizione",
+      "maxTags": "Puoi selezionare fino a tre elementi",
+      "sendSuccess": "Segnalazione inviata",
+      "sendFailed": "Invio della segnalazione non riuscito",
       "tags": {
         "politicallySensitive": "Politicamente sensibile",
         "obscenityPornography": "Oscenità e pornografia",
