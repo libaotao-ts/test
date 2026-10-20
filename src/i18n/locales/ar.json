@@ -262,7 +262,8 @@
     "aiCharactersForYou": "شخصيات AI من أجلك~",
     "editThisCharacter": "تعديل هذه الشخصية",
     "copyThisCharacter": "نسخ هذه الشخصية",
-    "createNewCharacter": "إنشاء شخصية جديدة"
+    "createNewCharacter": "إنشاء شخصية جديدة",
+    "shareCharacter": "مشاركة"
   },
   "aboutus": {
     "aboutTitle": "من نحن",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "يرجى وصف المشكلة بالتفصيل",
       "emailLabel": "بريدك الإلكتروني",
       "emailPlaceholder": "أدخل عنوان بريدك الإلكتروني",
+      "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح",
       "submit": "إرسال البلاغ",
       "submitting": "جارٍ الإرسال...",
       "thanks": "شكرًا على بلاغك. سنراجعه قريبًا.",

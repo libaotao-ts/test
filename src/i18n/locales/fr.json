@@ -262,7 +262,8 @@
     "aiCharactersForYou": "Personnages IA pour vous~",
     "editThisCharacter": "Modifier ce personnage",
     "copyThisCharacter": "Copier ce personnage",
-    "createNewCharacter": "Créer un nouveau personnage"
+    "createNewCharacter": "Créer un nouveau personnage",
+    "shareCharacter": "Partager"
   },
   "aboutus": {
     "aboutTitle": "À propos de nous",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "Veuillez décrire le problème en détail",
       "emailLabel": "Votre e-mail",
       "emailPlaceholder": "Entrez votre adresse e-mail",
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide",
       "submit": "Envoyer le signalement",
       "submitting": "Envoi...",
       "thanks": "Merci pour votre signalement. Nous l'examinerons sous peu.",

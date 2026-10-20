@@ -262,7 +262,8 @@
     "aiCharactersForYou": "KI-Charaktere für dich~",
     "editThisCharacter": "Diesen Charakter bearbeiten",
     "copyThisCharacter": "Diesen Charakter kopieren",
-    "createNewCharacter": "Neuen Charakter erstellen"
+    "createNewCharacter": "Neuen Charakter erstellen",
+    "shareCharacter": "Teilen"
   },
   "aboutus": {
     "aboutTitle": "Über uns",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "Bitte beschreiben Sie das Problem ausführlich",
       "emailLabel": "Ihre E-Mail",
       "emailPlaceholder": "Geben Sie Ihre E-Mail-Adresse ein",
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein",
       "submit": "Meldung senden",
       "submitting": "Wird gesendet...",
       "thanks": "Vielen Dank für Ihre Meldung. Wir werden sie in Kürze überprüfen.",

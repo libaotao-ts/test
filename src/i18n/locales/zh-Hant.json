@@ -490,6 +490,7 @@
       "descriptionPlaceholder": "請詳細描述問題",
       "emailLabel": "您的電子郵件",
       "emailPlaceholder": "請輸入您的電子郵件地址",
+      "invalidEmail": "請輸入有效的電子郵件地址",
       "submit": "提交舉報",
       "submitting": "提交中...",
       "thanks": "感謝您的舉報，我們將盡快審核。",

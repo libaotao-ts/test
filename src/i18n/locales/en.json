@@ -490,6 +490,7 @@
       "descriptionPlaceholder": "Please describe the issue in detail",
       "emailLabel": "Your Email",
       "emailPlaceholder": "Enter your email address",
+      "invalidEmail": "Please enter a valid email address",
       "submit": "Submit Report",
       "submitting": "Submitting...",
       "thanks": "Thank you for your report. We will review it shortly.",

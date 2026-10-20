@@ -262,7 +262,8 @@
     "aiCharactersForYou": "AI-персонажи для вас~",
     "editThisCharacter": "Редактировать этого персонажа",
     "copyThisCharacter": "Скопировать этого персонажа",
-    "createNewCharacter": "Создать нового персонажа"
+    "createNewCharacter": "Создать нового персонажа",
+    "shareCharacter": "Поделиться"
   },
   "aboutus": {
     "aboutTitle": "О нас",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "Пожалуйста, опишите проблему подробно",
       "emailLabel": "Ваша электронная почта",
       "emailPlaceholder": "Введите ваш адрес электронной почты",
+      "invalidEmail": "Введите действительный адрес электронной почты",
       "submit": "Отправить жалобу",
       "submitting": "Отправка...",
       "thanks": "Спасибо за вашу жалобу. Мы рассмотрим её в ближайшее время.",

@@ -937,6 +937,7 @@ const selectedReportTags = ref([])
 const reportDescription = ref('')
 const reportEmail = ref('')
 const reportSubmitting = ref(false)
+const REPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const reportTags = [
   'politicallySensitive',
   'obscenityPornography',
@@ -992,6 +993,11 @@ const submitReportForm = async() => {
     ElMessage.warning(t('chat.report.enterDescription'))
     return
   }
+  const email = reportEmail.value.trim()
+  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
 
   reportSubmitting.value = true
   try {
@@ -1001,7 +1007,7 @@ const submitReportForm = async() => {
         .map(tag => t(`chat.report.tags.${tag}`))
         .join(', '),
       content,
-      contact: reportEmail.value.trim()
+      contact: email
     })
     if (res?.success === false) {
       throw new Error(res?.message || 'report failed')
@@ -1062,6 +1068,14 @@ const writeAutoGemCharacterPreference = (characterId, enabled) => {
   }
 }
 
+const clearAutoGemCharacterPreferences = () => {
+  try {
+    localStorage.removeItem(AUTO_GEM_CHARACTER_KEY)
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
 const syncAutoGemForCharacter = () => {
   const characterId = displayCharacter.value?.uuid
   if (!characterId) return
@@ -1075,7 +1089,13 @@ const syncAutoGemForCharacter = () => {
 }
 
 const confirmAutoGemDialog = () => {
-  writeAutoGemAllPreference(applyAutoGemToAll.value)
+  // 未勾选只表示本次仅对当前角色生效，不能把“已套用至所有角色”的全局状态改成 false，
+  // 否则其他角色会从默认开启回退为关闭。
+  if (applyAutoGemToAll.value) {
+    writeAutoGemAllPreference(true)
+    // 清除之前单独关闭过的角色记录，否则“套用至所有角色”仍会被这些 false 覆盖。
+    clearAutoGemCharacterPreferences()
+  }
   showAutoGemDialog.value = false
 }
 
@@ -1449,18 +1469,25 @@ const handleClick = myClickHandler
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     margin: 0 16px 12px;
     padding: 14px 16px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.06);
+    box-sizing: border-box;
   }
 
   .auto-gem-toggle-label {
+    flex: 1 1 auto;
+    min-width: 0;
     color: #fff;
     font-size: 16px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   .auto-gem-toggle {
+    flex: 0 0 52px;
     position: relative;
     width: 52px;
     height: 30px;
@@ -1497,6 +1524,7 @@ const handleClick = myClickHandler
     justify-content: center;
     gap: 8px;
     width: calc(100% - 32px);
+    box-sizing: border-box;
     margin: 0 16px 12px;
     padding: 12px 16px;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1664,8 +1692,8 @@ const handleClick = myClickHandler
   }
 
   .report-tag.active {
-    background: #f6c86f;
-    color: #2b1b08;
+    background: linear-gradient(110.22deg, rgba(167, 98, 215, 0.64) 19.66%, rgba(62, 49, 126, 0.64) 76.69%);
+    color: #fff;
     font-weight: 600;
   }
 
@@ -1711,13 +1739,13 @@ const handleClick = myClickHandler
     margin: 12px 18px calc(18px + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 999px;
-    background: #f8cd83;
+    background: #e5484d;
     color: #fff;
     font-family: inherit;
     font-size: 20px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(246, 200, 111, 0.18);
+    box-shadow: 0 8px 24px rgba(229, 72, 77, 0.28);
   }
 
   .report-submit-btn:active {
@@ -1781,10 +1809,10 @@ const handleClick = myClickHandler
   .auto-gem-dialog {
     width: min(88%, 520px);
     padding: 32px 24px 24px;
-    border: 1px solid rgba(246, 200, 111, 0.55);
+    border: 1px solid rgba(130, 110, 254, 0.6);
     border-radius: 18px;
-    background: #17131e;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    background: linear-gradient(160deg, #1c1830 0%, #241a3d 100%);
+    box-shadow: 0 12px 40px rgba(73, 44, 130, 0.4);
     text-align: center;
   }
 
@@ -1808,7 +1836,7 @@ const handleClick = myClickHandler
   .auto-gem-all-characters input {
     width: 20px;
     height: 20px;
-    accent-color: #f6c86f;
+    accent-color: #826efe;
   }
 
   .auto-gem-confirm {
@@ -1816,8 +1844,8 @@ const handleClick = myClickHandler
     min-height: 48px;
     border: 0;
     border-radius: 999px;
-    background: #f6c86f;
-    color: #3d2610;
+    background: #826efe;
+    color: #fff;
     font-size: 18px;
     font-weight: 700;
     cursor: pointer;
@@ -1860,7 +1888,9 @@ const handleClick = myClickHandler
 }
   .sidebar-body {
     padding: 0;
-    width: 322px;
+    width: min(100%, 322px);
+    min-width: 0;
+    box-sizing: border-box;
 
     .mt-0.right_sidebar_logo {
       .avatar {
@@ -1998,7 +2028,7 @@ const handleClick = myClickHandler
       padding-bottom: 15px;
 
       .unlock {
-        width: 322px;
+        width: min(100%, 322px);
         height: 70px;
         border-radius: 12px;
         margin: 20px 0;
@@ -2095,16 +2125,17 @@ const handleClick = myClickHandler
         .gallary-image {
           .gallary-container {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-auto-rows: 200px;
             gap: 16px;
             margin-top: 20px;
             padding-bottom: 50px;
 
             .item {
-              width: 150px;
+              width: 100%;
+              max-width: 150px;
+              min-width: 0;
               height: 200px;
-              width: 150px;
               border-radius: 16px;
               position: relative;
               overflow: hidden;
@@ -2173,14 +2204,16 @@ const handleClick = myClickHandler
       #video-tab {
         .video-container {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-auto-rows: 200px;
           gap: 16px;
           margin-top: 20px;
           padding-bottom: 50px;
 
           .item {
-            width: 150px;
+            width: 100%;
+            max-width: 150px;
+            min-width: 0;
             height: 200px;
             border-radius: 16px;
             position: relative;

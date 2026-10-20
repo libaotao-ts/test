@@ -262,7 +262,8 @@
     "aiCharactersForYou": "あなたのためのAIキャラクター〜",
     "editThisCharacter": "このキャラクターを編集",
     "copyThisCharacter": "このキャラクターを複製",
-    "createNewCharacter": "新しいキャラクターを作成"
+    "createNewCharacter": "新しいキャラクターを作成",
+    "shareCharacter": "共有"
   },
   "aboutus": {
     "aboutTitle": "私たちについて",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "問題の詳細を説明してください",
       "emailLabel": "メールアドレス",
       "emailPlaceholder": "メールアドレスを入力してください",
+      "invalidEmail": "有効なメールアドレスを入力してください",
       "submit": "報告を送信",
       "submitting": "送信中...",
       "thanks": "ご報告ありがとうございます。確認いたします。",

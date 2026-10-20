@@ -489,7 +489,7 @@ onUnmounted(() => {
         gap: 14px;
         background:
           radial-gradient(120% 200% at 6% 50%, rgba(255, 226, 160, 0.14) 0%, rgba(255, 226, 160, 0) 62%),
-          linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.5) 100%);
+          linear-gradient(90deg, #3a215d 0%, #5b3486 50%, #2c194a 100%);
         transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
         .create-role-icon {
@@ -527,7 +527,7 @@ onUnmounted(() => {
         &:dir(rtl) {
           background:
             radial-gradient(120% 200% at 94% 50%, rgba(255, 226, 160, 0.14) 0%, rgba(255, 226, 160, 0) 62%),
-            linear-gradient(270deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.32) 50%, rgba(0, 0, 0, 0.5) 100%);
+            linear-gradient(270deg, #3a215d 0%, #5b3486 50%, #2c194a 100%);
 
           .create-role-arrow {
             transform: scaleX(-1);

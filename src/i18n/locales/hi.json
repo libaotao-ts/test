@@ -262,7 +262,8 @@
     "aiCharactersForYou": "आपके लिए AI पात्र~",
     "editThisCharacter": "इस कैरेक्टर को एडिट करें",
     "copyThisCharacter": "इस कैरेक्टर की कॉपी बनाएं",
-    "createNewCharacter": "नया कैरेक्टर बनाएँ"
+    "createNewCharacter": "नया कैरेक्टर बनाएँ",
+    "shareCharacter": "साझा करें"
   },
   "aboutus": {
     "aboutTitle": "हमारे बारे में",
@@ -489,6 +490,7 @@
       "descriptionPlaceholder": "कृपया समस्या का विस्तार से वर्णन करें",
       "emailLabel": "आपका ईमेल",
       "emailPlaceholder": "अपना ईमेल पता दर्ज करें",
+      "invalidEmail": "कृपया एक मान्य ईमेल पता दर्ज करें",
       "submit": "रिपोर्ट सबमिट करें",
       "submitting": "सबमिट हो रहा है...",
       "thanks": "आपकी रिपोर्ट के लिए धन्यवाद। हम इसे जल्द ही समीक्षा करेंगे।",
