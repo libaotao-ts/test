@@ -63,8 +63,9 @@
 
           <div class="plan-panel">
             <div class="panel-title">
-              <span class="panel-title-mark" aria-hidden="true"></span>
-              {{ t('store.subscriptionLevel') }}
+              <!-- <span class="panel-title-mark" aria-hidden="true"></span> -->
+              <img class="panel-title-image"  src="@/assets/pic/Vector.png">
+              <span class="panel-title-text">{{ t('store.subscriptionLevel') }}</span>
             </div>
 
             <!-- 档位切换：通栏三段式（设计稿），选中段用档位色底。
@@ -98,7 +99,9 @@
                 <span v-if="card.badge" class="period-badge">{{ card.badge }}</span>
                 <div class="period-name">{{ card.name }}</div>
                 <div class="period-price-row">
-                  <span class="period-per-week">{{ card.perWeek }}</span>
+                  <span class="period-per-week">
+                    <strong>{{ card.perWeekAmount }}</strong><small>{{ card.perWeekUnit }}</small>
+                  </span>
                   <span v-if="card.total" class="period-total">
                     <s v-if="card.originalTotal" class="period-was">{{ card.originalTotal }}</s>
                     <span class="period-now">{{ card.total }}</span> {{ t('store.plan.total') }}
@@ -152,8 +155,8 @@
         <!-- tab2：获取更多宝石（宽屏时是右栏） -->
         <section v-show="showGemsPanel" class="tab-panel moreGems">
           <div class="panel-title">
-            <span class="panel-title-mark" aria-hidden="true"></span>
-            {{ t('store.getMoreGems') }}
+            <!-- <span class="panel-title-mark" aria-hidden="true"></span> -->
+            <span class="panel-title-text">{{ t('store.getMoreGems') }}</span>
           </div>
 
           <!-- 余额卡片 -->
@@ -181,8 +184,10 @@
               <!-- 订阅加成角标：固定在右上角，和左上角的赠送丝带一左一右对称。
                    以前它混在价格那一列里，位置随内容浮动，看着很乱。 -->
               <span v-if="topupBonus" class="gem-row-bonus">+{{ topupBonus }}</span>
-              <!-- 图片名由配置给，缺图时 gemImage 会退回默认图（见脚本里的说明） -->
-              <img class="gem-row-img" :src="gemImage(item)" alt="" />
+              <!-- 前三档使用 gems1 的第一个图标（gems1 是横向三联图），后三档使用完整宝箱图。 -->
+              <span class="gem-row-img" :class="{ 'is-gems-sprite': index < 3 }">
+                <img :src="gemImage(index)" alt="" />
+              </span>
               <!-- 数量和价格包在同一个 body 里：宽度不够时价格会折到这层的下一行，
                    也就是正好落在「x23000」下面；如果只把价格当行的兄弟节点，
                    折行后会跑到最左边（宝石图下方），对不上。 -->
@@ -223,6 +228,8 @@ import TopMessage from '@/components/mine/top-message.vue'
 import tierBgBasic from '@/assets/pic/Groupbs.jpg'
 import tierBgPremium from '@/assets/pic/Grouppr.jpg'
 import tierBgElite from '@/assets/pic/Groupel.jpg'
+import gemSingleImage from '@/assets/pic/gems1.png'
+import gemChestImage from '@/assets/pic/gems2.png'
 import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { getStoreSetting, getNewUserEntitlements } from '@/utils/api'
@@ -304,18 +311,19 @@ const localText = (key, fallback) => {
   return value === key ? (fallback || '') : value
 }
 
-// 卡片下方那行「折算价」。配置里的 durationPrice / firstDurationPrice 是**折算到每周**的
-// （形如 $2.31/Week，九档全是 /Week），但原文是英文；这里只取里面的金额，
-// 后缀统一换成按语言本地化的「/週」。
-//
-// 注意不能用当前周期（/月、/年）当后缀 —— 那会把周价标成月价/年价，
-// 数字和单位就对不上了（之前 $2.31/Week 被渲染成 $2.31/mo 就是这个原因）。
-// 万一以后后端换了周期单位，就原样展示，不张冠李戴。
-const durationText = (raw) => {
+// 保留远程返回的完整 /Week 单位：金额高亮，单位单独用小号灰色显示。
+const durationParts = (raw) => {
   const text = String(raw ?? '').replace(/<\/?highlight>/g, '').trim()
-  if (!text) return ''
-  const weekly = /^(.+?)\s*\/\s*week$/i.exec(text)
-  return weekly ? `${weekly[1]}${localText('store.plan.per.weekly', '')}` : text
+  if (!text) return { amount: '', unit: '' }
+  const match = /^(.+?)\s*(\/\s*Week)$/i.exec(text)
+  return match
+    ? { amount: match[1].trim(), unit: match[2].replace(/\s+/g, '') }
+    : { amount: text, unit: '' }
+}
+
+const durationText = (raw) => {
+  const parts = durationParts(raw)
+  return parts.unit ? `${parts.amount}${parts.unit}` : parts.amount
 }
 
 // 顶部两个 tab（沿用仓库里 role-info.vue 的同页 tab 写法，不用 Bootstrap tab）
@@ -399,7 +407,6 @@ const HIDDEN_BENEFIT_KEYS = [
   'custom_chat_wallpaper',
   'custom_message_bubble_style'
 ]
-const PERSONA_LIMIT_DISPLAY_VALUE = '∞'
 
 const benefitRows = computed(() => {
   const baseRights = subscriptionsConfig.value?.base_rights
@@ -419,12 +426,9 @@ const benefitRows = computed(() => {
           : null
         return {
           tier,
-          // 前端暂时把人设上限统一展示为无限，后端 persona_limit 先不参与展示。
-          // 三档都相同，因此这一行也不显示「升级」箭头。
-          upgraded: key !== 'persona_limit' && !fixed && readField(match, 'upgraded') === true,
-          ...formatCell(key === 'persona_limit'
-            ? PERSONA_LIMIT_DISPLAY_VALUE
-            : (fixed ? fixedValue : readField(match, 'value')))
+          // 人设上限使用后端 rights 返回的实际数值，不再由前端统一显示为无限。
+          upgraded: !fixed && readField(match, 'upgraded') === true,
+          ...formatCell(fixed ? fixedValue : readField(match, 'value'))
         }
       })
     }
@@ -490,11 +494,14 @@ const periodCards = computed(() =>
       const durationRaw = useFirst
         ? readField(setmeal, 'firstDurationPrice')
         : readField(setmeal, 'durationPrice')
+      const duration = durationParts(durationRaw)
       return {
         key: periodKey,
         name: localText(`store.plan.period.${periodKey}`, readField(setmeal, 'title')),
         // 大号那行是「折算到每周」的价，右面跟一条总价（$39.99 總計）
         perWeek: durationText(durationRaw),
+        perWeekAmount: duration.amount,
+        perWeekUnit: duration.unit,
         total: (useFirst ? firstPrice : price) || '',
         // 只有首购折扣时才有划线价 —— 划掉的必须是「原价」本身。
         // 之前模板把 total 无条件套了 <s>，等于把用户真正要付的那个价划掉了，
@@ -640,16 +647,10 @@ const gemTotal = (item) => {
 // 需要先把缺的图补进 src/assets/images/ 并在后端注册 pack1~pack6。
 const gemPacks = computed(() => config.GEM_SETMEAL.list)
 
-// 兜底用的图片查找：配置里的 gemImgSrc 现在都能命中（subscribe/multi_gems*.webp），
-// 但万一以后远程换了个仓库里没有的名字，动态 require 会抛 "Cannot find module" 把整张卡搞白，
-// 所以先查一遍、缺图退回默认图。注意用相对路径：require.context 不吃 @ 别名。
-const gemImageCtx = require.context('../../assets/images', true, /\.(png|webp|jpg)$/)
-const FALLBACK_GEM_IMG = 'subscribe/multi_gems1.webp'
-const gemImage = (item) => {
-  const src = String(item?.data?.gemImgSrc || '').replace(/^\/+/, '')
-  const key = `./${src}`
-  if (src && gemImageCtx.keys().includes(key)) return gemImageCtx(key)
-  return gemImageCtx.keys().includes(`./${FALLBACK_GEM_IMG}`) ? gemImageCtx(`./${FALLBACK_GEM_IMG}`) : ''
+// 前三档使用散装宝石，后三档使用宝箱；不依赖远程图片字段。
+const gemImage = (index) => {
+  if (index >= 3) return gemChestImage
+  return gemSingleImage
 }
 
 // 配置里的 bonus 有的带 "+"（"+1000"）有的不带（"100"），展示时统一去掉再加
@@ -1055,6 +1056,33 @@ const makeSetmealHasPowerItems = () => {
         letter-spacing: 0.5px;
         color: #fff;
 
+        .panel-title-text {
+  font-family: 'Press Start 2P', system-ui, sans-serif;
+  font-size: 28px;
+  font-style: italic;
+  letter-spacing: 2px;
+  
+  /* 1. 设置文字的线性渐变背景 (从蓝到紫到白) */
+  background: linear-gradient(90deg, #FFFFFF, #B1C3FF, #D7C7ED,#D7C7ED);
+  
+  /* 2. 将背景裁剪到文字区域 */
+  -webkit-background-clip: text;
+  background-clip: text;
+  
+  /* 3. 将文字本身颜色设为透明，让渐变背景透出来 */
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  
+  /* 4. 叠加多层文字阴影实现霓虹发光效果 */
+  filter: 
+  drop-shadow(0 0 4px rgba(177, 195, 255, 0.8))
+          drop-shadow(0 0 10px rgba(215, 199, 237, 0.5));
+        }
+
+        .panel-title-image {
+          width: 26px;
+          height: 24px;
+        }
         .panel-title-mark {
           flex-shrink: 0;
           width: 20px;
@@ -1381,12 +1409,23 @@ const makeSetmealHasPowerItems = () => {
           }
 
           .period-per-week {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
             font-size: 26px;
             font-weight: 700;
             line-height: 1.15;
             color: #fff;
             direction: ltr;
             unicode-bidi: isolate;
+
+            strong { font-weight: 700; }
+            small {
+              color: rgba(255, 255, 255, 0.55);
+              font-size: 13px;
+              font-weight: 400;
+              line-height: 1;
+            }
           }
 
           .period-total {
@@ -1560,10 +1599,25 @@ const makeSetmealHasPowerItems = () => {
         }
 
         .gem-row-img {
+          display: block;
           width: 56px;
           height: 56px;
           flex-shrink: 0;
-          object-fit: contain;
+          overflow: hidden;
+
+          img {
+            display: block;
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
+          }
+
+          &.is-gems-sprite img {
+            width: 45px;
+            max-width: none;
+            object-fit: cover;
+            object-position: left center;
+          }
         }
 
         // 数量和价格同属这一层：够宽时价格靠右排在同一行，
@@ -1887,8 +1941,18 @@ const makeSetmealHasPowerItems = () => {
           }
 
           .gem-row-img {
-            width: 40px;
+            width: 33px;
             height: 40px;
+
+            img {
+              width: 33px;
+              height: 40px;
+            }
+
+            &.is-gems-sprite img {
+              width: 106px;
+              max-width: none;
+            }
           }
 
           .gem-row-tag {

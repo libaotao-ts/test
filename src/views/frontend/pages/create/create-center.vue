@@ -901,6 +901,33 @@ const syncEditedCharacterToChat = async(uuid) => {
   }
 }
 
+const handleCreateCharacterAction = async(actionUrl) => {
+  if (!actionUrl) return false
+
+  const obj = parseActionParams(actionUrl)
+  // create-character 可能以 200 返回 action，而不是抛 HTTP 错误。
+  // aichat://action?type=store 表示先展示后端给出的额度提示，
+  // 用户确认 Upgrade 后再前往当前账号对应的订阅/套餐页。
+  if (obj.type !== 'store' && obj.action !== 'store') return false
+
+  let confirmed = true
+  if (obj.action === 'action') {
+    confirmed = await action({
+      title: t('create.personaQuotaTitle'),
+      message: t('create.personaQuotaMessage'),
+      type: 'warn',
+      confirmText: t('create.personaQuotaUpgrade')
+    })
+  }
+
+  if (!confirmed) return true
+
+  // 跳转套餐页是额度不足流程，不要再被离开确认拦截。
+  skipLeaveConfirm = true
+  await router.push(getStorePath())
+  return true
+}
+
 // 生成失败后由用户手动重试
 const retryCharacterPhoto = () => {
   if (photoGenerating.value) return
@@ -1889,6 +1916,14 @@ const submit = async() => {
     const res = editingId
       ? await updateOcCharacter({ ...obj, uuid: editingId })
       : await addOcCharacter(obj)
+
+    // 新建人设达到额度上限时，后端可能正常返回 action 而不是抛 HTTP 错误。
+    // 必须在判断 uuid 之前处理，否则会被误报成「创建失败」。
+    if (!editingId && await handleCreateCharacterAction(res?.action)) {
+      loading.close()
+      return
+    }
+
     const isSuccess = editingId ? Boolean(res?.success || res?.uuid) : Boolean(res?.uuid)
 
     if (isSuccess) {
@@ -1930,15 +1965,15 @@ const submit = async() => {
       // 以前只特判了聊天页，其余一律跳角色详情页，于是从创作中心点「编辑」进来、
       // 改完点更新，人会被丢到角色页而不是回到创作中心。
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-      
-       // 1. 采用同事的安全校验：returnTo 来自路由 query（外部可控）
+
+      // 1. 采用同事的安全校验：returnTo 来自路由 query（外部可控）
       // 只接受站内相对路径（'/' 开头且不是 '//'），避免被拼出站外地址（开放重定向漏洞）。
       const isInternalPath = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')
       const returnRoute = isInternalPath ? router.resolve(returnTo) : null
-      
+
       // 2. 保留你的返回逻辑：判断是否是 chat
       const backToChat = returnRoute?.name === 'chat'
-      
+
       // 3. 保留你的白名单和参数缺失兜底逻辑（用户按返回键回不到表单的防御）
       const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
       const canReturnToOrigin =
@@ -1974,15 +2009,20 @@ const submit = async() => {
           // - 个人中心等其它入口：回到进来的那一页（那一页自己会重新拉列表），
           //   创建页这一层不留在历史里，返回按钮也就不会再退回这张已经提交过的空表单。
           const cameFromCreationCenter = !isInternalPath
-            || router.resolve(returnTo).name === 'create'
+            || returnRoute?.name === 'create'
           if (cameFromCreationCenter) {
             // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
             // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
             // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
             localStorage.setItem('character', JSON.stringify(res))
             router.push(creationCenterTarget)
-          } else {
+          } else if (canReturnToOrigin) {
             router.replace(returnTo)
+          } else {
+            // returnTo 不存在、不是有效站内路由，或缺少角色必填参数时，
+            // 回到创作中心，避免创建成功后进入空白页。
+            localStorage.setItem('character', JSON.stringify(res))
+            router.push(creationCenterTarget)
           }
         }
       }
@@ -1996,6 +2036,11 @@ const submit = async() => {
     }
     loading.close()
   } catch (error) {
+    // 额度不足时 action 可能在错误响应体中返回，优先按后端路由处理。
+    if (await handleCreateCharacterAction(error?.response?.data?.action)) {
+      loading.close()
+      return
+    }
     action({
       title: t('common.error'),
       message: t('create.createFailedTryAgain'),

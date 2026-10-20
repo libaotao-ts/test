@@ -206,13 +206,16 @@ const loadStorySessions = async() => {
 
 const matchesKeyword = (text) => String(text || '').toLowerCase().includes(keyword.value.trim().toLowerCase())
 
-const chatItems = computed(() => chatGroupArr.value.map((item) => ({
-  kind: 'chat',
-  key: `chat:${item.init?.conversation}`,
-  conversation: item.init?.conversation,
-  updatedAt: Number(item.init?.messageNew?.ts || item.init?.message?.ts || 0),
-  raw: item
-})))
+const chatItems = computed(() => chatGroupArr.value
+  // 聊天模式临时挂进来的剧场会话不算普通聊天：列表里只保留原来的 story 条目
+  .filter((item) => !item.isStorySession)
+  .map((item) => ({
+    kind: 'chat',
+    key: `chat:${item.init?.conversation}`,
+    conversation: item.init?.conversation,
+    updatedAt: Number(item.init?.messageNew?.ts || item.init?.message?.ts || 0),
+    raw: item
+  })))
 
 const storyItems = computed(() => {
   const kw = keyword.value.trim().toLowerCase()

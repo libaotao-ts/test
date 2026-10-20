@@ -178,7 +178,7 @@ const goPersonalCenter = () => {
   // push 正常入栈，浏览器返回就回到进入个人中心之前的那一页。
   router.push({
     name: 'creator',
-    params: { lang,userId: user.value.user_id },
+    params: { lang, userId: user.value.user_id },
     // 带上已有资料，先渲染出来避免白屏（creator-info.vue 会读这两个 query 作为初始值）
     query: {
       name: user.value?.name || '',

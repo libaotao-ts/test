@@ -141,6 +141,8 @@
     "autoPlay": "स्वतः चलाएँ",
     "autoStop": "ऑटो प्ले बंद करें",
     "settingsPersona": "पर्सोना",
+    "settingsIntro": "परिचय",
+    "settingsNoDescription": "कोई परिचय उपलब्ध नहीं है।",
     "settingsModel": "मॉडल",
     "settingsAutoImage": "दृश्य की छवि अपने आप बनाएँ",
     "settingsAutoImageHint": "कहानी से दृश्य की छवि बनवाएँ।",
@@ -180,7 +182,9 @@
     "historyResume": "यह कहानी जारी रखें",
     "historyResuming": "जारी हो रही है…",
     "historyBack": "इतिहास पर वापस",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "AI निर्माण",
@@ -464,6 +468,17 @@
     "model": "मॉडल",
     "gift": "उपहार",
     "restart": "पुनः आरंभ करें",
+    "memoryAndModel": "मेमोरी और मॉडल",
+    "saving": "सेव हो रहा है…",
+    "currentMemoryUsage": "वर्तमान मेमोरी उपयोग",
+    "maxMemoryLimit": "अधिकतम मेमोरी सीमा",
+    "applyToAllCharacters": "सभी पात्रों पर लागू करें",
+    "chooseChatModel": "चैट मॉडल चुनें",
+    "noAvailableModels": "कोई मॉडल उपलब्ध नहीं है",
+    "saveSettingsTitle": "सेटिंग सेव करें",
+    "unsavedSettingsMessage": "आपके कुछ बदलाव सेव नहीं हुए हैं। क्या आप जाने से पहले उन्हें सेव करना चाहते हैं?",
+    "discardSettings": "खारिज करें",
+    "saveSettings": "सेटिंग सेव करें",
     "inputMessage": "अपना संदेश लिखें",
     "aiDisclaimer": "याद रखें: AI जो कुछ भी कहता है वह काल्पनिक है!",
     "hot": "लोकप्रिय",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "अपने अनुभव को अपग्रेड करें और",
     "upgradeDescLine2": "उन्नत सुविधाओं के साथ अपनी कल्पना को मुक्त करें",
     "upgradeDesc": "अपने अनुभव को अपग्रेड करें और उन्नत सुविधाओं के साथ अपनी कल्पना को मुक्त करें",
-    "getMoreGems": "और रत्न प्राप्त करें",
+    "getMoreGems": "जेम्स टॉप अप करें",
     "priceComparison": "मूल्य तुलना",
     "characterImages": "पात्र चित्र",
-    "subscriptionLevel": "सदस्यता स्तर",
+    "subscriptionLevel": "सदस्यता",
     "userNotLoggedIn": "उपयोगकर्ता लॉग इन नहीं है",
     "failedPurchase": "खरीदारी विफल",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "बेसिक",
-        "premium": "एडवांस",
+        "premium": "Premium",
         "elite": "एलीट"
       },
       "col": {
         "benefit": "लाभ",
         "basic": "बेसिक",
-        "premium": "प्रोफेशनल",
+        "premium": "Premium",
         "elite": "एलीट"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "कृपया पात्र की पृष्ठभूमि दर्ज करें",
     "needCharacterDialogue": "कृपया पात्र की संवाद शैली दर्ज करें",
     "personaCreateSuccess": "पर्सोना सफलतापूर्वक बनाया गया",
-    "personaEditSuccess": "पर्सोना सफलतापूर्वक अपडेट किया गया"
+    "personaEditSuccess": "पर्सोना सफलतापूर्वक अपडेट किया गया",
+    "personaQuotaTitle": "क्षमा करें",
+    "personaQuotaMessage": "आपकी वर्तमान सदस्यता का संदेश कोटा समाप्त हो गया है। क्या आप पर्सोना बनाना जारी रखने के लिए सदस्यता अपग्रेड करना चाहते हैं?",
+    "personaQuotaUpgrade": "अपग्रेड करें"
   },
   "newUserOffers": {
     "gems": "जेम्स",

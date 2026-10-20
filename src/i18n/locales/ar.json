@@ -141,6 +141,8 @@
     "autoPlay": "تشغيل تلقائي",
     "autoStop": "إيقاف التشغيل التلقائي",
     "settingsPersona": "الشخصية",
+    "settingsIntro": "مقدمة",
+    "settingsNoDescription": "لا توجد مقدمة متاحة.",
     "settingsModel": "النموذج",
     "settingsAutoImage": "إنشاء صورة المشهد تلقائيًا",
     "settingsAutoImageHint": "اطلب من القصة إنشاء صورة للمشهد.",
@@ -180,7 +182,9 @@
     "historyResume": "استئناف هذه القصة",
     "historyResuming": "جارٍ الاستئناف…",
     "historyBack": "رجوع إلى السجل",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "إنشاء بالذكاء الاصطناعي",
@@ -464,6 +468,17 @@
     "model": "النموذج",
     "gift": "هدية",
     "restart": "إعادة تشغيل",
+    "memoryAndModel": "الذاكرة والنموذج",
+    "saving": "جارٍ الحفظ…",
+    "currentMemoryUsage": "استخدام الذاكرة الحالي",
+    "maxMemoryLimit": "الحد الأقصى للذاكرة",
+    "applyToAllCharacters": "تطبيق على جميع الشخصيات",
+    "chooseChatModel": "اختر نموذج الدردشة",
+    "noAvailableModels": "لا توجد نماذج متاحة",
+    "saveSettingsTitle": "حفظ الإعدادات",
+    "unsavedSettingsMessage": "لديك تغييرات لم تُحفظ. هل تريد حفظها قبل المغادرة؟",
+    "discardSettings": "تجاهل",
+    "saveSettings": "حفظ الإعدادات",
     "inputMessage": "أدخل رسالتك",
     "aiDisclaimer": "تذكر: كل ما يقوله الذكاء الاصطناعي مُختلق!",
     "hot": "شائع",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "قم بترقية تجربتك وافتح",
     "upgradeDescLine2": "خيلك مع ميزات متقدمة",
     "upgradeDesc": "قم بترقية تجربتك وافتح خيلك مع ميزات متقدمة",
-    "getMoreGems": "احصل على المزيد من الجواهر",
+    "getMoreGems": "شحن الجواهر",
     "priceComparison": "مقارنة الأسعار",
     "characterImages": "صور الشخصيات",
-    "subscriptionLevel": "مستوى الاشتراك",
+    "subscriptionLevel": "الاشتراك",
     "userNotLoggedIn": "المستخدم غير مسجل الدخول",
     "failedPurchase": "فشل الشراء",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "أساسي",
-        "premium": "متقدم",
+        "premium": "Premium",
         "elite": "نخبة"
       },
       "col": {
         "benefit": "المزايا",
         "basic": "أساسي",
-        "premium": "احترافي",
+        "premium": "Premium",
         "elite": "نخبة"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "يرجى إدخال خلفية الشخصية",
     "needCharacterDialogue": "يرجى إدخال أسلوب حوار الشخصية",
     "personaCreateSuccess": "تم إنشاء شخصيتك بنجاح",
-    "personaEditSuccess": "تم تحديث شخصيتك بنجاح"
+    "personaEditSuccess": "تم تحديث شخصيتك بنجاح",
+    "personaQuotaTitle": "عذرًا",
+    "personaQuotaMessage": "لقد انتهت حصة الرسائل في اشتراكك الحالي. هل تريد ترقية اشتراكك لمتابعة إنشاء الشخصيات؟",
+    "personaQuotaUpgrade": "ترقية"
   },
   "newUserOffers": {
     "gems": "جرامات",

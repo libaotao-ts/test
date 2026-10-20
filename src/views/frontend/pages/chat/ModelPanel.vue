@@ -5,28 +5,28 @@
       class="model-panel"
       role="dialog"
       aria-modal="true"
-      aria-label="記憶與模型"
-      @click.self="emit('close')"
+      :aria-label="t('chat.memoryAndModel')"
+      @click.self="requestClose"
     >
       <section class="model-panel-shell" :style="backgroundStyle">
         <header class="model-panel-header">
-          <button class="model-panel-back pointer" type="button" aria-label="返回" @click="emit('close')">
+          <button class="model-panel-back pointer" type="button" :aria-label="t('common.back')" @click="requestClose">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <h2>記憶與模型</h2>
+          <h2>{{ t('chat.memoryAndModel') }}</h2>
           <button
             class="model-panel-save pointer"
             type="button"
             :disabled="saving"
             @click="saveDraft"
-          >{{ saving ? '儲存中…' : '儲存' }}</button>
+          >{{ saving ? t('chat.saving') : t('common.save') }}</button>
         </header>
 
         <div class="model-panel-scroll">
           <section class="model-panel-memory">
-            <div class="model-panel-memory-label">目前記憶使用量</div>
+            <div class="model-panel-memory-label">{{ t('chat.currentMemoryUsage') }}</div>
             <div class="model-panel-memory-value">
               <img src="@/assets/pic/star.png" alt="" />
               <strong>{{ formatMemory(currentConversationTokens) }}</strong>
@@ -34,7 +34,7 @@
 
             <div class="model-panel-limit">
               <div class="model-panel-limit-heading">
-                <strong>最大記憶上限</strong>
+                <strong>{{ t('chat.maxMemoryLimit') }}</strong>
                 <strong>{{ formatMemory(memoryLimit) }}</strong>
               </div>
               <div class="model-panel-progress">
@@ -46,7 +46,7 @@
                   :min="memoryMinNumber"
                   :max="memoryMaxNumber"
                   step="1"
-                  aria-label="最大記憶上限"
+                  :aria-label="t('chat.maxMemoryLimit')"
                 />
                 <img
                   class="model-panel-progress-thumb"
@@ -64,23 +64,23 @@
           </section>
 
           <div class="model-panel-apply-row">
-            <span>套用至所有角色</span>
+            <span>{{ t('chat.applyToAllCharacters') }}</span>
             <button
               class="model-panel-switch pointer"
               :class="{ 'is-on': draftApplyToAll }"
               type="button"
               role="switch"
               :aria-checked="draftApplyToAll"
-              @click="draftApplyToAll = !draftApplyToAll"
+              @click="toggleApplyToAll"
             >
               <span></span>
             </button>
           </div>
 
           <section class="model-panel-models">
-            <h3>選擇聊天模型</h3>
-            <p v-if="loading" class="model-panel-muted">載入中…</p>
-            <p v-else-if="!models.length" class="model-panel-muted">目前沒有可用模型</p>
+            <h3>{{ t('chat.chooseChatModel') }}</h3>
+            <p v-if="loading" class="model-panel-muted">{{ t('common.loading') }}</p>
+            <p v-else-if="!models.length" class="model-panel-muted">{{ t('chat.noAvailableModels') }}</p>
             <div v-else class="model-panel-list">
               <button
                 v-for="item in models"
@@ -107,22 +107,43 @@
                 </div>
                 <div class="model-panel-card-footer">
                   <span>{{ item.next_message || `預估下一則訊息：${item.next_messages_gems || 0} 顆寶石` }}</span>
-                  <span v-if="item.next_messages_gems" class="model-panel-cost">
+                  <!-- <span v-if="item.next_messages_gems" class="model-panel-cost">
                     <img src="@/assets/pic/coinsIcn.png" alt="" />
                     {{ item.next_messages_gems }}
-                  </span>
+                  </span> -->
                 </div>
               </button>
             </div>
           </section>
         </div>
       </section>
+      <div
+        v-if="showUnsavedConfirm"
+        class="model-panel-unsaved-mask"
+        role="alertdialog"
+        aria-modal="true"
+        @click.self="showUnsavedConfirm = false"
+      >
+        <div class="model-panel-unsaved-dialog">
+          <h3>{{ t('chat.saveSettingsTitle') }}</h3>
+          <p>{{ t('chat.unsavedSettingsMessage') }}</p>
+          <div class="model-panel-unsaved-actions">
+            <button type="button" class="model-panel-unsaved-discard pointer" @click="discardChanges">
+              {{ t('chat.discardSettings') }}
+            </button>
+            <button type="button" class="model-panel-unsaved-save pointer" :disabled="saving" @click="saveDraft">
+              {{ t('chat.saveSettings') }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -132,13 +153,18 @@ const props = defineProps({
   memoryMin: { type: [Number, String], default: 0 },
   memoryMax: { type: [Number, String], default: 0 },
   memoryValue: { type: [Number, String], default: 0 },
+  baseSelectedModel: { type: String, default: '' },
+  baseMemoryValue: { type: [Number, String], default: 0 },
   background: { type: String, default: '' },
   applyToAll: { type: Boolean, default: false },
+  allCharactersMemoryLimit: { type: [Number, String], default: 0 },
   saving: { type: Boolean, default: false },
   loading: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close', 'save'])
+const { t } = useI18n()
+const showUnsavedConfirm = ref(false)
 
 const toNumber = (value) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0
@@ -170,14 +196,17 @@ const draftModelId = ref(props.selectedModel)
 const draftApplyToAll = ref(props.applyToAll)
 const memoryLimit = ref(memoryMinNumber.value)
 const initialMemoryValue = computed(() => Math.min(
-  Math.max(toNumber(props.memoryValue), memoryMinNumber.value),
+  Math.max(toNumber(props.applyToAll ? props.allCharactersMemoryLimit : props.memoryValue), memoryMinNumber.value),
   memoryMaxNumber.value
 ))
 
 watch(
   () => props.visible,
   visible => {
-    if (!visible) return
+    if (!visible) {
+      showUnsavedConfirm.value = false
+      return
+    }
     draftModelId.value = props.selectedModel
     draftApplyToAll.value = props.applyToAll
     memoryLimit.value = initialMemoryValue.value
@@ -194,12 +223,45 @@ watch(
   { immediate: true }
 )
 
+const toggleApplyToAll = () => {
+  draftApplyToAll.value = !draftApplyToAll.value
+  if (draftApplyToAll.value) {
+    draftModelId.value = props.selectedModel
+    memoryLimit.value = initialMemoryValue.value
+  } else {
+    draftModelId.value = props.baseSelectedModel || props.selectedModel
+    memoryLimit.value = Math.min(
+      Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
+      memoryMaxNumber.value
+    )
+  }
+}
+
 const saveDraft = () => {
   emit('save', {
     modelId: draftModelId.value,
     applyToAll: draftApplyToAll.value,
     memoryLimit: toNumber(memoryLimit.value)
   })
+}
+
+const hasUnsavedChanges = computed(() =>
+  draftModelId.value !== props.selectedModel
+  || draftApplyToAll.value !== props.applyToAll
+  || toNumber(memoryLimit.value) !== initialMemoryValue.value
+)
+
+const requestClose = () => {
+  if (props.saving || !hasUnsavedChanges.value) {
+    if (!props.saving) emit('close')
+    return
+  }
+  showUnsavedConfirm.value = true
+}
+
+const discardChanges = () => {
+  showUnsavedConfirm.value = false
+  emit('close')
 }
 
 const memoryProgress = computed(() => {
@@ -274,7 +336,7 @@ const backgroundStyle = computed(() => ({
   z-index: 1;
   height: calc(100% - 4.5rem);
   overflow-y: auto;
-  padding: 7.8rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.4rem);
+  padding: 1.8rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.4rem);
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
@@ -357,6 +419,72 @@ const backgroundStyle = computed(() => ({
 .model-panel-switch { width: 4.1rem; height: 2rem; padding: 0.15rem; border: 0; border-radius: 2rem; background: rgba(255, 255, 255, 0.28); text-align: left; span { display: block; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; transition: transform 0.2s ease; } &.is-on { background: #ffef63; span { transform: translateX(2.05rem); } } }
 
 .model-panel-models h3 { margin: 0 0 1rem; font-size: 1.45rem; }
+.model-panel-unsaved-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.model-panel-unsaved-dialog {
+  width: min(100%, 28rem);
+  padding: 2rem 1.5rem 1.4rem;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 1.4rem;
+  background: #1d1d1d;
+  text-align: center;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.45);
+
+  h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 1.5rem;
+  }
+
+  p {
+    margin: 1.5rem 0;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1.1rem;
+    line-height: 1.65;
+  }
+}
+
+.model-panel-unsaved-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+
+  button {
+    min-height: 3.2rem;
+    padding: 0.5rem 0.8rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.model-panel-unsaved-discard {
+  border: 2px solid #f3c56f;
+  background: transparent;
+  color: #f3c56f;
+}
+
+.model-panel-unsaved-save {
+  border: 2px solid #f3c56f;
+  background: #f3c56f;
+  color: #17130d;
+}
+
+.model-panel-unsaved-save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .model-panel-muted { color: rgba(255, 255, 255, 0.62); }
 .model-panel-list { display: grid; gap: 1rem; }
 .model-panel-card { overflow: hidden; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 1.2rem; background: rgba(25, 26, 30, 0.88); color: #fff; text-align: left; transition: border-color 0.2s ease, background-color 0.2s ease; &.is-selected { border-color: #ffef63; } }
@@ -369,7 +497,10 @@ const backgroundStyle = computed(() => ({
 .model-panel-cost { display: inline-flex; align-items: center; gap: 0.2rem; color: #ffef63; font-weight: 700; img { width: 1.15rem; height: 1.15rem; object-fit: contain; } }
 
 @media (min-width: 768px) {
-  .model-panel { padding: 3rem; }
-  .model-panel-shell { height: min(92dvh, 60rem); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 1.25rem; }
+  .model-panel { padding: 1.5rem;
+  }
+  .model-panel-shell { height: min(96dvh, 60rem);
+                    width:min(45vw,40rem);
+    border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 1.25rem; }
 }
 </style>

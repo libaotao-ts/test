@@ -141,6 +141,8 @@
     "autoPlay": "自動播放",
     "autoStop": "停止自動播放",
     "settingsPersona": "人設",
+    "settingsIntro": "簡介",
+    "settingsNoDescription": "暫無人設簡介。",
     "settingsModel": "模型",
     "settingsAutoImage": "自動生成場景圖",
     "settingsAutoImageHint": "讓故事自動生成場景圖片。",
@@ -464,6 +466,17 @@
     "model": "模型",
     "gift": "禮物",
     "restart": "重新開始",
+    "memoryAndModel": "記憶與模型",
+    "saving": "儲存中…",
+    "currentMemoryUsage": "目前記憶使用量",
+    "maxMemoryLimit": "最大記憶上限",
+    "applyToAllCharacters": "套用至所有角色",
+    "chooseChatModel": "選擇聊天模型",
+    "noAvailableModels": "目前沒有可用模型",
+    "saveSettingsTitle": "儲存設定",
+    "unsavedSettingsMessage": "你有尚未儲存的變更，要在離開前儲存嗎？",
+    "discardSettings": "捨棄",
+    "saveSettings": "儲存設定",
     "inputMessage": "輸入你的訊息",
     "aiDisclaimer": "請記住：AI 所說的一切皆為虛構！",
     "hot": "熱門",
@@ -613,10 +626,10 @@
     "upgradeDescLine1": "升級你的體驗並釋放",
     "upgradeDescLine2": "你的想像力與進階功能",
     "upgradeDesc": "升級你的體驗並釋放你的想像力與進階功能",
-    "getMoreGems": "獲得更多寶石",
+    "getMoreGems": "儲值寶石",
     "priceComparison": "價格比較",
     "characterImages": "角色圖片",
-    "subscriptionLevel": "訂閱等級",
+    "subscriptionLevel": "訂閱",
     "userNotLoggedIn": "請先登入",
     "failedPurchase": "購買失敗",
     "power": {
@@ -656,13 +669,13 @@
       },
       "tier": {
         "basic": "基本",
-        "premium": "高級",
+        "premium": "Premium",
         "elite": "精英"
       },
       "col": {
         "benefit": "權益",
         "basic": "基本",
-        "premium": "專業版",
+        "premium": "Premium",
         "elite": "精英"
       },
       "period": {
@@ -817,7 +830,10 @@
     "needCharacterBackstory": "請輸入角色背景故事",
     "needCharacterDialogue": "請輸入角色對話風格",
     "personaCreateSuccess": "人設創建成功",
-    "personaEditSuccess": "人設更新成功"
+    "personaEditSuccess": "人設更新成功",
+    "personaQuotaTitle": "抱歉",
+    "personaQuotaMessage": "你目前的訂閱訊息額度已用完。要升級訂閱以繼續建立人設嗎？",
+    "personaQuotaUpgrade": "升級"
   },
   "newUserOffers": {
     "gems": "寶石",

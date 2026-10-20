@@ -141,6 +141,8 @@
     "autoPlay": "Automatisch abspielen",
     "autoStop": "Automatische Wiedergabe stoppen",
     "settingsPersona": "Persona",
+    "settingsIntro": "Einleitung",
+    "settingsNoDescription": "Keine Einführung verfügbar.",
     "settingsModel": "Modell",
     "settingsAutoImage": "Szenenbild automatisch erstellen",
     "settingsAutoImageHint": "Die Geschichte soll ein Szenenbild erstellen.",
@@ -180,7 +182,9 @@
     "historyResume": "Diese Story fortsetzen",
     "historyResuming": "Wird fortgesetzt…",
     "historyBack": "Zurück zum Verlauf",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "KI-Erstellung",
@@ -464,6 +468,17 @@
     "model": "Modell",
     "gift": "Geschenk",
     "restart": "Neustarten",
+    "memoryAndModel": "Speicher & Modell",
+    "saving": "Wird gespeichert…",
+    "currentMemoryUsage": "Aktuelle Speichernutzung",
+    "maxMemoryLimit": "Maximales Speicherlimit",
+    "applyToAllCharacters": "Auf alle Charaktere anwenden",
+    "chooseChatModel": "Chatmodell auswählen",
+    "noAvailableModels": "Keine Modelle verfügbar",
+    "saveSettingsTitle": "Einstellungen speichern",
+    "unsavedSettingsMessage": "Du hast ungespeicherte Änderungen. Möchtest du sie vor dem Verlassen speichern?",
+    "discardSettings": "Verwerfen",
+    "saveSettings": "Einstellungen speichern",
     "inputMessage": "Gib deine Nachricht ein",
     "aiDisclaimer": "Denke daran: Alles, was die KI sagt, ist erfunden!",
     "hot": "Heiß",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "Verbessere dein Erlebnis und entfessele",
     "upgradeDescLine2": "deine Fantasie mit erweiterten Funktionen",
     "upgradeDesc": "Verbessere dein Erlebnis und entfessele deine Fantasie mit erweiterten Funktionen",
-    "getMoreGems": "Mehr Juwelen erhalten",
+    "getMoreGems": "Gems aufladen",
     "priceComparison": "Preisvergleich",
     "characterImages": "Charakterbilder",
-    "subscriptionLevel": "Abonnementstufe",
+    "subscriptionLevel": "Abonnement",
     "userNotLoggedIn": "Benutzer nicht angemeldet",
     "failedPurchase": "Kauf fehlgeschlagen",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "Basis",
-        "premium": "Erweitert",
+        "premium": "Premium",
         "elite": "Elite"
       },
       "col": {
         "benefit": "Vorteile",
         "basic": "Basis",
-        "premium": "Profi",
+        "premium": "Premium",
         "elite": "Elite"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "Bitte gib den Hintergrund des Charakters ein",
     "needCharacterDialogue": "Bitte gib den Dialogstil des Charakters ein",
     "personaCreateSuccess": "Persona erfolgreich erstellt",
-    "personaEditSuccess": "Persona erfolgreich aktualisiert"
+    "personaEditSuccess": "Persona erfolgreich aktualisiert",
+    "personaQuotaTitle": "Entschuldigung",
+    "personaQuotaMessage": "Das Nachrichtenkontingent deines aktuellen Abonnements ist aufgebraucht. Möchtest du dein Abonnement upgraden, um weiterhin Personas zu erstellen?",
+    "personaQuotaUpgrade": "Upgraden"
   },
   "newUserOffers": {
     "gems": "Edelsteine",

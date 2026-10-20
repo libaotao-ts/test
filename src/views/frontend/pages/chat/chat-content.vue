@@ -351,12 +351,15 @@
           :visible="modelShow"
           :models="modelArr"
           :selected-model="currentModelId"
-          :current-conversation-tokens="currentConversationTokens"
+          :current-conversation-tokens="displayedConversationTokens"
           :memory-min="currentModelMemoryMin"
           :memory-max="currentModelMemoryMax"
           :background="character.cover || character.avatar"
           :apply-to-all="Boolean(allCharactersModelId)"
           :memory-value="currentMemoryLimit"
+          :all-characters-memory-limit="allCharactersMemoryLimit"
+          :base-selected-model="baseModelId"
+          :base-memory-value="baseMemoryLimit"
           :saving="modelSaving"
           :loading="modelLoading"
           @close="modelShow = false"
@@ -685,6 +688,11 @@ import { getPageLoadMethod } from '@/utils/common.ts'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 import { needsCompleteCharacterInfo } from '@/shared/char.ts'
+import {
+  appendStoryChatAssistantEvent,
+  appendStoryChatUserEvent,
+  removeStoryChatEvent
+} from '@/utils/story/storyChatAdapter'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
@@ -755,6 +763,11 @@ const runtimeCharacterInfo = ref(null)
 // 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
 const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
 const isFemaleCharacter = computed(() => characterGender.value === 'female')
+
+// 剧场 → 聊天模式：这条会话是剧场会话的聊天视图。
+// 发送时要带 storymode，回复到手后写回剧场的 events，回到 story 模式能接着看。
+const isStoryChat = computed(() => Boolean(chat.value?.isStorySession))
+const storyChatSessionId = computed(() => chat.value?.storySessionId || '')
 
 // 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
 const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
@@ -1303,12 +1316,12 @@ const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 
 // 不修改接口、不写入 store，移除 query 参数后立即恢复真实数据。
 const mockGreetingBlocks = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockGreetingBlocks') === '1'
   ? [
-      { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
-      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
-      { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
-      { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+    { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
+    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
+    { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
+    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' }
 
-    ]
+  ]
   : null
 
 const editMessageDialog = ref({
@@ -1380,12 +1393,19 @@ const modelArr = computed(() => Array.isArray(modelMemoryConfig.value.models)
   ? modelMemoryConfig.value.models
   : [])
 const allCharactersModelId = computed(() => characterStore.allCharactersModelId)
+const allCharactersMemoryLimit = computed(() => characterStore.allCharactersMemoryLimit)
 const currentModelId = computed(() => characterStore.getConversationModel(chat.value?.init?.conversation) || model.value)
+const baseModelId = computed(() => characterStore.getConversationBaseModel(chat.value?.init?.conversation))
 const currentModel = computed(() => modelArr.value.find(item => item.client_id === currentModelId.value) || {})
 const currentConversationTokens = computed(() => modelMemoryConfig.value.current_conversation_tokens || 0)
+const displayedConversationTokens = computed(() => {
+  if (allCharactersModelId.value) return currentConversationTokens.value
+  return Number(modelMemoryConfig.value.current_conversation_tokens || 0)
+})
 const currentModelMemoryMin = computed(() => modelMemoryConfig.value.memory_slider?.min ?? currentModel.value.memory_min ?? currentModel.value.min ?? 0)
 const currentModelMemoryMax = computed(() => modelMemoryConfig.value.memory_slider?.max ?? currentModel.value.memory_max ?? currentModel.value.max ?? 0)
 const currentMemoryLimit = computed(() => characterStore.getConversationMemoryLimit(chat.value?.init?.conversation))
+const baseMemoryLimit = computed(() => characterStore.getConversationBaseMemoryLimit(chat.value?.init?.conversation))
 
 const ensureConversationModel = (conversationId = '') => {
   if (!conversationId) return ''
@@ -1705,6 +1725,18 @@ const sendMessage = () => {
 
   // 发送消息后收起灵感面板（只收起当前会话那份）
   closeInspiration()
+  // 剧场会话：这一句先写进剧场历史，发送失败再按 id 回滚
+  const storyEventId = isStoryChat.value
+    ? `${storyChatSessionId.value}:chat-user:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
+    : ''
+  if (isStoryChat.value) {
+    void appendStoryChatUserEvent({
+      sessionId: storyChatSessionId.value,
+      userId: user.value?.user_id,
+      content: trimmedMessage,
+      eventId: storyEventId
+    })
+  }
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
@@ -1713,7 +1745,7 @@ const sendMessage = () => {
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(trimmedMessage, { countAsUserMessage: true })
+  chatMessage(trimmedMessage, { countAsUserMessage: true, storyEventId })
   message.value = ''
   // 发送后清除当前对话的草稿
   delete draftMessages[chat.value.init?.conversation]
@@ -1813,10 +1845,11 @@ const clickIdea = async() => {
 /**
    * 切换模型选择弹窗
    */
-const clickModel = () => {
+const clickModel = async() => {
   aiGenerate.value = false
-  modelShow.value = true
   closeInspiration()
+  modelShow.value = true
+  await modelList()
 }
 
 /**
@@ -1831,7 +1864,7 @@ const gotoRole = () => {
   const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
   router.push({
     name: 'character',
-    params: { lang , characterId: character.value.uuid }
+    params: { lang, characterId: character.value.uuid }
   })
 }
 
@@ -1946,7 +1979,7 @@ const dateFormate = (date) => {
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
+const chatMessage = async(message, { countAsUserMessage = false, storyEventId = '' } = {}) => {
   if (messageLoading.value) return
   const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
   messageLoading.value = true
@@ -1972,6 +2005,16 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
         ts: new Date().getTime()
       },
       model: currentModelId.value
+    }
+
+    // 每次正式聊天前同步当前会话实际使用的模型和记忆上限。
+    // 仅在开启全局设置后，切换到某个尚未同步的会话时执行一次。
+    await syncCurrentModelSettings(chat.value.init.conversation)
+
+    // 剧场会话：继续走剧场的生成规则，回复才会保持剧情旁白 / 对白的写法
+    if (isStoryChat.value) {
+      params.storymode = true
+      params.auto_gen = Boolean(chat.value?.storyAutoSceneImage)
     }
 
     const res = await userChat(params)
@@ -2015,6 +2058,15 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
       ts: new Date().getTime(),
       ...res
     }, curConversationId)
+    // 剧场会话：把这一轮 AI 回复写回剧场 events（锁定内容不写，避免把付费内容带到剧场历史）
+    if (isStoryChat.value && !res.masked && res.paid !== false) {
+      void appendStoryChatAssistantEvent({
+        sessionId: storyChatSessionId.value,
+        userId: user.value?.user_id,
+        content: res?.message?.content || '',
+        image: res?.image || res?.message?.image || ''
+      })
+    }
     // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
     // 让用户在外面的会话列表里能看到最新回复的摘要。
     characterStore.updateChat({ ...res.message }, curConversationId)
@@ -2054,6 +2106,14 @@ const chatMessage = async(message, { countAsUserMessage = false } = {}) => {
   } catch (error) {
     console.error('chat 请求失败:', error)
     characterStore.updateLastMessage({ err: true }, curConversationId)
+    // 剧场会话：发送失败，把刚写进剧场历史的用户台词回滚掉
+    if (isStoryChat.value && storyEventId) {
+      void removeStoryChatEvent({
+        sessionId: storyChatSessionId.value,
+        userId: user.value?.user_id,
+        eventId: storyEventId
+      })
+    }
   } finally {
     messageLoading.value = false
   }
@@ -2073,6 +2133,11 @@ const chatAction = async(flag) => {
     userId: user.value.user_id,
     conversation: chat.value.init.conversation,
     model: currentModelId.value
+  }
+  await syncCurrentModelSettings(chat.value.init.conversation)
+  if (isStoryChat.value) {
+    params.storymode = true
+    params.auto_gen = Boolean(chat.value?.storyAutoSceneImage)
   }
   if (flag === 'continue') {
     params.continue = true
@@ -2492,12 +2557,19 @@ const clickContinueMessage = async() => {
 }
 
 const modelList = async() => {
-  const cached = characterStore.modelCatalog
-  if (cached && Array.isArray(cached.models) && cached.models.length) saveModelConfig(cached)
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!conversationId) return
+
+  const requestMemoryLimit = allCharactersModelId.value && allCharactersMemoryLimit.value !== null
+    ? allCharactersMemoryLimit.value
+    : characterStore.getConversationBaseMemoryLimit(conversationId)
 
   modelLoading.value = true
   try {
-    const res = await getModel()
+    const res = await getModel({
+      conversationId,
+      memoryLimit: requestMemoryLimit
+    })
     const config = Array.isArray(res)
       ? { models: res, memory_slider: {}, current_conversation_tokens: 0, current_conversation_model_id: '' }
       : res
@@ -2505,9 +2577,9 @@ const modelList = async() => {
 
     saveModelConfig(config)
     const validIds = new Set(modelArr.value.map(item => item.client_id))
-    const conversationId = chat.value?.init?.conversation || ''
     const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
-    const preferred = target?.model || characterStore.allCharactersModelId || characterStore.model
+    const localModelId = characterStore.getConversationBaseModel(conversationId)
+    const preferred = allCharactersModelId.value || localModelId
     const nextModel = validIds.has(preferred)
       ? preferred
       : validIds.has(config.current_conversation_model_id)
@@ -2519,6 +2591,26 @@ const modelList = async() => {
   } finally {
     modelLoading.value = false
   }
+}
+
+const globalModelSyncByConversation = new Map()
+
+const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conversation || '') => {
+  const globalModelId = allCharactersModelId.value
+  const globalMemoryLimit = allCharactersMemoryLimit.value
+  if (!conversationId || !globalModelId || globalMemoryLimit === null) return
+
+  const signature = `${globalModelId}:${globalMemoryLimit}`
+  if (globalModelSyncByConversation.get(conversationId) === signature) return
+
+  const result = await changeModels({
+    conversationId,
+    memoryLimit: globalMemoryLimit,
+    modelId: globalModelId,
+    applyToAll: true
+  }, { silent: true })
+  if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
+  globalModelSyncByConversation.set(conversationId, signature)
 }
 
 const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
@@ -2541,9 +2633,9 @@ const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
     }
 
     if (applyToAll) {
-      characterStore.applyModelToAll(normalizedModelId)
+      characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
     } else {
-      characterStore.applyModelToAll(null)
+      characterStore.clearModelForAll()
       characterStore.setConversationModel(normalizedModelId, conversationId)
     }
     characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)

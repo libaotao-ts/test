@@ -141,6 +141,8 @@
     "autoPlay": "Автовоспроизведение",
     "autoStop": "Остановить автовоспроизведение",
     "settingsPersona": "Персона",
+    "settingsIntro": "Описание",
+    "settingsNoDescription": "Описание недоступно.",
     "settingsModel": "Модель",
     "settingsAutoImage": "Автоматически создавать изображение сцены",
     "settingsAutoImageHint": "Попросить историю создать изображение сцены.",
@@ -180,7 +182,9 @@
     "historyResume": "Продолжить эту историю",
     "historyResuming": "Продолжение…",
     "historyBack": "Назад к истории",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "AI-творчество",
@@ -464,6 +468,17 @@
     "model": "Модель",
     "gift": "Подарок",
     "restart": "Перезапустить",
+    "memoryAndModel": "Память и модель",
+    "saving": "Сохранение…",
+    "currentMemoryUsage": "Текущее использование памяти",
+    "maxMemoryLimit": "Максимальный объём памяти",
+    "applyToAllCharacters": "Применить ко всем персонажам",
+    "chooseChatModel": "Выберите модель чата",
+    "noAvailableModels": "Нет доступных моделей",
+    "saveSettingsTitle": "Сохранить настройки",
+    "unsavedSettingsMessage": "У вас есть несохранённые изменения. Сохранить их перед выходом?",
+    "discardSettings": "Отменить изменения",
+    "saveSettings": "Сохранить настройки",
     "inputMessage": "Введите сообщение",
     "aiDisclaimer": "Помните: Всё, что говорит AI, вымышлено!",
     "hot": "Популярное",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "Улучшите свой опыт и раскройте",
     "upgradeDescLine2": "своё воображение с расширенными функциями",
     "upgradeDesc": "Улучшите свой опыт и раскройте своё воображение с расширенными функциями",
-    "getMoreGems": "Получить больше гемов",
+    "getMoreGems": "Пополнить гемы",
     "priceComparison": "Сравнение цен",
     "characterImages": "Изображения персонажей",
-    "subscriptionLevel": "Уровень подписки",
+    "subscriptionLevel": "Подписка",
     "userNotLoggedIn": "Пользователь не вошёл в систему",
     "failedPurchase": "Не удалось совершить покупку",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "Базовый",
-        "premium": "Продвинутый",
+        "premium": "Premium",
         "elite": "Элитный"
       },
       "col": {
         "benefit": "Преимущества",
         "basic": "Базовый",
-        "premium": "Профессиональный",
+        "premium": "Premium",
         "elite": "Элитный"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "Введите предысторию персонажа",
     "needCharacterDialogue": "Введите стиль общения персонажа",
     "personaCreateSuccess": "Персона создана успешно",
-    "personaEditSuccess": "Персона успешно обновлена"
+    "personaEditSuccess": "Персона успешно обновлена",
+    "personaQuotaTitle": "Извините",
+    "personaQuotaMessage": "Лимит сообщений вашей текущей подписки исчерпан. Хотите обновить подписку, чтобы продолжить создавать персон?",
+    "personaQuotaUpgrade": "Обновить подписку"
   },
   "newUserOffers": {
     "gems": "Камни",

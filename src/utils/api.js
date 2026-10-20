@@ -136,9 +136,9 @@ export const changeModels = (params, config = {}) => {
   }, config)
 }
 
-// 获取模型列表/记忆配置
-export const getModel = () => {
-  return http.get('/v3/ai/models')
+// 获取当前会话的模型列表/记忆配置
+export const getModel = (params = {}) => {
+  return http.get('/v3/ai/models', params)
 }
 
 // 获取sku列表

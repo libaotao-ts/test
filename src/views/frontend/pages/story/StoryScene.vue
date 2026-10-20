@@ -1,10 +1,10 @@
 <template>
   <div class="story-scene" :style="backdropStyle">
     <!-- 桌面端：整幕收在居中的 9:16 竖栏里，两侧用同一张图做模糊背景 -->
-    <div v-if="ready" class="story-scene-frame">
+    <div v-if="ready" class="story-scene-frame" @click="advanceStory">
       <img class="story-scene-bg" :src="imageSrc" alt="" @error="onImgError" />
 
-      <div class="story-scene-top">
+      <div class="story-scene-top" @click.stop>
         <button class="story-scene-back pointer" type="button" :aria-label="$t('common.close')" @click="onBack">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
@@ -20,7 +20,7 @@
         </div>
 
         <!-- 视觉占位：功能待定 -->
-        <div class="story-scene-orb" aria-hidden="true">
+        <div class="story-scene-orb pointer" :aria-label="$t('story.settingsModel')" role="button" @click.stop="openStoryModelPanel">
           <svg viewBox="0 0 24 24">
             <path d="M12 2l6 6-6 14L6 8z" fill="none" stroke="currentColor" stroke-width="1.6"
               stroke-linejoin="round" />
@@ -32,7 +32,7 @@
       <div class="story-scene-spacer"></div>
 
       <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
-      <div v-if="!panelOpen" class="story-scene-caption" :class="{ 'is-generating': busy }" @click="advanceStory">
+      <div v-if="!panelOpen" class="story-scene-caption" :class="{ 'is-generating': busy }">
         <p class="story-scene-text">{{ captionText }}</p>
         <!-- 有些拍会附带配图，跟着这一拍的正文一起显示 -->
         <img
@@ -50,7 +50,7 @@
         </div>
       </div>
 
-      <div v-else class="story-scene-choices" :class="{ 'is-generating': busy }">
+      <div v-else class="story-scene-choices" :class="{ 'is-generating': busy }" @click.stop>
         <div class="story-scene-choices-head">
           <div class="story-scene-choices-title">{{ $t('story.chooseNext') }}</div>
           <div class="story-scene-choices-sub">{{ $t('story.orTypeYourOwn') }}</div>
@@ -104,7 +104,7 @@
         </div>
       </div>
 
-      <div class="story-scene-toolbar">
+      <div class="story-scene-toolbar" @click.stop>
         <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
         <div v-if="speedMenuOpen" class="story-scene-speed">
           <button class="story-scene-speed-item pointer" type="button" @click="startAuto(1)">1x</button>
@@ -172,10 +172,17 @@
           </svg>
         </button>
 
-        <!-- 4 分享：暂时保留视觉占位 -->
-        <button class="story-scene-tool" type="button" tabindex="-1" aria-hidden="true">
+        <!-- 4 变出为聊天模式：同一段剧情切到聊天气泡界面 -->
+        <button
+          class="story-scene-tool"
+          :class="canEnterChatMode ? 'pointer' : 'is-locked'"
+          type="button"
+          :disabled="!canEnterChatMode"
+          :aria-label="$t('chat.chats')"
+          @click="onChatModeTap"
+        >
           <svg viewBox="0 0 24 24">
-            <path :d="TOOL_PATHS.share" fill="none" stroke="currentColor" stroke-width="1.7"
+            <path :d="TOOL_PATHS.chatMode" fill="none" stroke="currentColor" stroke-width="1.7"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
@@ -188,9 +195,11 @@
           :aria-label="autoSpeed ? $t('story.autoStop') : $t('story.autoPlay')"
           @click="onPlayTap"
         >
-          <svg viewBox="0 0 24 24">
-            <path v-if="autoSpeed" d="M8 6h8v12H8z" fill="currentColor" />
-            <path v-else :d="TOOL_PATHS.play" fill="none" stroke="currentColor" stroke-width="1.7"
+          <svg v-if="autoSpeed" viewBox="0 0 24 24" aria-hidden="true">
+            <text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="9" font-weight="700">x{{ autoSpeed }}</text>
+          </svg>
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="TOOL_PATHS.play" fill="none" stroke="currentColor" stroke-width="1.7"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
@@ -220,6 +229,7 @@
       :selected-persona-id="selectedPersonaId"
       :models="models"
       :selected-model="storyModel"
+      :selected-model-name="selectedStoryModelName"
       :auto-scene-image="autoSceneImage"
       :custom-background="Boolean(customBackgroundSrc)"
       :busy="busy || settingsBusy"
@@ -230,11 +240,27 @@
       :model-error="modelError"
       :upload-error="uploadError"
       @close="settingsOpen = false"
+      @open-model="openStoryModelPanel"
       @select-persona="selectPersona"
       @select-model="selectModel"
       @update:auto-scene-image="autoSceneImage = $event"
       @upload="uploadBackground"
       @restore="restoreBackground"
+    />
+
+    <ModelPanel
+      :visible="storyModelPanelOpen"
+      :models="models"
+      :selected-model="storyModel"
+      :current-conversation-tokens="0"
+      :memory-min="storyMemoryMin"
+      :memory-max="storyMemoryMax"
+      :memory-value="storyMemoryLimit"
+      :background="imageSrc"
+      :saving="storyModelSaving"
+      :loading="modelLoading"
+      @close="storyModelPanelOpen = false"
+      @save="saveStoryModelPanel"
     />
   </div>
 </template>
@@ -250,13 +276,15 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { logEvent } from '@/utils/logger'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
-import { resolveStoryModel } from './useStoryModel'
+import { buildStoryChat } from '@/utils/story/storyChatAdapter'
 import StoryHistoryPanel from './StoryHistoryPanel.vue'
 import StorySettingsPanel from './StorySettingsPanel.vue'
+import ModelPanel from '@/views/frontend/pages/chat/ModelPanel.vue'
 import {
   deleteStorySession,
   getStorySession,
@@ -274,6 +302,7 @@ const router = useRouter()
 const route = useRoute()
 const mainStore = useMainStore()
 const setStore = settingStore()
+const characterStore = useCharacterInfo()
 const { user } = storeToRefs(mainStore)
 
 const scene = computed(() => setStore.storyScene || {})
@@ -309,6 +338,14 @@ const historyDetailError = ref('')
 const mediaRefreshGuard = createMediaRefreshGuard()
 const autoSceneImage = ref(false)
 const storyModel = ref('')
+const storyModelPanelOpen = ref(false)
+const storyModelSaving = ref(false)
+const storyMemoryConfig = ref({ memory_slider: {} })
+const storyMemoryLimit = ref(0)
+const selectedStoryModel = computed(() => models.value.find((item) => item.client_id === storyModel.value) || {})
+const storyMemoryMin = computed(() => Number(storyMemoryConfig.value.memory_slider?.min || selectedStoryModel.value.memory_min || 0))
+const storyMemoryMax = computed(() => Number(storyMemoryConfig.value.memory_slider?.max || selectedStoryModel.value.memory_max || 0))
+const selectedStoryModelName = computed(() => selectedStoryModel.value.title || selectedStoryModel.value.name || storyModel.value)
 const personas = ref([])
 const selectedPersonaId = ref('')
 const models = ref([])
@@ -681,16 +718,37 @@ const uploadBackground = async(file) => {
   }
 }
 
-const loadModels = async() => {
-  if (models.value.length || modelLoading.value) return
+const loadModels = async({ force = false, initialize = false } = {}) => {
+  if ((!force && models.value.length) || modelLoading.value) return
+  const conversationId = scene.value.conversation || ''
+  if (!conversationId) return
   modelLoading.value = true
   modelError.value = ''
   try {
-    const result = await getModel()
+    const result = await getModel({ conversationId })
     const catalog = Array.isArray(result) ? { models: result } : result
+    storyMemoryConfig.value = catalog || { memory_slider: {} }
     models.value = Array.isArray(catalog?.models)
       ? [...catalog.models].sort((a, b) => Number(a.id) - Number(b.id))
       : []
+
+    const serverModelId = catalog?.current_conversation_model_id
+    const essenceModel = models.value.find((model) => {
+      const name = String(model.title || model.name || '').trim()
+      return name === '精髓' || name.toLowerCase() === 'essence'
+    })
+    const nextModelId = serverModelId
+      || (serverModelId === null ? essenceModel?.client_id : '')
+      || storyModel.value
+      || models.value[0]?.client_id
+
+    if (nextModelId && (initialize || nextModelId !== storyModel.value)) {
+      storyModel.value = nextModelId
+      if (sessionRecord.value) await persistSession({ model: nextModelId })
+    }
+    if (!storyMemoryLimit.value) {
+      storyMemoryLimit.value = Number(catalog?.memory_slider?.max || models.value[0]?.memory_max || 0)
+    }
   } catch (err) {
     console.error('获取故事模型失败:', err)
     modelError.value = t('story.settingsModelFailed')
@@ -724,9 +782,29 @@ const loadPersonas = async() => {
 }
 
 const loadSettingsData = async() => {
-  if (!storyModel.value) storyModel.value = await resolveStoryModel()
+  if (!storyModel.value) {
+    await loadModels({ initialize: true })
+  }
   loadModels()
   loadPersonas()
+}
+
+const openStoryModelPanel = async() => {
+  await loadModels({ force: true })
+  storyModelPanelOpen.value = true
+}
+
+const saveStoryModelPanel = async({ modelId, memoryLimit }) => {
+  if (!modelId || storyModelSaving.value) return
+  storyModelSaving.value = true
+  try {
+    storyModel.value = modelId
+    storyMemoryLimit.value = Number(memoryLimit) || storyMemoryLimit.value
+    await persistSession({ model: storyModel.value })
+    storyModelPanelOpen.value = false
+  } finally {
+    storyModelSaving.value = false
+  }
 }
 
 const selectModel = (model) => {
@@ -777,6 +855,9 @@ const inputOpen = ref(false)
 // 拉选项和发选项都算在生成，顶栏都显示「撰寫中」
 const busy = computed(() => loadingChoices.value || sending.value)
 
+// 工具条第 4 个（变出为聊天模式）：生成中先禁用，避免半途切走丢掉这一拍
+const canEnterChatMode = computed(() => Boolean(sessionRecord.value?.conversationId) && !busy.value)
+
 // 只有「閱讀中」才允许自己写台词：生成中不行，选项面板开着也不行（那个面板自己有输入框）
 const canType = computed(() => !busy.value && !panelOpen.value)
 
@@ -802,6 +883,7 @@ onMounted(async() => {
     if (generation !== sessionGeneration.value) return
     if (record) {
       applySessionRecord(record)
+      await loadModels({ initialize: true })
       loadHistory()
       return
     }
@@ -815,6 +897,7 @@ onMounted(async() => {
     if (generation !== sessionGeneration.value) return
     if (record) {
       applySessionRecord(record)
+      await loadModels({ initialize: true })
       goToScene(record.sessionId)
       loadHistory()
       return
@@ -851,7 +934,9 @@ const fetchNextBeat = async() => {
   choicesError.value = ''
   beatInflight = (async() => {
     try {
-      if (!storyModel.value) storyModel.value = await resolveStoryModel()
+      if (!storyModel.value) {
+        await loadModels({ initialize: true })
+      }
       const response = await userChat(
         {
           storymode: true,
@@ -1016,7 +1101,9 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     })
     userEventId = userEvent?.id || ''
 
-    if (!storyModel.value) storyModel.value = await resolveStoryModel()
+    if (!storyModel.value) {
+      await loadModels({ initialize: true })
+    }
     const res = await userChat(
       {
         storymode: true,
@@ -1096,12 +1183,35 @@ const submitCustom = () => {
   sendChoice(customText.value, { source: 'toolbar' })
 }
 
+// --- 工具条第四个图标（变出为聊天模式）：同一段剧情换成聊天页的气泡界面 ---
+const onChatModeTap = async() => {
+  if (!canEnterChatMode.value) return
+  stopAuto()
+  speedMenuOpen.value = false
+  inputOpen.value = false
+  settingsOpen.value = false
+  // 先把排队中的剧场状态落库，聊天模式读到的是最新剧情
+  await flushSessionPersistence()
+  const record = sessionRecord.value
+  const storyChat = buildStoryChat(record)
+  if (!storyChat?.init.conversation) return
+  characterStore.activateStoryChat(storyChat)
+  logEvent('story_enter_chat_mode', {
+    conversation: storyChat.init.conversation,
+    session: record?.sessionId || ''
+  })
+  router.push({
+    name: 'chat',
+    params: route.params.lang ? { lang: route.params.lang } : {}
+  })
+}
+
 // 剩下这三个还是视觉占位；羽毛笔和 play 单独渲染
 const TOOL_PATHS = {
   history: 'M12 7v5l3 2M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   feather: 'M19 5c-4 0-9 3-11 9l-3 6 6-3c6-2 9-7 9-11zM9 14l5-5',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4',
-  share: 'M9 14L20 4M20 4h-5M20 4v5M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5',
+  chatMode: 'M13 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6M11 12H3m4-4-4 4 4 4',
   play: 'M7 5l12 7-12 7z'
 }
 </script>
@@ -1376,6 +1486,7 @@ const TOOL_PATHS = {
       }
 
       .story-scene-choice-arrow {
+        line-height: 1;
         flex: 0 0 auto;
         width: calc(16 / 16 * 1rem);
         height: calc(16 / 16 * 1rem);

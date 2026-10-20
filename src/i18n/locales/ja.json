@@ -141,6 +141,8 @@
     "autoPlay": "自動再生",
     "autoStop": "自動再生を停止",
     "settingsPersona": "ペルソナ",
+    "settingsIntro": "紹介",
+    "settingsNoDescription": "紹介文はありません。",
     "settingsModel": "モデル",
     "settingsAutoImage": "シーン画像を自動生成",
     "settingsAutoImageHint": "ストーリーにシーン画像を生成させます。",
@@ -180,7 +182,9 @@
     "historyResume": "このストーリーを再開",
     "historyResuming": "再開中…",
     "historyBack": "履歴に戻る",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "AI作成",
@@ -464,6 +468,17 @@
     "model": "モデル",
     "gift": "ギフト",
     "restart": "再開",
+    "memoryAndModel": "メモリとモデル",
+    "saving": "保存中…",
+    "currentMemoryUsage": "現在のメモリ使用量",
+    "maxMemoryLimit": "最大メモリ上限",
+    "applyToAllCharacters": "すべてのキャラクターに適用",
+    "chooseChatModel": "チャットモデルを選択",
+    "noAvailableModels": "利用可能なモデルはありません",
+    "saveSettingsTitle": "設定を保存",
+    "unsavedSettingsMessage": "保存していない変更があります。移動する前に保存しますか？",
+    "discardSettings": "破棄",
+    "saveSettings": "設定を保存",
     "inputMessage": "メッセージを入力",
     "aiDisclaimer": "注意：AIの発言はすべて架空です！",
     "hot": "人気",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "体験をアップグレードして",
     "upgradeDescLine2": "高度な機能で想像力を解き放ちましょう",
     "upgradeDesc": "体験をアップグレードして高度な機能で想像力を解き放ちましょう",
-    "getMoreGems": "さらにジェムを獲得",
+    "getMoreGems": "ジェムをチャージ",
     "priceComparison": "価格比較",
     "characterImages": "キャラクター画像",
-    "subscriptionLevel": "サブスクリプションレベル",
+    "subscriptionLevel": "サブスクリプション",
     "userNotLoggedIn": "ユーザーがログインしていません",
     "failedPurchase": "購入に失敗しました",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "ベーシック",
-        "premium": "アドバンス",
+        "premium": "Premium",
         "elite": "エリート"
       },
       "col": {
         "benefit": "特典",
         "basic": "ベーシック",
-        "premium": "プロ",
+        "premium": "Premium",
         "elite": "エリート"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "キャラクターの背景を入力してください",
     "needCharacterDialogue": "キャラクターの会話スタイルを入力してください",
     "personaCreateSuccess": "ペルソナの作成に成功しました",
-    "personaEditSuccess": "ペルソナを更新しました"
+    "personaEditSuccess": "ペルソナを更新しました",
+    "personaQuotaTitle": "申し訳ありません",
+    "personaQuotaMessage": "現在のサブスクリプションのメッセージ上限に達しました。ペルソナの作成を続けるには、サブスクリプションをアップグレードしますか？",
+    "personaQuotaUpgrade": "アップグレード"
   },
   "newUserOffers": {
     "gems": "ジェム",

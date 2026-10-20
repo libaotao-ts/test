@@ -141,6 +141,8 @@
     "autoPlay": "Auto play",
     "autoStop": "Stop auto play",
     "settingsPersona": "Persona",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No introduction available.",
     "settingsModel": "Model",
     "settingsAutoImage": "Auto scene image",
     "settingsAutoImageHint": "Ask the story to generate scene artwork.",
@@ -464,6 +466,17 @@
     "model": "Model",
     "gift": "Gift",
     "restart": "Restart",
+    "memoryAndModel": "Memory & Model",
+    "saving": "Saving…",
+    "currentMemoryUsage": "Current memory usage",
+    "maxMemoryLimit": "Maximum memory limit",
+    "applyToAllCharacters": "Apply to all characters",
+    "chooseChatModel": "Choose chat model",
+    "noAvailableModels": "No models available",
+    "saveSettingsTitle": "Save settings",
+    "unsavedSettingsMessage": "You have unsaved changes. Save them before leaving?",
+    "discardSettings": "Discard",
+    "saveSettings": "Save settings",
     "inputMessage": "Input your message",
     "aiDisclaimer": "Remember: Everything AI says is made up!",
     "hot": "Hot",
@@ -613,10 +626,10 @@
     "upgradeDescLine1": "Upgrade your experience and unleash",
     "upgradeDescLine2": "your imagination with advanced features",
     "upgradeDesc": "Upgrade your experience and unleash your imagination with advanced features",
-    "getMoreGems": "Get More Gems",
+    "getMoreGems": "Top Up Gems",
     "priceComparison": "Price comparison",
     "characterImages": "Character Images",
-    "subscriptionLevel": "Subscription level",
+    "subscriptionLevel": "Subscription",
     "userNotLoggedIn": "User not logged in",
     "failedPurchase": "Failed to purchase",
     "power": {
@@ -656,13 +669,13 @@
       },
       "tier": {
         "basic": "Basic",
-        "premium": "Advanced",
+        "premium": "Premium",
         "elite": "Elite"
       },
       "col": {
         "benefit": "Benefits",
         "basic": "Basic",
-        "premium": "Professional",
+        "premium": "Premium",
         "elite": "Elite"
       },
       "period": {
@@ -817,7 +830,10 @@
     "needCharacterBackstory": "Please enter the character background story",
     "needCharacterDialogue": "Please enter the character dialogue style",
     "personaCreateSuccess": "Persona created successfully",
-    "personaEditSuccess": "Persona updated successfully"
+    "personaEditSuccess": "Persona updated successfully",
+    "personaQuotaTitle": "Sorry",
+    "personaQuotaMessage": "Your current subscription's message quota has been used up. Would you like to upgrade to continue creating personas?",
+    "personaQuotaUpgrade": "Upgrade"
   },
   "newUserOffers": {
     "gems": "Gems",

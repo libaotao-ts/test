@@ -8,8 +8,8 @@ import { getFeedbackMessageList, sendFeedbackMessage } from '@/utils/api'
 const route = useRoute()
 const { t } = useI18n()
 const userId = computed(() => {
-	const value = route.params.userId
-	return Array.isArray(value) ? (value[0] || '') : (value || '')
+  const value = route.params.userId
+  return Array.isArray(value) ? (value[0] || '') : (value || '')
 })
 
 const message = ref('')
@@ -24,29 +24,29 @@ const isHistoryLoading = ref(false)
 const historyMessages = ref([])
 
 const messageError = computed(() => {
-	if (!messageTouched.value) return ''
-	if (!message.value.trim()) return t('feedback.messageRequired')
-	if (message.value.trim().length < 10) return t('feedback.messageMinLength')
-	return ''
+  if (!messageTouched.value) return ''
+  if (!message.value.trim()) return t('feedback.messageRequired')
+  if (message.value.trim().length < 10) return t('feedback.messageMinLength')
+  return ''
 })
 
 // 校验口径和 messageError 保持一致：必填且至少 10 个字符
 const isMessageValid = computed(() => message.value.trim().length >= 10)
 
 const validateMessage = () => {
-	messageTouched.value = true
+  messageTouched.value = true
 }
 
 // 返回体是一条反馈记录，也可能是记录数组，每条记录内部才是消息列表
 const pickRecordList = (res) => {
-	if (Array.isArray(res)) return res.filter((item) => item && typeof item === 'object')
-	if (res && typeof res === 'object') return [res]
-	return []
+  if (Array.isArray(res)) return res.filter((item) => item && typeof item === 'object')
+  if (res && typeof res === 'object') return [res]
+  return []
 }
 
 const pickIsReply = (res) => {
-	const record = pickRecordList(res).find((item) => item.isReply !== undefined)
-	return record ? record.isReply : false
+  const record = pickRecordList(res).find((item) => item.isReply !== undefined)
+  return record ? record.isReply : false
 }
 
 // ---------- 历史记录（Mailbox） ----------
@@ -57,71 +57,71 @@ const historyTimeFormatter = new Intl.DateTimeFormat('en-US', { hour: '2-digit',
 
 // createdAt 是 UTC 的 ISO 串（2026-10-14T01:28:28.672Z），这里按访问者本地时区展示
 const formatTimestamp = (value) => {
-	if (!value) return ''
-	const date = new Date(value)
-	if (Number.isNaN(date.getTime())) return String(value)
-	return `${historyDateFormatter.format(date)} at ${historyTimeFormatter.format(date)}`
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return `${historyDateFormatter.format(date)} at ${historyTimeFormatter.format(date)}`
 }
 
 // 记录结构：{ isReply, userId, createdAt, message: [{ role, msg, createdAt }] }
 const pickMessageList = (res) => pickRecordList(res).flatMap((record) => {
-	if (Array.isArray(record.message)) return record.message
-	if (typeof record.msg === 'string') return [record]
-	return []
+  if (Array.isArray(record.message)) return record.message
+  if (typeof record.msg === 'string') return [record]
+  return []
 })
 
 const buildHistory = (res) => pickMessageList(res)
-	.map((item) => ({
-		msg: typeof item?.msg === 'string' ? item.msg : '',
-		time: formatTimestamp(item?.createdAt)
-	}))
-	.filter((item) => item.msg || item.time)
-	// 接口按时间正序返回，弹框里把最新的放在最前面
-	.reverse()
+  .map((item) => ({
+    msg: typeof item?.msg === 'string' ? item.msg : '',
+    time: formatTimestamp(item?.createdAt)
+  }))
+  .filter((item) => item.msg || item.time)
+// 接口按时间正序返回，弹框里把最新的放在最前面
+  .reverse()
 
 // 进页面和打开弹框都走这个：一次请求同时拿到 isReply 和历史上报记录
-const fetchFeedbackHistory = async () => {
-	if (!userId.value) return
-	isHistoryLoading.value = true
-	try {
-		const res = await getFeedbackMessageList({ name: userId.value })
-		isReply.value = pickIsReply(res)
-		historyMessages.value = buildHistory(res)
-	} catch (error) {
-		console.error('getFeedbackMessageList error:', error)
-	} finally {
-		isHistoryLoading.value = false
-	}
+const fetchFeedbackHistory = async() => {
+  if (!userId.value) return
+  isHistoryLoading.value = true
+  try {
+    const res = await getFeedbackMessageList({ name: userId.value })
+    isReply.value = pickIsReply(res)
+    historyMessages.value = buildHistory(res)
+  } catch (error) {
+    console.error('getFeedbackMessageList error:', error)
+  } finally {
+    isHistoryLoading.value = false
+  }
 }
 
 const openMailbox = () => {
-	isMailboxOpen.value = true
-	fetchFeedbackHistory()
+  isMailboxOpen.value = true
+  fetchFeedbackHistory()
 }
 
 const closeMailbox = () => {
-	isMailboxOpen.value = false
+  isMailboxOpen.value = false
 }
 
-const handleSubmit = async () => {
-	validateMessage()
-	if (!isMessageValid.value || isSending.value) return
-	isSending.value = true
-	try {
-		await sendFeedbackMessage({
-			name: userId.value,
-			message: { role: 'user', msg: message.value.trim() },
-			isReply: isReply.value
-		})
-		ElMessage({ message: t('feedback.sendSuccess'), type: 'success' })
-		// 发送成功后清空输入框，并复位校验状态，避免空内容立刻报错
-		message.value = ''
-		messageTouched.value = false
-	} catch (error) {
-		console.error('sendFeedbackMessage error:', error)
-	} finally {
-		isSending.value = false
-	}
+const handleSubmit = async() => {
+  validateMessage()
+  if (!isMessageValid.value || isSending.value) return
+  isSending.value = true
+  try {
+    await sendFeedbackMessage({
+      name: userId.value,
+      message: { role: 'user', msg: message.value.trim() },
+      isReply: isReply.value
+    })
+    ElMessage({ message: t('feedback.sendSuccess'), type: 'success' })
+    // 发送成功后清空输入框，并复位校验状态，避免空内容立刻报错
+    message.value = ''
+    messageTouched.value = false
+  } catch (error) {
+    console.error('sendFeedbackMessage error:', error)
+  } finally {
+    isSending.value = false
+  }
 }
 
 onMounted(fetchFeedbackHistory)

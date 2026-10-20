@@ -15,54 +15,56 @@
           <section class="story-settings-section">
             <h3>{{ $t('story.settingsPersona') }}</h3>
             <p v-if="personaError" class="story-settings-error">{{ personaError }}</p>
-            <div v-if="personas.length" class="story-settings-options">
-              <button
-                v-for="persona in personas"
-                :key="persona.uuid"
-                class="story-settings-option pointer"
-                :class="{ 'is-selected': persona.uuid === selectedPersonaId }"
-                type="button"
-                :disabled="busy || personaLoading"
-                @click="emit('select-persona', persona)"
-              >
-                <span class="story-settings-option-avatar">
-                  <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
-                  <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
-                </span>
-                <span class="story-settings-option-copy">
-                  <strong>{{ persona.name || persona.original_name || $t('story.settingsUnnamed') }}</strong>
-                  <small v-if="persona.is_default">{{ $t('story.settingsDefault') }}</small>
-                </span>
-                <span v-if="persona.uuid === selectedPersonaId" class="story-settings-check">✓</span>
-              </button>
+            <div v-if="personas.length" class="story-settings-persona-list">
+              <div class="story-settings-persona-options">
+                <button
+                  v-for="persona in personas"
+                  :key="persona.uuid"
+                  class="story-settings-persona-card pointer"
+                  :class="{ 'is-selected': persona.uuid === selectedPersonaId }"
+                  type="button"
+                  :disabled="busy || personaLoading"
+                  @click="emit('select-persona', persona)"
+                >
+                  <span class="story-settings-option-avatar">
+                    <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
+                    <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
+                  </span>
+                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
+                  <span class="story-settings-option-copy">
+                    <strong>{{ persona.name || persona.original_name || $t('story.settingsUnnamed') }}</strong>
+                  </span>
+                  <!-- <span v-if="persona.uuid === selectedPersonaId" class="story-settings-check">✓</span> -->
+                </button>
+              </div>
+              <div v-if="selectedPersona" class="story-settings-persona-detail">
+                <div class="story-settings-persona-detail-title">✦ {{ $t('story.settingsIntro') }}</div>
+                <p>{{ selectedPersona.bio || selectedPersona.description || selectedPersona.persona || $t('story.settingsNoDescription') }}</p>
+              </div>
             </div>
             <p v-else-if="personaLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
             <p v-else class="story-settings-muted">{{ $t('story.settingsNoPersona') }}</p>
           </section>
 
           <section class="story-settings-section">
-            <h3>{{ $t('story.settingsModel') }}</h3>
-            <p v-if="modelError" class="story-settings-error">{{ modelError }}</p>
-            <div v-if="models.length" class="story-settings-options">
+            <div class="story-settings-model-heading">
+              <h3>{{ $t('story.settingsModel') }}</h3>
               <button
-                v-for="model in models"
-                :key="model.client_id"
-                class="story-settings-option"
-                :class="{ 'is-selected': model.client_id === selectedModel }"
+                class="story-settings-model-button pointer"
                 type="button"
-                :disabled="busy || modelLoading"
-                @click="emit('select-model', model)"
+                :disabled="busy || modelLoading || !selectedModel"
+                @click="emit('open-model')"
               >
                 <span class="story-settings-model-mark">✦</span>
                 <span class="story-settings-option-copy">
-                  <strong>{{ model.title || model.name || model.client_id }}</strong>
-                  <small v-if="model.subtitle">{{ model.subtitle }}</small>
+                  <strong>{{ selectedModelName || $t('story.settingsNoModel') }}</strong>
+                  <small>{{ $t('story.settingsChooseModel') }}</small>
                 </span>
-                <span v-if="model.client_id === selectedModel" class="story-settings-check">✓</span>
+                <span class="story-settings-model-arrow" aria-hidden="true">›</span>
               </button>
             </div>
+            <p v-if="modelError" class="story-settings-error">{{ modelError }}</p>
             <p v-else-if="modelLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
-            <p v-else class="story-settings-muted">{{ $t('story.settingsNoModel') }}</p>
           </section>
 
           <section class="story-settings-section story-settings-row-section">
@@ -110,7 +112,8 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -118,6 +121,7 @@ const props = defineProps({
   selectedPersonaId: { type: String, default: '' },
   models: { type: Array, default: () => [] },
   selectedModel: { type: String, default: '' },
+  selectedModelName: { type: String, default: '' },
   autoSceneImage: { type: Boolean, default: false },
   customBackground: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
@@ -129,7 +133,8 @@ const props = defineProps({
   uploadError: { type: String, default: '' }
 })
 
-const emit = defineEmits(['close', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
+const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
 const fileInput = ref(null)
 
 const onFileChange = (event) => {
@@ -194,6 +199,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   max-height: calc(min(88dvh, 48rem) - 4.25rem);
   overflow-y: auto;
   padding: 0.25rem 1.1rem 1.25rem;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .story-settings-section {
@@ -202,6 +211,89 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
   &:last-child { border-bottom: 0; }
   h3 { margin: 0 0 0.65rem; font-size: 0.95rem; font-weight: 600; }
+}
+
+.story-settings-persona-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.story-settings-persona-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  padding: 0.15rem 0.15rem 0.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 239, 99, 0.5) transparent;
+}
+
+.story-settings-persona-options::-webkit-scrollbar { width: 0.35rem; }
+.story-settings-persona-options::-webkit-scrollbar-thumb { background: rgba(255, 239, 99, 0.5); border-radius: 999px; }
+
+.story-settings-persona-card {
+  display: grid;
+  position: relative;
+  align-content: center;
+  justify-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  height: 9.5rem;
+  min-width: 0;
+  padding: 0.65rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  text-align: center;
+
+  &.is-selected { border-color: rgba(255, 239, 99, 0.8); background: rgba(255, 239, 99, 0.1); }
+  &:disabled { opacity: 0.55; cursor: default; }
+}
+
+.story-settings-persona-default {
+  color: rgba(255, 239, 99, 0.85);
+  font-size: 0.72rem;
+}
+
+.story-settings-persona-detail {
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.07);
+
+  .story-settings-persona-detail-title { color: #fff; font-size: 0.95rem; font-weight: 700; }
+  p { max-height: 7rem; margin: 0.55rem 0 0; overflow-y: auto; color: rgba(255, 255, 255, 0.78); font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; }
+}
+
+.story-settings-model-heading {
+  display: grid;
+  gap: 0.65rem;
+
+  h3 { margin-bottom: 0; }
+}
+
+.story-settings-model-button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  text-align: left;
+
+  &:disabled { opacity: 0.55; cursor: default; }
+}
+
+.story-settings-model-arrow {
+  margin-left: auto;
+  color: #ffef63;
+  font-size: 1.8rem;
+  line-height: 1;
 }
 
 .story-settings-options { display: grid; gap: 0.5rem; }

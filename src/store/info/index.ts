@@ -25,8 +25,9 @@ const characterInfoHook = defineStore('info', {
       current_conversation_model_id: '',
       models: []
     } as any,
-    // 非空时表示把该模型套用到了所有角色会话。
+    // 非空时表示把模型和记忆上限套用到了所有角色会话。
     allCharactersModelId: null as string | null,
+    allCharactersMemoryLimit: null as number | null,
     // 每个会话保存的记忆上限；面板取消时不写入，只有点击储存才更新。
     conversationMemoryLimits: {} as Record<string, number>,
     model: '',
@@ -99,6 +100,26 @@ const characterInfoHook = defineStore('info', {
       if (!conversationId) return
       this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
+    // 剧场 → 聊天模式：把剧场会话临时挂进会话列表，聊天页就能按普通会话渲染气泡。
+    // 带 isStorySession 标记：左侧会话列表和「进入角色聊天」的查找都会跳过它；
+    // 离开聊天页时再移除，避免在本地会话列表里留下副本。
+    activateStoryChat(newChat: Chat) {
+      this.chatArr = this.chatArr.filter((item: any) => !item.isStorySession)
+      this.chatArr.unshift(newChat)
+      this.curConversationId = newChat.init.conversation
+      this.markConversationRead(newChat.init.conversation)
+    },
+    deactivateStoryChat() {
+      const hadActive = this.chatArr.some(
+        (item: any) => item.isStorySession && item.init?.conversation === this.curConversationId
+      )
+      const remaining = this.chatArr.filter((item: any) => !item.isStorySession)
+      if (remaining.length === this.chatArr.length) return
+      this.chatArr = remaining
+      if (hadActive) {
+        this.curConversationId = remaining[0]?.init.conversation ?? ''
+      }
+    },
     addChat(newChat: Chat) {
       // 全局套用只是临时覆盖层；新会话仍保存自己的基础模型，关闭套用后不受影响。
       const defaultModel = this.model
@@ -113,12 +134,12 @@ const characterInfoHook = defineStore('info', {
     getConversationModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      return this.allCharactersModelId || target?.model || this.model || ''
+      return this.allCharactersModelId || target?.model || ''
     },
     getConversationBaseModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      return target?.model || this.model || ''
+      return target?.model || ''
     },
     setConversationModel(modelId: string, conversationId = '') {
       const id = conversationId || this.curConversationId
@@ -134,10 +155,24 @@ const characterInfoHook = defineStore('info', {
         models: catalog.models.map((item: any) => ({ ...item }))
       }
     },
-    applyModelToAll(modelId: string | null) {
+    applyModelToAll(modelId: string | null, memoryLimit: number | null = null) {
       this.allCharactersModelId = modelId || null
+      this.allCharactersMemoryLimit = modelId && Number.isFinite(Number(memoryLimit))
+        ? Number(memoryLimit)
+        : null
+    },
+    clearModelForAll() {
+      this.allCharactersModelId = null
+      this.allCharactersMemoryLimit = null
     },
     getConversationMemoryLimit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+        return Number(this.allCharactersMemoryLimit)
+      }
+      return Number(this.conversationMemoryLimits[id] || 0)
+    },
+    getConversationBaseMemoryLimit(conversationId = '') {
       const id = conversationId || this.curConversationId
       return Number(this.conversationMemoryLimits[id] || 0)
     },
@@ -409,6 +444,7 @@ const characterInfoHook = defineStore('info', {
           models: []
         };
         this.allCharactersModelId = null;
+        this.allCharactersMemoryLimit = null;
         this.conversationMemoryLimits = {};
         this.searchHistory = [];
         this.cloneData = {};

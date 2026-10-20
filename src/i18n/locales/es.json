@@ -141,6 +141,8 @@
     "autoPlay": "Reproducción automática",
     "autoStop": "Detener la reproducción",
     "settingsPersona": "Persona",
+    "settingsIntro": "Introducción",
+    "settingsNoDescription": "No hay una introducción disponible.",
     "settingsModel": "Modelo",
     "settingsAutoImage": "Generar imagen de escena automáticamente",
     "settingsAutoImageHint": "Pide a la historia que genere una imagen de escena.",
@@ -180,7 +182,9 @@
     "historyResume": "Reanudar esta historia",
     "historyResuming": "Reanudando…",
     "historyBack": "Volver al historial",
-    "badge": "STORY"
+    "badge": "STORY",
+    "settingsIntro": "Intro",
+    "settingsNoDescription": "No description available."
   },
   "aiCreation": {
     "title": "Creación con IA",
@@ -464,6 +468,17 @@
     "model": "Modelo",
     "gift": "Regalo",
     "restart": "Reiniciar",
+    "memoryAndModel": "Memoria y modelo",
+    "saving": "Guardando…",
+    "currentMemoryUsage": "Uso actual de memoria",
+    "maxMemoryLimit": "Límite máximo de memoria",
+    "applyToAllCharacters": "Aplicar a todos los personajes",
+    "chooseChatModel": "Elegir modelo de chat",
+    "noAvailableModels": "No hay modelos disponibles",
+    "saveSettingsTitle": "Guardar configuración",
+    "unsavedSettingsMessage": "Tienes cambios sin guardar. ¿Quieres guardarlos antes de salir?",
+    "discardSettings": "Descartar",
+    "saveSettings": "Guardar configuración",
     "inputMessage": "Ingresa tu mensaje",
     "aiDisclaimer": "Recuerda: ¡Todo lo que dice la IA es inventado!",
     "hot": "Popular",
@@ -613,10 +628,10 @@
     "upgradeDescLine1": "Mejora tu experiencia y libera",
     "upgradeDescLine2": "tu imaginación con funciones avanzadas",
     "upgradeDesc": "Mejora tu experiencia y libera tu imaginación con funciones avanzadas",
-    "getMoreGems": "Obtener más gemas",
+    "getMoreGems": "Recargar gemas",
     "priceComparison": "Comparación de precios",
     "characterImages": "Imágenes de personajes",
-    "subscriptionLevel": "Nivel de suscripción",
+    "subscriptionLevel": "Suscripción",
     "userNotLoggedIn": "Usuario no conectado",
     "failedPurchase": "Error al comprar",
     "power": {
@@ -656,13 +671,13 @@
       },
       "tier": {
         "basic": "Básico",
-        "premium": "Avanzado",
+        "premium": "Premium",
         "elite": "Élite"
       },
       "col": {
         "benefit": "Ventajas",
         "basic": "Básico",
-        "premium": "Profesional",
+        "premium": "Premium",
         "elite": "Élite"
       },
       "period": {
@@ -817,7 +832,10 @@
     "needCharacterBackstory": "Introduce el trasfondo del personaje",
     "needCharacterDialogue": "Introduce el estilo de diálogo del personaje",
     "personaCreateSuccess": "Persona creada con éxito",
-    "personaEditSuccess": "Persona actualizada correctamente"
+    "personaEditSuccess": "Persona actualizada correctamente",
+    "personaQuotaTitle": "Lo sentimos",
+    "personaQuotaMessage": "Has agotado la cuota de mensajes de tu suscripción actual. ¿Quieres mejorar tu suscripción para seguir creando personas?",
+    "personaQuotaUpgrade": "Mejorar"
   },
   "newUserOffers": {
     "gems": "Gemas",

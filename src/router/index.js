@@ -352,7 +352,7 @@ const routes = [
     name: 'feedback',
     component: () => import('@/views/mine/feedback/feedback.vue'),
     meta: {
-      keepAlive: false,
+      keepAlive: false
     }
   },
   {
