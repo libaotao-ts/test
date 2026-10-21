@@ -820,10 +820,36 @@ const { t, locale } = useI18n()
 
 const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
 const MESSAGE_REWARD_CLAIMED_KEY = 'chat_first_message_reward_claimed'
+const MESSAGE_REWARD_IS_RECEIVE_KEY = 'chat_first_message_reward_is_receive'
+const MESSAGE_REWARD_NEXT_TASK_ID_KEY = 'chat_first_message_reward_next_task_id'
+const MESSAGE_REWARD_STATE_UPDATED_EVENT = 'chat-message-reward-state-updated'
 const messageRewardRequestsInFlight = new Set()
 const messageRewardClaimed = ref(false)
+const messageRewardServerState = ref('')
 
 const getMessageRewardStorageKey = (key, userId) => `${key}_${String(userId || '').trim()}`
+const syncMessageRewardState = () => {
+  const userId = String(user.value?.user_id || '').trim()
+  messageRewardServerState.value = userId
+    ? localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_IS_RECEIVE_KEY, userId)) || ''
+    : ''
+}
+
+watch(
+  () => user.value?.user_id,
+  () => {
+    messageRewardClaimed.value = false
+    syncMessageRewardState()
+  },
+  { immediate: true }
+)
+
+useEventListener(window, MESSAGE_REWARD_STATE_UPDATED_EVENT, () => {
+  syncMessageRewardState()
+  if (messageRewardServerState.value === 'false') {
+    messageRewardClaimed.value = false
+  }
+})
 
 // 页面活跃状态
 const isPageActive = ref(true)
@@ -1527,32 +1553,31 @@ const hasMessage = computed(() => {
   return  message.value.replaceAll('*', '').trim().length > 0
 })
 
-// 初始角色问候语不算用户消息；用户发送首条消息后隐藏奖励提示。
-const hasUserSentMessage = computed(() => {
-  return chat.value?.messages?.some(
-    item => item.type === CONVERSATION_MESSAGE_TYPE.USER
-  ) ?? false
-})
-
+// 领取接口返回成功后隐藏奖励提示。
 const shouldShowMessageRewardPrompt = computed(() => {
   const userId = String(user.value?.user_id || '').trim()
   if (!userId) return false
-  return !messageRewardClaimed.value
+  return messageRewardServerState.value === 'false'
+    && !messageRewardClaimed.value
     && !localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
 })
 
-const claimFirstMessageReward = async(messageId) => {
+const claimFirstMessageReward = async() => {
   const userId = String(user.value?.user_id || '').trim()
-  if (!userId || (messageId === undefined || messageId === null)) return null
+  const rawTaskId = localStorage.getItem(
+    getMessageRewardStorageKey(MESSAGE_REWARD_NEXT_TASK_ID_KEY, userId)
+  )
+  const taskId = rawTaskId === null || rawTaskId.trim() === '' ? null : Number(rawTaskId)
+  if (!userId || taskId === null || Number.isNaN(taskId)) return null
 
   const requestKey = getMessageRewardStorageKey(MESSAGE_REWARD_REQUESTED_KEY, userId)
   if (localStorage.getItem(requestKey) || messageRewardRequestsInFlight.has(userId)) return null
 
-  // 只允许当前用户请求一次；接口成功后再记录已领取，避免失败时永久丢失奖励。
+  // 防止并发重复请求；只有领取成功才记录已领取，失败时释放锁供后续重试。
   messageRewardRequestsInFlight.add(userId)
   localStorage.setItem(requestKey, '1')
   try {
-    const reward = await claimMessageReward({ userId, taskId: messageId })
+    const reward = await claimMessageReward({ userId, taskId })
     if (reward?.isReceive === true) {
       localStorage.setItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId), '1')
       messageRewardClaimed.value = true
@@ -1562,6 +1587,7 @@ const claimFirstMessageReward = async(messageId) => {
       void mainStore.updateUser()
       return reward
     }
+    localStorage.removeItem(requestKey)
   } catch (error) {
     localStorage.removeItem(requestKey)
     console.error('领取首条消息奖励失败:', error)
@@ -1832,13 +1858,14 @@ const sendMessage = () => {
     ts: new Date().getTime(),
     type: CONVERSATION_MESSAGE_TYPE.USER
   })
-  const isFirstUserMessage = chat.value.messages.filter(
-    item => item.type === CONVERSATION_MESSAGE_TYPE.USER
-  ).length === 1
+  const shouldClaimMessageReward = shouldShowMessageRewardPrompt.value
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
-  chatMessage(trimmedMessage, { countAsUserMessage: true, isFirstUserMessage })
+  chatMessage(trimmedMessage, {
+    countAsUserMessage: true,
+    shouldClaimMessageReward
+  })
   message.value = ''
   // 发送后清除当前对话的草稿
   delete draftMessages[chat.value.init?.conversation]
@@ -2072,7 +2099,10 @@ const dateFormate = (date) => {
    * 角色聊天功能
    * @param {string} message - 消息内容
    */
-const chatMessage = async(message, { countAsUserMessage = false, isFirstUserMessage = false } = {}) => {
+const chatMessage = async(message, {
+  countAsUserMessage = false,
+  shouldClaimMessageReward = false
+} = {}) => {
   if (messageLoading.value) return
   const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
   messageLoading.value = true
@@ -2103,6 +2133,12 @@ const chatMessage = async(message, { countAsUserMessage = false, isFirstUserMess
     }
 
     const res = await userChat(params)
+    // 聊天激励与订阅、钻石不足等聊天 action 相互独立，接口返回后即可领取。
+    if (shouldClaimMessageReward && countAsUserMessage) {
+      void claimFirstMessageReward().catch(error => {
+        console.error('领取首条消息奖励异常:', error)
+      })
+    }
     // 聊天路由跳转
     if (res.action) {
       console.log('user chat action:', res.action)
@@ -2159,12 +2195,6 @@ const chatMessage = async(message, { countAsUserMessage = false, isFirstUserMess
     }
     characterStore.addMessage(nextAiMessage, curConversationId)
 
-    // 第一条消息的 AI 回复完成后后台领取奖励，不阻塞聊天加载状态；成功时由领取函数打开奖励弹框。
-    if (isFirstUserMessage && countAsUserMessage && !res.action) {
-      void claimFirstMessageReward(0).catch(error => {
-        console.error('领取首条消息奖励异常:', error)
-      })
-    }
     // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
     // 让用户在外面的会话列表里能看到最新回复的摘要。
     characterStore.updateChat(res, curConversationId)
@@ -4262,6 +4292,7 @@ const PhotoClick = (img, Index) => {
 
         .model-container {
           position: absolute;
+          z-index: 100;
           width: 240px;
           background-color: #2e2738;
           bottom: 130px;

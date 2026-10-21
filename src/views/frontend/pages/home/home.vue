@@ -31,13 +31,14 @@
 <script setup>
 import TopMessage from '@/components/mine/top-message.vue'
 import { useMediaQuery } from '@vueuse/core'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onActivated, onMounted, onUnmounted, ref } from 'vue'
 import HomeBanner from './HomeBanner.vue'
 import HomeCate from './home-cate.vue'
 import AgeGate from './AgeGate.vue'
 // import { useRoute } from 'vue-router'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
+import { getMessageReward } from '@/utils/api'
 
 useSetFontSize()
 
@@ -45,10 +46,44 @@ const loginBox = ref(false)
 const backTopBtn = ref(false)
 const isShowSide = ref(false)
 const showAgeGate = ref(false)
+const MESSAGE_REWARD_IS_RECEIVE_KEY = 'chat_first_message_reward_is_receive'
+const MESSAGE_REWARD_NEXT_TASK_ID_KEY = 'chat_first_message_reward_next_task_id'
+const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
+const MESSAGE_REWARD_CLAIMED_KEY = 'chat_first_message_reward_claimed'
+const MESSAGE_REWARD_STATE_UPDATED_EVENT = 'chat-message-reward-state-updated'
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 const mainStore = useMainStore()
 mainStore.updateUser()
+
+const getMessageRewardStorageKey = (key, userId) => `${key}_${String(userId || '').trim()}`
+
+const fetchMessageRewardState = async() => {
+  const userId = String(
+    mainStore.user?.user_id || localStorage.getItem('currentUserId') || ''
+  ).trim()
+  if (!userId) return
+
+  try {
+    const { isReceive, next_task_id } = await getMessageReward({ userId })
+    const isReceived = isReceive === true
+    localStorage.setItem(
+      getMessageRewardStorageKey(MESSAGE_REWARD_IS_RECEIVE_KEY, userId),
+      String(isReceived)
+    )
+    localStorage.setItem(
+      getMessageRewardStorageKey(MESSAGE_REWARD_NEXT_TASK_ID_KEY, userId),
+      String(next_task_id ?? '')
+    )
+    if (!isReceived) {
+      localStorage.removeItem(getMessageRewardStorageKey(MESSAGE_REWARD_REQUESTED_KEY, userId))
+      localStorage.removeItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
+    }
+    window.dispatchEvent(new Event(MESSAGE_REWARD_STATE_UPDATED_EVENT))
+  } catch (error) {
+    console.error('获取聊天激励状态失败:', error)
+  }
+}
 
 function changeLoginFn(flag) {
   loginBox.value = flag
@@ -89,6 +124,10 @@ onMounted(() => {
     showAgeGate.value = true
   }
   document.documentElement.classList.add(STABLE_SCROLLBAR_CLASS)
+})
+
+onActivated(() => {
+  void fetchMessageRewardState()
 })
 
 onUnmounted(() => {

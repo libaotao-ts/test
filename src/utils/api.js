@@ -566,4 +566,11 @@ export const claimMessageReward = async(params) => {
   })
 }
 
+//获取聊天激励状态
+export const getMessageReward = async(params) => {
+  return http.get('/v3/ai/claimMessageReward', {
+    ...params
+  })
+}
+
 
