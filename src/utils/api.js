@@ -1,5 +1,6 @@
 import http from './http'
 import axios from 'axios'
+import { parseChatStreamResponse } from './chatStreamParser'
 
 // 创建用户or获取用户信息
 export const getUserInfo = (params) => {
@@ -89,6 +90,11 @@ export const switchChatProfile = (params) => {
 export const userChat = (params) => {
   return http.post('/v3/ai/chat', {
     ...params
+  }, {
+    headers: {
+      'X-Response-Type': 'stream'
+    },
+    transformResponse: [parseChatStreamResponse]
   })
 }
 
