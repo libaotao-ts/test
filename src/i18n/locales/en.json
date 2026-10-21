@@ -334,7 +334,9 @@
     "prologue": "Prologue",
     "aiCharactersForYou": "AI Characters For You~",
     "editThisCharacter": "Edit this character",
-    "createNewCharacter": "Create new character"
+    "copyThisCharacter": "Copy this character",
+    "createNewCharacter": "Create new character",
+    "shareCharacter": "Share"
   },
   "aboutus": {
     "aboutTitle": "About Us",
@@ -401,6 +403,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Send your first message and get gems. Not sure what to say? Use chat inspiration.",
+    "firstMessageRewardIconAlt": "Gem reward",
+    "useInspiration": "Try an idea",
     "review": {
       "like": "Like",
       "title": "How was this reply?",
@@ -460,6 +465,10 @@
     "spicyMessageTip": "This message is from Spicy chat",
     "whatShouldSheDo": "What Should She Do?",
     "whatShouldHeDo": "What Should He Do?",
+    "sceneToImageAuto": "Scene-to-Image (Auto)",
+    "sceneToImageDescription": "Automatically generate immersive visual elements for the story. Each image costs 50 gems and each video costs 100 gems. You can turn this feature off at any time.",
+    "applyToAllCharacters": "Apply to all characters",
+    "enableAutoImage": "Enable",
     "tapMomentShe": "Tap a moment you like - she'll act it out instantly.",
     "tapMomentHe": "Tap a moment you like - he'll act it out instantly.",
     "free": "Free",
@@ -558,15 +567,22 @@
     "deleteFailed": "Delete failed",
     "chatPersona": "Chat Persona",
     "report": {
+      "button": "Report",
       "title": "Report Content",
       "contentLabel": "Report Content",
       "descriptionLabel": "Report Description",
       "descriptionPlaceholder": "Please describe the issue in detail",
       "emailLabel": "Your Email",
       "emailPlaceholder": "Enter your email address",
+      "invalidEmail": "Please enter a valid email address",
       "submit": "Submit Report",
       "submitting": "Submitting...",
       "thanks": "Thank you for your report. We will review it shortly.",
+      "selectAtLeastOne": "Please select at least one item",
+      "enterDescription": "Please enter a description",
+      "maxTags": "You can select up to three items",
+      "sendSuccess": "Report sent successfully",
+      "sendFailed": "Failed to send report",
       "tags": {
         "politicallySensitive": "Politically sensitive",
         "obscenityPornography": "Obscenity and pornography",
@@ -600,6 +616,7 @@
   "search": {
     "historyTitle": "Search History",
     "hotTitle": "Hot Search",
+    "createRoleCta": "Create Your Character Now!",
     "recommendedTitle": "Recommended Ranking",
     "clearHistoryConfirmTitle": "Confirm to clear search history",
     "clearHistoryConfirmMessage": "After clearing, it cannot be restored",
@@ -886,7 +903,9 @@
     "messageMinLength": "Message must contain at least 10 characters",
     "submit": "SUBMIT FEEDBACK",
     "sendSuccess": "Thank you! Your feedback has been sent successfully.",
+    "sendFailed": "Failed to send. Please try again later.",
     "mailbox": "Mailbox",
-    "empty": "No records yet"
+    "empty": "No records yet",
+    "notYours": "You can only view or submit your own feedback."
   }
 }

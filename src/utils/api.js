@@ -574,3 +574,19 @@ export const getFeedbackMessageList = async(params) => {
     ...params
   })
 }
+
+//单条消息的聊天激励
+export const claimMessageReward = async(params) => {
+  return http.post('/v3/ai/claimMessageReward', {
+    ...params
+  })
+}
+
+//获取聊天激励状态
+export const getMessageReward = async(params) => {
+  return http.get('/v3/ai/claimMessageReward', {
+    ...params
+  })
+}
+
+

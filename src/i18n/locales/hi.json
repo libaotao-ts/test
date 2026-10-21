@@ -336,7 +336,9 @@
     "prologue": "प्रस्तावना",
     "aiCharactersForYou": "आपके लिए AI पात्र~",
     "editThisCharacter": "इस कैरेक्टर को एडिट करें",
-    "createNewCharacter": "नया कैरेक्टर बनाएँ"
+    "copyThisCharacter": "इस कैरेक्टर की कॉपी बनाएं",
+    "createNewCharacter": "नया कैरेक्टर बनाएँ",
+    "shareCharacter": "साझा करें"
   },
   "aboutus": {
     "aboutTitle": "हमारे बारे में",
@@ -403,6 +405,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "अपना पहला संदेश भेजें और जेम्स पाएं। समझ नहीं आ रहा क्या कहें? चैट इंस्पिरेशन का उपयोग करें।",
+    "firstMessageRewardIconAlt": "जेम इनाम",
+    "useInspiration": "एक आइडिया आज़माएं",
     "review": {
       "like": "पसंद करें",
       "title": "यह उत्तर कैसा रहा?",
@@ -462,6 +467,10 @@
     "spicyMessageTip": "यह संदेश स्पाइसी चैट से है",
     "whatShouldSheDo": "उसे क्या करना चाहिए?",
     "whatShouldHeDo": "उसे क्या करना चाहिए?",
+    "sceneToImageAuto": "सीन-टू-इमेज (स्वचालित)",
+    "sceneToImageDescription": "कहानी के लिए इमर्सिव दृश्य तत्व अपने आप बनाएं। हर छवि की कीमत 50 जेम और हर वीडियो की कीमत 100 जेम है। आप इस सुविधा को कभी भी बंद कर सकते हैं।",
+    "applyToAllCharacters": "सभी किरदारों पर लागू करें",
+    "enableAutoImage": "सक्षम करें",
     "tapMomentShe": "अपना पसंदीदा पल टैप करें — वह तुरंत उसे निभाएगी।",
     "tapMomentHe": "अपना पसंदीदा पल टैप करें — वह तुरंत उसे निभाएगा।",
     "free": "मुफ़्त",
@@ -560,15 +569,22 @@
     "deleteFailed": "हटाना विफल",
     "chatPersona": "चैट पर्सोना",
     "report": {
+      "button": "रिपोर्ट",
       "title": "सामग्री की रिपोर्ट करें",
       "contentLabel": "रिपोर्ट सामग्री",
       "descriptionLabel": "रिपोर्ट विवरण",
       "descriptionPlaceholder": "कृपया समस्या का विस्तार से वर्णन करें",
       "emailLabel": "आपका ईमेल",
       "emailPlaceholder": "अपना ईमेल पता दर्ज करें",
+      "invalidEmail": "कृपया एक मान्य ईमेल पता दर्ज करें",
       "submit": "रिपोर्ट सबमिट करें",
       "submitting": "सबमिट हो रहा है...",
       "thanks": "आपकी रिपोर्ट के लिए धन्यवाद। हम इसे जल्द ही समीक्षा करेंगे।",
+      "selectAtLeastOne": "कृपया कम से कम एक आइटम चुनें",
+      "enterDescription": "कृपया विवरण दर्ज करें",
+      "maxTags": "आप अधिकतम तीन आइटम चुन सकते हैं",
+      "sendSuccess": "रिपोर्ट भेजी गई",
+      "sendFailed": "रिपोर्ट भेजने में विफल",
       "tags": {
         "politicallySensitive": "राजनीतिक रूप से संवेदनशील",
         "obscenityPornography": "अश्लीलता और पोर्नोग्राफी",
@@ -602,6 +618,7 @@
   "search": {
     "historyTitle": "खोज इतिहास",
     "hotTitle": "लोकप्रिय खोज",
+    "createRoleCta": "अभी अपना किरदार बनाएं!",
     "recommendedTitle": "अनुशंसित रैंकिंग",
     "clearHistoryConfirmTitle": "खोज इतिहास साफ़ करने की पुष्टि करें",
     "clearHistoryConfirmMessage": "साफ़ करने के बाद इसे पुनर्स्थापित नहीं किया जा सकता",
@@ -888,7 +905,9 @@
     "messageMinLength": "संदेश में कम से कम 10 अक्षर होने चाहिए",
     "submit": "फ़ीडबैक भेजें",
     "sendSuccess": "धन्यवाद! आपका फ़ीडबैक सफलतापूर्वक भेज दिया गया है।",
+    "sendFailed": "भेजने में विफल। कृपया बाद में पुनः प्रयास करें।",
     "mailbox": "मेलबॉक्स",
-    "empty": "अभी कोई रिकॉर्ड नहीं"
+    "empty": "अभी कोई रिकॉर्ड नहीं",
+    "notYours": "आप केवल अपना ही फ़ीडबैक देख या भेज सकते हैं।"
   }
 }

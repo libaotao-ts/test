@@ -336,7 +336,9 @@
     "prologue": "プロローグ",
     "aiCharactersForYou": "あなたのためのAIキャラクター〜",
     "editThisCharacter": "このキャラクターを編集",
-    "createNewCharacter": "新しいキャラクターを作成"
+    "copyThisCharacter": "このキャラクターを複製",
+    "createNewCharacter": "新しいキャラクターを作成",
+    "shareCharacter": "共有"
   },
   "aboutus": {
     "aboutTitle": "私たちについて",
@@ -403,6 +405,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "最初のメッセージを送ってジェムを獲得。何を話せばいいかわからない？チャットのインスピレーションを使おう。",
+    "firstMessageRewardIconAlt": "ジェム報酬",
+    "useInspiration": "アイデアを試す",
     "review": {
       "like": "いいね",
       "title": "この返信はいかがでしたか？",
@@ -462,6 +467,10 @@
     "spicyMessageTip": "このメッセージはSpicyチャットからのものです",
     "whatShouldSheDo": "彼女はどうするべき？",
     "whatShouldHeDo": "彼はどうするべき？",
+    "sceneToImageAuto": "シーンから画像へ（自動）",
+    "sceneToImageDescription": "ストーリーの没入感を高めるビジュアル要素を自動生成します。画像1枚につき50ジェム、動画1本につき100ジェムが必要です。この機能はいつでもオフにできます。",
+    "applyToAllCharacters": "すべてのキャラクターに適用",
+    "enableAutoImage": "有効にする",
     "tapMomentShe": "好きな瞬間をタップすると、彼女が即座に演じます。",
     "tapMomentHe": "好きな瞬間をタップすると、彼が即座に演じます。",
     "free": "無料",
@@ -560,15 +569,22 @@
     "deleteFailed": "削除に失敗しました",
     "chatPersona": "チャットペルソナ",
     "report": {
+      "button": "報告",
       "title": "報告する",
       "contentLabel": "報告内容",
       "descriptionLabel": "報告の説明",
       "descriptionPlaceholder": "問題の詳細を説明してください",
       "emailLabel": "メールアドレス",
       "emailPlaceholder": "メールアドレスを入力してください",
+      "invalidEmail": "有効なメールアドレスを入力してください",
       "submit": "報告を送信",
       "submitting": "送信中...",
       "thanks": "ご報告ありがとうございます。確認いたします。",
+      "selectAtLeastOne": "少なくとも1つ選択してください",
+      "enterDescription": "説明を入力してください",
+      "maxTags": "最大3つまで選択できます",
+      "sendSuccess": "報告を送信しました",
+      "sendFailed": "報告の送信に失敗しました",
       "tags": {
         "politicallySensitive": "政治的に敏感",
         "obscenityPornography": "わいせつ・ポルノ",
@@ -602,6 +618,7 @@
   "search": {
     "historyTitle": "検索履歴",
     "hotTitle": "人気検索",
+    "createRoleCta": "今すぐキャラクターを作成！",
     "recommendedTitle": "おすすめランキング",
     "clearHistoryConfirmTitle": "検索履歴を削除しますか？",
     "clearHistoryConfirmMessage": "削除後は復元できません",
@@ -888,7 +905,9 @@
     "messageMinLength": "メッセージは10文字以上で入力してください",
     "submit": "フィードバックを送信",
     "sendSuccess": "ありがとうございます！フィードバックを送信しました。",
+    "sendFailed": "送信に失敗しました。しばらくしてからもう一度お試しください。",
     "mailbox": "メールボックス",
-    "empty": "記録はまだありません"
+    "empty": "記録はまだありません",
+    "notYours": "ご自身のフィードバックのみ表示・送信できます。"
   }
 }

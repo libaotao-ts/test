@@ -336,7 +336,9 @@
     "prologue": "Prologue",
     "aiCharactersForYou": "Personnages IA pour vous~",
     "editThisCharacter": "Modifier ce personnage",
-    "createNewCharacter": "Créer un nouveau personnage"
+    "copyThisCharacter": "Copier ce personnage",
+    "createNewCharacter": "Créer un nouveau personnage",
+    "shareCharacter": "Partager"
   },
   "aboutus": {
     "aboutTitle": "À propos de nous",
@@ -403,6 +405,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "Envoyez votre premier message et gagnez des gemmes. Vous ne savez pas quoi dire ? Utilisez l'inspiration du chat.",
+    "firstMessageRewardIconAlt": "Récompense en gemmes",
+    "useInspiration": "Essayer une idée",
     "review": {
       "like": "J'aime",
       "title": "Qu'avez-vous pensé de cette réponse ?",
@@ -462,6 +467,10 @@
     "spicyMessageTip": "Ce message provient du chat épicé",
     "whatShouldSheDo": "Que devrait-elle faire ?",
     "whatShouldHeDo": "Que devrait-il faire ?",
+    "sceneToImageAuto": "Scène en image (automatique)",
+    "sceneToImageDescription": "Générez automatiquement des éléments visuels immersifs pour l'histoire. Chaque image coûte 50 gemmes et chaque vidéo 100 gemmes. Vous pouvez désactiver cette fonction à tout moment.",
+    "applyToAllCharacters": "Appliquer à tous les personnages",
+    "enableAutoImage": "Activer",
     "tapMomentShe": "Touchez un moment que vous aimez — elle le jouera instantanément.",
     "tapMomentHe": "Touchez un moment que vous aimez — il le jouera instantanément.",
     "free": "Gratuit",
@@ -560,15 +569,22 @@
     "deleteFailed": "Échec de la suppression",
     "chatPersona": "Persona de discussion",
     "report": {
+      "button": "Signaler",
       "title": "Signaler le contenu",
       "contentLabel": "Contenu du signalement",
       "descriptionLabel": "Description du signalement",
       "descriptionPlaceholder": "Veuillez décrire le problème en détail",
       "emailLabel": "Votre e-mail",
       "emailPlaceholder": "Entrez votre adresse e-mail",
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide",
       "submit": "Envoyer le signalement",
       "submitting": "Envoi...",
       "thanks": "Merci pour votre signalement. Nous l'examinerons sous peu.",
+      "selectAtLeastOne": "Veuillez sélectionner au moins un élément",
+      "enterDescription": "Veuillez saisir une description",
+      "maxTags": "Vous pouvez sélectionner jusqu’à trois éléments",
+      "sendSuccess": "Signalement envoyé",
+      "sendFailed": "Échec de l’envoi du signalement",
       "tags": {
         "politicallySensitive": "Politiquement sensible",
         "obscenityPornography": "Obscénité et pornographie",
@@ -602,6 +618,7 @@
   "search": {
     "historyTitle": "Historique de recherche",
     "hotTitle": "Recherche populaire",
+    "createRoleCta": "Créez votre personnage maintenant !",
     "recommendedTitle": "Classement recommandé",
     "clearHistoryConfirmTitle": "Confirmer l'effacement de l'historique",
     "clearHistoryConfirmMessage": "Après suppression, il ne pourra pas être restauré",
@@ -888,7 +905,9 @@
     "messageMinLength": "Le message doit contenir au moins 10 caractères",
     "submit": "ENVOYER LES COMMENTAIRES",
     "sendSuccess": "Merci ! Vos commentaires ont bien été envoyés.",
+    "sendFailed": "Échec de l'envoi. Veuillez réessayer plus tard.",
     "mailbox": "Boîte de réception",
-    "empty": "Aucun enregistrement pour le moment"
+    "empty": "Aucun enregistrement pour le moment",
+    "notYours": "Vous ne pouvez consulter ou envoyer que vos propres commentaires."
   }
 }

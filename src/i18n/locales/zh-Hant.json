@@ -334,7 +334,9 @@
     "prologue": "序章",
     "aiCharactersForYou": "為你推薦的 AI 角色～",
     "editThisCharacter": "編輯此角色",
-    "createNewCharacter": "建立新角色"
+    "copyThisCharacter": "複製此角色",
+    "createNewCharacter": "建立新角色",
+    "shareCharacter": "分享"
   },
   "aboutus": {
     "aboutTitle": "關於我們",
@@ -401,6 +403,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "發送您的第一條訊息並獲得寶石，不知道要說什麼？使用聊天靈感",
+    "firstMessageRewardIconAlt": "寶石獎勵",
+    "useInspiration": "試試靈感",
     "review": {
       "like": "點讚",
       "title": "這則回覆如何？",
@@ -460,6 +465,10 @@
     "spicyMessageTip": "此訊息來自 Spicy 聊天",
     "whatShouldSheDo": "她該怎麼做？",
     "whatShouldHeDo": "他該怎麼做？",
+    "sceneToImageAuto": "場景轉圖片（自動）",
+    "sceneToImageDescription": "故事可自動生成沉浸式視覺元素。每張圖片消耗 50 顆寶石，每部影片消耗 100 顆寶石。你可以隨時關閉此功能。",
+    "applyToAllCharacters": "套用至所有角色",
+    "enableAutoImage": "讓它成真",
     "tapMomentShe": "點擊你喜歡的時刻－她會立即演出。",
     "tapMomentHe": "點擊你喜歡的時刻－他會立即演出。",
     "free": "免費",
@@ -558,15 +567,22 @@
     "deleteFailed": "刪除失敗",
     "chatPersona": "聊天人設",
     "report": {
+      "button": "舉報",
       "title": "舉報內容",
       "contentLabel": "舉報內容",
       "descriptionLabel": "舉報描述",
       "descriptionPlaceholder": "請詳細描述問題",
       "emailLabel": "您的電子郵件",
       "emailPlaceholder": "請輸入您的電子郵件地址",
+      "invalidEmail": "請輸入有效的電子郵件地址",
       "submit": "提交舉報",
       "submitting": "提交中...",
       "thanks": "感謝您的舉報，我們將盡快審核。",
+      "selectAtLeastOne": "請至少選擇一個項目",
+      "enterDescription": "請輸入描述",
+      "maxTags": "最多只能選擇三個項目",
+      "sendSuccess": "舉報已發送",
+      "sendFailed": "舉報發送失敗",
       "tags": {
         "politicallySensitive": "政治敏感",
         "obscenityPornography": "色情淫穢",
@@ -600,6 +616,7 @@
   "search": {
     "historyTitle": "搜尋紀錄",
     "hotTitle": "熱門搜尋",
+    "createRoleCta": "立即創建你的角色！",
     "recommendedTitle": "推薦排行",
     "clearHistoryConfirmTitle": "確認清除搜尋紀錄",
     "clearHistoryConfirmMessage": "清除後將無法恢復",
@@ -886,7 +903,9 @@
     "messageMinLength": "訊息內容至少需要 10 個字元",
     "submit": "送出意見回饋",
     "sendSuccess": "感謝您！您的意見回饋已成功送出。",
+    "sendFailed": "送出失敗，請稍後再試。",
     "mailbox": "信箱",
-    "empty": "尚無紀錄"
+    "empty": "尚無紀錄",
+    "notYours": "只能查看或送出您自己的意見回饋。"
   }
 }

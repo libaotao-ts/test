@@ -326,7 +326,7 @@ const avatarConfirm = async(data) => {
       <img src="@/assets/pic/gift.png" alt="" />
     </div>
     <!-- 搜索 -->
-    <div class="search-icon pointer" @click="router.replace('/search')">
+    <div class="search-icon pointer" @click="router.push('/search')">
       <span class="top-bar-icon icon-search" />
     </div>
     <div v-if="!isBelow" class="getPro pointer" @click="goStore">{{ t('chat.getPro') }}</div>

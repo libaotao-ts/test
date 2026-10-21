@@ -33,6 +33,159 @@
         </div>
       </div>
     </div>
+    <div class="auto-gem-toggle-row">
+      <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
+      <button
+        type="button"
+        class="auto-gem-toggle"
+        :class="{ active: autoGemEnabled }"
+        :aria-pressed="autoGemEnabled"
+        :aria-label="$t('chat.sceneToImageAuto')"
+        @click="toggleAutoGem"
+      >
+        <span class="auto-gem-toggle-thumb"></span>
+      </button>
+    </div>
+    <button
+      type="button"
+      class="character-sidebar-action character-report-btn"
+      :aria-label="$t('chat.report.button')"
+      @click="openReportDialog"
+    >
+      <svg
+        t="1792397242643"
+        class="character-sidebar-action-icon"
+        viewBox="0 0 1024 1024"
+        version="1.1"
+        xmlns="http://www.w3.org/2000/svg"
+        p-id="6744"
+        width="20"
+        height="20"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor" p-id="6745"></path>
+      </svg>
+      <span>{{ $t('chat.report.button') }}</span>
+    </button>
+    <button
+      type="button"
+      class="character-sidebar-action character-share-btn"
+      :aria-label="$t('role.shareCharacter')"
+      @click="shareCharacter"
+    >
+      <svg
+        t="1792396568603"
+        class="character-sidebar-action-icon"
+        viewBox="0 0 1233 1024"
+        version="1.1"
+        xmlns="http://www.w3.org/2000/svg"
+        p-id="5744"
+        width="20"
+        height="20"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor" p-id="5745"></path>
+      </svg>
+      <span>{{ $t('role.shareCharacter') }}</span>
+    </button>
+    <!-- 自动生成图片弹框 -->
+    <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
+      <div class="auto-gem-dialog" role="dialog" aria-modal="true">
+        <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
+        <label class="auto-gem-all-characters">
+          <input v-model="applyAutoGemToAll" type="checkbox" />
+          <span>{{ $t('chat.applyToAllCharacters') }}</span>
+        </label>
+        <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
+          {{ $t('chat.enableAutoImage') }}
+        </button>
+      </div>
+      <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
+    </div>
+    <Teleport to="body">
+      <div v-if="showReportDialog" class="report-dialog-mask" @click.self="closeReportDialog">
+        <section
+          class="report-dialog"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="$t('chat.report.button')"
+        >
+          <header class="report-dialog-header">
+            <button
+              type="button"
+              class="report-dialog-back"
+              :aria-label="$t('common.back')"
+              @click="closeReportDialog"
+            >
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
+                <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <h2>{{ $t('chat.report.button') }}</h2>
+          </header>
+
+          <div class="report-dialog-body">
+            <section class="report-panel">
+              <div class="report-panel-title">
+                <span class="report-panel-title-icon" aria-hidden="true">✦</span>
+                <span>{{ $t('chat.report.contentLabel') }}</span>
+                <span class="report-required" aria-hidden="true">*</span>
+              </div>
+              <div class="report-tag-list">
+                <button
+                  v-for="tag in reportTags"
+                  :key="tag"
+                  type="button"
+                  class="report-tag"
+                  :class="{ active: selectedReportTags.includes(tag) }"
+                  :aria-pressed="selectedReportTags.includes(tag)"
+                  @click="toggleReportTag(tag)"
+                >
+                  {{ $t(`chat.report.tags.${tag}`) }}
+                </button>
+              </div>
+            </section>
+
+            <section class="report-panel">
+              <div class="report-panel-title">
+                <span class="report-panel-title-icon" aria-hidden="true">✦</span>
+                <span>{{ $t('chat.report.descriptionLabel') }}</span>
+                <span class="report-required" aria-hidden="true">*</span>
+              </div>
+              <textarea
+                v-model="reportDescription"
+                class="report-description"
+                :placeholder="$t('chat.report.descriptionPlaceholder')"
+              ></textarea>
+            </section>
+
+            <section class="report-panel">
+              <div class="report-panel-title">
+                <span class="report-panel-title-icon" aria-hidden="true">✦</span>
+                <span>{{ $t('chat.report.emailLabel') }}</span>
+              </div>
+              <input
+                v-model="reportEmail"
+                class="report-email"
+                type="email"
+                :placeholder="$t('chat.report.emailPlaceholder')"
+              />
+            </section>
+          </div>
+
+          <button
+            type="button"
+            class="report-submit-btn"
+            :disabled="reportSubmitting"
+            @click="submitReportForm"
+          >
+            {{ reportSubmitting ? $t('chat.report.submitting') : $t('chat.report.button') }}
+          </button>
+        </section>
+      </div>
+    </Teleport>
   </div>
   <!-- 栏目 -->
   <div class="right-sidebar-head share-media">
@@ -318,7 +471,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat } from '@/utils/api'
+import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat, submitReport } from '@/utils/api'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import {
@@ -340,7 +493,7 @@ import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -775,7 +928,199 @@ const switchPersona = async(persona) => {
   }
 }
 
-const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling'])
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change'])
+const autoGemEnabled = ref(false)
+const showAutoGemDialog = ref(false)
+const applyAutoGemToAll = ref(false)
+const showReportDialog = ref(false)
+const selectedReportTags = ref([])
+const reportDescription = ref('')
+const reportEmail = ref('')
+const reportSubmitting = ref(false)
+const REPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const reportTags = [
+  'politicallySensitive',
+  'obscenityPornography',
+  'harmfulMinors',
+  'vulgarTasteless',
+  'violenceGore',
+  'fraudulentAdvertising',
+  'personalAttacks',
+  'maliciousMarketing',
+  'plagiarismInfringement',
+  'copyrightInfringement',
+  'privacyViolation',
+  'otherViolations'
+]
+const AUTO_GEM_ALL_KEY = 'chat-auto-gem-all-characters'
+const AUTO_GEM_CHARACTER_KEY = 'chat-auto-gem-by-character'
+
+const openReportDialog = () => {
+  selectedReportTags.value = []
+  reportDescription.value = ''
+  reportEmail.value = ''
+  // 举报弹框 Teleport 到 body 后不在 rightSidebarRef 内，
+  // 需要沿用侧边栏确认框的标记，避免点击弹框内容时触发「点击外部收起侧栏」。
+  setStore.sidebarDialogOpen = true
+  showReportDialog.value = true
+}
+
+const closeReportDialog = () => {
+  showReportDialog.value = false
+  setStore.sidebarDialogOpen = false
+}
+
+const toggleReportTag = (tag) => {
+  if (selectedReportTags.value.includes(tag)) {
+    selectedReportTags.value = selectedReportTags.value.filter(item => item !== tag)
+    return
+  }
+  if (selectedReportTags.value.length >= 3) {
+    ElMessage.warning(t('chat.report.maxTags'))
+    return
+  }
+  selectedReportTags.value = [...selectedReportTags.value, tag]
+}
+
+const submitReportForm = async() => {
+  if (reportSubmitting.value) return
+  if (!selectedReportTags.value.length) {
+    ElMessage.warning(t('chat.report.selectAtLeastOne'))
+    return
+  }
+  const content = reportDescription.value.trim()
+  if (!content) {
+    ElMessage.warning(t('chat.report.enterDescription'))
+    return
+  }
+  const email = reportEmail.value.trim()
+  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+
+  reportSubmitting.value = true
+  try {
+    const res = await submitReport({
+      userId: user.value?.user_id,
+      title: selectedReportTags.value
+        .map(tag => t(`chat.report.tags.${tag}`))
+        .join(', '),
+      content,
+      contact: email
+    })
+    if (res?.success === false) {
+      throw new Error(res?.message || 'report failed')
+    }
+    closeReportDialog()
+    ElMessage.success(t('chat.report.sendSuccess'))
+  } catch (error) {
+    console.error('举报发送失败:', error)
+    closeReportDialog()
+    ElMessage.error(t('chat.report.sendFailed'))
+  } finally {
+    reportSubmitting.value = false
+  }
+}
+
+const resetReportDialog = () => {
+  reportSubmitting.value = false
+  showReportDialog.value = false
+  setStore.sidebarDialogOpen = false
+}
+
+onDeactivated(resetReportDialog)
+onBeforeUnmount(resetReportDialog)
+
+const readAutoGemAllPreference = () => {
+  try {
+    return localStorage.getItem(AUTO_GEM_ALL_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+const writeAutoGemAllPreference = (enabled) => {
+  try {
+    localStorage.setItem(AUTO_GEM_ALL_KEY, String(enabled))
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
+const readAutoGemCharacterPreferences = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(AUTO_GEM_CHARACTER_KEY) || '{}')
+    return value && typeof value === 'object' ? value : {}
+  } catch {
+    return {}
+  }
+}
+
+const writeAutoGemCharacterPreference = (characterId, enabled) => {
+  if (!characterId) return
+  try {
+    const preferences = readAutoGemCharacterPreferences()
+    preferences[characterId] = enabled
+    localStorage.setItem(AUTO_GEM_CHARACTER_KEY, JSON.stringify(preferences))
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
+const clearAutoGemCharacterPreferences = () => {
+  try {
+    localStorage.removeItem(AUTO_GEM_CHARACTER_KEY)
+  } catch {
+    // 隐私模式等场景无法写入时，仅保留当前会话状态。
+  }
+}
+
+const syncAutoGemForCharacter = () => {
+  const characterId = displayCharacter.value?.uuid
+  if (!characterId) return
+
+  const preferences = readAutoGemCharacterPreferences()
+  const hasCharacterPreference = Object.prototype.hasOwnProperty.call(preferences, characterId)
+  autoGemEnabled.value = hasCharacterPreference
+    ? Boolean(preferences[characterId])
+    : readAutoGemAllPreference()
+  emit('auto-gem-change', autoGemEnabled.value)
+}
+
+const confirmAutoGemDialog = () => {
+  // 未勾选只表示本次仅对当前角色生效，不能把“已套用至所有角色”的全局状态改成 false，
+  // 否则其他角色会从默认开启回退为关闭。
+  if (applyAutoGemToAll.value) {
+    writeAutoGemAllPreference(true)
+    // 清除之前单独关闭过的角色记录，否则“套用至所有角色”仍会被这些 false 覆盖。
+    clearAutoGemCharacterPreferences()
+  }
+  showAutoGemDialog.value = false
+}
+
+const cancelAutoGemDialog = () => {
+  autoGemEnabled.value = false
+  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
+  showAutoGemDialog.value = false
+  emit('auto-gem-change', false)
+}
+
+const toggleAutoGem = () => {
+  autoGemEnabled.value = !autoGemEnabled.value
+  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, autoGemEnabled.value)
+  if (autoGemEnabled.value) {
+    applyAutoGemToAll.value = readAutoGemAllPreference()
+    showAutoGemDialog.value = true
+  }
+  emit('auto-gem-change', autoGemEnabled.value)
+}
+
+watch(
+  () => displayCharacter.value?.uuid,
+  syncAutoGemForCharacter,
+  { immediate: true }
+)
 watch(
   () => route.fullPath,
   (newPath, oldPath) => {
@@ -793,7 +1138,6 @@ onMounted(() => {
   if (!displayCharacter.value.uuid) {
     handleClick()
   }
-
   // 获取第一个选项卡的 DOM 元素
   const firstTabEl = document.querySelector('#nav-tab a:first-child')
   if (firstTabEl) {
@@ -908,6 +1252,55 @@ const clickGalleryImage = (item, index) => {
 
 const gotoRole = () => {
   router.push('/character/' + displayCharacter.value.uuid)
+}
+
+const shareCharacter = async() => {
+  const characterId = String(displayCharacter.value?.uuid || '').trim()
+  if (!characterId) return
+
+  const shareUrl = new URL(
+    router.resolve({
+      name: 'character',
+      params: { characterId }
+    }).href,
+    window.location.origin
+  ).href
+  const shareData = {
+    title: displayCharacter.value?.name || displayCharacter.value?.theme || t('role.shareCharacter'),
+    text: displayCharacter.value?.bio || '',
+    url: shareUrl
+  }
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData)
+      return
+    }
+
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.top = '0'
+      textarea.style.left = '-9999px'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.focus()
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (!copied) throw new Error('复制失败')
+    }
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      console.error('分享角色失败:', error)
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  }
 }
 
 // 性别icon
@@ -1072,6 +1465,405 @@ const handleClick = myClickHandler
 </script>
 
 <style lang="scss" scoped>
+  .auto-gem-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 16px 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    box-sizing: border-box;
+  }
+
+  .auto-gem-toggle-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .auto-gem-toggle {
+    flex: 0 0 52px;
+    position: relative;
+    width: 52px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #625b67;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .auto-gem-toggle.active {
+    background: #f6c86f;
+  }
+
+  .auto-gem-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease;
+  }
+
+  .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(22px);
+  }
+
+  .character-sidebar-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: calc(100% - 32px);
+    box-sizing: border-box;
+    margin: 0 16px 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .character-sidebar-action:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .character-sidebar-action-icon {
+    flex: 0 0 auto;
+  }
+
+  .report-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+  }
+
+  .report-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 560px);
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow: hidden;
+    border: 1px solid #383842;
+    border-radius: 20px;
+    background: #08080b;
+    color: #f5f5f7;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+
+  .report-dialog,
+  .report-dialog * {
+    box-sizing: border-box;
+  }
+
+  .report-dialog-header {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 72px;
+    padding: 0 64px;
+    background: #08080b;
+  }
+
+  .report-dialog-header h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .report-dialog-back {
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+
+  .report-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 4px 18px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .report-dialog-body::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .report-dialog-body::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .report-panel {
+    padding: 20px 18px;
+    border: 1px solid #383842;
+    border-radius: 14px;
+    background: #08080b;
+  }
+
+  .report-panel + .report-panel {
+    margin-top: 24px;
+  }
+
+  .report-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+
+  .report-panel-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    transform: translateY(-1px);
+  }
+
+  .report-required {
+    color: #ef4444;
+    font-size: 17px;
+    line-height: 1;
+    transform: translateY(-1px);
+  }
+
+  .report-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .report-tag {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #2b2b35;
+    color: #e7e7eb;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .report-tag:hover {
+    background: #373742;
+  }
+
+  .report-tag.active {
+    background: linear-gradient(110.22deg, rgba(167, 98, 215, 0.64) 19.66%, rgba(62, 49, 126, 0.64) 76.69%);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .report-description,
+  .report-email {
+    width: 100%;
+    margin-top: 20px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    outline: none;
+    background: #22222b;
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    transition: border-color 0.2s ease;
+  }
+
+  .report-description {
+    min-height: 228px;
+    padding: 16px;
+    line-height: 1.6;
+    resize: none;
+  }
+
+  .report-email {
+    height: 52px;
+    padding: 0 16px;
+  }
+
+  .report-description::placeholder,
+  .report-email::placeholder {
+    color: #777780;
+  }
+
+  .report-description:focus,
+  .report-email:focus {
+    border-color: rgba(246, 200, 111, 0.75);
+  }
+
+  .report-submit-btn {
+    flex: 0 0 auto;
+    min-height: 54px;
+    margin: 12px 18px calc(18px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 999px;
+    background: #e5484d;
+    color: #fff;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(229, 72, 77, 0.28);
+  }
+
+  .report-submit-btn:active {
+    transform: scale(0.99);
+  }
+
+  .report-submit-btn:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+
+  .report-dialog-back:focus-visible,
+  .report-tag:focus-visible,
+  .report-submit-btn:focus-visible {
+    outline: 2px solid #f6c86f;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 767px) {
+    .report-dialog-mask {
+      align-items: stretch;
+      padding: 0;
+      background: #08080b;
+      backdrop-filter: none;
+    }
+
+    .report-dialog {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .report-dialog-header {
+      min-height: calc(76px + env(safe-area-inset-top));
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .report-dialog-body {
+      padding: 8px 18px 20px;
+    }
+
+    .report-submit-btn {
+      margin: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .auto-gem-dialog-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .auto-gem-dialog {
+    width: min(88%, 520px);
+    padding: 32px 24px 24px;
+    border: 1px solid rgba(130, 110, 254, 0.6);
+    border-radius: 18px;
+    background: linear-gradient(160deg, #1c1830 0%, #241a3d 100%);
+    box-shadow: 0 12px 40px rgba(73, 44, 130, 0.4);
+    text-align: center;
+  }
+
+  .auto-gem-dialog-text {
+    margin: 0 auto 24px;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .auto-gem-all-characters {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .auto-gem-all-characters input {
+    width: 20px;
+    height: 20px;
+    accent-color: #826efe;
+  }
+
+  .auto-gem-confirm {
+    width: 85%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 999px;
+    background: #826efe;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .auto-gem-dialog-close {
+    position: absolute;
+    top: calc(50% + 170px);
+    left: 50%;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 38px;
+    line-height: 1;
+    transform: translateX(-50%);
+    cursor: pointer;
+  }
+
 
 .persona-loading {
   display: flex;
@@ -1096,7 +1888,9 @@ const handleClick = myClickHandler
 }
   .sidebar-body {
     padding: 0;
-    width: 322px;
+    width: min(100%, 322px);
+    min-width: 0;
+    box-sizing: border-box;
 
     .mt-0.right_sidebar_logo {
       .avatar {
@@ -1234,7 +2028,7 @@ const handleClick = myClickHandler
       padding-bottom: 15px;
 
       .unlock {
-        width: 322px;
+        width: min(100%, 322px);
         height: 70px;
         border-radius: 12px;
         margin: 20px 0;
@@ -1331,16 +2125,17 @@ const handleClick = myClickHandler
         .gallary-image {
           .gallary-container {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-auto-rows: 200px;
             gap: 16px;
             margin-top: 20px;
             padding-bottom: 50px;
 
             .item {
-              width: 150px;
+              width: 100%;
+              max-width: 150px;
+              min-width: 0;
               height: 200px;
-              width: 150px;
               border-radius: 16px;
               position: relative;
               overflow: hidden;
@@ -1409,14 +2204,16 @@ const handleClick = myClickHandler
       #video-tab {
         .video-container {
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           grid-auto-rows: 200px;
           gap: 16px;
           margin-top: 20px;
           padding-bottom: 50px;
 
           .item {
-            width: 150px;
+            width: 100%;
+            max-width: 150px;
+            min-width: 0;
             height: 200px;
             border-radius: 16px;
             position: relative;

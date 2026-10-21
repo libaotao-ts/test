@@ -79,7 +79,19 @@ export const syncLocalizedDataForLanguage = async(language) => {
       if (item?.messages?.length) return
       const fresh = freshByUuid.get(item?.info?.uuid)
       if (fresh?.greeting && item?.init?.message) {
-        item.init.message.content = fresh.greeting
+        if (Array.isArray(item.init.message.greeting_blocks) && item.init.message.greeting_blocks.length) {
+          item.init.message.greeting_blocks = item.init.message.greeting_blocks.map(block =>
+            block?.type === 'text' ? { ...block, text: fresh.greeting } : block
+          )
+        } else {
+          item.init.message.content = fresh.greeting
+        }
+        if (item.init.messageNew) {
+          item.init.messageNew = {
+            ...item.init.message,
+            ts: item.init.messageNew.ts || item.init.message.ts
+          }
+        }
       }
     })
     return true

@@ -336,7 +336,9 @@
     "prologue": "مقدمة",
     "aiCharactersForYou": "شخصيات AI من أجلك~",
     "editThisCharacter": "تعديل هذه الشخصية",
-    "createNewCharacter": "إنشاء شخصية جديدة"
+    "copyThisCharacter": "نسخ هذه الشخصية",
+    "createNewCharacter": "إنشاء شخصية جديدة",
+    "shareCharacter": "مشاركة"
   },
   "aboutus": {
     "aboutTitle": "من نحن",
@@ -403,6 +405,9 @@
     "countPlaceholder": "1-99"
   },
   "chat": {
+    "firstMessageReward": "أرسل رسالتك الأولى واحصل على جواهر. لا تعرف ماذا تقول؟ استخدم إلهام الدردشة.",
+    "firstMessageRewardIconAlt": "مكافأة الجواهر",
+    "useInspiration": "جرّب فكرة",
     "review": {
       "like": "أعجبني",
       "title": "ما رأيك في هذا الرد؟",
@@ -462,6 +467,10 @@
     "spicyMessageTip": "هذه الرسالة من دردشة Spicy",
     "whatShouldSheDo": "ماذا يجب أن تفعل؟",
     "whatShouldHeDo": "ماذا يجب أن يفعل؟",
+    "sceneToImageAuto": "تحويل المشهد إلى صورة (تلقائي)",
+    "sceneToImageDescription": "إنشاء عناصر مرئية غامرة للقصة تلقائياً. تكلفة كل صورة 50 جوهرة وكل فيديو 100 جوهرة. يمكنك إيقاف هذه الميزة في أي وقت.",
+    "applyToAllCharacters": "تطبيق على جميع الشخصيات",
+    "enableAutoImage": "تفعيل",
     "tapMomentShe": "انقر على لحظة تعجبك - ستتصرف فورًا.",
     "tapMomentHe": "انقر على لحظة تعجبك - سيتصرف فورًا.",
     "free": "مجاني",
@@ -560,15 +569,22 @@
     "deleteFailed": "فشل الحذف",
     "chatPersona": "شخصية الدردشة",
     "report": {
+      "button": "إبلاغ",
       "title": "الإبلاغ عن محتوى",
       "contentLabel": "محتوى البلاغ",
       "descriptionLabel": "وصف البلاغ",
       "descriptionPlaceholder": "يرجى وصف المشكلة بالتفصيل",
       "emailLabel": "بريدك الإلكتروني",
       "emailPlaceholder": "أدخل عنوان بريدك الإلكتروني",
+      "invalidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح",
       "submit": "إرسال البلاغ",
       "submitting": "جارٍ الإرسال...",
       "thanks": "شكرًا على بلاغك. سنراجعه قريبًا.",
+      "selectAtLeastOne": "يرجى اختيار عنصر واحد على الأقل",
+      "enterDescription": "يرجى إدخال الوصف",
+      "maxTags": "يمكنك اختيار ثلاثة عناصر كحد أقصى",
+      "sendSuccess": "تم إرسال البلاغ",
+      "sendFailed": "فشل إرسال البلاغ",
       "tags": {
         "politicallySensitive": "حساس سياسيًا",
         "obscenityPornography": "الفحش وال pornographie",
@@ -602,6 +618,7 @@
   "search": {
     "historyTitle": "سجل البحث",
     "hotTitle": "الأكثر بحثًا",
+    "createRoleCta": "أنشئ شخصيتك الآن!",
     "recommendedTitle": "الترتيب الموصى به",
     "clearHistoryConfirmTitle": "تأكيد مسح سجل البحث",
     "clearHistoryConfirmMessage": "بعد المسح، لا يمكن استعادته",
@@ -888,7 +905,9 @@
     "messageMinLength": "يجب أن تحتوي الرسالة على 10 أحرف على الأقل",
     "submit": "إرسال الملاحظات",
     "sendSuccess": "شكرًا لك! تم إرسال ملاحظاتك بنجاح.",
+    "sendFailed": "فشل الإرسال. يرجى المحاولة مرة أخرى لاحقًا.",
     "mailbox": "صندوق الرسائل",
-    "empty": "لا توجد سجلات حتى الآن"
+    "empty": "لا توجد سجلات حتى الآن",
+    "notYours": "يمكنك عرض ملاحظاتك أو إرسالها فقط."
   }
 }

@@ -93,6 +93,16 @@
                 </div>
               </div>
               <div class="action-btns">
+                <!-- 分享按钮 -->
+                <div
+                  class="share-btn pointer"
+                  role="button"
+                  tabindex="0"
+                  @click="shareCharacter"
+                  @keydown.enter="shareCharacter"
+                >
+                  {{ t('role.shareCharacter') }}
+                </div>
                 <div
                   class="create-btn pointer"
                   @click="openCreateDialog"
@@ -441,7 +451,12 @@
       <div class="create-dialog" role="dialog" aria-modal="true">
         <div class="create-dialog-options">
           <button type="button" class="create-dialog-btn is-edit pointer" @click="clickEditCharacter">
-            {{ t('role.editThisCharacter') }}
+            <span>{{ isMyCharacter ? t('role.editThisCharacter') : t('role.copyThisCharacter') }}</span>
+            <!-- 复制别人的角色要消耗 100 钻石；编辑自己的角色不收费，不显示价格 -->
+            <span v-if="!isMyCharacter" class="create-dialog-price">
+              <img src="@/assets/pic/coins.png" alt="" />
+              <span>100</span>
+            </span>
           </button>
           <button type="button" class="create-dialog-btn is-create pointer" @click="clickCreateCharacter">
             {{ t('role.createNewCharacter') }}
@@ -574,6 +589,51 @@ const roleCreator = computed(() => {
 const showCreateDialog = ref(false)
 const openCreateDialog = () => { showCreateDialog.value = true }
 const closeCreateDialog = () => { showCreateDialog.value = false }
+
+const shareCharacter = async() => {
+  const characterId = String(route.params.characterId || roleCharacter.value?.uuid || '').trim()
+  if (!characterId) return
+
+  const shareUrl = window.location.href
+  const shareData = {
+    title: roleCharacter.value?.name || roleCharacter.value?.theme || t('role.shareCharacter'),
+    text: roleCharacter.value?.bio || '',
+    url: shareUrl
+  }
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData)
+      return
+    }
+
+    // Clipboard API 只在 HTTPS / localhost 等安全上下文中可用，
+    // HTTP、部分浏览器或隐私模式下 navigator.clipboard 可能不存在，使用兼容方案兜底。
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.top = '0'
+      textarea.style.left = '-9999px'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.focus()
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (!copied) throw new Error('复制失败')
+    }
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      console.error('分享角色失败:', error)
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  }
+}
 
 // Images / Videos 里的 + New：只负责开关弹窗和默认 tab，生成流程由 handleGenerateMedia 承接
 const showGenerateMediaDialog = ref(false)
@@ -1382,11 +1442,19 @@ const isMyCharacter = computed(() =>
   String(roleCharacter.value.user_id) === String(user.value?.user_id || '')
 )
 
+// 复制角色（source_type=clone）后端固定扣 100 钻石，入口处按这个数先拦一道余额
+const COPY_CHARACTER_GEMS = 100
+
 const clickEditCharacter = () => {
   const target = roleCharacter.value
   const isMine = isMyCharacter.value
 
   closeCreateDialog()
+  // 复制别人的角色要花 100 钻石：余额不够就直接去充值，别进创作中心白填一遍表单
+  if (!isMine && (user.value?.gems ?? 0) < COPY_CHARACTER_GEMS) {
+    openGemsInsufficientPurchase()
+    return
+  }
   // 两种模式都先缓存角色数据：
   // - cloneData：克隆表单的回填数据（create-center 的 ?action=clone 分支读它）
   // - curClone：编辑态的判据 + 回填数据。create-center 的 isPersona / fillFromCharacter
@@ -1400,6 +1468,10 @@ const clickEditCharacter = () => {
     query: {
       action: isMine ? 'edit' : 'clone',
       characterId: target?.uuid,
+      // 复制别人的角色：和聊天页的「复制此角色」同一个口径，显式带 source_type，
+      // create-center 提交时透传给创建接口，后端按「热门角色」扣 100 钻石；
+      // 编辑自己的角色不收费，也就不带这个参数。
+      ...(isMine ? {} : { source_type: 'clone' }),
       // 取消/返回时回到当前角色主页（与同页的 clickCreateCharacter 保持一致）
       returnTo: route.fullPath
     }
@@ -1723,6 +1795,26 @@ const clickCreateCharacter = () => {
               color: white;
             }
 
+            .share-btn {
+              min-width: 80px;
+              height: 36px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 0 18px;
+              border: 1px solid rgba(255, 255, 255, 0.55);
+              border-radius: 18px;
+              font-size: 18px;
+              white-space: nowrap;
+              color: #fff;
+              background: rgba(255, 255, 255, 0.08);
+              transition: background-color 0.2s ease;
+            }
+
+            .share-btn:hover {
+              background-color: rgba(255, 255, 255, 0.2);
+            }
+
             // 创建：次级按钮，用半透明底和聊天按钮的实色底区分开
             .create-btn {
               min-width: 80px;
@@ -1752,6 +1844,7 @@ const clickCreateCharacter = () => {
                 right: 12px;
                 gap: 8px;
 
+                .share-btn,
                 .create-btn,
                 .chat-btn {
                   min-width: 64px;
@@ -2370,6 +2463,7 @@ const clickCreateCharacter = () => {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     border: none;
     border-radius: 14px;
     font-size: 16px;
@@ -2406,6 +2500,30 @@ const clickCreateCharacter = () => {
   .create-dialog-footer {
     padding-top: 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* 复制按钮旁的 100 钻石价格提示（与聊天页同一个样式口径） */
+  .create-dialog-price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 10px;
+    flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffd995;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+
+    img {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex: none;
+    }
   }
 
   .create-dialog-cancel {
