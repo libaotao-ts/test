@@ -688,13 +688,13 @@
       },
       "tier": {
         "basic": "أساسي",
-        "premium": "Premium",
+        "premium": "مميز",
         "elite": "نخبة"
       },
       "col": {
         "benefit": "المزايا",
         "basic": "أساسي",
-        "premium": "Premium",
+        "premium": "مميز",
         "elite": "نخبة"
       },
       "period": {

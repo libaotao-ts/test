@@ -1886,10 +1886,17 @@ const handleClick = myClickHandler
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-  .sidebar-body {
-    padding: 0;
-    width: min(100%, 322px);
+  .chat-right-sidebar-wrapper {
+    width: 100%;
     min-width: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-body {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
     box-sizing: border-box;
 
     .mt-0.right_sidebar_logo {

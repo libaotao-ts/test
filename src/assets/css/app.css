@@ -6398,3 +6398,39 @@ body.darkmode {
 .darkmode .table tbody tr {
   background-color: #000;
 }
+
+/* 聊天人物侧栏：手机与平板全屏覆盖（767 以下 right-sidebar-mobel，768–1024 right-sidebar-middle-mobel） */
+@media screen and (max-width: 1024px) {
+  .chat-content-container .right-sidebar.right-sidebar-mobel,
+  .chat-content-container .right-sidebar.right-sidebar-middle-mobel {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    display: block !important;
+    width: 100vw !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-sizing: border-box;
+  }
+
+  .chat-content-container .right-sidebar.right-sidebar-mobel .right-sidebar-wrap,
+  .chat-content-container .right-sidebar.right-sidebar-middle-mobel .right-sidebar-wrap,
+  .chat-content-container .right-sidebar.right-sidebar-mobel .slimscroll,
+  .chat-content-container .right-sidebar.right-sidebar-middle-mobel .slimscroll,
+  .chat-content-container .right-sidebar.right-sidebar-mobel .scroll-area,
+  .chat-content-container .right-sidebar.right-sidebar-middle-mobel .scroll-area {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+  }
+
+  .chat-content-container .right-sidebar.right-sidebar-mobel .sidebar-body,
+  .chat-content-container .right-sidebar.right-sidebar-middle-mobel .sidebar-body {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

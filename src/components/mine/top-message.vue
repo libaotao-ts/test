@@ -5,7 +5,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { onClickOutside, useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
@@ -15,7 +15,7 @@ import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
-import { ensureSubscriptionsConfig, isTieredSubscriptionProduct, resolveSubscriptionPlanName } from '@/utils/subscriptionPlans'
+import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ElLoading, ElMessage } from 'element-plus'
 
@@ -125,22 +125,14 @@ const productPlanFallback = computed(() =>
   productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
 )
 
-// 新版订阅（basic/premium/elite × weekly/monthly/yearly 共 9 档）在 remote 的
-// subscriptions_config 里各有自己的 name（如 BasicWeeklySetmeal），徽章直接显示它。
-// 上面那套「取 product 的最后一段」的老逻辑区分不出这三档 ——
-// basic.weekly / premium.weekly / elite.weekly 都会取到 weekly，显示成同一个 Weekly Pro。
-// 配置不在手边（本次会话还没进过商店页）时 resolveSubscriptionPlanName 返回空，自动落回老标签。
-const remotePlanName = ref('')
-const refreshRemotePlanName = async() => {
-  const product = user.value?.product
-  if (!isTieredSubscriptionProduct(product)) {
-    remotePlanName.value = ''
-    return
-  }
-  await ensureSubscriptionsConfig()
-  remotePlanName.value = resolveSubscriptionPlanName(product)
-}
-watch(() => user.value?.product, refreshRemotePlanName, { immediate: true })
+// 已订阅方案名：优先按新版两段式 product 的档位 + 周期本地化展示；
+// 旧版产品（com.aismart.webchat.monthly）按旧映射展示。
+// 不再直接使用远程 setmeal 的 name/_name（如 BasicWeeklySetmeal / MonthSetmeal）。
+const remotePlanName = computed(() => {
+  const parts = resolveTieredPlanParts(user.value?.product)
+  if (!parts) return ''
+  return `${t(`store.plan.tier.${parts.tier}`)} ${t(`store.plan.period.${parts.period}`)}`
+})
 
 const openLanguageDialog = () => {
   showLanguageDialog.value = true

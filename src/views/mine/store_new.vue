@@ -177,7 +177,7 @@
               :key="item.name"
               type="button"
               class="gem-row"
-              :class="{ selected: !isBelow && selectedGem === index }"
+              :class="{ selected: !isBelow && selectedGem === index, 'has-bonus': item.data.showBonus }"
               @click="selectAndBuyGem(index)"
             >
               <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
@@ -245,6 +245,11 @@ import {
 import { logEvent } from '@/utils/logger'
 import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
+import {
+  clearSubscriptionAttempt,
+  promoteSubscriptionAttempt,
+  rememberSubscriptionAttempt
+} from '@/utils/pendingSubscription'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
@@ -315,9 +320,9 @@ const localText = (key, fallback) => {
 const durationParts = (raw) => {
   const text = String(raw ?? '').replace(/<\/?highlight>/g, '').trim()
   if (!text) return { amount: '', unit: '' }
-  const match = /^(.+?)\s*(\/\s*Week)$/i.exec(text)
+  const match = /^(.+?)\s*(\/\s*week)$/i.exec(text)
   return match
-    ? { amount: match[1].trim(), unit: match[2].replace(/\s+/g, '') }
+    ? { amount: match[1].trim(), unit: `/${localText('store.plan.unit.weekly', 'week')}` }
     : { amount: text, unit: '' }
 }
 
@@ -594,6 +599,8 @@ const handleEnjoyNowClick = async() => {
       tier: selectedTier.value,
       period: selectedPeriod.value
     })
+    // 记住这次要买的套餐；支付成功回跳后用它先本地展示，等 userinfo.product 落库
+    rememberSubscriptionAttempt(user.value?.user_id || localStorage.getItem('currentUserId'), toPayProductId(productId))
     ga4BeginCheckout({
       itemId: productId,
       itemName: card?.name || productId,
@@ -611,6 +618,8 @@ const handleEnjoyNowClick = async() => {
 
     navigateToPayment(payUrl, pendingPaymentWindow)
   } catch (err) {
+    // 下单失败：丢弃这次 attempt，避免后续误把旧套餐当作待确认订阅
+    clearSubscriptionAttempt(user.value?.user_id || localStorage.getItem('currentUserId'))
     if (pendingPaymentWindow && !pendingPaymentWindow.closed) {
       pendingPaymentWindow.close()
     }
@@ -684,6 +693,13 @@ const handlePaymentReturn = async() => {
     || typeof route.query.status === 'string'
   if (!hasCallback) return
 
+  const checkoutStatus = String(route.query.checkout_status || '').toLowerCase()
+  const legacyStatus = String(route.query.status || '')
+  const paymentSucceeded = checkoutStatus === 'success' || legacyStatus === '2'
+  const currentUserId = user.value?.user_id || localStorage.getItem('currentUserId')
+  if (paymentSucceeded) promoteSubscriptionAttempt(currentUserId)
+  else clearSubscriptionAttempt(currentUserId)
+
   const cleanUrl = new URL(window.location.href)
   cleanUrl.search = ''
   window.history.replaceState({}, '', cleanUrl.toString())
@@ -735,6 +751,9 @@ const handleGemClick = async(index) => {
     ElMessage({ showClose: true, message: t('subscribe.pleaseLoginFirst'), type: 'warning' })
     return
   }
+
+  // 宝石购买不属于订阅：清掉可能残留的订阅 attempt，避免支付回调时误当作订阅成功
+  clearSubscriptionAttempt(user.value?.user_id || localStorage.getItem('currentUserId'))
 
   // 先确认再跳支付。宝石是直接扣钱的，点错一行就开支付窗太容易误触发。
   // 文案复用已有 key（标题 common.confirm、按钮 subscribe.buyNow / common.cancel），
@@ -1562,6 +1581,11 @@ const makeSetmealHasPowerItems = () => {
           background-color: #1a1016;
           text-align: start;
           cursor: pointer;
+
+          // 有赠送丝带时，给左上角留出角标高度，避免盖住宝石图
+          &.has-bonus {
+            padding-top: 38px;
+          }
           // 左上角的赠送角标是贴角的方块，靠卡片自己的圆角把它裁出弧度来
           overflow: hidden;
           transition: border-color 0.18s ease;
@@ -1938,13 +1962,19 @@ const makeSetmealHasPowerItems = () => {
           .gem-row {
             gap: 8px;
             padding: 10px 12px;
+
+            &.has-bonus {
+              padding-top: 32px;
+            }
           }
 
           .gem-row-img {
+            margin-right: 13px;
             width: 33px;
-            height: 40px;
+            height: 60px;
 
             img {
+              margin-top: 15px;
               width: 33px;
               height: 40px;
             }

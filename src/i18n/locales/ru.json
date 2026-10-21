@@ -688,13 +688,13 @@
       },
       "tier": {
         "basic": "Базовый",
-        "premium": "Premium",
+        "premium": "Премиум",
         "elite": "Элитный"
       },
       "col": {
         "benefit": "Преимущества",
         "basic": "Базовый",
-        "premium": "Premium",
+        "premium": "Премиум",
         "elite": "Элитный"
       },
       "period": {

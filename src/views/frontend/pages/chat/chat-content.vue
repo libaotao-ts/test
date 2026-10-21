@@ -380,6 +380,7 @@
           :apply-to-all="Boolean(allCharactersModelId)"
           :memory-value="currentMemoryLimit"
           :all-characters-memory-limit="allCharactersMemoryLimit"
+          :all-characters-model-id="allCharactersModelId || ''"
           :base-selected-model="baseModelId"
           :base-memory-value="baseMemoryLimit"
           :saving="modelSaving"
@@ -488,7 +489,16 @@
         <!-- 聊天底部工具栏 -->
         <div class="chat-footer" :class="[isMobel ? 'chat-footer-mobel' : '']">
           <!-- 功能按钮区域 -->
-          <div class="chat-footer-header" ref="chatFooterHeader" @wheel="handleWheelFooter">
+          <div
+            class="chat-footer-header"
+            ref="chatFooterHeader"
+            @wheel="handleWheelFooter"
+            @pointerdown="onFooterPointerDown"
+            @pointermove="onFooterPointerMove"
+            @pointerup="onFooterPointerUp"
+            @pointercancel="onFooterPointerUp"
+            @click.capture="onFooterClickCapture"
+          >
             <!-- ai灵感选项 -->
             <InspirationBtn
               :showIdea="showIdea"
@@ -646,6 +656,19 @@
         isMiddleMobel ? 'right-sidebar-middle-mobel' : ''
       ]"
     >
+      <!-- 手机/平板全屏侧栏的返回按钮 -->
+      <button
+        v-if="isMobel || isMiddleMobel"
+        type="button"
+        class="right-sidebar-mobile-back pointer"
+        :aria-label="$t('common.back')"
+        @click.stop="setStore.showChatRight = false"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
           <div class="scroll-area" :class="{ 'no-scroll': isLocked }">
@@ -1531,6 +1554,9 @@ const modelMemoryConfig = ref({
   current_conversation_model_id: '',
   models: []
 })
+// 当前 modelMemoryConfig 属于哪个会话，避免新建会话时沿用上一个会话的
+// current_conversation_model_id（它是后端按会话返回的，不能跨会话复用）。
+const modelConfigConversationId = ref('')
 const inputRef = ref(null) // 输入框引用
 
 const modelArr = computed(() => Array.isArray(modelMemoryConfig.value.models)
@@ -1556,11 +1582,13 @@ const ensureConversationModel = (conversationId = '') => {
   const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
   if (target?.model) return target.model
 
-  const modelId = characterStore.allCharactersModelId
-    || characterStore.model
-    || modelMemoryConfig.value.current_conversation_model_id
+  const serverModelId = modelConfigConversationId.value === conversationId
+    ? modelMemoryConfig.value.current_conversation_model_id
+    : ''
+  const modelId = serverModelId
+    || modelArr.value.find(item => Number(item.id) === 1)?.client_id
     || modelArr.value[0]?.client_id
-  if (modelId) characterStore.setConversationModel(modelId, conversationId)
+  if (modelId) characterStore.setConversationModel(modelId, conversationId, false)
   return modelId || ''
 }
 
@@ -2817,9 +2845,11 @@ const modelList = async() => {
   const conversationId = chat.value?.init?.conversation || ''
   if (!conversationId) return
 
+  const DEFAULT_MEMORY_LIMIT = 4000
+  const savedMemoryLimit = characterStore.getConversationBaseMemoryLimit(conversationId)
   const requestMemoryLimit = allCharactersModelId.value && allCharactersMemoryLimit.value !== null
     ? allCharactersMemoryLimit.value
-    : characterStore.getConversationBaseMemoryLimit(conversationId)
+    : (savedMemoryLimit > 0 ? savedMemoryLimit : DEFAULT_MEMORY_LIMIT)
 
   modelLoading.value = true
   try {
@@ -2833,16 +2863,24 @@ const modelList = async() => {
     if (!config || !Array.isArray(config.models) || !config.models.length) return
 
     saveModelConfig(config)
+    modelConfigConversationId.value = conversationId
+    // 首次进入没有保存过记忆上限：把默认 4K 写回当前会话，后续请求不再传 0
+    if (!savedMemoryLimit) {
+      const fallbackLimit = Number(config.memory_slider?.min) || DEFAULT_MEMORY_LIMIT
+      characterStore.setConversationMemoryLimit(fallbackLimit, conversationId, false)
+    }
     const validIds = new Set(modelArr.value.map(item => item.client_id))
     const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
     const localModelId = characterStore.getConversationBaseModel(conversationId)
-    const preferred = allCharactersModelId.value || localModelId
+    // 这里只决定会话自己的「默认模型」，不能用全局值，否则关闭全局后无法回到默认（id=1）。
+    const preferred = localModelId
     const nextModel = validIds.has(preferred)
       ? preferred
       : validIds.has(config.current_conversation_model_id)
         ? config.current_conversation_model_id
-        : modelArr.value[0]?.client_id
-    if (nextModel && !target?.model) characterStore.setConversationModel(nextModel, conversationId)
+        : modelArr.value.find(item => Number(item.id) === 1)?.client_id
+          || modelArr.value[0]?.client_id
+    if (nextModel && !target?.model) characterStore.setConversationModel(nextModel, conversationId, false)
   } catch (error) {
     console.error('get model 请求失败:', error)
   } finally {
@@ -2876,6 +2914,10 @@ const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
   const normalizedMemoryLimit = Number(memoryLimit)
   if (!conversationId || !normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || modelSaving.value) return
 
+  // 保存前该会话实际生效的值：用于判断这次是否真的改过模型/记忆。
+  const previousModelId = characterStore.getConversationModel(conversationId)
+  const previousMemoryLimit = characterStore.getConversationMemoryLimit(conversationId)
+
   modelSaving.value = true
   try {
     const result = await changeModels({
@@ -2890,12 +2932,21 @@ const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
     }
 
     if (applyToAll) {
+      const hasExplicitModel = characterStore.isConversationModelExplicit(conversationId)
+      const hasExplicitMemory = characterStore.isConversationMemoryExplicit(conversationId)
+      const modelChanged = normalizedModelId !== previousModelId
+      const memoryChanged = normalizedMemoryLimit !== previousMemoryLimit
       characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
+      // 开启全局时，只有「该会话从未显式保存过」且「本次确实改过」才把它记成原本值。
+      // 没改过就直接保存全局时不动会话，避免把全局值当成会话默认值。
+      if (!hasExplicitModel && modelChanged) characterStore.setConversationModel(normalizedModelId, conversationId)
+      if (!hasExplicitMemory && memoryChanged) characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
     } else {
+      // 关闭全局后的保存就是写当前会话自己的模型和记忆。
       characterStore.clearModelForAll()
       characterStore.setConversationModel(normalizedModelId, conversationId)
+      characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
     }
-    characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
     modelShow.value = false
   } catch (error) {
     console.error('保存模型设置失败:', error)
@@ -3137,6 +3188,64 @@ function handleWheelFooter(e) {
   // 阻止默认的纵向滚动行为
   e.preventDefault()
   chatFooterHeader.value.scrollLeft += e.deltaY
+}
+
+// 底部快捷功能栏左右滑动：
+// - 触屏交给原生横向滚动（CSS touch-action: pan-x）；
+// - 桌面鼠标支持按住拖动，拖动结束后不触发按钮点击。
+const footerDragging = ref(false)
+const footerMoved = ref(false)
+let footerStartX = 0
+let footerStartScroll = 0
+
+function onFooterPointerDown(e) {
+  if (e.pointerType === 'touch' || e.button !== 0) return
+  const el = chatFooterHeader.value
+  if (!el) return
+  footerDragging.value = true
+  footerMoved.value = false
+  footerStartX = e.clientX
+  footerStartScroll = el.scrollLeft
+  el.style.cursor = 'grabbing'
+  // 指针在工具条外松开时也要复位，否则下一次点击会被误判成拖动
+  window.addEventListener('pointerup', onFooterPointerUp, { once: true })
+  window.addEventListener('pointercancel', onFooterPointerUp, { once: true })
+}
+
+function onFooterPointerMove(e) {
+  if (!footerDragging.value) return
+  const el = chatFooterHeader.value
+  if (!el) return
+  const dx = e.clientX - footerStartX
+  if (!footerMoved.value && Math.abs(dx) > 4) {
+    footerMoved.value = true
+    // 只有确认是在拖动后才捕获指针，否则 click 会被重定向到工具条本身，
+    // 子按钮就收不到点击了。
+    try { el.setPointerCapture(e.pointerId) } catch {}
+  }
+  if (!footerMoved.value) return
+  e.preventDefault()
+  el.scrollLeft = footerStartScroll - dx
+}
+
+function onFooterPointerUp(e) {
+  if (!footerDragging.value) return
+  footerDragging.value = false
+  if (chatFooterHeader.value) {
+    chatFooterHeader.value.style.cursor = 'grab'
+    if (e?.pointerId != null) {
+      try { chatFooterHeader.value.releasePointerCapture(e.pointerId) } catch {}
+    }
+  }
+  // click 在 pointerup 之后同步触发，用下一帧清空，避免误吞下一次正常点击
+  setTimeout(() => { footerMoved.value = false }, 0)
+}
+
+function onFooterClickCapture(e) {
+  if (!footerMoved.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  footerMoved.value = false
 }
 
 function startDrag(e) {
@@ -3460,6 +3569,8 @@ onClickOutside(target3, () => {closeInspiration()})
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
 onClickOutside(rightSidebarRef, () => {
+  // 模型面板是 teleport 到 body 的独立浮层，点它不算「点右侧栏外部」
+  if (modelShow.value) return
   // 图片预览 / 解锁照片等弹窗打开时不关闭侧边栏
   if (visible.value || setStore.unlockPhotoDialogModel.showFlag) return
   // 确认弹窗（ElMessageBox）打开时不关闭侧边栏
@@ -4513,6 +4624,11 @@ const PhotoClick = (img, Index) => {
             align-items: center;
             padding-left: 4px;
             overflow-x: auto;
+            // 触屏左右滑动交给这一栏，避免带动页面/侧栏
+            touch-action: pan-x pan-y;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            cursor: grab;
 
             &:dir(rtl) {
               padding-left: 0;
@@ -5039,10 +5155,13 @@ const PhotoClick = (img, Index) => {
     }
 
   .right-sidebar {
-    width: 362px;
-    min-width: 350px;
+    flex: 0 0 320px !important;
+    width: 320px !important;
+    max-width: 320px !important;
+    min-width: 0 !important;
     height: 100dvh;
     position: relative;
+    box-sizing: border-box;
 
     .right-sidebar-wrap {
       width: 100%;
@@ -5060,34 +5179,47 @@ const PhotoClick = (img, Index) => {
     }
   }
 
-  .chat-content-container .right-sidebar.right-sidebar-mobel {
-    width: 85vw;
-    max-width: 350px;
-    min-width: 0;
-    position: absolute;
-    right: 0;
-    z-index: 2;
-    box-sizing: border-box;
+  // 移动端/平板：人物侧栏一律全屏覆盖，避免左侧聊天列表或聊天内容露出。
+  // 767 以下用 right-sidebar-mobel，768–1024 用 right-sidebar-middle-mobel。
+  @media (max-width: 1024px) {
+    .right-sidebar.right-sidebar-mobel,
+    .right-sidebar.right-sidebar-middle-mobel {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      display: block !important;
+      width: 100vw !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      box-sizing: border-box;
 
-    &:dir(rtl) {
-      right: auto;
-      left: 0;
+      .right-sidebar-wrap,
+      .right-sidebar-wrap .slimscroll,
+      .right-sidebar-wrap .scroll-area,
+      .right-sidebar-wrap .ps {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
+      }
+
+      .sidebar-body {
+        width: 100% !important;
+        max-width: none !important;
+      }
+
+      &:dir(rtl) {
+        right: auto;
+        left: 0;
+      }
     }
   }
 
   .right-sidebar-middle-mobel {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 999;
-    padding-right: 0px !important;
-
-    &:dir(rtl) {
-      right: auto;
-      left: 0;
-      padding-right: unset !important;
-      padding-left: 0px !important;
-    }
+    padding: 0 !important;
   }
   // .drawer-leave-to {
   //   transform: translateX(100%);
@@ -5176,6 +5308,7 @@ const PhotoClick = (img, Index) => {
         background: rgba(255, 255, 255, 0.3);
       }
     }
+  }
   }
 
   /* ---------- 创建入口弹窗：复制此角色 / 创建新角色 / 取消 ---------- */
@@ -5323,6 +5456,84 @@ const PhotoClick = (img, Index) => {
       min-height: 48px;
     }
   }
+</style>
+
+<style lang="scss" scoped>
+  /* 右侧人物栏是 .chat-content-container 的兄弟节点（模板里在其闭合之后），
+     所以不能写在容器嵌套里，必须单独用顶层选择器约束宽度。 */
+  .right-sidebar {
+    flex: 0 0 320px !important;
+    width: 320px !important;
+    max-width: 320px !important;
+    min-width: 0 !important;
+    height: 100dvh;
+    position: relative;
+    box-sizing: border-box;
+
+    .right-sidebar-wrap,
+    .slimscroll,
+    .scroll-area {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  /* 手机 / 平板：右侧栏全屏覆盖 */
+  @media (max-width: 1024px) {
+    .right-sidebar-mobile-back {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 12px;
+      z-index: 20;
+      width: 40px;
+      height: 40px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+
+      &:dir(rtl) {
+        left: auto;
+        right: 12px;
+      }
+
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .right-sidebar.right-sidebar-mobel,
+    .right-sidebar.right-sidebar-middle-mobel {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      display: block !important;
+      flex: none !important;
+      width: 100vw !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      transform: none !important;
+      box-sizing: border-box;
+
+      .right-sidebar-wrap,
+      .right-sidebar-wrap .slimscroll,
+      .right-sidebar-wrap .scroll-area,
+      .right-sidebar-wrap .ps,
+      .sidebar-body {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100% !important;
+      }
+    }
   }
 </style>
 

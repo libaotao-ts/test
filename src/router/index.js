@@ -10,6 +10,10 @@ import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
 import { refreshNewUserOfferBenefits } from '@/views/NewUserOffers/newUserOfferBenefits.ts'
 import { presentGemReward } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import {
+  clearSubscriptionAttempt,
+  promoteSubscriptionAttempt
+} from '@/utils/pendingSubscription'
+import {
   clearPendingOfferPayment,
   publishOfferPaymentCallback,
   readPendingOfferPayment,
@@ -165,6 +169,8 @@ const routes = [
       }
 
       if (isCheckoutSuccess || isLegacySuccess) {
+        // 订阅支付成功：先把本地待确认套餐顶上去，userinfo.product 落库后自动对齐
+        promoteSubscriptionAttempt(currentUserId)
         logEvent('purchase_success', {
           source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
           status: isCheckoutCallback ? checkoutStatus : status,
@@ -200,6 +206,7 @@ const routes = [
           }
         }, 3000)
       } else if (status == ONLY_PAY_FAIL_STATUS) {
+        clearSubscriptionAttempt(currentUserId)
         logEvent('purchase_fail', {
           source: 'onlypay_callback',
           status
@@ -226,6 +233,7 @@ const routes = [
           }
         }, 3000)
       } else if (status == ONLY_PAY_CANCEL_STATUS) {
+        clearSubscriptionAttempt(currentUserId)
         logEvent('purchase_cancel', {
           source: 'onlypay_callback',
           status

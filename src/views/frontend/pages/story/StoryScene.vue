@@ -725,7 +725,10 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
   modelLoading.value = true
   modelError.value = ''
   try {
-    const result = await getModel({ conversationId })
+    const result = await getModel({
+      conversationId,
+      memoryLimit: storyMemoryLimit.value > 0 ? storyMemoryLimit.value : 4000
+    })
     const catalog = Array.isArray(result) ? { models: result } : result
     storyMemoryConfig.value = catalog || { memory_slider: {} }
     models.value = Array.isArray(catalog?.models)

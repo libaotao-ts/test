@@ -688,13 +688,13 @@
       },
       "tier": {
         "basic": "बेसिक",
-        "premium": "Premium",
+        "premium": "प्रीमियम",
         "elite": "एलीट"
       },
       "col": {
         "benefit": "लाभ",
         "basic": "बेसिक",
-        "premium": "Premium",
+        "premium": "प्रीमियम",
         "elite": "एलीट"
       },
       "period": {

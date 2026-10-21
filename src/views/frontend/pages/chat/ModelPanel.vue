@@ -6,7 +6,8 @@
       role="dialog"
       aria-modal="true"
       :aria-label="t('chat.memoryAndModel')"
-      @click.self="requestClose"
+      @pointerdown.stop
+      @click.stop="onMaskClick"
     >
       <section class="model-panel-shell" :style="backgroundStyle">
         <header class="model-panel-header">
@@ -142,7 +143,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -158,6 +159,7 @@ const props = defineProps({
   background: { type: String, default: '' },
   applyToAll: { type: Boolean, default: false },
   allCharactersMemoryLimit: { type: [Number, String], default: 0 },
+  allCharactersModelId: { type: String, default: '' },
   saving: { type: Boolean, default: false },
   loading: { type: Boolean, default: false }
 })
@@ -165,6 +167,56 @@ const props = defineProps({
 const emit = defineEmits(['close', 'save'])
 const { t } = useI18n()
 const showUnsavedConfirm = ref(false)
+
+// 面板是 fixed 遮罩，但移动端在遮罩上滑动仍会滚动背后的页面。
+// 打开时把 body 固定住并记录 scrollY，关闭时恢复原位置。
+let bodyScrollLock = null
+
+const lockBodyScroll = () => {
+  if (typeof document === 'undefined' || bodyScrollLock) return
+  const body = document.body
+  const scrollY = window.scrollY || window.pageYOffset || 0
+  bodyScrollLock = {
+    scrollY,
+    overflow: body.style.overflow,
+    position: body.style.position,
+    top: body.style.top,
+    left: body.style.left,
+    right: body.style.right,
+    width: body.style.width
+  }
+  body.style.overflow = 'hidden'
+  body.style.position = 'fixed'
+  body.style.top = `-${scrollY}px`
+  body.style.left = '0'
+  body.style.right = '0'
+  body.style.width = '100%'
+}
+
+const unlockBodyScroll = () => {
+  if (typeof document === 'undefined' || !bodyScrollLock) return
+  const { scrollY, overflow, position, top, left, right, width } = bodyScrollLock
+  const body = document.body
+  body.style.overflow = overflow
+  body.style.position = position
+  body.style.top = top
+  body.style.left = left
+  body.style.right = right
+  body.style.width = width
+  bodyScrollLock = null
+  window.scrollTo(0, scrollY)
+}
+
+watch(
+  () => props.visible,
+  visible => {
+    if (visible) lockBodyScroll()
+    else unlockBodyScroll()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(unlockBodyScroll)
 
 const toNumber = (value) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0
@@ -191,13 +243,13 @@ const memoryRange = (item) => {
 }
 
 const sortedModels = computed(() => props.models
-  .map((model, index) => ({ model, index, price: Number(model.next_messages_gems) }))
+  .map((model, index) => ({ model, index, id: Number(model.id) }))
   .sort((a, b) => {
-    const aHasPrice = Number.isFinite(a.price)
-    const bHasPrice = Number.isFinite(b.price)
-    if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1
-    if (!aHasPrice) return a.index - b.index
-    return b.price - a.price || a.index - b.index
+    const aHasId = Number.isFinite(a.id)
+    const bHasId = Number.isFinite(b.id)
+    if (aHasId !== bHasId) return aHasId ? -1 : 1
+    if (!aHasId) return a.index - b.index
+    return b.id - a.id || a.index - b.index
   })
   .map(({ model }) => model))
 
@@ -237,25 +289,39 @@ watch(
 const toggleApplyToAll = () => {
   const wasAppliedToAll = draftApplyToAll.value
   const globalMemoryValue = initialMemoryValue.value
-  const draftChangedBeforeToggle =
-    draftModelId.value !== props.selectedModel
-    || toNumber(memoryLimit.value) !== globalMemoryValue
+  const localModelId = props.baseSelectedModel || props.selectedModel
+  const localMemoryValue = Math.min(
+    Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
+    memoryMaxNumber.value
+  )
+
+  // 判断草稿是否相对「当前作用域」发生过修改：
+  // - 全局开启时，基准是全局值；
+  // - 全局关闭时，基准是当前会话原本的值。
+  const draftChangedBeforeToggle = wasAppliedToAll
+    ? (draftModelId.value !== props.selectedModel
+        || toNumber(memoryLimit.value) !== globalMemoryValue)
+    : (draftModelId.value !== localModelId
+        || toNumber(memoryLimit.value) !== localMemoryValue)
 
   draftApplyToAll.value = !wasAppliedToAll
   if (draftApplyToAll.value) {
-    // 开启全局只改变作用范围，保留用户刚刚选择的模型和记忆上限草稿。
-    // 点击保存后才会把这组值提交为全局设置。
+    // 没改过草稿时切到全局：显示现有全局模型和记忆。
+    // 如果用户先改了草稿再开启，则保留草稿，保存时提交为全局。
+    if (!draftChangedBeforeToggle) {
+      draftModelId.value = props.allCharactersModelId || props.selectedModel
+      memoryLimit.value = Math.min(
+        Math.max(toNumber(props.allCharactersMemoryLimit || globalMemoryValue), memoryMinNumber.value),
+        memoryMaxNumber.value
+      )
+    }
     return
   }
 
-  // 关闭全局：只有用户没有改动过全局草稿时，才恢复当前会话原值。
-  // 如果用户已经改过模型或记忆上限，就保留这份草稿，保存后写入当前会话。
+  // 关闭全局：没改过就显示当前会话原本数据；改过则保留草稿。
   if (!draftChangedBeforeToggle) {
-    draftModelId.value = props.baseSelectedModel || props.selectedModel
-    memoryLimit.value = Math.min(
-      Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
-      memoryMaxNumber.value
-    )
+    draftModelId.value = localModelId
+    memoryLimit.value = localMemoryValue
   }
 }
 
@@ -284,6 +350,11 @@ const requestClose = () => {
 const discardChanges = () => {
   showUnsavedConfirm.value = false
   emit('close')
+}
+
+// 只在真正点到遮罩空白处时关闭；面板内部的点击不能冒泡到聊天页的全局监听。
+const onMaskClick = (event) => {
+  if (event.target === event.currentTarget) requestClose()
 }
 
 const memoryProgress = computed(() => {
@@ -358,6 +429,10 @@ const backgroundStyle = computed(() => ({
   z-index: 1;
   height: calc(100% - 4.5rem);
   overflow-y: auto;
+  // 滚到底/顶时不要把手势交给背后的页面
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 1.8rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.4rem);
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }

@@ -30,6 +30,10 @@ const characterInfoHook = defineStore('info', {
     allCharactersMemoryLimit: null as number | null,
     // 每个会话保存的记忆上限；面板取消时不写入，只有点击储存才更新。
     conversationMemoryLimits: {} as Record<string, number>,
+    // 用户真正保存过模型/记忆的会话。系统自动补的默认值不算，
+    // 用来判断开启全局时要不要把当前选择同时落到会话。
+    explicitConversationModels: {} as Record<string, boolean>,
+    explicitConversationMemoryLimits: {} as Record<string, boolean>,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -121,11 +125,7 @@ const characterInfoHook = defineStore('info', {
       }
     },
     addChat(newChat: Chat) {
-      // 全局套用只是临时覆盖层；新会话仍保存自己的基础模型，关闭套用后不受影响。
-      const defaultModel = this.model
-      if (defaultModel && !(newChat as any).model) {
-        (newChat as any).model = defaultModel
-      }
+      // 新会话不继承上一个会话的模型；没有显式模型时交给聊天页按默认规则选择（id=1）。
       this.chatArr.unshift(newChat)
       this.curConversationId = newChat.init.conversation
       this.setInspiration(newChat.init.conversation, newChat.init.topic)
@@ -141,12 +141,17 @@ const characterInfoHook = defineStore('info', {
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
       return target?.model || ''
     },
-    setConversationModel(modelId: string, conversationId = '') {
+    setConversationModel(modelId: string, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
       if (!id || !modelId) return
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
       if (target) target.model = modelId
       this.model = modelId
+      if (explicit) this.explicitConversationModels[id] = true
+    },
+    isConversationModelExplicit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.explicitConversationModels[id])
     },
     setModelCatalog(catalog: any) {
       if (!catalog || !Array.isArray(catalog.models)) return
@@ -176,10 +181,15 @@ const characterInfoHook = defineStore('info', {
       const id = conversationId || this.curConversationId
       return Number(this.conversationMemoryLimits[id] || 0)
     },
-    setConversationMemoryLimit(limit: number, conversationId = '') {
+    setConversationMemoryLimit(limit: number, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
       if (!id || !Number.isFinite(Number(limit))) return
       this.conversationMemoryLimits[id] = Number(limit)
+      if (explicit) this.explicitConversationMemoryLimits[id] = true
+    },
+    isConversationMemoryExplicit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.explicitConversationMemoryLimits[id])
     },
     updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find((item) => item.init.conversation === conversationId)
@@ -251,6 +261,8 @@ const characterInfoHook = defineStore('info', {
         this.chatArr.splice(index, 1)
         this.unpinChat(conversationId)
         delete this.conversationMemoryLimits[conversationId]
+        delete this.explicitConversationModels[conversationId]
+        delete this.explicitConversationMemoryLimits[conversationId]
         // 会话都删了，别在列表里留一个再也点不掉的未读角标
         this.markConversationRead(conversationId)
         if (conversationId === this.curConversationId) {
@@ -286,6 +298,8 @@ const characterInfoHook = defineStore('info', {
       this.curConversationId = ''
       this.unreadCounts = {}
       this.conversationMemoryLimits = {}
+      this.explicitConversationModels = {}
+      this.explicitConversationMemoryLimits = {}
       this.clearAllInspiration()
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
@@ -469,6 +483,8 @@ const characterInfoHook = defineStore('info', {
         this.allCharactersModelId = null;
         this.allCharactersMemoryLimit = null;
         this.conversationMemoryLimits = {};
+        this.explicitConversationModels = {};
+        this.explicitConversationMemoryLimits = {};
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){

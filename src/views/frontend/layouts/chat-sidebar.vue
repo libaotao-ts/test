@@ -304,6 +304,7 @@ const openStorySession = async(item) => {
 
 const clickItem = (item) => {
   if (item.kind === 'story') {
+    setStore.mobileChatGroupOpen = false
     openStorySession(item)
     return
   }
@@ -328,12 +329,13 @@ const dateFormate = (date) => {
 
 const clickChat = (item) => {
   if (isMobel.value) {
-    // 浮层模式：仅切换当前会话，不应在点击项时直接收起列表；
-    // 只有用户主动点返回/关闭按钮时，才关闭该浮层。
+    // 浮层模式：先切换会话，再收起浮层，让用户直接看到聊天内容。
+    // 如果不在浮层里（独立 /chat-sidebar 页面），则跳到聊天页。
     if (!setStore.mobileChatGroupOpen) {
       router.push('/chat')
     }
     characterStore.searchChangeChat(item.init.conversation)
+    setStore.mobileChatGroupOpen = false
     return
   }
 

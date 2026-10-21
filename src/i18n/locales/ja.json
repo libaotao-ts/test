@@ -688,13 +688,13 @@
       },
       "tier": {
         "basic": "ベーシック",
-        "premium": "Premium",
+        "premium": "プレミアム",
         "elite": "エリート"
       },
       "col": {
         "benefit": "特典",
         "basic": "ベーシック",
-        "premium": "Premium",
+        "premium": "プレミアム",
         "elite": "エリート"
       },
       "period": {

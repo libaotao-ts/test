@@ -84,7 +84,7 @@
             class="side-pro-plan pointer"
             @click="goStore"
           >
-            {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
+            {{ planDisplayName }}
           </div>
 
           <div class="side-divider" aria-hidden="true"></div>
@@ -599,6 +599,8 @@ import {
   updateUserInfo
 } from '@/utils/api'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { getStorePath } from '@/utils/storeEntry'
+import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import { base64ToFile } from '@/utils/global'
 import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
 import {
@@ -666,7 +668,7 @@ const userGems = computed(() => Number(user.value?.gems) || 0)
 // 去商店（购买宝石 / 订阅）：带上 returnTo，店铺页的返回按钮（以及支付流程走完后的返回）
 // 都回到个人中心，而不是落到历史兜底逻辑挑出来的别的页面。
 const goStore = () => {
-  router.push({ path: '/store', query: { returnTo: route.fullPath } })
+  router.push({ path: getStorePath(), query: { returnTo: route.fullPath } })
 }
 // 已订阅时显示的方案名：口径和右上角（top-message.vue）完全一致 ——
 // user.product 形如 com.aismart.webchat.monthly，取最后一段查多语言 key，
@@ -686,6 +688,14 @@ const productPlanKey = computed(() => PRODUCT_PLAN_I18N_KEYS[productId.value] ||
 const productPlanFallback = computed(() =>
   productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
 )
+// 新版两段式产品按档位 + 周期本地化；旧版仍用产品后缀映射。
+const planDisplayName = computed(() => {
+  const parts = resolveTieredPlanParts(user.value?.product)
+  if (parts) {
+    return `${t(`store.plan.tier.${parts.tier}`)} ${t(`store.plan.period.${parts.period}`)}`
+  }
+  return `${productPlanKey.value ? t(productPlanKey.value) : productPlanFallback.value} ${t('menu.plan')}`
+})
 
 // ---- 个人中心：我的人设 ----
 // 和创作中心「我的人设」用同一个接口（characterCollection type 3），列表接口的

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import pinia from '@/store'
 import { getUserInfo, getUserHistory } from '@/utils/api'
+import { applyPendingSubscription } from '@/utils/pendingSubscription'
 
 // 请求去重用的运行时句柄。刻意放在 state 外面：
 // main 这个 store 会被整体持久化（store/index.js 里 JSON.stringify(state) 写进 IndexedDB），
@@ -56,8 +57,9 @@ const userMainStoreHook = defineStore('main', {
 
       userRequestPromise = getUserInfo(data)
         .then((res) => {
-          this.user = res
-          return res
+          // 支付成功后 userinfo.product 可能还没落库：用本地待确认订阅先顶一会儿
+          this.user = applyPendingSubscription(res)
+          return this.user
         })
         .finally(() => {
           userRequestPromise = null

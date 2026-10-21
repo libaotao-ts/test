@@ -73,6 +73,16 @@ export const resolveSubscriptionPlanName = (product) => {
 }
 
 /**
+ * 新版两段式订阅拆成档位和周期，供界面按本地语言展示。
+ * 旧版产品（com.aismart.webchat.monthly）返回 null，由调用方走旧映射。
+ */
+export const resolveTieredPlanParts = (product) => {
+  const value = String(product ?? '').trim().toLowerCase()
+  const match = /^com\.aismart\.webchat\.(basic|premium|elite)\.(weekly|monthly|yearly)$/.exec(value)
+  return match ? { tier: match[1], period: match[2] } : null
+}
+
+/**
  * 取某条 setmeal 里某项权益的值（如 extra_gems_on_topup → "20%"）。
  * 权益的 key 也是下划线形态混用的，两种都认。
  */
