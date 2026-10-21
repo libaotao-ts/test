@@ -742,7 +742,8 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
       || storyModel.value
       || models.value[0]?.client_id
 
-    if (nextModelId && (initialize || nextModelId !== storyModel.value)) {
+    // 只有首次进入且本地还没有模型时才初始化；打开选择面板刷新接口不能覆盖草稿/当前模型。
+    if (initialize && !storyModel.value && nextModelId) {
       storyModel.value = nextModelId
       if (sessionRecord.value) await persistSession({ model: nextModelId })
     }
@@ -824,9 +825,8 @@ const saveStoryModelPanel = async({ modelId, memoryLimit }) => {
 
 const selectModel = (model) => {
   if (!model?.client_id || busy.value || settingsBusy.value) return
-  storyModel.value = model.client_id
+  // 旧的内联模型列表已不再直接保存；模型统一在 ModelPanel 点击保存时提交。
   modelError.value = ''
-  persistSession()
 }
 
 const selectPersona = async(persona) => {

@@ -235,11 +235,22 @@ watch(
 )
 
 const toggleApplyToAll = () => {
-  draftApplyToAll.value = !draftApplyToAll.value
+  const wasAppliedToAll = draftApplyToAll.value
+  const globalMemoryValue = initialMemoryValue.value
+  const draftChangedBeforeToggle =
+    draftModelId.value !== props.selectedModel
+    || toNumber(memoryLimit.value) !== globalMemoryValue
+
+  draftApplyToAll.value = !wasAppliedToAll
   if (draftApplyToAll.value) {
-    draftModelId.value = props.selectedModel
-    memoryLimit.value = initialMemoryValue.value
-  } else {
+    // 开启全局只改变作用范围，保留用户刚刚选择的模型和记忆上限草稿。
+    // 点击保存后才会把这组值提交为全局设置。
+    return
+  }
+
+  // 关闭全局：只有用户没有改动过全局草稿时，才恢复当前会话原值。
+  // 如果用户已经改过模型或记忆上限，就保留这份草稿，保存后写入当前会话。
+  if (!draftChangedBeforeToggle) {
     draftModelId.value = props.baseSelectedModel || props.selectedModel
     memoryLimit.value = Math.min(
       Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),

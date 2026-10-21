@@ -88,7 +88,7 @@
           <section class="story-settings-section">
             <h3>{{ $t('story.settingsBackground') }}</h3>
             <p class="story-settings-muted">{{ customBackground ? $t('story.settingsCustomBackground') : $t('story.settingsOriginalBackground') }}</p>
-            <div class="story-settings-background-actions">
+            <div class="story-settings-background-actions">       
               <label class="story-settings-action story-settings-action-upload pointer" :class="{ 'is-disabled': uploading }">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" :disabled="busy || uploading" @change="onFileChange" />
                 <span>{{ uploading ? $t('story.settingsUploading') : $t('story.settingsUpload') }}</span>
