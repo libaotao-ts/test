@@ -58,7 +58,7 @@
                 <span class="story-settings-model-mark">✦</span>
                 <span class="story-settings-option-copy">
                   <strong>{{ selectedModelName || $t('story.settingsNoModel') }}</strong>
-                  <small>{{ $t('story.settingsChooseModel') }}</small>
+                  <!-- <small>{{ $t('story.settingsChooseModel') }}</small> -->
                 </span>
                 <span class="story-settings-model-arrow" aria-hidden="true">›</span>
               </button>
@@ -89,12 +89,12 @@
             <h3>{{ $t('story.settingsBackground') }}</h3>
             <p class="story-settings-muted">{{ customBackground ? $t('story.settingsCustomBackground') : $t('story.settingsOriginalBackground') }}</p>
             <div class="story-settings-background-actions">
-              <label class="story-settings-action pointer" :class="{ 'is-disabled': uploading }">
+              <label class="story-settings-action story-settings-action-upload pointer" :class="{ 'is-disabled': uploading }">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" :disabled="busy || uploading" @change="onFileChange" />
                 <span>{{ uploading ? $t('story.settingsUploading') : $t('story.settingsUpload') }}</span>
               </label>
               <button
-                class="story-settings-action pointer"
+                class="story-settings-action story-settings-action-restore pointer"
                 type="button"
                 :disabled="busy || uploading || !customBackground"
                 @click="emit('restore')"
@@ -345,10 +345,56 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-switch.is-on { background: #d7b83f; }
 .story-settings-switch.is-on span { transform: translateX(1.45rem); }
 .story-settings-switch:disabled { opacity: 0.5; }
-.story-settings-background-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.story-settings-action { display: flex; align-items: center; justify-content: center; min-height: 2.6rem; border: 1px solid rgba(255, 239, 99, 0.5); border-radius: 0.65rem; background: transparent; color: #ffef63; font-size: 0.82rem; }
+.story-settings-background-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.8rem;
+}
+
+.story-settings-action {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.9rem;
+  min-height: 2.9rem;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(255, 239, 99, 0.52);
+  border-radius: 0.7rem;
+  background: rgba(255, 239, 99, 0.06);
+  color: #ffef63;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.story-settings-action-upload:hover {
+  background: rgba(255, 239, 99, 0.13);
+  border-color: rgba(255, 239, 99, 0.85);
+}
+
+.story-settings-action-restore {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.story-settings-action-restore:not(:disabled):hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
 .story-settings-action input { display: none; }
-.story-settings-action:disabled, .story-settings-action.is-disabled { opacity: 0.45; cursor: default; }
+.story-settings-action:disabled, .story-settings-action.is-disabled { opacity: 0.42; cursor: default; }
 
 @media (min-width: 768px) {
   .story-settings { align-items: center; }

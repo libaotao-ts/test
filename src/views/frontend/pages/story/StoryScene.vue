@@ -269,7 +269,7 @@
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { ElMessageBox } from 'element-plus'
 import { parseActionParams } from '@/utils/global'
-import { getCharacterCollection, getModel, queryCharacter, switchChatProfile, uploadImage, userChat } from '@/utils/api'
+import { changeModels, getCharacterCollection, getModel, queryCharacter, switchChatProfile, uploadImage, userChat } from '@/utils/api'
 import { createMediaRefreshGuard, getFailedImageUrl } from '@/utils/mediaUrl'
 import { getStorePath } from '@/utils/storeEntry'
 import { useSetFontSize } from '@/hook/useSetFontSize'
@@ -795,13 +795,28 @@ const openStoryModelPanel = async() => {
 }
 
 const saveStoryModelPanel = async({ modelId, memoryLimit }) => {
-  if (!modelId || storyModelSaving.value) return
+  const conversationId = scene.value.conversation || ''
+  if (!modelId || !conversationId || storyModelSaving.value) return
   storyModelSaving.value = true
+  modelError.value = ''
   try {
+    const normalizedMemoryLimit = Number(memoryLimit) || storyMemoryLimit.value
+    const result = await changeModels({
+      conversationId,
+      modelId,
+      memoryLimit: normalizedMemoryLimit,
+      applyToAll: false
+    }, { silent: true })
+    if (result?.success !== true) {
+      throw new Error(result?.message || '模型设置保存失败')
+    }
     storyModel.value = modelId
-    storyMemoryLimit.value = Number(memoryLimit) || storyMemoryLimit.value
+    storyMemoryLimit.value = normalizedMemoryLimit
     await persistSession({ model: storyModel.value })
     storyModelPanelOpen.value = false
+  } catch (err) {
+    console.error('保存故事模型设置失败:', err)
+    modelError.value = err?.message || t('story.settingsModelFailed')
   } finally {
     storyModelSaving.value = false
   }

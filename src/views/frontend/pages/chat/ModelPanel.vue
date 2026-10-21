@@ -83,7 +83,7 @@
             <p v-else-if="!models.length" class="model-panel-muted">{{ t('chat.noAvailableModels') }}</p>
             <div v-else class="model-panel-list">
               <button
-                v-for="item in models"
+                v-for="item in sortedModels"
                 :key="item.client_id || item.id"
                 class="model-panel-card pointer"
                 :class="{ 'is-selected': item.client_id === draftModelId }"
@@ -189,6 +189,17 @@ const memoryRange = (item) => {
   if (min === undefined && max === undefined) return ''
   return `${formatMemory(min)} - ${formatMemory(max)}（記憶範圍 ${formatMemory(min)} 至 ${formatMemory(max)}）`
 }
+
+const sortedModels = computed(() => props.models
+  .map((model, index) => ({ model, index, price: Number(model.next_messages_gems) }))
+  .sort((a, b) => {
+    const aHasPrice = Number.isFinite(a.price)
+    const bHasPrice = Number.isFinite(b.price)
+    if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1
+    if (!aHasPrice) return a.index - b.index
+    return b.price - a.price || a.index - b.index
+  })
+  .map(({ model }) => model))
 
 const memoryMinNumber = computed(() => toNumber(props.memoryMin))
 const memoryMaxNumber = computed(() => Math.max(memoryMinNumber.value, toNumber(props.memoryMax)))
