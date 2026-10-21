@@ -4885,6 +4885,7 @@ const PhotoClick = (img, Index) => {
 
   .right-sidebar {
     width: 362px;
+    min-width: 350px;
     height: 100dvh;
     position: relative;
 
