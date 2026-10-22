@@ -525,6 +525,13 @@
     "thousandsUnit": "Tsd.",
     "conversationCount": "Anzahl der Unterhaltungen",
     "category": "Kategorie",
+    "showMe": "Zeige mir",
+    "genderFilter": "Geschlechtsfilter für Charaktere",
+    "openFilter": "Filter und Kategorien öffnen",
+    "filterDialog": "Filter und Kategorien",
+    "female": "Weiblich",
+    "male": "Männlich",
+    "all": "Alle",
     "noMoreData": "Keine weiteren Daten",
     "inspiration": "Inspiration",
     "chatNow": "JETZT CHATTEN"

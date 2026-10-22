@@ -525,6 +525,13 @@
     "thousandsUnit": "K",
     "conversationCount": "会話数",
     "category": "カテゴリー",
+    "showMe": "表示対象",
+    "genderFilter": "キャラクターの性別フィルター",
+    "openFilter": "フィルターとカテゴリーを開く",
+    "filterDialog": "フィルターとカテゴリー",
+    "female": "女性",
+    "male": "男性",
+    "all": "すべて",
     "noMoreData": "これ以上データはありません",
     "inspiration": "インスピレーション",
     "chatNow": "今すぐチャット"

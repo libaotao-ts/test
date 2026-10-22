@@ -601,6 +601,7 @@ import {
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { base64ToFile } from '@/utils/global'
 import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { localizeInternalPath, resolveSupportedLanguage } from '@/i18n'
 import {
   MEDIA_TYPE,
   mergeLocalAndRemoteHistoryCards,
@@ -2069,9 +2070,13 @@ const toggleItemFollow = async(item) => {
 // 语言前缀由路由守卫补齐（/home -> /{lang}/home）。
 const goBackToHome = () => {
   const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-  const returnToPath = returnTo.split('?')[0].split('#')[0]
+  const currentLanguage = resolveSupportedLanguage(route.params.lang)
+  const localizedReturnTo = currentLanguage
+    ? localizeInternalPath(returnTo, currentLanguage)
+    : returnTo
+  const returnToPath = localizedReturnTo.split('?')[0].split('#')[0]
   if (returnTo.startsWith('/') && returnToPath !== route.path) {
-    router.replace(returnTo)
+    router.replace(localizedReturnTo)
     return
   }
   router.replace('/home')

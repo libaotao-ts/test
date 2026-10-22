@@ -525,6 +525,13 @@
     "thousandsUnit": "K",
     "conversationCount": "Número de conversas",
     "category": "Categoria",
+    "showMe": "Mostrar",
+    "genderFilter": "Filtro de gênero dos personagens",
+    "openFilter": "Abrir filtros e categorias",
+    "filterDialog": "Filtros e categorias",
+    "female": "Feminino",
+    "male": "Masculino",
+    "all": "Todos",
     "noMoreData": "Sem mais dados",
     "inspiration": "Inspiração",
     "chatNow": "CONVERSE AGORA"

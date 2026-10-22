@@ -525,6 +525,13 @@
     "thousandsUnit": "ألف",
     "conversationCount": "عدد المحادثات",
     "category": "الفئة",
+    "showMe": "اعرض لي",
+    "genderFilter": "تصفية حسب جنس الشخصية",
+    "openFilter": "فتح الفلاتر والفئات",
+    "filterDialog": "الفلاتر والفئات",
+    "female": "أنثى",
+    "male": "ذكر",
+    "all": "الكل",
     "noMoreData": "لا توجد بيانات إضافية",
     "inspiration": "إلهام",
     "chatNow": "ابدأ الدردشة الآن"

@@ -757,7 +757,7 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, deleteMessages, editMessage,
+import { generateInspirationAutoReply, getModel, quarySku, queryCharacter, userChat, getChatStreamEnabled, deleteMessages, editMessage,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
@@ -2215,17 +2215,20 @@ const chatMessage = async(message, {
       auto_gen: autoGemRequested
     }
 
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
     const res = await userChat(params, {
       onChunk: (chunk) => {
+        receivedStreamChunk = true
         if (characterStore.curConversationId === curConversationId) {
           enqueueStreamingReply(chunk, curConversationId)
         }
       }
     })
-    if (!streamingReply.value && characterStore.curConversationId === curConversationId) {
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
       enqueueStreamingReply(getFinalReplyText(res), curConversationId)
     }
-    await waitForStreamingReply()
+    if (streamEnabled) await waitForStreamingReply()
     // 聊天激励与订阅、钻石不足等聊天 action 相互独立，接口返回后即可领取。
     if (shouldClaimMessageReward && countAsUserMessage) {
       void claimFirstMessageReward().catch(error => {
@@ -2355,17 +2358,20 @@ const chatAction = async(flag) => {
   }
 
   try {
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
     const res = await userChat(params, {
       onChunk: (chunk) => {
+        receivedStreamChunk = true
         if (characterStore.curConversationId === curConversationId) {
           enqueueStreamingReply(chunk, curConversationId)
         }
       }
     })
-    if (!streamingReply.value && characterStore.curConversationId === curConversationId) {
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
       enqueueStreamingReply(getFinalReplyText(res), curConversationId)
     }
-    await waitForStreamingReply()
+    if (streamEnabled) await waitForStreamingReply()
     // 聊天路由跳转（订阅 / 钻石不足）
     if (res.action) {
       // 同 chatMessage：用 parseActionParams 解析，避免 new URL 在非法 action 上抛错
@@ -3359,23 +3365,38 @@ const sendGift = async(giftid) => {
   if (messageLoading.value) return
   messageLoading.value = true
   scrollToBottom()
+  const curConversationId = chat.value.init.conversation
   const params = {
     userId: user.value.user_id,
-    conversation: chat.value.init.conversation,
+    conversation: curConversationId,
     model: model.value,
     giftId: giftid
   }
   try {
-    const res = await userChat(params)
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
+    const res = await userChat(params, {
+      onChunk: (chunk) => {
+        receivedStreamChunk = true
+        if (characterStore.curConversationId === curConversationId) {
+          enqueueStreamingReply(chunk, curConversationId)
+        }
+      }
+    })
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
+      enqueueStreamingReply(getFinalReplyText(res), curConversationId)
+    }
+    if (streamEnabled) await waitForStreamingReply()
+
     console.log('user chat res:', res)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
       ...res
-    })
-    characterStore.updateChat(res, characterStore.curConversationId)
-    characterStore.moveConversationToFirst(chat.value.init.conversation)
-    scrollToBottom()
+    }, curConversationId)
+    characterStore.updateChat(res, curConversationId)
+    characterStore.moveConversationToFirst(curConversationId)
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     mainStore.updateUser()
   } catch (error) {
     console.error('send gift failed:', error)
@@ -3389,6 +3410,7 @@ const sendGift = async(giftid) => {
   } finally {
     // 无论成功失败都要解锁发送入口，否则请求异常后 messageLoading 一直是 true，
     // 发送 / 礼物入口会永久点不动
+    resetStreamingReply()
     messageLoading.value = false
   }
 }

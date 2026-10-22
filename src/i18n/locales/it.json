@@ -525,6 +525,13 @@
     "thousandsUnit": "K",
     "conversationCount": "Numero di conversazioni",
     "category": "Categoria",
+    "showMe": "Mostra",
+    "genderFilter": "Filtro per il genere dei personaggi",
+    "openFilter": "Apri filtri e categorie",
+    "filterDialog": "Filtri e categorie",
+    "female": "Femminile",
+    "male": "Maschile",
+    "all": "Tutti",
     "noMoreData": "Nessun altro dato",
     "inspiration": "Ispirazione",
     "chatNow": "CHATTA ORA"

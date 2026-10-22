@@ -1,3 +1,5 @@
+const terminalEventNames = new Set(['done', 'complete', 'completed', 'end', 'finish', 'result'])
+
 const getChatStreamChunkText = (payload) => {
   const candidates = [
     payload?.delta,
@@ -16,17 +18,37 @@ const getChatStreamChunkText = (payload) => {
   return candidates.find(value => typeof value === 'string') || ''
 }
 
-const getChatStreamBlockText = (block) => {
+const getChatStreamFinalText = (payload) => {
+  const candidates = [
+    payload?.message?.content,
+    payload?.content,
+    payload?.answer,
+    payload?.reply,
+    payload?.text,
+    payload?.data?.message?.content,
+    payload?.data?.content,
+    payload?.choices?.[0]?.message?.content
+  ]
+  return candidates.find(value => typeof value === 'string') || ''
+}
+
+const parseChatStreamBlock = (block) => {
   let eventName = 'message'
   const dataLines = []
-  for (const line of block.split(/\r?\n/)) {
+  for (const line of block.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)) {
     if (line.startsWith('event:')) {
       eventName = line.slice(6).trim()
     } else if (line.startsWith('data:')) {
-      dataLines.push(line.slice(5).trimStart())
+      const value = line.slice(5)
+      dataLines.push(value.startsWith(' ') ? value.slice(1) : value)
     }
   }
-  if (!dataLines.length) return ''
+  return { eventName, dataLines }
+}
+
+const getChatStreamBlockText = (block) => {
+  const { eventName, dataLines } = parseChatStreamBlock(block)
+  if (!dataLines.length || terminalEventNames.has(eventName)) return ''
 
   const dataText = dataLines.join('\n')
   if (dataText === '[DONE]') return ''
@@ -45,30 +67,47 @@ export const createChatStreamProgressHandler = (onChunk) => {
   let consumedLength = 0
   let pending = ''
 
-  return (event) => {
+  const processBlock = (block) => {
+    const text = getChatStreamBlockText(block)
+    if (text) onChunk(text)
+  }
+
+  const processPending = (flush = false) => {
+    const blocks = pending.split(/(?:\r\n|\r|\n){2,}/)
+    pending = blocks.pop() || ''
+    blocks.forEach(processBlock)
+
+    if (flush && pending.trim()) {
+      processBlock(pending)
+      pending = ''
+    }
+  }
+
+  const handleProgress = (event) => {
     const responseText = event?.target?.responseText ??
       event?.event?.target?.responseText ??
       event?.currentTarget?.responseText
     if (typeof responseText !== 'string' || responseText.length <= consumedLength) return
 
-    pending += responseText.slice(consumedLength).replace(/\r\n/g, '\n')
+    pending += responseText.slice(consumedLength)
     consumedLength = responseText.length
-
-    const blocks = pending.split('\n\n')
-    pending = blocks.pop() || ''
-    for (const block of blocks) {
-      const text = getChatStreamBlockText(block)
-      if (text) onChunk(text)
-    }
+    processPending()
   }
+
+  handleProgress.flush = () => {
+    processPending(true)
+  }
+
+  return handleProgress
 }
 
 export const parseChatStreamResponse = (raw) => {
   if (typeof raw !== 'string') return raw
 
-  const text = raw.trim()
+  const text = raw.replace(/^\uFEFF/, '').trim()
   if (!text) return raw
-  if (!text.startsWith('event:') && !text.startsWith('data:')) {
+  const isSse = /^(?:event|data|id|retry):|^:/.test(text)
+  if (!isSse) {
     try {
       return JSON.parse(text)
     } catch {
@@ -80,30 +119,14 @@ export const parseChatStreamResponse = (raw) => {
   let lastPayload = null
   let streamedText = ''
 
-  for (const block of text.split(/\r?\n\r?\n+/)) {
+  for (const block of text.split(/(?:\r\n|\r|\n){2,}/)) {
     if (!block.trim()) continue
 
-    let eventName = 'message'
-    const dataLines = []
-    for (const line of block.split(/\r?\n/)) {
-      if (line.startsWith('event:')) {
-        eventName = line.slice(6).trim()
-      } else if (line.startsWith('data:')) {
-        dataLines.push(line.slice(5).trimStart())
-      }
-    }
-    if (!dataLines.length) {
-      if (['done', 'complete', 'completed', 'end', 'finish'].includes(eventName)) {
-        finalPayload = lastPayload
-      }
-      continue
-    }
+    const { eventName, dataLines } = parseChatStreamBlock(block)
+    if (!dataLines.length) continue
 
     const dataText = dataLines.join('\n')
-    if (dataText === '[DONE]') {
-      finalPayload = lastPayload
-      continue
-    }
+    if (dataText === '[DONE]') continue
     let payload = dataText
     try {
       payload = JSON.parse(dataText)
@@ -113,10 +136,16 @@ export const parseChatStreamResponse = (raw) => {
 
     if (eventName === 'error' || payload?.error) {
       throw new Error(
-        typeof payload === 'object'
+        payload && typeof payload === 'object'
           ? payload.error || 'Chat stream error'
           : String(payload || 'Chat stream error')
       )
+    }
+
+    if (terminalEventNames.has(eventName)) {
+      if (payload && typeof payload === 'object') finalPayload = payload
+      else if (typeof payload === 'string') streamedText = payload
+      continue
     }
 
     if (typeof payload === 'string') {
@@ -133,24 +162,38 @@ export const parseChatStreamResponse = (raw) => {
         : {})
     }
 
-    if (['done', 'complete', 'completed', 'end', 'finish', 'result'].includes(eventName)) {
-      finalPayload = payload
-    } else {
-      streamedText += getChatStreamChunkText(payload)
-    }
+    streamedText += getChatStreamChunkText(payload)
   }
 
   if (finalPayload) {
-    if (streamedText && !getChatStreamChunkText(finalPayload)) {
+    const finalText = getChatStreamFinalText(finalPayload)
+    const content = finalText || streamedText
+    if (content) {
       return {
+        ...lastPayload,
         ...finalPayload,
         message: {
+          ...(lastPayload?.message || {}),
           ...(finalPayload.message || {}),
-          content: streamedText
+          content
         }
       }
     }
-    return finalPayload
+    return { ...lastPayload, ...finalPayload }
+  }
+  const responsePayload = lastPayload
+  if (responsePayload) {
+    const content = streamedText || getChatStreamFinalText(responsePayload)
+    if (content) {
+      return {
+        ...responsePayload,
+        message: {
+          ...(responsePayload.message || {}),
+          content
+        }
+      }
+    }
+    return responsePayload
   }
   if (streamedText) {
     return {

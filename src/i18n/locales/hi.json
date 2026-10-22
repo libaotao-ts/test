@@ -525,6 +525,13 @@
     "thousandsUnit": "हज़ार",
     "conversationCount": "बातचीत की संख्या",
     "category": "श्रेणी",
+    "showMe": "मुझे दिखाएँ",
+    "genderFilter": "किरदार का लिंग फ़िल्टर",
+    "openFilter": "फ़िल्टर और श्रेणियाँ खोलें",
+    "filterDialog": "फ़िल्टर और श्रेणियाँ",
+    "female": "महिला",
+    "male": "पुरुष",
+    "all": "सभी",
     "noMoreData": "और डेटा नहीं",
     "inspiration": "प्रेरणा",
     "chatNow": "अभी चैट करें"

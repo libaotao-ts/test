@@ -2,7 +2,7 @@
   <div class="home-cate">
     <div class="tit" v-if="!isBelow">
       <span>{{ t('home.category') }}</span>
-      <div class="gender-filter" role="group" aria-label="角色性别筛选">
+      <div class="gender-filter" role="group" :aria-label="t('home.genderFilter')">
         <button
           v-for="option in genderOptions"
           :key="option.value"
@@ -47,7 +47,7 @@
       </div>
       <div
         class="nav-left-btn pointer"
-        v-if="(isRtl ? canScrollRight : canScrollLeft) && settingStore.appDev === 'app1'"
+        v-if="!isBelow && (isRtl ? canScrollRight : canScrollLeft) && settingStore.appDev === 'app1'"
         @click="clickNavScrool(isRtl ? 0 : 1)"
         :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
       >
@@ -57,7 +57,7 @@
       </div>
       <div
         class="nav-left-btn pointer right-btn"
-        v-if="(isRtl ? canScrollLeft : canScrollRight) && settingStore.appDev === 'app1'"
+        v-if="!isBelow && (isRtl ? canScrollLeft : canScrollRight) && settingStore.appDev === 'app1'"
         @click="clickNavScrool(isRtl ? 1 : 0)"
         :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
       >
@@ -65,6 +65,17 @@
           <ArrowRight />
         </el-icon>
       </div>
+      <button
+        v-if="isBelow"
+        type="button"
+        class="nav-mobile-filter-btn"
+        :aria-label="t('home.openFilter')"
+        @click="isMobileFilterOpen = true"
+      >
+        <el-icon>
+          <ArrowLeft />
+        </el-icon>
+      </button>
     </div>
 
     <!-- 内容区域 -->
@@ -148,6 +159,48 @@
         </template>
       </Sentinel>
     </div>
+  <Transition name="mobile-filter">
+    <div
+      v-if="isMobileFilterOpen && isBelow"
+      class="mobile-filter-overlay"
+      @click.self="isMobileFilterOpen = false"
+    >
+      <section
+        class="mobile-filter-panel"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('home.filterDialog')"
+        @touchstart.passive="handleMobilePanelTouchStart"
+        @touchmove="preventMobilePanelScrollChain"
+        @wheel="preventMobilePanelWheelChain"
+      >
+        <h2 class="mobile-filter-title">{{ t('home.showMe') }}</h2>
+        <div class="mobile-gender-filter" role="group" :aria-label="t('home.genderFilter')">
+          <button
+            v-for="option in genderOptions"
+            :key="option.value"
+            type="button"
+            :class="{ active: genderFilter === option.value }"
+            :aria-pressed="genderFilter === option.value"
+            @click="changeGender(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+        <div class="mobile-category-list" aria-label="角色分类">
+          <button
+            v-for="item in categoryArray"
+            :key="item.name"
+            type="button"
+            :class="{ active: activeCategory === item.name }"
+            @click="selectMobileCategory(item.name)"
+          >
+            {{ item.localized_name || item.name }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </Transition>
   </div>
   <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
 </template>
@@ -265,12 +318,40 @@ const hasCurrentCategoryCache = computed(() => {
   const category = categoryArray.value[currentCharaterArraryIx.value]
   return Boolean(category && getCharacterCacheKey(category.name) in characterCache.value)
 })
-const genderOptions = [
-  { label: '女', value: '1' },
-  { label: '男', value: '2' },
-  { label: '全部', value: '' }
-]
+const genderOptions = computed(() => [
+  { label: t('home.female'), value: '1' },
+  { label: t('home.male'), value: '2' },
+  { label: t('home.all'), value: '' }
+])
 const genderFilter = ref('')
+const isMobileFilterOpen = ref(false)
+let mobilePanelTouchY = 0
+const handleMobilePanelTouchStart = (event: TouchEvent) => {
+  mobilePanelTouchY = event.touches[0]?.clientY || 0
+}
+const preventMobilePanelScrollChain = (event: TouchEvent) => {
+  const touch = event.touches[0]
+  if (!touch) return
+
+  const panel = event.currentTarget as HTMLElement
+  const deltaY = touch.clientY - mobilePanelTouchY
+  const isAtTop = panel.scrollTop <= 0
+  const isAtBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+
+  if ((isAtTop && deltaY > 0) || (isAtBottom && deltaY < 0)) {
+    event.preventDefault()
+  }
+  mobilePanelTouchY = touch.clientY
+}
+const preventMobilePanelWheelChain = (event: WheelEvent) => {
+  const panel = event.currentTarget as HTMLElement
+  const isAtTop = panel.scrollTop <= 0
+  const isAtBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+
+  if ((isAtTop && event.deltaY < 0) || (isAtBottom && event.deltaY > 0)) {
+    event.preventDefault()
+  }
+}
 let genderRequestVersion = 0
 const changeGender = (gender: string) => {
   if (genderFilter.value === gender) return
@@ -294,6 +375,10 @@ const changeGender = (gender: string) => {
     )
     fetchCategoryData(targetCategory, 1, true, genderRequestVersion)
   }
+}
+const selectMobileCategory = (categoryName: string) => {
+  isMobileFilterOpen.value = false
+  router.push(categoryRoute(categoryName))
 }
 
 onBeforeMount(async() => {
@@ -1002,11 +1087,149 @@ window.addEventListener('scroll', () => {
         left: auto;
       }
 
+      .nav-mobile-filter-btn {
+        position: absolute;
+        z-index: 1;
+        top: 16px;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: rgba(20, 20, 20, 0.5);
+        color: #fff;
+        font-size: 22px;
+      }
+
       .nav-isBelow {
         width: 100%;
         background-color: #141427;
         padding: env(safe-area-inset-top) 0 0;
         padding: 8px;
+      }
+    }
+
+    .mobile-filter-overlay {
+      position: fixed;
+      z-index: 3000;
+      inset: 0;
+      display: flex;
+      justify-content: flex-end;
+      background: rgba(0, 0, 0, 0.62);
+    }
+
+    .mobile-filter-panel {
+      box-sizing: border-box;
+      width: 60vw;
+      min-width: min(320px, 84vw);
+      max-width: 460px;
+      height: 100%;
+      padding: calc(24px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      background: #1f1f1f;
+      color: #fff;
+
+      @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: #626262 transparent;
+      }
+
+      &::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        border: 1px solid #1f1f1f;
+        border-radius: 999px;
+        background: #626262;
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background: #858585;
+      }
+
+      &::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+
+    .mobile-filter-title {
+      margin: 0 0 22px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .mobile-gender-filter {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+
+      button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 8px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        font-size: 16px;
+
+        &.active {
+          background: #edc477;
+          color: #171717;
+        }
+      }
+    }
+
+    .mobile-category-list {
+      display: grid;
+      gap: 8px;
+
+      button {
+        min-height: 52px;
+        padding: 12px 16px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: #2a2a2a;
+        color: #f2f2f2;
+        font-size: 17px;
+        font-weight: 500;
+        text-align: left;
+
+        &.active {
+          border-color: #edc477;
+          color: #edc477;
+        }
+      }
+    }
+
+    .mobile-filter-enter-active,
+    .mobile-filter-leave-active {
+      transition: opacity 0.2s ease;
+
+      .mobile-filter-panel {
+        transition: transform 0.2s ease;
+      }
+    }
+
+    .mobile-filter-enter-from,
+    .mobile-filter-leave-to {
+      opacity: 0;
+
+      .mobile-filter-panel {
+        transform: translateX(24px);
       }
     }
 

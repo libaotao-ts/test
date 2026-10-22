@@ -1,6 +1,36 @@
 import http from './http'
 import axios from 'axios'
-import { parseChatStreamResponse } from './chatStreamParser'
+import { createChatStreamProgressHandler, parseChatStreamResponse } from './chatStreamParser'
+
+let chatStreamEnabledRequest
+
+export const getChatStreamEnabled = () => {
+  if (!chatStreamEnabledRequest) {
+    chatStreamEnabledRequest = getStoreSetting({ silent: true })
+      .then((remoteConfig) => {
+        let chatStreamConfig = remoteConfig?.chat_stream_config
+        if (typeof chatStreamConfig === 'string') {
+          try {
+            chatStreamConfig = JSON.parse(chatStreamConfig)
+          } catch {
+            chatStreamConfig = null
+          }
+        }
+        const enabled = chatStreamConfig?.chat_stream_enabled
+        return !(
+          enabled === false ||
+          enabled === 0 ||
+          (typeof enabled === 'string' && ['false', '0'].includes(enabled.trim().toLowerCase()))
+        )
+      })
+      .catch((error) => {
+        console.warn('读取聊天流式配置失败，沿用流式输出:', error)
+        return true
+      })
+  }
+
+  return chatStreamEnabledRequest
+}
 
 // 创建用户or获取用户信息
 export const getUserInfo = (params) => {
@@ -87,15 +117,27 @@ export const switchChatProfile = (params) => {
 }
 
 // 用户与角色对话
-export const userChat = (params) => {
-  return http.post('/v3/ai/chat', {
-    ...params
-  }, {
-    headers: {
-      'X-Response-Type': 'stream'
-    },
-    transformResponse: [parseChatStreamResponse]
-  })
+export const userChat = async(params, { onChunk } = {}) => {
+  const streamEnabled = await getChatStreamEnabled()
+  let progressHandler
+  const requestConfig = streamEnabled
+    ? {
+      headers: { 'X-Response-Type': 'stream' },
+      transformResponse: [parseChatStreamResponse]
+    }
+    : {}
+
+  if (streamEnabled && typeof onChunk === 'function') {
+    progressHandler = createChatStreamProgressHandler(onChunk)
+    requestConfig.onDownloadProgress = progressHandler
+  }
+
+  const response = await http.post('/v3/ai/chat', { ...params }, requestConfig)
+  progressHandler?.flush()
+  if (typeof response === 'string') {
+    return { message: { content: response } }
+  }
+  return response
 }
 
 // 消息评价/反馈
@@ -174,8 +216,8 @@ export const claimDailyReward = (params) => {
 }
 
 // 获取购买项配置
-export const getStoreSetting = () => {
-  return http.post('/v3/ai/remoteconfig')
+export const getStoreSetting = (options) => {
+  return http.post('/v3/ai/remoteconfig', undefined, options)
 }
 
 // 新用户商品购买资格（sum2 Gem Pass / sum3 Weekly Pro）：是否可购由后端 entitlement 收口。

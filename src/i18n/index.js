@@ -117,13 +117,18 @@ export const getPreferredLanguage = () => {
   return normalizeLanguage(fromUserChoice || fromBrowser || 'en')
 }
 
-const createLocalizedPath = (targetLanguage) => {
-  if (typeof window === 'undefined') {
-    return '/'
+export const localizeInternalPath = (path, targetLanguage) => {
+  if (typeof path !== 'string' || !path.startsWith('/')) {
+    return path
   }
 
   const normalized = normalizeLanguage(targetLanguage)
-  const pathname = window.location.pathname || '/'
+  const hashIndex = path.indexOf('#')
+  const hash = hashIndex >= 0 ? path.slice(hashIndex) : ''
+  const pathWithoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path
+  const queryIndex = pathWithoutHash.indexOf('?')
+  const search = queryIndex >= 0 ? pathWithoutHash.slice(queryIndex) : ''
+  const pathname = queryIndex >= 0 ? pathWithoutHash.slice(0, queryIndex) : pathWithoutHash
   const segments = pathname.split('/').filter(Boolean)
 
   if (segments.length) {
@@ -134,9 +139,31 @@ const createLocalizedPath = (targetLanguage) => {
   }
 
   const nextPath = `/${normalized}/${segments.join('/')}`.replace(/\/$/, '') || `/${normalized}`
-  const search = window.location.search || ''
-  const hash = window.location.hash || ''
   return `${nextPath}${search}${hash}`
+}
+
+const createLocalizedPath = (targetLanguage) => {
+  if (typeof window === 'undefined') {
+    return '/'
+  }
+
+  const normalized = normalizeLanguage(targetLanguage)
+  const pathname = window.location.pathname || '/'
+  const hash = window.location.hash || ''
+  const searchParams = new URLSearchParams(window.location.search || '')
+
+  ;['returnTo', 'redirectBackOrigin'].forEach((key) => {
+    const targetPath = searchParams.get(key)
+    if (targetPath?.startsWith('/')) {
+      searchParams.set(key, localizeInternalPath(targetPath, normalized))
+    }
+  })
+
+  const search = searchParams.toString()
+  return localizeInternalPath(
+    `${pathname}${search ? `?${search}` : ''}${hash}`,
+    normalized
+  )
 }
 
 export const detectBrowserLanguage = () => {

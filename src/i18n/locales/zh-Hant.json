@@ -525,6 +525,13 @@
     "thousandsUnit": "千",
     "conversationCount": "對話數",
     "category": "分類",
+    "showMe": "展示給我",
+    "genderFilter": "角色性別篩選",
+    "openFilter": "打開篩選和分類",
+    "filterDialog": "篩選和分類",
+    "female": "女性",
+    "male": "男性",
+    "all": "全部",
     "noMoreData": "沒有更多資料",
     "inspiration": "靈感",
     "chatNow": "立即聊天"
