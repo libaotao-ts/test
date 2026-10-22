@@ -127,11 +127,18 @@ const characterInfoHook = defineStore('info', {
       }
     },
     addChat(newChat: Chat) {
-      // 新会话不继承上一个会话的模型；没有显式模型时交给聊天页按默认规则选择（id=1）。
+      // 新会话在全局开启时，先把当时的全局值写成本会话原本值。
+      // 这样以后退出全局时，仍能恢复到创建会话时继承的模型和记忆上限。
+      const conversationId = newChat.init?.conversation
+      const target = newChat as any
+      if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+        target.model = this.allCharactersModelId
+        this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
+      }
       this.chatArr.unshift(newChat)
-      this.curConversationId = newChat.init.conversation
-      this.setInspiration(newChat.init.conversation, newChat.init.topic)
-      this.markConversationRead(newChat.init.conversation)
+      this.curConversationId = conversationId
+      this.setInspiration(conversationId, newChat.init.topic)
+      this.markConversationRead(conversationId)
     },
     getConversationModel(conversationId = '') {
       const id = conversationId || this.curConversationId
@@ -190,6 +197,15 @@ const characterInfoHook = defineStore('info', {
     },
     clearAllConversationGlobalDisabled() {
       this.conversationGlobalModelDisabled = {}
+    },
+    // 全局配置保存后，已有会话固定使用自己的模型/记忆；之后新建会话不写入该标记，继续跟随全局。
+    freezeExistingGlobalConversations(excludeConversationId = '') {
+      const excludedId = String(excludeConversationId || '')
+      this.chatArr.forEach((item: any) => {
+        const id = item?.init?.conversation
+        if (id && id !== excludedId) this.conversationGlobalModelDisabled[id] = true
+      })
+      if (excludedId) delete this.conversationGlobalModelDisabled[excludedId]
     },
     getConversationMemoryLimit(conversationId = '') {
       const id = conversationId || this.curConversationId

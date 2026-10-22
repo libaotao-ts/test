@@ -9,8 +9,8 @@
       @pointerdown.stop
       @click.stop="onMaskClick"
     >
-      <section class="model-panel-shell" :style="backgroundStyle">
-        <header class="model-panel-header">
+      <section class="model-panel-shell" :class="{ 'is-legacy': legacyModels }" :style="{ ...backgroundStyle, ...anchorStyle }">
+        <header v-if="!legacyModels" class="model-panel-header">
           <button class="model-panel-back pointer" type="button" :aria-label="t('common.back')" @click="requestClose">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -25,7 +25,35 @@
           >{{ saving ? t('chat.saving') : t('common.save') }}</button>
         </header>
 
-        <div class="model-panel-scroll">
+        <div v-if="legacyModels" class="legacy-model-list">
+          <p v-if="loading" class="model-panel-muted">{{ t('common.loading') }}</p>
+          <p v-else-if="!models.length" class="model-panel-muted">{{ t('chat.noAvailableModels') }}</p>
+          <template v-else>
+            <button
+              v-for="item in legacySortedModels"
+              :key="item.client_id || item.id"
+              class="legacy-model-card pointer"
+              :class="{ 'is-selected': isDraftModel(item) }"
+              type="button"
+              @click="selectLegacyModel(item)"
+            >
+              <span class="legacy-model-icon">
+                <img class="legacy-model-background" :src="legacyModelBackground" alt="" />
+                <img
+                  class="legacy-model-foreground"
+                  :src="(isDraftModel(item) ? item.checked : item.unchecked) || item.icon || legacyModelIcon"
+                  alt=""
+                />
+              </span>
+              <span class="legacy-model-copy">
+                <strong>{{ item.title || item.name || item.client_id }}</strong>
+                <span>{{ item.subtitle }}</span>
+              </span>
+            </button>
+          </template>
+        </div>
+
+        <div v-else class="model-panel-scroll">
           <section class="model-panel-memory">
             <div class="model-panel-memory-label">{{ t('chat.currentMemoryUsage') }}</div>
             <div class="model-panel-memory-value">
@@ -77,17 +105,6 @@
               <span></span>
             </button>
           </div>
-          <button
-            type="button"
-            class="model-panel-local-toggle pointer"
-            :class="{ 'is-disabled': !canToggleCurrent, 'is-off': !draftAppliesGlobal }"
-            :disabled="!canToggleCurrent"
-            role="switch"
-            :aria-checked="draftAppliesGlobal"
-            @click="toggleAppliesGlobal"
-          >
-            {{ t('chat.applyToCurrentCharacter') }}
-          </button>
 
           <section class="model-panel-models">
             <h3>{{ t('chat.chooseChatModel') }}</h3>
@@ -98,7 +115,7 @@
                 v-for="item in sortedModels"
                 :key="item.client_id || item.id"
                 class="model-panel-card pointer"
-                :class="{ 'is-selected': item.client_id === draftModelId }"
+                :class="{ 'is-selected': isDraftModel(item) }"
                 type="button"
                 @click="draftModelId = item.client_id"
               >
@@ -112,7 +129,7 @@
                     <small>{{ item.memory_range_label || memoryRange(item) }}</small>
                   </span>
                   <span class="model-panel-check" aria-hidden="true">
-                    <svg v-if="item.client_id === draftModelId" viewBox="0 0 24 24">
+                    <svg v-if="isDraftModel(item)" viewBox="0 0 24 24">
                       <path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                   </span>
@@ -154,8 +171,10 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import legacyModelBackground from '@/assets/pic/model-bg.png'
+import legacyModelIcon from '@/assets/pic/model.png'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -168,14 +187,17 @@ const props = defineProps({
   baseSelectedModel: { type: String, default: '' },
   baseMemoryValue: { type: [Number, String], default: 0 },
   background: { type: String, default: '' },
-  // 全局开关当前状态：是否已经存在一套全局模型/记忆（影响所有会话）。
+  // 全局开关当前状态：当前会话是否采用全局默认值。
   globalEnabled: { type: Boolean, default: false },
+  // 已有会话点击打开时只改变开关显示，不切换面板里的模型/记忆。
+  frozenConversation: { type: Boolean, default: false },
   allCharactersMemoryLimit: { type: [Number, String], default: 0 },
   allCharactersModelId: { type: String, default: '' },
-  // 当前会话是否正在套用全局；只有 globalEnabled 为 true 时才有意义。
-  appliesGlobal: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
-  loading: { type: Boolean, default: false }
+  loading: { type: Boolean, default: false },
+  // 老订阅用户继续使用旧版模型列表样式（模型接口仍返回同一批模型）。
+  legacyModels: { type: Boolean, default: false },
+  modelAnchor: { type: [Object, null], default: null }
 })
 
 const emit = defineEmits(['close', 'save'])
@@ -267,21 +289,31 @@ const sortedModels = computed(() => props.models
   })
   .map(({ model }) => model))
 
+// 旧版列表沿用旧版的排列：按 id 升序（新版面板反过来，保持它原有的顺序）。
+const legacySortedModels = computed(() => props.models
+  .map((model, index) => ({ model, index, id: Number(model.id) }))
+  .sort((a, b) => {
+    const aHasId = Number.isFinite(a.id)
+    const bHasId = Number.isFinite(b.id)
+    if (aHasId !== bHasId) return aHasId ? -1 : 1
+    if (!aHasId) return a.index - b.index
+    return a.id - b.id || a.index - b.index
+  })
+  .map(({ model }) => model))
+
 const memoryMinNumber = computed(() => toNumber(props.memoryMin))
 const memoryMaxNumber = computed(() => Math.max(memoryMinNumber.value, toNumber(props.memoryMax)))
 const draftModelId = ref(props.selectedModel)
-// 「套用全局」：决定全局模型/记忆是否存在，是全局级开关。
+// client_id 在不同接口/本地存储里可能是字符串也可能是数字，统一按字符串比较；
+// 空值不算选中，避免所有卡片都被高亮。
+const isDraftModel = (item) => {
+  const current = String(draftModelId.value ?? '')
+  return Boolean(current) && String(item?.client_id ?? '') === current
+}
 const draftGlobalEnabled = ref(props.globalEnabled)
-// 「套用至当前角色」：只决定当前会话显示/修改全局值还是自己的原本值。
-const draftAppliesGlobal = ref(props.globalEnabled && props.appliesGlobal)
 const memoryLimit = ref(memoryMinNumber.value)
 const initialMemoryValue = computed(() => Math.min(
-  Math.max(
-    toNumber(props.globalEnabled && props.appliesGlobal
-      ? props.allCharactersMemoryLimit
-      : props.memoryValue),
-    memoryMinNumber.value
-  ),
+  Math.max(toNumber(props.globalEnabled ? props.allCharactersMemoryLimit : props.memoryValue), memoryMinNumber.value),
   memoryMaxNumber.value
 ))
 
@@ -294,8 +326,16 @@ watch(
     }
     draftModelId.value = props.selectedModel
     draftGlobalEnabled.value = props.globalEnabled
-    draftAppliesGlobal.value = props.globalEnabled && props.appliesGlobal
     memoryLimit.value = initialMemoryValue.value
+  }
+)
+
+// 打开面板时模型列表是异步拉取的：selectedModel 可能晚于面板打开才确定（新会话尤其明显）。
+// 草稿还是空的时候补上，避免列表已显示但没有任何选中项；用户已经点过选择时不覆盖。
+watch(
+  () => props.selectedModel,
+  id => {
+    if (props.visible && !draftModelId.value && id) draftModelId.value = id
   }
 )
 
@@ -309,23 +349,30 @@ watch(
   { immediate: true }
 )
 
-const hasGlobalSettings = computed(() => Boolean(props.allCharactersModelId && toNumber(props.allCharactersMemoryLimit) > 0))
-// 只有全局已打开、且确实存在全局设置时，当前角色才能选择是否套用全局。
-const canToggleCurrent = computed(() => hasGlobalSettings.value && draftGlobalEnabled.value)
+// 开关关闭时只显示本会话原本值；打开时切换到全局值，保存后当前会话会重新加入全局。
+// 用户已经改过模型或记忆时，切换开关只改变作用域，不覆盖当前草稿。
+const toggleGlobalEnabled = () => {
+  const wasEnabled = draftGlobalEnabled.value
+  const draftChanged = draftModelId.value !== props.selectedModel
+    || toNumber(memoryLimit.value) !== initialMemoryValue.value
+  draftGlobalEnabled.value = !wasEnabled
 
-// 「套用至当前角色」只切换当前会话的数据来源：全局值 ↔ 会话原本值。
-const toggleAppliesGlobal = () => {
-  if (!canToggleCurrent.value) return
-  draftAppliesGlobal.value = !draftAppliesGlobal.value
-  if (draftAppliesGlobal.value) {
-    // 套用全局：显示全局模型和记忆，保存时修改的是全局。
-    draftModelId.value = props.allCharactersModelId || props.selectedModel
+  // 已退出全局的会话只切换开关显示，模型和记忆始终保留原本值或当前草稿。
+  if (props.frozenConversation) return
+
+  // 先改过模型/记忆时，保留草稿，保存时用草稿更新目标作用域。
+  if (draftChanged) return
+
+  if (draftGlobalEnabled.value && !wasEnabled && props.allCharactersModelId) {
+    draftModelId.value = props.allCharactersModelId
     memoryLimit.value = Math.min(
       Math.max(toNumber(props.allCharactersMemoryLimit), memoryMinNumber.value),
       memoryMaxNumber.value
     )
-  } else {
-    // 不套用全局：显示当前会话原本的模型和记忆，保存时只修改当前会话。
+    return
+  }
+
+  if (!draftGlobalEnabled.value && wasEnabled) {
     draftModelId.value = props.baseSelectedModel || props.selectedModel
     memoryLimit.value = Math.min(
       Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
@@ -334,52 +381,40 @@ const toggleAppliesGlobal = () => {
   }
 }
 
-// 「套用全局」是全局级开关：打开 = 用当前草稿创建/更新全局，关闭 = 删除全局。
-const toggleGlobalEnabled = () => {
-  const wasEnabled = draftGlobalEnabled.value
-  const currentScopeModelId = props.selectedModel
-  const currentScopeMemoryValue = initialMemoryValue.value
-  const localModelId = props.baseSelectedModel || props.selectedModel
-  const localMemoryValue = Math.min(
-    Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
-    memoryMaxNumber.value
-  )
-
-  // 判断草稿是否相对「当前作用域」发生过修改：
-  // - 全局打开且当前角色套用全局时，基准是全局值；
-  // - 否则基准是当前会话原本的值。
-  const draftChangedBeforeToggle = draftModelId.value !== currentScopeModelId
-    || toNumber(memoryLimit.value) !== currentScopeMemoryValue
-
-  draftGlobalEnabled.value = !wasEnabled
-  // 打开全局时当前角色默认加入全局；关闭全局时当前角色自然回到原本设置。
-  draftAppliesGlobal.value = draftGlobalEnabled.value
-  if (draftGlobalEnabled.value) {
-    // 没改过草稿时切到全局：显示现有全局模型和记忆。
-    // 如果用户先改了草稿再开启，则保留草稿，保存时提交为全局。
-    if (!draftChangedBeforeToggle) {
-      draftModelId.value = props.allCharactersModelId || props.selectedModel
-      memoryLimit.value = Math.min(
-        Math.max(toNumber(props.allCharactersMemoryLimit || currentScopeMemoryValue), memoryMinNumber.value),
-        memoryMaxNumber.value
-      )
-    }
-    return
+const anchorStyle = ref({})
+const updateAnchorPosition = () => {
+  if (!props.modelAnchor?.getBoundingClientRect || typeof window === 'undefined') return
+  const rect = props.modelAnchor.getBoundingClientRect()
+  anchorStyle.value = {
+    '--model-anchor-left': `${rect.left + rect.width / 2}px`,
+    '--model-anchor-bottom': `${window.innerHeight - rect.top + 0.6 * 16}px`
   }
+}
 
-  // 关闭全局：没改过就显示当前会话原本数据；改过则保留草稿。
-  if (!draftChangedBeforeToggle) {
-    draftModelId.value = localModelId
-    memoryLimit.value = localMemoryValue
-  }
+watch(
+  () => [props.visible, props.modelAnchor],
+  async([visible]) => {
+    if (!visible || !props.legacyModels) return
+    await nextTick()
+    updateAnchorPosition()
+  },
+  { immediate: true }
+)
+
+const selectLegacyModel = (item) => {
+  if (!item?.client_id) return
+  draftModelId.value = item.client_id
+  emit('save', {
+    modelId: draftModelId.value,
+    globalEnabled: props.globalEnabled,
+    memoryLimit: toNumber(memoryLimit.value)
+  })
 }
 
 const saveDraft = () => {
   emit('save', {
     modelId: draftModelId.value,
     globalEnabled: draftGlobalEnabled.value,
-    // 全局没打开时，「套用至当前角色」无意义，一律按 false 提交。
-    applyToCurrent: draftGlobalEnabled.value && draftAppliesGlobal.value,
     memoryLimit: toNumber(memoryLimit.value)
   })
 }
@@ -387,7 +422,6 @@ const saveDraft = () => {
 const hasUnsavedChanges = computed(() =>
   draftModelId.value !== props.selectedModel
   || draftGlobalEnabled.value !== props.globalEnabled
-  || draftAppliesGlobal.value !== (props.globalEnabled && props.appliesGlobal)
   || toNumber(memoryLimit.value) !== initialMemoryValue.value
 )
 
@@ -432,6 +466,11 @@ const backgroundStyle = computed(() => ({
   background: rgba(0, 0, 0, 0.55);
 }
 
+.model-panel:has(.model-panel-shell.is-legacy) {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
 .model-panel-shell {
   position: relative;
   width: 100%;
@@ -444,6 +483,90 @@ const backgroundStyle = computed(() => ({
     #0e1014;
 }
 
+.model-panel-shell.is-legacy {
+  position: absolute;
+  left: var(--model-anchor-left, 50%);
+  bottom: var(--model-anchor-bottom, 5rem);
+  transform: translateX(-50%);
+  width: min(240px, calc(100vw - 1rem));
+  height: auto;
+  max-height: min(100dvh, 32rem);
+  border-radius: 10px;
+  background: #30293b;
+}
+
+.legacy-model-list {
+  display: grid;
+  gap: 0.35rem;
+  overflow-y: auto;
+  padding: 0.55rem 0.6rem 0.7rem;
+}
+
+.legacy-model-card {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 4.2rem;
+  gap: 0.4rem;
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  transition: background-color 0.2s ease;
+
+  &:hover,
+  &.is-selected {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  // 新接口不一定返回 checked/unchecked 两套图标，选中态再补一层描边，
+  // 保证任何数据下都能看出当前选的是哪个模型。
+  &.is-selected {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+}
+
+.legacy-model-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+
+  img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  img:last-child {
+    width: 45%;
+    height: 45%;
+    opacity: 0.95;
+  }
+}
+
+.legacy-model-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+
+  strong {
+    font-size: 0.98rem;
+    line-height: 1.2;
+  }
+
+  span {
+    color: #e4dcf4;
+    font-size: 0.98rem;
+    line-height: 1.35;
+  }
+}
 .model-panel-header {
   position: relative;
   z-index: 1;
@@ -634,29 +757,6 @@ const backgroundStyle = computed(() => ({
   cursor: default;
 }
 
-.model-panel-local-toggle {
-  width: 100%;
-  min-height: 2.8rem;
-  margin: -0.9rem 0 1.6rem;
-  border: 1px solid rgba(255, 239, 99, 0.45);
-  border-radius: 0.75rem;
-  background: rgba(255, 239, 99, 0.07);
-  color: #ffef63;
-  font: inherit;
-  font-weight: 600;
-}
-
-.model-panel-local-toggle.is-disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.model-panel-local-toggle.is-off {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.65);
-}
-
 .model-panel-muted { color: rgba(255, 255, 255, 0.62); }
 .model-panel-list { display: grid; gap: 1rem; }
 .model-panel-card { overflow: hidden; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 1.2rem; background: rgba(25, 26, 30, 0.88); color: #fff; text-align: left; transition: border-color 0.2s ease, background-color 0.2s ease; &.is-selected { border-color: #ffef63; } }
@@ -671,6 +771,21 @@ const backgroundStyle = computed(() => ({
 @media (min-width: 768px) {
   .model-panel { padding: 1.5rem;
   }
+
+  .model-panel-shell.is-legacy {
+    width: 240px;
+  }
+
+  .legacy-model-icon {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+
+  .legacy-model-copy {
+    strong { font-size: 0.9rem; }
+    span { font-size: 0.72rem; }
+  }
+
   .model-panel-shell { height: min(96dvh, 60rem);
                     width:min(45vw,40rem);
     border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 1.25rem; }

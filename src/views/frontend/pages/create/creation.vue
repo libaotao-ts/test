@@ -22,7 +22,7 @@
               <EditPen />
             </el-icon>
           </div>
-          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+          <div class="edit-box pointer" @click.stop="clickDelete(item, false)">
             <el-icon>
               <Delete />
             </el-icon>
@@ -85,7 +85,7 @@
               <EditPen />
             </el-icon>
           </div>
-          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item)">
+          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item, true)">
             <el-icon>
               <Delete />
             </el-icon>
@@ -467,7 +467,9 @@ const clearPersonaFromConversations = (personaUuid) => {
 }
 
 // 点击删除
-const clickDelete = async(data) => {
+// isPersona 用于区分「我的创作」里的角色和「我的人设」里的人设：
+// 两者的确认文案不同（角色 / 人设），对应 create.deleteCharacterConfirm 与 persona.deleteConfirm。
+const clickDelete = async(data, isPersona = false) => {
   // 默认人设不可删除
   if (data?.is_default) {
     action({
@@ -483,7 +485,7 @@ const clickDelete = async(data) => {
     const result = await action({
       title: t('common.delete'),
       type: 'confuse',
-      message: t('persona.deleteConfirm')
+      message: t(isPersona ? 'persona.deleteConfirm' : 'create.deleteCharacterConfirm')
     })
     if (result) {
       await deleteOC(data.uuid)

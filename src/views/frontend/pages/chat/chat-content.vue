@@ -377,11 +377,13 @@
           :memory-min="currentModelMemoryMin"
           :memory-max="currentModelMemoryMax"
           :background="character.cover || character.avatar"
-          :global-enabled="Boolean(allCharactersModelId)"
+          :global-enabled="Boolean(allCharactersModelId) && currentAppliesGlobal"
+          :frozen-conversation="isCurrentConversationGlobalDisabled"
           :memory-value="currentMemoryLimit"
           :all-characters-memory-limit="allCharactersMemoryLimit"
           :all-characters-model-id="allCharactersModelId || ''"
-          :applies-global="currentAppliesGlobal"
+          :legacy-models="showLegacyModels"
+          :model-anchor="modelButtonRef"
           :base-selected-model="baseModelId"
           :base-memory-value="baseMemoryLimit"
           :saving="modelSaving"
@@ -511,12 +513,11 @@
             <div
               class="footer-header-item pointer"
               tabindex="0"
+              ref="modelButtonRef"
               @click="clickModel"
             >
               <div class="footer-header-icon">
-                <img src="@/assets/pic/model-icon.png" alt="model" />
-                <!-- 因为model接口中只返回clientid没有返回checked图片url -->
-                 <!-- <img :src="checkedImg" alt=""> -->
+                <img :src="footerModelIcon" alt="model" />
               </div>
               <div class="footer-header-name">{{ $t('chat.model') }}</div>
             </div>
@@ -759,12 +760,14 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, getModel, changeModels, quarySku, queryCharacter, userChat, deleteMessages, editMessage,
+import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, deleteMessages, editMessage,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
-import { getStorePath } from '@/utils/storeEntry'
+import { getStorePath, usesLegacySubscription } from '@/utils/storeEntry'
+import { ensureModelConfig } from '@/utils/modelConfigCache'
+import { isSubscriptionProduct } from '@/utils/subscriptionBenefits'
 import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
 import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
@@ -1547,6 +1550,7 @@ watch(
 )
 
 const modelShow = ref(false) // 模型选择面板显示状态
+const modelButtonRef = ref(null)
 const modelLoading = ref(false)
 const modelSaving = ref(false)
 const modelMemoryConfig = ref({
@@ -1563,6 +1567,13 @@ const inputRef = ref(null) // 输入框引用
 const modelArr = computed(() => Array.isArray(modelMemoryConfig.value.models)
   ? modelMemoryConfig.value.models
   : [])
+// 老订阅的模型列表只保留给「老订阅账号 + 当前订阅仍有效」的用户。
+// use_old_subscription 是账号归属标记，订阅到期后后端不一定把它改掉，
+// 所以再用 product 判断订阅是否还在有效期内（与全站 isSubscriptionProduct 同一口径），
+// 过期后自动回落到新版模型列表。
+const showLegacyModels = computed(() =>
+  usesLegacySubscription(user.value) && isSubscriptionProduct(user.value?.product)
+)
 const allCharactersModelId = computed(() => characterStore.allCharactersModelId)
 const allCharactersMemoryLimit = computed(() => characterStore.allCharactersMemoryLimit)
 const isCurrentConversationGlobalDisabled = computed(() =>
@@ -1574,10 +1585,10 @@ const currentAppliesGlobal = computed(() =>
 )
 const currentModelId = computed(() => characterStore.getConversationModel(chat.value?.init?.conversation) || model.value)
 const baseModelId = computed(() => characterStore.getConversationBaseModel(chat.value?.init?.conversation))
-const currentModel = computed(() => modelArr.value.find(item => item.client_id === currentModelId.value) || {})
+const currentModel = computed(() => modelArr.value.find(item => String(item.client_id ?? '') === String(currentModelId.value ?? '')) || {})
 const currentConversationTokens = computed(() => modelMemoryConfig.value.current_conversation_tokens || 0)
 const displayedConversationTokens = computed(() => {
-  if (allCharactersModelId.value) return currentConversationTokens.value
+  if (currentAppliesGlobal.value) return currentConversationTokens.value
   return Number(modelMemoryConfig.value.current_conversation_tokens || 0)
 })
 const currentModelMemoryMin = computed(() => modelMemoryConfig.value.memory_slider?.min ?? currentModel.value.memory_min ?? currentModel.value.min ?? 0)
@@ -1588,12 +1599,17 @@ const baseMemoryLimit = computed(() => characterStore.getConversationBaseMemoryL
 const ensureConversationModel = (conversationId = '') => {
   if (!conversationId) return ''
   const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
-  if (target?.model) return target.model
+  // client_id 可能是数字也可能是字符串，统一按字符串比较。
+  const catalogIds = new Set(modelArr.value.map(item => String(item.client_id ?? '')).filter(Boolean))
+  const targetModelId = String(target?.model ?? '')
+  // 列表还没拉到时不校验；已拉到列表但本地模型不在列表里（模型下线 / 换端 / 订阅变更）
+  // 就继续往下选默认值，否则面板里会出现「一个都没选中」。
+  if (targetModelId && (!catalogIds.size || catalogIds.has(targetModelId))) return targetModelId
 
   const serverModelId = modelConfigConversationId.value === conversationId
-    ? modelMemoryConfig.value.current_conversation_model_id
+    ? String(modelMemoryConfig.value.current_conversation_model_id ?? '')
     : ''
-  const modelId = serverModelId
+  const modelId = (catalogIds.has(serverModelId) ? serverModelId : '')
     || modelArr.value.find(item => Number(item.id) === 1)?.client_id
     || modelArr.value[0]?.client_id
   if (modelId) characterStore.setConversationModel(modelId, conversationId, false)
@@ -1716,6 +1732,10 @@ const checkedImg = computed(() => {
   const selected = currentModel.value
   return selected.checked || selected.unchecked || selected.icon || modelIcon
 })
+
+// 旧版模型列表下，底部 Model 按钮的图标要跟着当前选中的模型变化；
+// 新版面板保持原来的固定图标不变。
+const footerModelIcon = computed(() => (showLegacyModels.value ? checkedImg.value : modelIcon))
 
 //灵感提示显示控制状态
 // const Selected =ref(false);
@@ -2864,13 +2884,7 @@ const modelList = async() => {
 
   modelLoading.value = true
   try {
-    const res = await getModel({
-      conversationId,
-      memoryLimit: requestMemoryLimit
-    })
-    const config = Array.isArray(res)
-      ? { models: res, memory_slider: {}, current_conversation_tokens: 0, current_conversation_model_id: '' }
-      : res
+    const config = await ensureModelConfig(conversationId, requestMemoryLimit)
     if (!config || !Array.isArray(config.models) || !config.models.length) return
 
     saveModelConfig(config)
@@ -2880,18 +2894,22 @@ const modelList = async() => {
       const fallbackLimit = Number(config.memory_slider?.min) || DEFAULT_MEMORY_LIMIT
       characterStore.setConversationMemoryLimit(fallbackLimit, conversationId, false)
     }
-    const validIds = new Set(modelArr.value.map(item => item.client_id))
+    const validIds = new Set(modelArr.value.map(item => String(item.client_id ?? '')).filter(Boolean))
     const target = characterStore.chatArr.find(item => item.init?.conversation === conversationId)
-    const localModelId = characterStore.getConversationBaseModel(conversationId)
+    const localModelId = String(characterStore.getConversationBaseModel(conversationId) ?? '')
+    const serverModelId = String(config.current_conversation_model_id ?? '')
     // 这里只决定会话自己的「默认模型」，不能用全局值，否则关闭全局后无法回到默认（id=1）。
     const preferred = localModelId
     const nextModel = validIds.has(preferred)
       ? preferred
-      : validIds.has(config.current_conversation_model_id)
-        ? config.current_conversation_model_id
+      : validIds.has(serverModelId)
+        ? serverModelId
         : modelArr.value.find(item => Number(item.id) === 1)?.client_id
           || modelArr.value[0]?.client_id
-    if (nextModel && !target?.model) characterStore.setConversationModel(nextModel, conversationId, false)
+    // 本地缓存的模型可能已不在当前接口返回的列表里（换端/老订阅过期/模型下线），
+    // 这种情况下也要回落到有效模型，否则面板和底部按钮都显示不出选中项。
+    const targetModelValid = Boolean(target?.model) && validIds.has(String(target.model))
+    if (nextModel && !targetModelValid) characterStore.setConversationModel(nextModel, conversationId, false)
   } catch (error) {
     console.error('get model 请求失败:', error)
   } finally {
@@ -2914,29 +2932,45 @@ const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conver
     conversationId,
     memoryLimit: globalMemoryLimit,
     modelId: globalModelId,
-    applyToAll: true
+    applyToAll: false
   }, { silent: true })
   if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
   globalModelSyncByConversation.set(conversationId, signature)
 }
 
-const handleModelPanelSave = async({ modelId, globalEnabled, applyToCurrent = false, memoryLimit }) => {
+const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
   const conversationId = chat.value?.init?.conversation || ''
   const normalizedModelId = String(modelId || '').trim()
   const normalizedMemoryLimit = Number(memoryLimit)
   if (!conversationId || !normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || modelSaving.value) return
 
   const useGlobal = Boolean(globalEnabled)
-  // 全局打开但当前角色不套用：只对当前会话生效，保留全局状态给其他会话。
-  const applyGlobalForThisConversation = useGlobal && Boolean(applyToCurrent)
+  const previousGlobalModelId = characterStore.allCharactersModelId
+  const previousGlobalMemoryLimit = characterStore.allCharactersMemoryLimit
 
   modelSaving.value = true
   try {
+    // 先保存所有已有会话的本地快照：全局接口会暂时覆盖它们，随后需要恢复。
+    const existingConversationSettings = characterStore.chatArr
+      .map(item => {
+        const id = item?.init?.conversation
+        if (!id || id === conversationId) return null
+        const localModelId = characterStore.getConversationBaseModel(id)
+        const localMemoryLimit = characterStore.getConversationBaseMemoryLimit(id)
+        // 优先恢复会话自身原值；只有从未建立本地快照时才回退到旧全局值。
+        const modelId = localModelId || previousGlobalModelId
+        const memoryLimit = localMemoryLimit > 0
+          ? localMemoryLimit
+          : Number(previousGlobalMemoryLimit || 0)
+        return modelId && memoryLimit > 0 ? { conversationId: id, modelId, memoryLimit } : null
+      })
+      .filter(Boolean)
+
     const result = await changeModels({
       conversationId,
       memoryLimit: normalizedMemoryLimit,
       modelId: normalizedModelId,
-      applyToAll: applyGlobalForThisConversation
+      applyToAll: useGlobal
     }, { silent: true })
 
     if (result?.success !== true) {
@@ -2944,26 +2978,36 @@ const handleModelPanelSave = async({ modelId, globalEnabled, applyToCurrent = fa
     }
 
     if (useGlobal) {
-      if (applyGlobalForThisConversation) {
-        // 当前角色套用全局：修改的是全局模型/记忆，其他会话跟着更新。
-        characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
-        characterStore.clearConversationGlobalModelDisabled(conversationId)
-        // 下一次聊天前重新同步全局设置
-        globalModelSyncByConversation.delete(conversationId)
-      } else {
-        // 当前角色不套用全局：只写当前会话自己的模型/记忆，全局保持不变。
-        characterStore.setConversationGlobalModelDisabled(conversationId, true)
-        characterStore.setConversationModel(normalizedModelId, conversationId)
-        characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
-        globalModelSyncByConversation.delete(conversationId)
-      }
-    } else {
-      // 关闭全局：所有会话的全局状态一起失效，当前会话写入自己的设置。
-      characterStore.clearModelForAll()
-      characterStore.clearAllConversationGlobalDisabled()
+      // 当前会话开启全局时，先把本次全局值保存为它的本地原本配置。
+      // 这样关闭全局后不会退回创建时的默认模型/记忆。
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+
+      // 当前会话和新会话使用全局；其他已有会话恢复各自原本设置。
+      characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
+      characterStore.clearConversationGlobalModelDisabled(conversationId)
+      characterStore.freezeExistingGlobalConversations(conversationId)
+
+      // 全局接口可能暂时覆盖旧会话，恢复所有已有会话保存过的本地模型/记忆。
+      const restoreResults = await Promise.all(existingConversationSettings.map(item =>
+        changeModels({
+          conversationId: item.conversationId,
+          memoryLimit: item.memoryLimit,
+          modelId: item.modelId,
+          applyToAll: false
+        }, { silent: true })
+      ))
+      if (restoreResults.some(restore => restore?.success !== true)) {
+        throw new Error('已有会话模型设置恢复失败')
+      }
       globalModelSyncByConversation.clear()
+    } else {
+      // 关闭当前会话的套用状态：只保存当前会话自己的配置，不删除全局默认值。
+      // 因此其他已套用全局的会话和后续新会话仍然继续使用全局。
+      characterStore.setConversationGlobalModelDisabled(conversationId, true)
+      characterStore.setConversationModel(normalizedModelId, conversationId)
+      characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+      globalModelSyncByConversation.delete(conversationId)
     }
     modelShow.value = false
   } catch (error) {

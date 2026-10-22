@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { getStoreSetting } from '@/utils/api'
+import { getNewUserEntitlements, getStoreSetting } from '@/utils/api'
 
 // 支付系统认的商品 id 是 `com.aismart.webchat.<名字>` 这一套，
 // 而远程配置 subscriptions_config 里给的是短名（如 elite.yearly）。
@@ -24,6 +24,48 @@ const TIER_CONFIG_KEYS = ['basic_config', 'premium_config', 'elite_config']
 // ---------------------------------------------------------------------------
 const subscriptionsConfig = ref(null)
 let inflight = null
+let storeSettingCache = null
+let storeSettingInflight = null
+const entitlementCache = new Map()
+const entitlementInflight = new Map()
+
+// 按用户预加载首购资格，避免订阅页先显示原价再切换成首购价。
+export const ensureSubscriptionEntitlement = async(userId) => {
+  const id = String(userId || '').trim()
+  if (!id) return null
+  if (entitlementCache.has(id)) return entitlementCache.get(id)
+  if (entitlementInflight.has(id)) return entitlementInflight.get(id)
+
+  const request = getNewUserEntitlements({ userId: id })
+    .then((res) => {
+      entitlementCache.set(id, res || {})
+      return res || {}
+    })
+    .catch(() => null)
+    .finally(() => { entitlementInflight.delete(id) })
+  entitlementInflight.set(id, request)
+  return request
+}
+
+export const clearSubscriptionEntitlement = (userId = '') => {
+  const id = String(userId || '').trim()
+  if (id) entitlementCache.delete(id)
+}
+
+// 应用启动时预加载完整商店配置；商店页打开时直接复用这份响应，避免再次等待接口。
+export const ensureStoreSetting = async() => {
+  if (storeSettingCache) return storeSettingCache
+  if (storeSettingInflight) return storeSettingInflight
+  storeSettingInflight = getStoreSetting()
+    .then((res) => {
+      storeSettingCache = res
+      if (res?.subscriptions_config) setSubscriptionsConfig(res.subscriptions_config)
+      return res
+    })
+    .catch(() => null)
+    .finally(() => { storeSettingInflight = null })
+  return storeSettingInflight
+}
 
 export const setSubscriptionsConfig = (config) => {
   if (config && typeof config === 'object') subscriptionsConfig.value = config
@@ -31,15 +73,8 @@ export const setSubscriptionsConfig = (config) => {
 
 export const ensureSubscriptionsConfig = async() => {
   if (subscriptionsConfig.value) return subscriptionsConfig.value
-  if (inflight) return inflight
-  inflight = getStoreSetting()
-    .then((res) => {
-      setSubscriptionsConfig(res?.subscriptions_config)
-      return subscriptionsConfig.value
-    })
-    .catch(() => null)
-    .finally(() => { inflight = null })
-  return inflight
+  const res = await ensureStoreSetting()
+  return subscriptionsConfig.value || res?.subscriptions_config || null
 }
 
 // 新版订阅是 `com.aismart.webchat.<档位>.<周期>` 两段式；老版（monthly / trial_week…）只有一段。

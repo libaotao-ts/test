@@ -13,11 +13,12 @@ export const STORE_ROUTE_NAMES = ['store', 'store1']
 
 const OLD_SUBSCRIPTION_FIELDS = ['use_old_subscription', '_use_old_subscription']
 
+export const usesLegacySubscription = (user) => !!user && OLD_SUBSCRIPTION_FIELDS.some((field) => Boolean(user[field]))
+
 export const getStorePath = () => {
   const user = useMainStore().user
   // user 还没加载（未登录 / 首次进页）时按「没有字段」处理，走新页
-  const useOld = !!user && OLD_SUBSCRIPTION_FIELDS.some((field) => Boolean(user[field]))
-  return useOld ? '/store' : '/store1'
+  return usesLegacySubscription(user) ? '/store' : '/store1'
 }
 
 // 「当前已经在商店页上了」。用路由名而不是 fullPath 判断：

@@ -115,7 +115,7 @@
                 >
                   {{ ctaLabel }}
                 </button>
-                <div v-if="card.note" class="period-note">{{ card.note }}</div>
+                <div class="period-note">{{ card.note }}</div>
               </article>
             </div>
 
@@ -232,9 +232,10 @@ import gemSingleImage from '@/assets/pic/gems1.png'
 import gemChestImage from '@/assets/pic/gems2.png'
 import { config } from '@/config/data.ts' //引入订阅数据
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { getStoreSetting, getNewUserEntitlements } from '@/utils/api'
 import {
   ensureSubscriptionsConfig,
+  ensureStoreSetting,
+  ensureSubscriptionEntitlement,
   isTieredSubscriptionProduct,
   readField,
   readSetmealRight,
@@ -896,7 +897,7 @@ const parsePaymentMethod = (remoteConfig) => {
 // 获取购买配置项
 const storeSetting = async() => {
   try {
-    const res = await getStoreSetting()
+    const res = await ensureStoreSetting()
 
     Object.keys(config).forEach((key) => {
       if (res[key]) {
@@ -951,7 +952,7 @@ const loadSubscriptionEntitlement = async() => {
     return
   }
   try {
-    const res = await getNewUserEntitlements({ userId: user.value.user_id })
+    const res = await ensureSubscriptionEntitlement(user.value.user_id)
     canBuyFirstSubscription.value = res?.[FIRST_SUBSCRIPTION_ENTITLEMENT] === true
   } catch (error) {
     console.warn('[store] 首购资格读取失败，按非首购展示', error)
@@ -1093,9 +1094,9 @@ const makeSetmealHasPowerItems = () => {
   color: transparent;
   
   /* 4. 叠加多层文字阴影实现霓虹发光效果 */
-  filter: 
-  drop-shadow(0 0 4px rgba(177, 195, 255, 0.8))
-          drop-shadow(0 0 10px rgba(215, 199, 237, 0.5));
+  // filter: 
+  // drop-shadow(0 0 4px rgba(177, 195, 255, 0.8))
+  //         drop-shadow(0 0 10px rgba(215, 199, 237, 0.5));
         }
 
         .panel-title-image {
@@ -1425,6 +1426,7 @@ const makeSetmealHasPowerItems = () => {
             justify-content: center;
             flex-wrap: wrap;
             gap: 2px 8px;
+            min-height: 60px;
           }
 
           .period-per-week {
@@ -1495,6 +1497,7 @@ const makeSetmealHasPowerItems = () => {
 
           // 单价后缀在 ru / it 下远长于中文（$0.77/неделя），必须允许折行
           .period-note {
+            min-height: 31px;
             margin-top: 2px;
             font-size: 12px;
             line-height: 1.3;

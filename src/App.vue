@@ -8,6 +8,7 @@ import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
 import { storeToRefs } from 'pinia'
@@ -18,6 +19,8 @@ import { settingStore } from './store/notPresist'
 import { useI18n } from 'vue-i18n'
 import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { ensureStoreSetting, ensureSubscriptionEntitlement } from '@/utils/subscriptionPlans'
+import { ensureModelConfig } from '@/utils/modelConfigCache'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -94,6 +97,20 @@ onMounted(async() => {
     requestAnimationFrame(() => {
       isShellReady.value = true
     })
+  }
+  // 订阅页需要的远程套餐/宝石配置在启动时后台预加载，进入商店时直接复用缓存。
+  void ensureStoreSetting()
+  // 用户资料完成后按 userId 预加载首购资格，订阅页直接复用，避免先显示原价再切换折扣。
+  watch(user, (nextUser) => {
+    const userId = nextUser?.user_id
+    if (userId) void ensureSubscriptionEntitlement(userId)
+  }, { immediate: true })
+  // 当前会话模型目录后台预加载；进入聊天页后会按会话记忆上限复用缓存。
+  const characterStore = useCharacterInfo()
+  const conversationId = characterStore.chat?.init?.conversation
+  if (conversationId) {
+    const memoryLimit = characterStore.getConversationMemoryLimit(conversationId) || 4000
+    void ensureModelConfig(conversationId, memoryLimit)
   }
   // 切换语言会整页重载，本地缓存里的角色内容/灵感句子还是上一次语言的：
   // 启动后对比一次语言标记，变了就按新语言重新拉一遍（失败只告警，不影响启动流程）

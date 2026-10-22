@@ -303,8 +303,11 @@ const claimTask = async(data) => {
     }
 
     .benefits-box {
+      scrollbar-width: none;
       width: calc(100% - 40px);
-      max-width: 100%;
+      // 桌面/全屏下限制内容宽度：签到卡片是 7 列等分，铺满 1920 宽时每格被拉得
+      // 很扁、任务行也空得发虚。移动端仍按屏幕宽度自适应。
+      max-width: 560px;
       min-width: 0;
       box-sizing: border-box;
       margin: 20px;
