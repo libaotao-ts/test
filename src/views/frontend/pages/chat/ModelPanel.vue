@@ -65,18 +65,29 @@
           </section>
 
           <div class="model-panel-apply-row">
-            <span>{{ t('chat.applyToAllCharacters') }}</span>
+            <span>{{ t('chat.globalModelApply') }}</span>
             <button
               class="model-panel-switch pointer"
-              :class="{ 'is-on': draftApplyToAll }"
+              :class="{ 'is-on': draftGlobalEnabled }"
               type="button"
               role="switch"
-              :aria-checked="draftApplyToAll"
-              @click="toggleApplyToAll"
+              :aria-checked="draftGlobalEnabled"
+              @click="toggleGlobalEnabled"
             >
               <span></span>
             </button>
           </div>
+          <button
+            type="button"
+            class="model-panel-local-toggle pointer"
+            :class="{ 'is-disabled': !canToggleCurrent, 'is-off': !draftAppliesGlobal }"
+            :disabled="!canToggleCurrent"
+            role="switch"
+            :aria-checked="draftAppliesGlobal"
+            @click="toggleAppliesGlobal"
+          >
+            {{ t('chat.applyToCurrentCharacter') }}
+          </button>
 
           <section class="model-panel-models">
             <h3>{{ t('chat.chooseChatModel') }}</h3>
@@ -157,9 +168,12 @@ const props = defineProps({
   baseSelectedModel: { type: String, default: '' },
   baseMemoryValue: { type: [Number, String], default: 0 },
   background: { type: String, default: '' },
-  applyToAll: { type: Boolean, default: false },
+  // 全局开关当前状态：是否已经存在一套全局模型/记忆（影响所有会话）。
+  globalEnabled: { type: Boolean, default: false },
   allCharactersMemoryLimit: { type: [Number, String], default: 0 },
   allCharactersModelId: { type: String, default: '' },
+  // 当前会话是否正在套用全局；只有 globalEnabled 为 true 时才有意义。
+  appliesGlobal: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   loading: { type: Boolean, default: false }
 })
@@ -256,10 +270,18 @@ const sortedModels = computed(() => props.models
 const memoryMinNumber = computed(() => toNumber(props.memoryMin))
 const memoryMaxNumber = computed(() => Math.max(memoryMinNumber.value, toNumber(props.memoryMax)))
 const draftModelId = ref(props.selectedModel)
-const draftApplyToAll = ref(props.applyToAll)
+// 「套用全局」：决定全局模型/记忆是否存在，是全局级开关。
+const draftGlobalEnabled = ref(props.globalEnabled)
+// 「套用至当前角色」：只决定当前会话显示/修改全局值还是自己的原本值。
+const draftAppliesGlobal = ref(props.globalEnabled && props.appliesGlobal)
 const memoryLimit = ref(memoryMinNumber.value)
 const initialMemoryValue = computed(() => Math.min(
-  Math.max(toNumber(props.applyToAll ? props.allCharactersMemoryLimit : props.memoryValue), memoryMinNumber.value),
+  Math.max(
+    toNumber(props.globalEnabled && props.appliesGlobal
+      ? props.allCharactersMemoryLimit
+      : props.memoryValue),
+    memoryMinNumber.value
+  ),
   memoryMaxNumber.value
 ))
 
@@ -271,7 +293,8 @@ watch(
       return
     }
     draftModelId.value = props.selectedModel
-    draftApplyToAll.value = props.applyToAll
+    draftGlobalEnabled.value = props.globalEnabled
+    draftAppliesGlobal.value = props.globalEnabled && props.appliesGlobal
     memoryLimit.value = initialMemoryValue.value
   }
 )
@@ -286,9 +309,36 @@ watch(
   { immediate: true }
 )
 
-const toggleApplyToAll = () => {
-  const wasAppliedToAll = draftApplyToAll.value
-  const globalMemoryValue = initialMemoryValue.value
+const hasGlobalSettings = computed(() => Boolean(props.allCharactersModelId && toNumber(props.allCharactersMemoryLimit) > 0))
+// 只有全局已打开、且确实存在全局设置时，当前角色才能选择是否套用全局。
+const canToggleCurrent = computed(() => hasGlobalSettings.value && draftGlobalEnabled.value)
+
+// 「套用至当前角色」只切换当前会话的数据来源：全局值 ↔ 会话原本值。
+const toggleAppliesGlobal = () => {
+  if (!canToggleCurrent.value) return
+  draftAppliesGlobal.value = !draftAppliesGlobal.value
+  if (draftAppliesGlobal.value) {
+    // 套用全局：显示全局模型和记忆，保存时修改的是全局。
+    draftModelId.value = props.allCharactersModelId || props.selectedModel
+    memoryLimit.value = Math.min(
+      Math.max(toNumber(props.allCharactersMemoryLimit), memoryMinNumber.value),
+      memoryMaxNumber.value
+    )
+  } else {
+    // 不套用全局：显示当前会话原本的模型和记忆，保存时只修改当前会话。
+    draftModelId.value = props.baseSelectedModel || props.selectedModel
+    memoryLimit.value = Math.min(
+      Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
+      memoryMaxNumber.value
+    )
+  }
+}
+
+// 「套用全局」是全局级开关：打开 = 用当前草稿创建/更新全局，关闭 = 删除全局。
+const toggleGlobalEnabled = () => {
+  const wasEnabled = draftGlobalEnabled.value
+  const currentScopeModelId = props.selectedModel
+  const currentScopeMemoryValue = initialMemoryValue.value
   const localModelId = props.baseSelectedModel || props.selectedModel
   const localMemoryValue = Math.min(
     Math.max(toNumber(props.baseMemoryValue), memoryMinNumber.value),
@@ -296,22 +346,21 @@ const toggleApplyToAll = () => {
   )
 
   // 判断草稿是否相对「当前作用域」发生过修改：
-  // - 全局开启时，基准是全局值；
-  // - 全局关闭时，基准是当前会话原本的值。
-  const draftChangedBeforeToggle = wasAppliedToAll
-    ? (draftModelId.value !== props.selectedModel
-        || toNumber(memoryLimit.value) !== globalMemoryValue)
-    : (draftModelId.value !== localModelId
-        || toNumber(memoryLimit.value) !== localMemoryValue)
+  // - 全局打开且当前角色套用全局时，基准是全局值；
+  // - 否则基准是当前会话原本的值。
+  const draftChangedBeforeToggle = draftModelId.value !== currentScopeModelId
+    || toNumber(memoryLimit.value) !== currentScopeMemoryValue
 
-  draftApplyToAll.value = !wasAppliedToAll
-  if (draftApplyToAll.value) {
+  draftGlobalEnabled.value = !wasEnabled
+  // 打开全局时当前角色默认加入全局；关闭全局时当前角色自然回到原本设置。
+  draftAppliesGlobal.value = draftGlobalEnabled.value
+  if (draftGlobalEnabled.value) {
     // 没改过草稿时切到全局：显示现有全局模型和记忆。
     // 如果用户先改了草稿再开启，则保留草稿，保存时提交为全局。
     if (!draftChangedBeforeToggle) {
       draftModelId.value = props.allCharactersModelId || props.selectedModel
       memoryLimit.value = Math.min(
-        Math.max(toNumber(props.allCharactersMemoryLimit || globalMemoryValue), memoryMinNumber.value),
+        Math.max(toNumber(props.allCharactersMemoryLimit || currentScopeMemoryValue), memoryMinNumber.value),
         memoryMaxNumber.value
       )
     }
@@ -328,14 +377,17 @@ const toggleApplyToAll = () => {
 const saveDraft = () => {
   emit('save', {
     modelId: draftModelId.value,
-    applyToAll: draftApplyToAll.value,
+    globalEnabled: draftGlobalEnabled.value,
+    // 全局没打开时，「套用至当前角色」无意义，一律按 false 提交。
+    applyToCurrent: draftGlobalEnabled.value && draftAppliesGlobal.value,
     memoryLimit: toNumber(memoryLimit.value)
   })
 }
 
 const hasUnsavedChanges = computed(() =>
   draftModelId.value !== props.selectedModel
-  || draftApplyToAll.value !== props.applyToAll
+  || draftGlobalEnabled.value !== props.globalEnabled
+  || draftAppliesGlobal.value !== (props.globalEnabled && props.appliesGlobal)
   || toNumber(memoryLimit.value) !== initialMemoryValue.value
 )
 
@@ -382,8 +434,8 @@ const backgroundStyle = computed(() => ({
 
 .model-panel-shell {
   position: relative;
-  width: min(100%, 42rem);
-  height: min(100dvh, 60rem);
+  width: 100%;
+  height: 100dvh;
   overflow: hidden;
   color: #fff;
   background:
@@ -580,6 +632,29 @@ const backgroundStyle = computed(() => ({
 .model-panel-unsaved-save:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+.model-panel-local-toggle {
+  width: 100%;
+  min-height: 2.8rem;
+  margin: -0.9rem 0 1.6rem;
+  border: 1px solid rgba(255, 239, 99, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(255, 239, 99, 0.07);
+  color: #ffef63;
+  font: inherit;
+  font-weight: 600;
+}
+
+.model-panel-local-toggle.is-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.model-panel-local-toggle.is-off {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .model-panel-muted { color: rgba(255, 255, 255, 0.62); }

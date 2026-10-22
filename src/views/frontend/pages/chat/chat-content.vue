@@ -377,10 +377,11 @@
           :memory-min="currentModelMemoryMin"
           :memory-max="currentModelMemoryMax"
           :background="character.cover || character.avatar"
-          :apply-to-all="Boolean(allCharactersModelId)"
+          :global-enabled="Boolean(allCharactersModelId)"
           :memory-value="currentMemoryLimit"
           :all-characters-memory-limit="allCharactersMemoryLimit"
           :all-characters-model-id="allCharactersModelId || ''"
+          :applies-global="currentAppliesGlobal"
           :base-selected-model="baseModelId"
           :base-memory-value="baseMemoryLimit"
           :saving="modelSaving"
@@ -1564,6 +1565,13 @@ const modelArr = computed(() => Array.isArray(modelMemoryConfig.value.models)
   : [])
 const allCharactersModelId = computed(() => characterStore.allCharactersModelId)
 const allCharactersMemoryLimit = computed(() => characterStore.allCharactersMemoryLimit)
+const isCurrentConversationGlobalDisabled = computed(() =>
+  characterStore.isConversationGlobalModelDisabled(chat.value?.init?.conversation || '')
+)
+// 当前会话是否正在显示/修改全局设置（全局存在且该会话没有单独退出）。
+const currentAppliesGlobal = computed(() =>
+  Boolean(allCharactersModelId.value) && !isCurrentConversationGlobalDisabled.value
+)
 const currentModelId = computed(() => characterStore.getConversationModel(chat.value?.init?.conversation) || model.value)
 const baseModelId = computed(() => characterStore.getConversationBaseModel(chat.value?.init?.conversation))
 const currentModel = computed(() => modelArr.value.find(item => item.client_id === currentModelId.value) || {})
@@ -2847,7 +2855,10 @@ const modelList = async() => {
 
   const DEFAULT_MEMORY_LIMIT = 4000
   const savedMemoryLimit = characterStore.getConversationBaseMemoryLimit(conversationId)
-  const requestMemoryLimit = allCharactersModelId.value && allCharactersMemoryLimit.value !== null
+  const usesGlobalForThisConversation = Boolean(allCharactersModelId.value)
+    && allCharactersMemoryLimit.value !== null
+    && !characterStore.isConversationGlobalModelDisabled(conversationId)
+  const requestMemoryLimit = usesGlobalForThisConversation
     ? allCharactersMemoryLimit.value
     : (savedMemoryLimit > 0 ? savedMemoryLimit : DEFAULT_MEMORY_LIMIT)
 
@@ -2891,6 +2902,7 @@ const modelList = async() => {
 const globalModelSyncByConversation = new Map()
 
 const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conversation || '') => {
+  if (characterStore.isConversationGlobalModelDisabled(conversationId)) return
   const globalModelId = allCharactersModelId.value
   const globalMemoryLimit = allCharactersMemoryLimit.value
   if (!conversationId || !globalModelId || globalMemoryLimit === null) return
@@ -2908,15 +2920,15 @@ const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conver
   globalModelSyncByConversation.set(conversationId, signature)
 }
 
-const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
+const handleModelPanelSave = async({ modelId, globalEnabled, applyToCurrent = false, memoryLimit }) => {
   const conversationId = chat.value?.init?.conversation || ''
   const normalizedModelId = String(modelId || '').trim()
   const normalizedMemoryLimit = Number(memoryLimit)
   if (!conversationId || !normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || modelSaving.value) return
 
-  // 保存前该会话实际生效的值：用于判断这次是否真的改过模型/记忆。
-  const previousModelId = characterStore.getConversationModel(conversationId)
-  const previousMemoryLimit = characterStore.getConversationMemoryLimit(conversationId)
+  const useGlobal = Boolean(globalEnabled)
+  // 全局打开但当前角色不套用：只对当前会话生效，保留全局状态给其他会话。
+  const applyGlobalForThisConversation = useGlobal && Boolean(applyToCurrent)
 
   modelSaving.value = true
   try {
@@ -2924,28 +2936,34 @@ const handleModelPanelSave = async({ modelId, applyToAll, memoryLimit }) => {
       conversationId,
       memoryLimit: normalizedMemoryLimit,
       modelId: normalizedModelId,
-      applyToAll: Boolean(applyToAll)
+      applyToAll: applyGlobalForThisConversation
     }, { silent: true })
 
     if (result?.success !== true) {
       throw new Error(result?.message || '模型设置保存失败')
     }
 
-    if (applyToAll) {
-      const hasExplicitModel = characterStore.isConversationModelExplicit(conversationId)
-      const hasExplicitMemory = characterStore.isConversationMemoryExplicit(conversationId)
-      const modelChanged = normalizedModelId !== previousModelId
-      const memoryChanged = normalizedMemoryLimit !== previousMemoryLimit
-      characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
-      // 开启全局时，只有「该会话从未显式保存过」且「本次确实改过」才把它记成原本值。
-      // 没改过就直接保存全局时不动会话，避免把全局值当成会话默认值。
-      if (!hasExplicitModel && modelChanged) characterStore.setConversationModel(normalizedModelId, conversationId)
-      if (!hasExplicitMemory && memoryChanged) characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+    if (useGlobal) {
+      if (applyGlobalForThisConversation) {
+        // 当前角色套用全局：修改的是全局模型/记忆，其他会话跟着更新。
+        characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
+        characterStore.clearConversationGlobalModelDisabled(conversationId)
+        // 下一次聊天前重新同步全局设置
+        globalModelSyncByConversation.delete(conversationId)
+      } else {
+        // 当前角色不套用全局：只写当前会话自己的模型/记忆，全局保持不变。
+        characterStore.setConversationGlobalModelDisabled(conversationId, true)
+        characterStore.setConversationModel(normalizedModelId, conversationId)
+        characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+        globalModelSyncByConversation.delete(conversationId)
+      }
     } else {
-      // 关闭全局后的保存就是写当前会话自己的模型和记忆。
+      // 关闭全局：所有会话的全局状态一起失效，当前会话写入自己的设置。
       characterStore.clearModelForAll()
+      characterStore.clearAllConversationGlobalDisabled()
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+      globalModelSyncByConversation.clear()
     }
     modelShow.value = false
   } catch (error) {

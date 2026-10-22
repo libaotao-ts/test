@@ -277,6 +277,9 @@ const claimTask = async(data) => {
   .benefits {
     width: 100dvw;
     height: 100dvh;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -300,6 +303,10 @@ const claimTask = async(data) => {
     }
 
     .benefits-box {
+      width: calc(100% - 40px);
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       margin: 20px;
       border: 2px solid #9483ff;
       // height: 700px;
@@ -309,6 +316,7 @@ const claimTask = async(data) => {
       padding: 30px;
       padding-top: 10px;
       overflow-y: auto;
+      overflow-x: hidden;
       padding-bottom: 50px;
 
       .benefits-checkin-card {
@@ -407,8 +415,12 @@ const claimTask = async(data) => {
 
       .benefits-item {
         width: calc(100% - 20px);
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         height: 90px;
-        margin-left: 10px;
+        // 方向跟随 <html dir>：阿拉伯语 rtl 下自动镜像，其他语言保持从左到右
+        margin-inline-start: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -418,7 +430,7 @@ const claimTask = async(data) => {
         margin-top: 20px;
 
         .benefits-item-icon {
-          margin-right: 10px;
+          margin-inline-end: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -435,6 +447,10 @@ const claimTask = async(data) => {
         }
 
         .benefits-item-text-box {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-align: start;
           .benefits-item-title {
             font-size: 15px;
             color: #fff;
@@ -447,24 +463,31 @@ const claimTask = async(data) => {
         }
 
         .benefits-item-coins {
-          width: 40px;
-          height: 100%;
+          flex: 0 0 48px;
+          width: 48px;
+          height: 48px;
+          margin: 0 12px;
+          position: relative;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-left: auto;
-          margin-right: 15px;
-          position: relative;
 
           img {
-            max-width: 100%;
-            max-height: 100%;
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
           }
 
           .benefits-item-coins-count {
+            margin-top:10px;
             position: absolute;
+            inset: 50% auto auto 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
             font-size: 12px;
-            bottom: 20px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
           }
         }
 

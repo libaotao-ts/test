@@ -34,6 +34,8 @@ const characterInfoHook = defineStore('info', {
     // 用来判断开启全局时要不要把当前选择同时落到会话。
     explicitConversationModels: {} as Record<string, boolean>,
     explicitConversationMemoryLimits: {} as Record<string, boolean>,
+    // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
+    conversationGlobalModelDisabled: {} as Record<string, boolean>,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -134,7 +136,9 @@ const characterInfoHook = defineStore('info', {
     getConversationModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      return this.allCharactersModelId || target?.model || ''
+      const localModel = target?.model || ''
+      if (this.conversationGlobalModelDisabled[id]) return localModel
+      return this.allCharactersModelId || localModel
     },
     getConversationBaseModel(conversationId = '') {
       const id = conversationId || this.curConversationId
@@ -170,8 +174,26 @@ const characterInfoHook = defineStore('info', {
       this.allCharactersModelId = null
       this.allCharactersMemoryLimit = null
     },
+    setConversationGlobalModelDisabled(conversationId = '', disabled = true) {
+      const id = conversationId || this.curConversationId
+      if (!id) return
+      if (disabled) this.conversationGlobalModelDisabled[id] = true
+      else delete this.conversationGlobalModelDisabled[id]
+    },
+    isConversationGlobalModelDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.conversationGlobalModelDisabled[id])
+    },
+    clearConversationGlobalModelDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (id) delete this.conversationGlobalModelDisabled[id]
+    },
+    clearAllConversationGlobalDisabled() {
+      this.conversationGlobalModelDisabled = {}
+    },
     getConversationMemoryLimit(conversationId = '') {
       const id = conversationId || this.curConversationId
+      if (this.conversationGlobalModelDisabled[id]) return Number(this.conversationMemoryLimits[id] || 0)
       if (this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
         return Number(this.allCharactersMemoryLimit)
       }
@@ -263,6 +285,7 @@ const characterInfoHook = defineStore('info', {
         delete this.conversationMemoryLimits[conversationId]
         delete this.explicitConversationModels[conversationId]
         delete this.explicitConversationMemoryLimits[conversationId]
+        delete this.conversationGlobalModelDisabled[conversationId]
         // 会话都删了，别在列表里留一个再也点不掉的未读角标
         this.markConversationRead(conversationId)
         if (conversationId === this.curConversationId) {
@@ -300,6 +323,7 @@ const characterInfoHook = defineStore('info', {
       this.conversationMemoryLimits = {}
       this.explicitConversationModels = {}
       this.explicitConversationMemoryLimits = {}
+      this.conversationGlobalModelDisabled = {}
       this.clearAllInspiration()
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
@@ -485,6 +509,7 @@ const characterInfoHook = defineStore('info', {
         this.conversationMemoryLimits = {};
         this.explicitConversationModels = {};
         this.explicitConversationMemoryLimits = {};
+        this.conversationGlobalModelDisabled = {};
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){
