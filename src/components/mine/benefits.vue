@@ -23,6 +23,57 @@
         @claim="handleCheckInClaim"
         @get-more="handleCheckInGetMore"
       />
+      <div
+        class="share-creation-card"
+        role="button"
+        tabindex="0"
+        @click="showShareCreationDialog = true"
+        @keydown.enter="showShareCreationDialog = true"
+        @keydown.space.prevent="showShareCreationDialog = true"
+      >
+        <div class="share-creation-icon" aria-hidden="true">✦</div>
+        <div class="share-creation-copy">
+          <div class="share-creation-title">分享你的创作</div>
+          <div class="share-creation-description">公开发布你的 AI 图片或视频，并提交链接供人工审核。</div>
+        </div>
+        <div class="share-creation-action">赚取宝石 →</div>
+      </div>
+      <button class="invite-friends-card" type="button" @click="openInviteDialog">
+        <div class="invite-friends-icon">♧</div>
+        <div class="invite-friends-copy">
+          <div class="invite-friends-title">邀请好友，赚取宝石</div>
+          <div class="invite-friends-description">分享邀请码，符合资格的好友加入后，你即可获得宝石。</div>
+        </div>
+        <div class="invite-friends-action">邀请好友 →</div>
+      </button>
+      <!-- 社群任务：本地 mock 数据，沿用每日任务的展示样式 -->
+      <div class="benefit-center">
+        <div class="benefit-center-left">
+          <div class="benefit-center-left-title">{{ getTaskHeaderTitle(socialTaskGroup.header.title) }}</div>
+          <div class="benefit-center-left-span">{{ socialTaskGroup.header.subtitle }}</div>
+        </div>
+        <div class="benefit-center-right"><img src="@/assets/pic/coinsIcn.png" alt="" /></div>
+      </div>
+      <div class="benefits-item" v-for="item in socialTaskGroup.tasks" :key="item.task_id">
+        <div class="benefits-item-icon">
+          <img :src="resolveTaskIcon(item.icon)" alt="" />
+        </div>
+        <div class="benefits-item-text-box">
+          <div class="benefits-item-title">{{ item.title }}</div>
+          <div class="benefits-item-span">{{ item.subtitle }}</div>
+        </div>
+        <div class="benefits-item-coins">
+          <img src="@/assets/pic/coins2.png" alt="" />
+          <div class="benefits-item-coins-count">{{ item.reward }}</div>
+        </div>
+        <div
+          class="benefits-item-btn"
+          :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
+          @click="claimTask(item)"
+        >
+          {{ item.state ? t('claim.claim') : t('common.go') }}
+        </div>
+      </div>
       <!-- 每日任务 -->
       <div class="benefits-item" v-for="item in dialyTask" :key="item.task_id">
         <div class="benefits-item-icon"><img src="../../assets/pic/sublogo.png" alt="" /></div>
@@ -71,7 +122,10 @@
           {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
+
     </div>
+    <ShareCreationDialog v-model="showShareCreationDialog" :gems="gems" />
+    <InviteDialog v-model="showInviteDialog" :user-id="user?.user_id" />
   </div>
 </template>
 
@@ -79,6 +133,8 @@
 import defaultTaskIcon from '@/assets/pic/sublogo.png'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
+import ShareCreationDialog from './share-creation-dialog.vue'
+import InviteDialog from './invite-dialog.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { router } from '@/router'
 import { useMainStore } from '@/store/main'
@@ -101,6 +157,8 @@ const route = useRoute()
 const setStore = settingStore()
 const { t } = useI18n()
 const gems = ref(0)
+const showShareCreationDialog = ref(false)
+const showInviteDialog = ref(false)
 const dialyTask = ref([
   {
     task_id: 'a0537a2e-0c5d-4f9d-9a46-c086fc1cb234',
@@ -113,6 +171,27 @@ const dialyTask = ref([
   }
 ])
 const taskArr = ref()
+const socialTaskGroup = {
+  key: 'social',
+  header: {
+    title: '<B-16-w>Social Tasks</B-16-w>',
+    subtitle: 'Follow to earn gems'
+  },
+  tasks: [
+    {
+      task_id: '7b2c9e41-6f3a-4d8b-9c1e-2a5f7d0b3c64',
+      icon: 'social_x',
+      title: 'X',
+      subtitle: 'x',
+      reward: 10,
+      url: 'https://x.com/emarachat',
+      action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
+      state: 0
+    }
+  ]
+}
+
+const getTaskHeaderTitle = (title) => String(title || '').replace(/<\/?B-16-w>/g, '')
 
 const resolveTaskIcon = (icon) => {
   try {
@@ -125,6 +204,10 @@ const resolveTaskIcon = (icon) => {
 const clickCoins = () => {
   setStore.showBenefits = false
   router.push('/store')
+}
+
+const openInviteDialog = () => {
+  showInviteDialog.value = true
 }
 
 // === 每日签到卡片：与签到弹窗共用 useCheckIn 控制器，状态经当天缓存天然同步 ===
@@ -208,6 +291,12 @@ const fetchTaskData = async() => {
 
 const claimTask = async(data) => {
   const obj = parseActionParams(data.action)
+
+  if (obj.action === 'action' && obj.type === 'elink') {
+    const url = obj.link || data.url
+    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    return
+  }
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
@@ -312,6 +401,126 @@ const claimTask = async(data) => {
 
       .benefits-checkin-card {
         margin-bottom: 12px;
+      }
+
+      .share-creation-card {
+        width: calc(100% - 20px);
+        min-height: 96px;
+        margin: 18px 0 12px 10px;
+        padding: 14px 16px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid rgba(237, 194, 119, 0.38);
+        border-radius: 18px;
+        background: linear-gradient(110deg, #211b15 0%, #17130f 100%);
+        cursor: pointer;
+
+        &:focus-visible {
+          outline: 2px solid #edc277;
+          outline-offset: 2px;
+        }
+
+        .share-creation-icon {
+          flex: 0 0 56px;
+          width: 56px;
+          height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 16px;
+          background: #f1c477;
+          color: #24190d;
+          font-size: 30px;
+          line-height: 1;
+        }
+
+        .share-creation-copy {
+          min-width: 0;
+          flex: 1;
+
+          .share-creation-title {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.4;
+          }
+
+          .share-creation-description {
+            margin-top: 3px;
+            color: #a9a29a;
+            font-size: 13px;
+            line-height: 1.5;
+          }
+        }
+
+        .share-creation-action {
+          flex: 0 0 auto;
+          color: #edc277;
+          font-size: 14px;
+          font-weight: 600;
+          white-space: nowrap;
+        }
+      }
+
+      .invite-friends-card {
+        width: calc(100% - 20px);
+        min-height: 96px;
+        margin: 18px 0 26px 10px;
+        padding: 14px 16px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid rgba(237, 194, 119, 0.38);
+        border-radius: 18px;
+        background: linear-gradient(110deg, #211b15 0%, #17130f 100%);
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+
+        .invite-friends-icon {
+          flex: 0 0 56px;
+          width: 56px;
+          height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 16px;
+          background: #f1c477;
+          color: #24190d;
+          font-size: 38px;
+          line-height: 1;
+        }
+
+        .invite-friends-copy {
+          min-width: 0;
+          flex: 1;
+
+          .invite-friends-title {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.4;
+          }
+
+          .invite-friends-description {
+            margin-top: 3px;
+            color: #a9a29a;
+            font-size: 13px;
+            line-height: 1.5;
+          }
+        }
+
+        .invite-friends-action {
+          flex: 0 0 auto;
+          color: #edc277;
+          font-size: 14px;
+          font-weight: 600;
+          white-space: nowrap;
+        }
       }
 
       .benefits-close-btn {
@@ -532,5 +741,6 @@ const claimTask = async(data) => {
         }
       }
     }
+
   }
 </style>

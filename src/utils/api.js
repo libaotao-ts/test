@@ -2,11 +2,29 @@ import http from './http'
 import axios from 'axios'
 import { createChatStreamProgressHandler, parseChatStreamResponse } from './chatStreamParser'
 
-let chatStreamEnabledRequest
+let chatStreamEnabledCache
 
-export const getChatStreamEnabled = () => {
-  if (!chatStreamEnabledRequest) {
-    chatStreamEnabledRequest = getStoreSetting({ silent: true })
+const getChatStreamEnabledCacheKey = () => {
+  try {
+    return String(localStorage.getItem('currentUserId') || '')
+  } catch {
+    return ''
+  }
+}
+
+export const invalidateChatStreamEnabledCache = () => {
+  chatStreamEnabledCache = null
+}
+
+export const getChatStreamEnabled = ({ forceRefresh = false } = {}) => {
+  const cacheKey = getChatStreamEnabledCacheKey()
+
+  if (forceRefresh) {
+    invalidateChatStreamEnabledCache()
+  }
+
+  if (!chatStreamEnabledCache || chatStreamEnabledCache.key !== cacheKey) {
+    const request = getStoreSetting({ silent: true })
       .then((remoteConfig) => {
         let chatStreamConfig = remoteConfig?.chat_stream_config
         if (typeof chatStreamConfig === 'string') {
@@ -24,12 +42,18 @@ export const getChatStreamEnabled = () => {
         )
       })
       .catch((error) => {
+        // 失败时不能保留兜底值，否则网络恢复后仍会一直沿用流式输出。
+        if (chatStreamEnabledCache?.request === request) {
+          invalidateChatStreamEnabledCache()
+        }
         console.warn('读取聊天流式配置失败，沿用流式输出:', error)
         return true
       })
+
+    chatStreamEnabledCache = { key: cacheKey, request }
   }
 
-  return chatStreamEnabledRequest
+  return chatStreamEnabledCache.request
 }
 
 // 创建用户or获取用户信息
@@ -617,6 +641,34 @@ export const claimMessageReward = async(params) => {
 //获取聊天激励状态
 export const getMessageReward = async(params) => {
   return http.get('/v3/ai/claimMessageReward', {
+    ...params
+  })
+}
+
+//邀请好友获取奖励
+export const getInviteReward = async(params) => {
+  return http.post('/v3/ai/referral/info', {
+    ...params
+  })
+}
+
+//输入邀请码获取奖励
+export const claimInviteReward = async(params, config = {}) => {
+  return http.post('/v3/ai/referral/redeem', {
+    ...params
+  }, config)
+}
+
+//获取社群的提交记录
+export const getSocialSubmission = async(params) => {
+  return http.get('/v3/ai/social-promotion/status', {
+    ...params
+  })
+}
+
+//提交社群的创作
+export const submitSocialCreation = async(params) => {
+  return http.post('/v3/ai/social-promotion/submissions', {
     ...params
   })
 }
