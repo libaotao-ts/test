@@ -131,18 +131,19 @@ const characterInfoHook = defineStore('info', {
     addChat(newChat: Chat) {
       // 新会话在全局开启时，先把当时的全局值写成本会话原本值。
       // 这样以后退出全局时，仍能恢复到创建会话时继承的模型和记忆上限。
-      const conversationId = newChat.init?.conversation
-      const target = newChat as any
+      // 复制顶层对象，避免为了写入本地快照而污染调用方持有的 newChat。
+      const chat = { ...newChat } as any
+      const conversationId = chat.init?.conversation
       if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
-        target.model = this.allCharactersModelId
+        chat.model = this.allCharactersModelId
         this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
       }
-      if (conversationId && this.autoGenGlobalEnabled && target.auto_gen === undefined) {
-        target.auto_gen = true
+      if (conversationId && this.autoGenGlobalEnabled && chat.auto_gen === undefined) {
+        chat.auto_gen = true
       }
-      this.chatArr.unshift(newChat)
+      this.chatArr.unshift(chat)
       this.curConversationId = conversationId
-      this.setInspiration(conversationId, newChat.init.topic)
+      this.setInspiration(conversationId, chat.init.topic)
       this.markConversationRead(conversationId)
     },
     getConversationModel(conversationId = '') {
@@ -236,11 +237,21 @@ const characterInfoHook = defineStore('info', {
       this.conversationGlobalModelDisabled = {}
     },
     // 全局配置保存后，已有会话固定使用自己的模型/记忆；之后新建会话不写入该标记，继续跟随全局。
-    freezeExistingGlobalConversations(excludeConversationId = '') {
+    // 对于尚未在本地建立快照的旧会话，用开启全局前的值补齐，避免冻结后读到空值。
+    freezeExistingGlobalConversations(
+      excludeConversationId = '',
+      fallbackModelId: string | null = null,
+      fallbackMemoryLimit: number | null = null
+    ) {
       const excludedId = String(excludeConversationId || '')
       this.chatArr.forEach((item: any) => {
         const id = item?.init?.conversation
-        if (id && id !== excludedId) this.conversationGlobalModelDisabled[id] = true
+        if (!id || id === excludedId) return
+        if (!item.model && fallbackModelId) item.model = fallbackModelId
+        if (!this.conversationMemoryLimits[id] && Number(fallbackMemoryLimit) > 0) {
+          this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)
+        }
+        this.conversationGlobalModelDisabled[id] = true
       })
       if (excludedId) delete this.conversationGlobalModelDisabled[excludedId]
     },

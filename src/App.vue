@@ -107,6 +107,7 @@ onMounted(async() => {
   }, { immediate: true })
   // 当前会话模型目录后台预加载；进入聊天页后会按会话记忆上限复用缓存。
   const characterStore = useCharacterInfo()
+  await characterStore.$hydrate()
   const conversationId = characterStore.chat?.init?.conversation
   if (conversationId) {
     const memoryLimit = characterStore.getConversationMemoryLimit(conversationId) || 4000

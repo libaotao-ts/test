@@ -35,6 +35,7 @@
               class="legacy-model-card pointer"
               :class="{ 'is-selected': isDraftModel(item) }"
               type="button"
+              :disabled="saving"
               @click="selectLegacyModel(item)"
             >
               <span class="legacy-model-icon">
@@ -402,7 +403,7 @@ watch(
 )
 
 const selectLegacyModel = (item) => {
-  if (!item?.client_id) return
+  if (!item?.client_id || props.saving || isDraftModel(item)) return
   draftModelId.value = item.client_id
   emit('save', {
     modelId: draftModelId.value,

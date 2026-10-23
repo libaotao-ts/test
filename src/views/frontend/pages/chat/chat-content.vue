@@ -766,7 +766,7 @@ import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { getStorePath, usesLegacySubscription } from '@/utils/storeEntry'
-import { ensureModelConfig } from '@/utils/modelConfigCache'
+import { ensureModelConfig, clearModelConfigCache } from '@/utils/modelConfigCache'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits'
 import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
@@ -1954,6 +1954,7 @@ watch(
 )
 
 watch(() => user.value?.product, (newVal) => {
+  clearModelConfigCache()
   if (chat.value?.messages?.length > 0 && user.value?.product) {
     chat.value.messages = chat.value.messages?.map(item => {
       if (item.masked) {
@@ -3007,6 +3008,25 @@ const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conver
   globalModelSyncByConversation.set(conversationId, signature)
 }
 
+const restoreConversationModel = async(item) => {
+  const params = {
+    conversationId: item.conversationId,
+    memoryLimit: item.memoryLimit,
+    modelId: item.modelId,
+    applyToAll: false
+  }
+  let lastResult = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      lastResult = await changeModels(params, { silent: true })
+      if (lastResult?.success === true) return lastResult
+    } catch {
+      lastResult = null
+    }
+  }
+  return lastResult
+}
+
 const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
   const conversationId = chat.value?.init?.conversation || ''
   const normalizedModelId = String(modelId || '').trim()
@@ -3047,35 +3067,50 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
     }
 
     if (useGlobal) {
-      // 当前会话开启全局时，先把本次全局值保存为它的本地原本配置。
-      // 这样关闭全局后不会退回创建时的默认模型/记忆。
+      // 全局接口会暂时覆盖旧会话；先更新服务端，再恢复所有已有会话的本地模型/记忆。
+      const restoreResults = await Promise.all(existingConversationSettings.map(restoreConversationModel))
+      const failedRestores = existingConversationSettings.filter((_, index) =>
+        restoreResults[index]?.success !== true
+      )
+
+      // 全局值先写入本地，保证恢复失败的会话与服务端当前状态一致；
+      // 成功恢复的会话再切回自己的快照并冻结。
+      characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
-
-      // 当前会话和新会话使用全局；其他已有会话恢复各自原本设置。
-      characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
       characterStore.clearConversationGlobalModelDisabled(conversationId)
-      characterStore.freezeExistingGlobalConversations(conversationId)
 
-      // 全局接口可能暂时覆盖旧会话，恢复所有已有会话保存过的本地模型/记忆。
-      const restoreResults = await Promise.all(existingConversationSettings.map(item =>
-        changeModels({
-          conversationId: item.conversationId,
-          memoryLimit: item.memoryLimit,
-          modelId: item.modelId,
-          applyToAll: false
-        }, { silent: true })
-      ))
-      if (restoreResults.some(restore => restore?.success !== true)) {
-        throw new Error('已有会话模型设置恢复失败')
+      existingConversationSettings.forEach((item, index) => {
+        if (restoreResults[index]?.success === true) {
+          characterStore.setConversationModel(item.modelId, item.conversationId, false)
+          characterStore.setConversationMemoryLimit(item.memoryLimit, item.conversationId, false)
+          characterStore.setConversationGlobalModelDisabled(item.conversationId, true)
+        } else {
+          characterStore.setConversationModel(normalizedModelId, item.conversationId, false)
+          characterStore.setConversationMemoryLimit(normalizedMemoryLimit, item.conversationId, false)
+          characterStore.clearConversationGlobalModelDisabled(item.conversationId)
+        }
+      })
+
+      if (!failedRestores.length) {
+        characterStore.freezeExistingGlobalConversations(
+          conversationId,
+          previousGlobalModelId || normalizedModelId,
+          previousGlobalMemoryLimit || normalizedMemoryLimit
+        )
       }
+      clearModelConfigCache()
       globalModelSyncByConversation.clear()
+      if (failedRestores.length) {
+        throw new Error(`已有会话模型设置恢复失败（${failedRestores.length} 个会话）`)
+      }
     } else {
       // 关闭当前会话的套用状态：只保存当前会话自己的配置，不删除全局默认值。
       // 因此其他已套用全局的会话和后续新会话仍然继续使用全局。
       characterStore.setConversationGlobalModelDisabled(conversationId, true)
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
+      clearModelConfigCache(conversationId)
       globalModelSyncByConversation.delete(conversationId)
     }
     modelShow.value = false

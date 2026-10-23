@@ -137,8 +137,8 @@ export const changeModels = (params, config = {}) => {
 }
 
 // 获取当前会话的模型列表/记忆配置
-export const getModel = (params = {}) => {
-  return http.get('/v3/ai/models', params)
+export const getModel = (params = {}, config = {}) => {
+  return http.get('/v3/ai/models', params, config)
 }
 
 // 获取sku列表
@@ -184,15 +184,15 @@ export const claimDailyReward = (params) => {
 }
 
 // 获取购买项配置
-export const getStoreSetting = () => {
-  return http.post('/v3/ai/remoteconfig')
+export const getStoreSetting = (config = {}) => {
+  return http.post('/v3/ai/remoteconfig', {}, config)
 }
 
 // 新用户商品购买资格（sum2 Gem Pass / sum3 Weekly Pro）：是否可购由后端 entitlement 收口。
-export const getNewUserEntitlements = (params) => {
+export const getNewUserEntitlements = (params, config = {}) => {
   return http.get('/v3/ai/entitlements', {
     ...params
-  })
+  }, config)
 }
 
 // 解锁图片或角色

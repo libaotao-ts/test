@@ -236,6 +236,7 @@ import {
   ensureSubscriptionsConfig,
   ensureStoreSetting,
   ensureSubscriptionEntitlement,
+  clearSubscriptionEntitlement,
   isTieredSubscriptionProduct,
   readField,
   readSetmealRight,
@@ -719,6 +720,8 @@ const handlePaymentReturn = async() => {
 
   try {
     await mainStore.updateUser()
+    if (paymentSucceeded && currentUserId) clearSubscriptionEntitlement(currentUserId)
+    await loadSubscriptionEntitlement()
     await refreshTopupBonus()
   } catch (error) {
     console.warn('[store] 支付回跳后刷新用户失败，先按原数据展示', error)
@@ -726,6 +729,10 @@ const handlePaymentReturn = async() => {
 
   setTimeout(() => {
     mainStore.updateUser()
+      .then(() => {
+        if (paymentSucceeded && currentUserId) clearSubscriptionEntitlement(currentUserId)
+        return loadSubscriptionEntitlement()
+      })
       .then(() => refreshTopupBonus())
       .catch((error) => {
         console.warn('[store] 支付回跳补刷用户数据失败', error)
@@ -886,6 +893,7 @@ const parsePaymentMethod = (remoteConfig) => {
 const storeSetting = async() => {
   try {
     const res = await ensureStoreSetting()
+    if (!res || typeof res !== 'object') return
 
     Object.keys(config).forEach((key) => {
       if (res[key]) {
