@@ -615,16 +615,19 @@ const goChat = (item) => {
 // 创建角色聊天
 const createNewChatData = async(character, loading) => {
   try {
+    const autoGen = store.autoGenGlobalEnabled
     const res = await userChat({
       userId: user.value?.user_id,
-      character: character.uuid
+      character: character.uuid,
+      auto_gen: autoGen
     })
     console.log('init chat 响应:', res)
     const obj = {
       info: character,
       init: res,
       messages: [],
-      ts: new Date()
+      ts: new Date(),
+      auto_gen: autoGen
     }
     store.addChat(obj)
     loading.close()

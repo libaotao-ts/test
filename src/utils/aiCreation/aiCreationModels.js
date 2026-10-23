@@ -254,7 +254,8 @@ export const normalizeHistoryCard = (payload = {}) => {
     resultUrl,
     // 部分历史视频把视频本身放在 cover；它不能作为 <video poster> 图片使用。
     posterUrl: mediaType === MEDIA_TYPE.VIDEO && posterUrl === resultUrl ? '' : posterUrl,
-    prompt: resolvePreviewPrompt(payload)
+    prompt: resolvePreviewPrompt(payload),
+    ...(payload.paid === undefined ? {} : { paid: payload.paid })
   }
 }
 

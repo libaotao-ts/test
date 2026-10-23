@@ -85,16 +85,16 @@
               </button>
             </div>
 
-            <!-- 计费周期。顺序按配置的 index 排（年→月→周），每张卡自带下单按钮，
-                 所以底下不再放一个总 CTA —— 那会和「买哪一张」对不上。 -->
-            <div class="period-cards">
+            <!-- 计费周期。顺序按后端套餐的 index 排，卡片数量也完全跟随后端返回，
+                 后端上/下架哪个周期，这里就显示哪个周期。 -->
+            <div class="period-cards" :style="{ '--period-columns': periodColumnCount }">
               <article
                 v-for="card in periodCards"
                 :key="card.key"
                 class="period-card"
-                :class="{ selected: selectedPeriod === card.key, 'is-disabled': card.disabled }"
+                :class="{ 'is-disabled': card.disabled }"
                 :style="{ '--tier-color': card.highlightColor || activeHighlightColor }"
-                @click="selectedPeriod = card.key"
+                @click="buyPeriod(card.key)"
               >
                 <span v-if="card.badge" class="period-badge">{{ card.badge }}</span>
                 <div class="period-name">{{ card.name }}</div>
@@ -113,7 +113,7 @@
                   :disabled="card.disabled"
                   @click.stop="buyPeriod(card.key)"
                 >
-                  {{ ctaLabel }}
+                  {{ card.cta }}
                 </button>
                 <div class="period-note">{{ card.note }}</div>
               </article>
@@ -177,7 +177,7 @@
               :key="item.name"
               type="button"
               class="gem-row"
-              :class="{ selected: !isBelow && selectedGem === index, 'has-bonus': item.data.showBonus }"
+              :class="{ 'has-bonus': item.data.showBonus }"
               @click="selectAndBuyGem(index)"
             >
               <span v-if="item.data.showBonus" class="gem-row-tag">+{{ bonusText(item.data.bonus) }}</span>
@@ -254,7 +254,7 @@ import {
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { Check, Close } from '@element-plus/icons-vue'
@@ -267,16 +267,14 @@ const { t, te } = useI18n()
 
 const router = useRouter()
 const route = useRoute()
-const isBelow = useMediaQuery('(max-width: 767px)')
+
 // ≥900 起两块面板并排显示，顶部那两个 tab 就藏起来；窄屏才回到「一次看一个」。
 // 用 computed 控制 v-show，而不是靠 CSS 去覆盖 v-show 写下的 inline display:none
 // （那样得靠 !important 硬顶，很容易在后面被别人改坏）。
 const isWideLayout = useMediaQuery('(min-width: 900px)')
 const showSubscribePanel = computed(() => isWideLayout.value || activeTab.value === 'subscribe')
 const showGemsPanel = computed(() => isWideLayout.value || activeTab.value === 'gems')
-const selectedGem = ref(0)
-
-// ---- 订阅套餐：档位（基本/高级/精英）× 周期（每周/每月/年缴）= 9 种组合 ----
+// 订阅套餐
 // 权益、价格、首购价、主题色全部由 remote 接口的 subscriptions_config 下发。
 const subscriptionsConfig = ref(null)
 
@@ -296,7 +294,6 @@ const FIRST_SUBSCRIPTION_ENTITLEMENT = 'can_buy_first_subscription'
 const canBuyFirstSubscription = ref(false)
 
 const TIER_KEYS = ['basic', 'premium', 'elite']
-const PERIOD_KEYS = ['weekly', 'monthly', 'yearly']
 const TIER_CONFIG_KEY = {
   basic: 'basic_config',
   premium: 'premium_config',
@@ -347,14 +344,19 @@ const { user } = storeToRefs(mainStore)
 // 知道「够不够宽到并排」——就是上面那个 isWideLayout。
 // 原来那套 layoutMode / updateLayout / isStacked 在样式里根本没有对应规则，
 // 是个空转的 resize 监听，这次一并删掉了。
-// 周期判定：productId 的后缀最可靠（basic.weekly → weekly），
-// 退回 name 里的关键字（BasicMonthSetmeal → month，注意不是 monthly）。
+// 周期名统一从后端套餐自身解析，不再用前端写死的 [week, month, year] 过滤：
+// 后端上/下架哪个周期，页面就跟着显示哪个周期。
+// productId 的后缀最可靠（basic.weekly → weekly），退回 name 里的关键字
+// （BasicMonthSetmeal → month，注意不是 monthly）。
 const resolvePeriodKey = (setmeal) => {
   const productId = readField(setmeal, 'productId')
-  const suffix = typeof productId === 'string' ? productId.split('.').pop() : ''
-  if (PERIOD_KEYS.includes(suffix)) return suffix
+  const suffix = typeof productId === 'string' ? productId.split('.').pop().trim().toLowerCase() : ''
+  if (suffix) return suffix
   const name = String(readField(setmeal, 'name') || '').toLowerCase()
-  return PERIOD_KEYS.find((key) => name.includes(key === 'monthly' ? 'month' : key)) || ''
+  if (name.includes('week')) return 'weekly'
+  if (name.includes('month')) return 'monthly'
+  if (name.includes('year')) return 'yearly'
+  return ''
 }
 
 // 单元格三态：true → 勾，false → 叉，其余原样显示（1.5k / 10% / ∞ …）
@@ -395,6 +397,7 @@ const tierSetmeals = computed(() => {
 
 // 某档在指定周期下的那一条
 const setmealFor = (tierKey, periodKey) => {
+  if (!periodKey) return null
   const list = subscriptionsConfig.value?.[TIER_CONFIG_KEY[tierKey]]
   if (!Array.isArray(list)) return null
   return list.find((item) => resolvePeriodKey(item) === periodKey) ?? null
@@ -504,6 +507,8 @@ const periodCards = computed(() =>
       return {
         key: periodKey,
         name: localText(`store.plan.period.${periodKey}`, readField(setmeal, 'title')),
+        // 每张卡用自己的 upgradeTitle，避免按钮文案跟着「当前选中周期」串到别的卡上。
+        cta: localText('store.plan.cta', readField(setmeal, 'upgradeTitle')),
         // 大号那行是「折算到每周」的价，右面跟一条总价（$39.99 總計）
         perWeek: durationText(durationRaw),
         perWeekAmount: duration.amount,
@@ -536,6 +541,18 @@ const activeHighlightColor = computed(() =>
   readField(activeSetmeal.value, 'highlight_color') || readField(tierSetmeals.value[0], 'highlight_color') || '#CAD1FF'
 )
 
+// 周期卡列数跟随后端返回的条数，不再写死 2/3 列。
+const periodColumnCount = computed(() => Math.max(periodCards.value.length, 1))
+
+// 切换档位后，当前选中的周期可能不在该档的返回列表里（各档周期不一定一致），
+// 统一回落到该档的第一张卡。
+watch(periodCards, (cards) => {
+  if (!cards.length) return
+  if (!cards.some((card) => card.key === selectedPeriod.value)) {
+    selectedPeriod.value = cards[0].key
+  }
+})
+
 // 档位色是 remote 下发的 hex，这里转成带透明度的 rgba 给选中列的底色用。
 // 用 color-mix() 少写这几行也行，但远程色值不可控（万一下发的是 8 位 hex 或色名就整条失效），
 // 在 JS 里转换能明确兜底。
@@ -549,11 +566,6 @@ const hexToRgba = (hex, alpha) => {
 const tierColorSoft = computed(() => hexToRgba(activeHighlightColor.value, 0.18) || 'rgba(255, 255, 255, 0.07)')
 const tierColorEdge = computed(() => hexToRgba(activeHighlightColor.value, 0.45) || 'rgba(255, 255, 255, 0.16)')
 
-const ctaLabel = computed(() => localText('store.plan.cta', readField(activeSetmeal.value, 'upgradeTitle')))
-
-// ---- What Gems Do ----
-// 优先使用本地翻译；如果某个环境/旧 locale 尚未补上 key，再回退到 remote 标题。
-// 底部三条规则继续使用已有的 store.tradeRule.*，这三个 key 已同步到 11 个语言文件。
 const gemRuleTitle = computed(() => {
   const remoteTitle = String(readField(otherConfig.value, 'gem_rule_title') ?? '').trim()
   return localText('store.gemsRule.title', remoteTitle)
@@ -734,14 +746,9 @@ const gemFinalTotal = (item) => {
   return topupPercent.value > 0 ? Math.round(base * (1 + topupPercent.value / 100)) : base
 }
 
-// 点整行 = 选中它 + 走下单流程。
-// 之前 row 的点击直接调 handleGemClick，而 selectedGem 从头到尾没人写过，
-// 所以那个高亮永远停在第一档上、点哪都没反应。
-// 选中态在「弹确认框之前」就更新 —— 用户取消后高亮也留在他刚点的那一档上，
-// 比弹回原来那档更符合直觉。
+// 点整行直接走支付，不再先记录选中项，也不弹二次确认框。
 const selectAndBuyGem = (index) => {
-  selectedGem.value = index
-  handleGemClick(index)
+  void handleGemClick(index)
 }
 
 const handleGemClick = async(index) => {
@@ -756,26 +763,7 @@ const handleGemClick = async(index) => {
   // 宝石购买不属于订阅：清掉可能残留的订阅 attempt，避免支付回调时误当作订阅成功
   clearSubscriptionAttempt(user.value?.user_id || localStorage.getItem('currentUserId'))
 
-  // 先确认再跳支付。宝石是直接扣钱的，点错一行就开支付窗太容易误触发。
-  // 文案复用已有 key（标题 common.confirm、按钮 subscribe.buyNow / common.cancel），
-  // 正文用「数量 + 单价」拼，不新增 i18n。
-  try {
-    await ElMessageBox.confirm(
-      `x${gemFinalTotal(gemSetmeal)} ${t('gems.gemsUnit')} · ${gemSetmeal.data.price}`,
-      t('common.confirm'),
-      {
-        confirmButtonText: t('subscribe.buyNow'),
-        cancelButtonText: t('common.cancel'),
-        type: 'warning',
-        // ElMessageBox 默认是浅色的，弹在深色的商店页上很跳。
-        // 用 customClass 把这一处调成深色（样式见文件末尾那段非 scoped 的 style）。
-        customClass: 'store-confirm-box'
-      }
-    )
-  } catch {
-    return // 取消
-  }
-
+  // 直接进入支付，不再显示二次确认框。
   const Loading = ElLoading.service({
     lock: true,
     text: t('common.loading'),
@@ -935,13 +923,21 @@ const storeSetting = async() => {
     console.error('get store 请求失败:', error)
   }
 }
-// 初始选中项取远程的 default_product（形如 elite.yearly），解析不了就用页面默认值。
+// 初始选中项取远程的 default_product（形如 elite.yearly）；周期是否可买
+// 以后端当前返回的套餐为准，不再在前端写死周期白名单。
 const applyDefaultSelection = () => {
   const preset = readField(subscriptionsConfig.value?.subscription_ui_config, 'default_product')
-  if (typeof preset !== 'string' || !preset.includes('.')) return
-  const [tier, period] = preset.split('.')
-  if (TIER_KEYS.includes(tier)) selectedTier.value = tier
-  if (PERIOD_KEYS.includes(period)) selectedPeriod.value = period
+  if (typeof preset === 'string' && preset.includes('.')) {
+    const [tier, period] = preset.split('.')
+    if (TIER_KEYS.includes(tier)) selectedTier.value = tier
+    if (period) selectedPeriod.value = period
+  }
+  // 默认周期不在当前档位的返回列表里（例如后端已下架周卡）时，回落到第一张卡。
+  const cards = periodCards.value
+  if (!cards.length) return
+  if (!cards.some((card) => card.key === selectedPeriod.value)) {
+    selectedPeriod.value = cards[0].key
+  }
 }
 
 // 首购资格。失败或字段缺失一律按「非首购」处理，绝不沿用上一次的结果
@@ -1353,17 +1349,12 @@ const makeSetmealHasPowerItems = () => {
         }
 
         // ---------- 计费周期卡 ----------
-        // 三张必须同时可见才能左右对比，所以窄屏也保持三列
-        //
-        // 下面的 .period-badge / .period-price / .period-weekly 都写了
-        // `direction: ltr; unicode-bidi: isolate`：这几处是「数字 + 拉丁单位」的混排
-        // （$1.92/yr、60% off、$99.99），阿拉伯语下会被 bidi 算法重排成 yr/$1.92、off 60%。
-        // 它们本质是数值，按 LTR 单向渲染才对。别把这两行加到会翻译成阿拉伯语的文案节点上
-        // （.period-name / .period-note / .cta-label 都保持自然方向）。
+        // 列数由 periodColumnCount 按后端返回的套餐条数注入，不再写死。
         .period-cards {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(var(--period-columns, 2), minmax(0, 1fr));
           gap: clamp(8px, 2vw, 24px);
+          max-width: 920px;
           margin: 0 auto 18px;
         }
 
@@ -1380,6 +1371,13 @@ const makeSetmealHasPowerItems = () => {
           box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
           cursor: pointer;
           transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+          @media (hover: hover) {
+            &:hover:not(.is-disabled) {
+              box-shadow: inset 0 0 0 2px var(--tier-color, var(--store-accent)),
+                0 14px 30px -18px rgba(0, 0, 0, 0.9);
+            }
+          }
 
           &.selected {
             transform: translateY(-2px);
@@ -1426,7 +1424,7 @@ const makeSetmealHasPowerItems = () => {
             justify-content: center;
             flex-wrap: wrap;
             gap: 2px 8px;
-            min-height: 60px;
+            min-height: 43px;
           }
 
           .period-per-week {

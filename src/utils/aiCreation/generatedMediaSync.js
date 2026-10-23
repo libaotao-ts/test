@@ -139,7 +139,8 @@ const buildCharacterMediaCard = (entry, characterId) => {
     type: entry.mediaType,
     ...(isVideo ? { video: resultUrl } : { image: resultUrl }),
     cover: entry.posterUrl,
-    description: entry.prompt
+    description: entry.prompt,
+    paid: entry.paid
   })
   if (!card) return null
   card.characterId = String(characterId || '')

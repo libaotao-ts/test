@@ -36,6 +36,8 @@ const characterInfoHook = defineStore('info', {
     explicitConversationMemoryLimits: {} as Record<string, boolean>,
     // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
     conversationGlobalModelDisabled: {} as Record<string, boolean>,
+    // 自动生图全局默认值：一旦开启不会被单个会话关闭操作清除。
+    autoGenGlobalEnabled: false,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -135,6 +137,9 @@ const characterInfoHook = defineStore('info', {
         target.model = this.allCharactersModelId
         this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
       }
+      if (conversationId && this.autoGenGlobalEnabled && target.auto_gen === undefined) {
+        target.auto_gen = true
+      }
       this.chatArr.unshift(newChat)
       this.curConversationId = conversationId
       this.setInspiration(conversationId, newChat.init.topic)
@@ -163,6 +168,38 @@ const characterInfoHook = defineStore('info', {
     isConversationModelExplicit(conversationId = '') {
       const id = conversationId || this.curConversationId
       return Boolean(this.explicitConversationModels[id])
+    },
+    setConversationAutoGen(conversationId = '', enabled = false) {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = Boolean(enabled)
+        if (enabled) delete target.autoGenDisabled
+      }
+    },
+    enableAutoGenForAll() {
+      this.autoGenGlobalEnabled = true
+      this.chatArr.forEach((item: any) => {
+        // 重新选择「Apply to all characters」时要撤销此前的单会话关闭标记；
+        // 否则该会话虽然重新确认开启全局，右侧栏再次打开仍会被旧的
+        // autoGenDisabled 逻辑读成关闭状态。
+        delete item.autoGenDisabled
+        item.auto_gen = true
+      })
+    },
+    isConversationAutoGenEnabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
+      return Boolean(this.autoGenGlobalEnabled)
+    },
+    markConversationAutoGenDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = false
+        target.autoGenDisabled = true
+      }
     },
     setModelCatalog(catalog: any) {
       if (!catalog || !Array.isArray(catalog.models)) return
@@ -412,17 +449,34 @@ const characterInfoHook = defineStore('info', {
     },
     // 聊天图片解锁
     unlockChatPhoto(data: any) {
-      // 从this.chatArr中找到sku对应的图片，解锁
+      // 从 this.chatArr 中找到 sku 对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
-      // console.log('unlockChatPhoto', data, target)
       if (target) {
-        const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
+        // 聊天里的生成图片不一定带 sku，按 sku 或原图地址两种方式匹配。
+        const index = target.messages.findIndex((t: any) => {
+          if (data?.sku && t?.sku == data.sku) return true
+          const messageImage = t?.image || t?.message?.image || ''
+          return Boolean(messageImage) && [
+            data?.large,
+            data?.small,
+            data?.blur
+          ].filter(Boolean).includes(messageImage)
+        })
         if (index != -1) {
-          // 创建新对象确保响应式更新
+          // 创建新对象确保响应式更新。注意不要动 masked：
+          // masked 控制的是同一条消息里「文字内容」的模糊遮罩（跟订阅状态走），
+          // 解锁图片不应该顺带把文字也放出来；这里只标记图片已解锁。
+          const previous = target.messages[index]
           target.messages[index] = {
-            ...target.messages[index],
+            ...previous,
             image: data.large,
-            paid: true
+            paid: true,
+            imageUnlocked: true,
+            // 部分消息把图片放在 message.image 上，这里一起替换，
+            // 否则渲染时仍会优先取到旧的模糊地址。
+            ...(previous?.message && typeof previous.message === 'object'
+              ? { message: { ...previous.message, image: data.large } }
+              : {})
           }
         }
       }
