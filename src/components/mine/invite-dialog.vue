@@ -1,22 +1,26 @@
 <template>
 	<div v-if="modelValue" class="invite-dialog-overlay" @click.self="closeInviteDialog">
 		<section class="invite-dialog" role="dialog" aria-modal="true" aria-labelledby="invite-dialog-title">
-			<button class="invite-dialog-close" type="button" aria-label="关闭" @click="closeInviteDialog">×</button>
-			<div class="invite-dialog-eyebrow">好友奖励</div>
-			<h2 id="invite-dialog-title" class="invite-dialog-title">邀请好友，赚取宝石</h2>
-			<p class="invite-dialog-description">分享邀请码，符合资格的好友加入后，你即可获得宝石。</p>
+			<button class="invite-dialog-close" type="button" :aria-label="t('common.close')" @click="closeInviteDialog">×</button>
+			<div class="invite-dialog-eyebrow">{{ t('benefits.invite.eyebrow') }}</div>
+			<h2 id="invite-dialog-title" class="invite-dialog-title">{{ t('benefits.invite.title') }}</h2>
+			<p class="invite-dialog-description">{{ t('benefits.invite.description') }}</p>
 
 			<div class="invite-reward-panel">
 				<img src="@/assets/pic/coinsIcn.png" alt="" />
 				<div>
-					<div class="invite-reward-title">每位符合资格的邀请可获得 {{ inviteInfo.inviter_reward_gems }} 颗宝石</div>
-					<div class="invite-reward-description">好友在网页中输入你的邀请码即可。</div>
+					<div class="invite-reward-title">
+						{{ t('benefits.invite.rewardTitle', { count: inviteInfo.inviter_reward_gems }) }}
+					</div>
+					<div class="invite-reward-description">{{ t('benefits.invite.rewardDescription') }}</div>
 				</div>
 			</div>
 
 			<div class="invite-code-panel">
-				<div class="invite-code-label">你的邀请码</div>
-				<div class="invite-code-value">{{ inviteLoading ? '加载中...' : (inviteInfo.code || '--') }}</div>
+				<div class="invite-code-label">{{ t('benefits.invite.codeLabel') }}</div>
+				<div class="invite-code-value">
+					{{ inviteLoading ? t('benefits.invite.loading') : (inviteInfo.code || '--') }}
+				</div>
 				<div class="invite-code-actions">
 					<button
 						class="invite-copy-button"
@@ -24,15 +28,17 @@
 						:disabled="inviteLoading || !inviteInfo.code"
 						@click="copyInviteCode"
 					>
-						复制邀请码
+						{{ t('benefits.invite.copyCode') }}
 					</button>
-					<button class="invite-share-button" type="button">邀请好友</button>
+					<button class="invite-share-button" type="button">{{ t('benefits.invite.inviteFriend') }}</button>
 				</div>
-				<div class="invite-count">已邀请好友：{{ inviteInfo.invited_count }} / {{ inviteInfo.max_invites }}</div>
+				<div class="invite-count">
+					{{ t('benefits.invite.invitedCount', { count: inviteInfo.invited_count, max: inviteInfo.max_invites }) }}
+				</div>
 			</div>
 
-			<div class="invite-divider"><span></span><div>已有邀请码？</div><span></span></div>
-			<div class="invite-redeem-label">输入邀请码</div>
+			<div class="invite-divider"><span></span><div>{{ t('benefits.invite.divider') }}</div><span></span></div>
+			<div class="invite-redeem-label">{{ t('benefits.invite.redeemLabel') }}</div>
 			<div class="invite-redeem-input">
 				<svg class="invite-ticket-icon" viewBox="0 0 1109 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 					<path d="M128 85.333333a42.666667 42.666667 0 0 0-42.666667 42.666667v768a42.666667 42.666667 0 0 0 42.666667 42.666667h853.333333a42.666667 42.666667 0 0 0 42.666667-42.666667v-768a42.666667 42.666667 0 0 0-42.666667-42.666667h-853.333333z m0-85.333333h853.333333A128 128 0 0 1 1109.333333 128v768a128 128 0 0 1-128 128h-853.333333A128 128 0 0 1 0 896v-768A128 128 0 0 1 128 0z" fill="#cdcdcd" />
@@ -42,7 +48,7 @@
 					v-model="inviteCode"
 					type="text"
 					maxlength="5"
-					placeholder="5位邀请码"
+					:placeholder="t('benefits.invite.placeholder')"
 					autocomplete="off"
 					autocapitalize="characters"
 					spellcheck="false"
@@ -53,7 +59,7 @@
 					v-if="inviteCode && !inviteInfo.redeemed"
 					class="invite-input-clear"
 					type="button"
-					aria-label="清空邀请码"
+					:aria-label="t('benefits.invite.clearCodeAria')"
 					@click="clearInviteCode"
 				>
 					×
@@ -66,10 +72,10 @@
 				type="button"
 				@click="redeemInviteCode"
 			>
-				{{ inviteInfo.redeemed ? '已使用邀请码' : '使用邀请码' }}
+				{{ inviteInfo.redeemed ? t('benefits.invite.redeemedButton') : t('benefits.invite.useCode') }}
 			</button>
-			<p v-if="inviteInfo.redeemed" class="invite-redeem-note">此账号已使用过推荐码</p>
-			<p class="invite-redeem-note">每个账号限使用一次。自我推荐及重复账号不符合资格。</p>
+			<p v-if="inviteInfo.redeemed" class="invite-redeem-note">{{ t('benefits.invite.redeemedNote') }}</p>
+			<p class="invite-redeem-note">{{ t('benefits.invite.note') }}</p>
 		</section>
 	</div>
 </template>
@@ -186,7 +192,7 @@ const redeemInviteCode = async() => {
 			code: inviteCode.value.trim().toUpperCase()
 		}, { silent: true })
 		inviteInfo.value.redeemed = true
-		ElMessage.success('请求成功')
+		ElMessage.success(t('benefits.invite.success'))
 	} catch (error) {
 		console.error('使用邀请码失败:', error)
 		action({

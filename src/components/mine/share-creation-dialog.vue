@@ -14,15 +14,17 @@
           aria-labelledby="share-creation-dialog-title"
           tabindex="-1"
         >
-          <button class="share-dialog-close" type="button" aria-label="關閉" @click="close">
+          <button class="share-dialog-close" type="button" :aria-label="t('common.close')" @click="close">
             <span aria-hidden="true"></span>
           </button>
 
           <header class="share-dialog-hero">
-            <div class="share-dialog-eyebrow">創作者獎勵</div>
-            <h2 id="share-creation-dialog-title" class="share-dialog-title">分享你的創作</h2>
+            <div class="share-dialog-eyebrow">{{ t('benefits.shareCreation.eyebrow') }}</div>
+            <h2 id="share-creation-dialog-title" class="share-dialog-title">
+              {{ t('benefits.shareCreation.title') }}
+            </h2>
             <p class="share-dialog-description">
-              公開發布你的 AI 圖片或影片，並提交連結供人工審核。
+              {{ t('benefits.shareCreation.description') }}
             </p>
           </header>
 
@@ -30,25 +32,27 @@
             <section class="share-reward-panel">
               <img class="share-reward-gem" src='@/assets/pic/coinsIcn.png' alt="" aria-hidden="true" />
               <div class="share-reward-copy">
-                <h3>分享即可賺取寶石</h3>
-                <p>貼文審核通過後即可獲得寶石，獎勵由我們的團隊確認。</p>
+                <h3>{{ t('benefits.shareCreation.rewardTitle') }}</h3>
+                <p>{{ t('benefits.shareCreation.rewardDescription') }}</p>
               </div>
             </section>
 
             <section class="share-panel share-social-panel">
-              <h3 class="share-panel-title">前往社群平台分享</h3>
+              <h3 class="share-panel-title">{{ t('benefits.shareCreation.socialTitle') }}</h3>
               <p class="share-panel-description">
-                選擇平台並開啟，在該平台分享帶有品牌標誌的圖片或影片，再貼上公開貼文連結。
+                {{ t('benefits.shareCreation.socialDescription') }}
               </p>
 
               <button
                 class="share-hashtag"
                 type="button"
-                aria-label="複製 #EmaraChat"
+                :aria-label="t('benefits.shareCreation.copyHashtagAria', { hashtag: '#EmaraChat' })"
                 @click="copyHashtag"
               >
                 <span class="share-hashtag-value">#EmaraChat</span>
-                <span class="share-hashtag-action">點擊複製標籤</span>
+                <span class="share-hashtag-action">
+                  {{ t('benefits.shareCreation.copyHashtagAction') }}
+                </span>
               </button>
 
               <div class="share-platform-grid">
@@ -148,21 +152,21 @@
             </section>
 
             <section class="share-panel share-rules-panel">
-              <h3 class="share-panel-title">活動方式</h3>
+              <h3 class="share-panel-title">{{ t('benefits.shareCreation.rulesTitle') }}</h3>
               <div class="share-rules-list">
-                <p>將 AI 生成的圖片或影片分享到支援的社群平台。</p>
-                <p>請確保貼文為公開，並包含你的創作。</p>
-                <p>分享圖片時，請確保 EmaraChat 浮水印清楚可見。</p>
-                <p>影片中須清楚呈現 EmaraChat 品牌，並在說明或標籤加入 #EmaraChat。</p>
-                <p>在下方貼上貼文連結，我們的團隊將進行人工審核。</p>
+                <p>{{ t('benefits.shareCreation.rule1') }}</p>
+                <p>{{ t('benefits.shareCreation.rule2') }}</p>
+                <p>{{ t('benefits.shareCreation.rule3') }}</p>
+                <p>{{ t('benefits.shareCreation.rule4') }}</p>
+                <p>{{ t('benefits.shareCreation.rule5') }}</p>
               </div>
               <p class="share-rules-note">
-                每則公開貼文只能提交一次。轉貼、私人貼文或無關連結可能會被拒絕。
+                {{ t('benefits.shareCreation.rulesNote') }}
               </p>
             </section>
 
             <section class="share-submit-section">
-              <h3 class="share-section-title">社群貼文連結</h3>
+              <h3 class="share-section-title">{{ t('benefits.shareCreation.linkTitle') }}</h3>
               <div class="share-link-field">
                 <svg
                   class="share-link-icon"
@@ -180,14 +184,14 @@
                   type="url"
                   inputmode="url"
                   autocomplete="url"
-                  placeholder="貼上公開貼文網址"
-                  aria-label="社群貼文連結"
+                  :placeholder="t('benefits.shareCreation.linkPlaceholder')"
+                  :aria-label="t('benefits.shareCreation.linkAria')"
                 />
                 <button
                   v-if="postUrl"
                   class="share-link-clear"
                   type="button"
-                  aria-label="清空社群連結"
+                  :aria-label="t('benefits.shareCreation.clearLinkAria')"
                   @click="clearPostUrl"
                 >
                   ×
@@ -201,7 +205,7 @@
                     <path d="m3.25 8.1 2.85 2.75 6.65-6.3" />
                   </svg>
                 </span>
-                <span>我確認公開貼文已顯示 EmaraChat 品牌標誌，並包含 #EmaraChat。</span>
+                <span>{{ t('benefits.shareCreation.brandConfirm') }}</span>
               </label>
 
               <button
@@ -211,20 +215,20 @@
                 :disabled="!canSubmit || submitting"
                 @click="submitCreation"
               >
-                {{ submitting ? '提交中...' : '提交審核' }}
+                {{ submitting ? t('benefits.shareCreation.submitting') : t('benefits.shareCreation.submit') }}
               </button>
             </section>
 
             <section v-if="submissions.length" class="share-history-section">
               <div class="share-history-heading">
-                <h3 class="share-section-title">你的提交紀錄</h3>
+                <h3 class="share-section-title">{{ t('benefits.shareCreation.historyTitle') }}</h3>
                 <button
                   class="share-history-refresh"
                   type="button"
                   :disabled="statusLoading"
                   @click="fetchSubmissionStatus"
                 >
-                  {{ statusLoading ? '更新中...' : '更新狀態' }}
+                  {{ statusLoading ? t('benefits.shareCreation.updating') : t('benefits.shareCreation.updateStatus') }}
                 </button>
               </div>
 
@@ -247,7 +251,7 @@
             </section>
 
             <footer class="share-balance">
-              <span>目前寶石餘額</span>
+              <span>{{ t('benefits.shareCreation.balance') }}</span>
               <strong>{{ displayGems }}</strong>
             </footer>
           </main>
@@ -263,6 +267,7 @@ import http from '@/utils/http'
 import { ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   modelValue: {
@@ -277,6 +282,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'close'])
 
+const { t } = useI18n()
 const mainStore = useMainStore()
 const { user } = storeToRefs(mainStore)
 const postUrl = ref('')
@@ -304,10 +310,16 @@ const platformLabels = {
   discord: 'Discord'
 }
 
-const statusLabels = {
-  pending: '審核中',
-  approved: '已通過',
-  rejected: '已拒絕',
+const statusTranslationKeys = {
+  pending: 'benefits.shareCreation.statusPending',
+  reviewing: 'benefits.shareCreation.statusPending',
+  processing: 'benefits.shareCreation.statusPending',
+  approved: 'benefits.shareCreation.statusApproved',
+  passed: 'benefits.shareCreation.statusApproved',
+  accepted: 'benefits.shareCreation.statusApproved',
+  rejected: 'benefits.shareCreation.statusRejected',
+  declined: 'benefits.shareCreation.statusRejected',
+  rewarded: 'benefits.shareCreation.statusRewarded'
 }
 
 const platforms = [
@@ -355,12 +367,12 @@ const platforms = [
 
 const getPlatformLabel = (platform) => {
   const key = String(platform || '').toLowerCase()
-  return platformLabels[key] || platform || '社群平台'
+  return platformLabels[key] || platform || t('benefits.shareCreation.defaultPlatform')
 }
 
 const getStatusLabel = (status) => {
   const key = String(status || 'pending').toLowerCase()
-  return statusLabels[key] || status || '審核中'
+  return t(statusTranslationKeys[key] || statusTranslationKeys.pending)
 }
 
 const formatSubmissionUrl = (value) => {
@@ -430,7 +442,7 @@ const fetchSubmissionStatus = async() => {
     }
   } catch (error) {
     if (requestId === statusRequestId) {
-      ElMessage.error('獲取提交紀錄失敗，請稍後再試')
+      ElMessage.error(t('benefits.shareCreation.fetchError'))
     }
     console.error('获取社媒分享状态失败:', error)
   } finally {
@@ -445,12 +457,12 @@ const submitCreation = async() => {
 
   const parsedUrl = parseSocialUrl(postUrl.value)
   if (!parsedUrl) {
-    ElMessage.warning('請輸入正確的 URL 地址')
+    ElMessage.warning(t('benefits.shareCreation.invalidUrl'))
     return
   }
 
   if (!confirmed.value) {
-    ElMessage.warning('請勾選確認後再提交')
+    ElMessage.warning(t('benefits.shareCreation.confirmRequired'))
     return
   }
 
@@ -481,10 +493,10 @@ const submitCreation = async() => {
 
     postUrl.value = ''
     confirmed.value = false
-    ElMessage.success('提交成功，等待審核')
+    ElMessage.success(t('benefits.shareCreation.submitSuccess'))
   } catch (error) {
     const serverMessage = error.response?.data?.error
-    ElMessage.error(serverMessage || '提交失敗，請稍後再試')
+    ElMessage.error(serverMessage || t('benefits.shareCreation.submitFailed'))
     console.error('提交社媒分享失败:', error)
   } finally {
     submitting.value = false
@@ -522,9 +534,9 @@ const copyHashtag = async() => {
   }
 
   if (copied) {
-    ElMessage.success('複製成功')
+    ElMessage.success(t('benefits.shareCreation.copySuccess'))
   } else {
-    ElMessage.error('複製失敗，請稍後再試')
+    ElMessage.error(t('benefits.shareCreation.copyFailed'))
   }
 }
 

@@ -33,24 +33,24 @@
       >
         <div class="share-creation-icon" aria-hidden="true">✦</div>
         <div class="share-creation-copy">
-          <div class="share-creation-title">分享你的创作</div>
-          <div class="share-creation-description">公开发布你的 AI 图片或视频，并提交链接供人工审核。</div>
+          <div class="share-creation-title">{{ t('benefits.shareCreation.title') }}</div>
+          <div class="share-creation-description">{{ t('benefits.shareCreation.description') }}</div>
         </div>
-        <div class="share-creation-action">赚取宝石 →</div>
+        <div class="share-creation-action">{{ t('benefits.taskCenter.earnGems') }} →</div>
       </div>
       <button class="invite-friends-card" type="button" @click="openInviteDialog">
         <div class="invite-friends-icon">♧</div>
         <div class="invite-friends-copy">
-          <div class="invite-friends-title">邀请好友，赚取宝石</div>
-          <div class="invite-friends-description">分享邀请码，符合资格的好友加入后，你即可获得宝石。</div>
+          <div class="invite-friends-title">{{ t('benefits.invite.title') }}</div>
+          <div class="invite-friends-description">{{ t('benefits.invite.description') }}</div>
         </div>
-        <div class="invite-friends-action">邀请好友 →</div>
+        <div class="invite-friends-action">{{ t('benefits.invite.inviteFriend') }} →</div>
       </button>
       <!-- 社群任务：本地 mock 数据，沿用每日任务的展示样式 -->
       <div class="benefit-center">
         <div class="benefit-center-left">
-          <div class="benefit-center-left-title">{{ getTaskHeaderTitle(socialTaskGroup.header.title) }}</div>
-          <div class="benefit-center-left-span">{{ socialTaskGroup.header.subtitle }}</div>
+          <div class="benefit-center-left-title">{{ t('benefits.taskCenter.socialTasks') }}</div>
+          <div class="benefit-center-left-span">{{ t('benefits.taskCenter.followToEarnGems') }}</div>
         </div>
         <div class="benefit-center-right"><img src="@/assets/pic/coinsIcn.png" alt="" /></div>
       </div>
@@ -60,7 +60,9 @@
         </div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
-          <div class="benefits-item-span">{{ item.subtitle }}</div>
+          <div class="benefits-item-span">
+            {{ t('benefits.taskCenter.followOnPlatform', { platform: item.title }) }}
+          </div>
         </div>
         <div class="benefits-item-coins">
           <img src="@/assets/pic/coins2.png" alt="" />
@@ -173,16 +175,11 @@ const dialyTask = ref([
 const taskArr = ref()
 const socialTaskGroup = {
   key: 'social',
-  header: {
-    title: '<B-16-w>Social Tasks</B-16-w>',
-    subtitle: 'Follow to earn gems'
-  },
   tasks: [
     {
       task_id: '7b2c9e41-6f3a-4d8b-9c1e-2a5f7d0b3c64',
       icon: 'social_x',
       title: 'X',
-      subtitle: 'x',
       reward: 10,
       url: 'https://x.com/emarachat',
       action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
@@ -190,8 +187,6 @@ const socialTaskGroup = {
     }
   ]
 }
-
-const getTaskHeaderTitle = (title) => String(title || '').replace(/<\/?B-16-w>/g, '')
 
 const resolveTaskIcon = (icon) => {
   try {
