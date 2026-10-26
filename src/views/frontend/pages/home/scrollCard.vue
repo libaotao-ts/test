@@ -51,7 +51,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
   item: {
-        type: Object as () => {
+    type: Object as () => {
             uuid?: string;
             thumbnail_cover?: string;
             webp_cover?: string;

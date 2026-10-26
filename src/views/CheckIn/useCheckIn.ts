@@ -8,8 +8,15 @@ import { useMainStore } from '@/store/main'
 import { claimDailyReward, getDailyReward } from '@/utils/api'
 import {
   getSubscriptionDailyGemReward,
-  hasFullSubscriptionBenefits
+  hasFullSubscriptionBenefits,
+  isSubscriptionProduct
 } from '@/utils/subscriptionBenefits'
+import {
+  ensureSubscriptionsConfig,
+  isTieredSubscriptionProduct,
+  readSetmealRight,
+  resolveSubscriptionSetmeal
+} from '@/utils/subscriptionPlans'
 import { logEvent } from '@/utils/logger'
 import {
   ensureNewUserOfferBenefits,
@@ -45,8 +52,49 @@ export function useCheckIn(options: { trackPlace?: string } = {}) {
   const isActiveUser = (userId: string) => Boolean(userId) && getActiveUserId() === userId
 
   const rewards = computed(() => DEFAULT_CHECKIN_REWARDS)
-  const hasFullBenefits = computed(() => hasFullSubscriptionBenefits(user.value?.product))
-  const subscriptionReward = computed(() => getSubscriptionDailyGemReward(user.value?.product))
+
+  // 新版订阅（basic/premium/elite + 周期）的权益来自 subscriptions_config，
+  // 每日额外宝石读 extra_gems_daily；旧版订阅继续走本地产品映射。
+  const subscriptionSetmeal = ref<any>(null)
+  const refreshSubscriptionSetmeal = async() => {
+    const product = user.value?.product
+    if (!isTieredSubscriptionProduct(product)) {
+      subscriptionSetmeal.value = null
+      return
+    }
+    await ensureSubscriptionsConfig()
+    subscriptionSetmeal.value = resolveSubscriptionSetmeal(product)?.setmeal || null
+  }
+  watch(() => user.value?.product, refreshSubscriptionSetmeal, { immediate: true })
+
+  const subscribedDailyGems = computed(() => {
+    const raw = readSetmealRight(subscriptionSetmeal.value, 'extra_gems_daily')
+    const matched = String(raw ?? '').match(/\d+(?:\.\d+)?/)
+    const value = matched ? Number(matched[0]) : 0
+    return Number.isFinite(value) && value > 0 ? value : 0
+  })
+
+  const hasFullBenefits = computed(() => {
+    // 只要当前账号处于任一订阅（含新版 basic/premium/elite），就不再展示升级入口。
+    if (isSubscriptionProduct(user.value?.product)) return true
+    return Boolean(subscriptionSetmeal.value) || hasFullSubscriptionBenefits(user.value?.product)
+  })
+  const subscriptionReward = computed(() => {
+    const product = user.value?.product
+    // 新版订阅：以套餐配置的「每日额外宝石」为准。
+    if (subscriptionSetmeal.value) {
+      return subscribedDailyGems.value
+    }
+    // 旧版订阅：沿用产品映射；未知的订阅产品不再套用 200 的宣传值。
+    if (isSubscriptionProduct(product)) {
+      const mapped = getSubscriptionDailyGemReward(product)
+      return mapped === 200 && !/\.(monthly|semiannually|yearly)$|^(monthly|semiannually|yearly)$/i.test(String(product || ''))
+        ? 0
+        : mapped
+    }
+    // 未订阅：展示最高档宣传值。
+    return getSubscriptionDailyGemReward(product)
+  })
   const habitCardReward = useHabitCardDailyGemReward()
 
   // 返回值表示状态是否可信（缓存命中或接口成功）；入口据此决定已领取不弹、未知也不弹。

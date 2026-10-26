@@ -6,7 +6,9 @@ import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewU
 import { useNewUserOffers } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import { router } from '@/router'
 import { logEvent } from '@/utils/logger'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import '@/styles/font.css'
 import { getSku, setUserNickname } from '@/utils/api'
 import { storeToRefs } from 'pinia'
@@ -17,6 +19,8 @@ import { settingStore } from './store/notPresist'
 import { useI18n } from 'vue-i18n'
 import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { ensureStoreSetting, ensureSubscriptionEntitlement } from '@/utils/subscriptionPlans'
+import { ensureModelConfig } from '@/utils/modelConfigCache'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -93,6 +97,21 @@ onMounted(async() => {
     requestAnimationFrame(() => {
       isShellReady.value = true
     })
+  }
+  // 订阅页需要的远程套餐/宝石配置在启动时后台预加载，进入商店时直接复用缓存。
+  void ensureStoreSetting()
+  // 用户资料完成后按 userId 预加载首购资格，订阅页直接复用，避免先显示原价再切换折扣。
+  watch(user, (nextUser) => {
+    const userId = nextUser?.user_id
+    if (userId) void ensureSubscriptionEntitlement(userId)
+  }, { immediate: true })
+  // 当前会话模型目录后台预加载；进入聊天页后会按会话记忆上限复用缓存。
+  const characterStore = useCharacterInfo()
+  await characterStore.$hydrate()
+  const conversationId = characterStore.chat?.init?.conversation
+  if (conversationId) {
+    const memoryLimit = characterStore.getConversationMemoryLimit(conversationId) || 4000
+    void ensureModelConfig(conversationId, memoryLimit)
   }
   // 切换语言会整页重载，本地缓存里的角色内容/灵感句子还是上一次语言的：
   // 启动后对比一次语言标记，变了就按新语言重新拉一遍（失败只告警，不影响启动流程）
@@ -229,10 +248,10 @@ const handleCheckInClaimMore = () => {
   // 而守卫的 replace 发生在 push 提交之前，会把「来源页」这条历史记录直接覆盖掉，
   // 商店页自己的返回按钮（store1.vue 的 goBack → safeBackNavigate）就找不到 returnTo、
   // 退不回来源页。带上 lang，守卫不再改写，push 正常入栈。
+  // 去哪个商店页由 getStorePath() 按 use_old_subscription 决定（见 utils/storeEntry.js）。
   const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
   router.push({
-    name: 'store',
-    params: { lang },
+    path: `/${lang}${getStorePath()}`,
     query: { returnTo: route.fullPath }
   })
 }
@@ -246,7 +265,7 @@ watch(
   fullPath => {
     const origin = checkInStoreOrigin.value
     // 没记来源（弹窗没开着就点了领取更多）或还在商店页：不处理
-    if (!origin || route.name === 'store') return
+    if (!origin || isStoreRoute(route)) return
     // 只认「回到来源页」这一种情况，其余落点一律不动
     if (fullPath !== origin) return
     checkInStoreOrigin.value = ''

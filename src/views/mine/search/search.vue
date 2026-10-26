@@ -150,9 +150,9 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { getHotSearchTags, getSearchData } from '@/utils/api'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, onUnmounted, ref } from 'vue'
+import { inject, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import SearchBar from './search-bar.vue'
 import SearchRank from './search-rank.vue'
 import { safeBackNavigate } from '@/utils/navigation-back'
@@ -210,10 +210,90 @@ const applyCachedHotWords = () => {
   }
 }
 
+// 搜索结果和滚动位置保存在 sessionStorage：
+// /search 是 keep-alive 页面，但缓存区有上限（App.vue 里 :max="5"），
+// 从搜索结果点进聊天再返回时，这个页面可能已经被淘汰并重新创建 ——
+// 只靠组件内存无法恢复「上次搜的关键词 + 结果 + 滑到的位置」。
+const SEARCH_STATE_KEY = 'searchPageState'
+const SEARCH_SCROLL_KEY = 'searchPageScroll'
+
+const saveSearchState = () => {
+  try {
+    if (!isSearch.value) {
+      sessionStorage.removeItem(SEARCH_STATE_KEY)
+      return
+    }
+    sessionStorage.setItem(SEARCH_STATE_KEY, JSON.stringify({
+      searchText: searchText.value,
+      keyword: keyword.value,
+      dataArr: dataArr.value,
+      hasMore: hasMore.value,
+      page: page.value,
+      isSearch: true,
+      scrollTop: window.scrollY || document.documentElement.scrollTop || 0
+    }))
+  } catch {
+    // 隐私模式等无法写入时，仅保留页面内状态
+  }
+}
+
+// 状态一变化就落盘，不依赖离开页面的时机：
+// 即使搜索页被 keep-alive 淘汰、重新创建时也能恢复「图2」的结果。
+watch([isSearch, keyword, dataArr, hasMore, page], saveSearchState)
+
+const restoredScrollTop = ref(-1)
+
+const restoreSearchState = () => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SEARCH_STATE_KEY) || 'null')
+    if (!saved?.isSearch || !Array.isArray(saved.dataArr) || !saved.dataArr.length) return false
+    searchText.value = saved.searchText || ''
+    keyword.value = saved.keyword || ''
+    dataArr.value = saved.dataArr
+    hasMore.value = Boolean(saved.hasMore)
+    page.value = Number(saved.page) || 1
+    isSearch.value = true
+    restoredScrollTop.value = Number(saved.scrollTop)
+      || Number(sessionStorage.getItem(SEARCH_SCROLL_KEY))
+      || 0
+    return true
+  } catch {
+    return false
+  }
+}
+
+const restoreScrollPosition = () => {
+  if (restoredScrollTop.value < 0) return
+  const top = restoredScrollTop.value
+  restoredScrollTop.value = -1
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      // 结果里的图片是懒加载的，首帧高度可能还不够滚到目标位置，
+      // 这里补两次延迟重试，等卡片撑开后再落位。
+      window.scrollTo({ top, behavior: 'auto' })
+      setTimeout(() => window.scrollTo({ top, behavior: 'auto' }), 150)
+      setTimeout(() => window.scrollTo({ top, behavior: 'auto' }), 400)
+    })
+  })
+}
+
 onMounted(async() => {
   await mainStore.$hydrate()
+  const restored = restoreSearchState()
   await initSearchData()
+  if (restored) restoreScrollPosition()
 })
+
+onActivated(() => {
+  // keep-alive 命中时组件不会重建，滚动位置由路由 scrollBehavior 恢复；
+  // 这里只处理「被淘汰后重建」的那条路径。
+  restoreScrollPosition()
+})
+
+onDeactivated(saveSearchState)
+onBeforeUnmount(saveSearchState)
+// 离开路由时滚动还没被路由复位，这里先记下位置最准确。
+onBeforeRouteLeave(saveSearchState)
 
 // 搜索页数据
 const initSearchData = async() => {
@@ -230,8 +310,9 @@ const initSearchData = async() => {
         }
 
         if (item.type === 'character') {
-          dataArr.value = item.character
           initDataArr.value = item.character
+          // 已恢复上次的搜索结果时，不要用默认推荐列表把它覆盖掉
+          if (!isSearch.value) dataArr.value = item.character
         }
       })
     }
@@ -319,7 +400,14 @@ const clearHistory = async() => {
   }
 }
 // 返回上一页（语言感知，同语言回退）
+// 搜索结果页的「上一页」是搜索首页（图1），再上一级才离开搜索路由；
+// 这样返回顺序才是 图3(聊天) → 图2(结果) → 图1(搜索首页) → 上一页。
 const Searchback = () => {
+  if (isSearch.value) {
+    clickClear()
+    scrollToTop()
+    return
+  }
   safeBackNavigate({
     router,
     route,
@@ -331,6 +419,14 @@ const Srolling = ref(false)
 const handleScroll = () => {
   const { scrollTop } = document.documentElement
   Srolling.value = scrollTop > 700
+  // 只记一个数字，开销很小；这样即使离开前没走到路由钩子也能恢复位置。
+  if (isSearch.value) {
+    try {
+      sessionStorage.setItem(SEARCH_SCROLL_KEY, String(scrollTop))
+    } catch {
+      // ignore
+    }
+  }
 }
 const scrollToTop = () => {
   window.scrollTo({

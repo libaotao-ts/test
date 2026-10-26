@@ -21,12 +21,12 @@ const service = axios.create({
 })
 
 const commonHeaders = () => {
-    return {
+  return {
     // 'x-user-id': String(localStorage.getItem('currentUserId') || ''),
     'x-uuid': getUuid(),
     'x-client-time': new Date().getTime(),
     'x-build-type': process.env.NODE_ENV === 'production' ? 'web-release' : 'web-debug',
-    'x-app-version': '1.10.6',
+    'x-app-version': '1.10.7',
     'x-bundle-id': 'com.aismart.webchat',
     'x-timezone': new Date().getTimezoneOffset(),
     'x-language': i18n.global.locale.value || 'en'
@@ -155,7 +155,7 @@ const http = {
         .catch((error) => reject(error))
     })
   },
-  delete: (url, config={}) => {
+  delete: (url, config = {}) => {
     return new Promise((resolve, reject) => {
       service
         .delete(url, splitBusinessConfig(config))
@@ -164,13 +164,13 @@ const http = {
     })
   },
   patch: (url, data, config = {}) => {
-  return new Promise((resolve, reject) => {
-    service
-      .patch(url, data, splitBusinessConfig(config))
-      .then((response) => resolve(response.data))
-      .catch((error) => reject(error))
-  })
-},
+    return new Promise((resolve, reject) => {
+      service
+        .patch(url, data, splitBusinessConfig(config))
+        .then((response) => resolve(response.data))
+        .catch((error) => reject(error))
+    })
+  },
   commonHeaders: commonHeaders // stupid but necessary to expose commonHeaders for external use
 }
 

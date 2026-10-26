@@ -29,6 +29,8 @@ const { character } = storeToRefs(characterStore)
 
 // 进入聊天界面时检查是否已设置昵称：通过 characterGroups 返回的 user_role.name 判断
 const checkNickname = async() => {
+  // 剧场 → 聊天模式不是新开聊天，不触发新人设引导
+  if (characterStore.chat?.isStorySession) return
   const userId = user.value?.user_id
   const characterId = character.value?.uuid
   if (!userId || !characterId) return
@@ -67,6 +69,8 @@ const showChatSidebar = computed(() =>
 // 离开聊天页时收起手机端浮层，避免下次进入时列表还盖在聊天上
 onDeactivated(() => {
   setStore.mobileChatGroupOpen = false
+  // 剧场会话只是聊天模式的临时副本：离开聊天页就撤掉，别混进本地会话列表
+  characterStore.deactivateStoryChat()
 })
 
 // 全局注册的组件直接使用，无需导入

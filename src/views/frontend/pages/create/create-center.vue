@@ -413,15 +413,15 @@ import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHist
 import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { getStorePath } from '@/utils/storeEntry'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
-import { clearCreateCenterForm, readCreateCenterForm, saveCreateCenterForm } from '@/utils/createCenterFormCache'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
@@ -437,11 +437,8 @@ const action = inject('actionDialog') // action弹窗
 const router = useRouter()
 const { t } = useI18n()
 
-// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）。
-// 但返回按钮是用户明确要离开，即使目标是创作流程内部的页面（创作中心列表）
-// 也要确认，所以这里打个标记告诉守卫「这次要确认」
+// 返回：离开的确认统一由 onBeforeRouteLeave 处理（避免和它重复弹两次）
 const safeBack = () => {
-  confirmOnLeave = true
   safeBackNavigate({
     router,
     route,
@@ -638,45 +635,10 @@ const fillFromCharacter = (data) => {
 }
 
 
-// 表单缓存：create-center 是 keepAlive: false，离开即销毁，
-// 去其它页面逛一圈再回来表单会清空。这里按「用户 + 入口类型」缓存表单。
-// 编辑 / 克隆的表单内容由对应角色决定，不参与缓存，否则会把上次的编辑内容
-// 带到下一次「新建」里。
-//
-// 这里必须用 ref 记住「进这个页面时的意图」，不能写成 computed(isPersona)：
-// Vue Router 是先更新 currentRoute、再卸载组件，onBeforeUnmount 里读 route.query
-// 拿到的已经是「下一个页面」的 query（action 没了），于是人设的草稿会被写进
-// 「创建角色」那一格 —— 再进人设页自然什么都恢复不出来。
-// persona ⇄ create 又是同一条路由（App.vue 的 <Component :key="$route.name"> 会复用实例、
-// 不重新挂载），这种同页切换由 onBeforeRouteUpdate 同步。
-const resolveFormCacheAction = (action) => {
-  if (action === 'persona') return 'persona'
-  if (action === 'edit' && curClone.value?.entity_type === 'profile') return 'persona'
-  return 'create'
-}
-const formCacheAction = ref(resolveFormCacheAction(route.query.action))
-
-// 由路由带入数据的表单（编辑 / 克隆）不参与缓存：内容由对应角色决定，
-// 缓存下来只会被「新建」误用 —— 表现就是「在角色主页点编辑/克隆，返回后
-// 再点创建新角色，表单里还是那个角色的内容」。
-//
-// 判定同样要用「进入页面时」的 action：卸载时 route 已经指向下一个页面，
-// action 早就没了（isEdit 对克隆流程也是 false），只按当时的 route 判断会漏掉克隆。
-const isRouteDrivenForm = ref(['edit', 'clone'].includes(String(route.query.action || '')))
-
-onBeforeRouteUpdate((to) => {
-  formCacheAction.value = resolveFormCacheAction(to.query?.action)
-  isRouteDrivenForm.value = ['edit', 'clone'].includes(String(to.query?.action || ''))
-})
-// 表单是否已提交成功：用于阻止卸载时把已提交的内容又缓存回去
+// 表单是否已提交成功：提交后跳转会走同一个路由守卫，靠它放行而不是弹确认
 let formSubmitted = false
-// 用户点了「取消」明确放弃这次填写：同样不能把内容再缓存回去，
-// 否则取消时刚清掉的缓存会在组件卸载时被重新写回来
-let formDiscarded = false
 // 用户已经在别处确认过「离开」（如「取消」按钮），跳过路由守卫的二次确认
 let skipLeaveConfirm = false
-// 返回按钮主动触发的离开：即使目标是创作流程内部的页面也要确认
-let confirmOnLeave = false
 
 // 表单快照（只含用户填写的字段，不含 isEdit 等控制态）
 const snapshotForm = () => ({
@@ -696,25 +658,7 @@ const snapshotForm = () => ({
   isPublic: isPublic.value
 })
 
-const applyFormSnapshot = (draft) => {
-  if (!draft || typeof draft !== 'object') return
-  name.value = draft.name || ''
-  gender.value = draft.gender || ''
-  age.value = draft.age ?? ''
-  avatar.value = draft.avatar || ''
-  cover.value = draft.cover || ''
-  avatarUrl.value = draft.avatarUrl || ''
-  coverUrl.value = draft.coverUrl || ''
-  intro.value = draft.intro || ''
-  personality.value = draft.personality || ''
-  background.value = draft.background || ''
-  dialogue.value = draft.dialogue || ''
-  greeting.value = draft.greeting || ''
-  tags.value = Array.isArray(draft.tags) ? [...draft.tags] : []
-  if (typeof draft.isPublic === 'boolean') isPublic.value = draft.isPublic
-}
-
-// 有内容才值得缓存，全空时不必留一条记录
+// 表单有没有用户填过的东西：决定离开时要不要弹确认
 const hasFormContent = () => {
   const s = snapshotForm()
   return Boolean(
@@ -786,10 +730,9 @@ onMounted(() => {
     // // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     // const expiring = findExpiringImage()
     // if (expiring) promptReuploadExpiringImage(expiring)
-  } else {
-    // 路由没有带入任何数据（普通的「新建」入口）：还原上次未提交的表单
-    applyFormSnapshot(readCreateCenterForm(user.value?.user_id, formCacheAction.value))
   }
+  // 其余情况是普通的「新建」入口：不还原任何东西，永远是空表单
+  // （离开页面不保留未提交内容，见文件下方 onBeforeRouteLeave 的说明）
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
   if (isPersona.value && !isEdit.value) {
@@ -803,16 +746,12 @@ onMounted(() => {
 
 // 离开本页面前确认：侧边栏跳转（探索/聊天/AI 创作…）、返回、浏览器后退都走这里。
 // 只用「返回按钮」确认会漏掉侧边栏，所以放在路由守卫里统一处理。
-// 提示文案必须和真实行为一致：
-// - 空白表单新建（走 createCenterFormCache）：未提交的内容会在组件卸载时落盘，
-//   下次进「新建」自动回填 → 「内容会保留」；
-// - 编辑 / 克隆进来的表单：内容由对应角色决定、不参与缓存（见 isRouteDrivenForm），
-//   离开就是丢弃这次修改 → 用底部「取消」按钮那套文案与语义（不保存）。
-onBeforeRouteLeave(async(to) => {
-  const forceConfirm = confirmOnLeave
-  // 读一次就复位：确认被用户取消时页面还在，不能让标记残留影响下一次跳转
-  confirmOnLeave = false
-
+//
+// 离开即丢弃：页面不再缓存表单，确认后未提交的内容就真的没了 —— 这也正是
+// leaveConfirm 文案说「不会保存」的原因，两者必须一致。
+// 因此只要有改动就一律确认：以前创作流程内部的跳转（创作中心列表 / 克隆页）是免确认的，
+// 那时表单会被缓存、回来还能接着填；现在没有这层兜底，再免确认就成了静默丢数据。
+onBeforeRouteLeave(async() => {
   // 提交成功 / 已在别处确认过 / 表单没内容 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
   if (
     formSubmitted ||
@@ -821,33 +760,12 @@ onBeforeRouteLeave(async(to) => {
     formSignature() === initialFormSignature
   ) return true
 
-  // 创作流程内部的跳转（创作中心列表 / 克隆页）不算「离开当前工作」，
-  // 而且表单已缓存、回来还能接着填，所以侧边栏点「创作中心」不该弹框。
-  // 只有返回按钮是用户明确要离开，仍然确认。
-  const targetName = String(to?.name || '')
-  const isSameSection = ['create', 'create-clone', 'create-center'].includes(targetName)
-  if (isSameSection && !forceConfirm) return true
-
-  // 编辑 / 克隆表单离开即放弃这次修改，和「取消」按钮保持一致：文案相同，
-  // 也不要把内容缓存回去（点「更新」才会保存，返回/离开都不保存）。
-  const keepsDraftOnLeave = !isRouteDrivenForm.value
-  const confirmed = await action({
+  return await action({
     title: t('create.tips'),
-    message: keepsDraftOnLeave ? t('create.leaveConfirm') : t('create.cancelWillDiscard'),
+    message: t('create.leaveConfirm'),
     type: 'confuse',
     confirmText: t('common.yes')
   })
-  if (confirmed && !keepsDraftOnLeave) formDiscarded = true
-  return confirmed
-})
-
-onBeforeUnmount(() => {
-  // 表单已提交成功：不能把提交过的内容再缓存回去
-  // 用户点「取消」放弃：缓存已清掉，不能又写回来
-  // 编辑 / 克隆：内容由对应角色决定，不该带到下一次新建
-  // 没有内容：不必留一条空记录
-  if (formSubmitted || formDiscarded || isRouteDrivenForm.value || !hasFormContent()) return
-  saveCreateCenterForm(user.value?.user_id, formCacheAction.value, snapshotForm())
 })
 
 // 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
@@ -983,6 +901,33 @@ const syncEditedCharacterToChat = async(uuid) => {
   }
 }
 
+const handleCreateCharacterAction = async(actionUrl) => {
+  if (!actionUrl) return false
+
+  const obj = parseActionParams(actionUrl)
+  // create-character 可能以 200 返回 action，而不是抛 HTTP 错误。
+  // aichat://action?type=store 表示先展示后端给出的额度提示，
+  // 用户确认 Upgrade 后再前往当前账号对应的订阅/套餐页。
+  if (obj.type !== 'store' && obj.action !== 'store') return false
+
+  let confirmed = true
+  if (obj.action === 'action') {
+    confirmed = await action({
+      title: t('create.personaQuotaTitle'),
+      message: t('create.personaQuotaMessage'),
+      type: 'warn',
+      confirmText: t('create.personaQuotaUpgrade')
+    })
+  }
+
+  if (!confirmed) return true
+
+  // 跳转套餐页是额度不足流程，不要再被离开确认拦截。
+  skipLeaveConfirm = true
+  await router.push(getStorePath())
+  return true
+}
+
 // 生成失败后由用户手动重试
 const retryCharacterPhoto = () => {
   if (photoGenerating.value) return
@@ -1006,10 +951,11 @@ const handleGenerateActionError = (error) => {
     return true
   }
   if (obj.action === 'store') {
-    // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次，
-    // 未填完的内容照旧由表单缓存保留（组件卸载时正常落盘）
+    // 钻石不足跳商店是必须离开的流程：不要再被「离开确认」拦一次。
+    // 本页不缓存表单，跳过去之后未填完的内容就没了 —— 这是钻石不足这条链路上
+    // 预期内的代价（用户得先充值才能继续）。
     skipLeaveConfirm = true
-    router.push('/store')
+    router.push(getStorePath())
     return true
   }
 
@@ -1976,16 +1922,20 @@ const submit = async() => {
     const res = editingId
       ? await updateOcCharacter({ ...obj, uuid: editingId })
       : await addOcCharacter(obj)
+
+    // 新建人设达到额度上限时，后端可能正常返回 action 而不是抛 HTTP 错误。
+    // 必须在判断 uuid 之前处理，否则会被误报成「创建失败」。
+    if (!editingId && await handleCreateCharacterAction(res?.action)) {
+      loading.close()
+      return
+    }
+
     const isSuccess = editingId ? Boolean(res?.success || res?.uuid) : Boolean(res?.uuid)
 
     if (isSuccess) {
       draftStore.clearDraft(user.value?.user_id || '')
-      // 已提交成功，清掉表单缓存，下次进来是干净的新建页。
-      // 编辑/克隆不参与缓存，也不该顺手清掉「新建」那份未提交的草稿
+      // 标记已提交：下面的跳转会走同一个路由守卫，靠这个放行而不是再弹一次确认
       formSubmitted = true
-      if (!isRouteDrivenForm.value) {
-        clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
-      }
 
       // 复制角色（source_type=clone）会扣 100 钻石：成功后同步一次用户信息，
       // 顶栏/首页的钻石数跟着一起更新，不用再手动刷新页面
@@ -2028,18 +1978,36 @@ const submit = async() => {
         type: 'success',
         confirmText: t('common.ok')
       })
-      // 从聊天页右侧栏进来的（编辑角色/人设都会带 returnTo 指向聊天页）：保存后回聊天页，
-      // 并把右侧栏重新打开 —— 用户刚在这个面板里改完，应该回到面板里看到结果，
-      // 而不是被丢到创作中心。
+      // 编辑完成后的去向 = 进入编辑前的那一页。所有编辑入口都会带 returnTo：
+      // 创作中心列表（我的创作 / 我的人设）、角色主页、聊天页右侧栏。
+      // 以前只特判了聊天页，其余一律跳角色详情页，于是从创作中心点「编辑」进来、
+      // 改完点更新，人会被丢到角色页而不是回到创作中心。
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-      // returnTo 来自路由 query（外部可控）：只接受站内相对路径（'/' 开头且不是 '//'），
-      // 再要求它解析到的就是 chat 路由，避免被拼出站外地址或意外目标。
-      const isInternalPath = returnTo.startsWith('/') && !returnTo.startsWith('//')
-      const backToChat = isInternalPath && router.resolve(returnTo).name === 'chat'
+
+      // 1. 采用同事的安全校验：returnTo 来自路由 query（外部可控）
+      // 只接受站内相对路径（'/' 开头且不是 '//'），避免被拼出站外地址（开放重定向漏洞）。
+      const isInternalPath = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')
+      const returnRoute = isInternalPath ? router.resolve(returnTo) : null
+
+      // 2. 保留你的返回逻辑：判断是否是 chat
+      const backToChat = returnRoute?.name === 'chat'
+
+      // 3. 保留你的白名单和参数缺失兜底逻辑（用户按返回键回不到表单的防御）
+      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
+      const canReturnToOrigin =
+        Boolean(returnRoute?.matched?.length) &&
+        RETURNABLE_ROUTE_NAMES.includes(String(returnRoute?.name || '')) &&
+        // character 页必须有角色 id，缺了就是无效目标
+        (returnRoute.name !== 'character' || Boolean(returnRoute.params?.characterId))
 
       if (result) {
         if (backToChat) {
+          // 回聊天页并把右侧栏重新打开：用户刚在这个面板里改完，应该回到面板里看到结果
           setStore.showChatRight = true
+          router.replace(returnTo)
+        } else if (editingId && canReturnToOrigin) {
+          // replace 而不是 push：不把编辑表单留在历史里，否则从来源页再点返回会回到表单。
+          // 只作用于「更新」分支，新建流程仍走下面的列表插入逻辑。
           router.replace(returnTo)
         } else if (editingId) {
           // 更新成功后不再跳角色主页：回到用户进来的那一页
@@ -2059,15 +2027,20 @@ const submit = async() => {
           // - 个人中心等其它入口：回到进来的那一页（那一页自己会重新拉列表），
           //   创建页这一层不留在历史里，返回按钮也就不会再退回这张已经提交过的空表单。
           const cameFromCreationCenter = !isInternalPath
-            || router.resolve(returnTo).name === 'create'
+            || returnRoute?.name === 'create'
           if (cameFromCreationCenter) {
             // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
             // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
             // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
             localStorage.setItem('character', JSON.stringify(res))
             router.push(creationCenterTarget)
-          } else {
+          } else if (canReturnToOrigin) {
             router.replace(returnTo)
+          } else {
+            // returnTo 不存在、不是有效站内路由，或缺少角色必填参数时，
+            // 回到创作中心，避免创建成功后进入空白页。
+            localStorage.setItem('character', JSON.stringify(res))
+            router.push(creationCenterTarget)
           }
         }
       }
@@ -2081,6 +2054,11 @@ const submit = async() => {
     }
     loading.close()
   } catch (error) {
+    // 额度不足时 action 可能在错误响应体中返回，优先按后端路由处理。
+    if (await handleCreateCharacterAction(error?.response?.data?.action)) {
+      loading.close()
+      return
+    }
     action({
       title: t('common.error'),
       message: t('create.createFailedTryAgain'),
@@ -2094,12 +2072,9 @@ const submit = async() => {
 
 // 取消创建
 const cancle = async() => {
-  // 只要表单里有内容就先确认一次：这些内容可能是这次填的，也可能是上次离开时
-  // 留下来的草稿（进页面自动回填），点「取消」等于把它们丢掉，必须先问一句。
-  // 原来只在「和进来时不一样」时才问，于是带着草稿进来、一个字没改就点取消时，
-  // 草稿会被静默清掉、没有任何提示。
-  // 空表单没什么可丢的，直接走。
-  if (hasFormContent()) {
+  // 表单和进来时一样（没改过）：没有什么可丢弃的，不必问「取消将丢弃」，直接走。
+  // 判断口径和路由守卫用的同一个指纹，两处不要各写一套。
+  if (formSignature() !== initialFormSignature) {
     const res = await action({
       title: t('create.tips'),
       message: t('create.cancelWillDiscard'),
@@ -2108,11 +2083,8 @@ const cancle = async() => {
     })
     if (!res) return
   }
-  // 用户明确选择放弃这次填写：清掉表单缓存，下次进来是空表单；
-  // 标记「已放弃」：路由跳转后组件卸载时不要再把表单缓存回去
-  clearCreateCenterForm(user.value?.user_id, formCacheAction.value)
-  formDiscarded = true
-  // 已确认过「取消将丢弃」（或表单本来就是空的）：跳过路由守卫的二次确认
+  // 已确认过「取消将丢弃」（或本来就没改过）：跳过路由守卫的二次确认。
+  // 不用额外清理表单：本页不缓存未提交内容，离开即丢。
   skipLeaveConfirm = true
   // 回「用户来的地方」，口径和返回按钮 safeBack 完全一致：
   // 从创作中心进来的（creation.vue 带了 returnTo）回创作中心，从聊天侧边栏

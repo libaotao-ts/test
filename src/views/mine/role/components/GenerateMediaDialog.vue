@@ -316,7 +316,7 @@ const onMaskPointerDown = (e) => {
 }
 
 const onMaskClick = () => {
-  if(!pressedOnMask) return
+  if (!pressedOnMask) return
   pressedOnMask = false
   emit('close')
 }

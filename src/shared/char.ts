@@ -47,16 +47,19 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
       throw new Error('createNewChatData: character.uuid is missing')
     }
 
+    const autoGen = characterStore.autoGenGlobalEnabled
     const res = await userChat({
       userId: mainStore.user?.user_id,
-      character: character.uuid
+      character: character.uuid,
+      auto_gen: autoGen
     })
     console.log('init chat 响应:', res)
     const newChat = {
       info: character,
       init: res,
       messages: [],
-      ts: new Date()
+      ts: new Date(),
+      auto_gen: autoGen
     }
     // 该版本新建聊天不带灵感回复
     newChat.init.topic = [] ;  //清空灵感回复
@@ -216,14 +219,25 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     return
   }
   const characterStore: CharacterInfoStore = useCharacterInfo()
-  const preChatCharacterIx = chatArr.findIndex (item => item.init.conversation === characterStore.curConversationId)
+  // 聊天模式临时挂进来的剧场会话（isStorySession）不是普通聊天，不能在这里复用
+  const isNormalChat = (item: Chat) => !(item as any).isStorySession
+  const preChatCharacterIx = chatArr.findIndex(
+    item => isNormalChat(item) && item.init.conversation === characterStore.curConversationId
+  )
 
   if (chatArr.length === 0
     || !Number.isInteger(preChatCharacterIx)
     || preChatCharacterIx < 0
     || preChatCharacterIx >= chatArr.length) {
-    // createNewChatData(data);
-    enterNewCharacterChat(character)
+    // 当前没有普通会话：这个角色已有普通会话就直接复用，确实没有才新建
+    const existingIndex = chatArr.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
+    if (existingIndex > -1) {
+      repairConversationInfo(characterStore, chatArr[existingIndex], character)
+      characterStore.changeChat(chatArr[existingIndex].init.conversation)
+      router.push('/chat')
+    } else {
+      enterNewCharacterChat(character)
+    }
     return
   }
 
@@ -234,7 +248,7 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     router.push('/chat')
   } else {
     // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
-    const index = chatArr.findIndex(item => item.info.uuid === character.uuid)
+    const index = chatArr.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
     if (index > -1) {
       repairConversationInfo(characterStore, chatArr[index], character)
       characterStore.changeChat(chatArr[index].init.conversation)

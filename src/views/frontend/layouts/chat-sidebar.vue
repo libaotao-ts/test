@@ -18,17 +18,17 @@
         <input type="text" class="form-control" :placeholder="$t('common.search')" v-model="keyword" />
       </div>
     </div>
-    <!-- 聊天列表 -->
+    <!-- 聊天列表（普通会话 + 各角色最近一条故事会话） -->
     <div class="chat-gruop-box">
       <div
         class="chat-group-item pointer"
-        :class="isActiveChat(item.init?.conversation) ? 'active' : ''"
-        v-for="(item, ix) in chatGroupArr"
-        :key="item.init?.conversation + ix"
-        @click="clickChat(item)"
+        :class="isActiveItem(item) ? 'active' : ''"
+        v-for="(item, ix) in mergedChats"
+        :key="item.key"
+        @click="clickItem(item)"
       >
         <div class="item-avatar">
-          <el-image class="avatar-safe" fit="cover" :src="item.info.avatar || item.info.cover" @error="handleAvatarError(item)">
+          <el-image class="avatar-safe" fit="cover" :src="itemAvatar(item)" @error="handleItemAvatarError(item)">
             <template #placeholder>
               <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -39,14 +39,19 @@
         </div>
         <div class="item-right">
           <div class="item-right-box">
-            <div class="item-name">{{ item.info.name || item.info.theme }}</div>
+            <div class="item-name">
+              <span class="item-name-text">{{ itemName(item) }}</span>
+              <!-- 故事会话角标：一眼区分剧场会话与普通聊天 -->
+              <span v-if="item.kind === 'story'" class="item-story-badge">{{ $t('story.badge') }}</span>
+            </div>
             <div class="item-top-right">
               <!-- 未读角标：别的角色回复时只提示，不把页面强行切过去 -->
               <span
-                v-if="unreadCount(item)"
+                v-if="item.kind === 'chat' && unreadCount(item)"
                 class="item-unread"
               >{{ formatUnreadCount(unreadCount(item)) }}</span>
               <div
+                v-if="item.kind === 'chat'"
                 class="item-pin-btn pointer"
                 :class="{ pinned: isPinned(item) }"
                 :title="isPinned(item) ? $t('chat.unpin') : $t('chat.pin')"
@@ -66,24 +71,20 @@
                   <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7h1a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1z"></path>
                 </svg>
               </div>
-              <div class="item-date">
-                {{
-                  dateFormate(item.init.messageNew ? item.init.messageNew.ts : item.init.message.ts)
-                }}
-              </div>
+              <div class="item-date">{{ itemDate(item) }}</div>
             </div>
           </div>
           <div class="item-right-box">
             <div class="item-message">
-              {{ getPreviewText(item) }}
+              {{ item.kind === 'chat' ? getPreviewText(item.raw) : itemPreview(item) }}
             </div>
-            <div class="item-delete-btn" @click.stop="clickDelete(ix)">
+            <div class="item-delete-btn" @click.stop="clickItemDelete(item, ix)">
               <span class="item-delete-icon" />
             </div>
           </div>
         </div>
       </div>
-      <div class="group-default" v-if="!chatGroupArr.length">
+      <div class="group-default" v-if="!mergedChats.length">
         <div class="default-img"><img src="@/assets/pic/groupdefault.png" alt="" /></div>
         <div class="default-text">{{ $t('chat.noChatYet') }}</div>
       </div>
@@ -97,9 +98,11 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
+import { logEvent } from '@/utils/logger'
+import { deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope } from '@/utils/story/storySessionRepository'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
@@ -151,12 +154,14 @@ const goHome = () => {
   router.replace(`/${normalizedLang}/home`)
 }
 
+const conversationIdOf = (item) => item?.conversation ?? item?.init?.conversation
+
 const isPinned = (item) => {
-  return pinnedConversationIds.value.includes(item.init?.conversation)
+  return pinnedConversationIds.value.includes(conversationIdOf(item))
 }
 
 // 未读回复数（0 表示没有未读）。点开对应会话时由 store 清掉。
-const unreadCount = (item) => Number(unreadCounts.value?.[item.init?.conversation] || 0)
+const unreadCount = (item) => Number(unreadCounts.value?.[conversationIdOf(item)] || 0)
 const formatUnreadCount = (count) => (count > 99 ? '99+' : String(count))
 
 const getPreviewBlocks = (message) => {
@@ -177,19 +182,19 @@ const getPreviewText = (item) => {
 }
 
 const clickPin = (item) => {
-  characterStore.togglePinChat(item.init?.conversation)
+  characterStore.togglePinChat(conversationIdOf(item))
 }
 
 const chatGroupArr = computed(() => {
   // 先根据搜索关键词过滤
   const filtered = keyword.value.trim()
     ? chatArr.value.filter((role) => {
-        if (role.info.name) {
-          return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
-        } else {
-          return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
-        }
-      })
+      if (role.info.name) {
+        return role.info.name.toLowerCase().includes(keyword.value.toLowerCase())
+      } else {
+        return role.info.theme.toLowerCase().includes(keyword.value.toLowerCase())
+      }
+    })
     : chatArr.value
 
   // 置顶对话优先渲染，再渲染未置顶的对话
@@ -197,6 +202,114 @@ const chatGroupArr = computed(() => {
   const unpinned = filtered.filter((item) => !isPinned(item))
   return [...pinned, ...unpinned]
 })
+
+// --- 故事会话：从剧场历史仓库读取，每个角色只展示最近一条 ---
+const storySessions = ref([])
+const storyScope = computed(() => resolveStoryScope(user.value?.user_id))
+
+const loadStorySessions = async() => {
+  try {
+    const sessions = await listStorySessions(storyScope.value)
+    // 同一角色可能存了多条剧场会话，列表里只显示「最近一次」
+    const latestByCharacter = new Map()
+    sessions.forEach((session) => {
+      const key = session.characterUuid || session.sessionId
+      if (!latestByCharacter.has(key)) latestByCharacter.set(key, session)
+    })
+    storySessions.value = [...latestByCharacter.values()]
+  } catch (error) {
+    console.error('加载故事会话失败:', error)
+    storySessions.value = []
+  }
+}
+
+const matchesKeyword = (text) => String(text || '').toLowerCase().includes(keyword.value.trim().toLowerCase())
+
+const chatItems = computed(() => chatGroupArr.value
+  // 聊天模式临时挂进来的剧场会话不算普通聊天：列表里只保留原来的 story 条目
+  .filter((item) => !item.isStorySession)
+  .map((item) => ({
+    kind: 'chat',
+    key: `chat:${item.init?.conversation}`,
+    conversation: item.init?.conversation,
+    updatedAt: Number(item.init?.messageNew?.ts || item.init?.message?.ts || 0),
+    raw: item
+  })))
+
+const storyItems = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  const list = kw
+    ? storySessions.value.filter((session) => matchesKeyword(session.character?.name)
+      || matchesKeyword(session.character?.original_name)
+      || matchesKeyword(session.lastPreview))
+    : storySessions.value
+  return list.map((session) => ({
+    kind: 'story',
+    key: `story:${session.sessionId}`,
+    sessionId: session.sessionId,
+    updatedAt: Number(session.updatedAt || 0),
+    raw: session
+  }))
+})
+
+// 置顶的普通会话永远在最上面，其余（普通会话 + 故事会话）按时间倒序混排，
+// 和截图里「故事会话跟普通聊天按时间穿插」的表现一致。
+const mergedChats = computed(() => {
+  const pinned = chatItems.value.filter((item) => isPinned(item.raw))
+  const rest = [...chatItems.value.filter((item) => !isPinned(item.raw)), ...storyItems.value]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+  return [...pinned, ...rest]
+})
+
+const itemAvatar = (item) => (item.kind === 'chat'
+  ? (item.raw.info.avatar || item.raw.info.cover)
+  : (item.raw.character?.avatar || item.raw.character?.cover || item.raw.character?.webp_cover || ''))
+
+const itemName = (item) => (item.kind === 'chat'
+  ? (item.raw.info.name || item.raw.info.theme)
+  : (item.raw.character?.name || item.raw.character?.original_name || ''))
+
+const itemPreview = (item) => (item.kind === 'chat'
+  ? (item.raw.init.messageNew ? item.raw.init.messageNew.content : item.raw.init.message.content)
+  : (item.raw.lastPreview || ''))
+
+const itemDate = (item) => (item.kind === 'chat'
+  ? dateFormate(item.raw.init.messageNew ? item.raw.init.messageNew.ts : item.raw.init.message.ts)
+  : dateFormate(item.raw.updatedAt))
+
+const isActiveItem = (item) => item.kind === 'chat' && item.conversation === characterStore.curConversationId
+
+const handleItemAvatarError = (item) => {
+  if (item.kind === 'chat') handleAvatarError(item.raw)
+}
+
+// 点故事会话＝直接进入该角色最近一次剧场（和故事流里点「開始你的故事」同一条路径）。
+// 注意：列表可能是缓存过的（/chat 是 keepAlive，侧栏不会每次重建），
+// 所以这里再按「该角色最近的有效会话」解析一次，保证和剧场里点进去的是同一条。
+const openStorySession = async(item) => {
+  let sessionId = item.sessionId
+  try {
+    const latest = await findLatestStorySessionByCharacter(storyScope.value, item.raw.characterUuid)
+    if (latest?.sessionId) sessionId = latest.sessionId
+  } catch (error) {
+    console.error('解析最近故事会话失败:', error)
+  }
+  logEvent('chat_open_story_session', { session_id: sessionId })
+  router.push({
+    name: 'story-scene',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { sessionId }
+  })
+}
+
+const clickItem = (item) => {
+  if (item.kind === 'story') {
+    setStore.mobileChatGroupOpen = false
+    openStorySession(item)
+    return
+  }
+  clickChat(item.raw)
+}
 
 const isActiveChat = (id) => {
   return id === characterStore.curConversationId
@@ -216,12 +329,13 @@ const dateFormate = (date) => {
 
 const clickChat = (item) => {
   if (isMobel.value) {
-    // 浮层模式：仅切换当前会话，不应在点击项时直接收起列表；
-    // 只有用户主动点返回/关闭按钮时，才关闭该浮层。
+    // 浮层模式：先切换会话，再收起浮层，让用户直接看到聊天内容。
+    // 如果不在浮层里（独立 /chat-sidebar 页面），则跳到聊天页。
     if (!setStore.mobileChatGroupOpen) {
       router.push('/chat')
     }
     characterStore.searchChangeChat(item.init.conversation)
+    setStore.mobileChatGroupOpen = false
     return
   }
 
@@ -229,25 +343,32 @@ const clickChat = (item) => {
   characterStore.searchChangeChat(item.init.conversation)
 }
 
-const confirmDelete = (ix) => {
-  // 获取要删除的聊天记录
-  const chatToDelete = chatGroupArr.value[ix]
-  if (!chatToDelete) return
-
-  // 在原始数组中找到正确的索引
-  const realIndex = chatArr.value.findIndex(
-    (chat) => chat.init?.conversation === chatToDelete.init?.conversation
-  )
-
-  if (realIndex !== -1) {
-    characterStore.removeChat(chatToDelete.init.conversation)
-    if (isMobel.value) {
-      setStore.showChatGroup = false
-    }
+const confirmDelete = (conversationId) => {
+  if (!conversationId) return
+  characterStore.removeChat(conversationId)
+  if (isMobel.value) {
+    setStore.showChatGroup = false
   }
 }
 
-const clickDelete = async(ix) => {
+const deleteStoryItem = async(sessionId) => {
+  if (!sessionId) return
+  await deleteStorySession(storyScope.value, sessionId)
+  await loadStorySessions()
+}
+
+const clickItemDelete = async(item) => {
+  if (item.kind === 'story') {
+    const confirmed = await action({
+      title: t('common.warning'),
+      message: t('story.historyDeleteConfirm'),
+      type: 'warn',
+      visible: true,
+      confirmText: t('common.delete')
+    })
+    if (confirmed) await deleteStoryItem(item.sessionId)
+    return
+  }
   const confirmed = await action({
     title: t('common.warning'),
     message: t('chat.deleteOneConfirm'),
@@ -255,10 +376,7 @@ const clickDelete = async(ix) => {
     visible: true,
     confirmText: t('common.delete')
   })
-
-  if (confirmed) {
-    confirmDelete(ix)
-  }
+  if (confirmed) confirmDelete(item.conversation)
 }
 
 const clickClear = async() => {
@@ -271,6 +389,16 @@ const clickClear = async() => {
     characterStore.clearChat()
   }
 }
+
+onMounted(loadStorySessions)
+// 切账号后历史 scope 会变，重新读一次，避免展示上一个账号的剧场会话
+watch(() => user.value?.user_id, loadStorySessions)
+// /chat 是 keepAlive 的：从剧场回来时组件不会重建，必须在这里重新读，
+// 否则列表里还是旧会话，点进去就和剧场里点的是两回事。
+onActivated(loadStorySessions)
+// 侧栏每次展开也刷新一次（桌面端开关 / 移动端浮层）
+watch(() => setStore.showChatGroup, (open) => { if (open) loadStorySessions() })
+watch(() => setStore.mobileChatGroupOpen, (open) => { if (open) loadStorySessions() })
 </script>
 
 <style lang="scss" scoped>
@@ -435,20 +563,42 @@ const clickClear = async() => {
             width: 100%;
 
             .item-name {
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              min-width: 0;
+              max-width: 150px;
               font-weight: 500;
               color: #fff;
               font-size: 18px;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              max-width: 100px;
-              transition: color 0.2s ease;
 
-              // 悬浮名字文字：变黄（与侧边栏菜单文字的高亮黄一致）
-              @media (hover: hover) {
-                &:hover {
-                  color: #ffef63;
+              .item-name-text {
+                min-width: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                transition: color 0.2s ease;
+
+                // 悬浮名字文字：变黄（与侧边栏菜单文字的高亮黄一致）
+                @media (hover: hover) {
+                  &:hover {
+                    color: #ffef63;
+                  }
                 }
+              }
+
+              // 故事会话角标：描边胶囊，和普通聊天区分
+              .item-story-badge {
+                flex: 0 0 auto;
+                padding: 1px 8px;
+                border: 1px solid rgba(255, 239, 99, 0.55);
+                border-radius: 999px;
+                background: rgba(255, 239, 99, 0.12);
+                color: #ffef63;
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.04em;
+                line-height: 1.6;
               }
             }
 

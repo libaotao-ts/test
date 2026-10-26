@@ -22,7 +22,7 @@
               <EditPen />
             </el-icon>
           </div>
-          <div class="edit-box pointer" @click.stop="clickDelete(item)">
+          <div class="edit-box pointer" @click.stop="clickDelete(item, false)">
             <el-icon>
               <Delete />
             </el-icon>
@@ -85,7 +85,7 @@
               <EditPen />
             </el-icon>
           </div>
-          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item)">
+          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item, true)">
             <el-icon>
               <Delete />
             </el-icon>
@@ -302,7 +302,10 @@ const queryOC = async(page = 1) => {
 // - 编辑要用的完整资料由 clickEdit 按 uuid 再拉一次。
 const queryOCUser = async(page = 1) => {
   try {
-    userLoading.value = true
+    // 底部加载圈只为「还没有内容的首次加载」和「翻页追加」显示。
+    // page=1 且列表已有数据时是后台刷新（编辑/创建返回、从探索页切回来都会触发），
+    // 卡片已经渲染着，再闪一个圈纯属噪音 —— 这正是那个出现在卡片下方的圆圈。
+    userLoading.value = page > 1 || !ocUserArr.value.length
     const res = await getCharacterCollection({
       userId: user.value?.user_id,
       type: 0,
@@ -464,7 +467,9 @@ const clearPersonaFromConversations = (personaUuid) => {
 }
 
 // 点击删除
-const clickDelete = async(data) => {
+// isPersona 用于区分「我的创作」里的角色和「我的人设」里的人设：
+// 两者的确认文案不同（角色 / 人设），对应 create.deleteCharacterConfirm 与 persona.deleteConfirm。
+const clickDelete = async(data, isPersona = false) => {
   // 默认人设不可删除
   if (data?.is_default) {
     action({
@@ -476,25 +481,25 @@ const clickDelete = async(data) => {
     return
   }
 
-  try{
-  const result = await action({
-    title: t('common.delete'),
-    type: 'confuse',
-    message: t('persona.deleteConfirm')
-  })
-  if (result) {
-    await deleteOC(data.uuid)
-    // 删除后清理各会话的记录，使这些会话回落到默认人设
-    clearPersonaFromConversations(data.uuid)
-    personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
-  }else {
+  try {
+    const result = await action({
+      title: t('common.delete'),
+      type: 'confuse',
+      message: t(isPersona ? 'persona.deleteConfirm' : 'create.deleteCharacterConfirm')
+    })
+    if (result) {
+      await deleteOC(data.uuid)
+      // 删除后清理各会话的记录，使这些会话回落到默认人设
+      clearPersonaFromConversations(data.uuid)
+      personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
+    } else {
     // ElMessage.error(t('create.deleteCharacterCancel'))
-       console.log('delete canceled')
-  }
-   } catch (error) {
+      console.log('delete canceled')
+    }
+  } catch (error) {
     console.error('delete character failed:', error)
     ElMessage.error(t('create.deleteCharacterFailed') || '删除失败，请重试')
-   }
+  }
 }
 
 // 点击编辑：列表接口（characterCollection）只返回摘要字段，而编辑页要用完整资料
@@ -535,12 +540,12 @@ const clickEdit = async(data) => {
 
 // 记录已刷新过图片的角色，避免重复请求
 const refreshImgIds = new Set()
-// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新 
+// 用户创建角色的头像/封面是带签名的临时 URL，过期后 403，重新拉取刷新
 // 现在如果图片加载失败，只拉取一次，避免频繁请求
 const handleImgError = async(item) => {
   const characterId = item?.uuid
   if (!characterId || !user.value?.user_id || refreshImgIds.has(characterId)) return
-  
+
   refreshImgIds.add(characterId)
 
   try {
@@ -554,13 +559,12 @@ const handleImgError = async(item) => {
       if (info.avatar) item.avatar = info.avatar
     }
     refreshImgIds.delete(characterId)
-  } catch (error) { 
+  } catch (error) {
     refreshImgIds.delete(characterId)
     ElMessage.error(t('create.refreshCreationImageFailed') || '刷新创作图片失败，请重试')
     console.error('refresh creation image url failed:', error)
   }
 }
-
 
 
 // 判断审核状态
@@ -611,16 +615,19 @@ const goChat = (item) => {
 // 创建角色聊天
 const createNewChatData = async(character, loading) => {
   try {
+    const autoGen = store.autoGenGlobalEnabled
     const res = await userChat({
       userId: user.value?.user_id,
-      character: character.uuid
+      character: character.uuid,
+      auto_gen: autoGen
     })
     console.log('init chat 响应:', res)
     const obj = {
       info: character,
       init: res,
       messages: [],
-      ts: new Date()
+      ts: new Date(),
+      auto_gen: autoGen
     }
     store.addChat(obj)
     loading.close()
@@ -878,15 +885,16 @@ const createNewChatData = async(character, loading) => {
         }
       }
 
+      // 列表底部的加载圈：单独占一整行，落在卡片行下方。
+      // 容器是 grid，用 grid-column: 1 / -1 跨满一行即可把它排到所有卡片之后；
+      // 不能再用绝对定位 —— 容器高度就等于卡片行的高度（且 overflow: hidden），
+      // 钉在 bottom: 0 只会压在最后一行卡片上。
       .loading-img {
-        position: absolute;
-        bottom: 0;
-        width: 40px;
+        grid-column: 1 / -1;
         height: 60px;
-        left: 50%;
-        transform: translate(-50%, 0);
         display: flex;
-        align-items: flex-end;
+        align-items: center;
+        justify-content: center;
 
         img {
           max-width: 100%;

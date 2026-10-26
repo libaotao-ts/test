@@ -10,6 +10,10 @@ import { persistNewUserOfferPurchase } from '@/utils/newUserOfferState.mjs'
 import { refreshNewUserOfferBenefits } from '@/views/NewUserOffers/newUserOfferBenefits.ts'
 import { presentGemReward } from '@/views/NewUserOffers/useNewUserOffers.ts'
 import {
+  clearSubscriptionAttempt,
+  promoteSubscriptionAttempt
+} from '@/utils/pendingSubscription'
+import {
   clearPendingOfferPayment,
   publishOfferPaymentCallback,
   readPendingOfferPayment,
@@ -165,6 +169,8 @@ const routes = [
       }
 
       if (isCheckoutSuccess || isLegacySuccess) {
+        // 订阅支付成功：先把本地待确认套餐顶上去，userinfo.product 落库后自动对齐
+        promoteSubscriptionAttempt(currentUserId)
         logEvent('purchase_success', {
           source: isCheckoutCallback ? 'payment_callback' : 'onlypay_callback',
           status: isCheckoutCallback ? checkoutStatus : status,
@@ -200,6 +206,7 @@ const routes = [
           }
         }, 3000)
       } else if (status == ONLY_PAY_FAIL_STATUS) {
+        clearSubscriptionAttempt(currentUserId)
         logEvent('purchase_fail', {
           source: 'onlypay_callback',
           status
@@ -226,6 +233,7 @@ const routes = [
           }
         }, 3000)
       } else if (status == ONLY_PAY_CANCEL_STATUS) {
+        clearSubscriptionAttempt(currentUserId)
         logEvent('purchase_cancel', {
           source: 'onlypay_callback',
           status
@@ -260,6 +268,27 @@ const routes = [
     }
   },
   {
+    // 故事：竖屏全屏视频流，一次只展示一个角色的 video，上下滑动切换。
+    // 不缓存是刻意的：randomCharacters 每次返回的结果都是随机的，缓存住会看到旧的一批；
+    // 而且离开页面时必须真的 unmount，视频清理（断流）依赖 onUnmounted。
+    path: '/:lang?/story',
+    name: 'story',
+    component: () => import('@/views/frontend/pages/story/story.vue'),
+    meta: {
+      keepAlive: false
+    }
+  },
+  {
+    // 渲染用的会话快照存放在 story-session IndexedDB 仓库，query 只传 sessionId；
+    // 刷新时页面先尝试 hydrate 本地记录，找不到才回故事流。
+    path: '/:lang?/story/scene',
+    name: 'story-scene',
+    component: () => import('@/views/frontend/pages/story/StoryScene.vue'),
+    meta: {
+      keepAlive: false
+    }
+  },
+  {
     path: '/:lang?/market',
     name: 'market',
     component: () => import('@/views/frontend/pages/home/home.vue'),
@@ -280,7 +309,7 @@ const routes = [
   {
     path: '/:lang?/store1',
     name: 'store1',
-    component: () => import('@/views/mine/store_old.vue'),
+    component: () => import('@/views/mine/store_new.vue'),
     meta: {
       keepAlive: true
     }
@@ -288,7 +317,7 @@ const routes = [
   {
     path: '/:lang?/store',
     name: 'store',
-    component: () => import('@/views/mine/store1.vue'),
+    component: () => import('@/views/mine/store_old.vue'),
     meta: {
       keepAlive: true
     }
@@ -331,7 +360,7 @@ const routes = [
     name: 'feedback',
     component: () => import('@/views/mine/feedback/feedback.vue'),
     meta: {
-      keepAlive: false,
+      keepAlive: false
     }
   },
   {
@@ -372,7 +401,7 @@ const routes = [
     name: 'create',
     component: () => import('@/views/frontend/pages/create/create.vue'),
     meta: {
-      keepAlive: true,
+      keepAlive: true
     }
   },
   {
@@ -517,12 +546,20 @@ router.beforeEach(async(to, from, next) => {
     return
   }
 
+  // from 是初始路由（matched 为空）＝ 这是进站后的第一次导航：
+  // 此时补语言前缀用 replace，避免历史里留下一条「没有语言前缀、进来又会被重定向」的记录。
+  //
+  // app 内部的跳转必须用 push。侧边栏、Get Pro 等入口推的都是不带语言前缀的路径
+  // （如 '/store1'、'/chat'），它们都要走下面的分支补前缀 —— 若这里仍用 replace，
+  // 被替换掉的是「当前那一页」的历史记录，表现为：点进商店后按浏览器后退直接跳出站点。
+  const isFirstNavigation = from.matched.length === 0
+
   if (!rawRouteLang && to.path !== '/') {
     next({
       path: `/${preferredLanguage}${to.path}`,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }
@@ -533,7 +570,7 @@ router.beforeEach(async(to, from, next) => {
       path: `/${preferredLanguage}${pathWithoutLang}`,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }
@@ -544,7 +581,7 @@ router.beforeEach(async(to, from, next) => {
       path: canonicalPath,
       query: to.query,
       hash: to.hash,
-      replace: true
+      replace: isFirstNavigation
     })
     return
   }

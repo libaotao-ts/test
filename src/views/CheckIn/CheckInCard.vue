@@ -134,6 +134,8 @@ const displayedBonusReward = computed(() => (
 /* === 卡片容器：深色面板内嵌，描边呼应福利中心面板紫 === */
 .checkin-card {
   width: 100%;
+  direction: ltr;
+  text-align: start;
   background: #161616;
   border: 1px solid rgba(148, 131, 255, 0.35);
   border-radius: 10px;
@@ -398,4 +400,33 @@ const displayedBonusReward = computed(() => (
   line-height: 1;
   text-transform: uppercase;
 }
+  :global([dir="rtl"]) .checkin-card {
+    direction: rtl;
+    text-align: right;
+  }
+
+  :global([dir="rtl"]) .checkin-card .days-row,
+  :global([dir="rtl"]) .checkin-card .day-labels-row {
+    direction: rtl;
+  }
+
+  :global([dir="rtl"]) .checkin-card .base-reward {
+    padding-right: 0;
+    padding-left: 4px;
+    text-align: left;
+  }
+
+  :global([dir="rtl"]) .checkin-card .btn-row {
+    direction: rtl;
+  }
+
+  :global([dir="rtl"]) .checkin-card .btn-claim,
+  :global([dir="rtl"]) .checkin-card .btn-pro {
+    font-family: inherit;
+  }
+
+  :global([dir="rtl"]) .checkin-card .btn-pro-badge {
+    text-transform: none;
+  }
 </style>
+

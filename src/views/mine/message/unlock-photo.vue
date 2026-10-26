@@ -73,7 +73,7 @@ const unlockPoC = async() => {
     })
     if (!res.paid) {
       const obj = parseActionParams(res.action)
-      console.log("res.action",res.action)
+      console.log("res.action", res.action)
 
       if (obj.action === 'unlock') {
         const unlockRes = await unlock({
@@ -90,7 +90,7 @@ const unlockPoC = async() => {
           chatStore.unlockOnePhoto(imgRes)
           chatStore.unlockChatPhoto(imgRes)
           emit('changeUnlockFlag', false)
-          emit('unlocked')
+          emit('unlocked', imgRes)
           mainStore.queryUserHistory()
           settingStore.unlockPhotoDialogModel.showFlag = false
         } else {
@@ -157,6 +157,7 @@ const unlockPoC = async() => {
       chatStore.unlockOnePhoto(res)
       chatStore.unlockChatPhoto(res)
       emit('changeUnlockFlag', false)
+      emit('unlocked', res)
     }
   } catch (error) {
     console.error('unlock 请求失败:', error)

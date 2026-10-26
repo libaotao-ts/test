@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 7
+    },
+    "auditLog": "/Users/ts/Desktop/test/AIChat_Web_emara/.agentlens/logs/.0becfa05f845412e96f2f109fa85b8d7551848ee-audit.json",
+    "files": [
+        {
+            "date": 1792136977072,
+            "name": "/Users/ts/Desktop/test/AIChat_Web_emara/.agentlens/logs/vscode-2026-10-16.log",
+            "hash": "308a7c453ff28de8b269ba4f2da399489d877529fc15bebd7328bae77a5c2e80"
+        }
+    ],
+    "hashType": "sha256"
+}

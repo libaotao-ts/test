@@ -247,7 +247,7 @@
           >
             {{ $t('chat.rolePlay') }}
           </a>
-         
+
         </div>
       </nav>
       <!-- 标签内容 -->
@@ -321,6 +321,10 @@
                 <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
                 <!-- .noreload：同「官方图片」区，错误统一交给 handleMediaError 处理 -->
                 <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
+                <div v-if="i.paid === false" class="gallery-paid-overlay pointer" @click.stop="router.push(getStorePath())">
+                  <UnlockBadge class="gallery-paid-unlock-badge" />
+                  <span>{{ $t('chat.getPro') }}</span>
+                </div>
                 <div class="make-it-move pointer" @click.stop="makeItMove(i)">
                   <img src="@/assets/pic/move_img.png" alt="">
                   <span>{{ $t('chat.makeItMove') }}</span>
@@ -481,6 +485,7 @@ import {
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { parseActionParams } from '@/utils/global'
+import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -498,7 +503,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 
-const isPersonaLoaded = ref(false) 
+const isPersonaLoaded = ref(false)
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -555,7 +560,7 @@ const buildLocalMediaCards = () => {
       prompt: entry.prompt || ''
     }
     if (entry.mediaType === MEDIA_TYPE.VIDEO) videos.push({ ...base, video: url })
-    else images.push({ ...base, large: url, image: url })
+    else images.push({ ...base, large: url, image: url, ...(entry.paid === undefined ? {} : { paid: entry.paid }) })
   })
   return { images, videos }
 }
@@ -744,7 +749,7 @@ const fetchCharacterMedia = async() => {
     // 否则会把别人的官方照片 / 相册 / 影片写进当前角色的三个 tab。
     if (displayCharacter.value?.uuid !== characterId) return
     const info = Array.isArray(res) ? res[0] : null
-    console.log('fetchCharacterMedia111', characterId, info,res)
+    console.log('fetchCharacterMedia111', characterId, info, res)
     if (info) {
       officialPhotos.value = Array.isArray(info.photos) ? info.photos : []
       galleryImages.value = Array.isArray(info.gallery) ? info.gallery : []
@@ -854,7 +859,7 @@ const fetchPersonaList = async() => {
 
     // 1. 兜底空数组，防止模板报错
     personaList.value = []
-    
+
     // 2. 用户提示
     if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
       ElMessage.error('网络连接异常，请检查网络后重试')
@@ -865,7 +870,7 @@ const fetchPersonaList = async() => {
       ElMessage.error('获取人设列表失败，请稍后重试')
     }
 
-  }finally {
+  } finally {
     isPersonaLoaded.value = true
   }
 }
@@ -1077,6 +1082,13 @@ const clearAutoGemCharacterPreferences = () => {
 }
 
 const syncAutoGemForCharacter = () => {
+  const conversationId = store.chat?.init?.conversation || ''
+  if (conversationId) {
+    autoGemEnabled.value = store.isConversationAutoGenEnabled(conversationId)
+    emit('auto-gem-change', autoGemEnabled.value)
+    return
+  }
+
   const characterId = displayCharacter.value?.uuid
   if (!characterId) return
 
@@ -1089,29 +1101,36 @@ const syncAutoGemForCharacter = () => {
 }
 
 const confirmAutoGemDialog = () => {
-  // 未勾选只表示本次仅对当前角色生效，不能把“已套用至所有角色”的全局状态改成 false，
-  // 否则其他角色会从默认开启回退为关闭。
+  const conversationId = store.chat?.init?.conversation || ''
   if (applyAutoGemToAll.value) {
+    store.enableAutoGenForAll()
     writeAutoGemAllPreference(true)
-    // 清除之前单独关闭过的角色记录，否则“套用至所有角色”仍会被这些 false 覆盖。
     clearAutoGemCharacterPreferences()
+  } else if (conversationId) {
+    store.setConversationAutoGen(conversationId, true)
   }
   showAutoGemDialog.value = false
 }
 
 const cancelAutoGemDialog = () => {
+  const conversationId = store.chat?.init?.conversation || ''
   autoGemEnabled.value = false
-  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
+  if (conversationId) store.markConversationAutoGenDisabled(conversationId)
+  else writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
   showAutoGemDialog.value = false
   emit('auto-gem-change', false)
 }
 
 const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
-  writeAutoGemCharacterPreference(displayCharacter.value?.uuid, autoGemEnabled.value)
+  const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
     applyAutoGemToAll.value = readAutoGemAllPreference()
     showAutoGemDialog.value = true
+  } else if (conversationId) {
+    store.markConversationAutoGenDisabled(conversationId)
+  } else {
+    writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
   }
   emit('auto-gem-change', autoGemEnabled.value)
 }
@@ -1212,7 +1231,7 @@ const clickPhoto = (data, isAll = false, Index = 0) => {
     setStore.unlockPhotoDialogModel.needPayGems = data?.price || 50
     setStore.unlockPhotoDialogModel.unlockTargetType = 'photo'
   }
-//  fetchCharacterMedia() // 点击图片后刷新官方照片列表，确保解锁状态同步
+  //  fetchCharacterMedia() // 点击图片后刷新官方照片列表，确保解锁状态同步
 
   logEvent('click_photo', {
     characterId: displayCharacter.value.uuid
@@ -1395,9 +1414,11 @@ const makeItMove = async(photo) => {
     // Ensure conversation exists
     let conversationId = store.chat?.init?.conversation
     if (!conversationId || store.character?.uuid !== displayCharacter.value.uuid) {
+      const autoGen = store.autoGenGlobalEnabled
       const initChatRes = await userChat({
         userId: user.value.user_id,
-        character: displayCharacter.value.uuid
+        character: displayCharacter.value.uuid,
+        auto_gen: autoGen
       })
       conversationId = initChatRes.conversation
 
@@ -1410,7 +1431,8 @@ const makeItMove = async(photo) => {
           info: displayCharacter.value,
           init: initChatRes,
           messages: [],
-          ts: new Date()
+          ts: new Date(),
+          auto_gen: autoGen
         })
         store.changeChat(conversationId, false)
         // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
@@ -1886,10 +1908,17 @@ const handleClick = myClickHandler
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-  .sidebar-body {
-    padding: 0;
-    width: min(100%, 322px);
+  .chat-right-sidebar-wrapper {
+    width: 100%;
     min-width: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-body {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
     box-sizing: border-box;
 
     .mt-0.right_sidebar_logo {
@@ -2167,6 +2196,27 @@ const handleClick = myClickHandler
                   top: 50%;
                   left: 50%;
                   transform: translate(-50%, -50%);
+                }
+              }
+
+              .gallery-paid-overlay {
+                position: absolute;
+                inset: 0;
+                z-index: 9;
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                align-items: center;
+                justify-content: center;
+                background: rgba(0, 0, 0, 0.2);
+                backdrop-filter: blur(8px);
+
+                span {
+                  padding: 2px 14px;
+                  border-radius: 100px;
+                  background: #000;
+                  color: #ffbd58;
+                  font-size: 14px;
                 }
               }
 

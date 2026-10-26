@@ -27,6 +27,15 @@ const settingStoreHook = defineStore('not-persist', {
       allSku: [],
       needPayGems: 0,
       showFlag: false
+    },
+    // 故事模式：设定弹窗拿到会话后，把渲染场景页要用的东西一次性带过去。
+    // 刻意不进 chatArr（现有聊天页没有拉历史消息的接口，storymode 会话能否
+    // 在聊天页里继续发消息也没验证过），所以代价是刷新页面会丢，见 StoryScene.vue 的兜底。
+    storyScene: {
+      character: null, // 角色对象（randomCharacters 返回的那一份）
+      conversation: '', // 后端返回的会话 id
+      topic: [], // 灵感回复，本轮不渲染，先存着
+      opening: null // 开场白 message 对象 { id, content, ts }
     }
   }),
 

@@ -27,3 +27,41 @@ html.stable-scrollbar {
 html.stable-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome / Edge / Safari */
 }
+
+/**
+ * 页面级（document）滚动条的深色细条样式。
+ *
+ * 用途：给「整页滚动」的页面挂上，替换浏览器原生的浅色粗滚动条 —— 在深色主题下
+ * 那条浅灰条非常突兀。挂/摘由页面自己控制（进入时 add、离开时 remove，
+ * 和探索页的 .stable-scrollbar 是同一套做法）。
+ *
+ * 目前的使用方：AI 创作页（窄屏 <960px 时整页滚）、商店页（store_old.vue）。
+ *
+ * 滑块 #3f3f4b、悬浮 #826efe（取值同 AI 创作面板内部的 .ps__thumb-y）。
+ * 用透明边框 + background-clip 把滑块从 10px 收成 6px、两侧留白，
+ * 看起来像浮在页面上，而不是糊满整条轨道。
+ */
+html.app-dark-scrollbar {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #3f3f4b transparent; /* Firefox */
+}
+
+html.app-dark-scrollbar::-webkit-scrollbar {
+  width: 10px; /* Chrome / Edge / Safari */
+}
+
+html.app-dark-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.app-dark-scrollbar::-webkit-scrollbar-thumb {
+  background: #3f3f4b;
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+html.app-dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #826efe;
+  background-clip: content-box;
+}

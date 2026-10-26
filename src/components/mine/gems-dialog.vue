@@ -129,7 +129,7 @@ const coinsArr = ref([{
 // 购买失败, 弹出action弹窗
 const handleBuyFailed = (message = t('gems.failedPurchaseGems'), confirmText = t('common.ok')) => {
   action({
-        title: t('common.error'),
+    title: t('common.error'),
     message,
     type: 'fail',
     visible: true,
@@ -147,7 +147,7 @@ const handleBuyGemsClick = (item) => {
   if (canBuyGems(user)) {
     ElLoading.service({
       lock: true,
-            text: t('common.loading'),
+      text: t('common.loading'),
       background: 'rgba(0, 0, 0, 0.7)',
       customClass: 'el-custom-loading'
     })
@@ -158,22 +158,21 @@ const handleBuyGemsClick = (item) => {
           console.log('sign onlypay params: ', data)
           if (data.payParams && data.payParams.payUrl) {
             openUrl(data.payParams.payUrl)
-          }
-          else {
-                        handleBuyFailed(t('common.unexpectedErrorTryLater'))
+          } else {
+            handleBuyFailed(t('common.unexpectedErrorTryLater'))
           }
         })
       } else {
-                handleBuyFailed(t('common.unexpectedErrorTryLater'))
+        handleBuyFailed(t('common.unexpectedErrorTryLater'))
       }
     }).catch(err => {
       console.log('err', err)
-            handleBuyFailed(t('common.unexpectedErrorTryLater'))
+      handleBuyFailed(t('common.unexpectedErrorTryLater'))
     }).finally(() => {
       ElLoading.service().close()
     })
   } else {
-        handleBuyFailed(t('store.userNotLoggedIn'))
+    handleBuyFailed(t('store.userNotLoggedIn'))
   }
 }
 </script>

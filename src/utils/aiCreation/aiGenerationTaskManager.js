@@ -229,7 +229,7 @@ export const createAiGenerationTasks = ({
       templateId: resolveTemplateId(request),
       trigger: 'initial'
     })
-    
+
     // 判断媒体类型请用 mediaType / task.mediaType
     aiStore.addTask(createTaskRecord({
       clientId,

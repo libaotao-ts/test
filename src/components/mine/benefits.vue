@@ -143,6 +143,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { getTask, getTaskReward } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, computed, ref, watch } from 'vue'
@@ -198,7 +199,7 @@ const resolveTaskIcon = (icon) => {
 
 const clickCoins = () => {
   setStore.showBenefits = false
-  router.push('/store')
+  router.push(getStorePath())
 }
 
 const openInviteDialog = () => {
@@ -226,8 +227,8 @@ const handleCheckInClaim = async() => {
 
 const handleCheckInGetMore = () => {
   setStore.showBenefits = false
-  if (route.fullPath !== '/store') {
-    router.push({ path: '/store' })
+  if (!isStoreRoute(route)) {
+    router.push({ path: getStorePath() })
   }
 }
 
@@ -295,8 +296,8 @@ const claimTask = async(data) => {
 
   if (obj.action === 'store') {
     setStore.showBenefits = false
-    if (route.fullPath !== '/store') {
-      router.push({ path: '/store' })
+    if (!isStoreRoute(route)) {
+      router.push({ path: getStorePath() })
     }
     // router.push({
     //   path: '/store',
@@ -360,6 +361,9 @@ const claimTask = async(data) => {
   .benefits {
     width: 100dvw;
     height: 100dvh;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -383,6 +387,13 @@ const claimTask = async(data) => {
     }
 
     .benefits-box {
+      scrollbar-width: none;
+      width: calc(100% - 40px);
+      // 桌面/全屏下限制内容宽度：签到卡片是 7 列等分，铺满 1920 宽时每格被拉得
+      // 很扁、任务行也空得发虚。移动端仍按屏幕宽度自适应。
+      max-width: 560px;
+      min-width: 0;
+      box-sizing: border-box;
       margin: 20px;
       border: 2px solid #9483ff;
       // height: 700px;
@@ -392,6 +403,7 @@ const claimTask = async(data) => {
       padding: 30px;
       padding-top: 10px;
       overflow-y: auto;
+      overflow-x: hidden;
       padding-bottom: 50px;
 
       .benefits-checkin-card {
@@ -610,8 +622,12 @@ const claimTask = async(data) => {
 
       .benefits-item {
         width: calc(100% - 20px);
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         height: 90px;
-        margin-left: 10px;
+        // 方向跟随 <html dir>：阿拉伯语 rtl 下自动镜像，其他语言保持从左到右
+        margin-inline-start: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -621,7 +637,7 @@ const claimTask = async(data) => {
         margin-top: 20px;
 
         .benefits-item-icon {
-          margin-right: 10px;
+          margin-inline-end: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -638,6 +654,10 @@ const claimTask = async(data) => {
         }
 
         .benefits-item-text-box {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-align: start;
           .benefits-item-title {
             font-size: 15px;
             color: #fff;
@@ -650,24 +670,31 @@ const claimTask = async(data) => {
         }
 
         .benefits-item-coins {
-          width: 40px;
-          height: 100%;
+          flex: 0 0 48px;
+          width: 48px;
+          height: 48px;
+          margin: 0 12px;
+          position: relative;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-left: auto;
-          margin-right: 15px;
-          position: relative;
 
           img {
-            max-width: 100%;
-            max-height: 100%;
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
           }
 
           .benefits-item-coins-count {
+            margin-top:10px;
             position: absolute;
+            inset: 50% auto auto 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
             font-size: 12px;
-            bottom: 20px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
           }
         }
 

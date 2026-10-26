@@ -111,6 +111,15 @@ export const getExploreCharacter = (params) => {
   })
 }
 
+// 获取随机角色（故事页竖屏视频流）
+// config 用于传 { silent: true } 关掉全局错误弹窗：故事页在黑屏上自己给内联重试，
+// 全局弹窗没有重试入口，弹出来只会把用户卡住。
+export const getRandomCharacters = (params, config = {}) => {
+  return http.get('/v3/ai/randomCharacters', {
+    ...params
+  }, config)
+}
+
 
 // 查询角色数据
 export const queryCharacter = (params) => {
@@ -141,15 +150,20 @@ export const switchChatProfile = (params) => {
 }
 
 // 用户与角色对话
-export const userChat = async(params, { onChunk } = {}) => {
+export const userChat = async(params, config = {}) => {
+  const { onChunk, ...requestOptions } = config
   const streamEnabled = await getChatStreamEnabled()
   let progressHandler
   const requestConfig = streamEnabled
     ? {
-      headers: { 'X-Response-Type': 'stream' },
+      ...requestOptions,
+      headers: {
+        ...(requestOptions.headers || {}),
+        'X-Response-Type': 'stream'
+      },
       transformResponse: [parseChatStreamResponse]
     }
-    : {}
+    : requestOptions
 
   if (streamEnabled && typeof onChunk === 'function') {
     progressHandler = createChatStreamProgressHandler(onChunk)
@@ -192,9 +206,16 @@ export const editMessage = (params) => {
   })
 }
 
-// 获取模型列表
-export const getModel = () => {
-  return http.get('/v3/ai/models')
+// 更新聊天会话使用的模型和记忆上限
+export const changeModels = (params, config = {}) => {
+  return http.post('/v3/ai/changeModels', {
+    ...params
+  }, config)
+}
+
+// 获取当前会话的模型列表/记忆配置
+export const getModel = (params = {}, config = {}) => {
+  return http.get('/v3/ai/models', params, config)
 }
 
 // 获取sku列表
@@ -240,15 +261,15 @@ export const claimDailyReward = (params) => {
 }
 
 // 获取购买项配置
-export const getStoreSetting = (options) => {
-  return http.post('/v3/ai/remoteconfig', undefined, options)
+export const getStoreSetting = (config = {}) => {
+  return http.post('/v3/ai/remoteconfig', {}, config)
 }
 
 // 新用户商品购买资格（sum2 Gem Pass / sum3 Weekly Pro）：是否可购由后端 entitlement 收口。
-export const getNewUserEntitlements = (params) => {
+export const getNewUserEntitlements = (params, config = {}) => {
   return http.get('/v3/ai/entitlements', {
     ...params
-  })
+  }, config)
 }
 
 // 解锁图片或角色

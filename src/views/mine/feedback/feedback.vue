@@ -12,8 +12,8 @@ const router = useRouter()
 const { t } = useI18n()
 const mainStore = useMainStore()
 const userId = computed(() => {
-	const value = route.params.userId
-	return Array.isArray(value) ? (value[0] || '') : (value || '')
+  const value = route.params.userId
+  return Array.isArray(value) ? (value[0] || '') : (value || '')
 })
 
 const message = ref('')
@@ -28,17 +28,17 @@ const isHistoryLoading = ref(false)
 const historyMessages = ref([])
 
 const messageError = computed(() => {
-	if (!messageTouched.value) return ''
-	if (!message.value.trim()) return t('feedback.messageRequired')
-	if (message.value.trim().length < 10) return t('feedback.messageMinLength')
-	return ''
+  if (!messageTouched.value) return ''
+  if (!message.value.trim()) return t('feedback.messageRequired')
+  if (message.value.trim().length < 10) return t('feedback.messageMinLength')
+  return ''
 })
 
 // 校验口径和 messageError 保持一致：必填且至少 10 个字符
 const isMessageValid = computed(() => message.value.trim().length >= 10)
 
 const validateMessage = () => {
-	messageTouched.value = true
+  messageTouched.value = true
 }
 
 // 当前登录用户 id：store 里的 user_id 优先（/v3/ai/userinfo 返回，游客模式也会有一个游客 id），
@@ -88,14 +88,14 @@ watch(isOwnFeedback, (value) => {
 
 // 返回体是一条反馈记录，也可能是记录数组，每条记录内部才是消息列表
 const pickRecordList = (res) => {
-	if (Array.isArray(res)) return res.filter((item) => item && typeof item === 'object')
-	if (res && typeof res === 'object') return [res]
-	return []
+  if (Array.isArray(res)) return res.filter((item) => item && typeof item === 'object')
+  if (res && typeof res === 'object') return [res]
+  return []
 }
 
 const pickIsReply = (res) => {
-	const record = pickRecordList(res).find((item) => item.isReply !== undefined)
-	return record ? record.isReply : false
+  const record = pickRecordList(res).find((item) => item.isReply !== undefined)
+  return record ? record.isReply : false
 }
 
 // ---------- 历史记录（Mailbox） ----------
@@ -106,27 +106,27 @@ const historyTimeFormatter = new Intl.DateTimeFormat('en-US', { hour: '2-digit',
 
 // createdAt 是 UTC 的 ISO 串（2026-10-14T01:28:28.672Z），这里按访问者本地时区展示
 const formatTimestamp = (value) => {
-	if (!value) return ''
-	const date = new Date(value)
-	if (Number.isNaN(date.getTime())) return String(value)
-	return `${historyDateFormatter.format(date)} at ${historyTimeFormatter.format(date)}`
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return `${historyDateFormatter.format(date)} at ${historyTimeFormatter.format(date)}`
 }
 
 // 记录结构：{ isReply, userId, createdAt, message: [{ role, msg, createdAt }] }
 const pickMessageList = (res) => pickRecordList(res).flatMap((record) => {
-	if (Array.isArray(record.message)) return record.message
-	if (typeof record.msg === 'string') return [record]
-	return []
+  if (Array.isArray(record.message)) return record.message
+  if (typeof record.msg === 'string') return [record]
+  return []
 })
 
 const buildHistory = (res) => pickMessageList(res)
-	.map((item) => ({
-		msg: typeof item?.msg === 'string' ? item.msg : '',
-		time: formatTimestamp(item?.createdAt)
-	}))
-	.filter((item) => item.msg || item.time)
-	// 接口按时间正序返回，弹框里把最新的放在最前面
-	.reverse()
+  .map((item) => ({
+    msg: typeof item?.msg === 'string' ? item.msg : '',
+    time: formatTimestamp(item?.createdAt)
+  }))
+  .filter((item) => item.msg || item.time)
+// 接口按时间正序返回，弹框里把最新的放在最前面
+  .reverse()
 
 // 进页面和打开弹框都走这个：一次请求同时拿到 isReply 和历史上报记录
 const fetchFeedbackHistory = async () => {
@@ -153,7 +153,7 @@ const openMailbox = () => {
 }
 
 const closeMailbox = () => {
-	isMailboxOpen.value = false
+  isMailboxOpen.value = false
 }
 
 // 左上角返回：走项目统一的安全回退。历史里没有站内上一页时回落到首页，

@@ -436,6 +436,12 @@ onBeforeUnmount(() => {
   color: #ffffff;
   font: inherit;
 
+  // 悬浮时文字变金色（页面的强调色，和下面 :focus-visible 的描边同色）。
+  // 上传中按钮是 disabled，不给这个反馈，否则看起来像还能点。
+  &:hover:not(:disabled) {
+    color: #f4c680;
+  }
+
   &:focus-visible {
     outline: 2px solid #f4c680;
     outline-offset: 2px;

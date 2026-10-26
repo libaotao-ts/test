@@ -33,6 +33,16 @@
         <div class="side-menu-item-text">{{ $t('menu.explore') }}</div>
       </div>
 
+      <!-- story -->
+      <!-- <div
+        class="side-menu-item pointer"
+        :class="String(route.name || '').startsWith('story') ? 'active' : ''"
+        @click="pushRouter('/story'); isShowSide = false"
+      >
+        <span class="side-menu-story-icon" aria-hidden="true"></span>
+        <div class="side-menu-item-text">{{ $t('menu.story') }}</div>
+      </div> -->
+
       <!-- chat -->
       <div
         class="side-menu-item pointer"
@@ -123,6 +133,7 @@ import { normalizeLanguage } from '@/i18n'
 import { router } from '@/router'
 import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
+import { getStorePath } from '@/utils/storeEntry'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { logEvent } from '@/utils/logger'
@@ -152,6 +163,13 @@ const isCompactNavLocale = computed(() => true)
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
+
+// 故事页这类全屏沉浸页面用：桌面端也不让侧栏常驻，始终以抽屉形式滑入滑出，
+// 否则那 200px 会一直压在满屏视频上。
+const props = defineProps({
+  overlay: { type: Boolean, default: false }
+})
+
 const desktopAppPopupRef = ref(null)
 const APP_MOBILE_EXIT_INTENT_EVENT = 'chat-mobile-exit-intent'
 const EXIT_INTENT_COOLDOWN_MS = 15 * 1000
@@ -167,7 +185,7 @@ const isRtl = computed(() => document.documentElement.dir === 'rtl')
 const sideStyle = computed(() => {
   const side = isRtl.value ? 'right' : 'left'
 
-  if (!isMobel.value) {
+  if (!isMobel.value && !props.overlay) {
     return { [side]: '0' }
   }
 
@@ -204,7 +222,7 @@ const showGiftCenter = () => {
 
 const goProCenter = () => {
   // 同顶栏订阅入口：带上来源页，商店页返回时能确定回到这里（详见 top-message.vue 的 goStore）
-  pushRouter('/store', { returnTo: route.fullPath })
+  pushRouter(getStorePath(), { returnTo: route.fullPath })
   logEvent('click_get_pro', {
     place: 'side_menu'
   })
@@ -488,6 +506,28 @@ onBeforeUnmount(() => {
       }
     }
 
+    // 故事图标：仓库里没有专门的两态 PNG，用已有的 ai-video.png 当蒙版再上色。
+    // 按站内约定，PNG 改色走 mask + background-color，不用 filter。
+    .side-menu-story-icon {
+      width: 25px;
+      height: 25px;
+      flex: 0 0 25px;
+      background-color: #fff;
+      -webkit-mask: url('@/assets/pic/ai-video.png') center / contain no-repeat;
+      mask: url('@/assets/pic/ai-video.png') center / contain no-repeat;
+      transition: background-color 0.2s ease;
+    }
+
+    .side-menu-item.active .side-menu-story-icon {
+      background-color: #ffef63;
+    }
+
+    @media (hover: hover) {
+      .side-menu-item:hover .side-menu-story-icon {
+        background-color: #ffef63;
+      }
+    }
+
     .ai-creation-menu-button {
       width: 100%;
       border: 0;
@@ -530,6 +570,12 @@ onBeforeUnmount(() => {
           flex-basis: 22px;
           font-size: 22px;
         }
+      }
+
+      .side-menu-story-icon {
+        width: 22px;
+        height: 22px;
+        flex-basis: 22px;
       }
 
       .logo-col {
@@ -760,10 +806,12 @@ onBeforeUnmount(() => {
     }
   }
 
-  // Six navigation rows end near 420px; the download card (~180px) is the
+  // Eight navigation rows end near 474px; the download card (~180px) is the
   // first to go when viewport height shrinks.
   // 只在桌面端生效：移动端改成可滚动的流式排布后不需要再隐藏。
-  @media (min-width: 768px) and (max-height: 795px) {
+  // 断点算法：导航栈 ~474px，下载卡从 bottom(2dvh + 180px) 起算，
+  // 两者不重叠需要 0.98 * vh > 474 + 360 ≈ 851px。
+  @media (min-width: 768px) and (max-height: 851px) {
     .sidebar-menu {
       .side-menu-app-download {
         display: none;
@@ -772,7 +820,8 @@ onBeforeUnmount(() => {
   }
 
   // When the viewport is even shorter, also hide the message card (~160px).
-  @media (max-height: 615px) {
+  // 只剩信息卡时预留区变成 160px + 2dvh：0.98 * vh > 474 + 160 ≈ 650px。
+  @media (max-height: 650px) {
     .sidebar-menu {
       .side-menu-message {
         display: none;

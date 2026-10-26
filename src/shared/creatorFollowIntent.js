@@ -135,7 +135,7 @@ const writeFollowCountStore = (userId, store) => {
   }
 }
 
- //记下一次关注 / 取关带来的「粉丝数预支」。
+//记下一次关注 / 取关带来的「粉丝数预支」。
 
 export const markFollowCountPending = (creatorId, delta, before) => {
   const userId = currentUserId()
@@ -164,7 +164,7 @@ export const clearFollowCountPending = (creatorId) => {
   }
 }
 
- //记录一次关注 / 取消关注意图。
+//记录一次关注 / 取消关注意图。
 export const markFollowIntent = (creatorId, subscribed, { confirmed = false, profile = null } = {}) => {
   const userId = currentUserId()
   const key = String(creatorId || '')

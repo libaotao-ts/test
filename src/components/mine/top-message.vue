@@ -3,9 +3,9 @@ import userAvatar from '@/assets/pic/user_avatar.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
+import { onClickOutside, useDateFormat, useFileDialog, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterInfo } from "@/store/info/index.ts"
@@ -14,6 +14,8 @@ import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
 import { base64ToFile } from '@/utils/global'
+import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
+import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ElLoading, ElMessage } from 'element-plus'
 
@@ -40,19 +42,52 @@ const isLoggedIn = computed(() => {
 })
 const showLanguageDialog = ref(false)
 
+// 顶栏两个下拉（铃铛的钻石明细 / 头像菜单）由 Vue 自己控制，不走 Bootstrap 的
+// data-bs-toggle="dropdown"。
+// 原因：Bootstrap 把「展开中 / 正在过渡」这些内部状态挂在元素上，而顶栏是每个页面
+// 各渲染一份、页面又被 keep-alive 整棵 DOM 移进移出（deactivate 时移到游离节点、
+// activate 时移回来），状态很容易和真实的 .show 类脱节 —— 表现就是鼠标悬浮高亮正常
+// （说明点击落到了图标上）、但点下去打不开，再点一次才开。
+// 只用 Bootstrap 的 .dropdown-menu / .show 两个 class 保留原样式，交互全在 Vue 里。
+const infoMenuRef = ref(null)
+const profileMenuRef = ref(null)
+const infoMenuOpen = ref(false)
+const profileMenuOpen = ref(false)
+
+// 钻石明细：展开的那一刻才去拉流水。
+// 放在这里而不是「生成后」触发，是因为生成扣费走的是另一条链（userinfo 刷新余额），
+// 流水要靠「user 对象被换掉」间接触发，链路很脆（实测抓包里根本看不到 userHistory 请求）。
+// 挂在展开动作上则不依赖任何别的东西：用户要看的时候，数据一定是最新的。
+const gemHistoryLoading = ref(false)
+
+const toggleInfoMenu = () => {
+  profileMenuOpen.value = false
+  infoMenuOpen.value = !infoMenuOpen.value
+  if (!infoMenuOpen.value) return
+  // 展开时是现拉的，没有预取，所以要有加载态兜住这段时间，
+  // 否则会先闪一下「暂无通知」再跳出记录。
+  gemHistoryLoading.value = true
+  Promise.resolve(mainStore.queryUserHistory())
+    .finally(() => { gemHistoryLoading.value = false })
+}
+const toggleProfileMenu = () => {
+  infoMenuOpen.value = false
+  profileMenuOpen.value = !profileMenuOpen.value
+}
+
+// 商店有两个页面（旧的 /store 与新的 /store1），由 userinfo 的 use_old_subscription 决定，
+// 统一走 getStorePath()，别在这里写死路径（goStore 见文件下方）
+
+onClickOutside(infoMenuRef, () => { infoMenuOpen.value = false })
+onClickOutside(profileMenuRef, () => { profileMenuOpen.value = false })
+
 onMounted(async() => {
   await mainStore.$hydrate()
 })
 
-watch(
-  () => user.value,
-  (newVal) => {
-    if (newVal) {
-      mainStore.queryUserHistory()
-    }
-  },
-  { immediate: true }
-)
+// 曾经这里挂着一个 watch(user)：每次 user 对象被换掉（生成后刷余额、登录等）就拉一次流水。
+// 已移除：它让「生成一次图片」顺带打一个 userHistory 请求，用户不希望有这种隐式调用；
+// 而且它并不可靠（实测抓包里没看到该请求）。改成展开钻石明细时按需拉取，见上面的 toggleInfoMenu。
 
 // function callParent() {
 //     settingStore().showLogin = true;
@@ -90,6 +125,15 @@ const productPlanFallback = computed(() =>
   productId.value ? productId.value[0].toUpperCase() + productId.value.slice(1) : ''
 )
 
+// 已订阅方案名：优先按新版两段式 product 的档位 + 周期本地化展示；
+// 旧版产品（com.aismart.webchat.monthly）按旧映射展示。
+// 不再直接使用远程 setmeal 的 name/_name（如 BasicWeeklySetmeal / MonthSetmeal）。
+const remotePlanName = computed(() => {
+  const parts = resolveTieredPlanParts(user.value?.product)
+  if (!parts) return ''
+  return `${t(`store.plan.tier.${parts.tier}`)} ${t(`store.plan.period.${parts.period}`)}`
+})
+
 const openLanguageDialog = () => {
   showLanguageDialog.value = true
 }
@@ -106,7 +150,7 @@ const openLanguageDialog = () => {
 const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
 
 const goStore = () => {
-  router.push({ path: `/${lang}/store`, query: { returnTo: route.fullPath } })
+  router.push({ path: `/${lang}${getStorePath()}`, query: { returnTo: route.fullPath } })
 }
 
 // 个人中心：跳到自己（当前登录用户）的创作者主页 creator-info.vue
@@ -126,7 +170,7 @@ const goPersonalCenter = () => {
   // push 正常入栈，浏览器返回就回到进入个人中心之前的那一页。
   router.push({
     name: 'creator',
-    params: { lang,userId: user.value.user_id },
+    params: { lang, userId: user.value.user_id },
     // 带上已有资料，先渲染出来避免白屏（creator-info.vue 会读这两个 query 作为初始值）
     query: {
       name: user.value?.name || '',
@@ -263,11 +307,11 @@ const avatarConfirm = async(data) => {
   <div class="top-message">
     <!-- 侧边栏菜单 -->
     <div v-if="isBelow" class="side-menu-icon" @click="emit('showSideMenu')">
-      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && route.name !== 'store' && route.name !== 'store1'" />
+      <img src="@/assets/pic/side-menu.png" alt="" v-if="isBelow && !isStoreRoute(route)" />
     </div>
     <!-- 礼包中心 -->
     <div
-      v-if="isBelow && route.name !== 'store' && route.name !== 'store1'"
+      v-if="isBelow && !isStoreRoute(route)"
       class="benefits-icon"
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
@@ -290,12 +334,12 @@ const avatarConfirm = async(data) => {
     <!-- 分割线 v-if="!isBelow" -->
     <div  class="line"></div>
     <!-- 钻石消耗数据信息  v-if="!isBelow"-->
-    <div class="info">
-      <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
+    <div class="info" ref="infoMenuRef">
+      <a href="javascript:;" class="chat-profile-icon" @click.prevent="toggleInfoMenu">
         <span class="top-bar-icon icon-info" />
       </a>
       <!-- <div class="dot"></div> -->
-      <div class="infoList dropdown-menu dropdown-menu-end">
+      <div class="infoList dropdown-menu dropdown-menu-end" :class="{ show: infoMenuOpen }">
         <div class="tit">
           {{ t('menu.gemDetails') }}
           <div class="line"></div>
@@ -304,24 +348,27 @@ const avatarConfirm = async(data) => {
           <div class="msg scrollbar">
             <div class="item" v-for="i in gemHistory" :key="i.uuid">
               <div class="tit">{{ i.transaction_type }}</div>
-              <div class="date">{{ formatDate(i.ts) }}</div>
+              <div class="date">
+                <span class="bidi-value">{{ formatDate(i.ts) }}</span>
+              </div>
               <div class="coins">
                 <img src="@/assets/pic/coinsIcn.png" alt="" />
-                {{ i.gems > 0 ? '+' : '' }}{{ i.gems }}
+                <span class="bidi-value">{{ i.gems > 0 ? '+' : '' }}{{ Math.floor(i.gems) }}</span>
               </div>
             </div>
-            <div class="default-text" v-if="!gemHistory.length">{{ t('menu.noNotifications') }}</div>
+            <div class="default-text" v-if="gemHistoryLoading">{{ t('common.loading') }}</div>
+            <div class="default-text" v-else-if="!gemHistory.length">{{ t('menu.noNotifications') }}</div>
           </div>
         </div>
       </div>
     </div>
     <!-- 用户登陆 -->
-    <div class="profile avatar avatar-online">
-      <a href="javascript:;" class="chat-profile-icon" data-bs-toggle="dropdown">
+    <div class="profile avatar avatar-online" ref="profileMenuRef">
+      <a href="javascript:;" class="chat-profile-icon" @click.prevent="toggleProfileMenu">
         <img :src="user?.avatar || userAvatar" alt="" />
       </a>
       <!-- 登陆下拉菜单 -->
-      <div class="dropdown-menu dropdown-menu-end">
+      <div class="dropdown-menu dropdown-menu-end" :class="{ show: profileMenuOpen }">
         <!-- 订阅套餐 -->
         <div class="user-content">
           <div class="user-avart pointer" @click="changeAvatar" :title="t('menu.changeAvatar')">
@@ -360,7 +407,9 @@ const avatarConfirm = async(data) => {
               <span>{{ t('chat.getPro') }}</span>
             </div>
             <div v-else class="pro pointer" @click="goStore">
-              {{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}
+              <!-- 新版订阅直接显示 remote 里的 name（如 BasicWeeklySetmeal），不再拼「 Plan」 -->
+              <template v-if="remotePlanName">{{ remotePlanName }}</template>
+              <template v-else>{{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}</template>
             </div>
           </div>
         </div>
@@ -600,6 +649,12 @@ const avatarConfirm = async(data) => {
         height: 400px;
         color: white;
         overflow: hidden;
+        // 定位必须自己写：Bootstrap 5 的 .dropdown-menu 不带 top/left，
+        // 原来的位置是 Popper 每次展开时算出来写成内联样式的（包括 dropdown-menu-end
+        // 依赖的 data-bs-popper 属性）。改成 Vue 控制后没有 Popper 了，
+        // 不补这两行菜单就会退回静态流位置、从图标往右下铺出去，显示不全。
+        top: 100%;
+        right: 0;
 
         > .tit {
           padding: 30px 0 5px 28px;
@@ -654,6 +709,17 @@ const avatarConfirm = async(data) => {
                 line-height: 22px;
               }
 
+              // 时间戳和金额都是「数字 + 符号」的纯数值串。阿拉伯语下整页是 RTL，
+              // bidi 会把它们重排：2026-09-30 11:06:39 显示成 11:06:39 2026-09-30，
+              // +15 / -50 显示成 15+ / 50-。
+              // 注意隔离的是内层 span 而不是 .date / .coins 本身：
+              // 直接给容器 direction:ltr 会连 text-align 和 flex 主轴一起翻过来，
+              // 时间和宝石图标就不再跟着 RTL 镜像了。
+              .bidi-value {
+                direction: ltr;
+                unicode-bidi: isolate;
+              }
+
               .date {
                 color: #878787;
                 height: 20px;
@@ -683,12 +749,39 @@ const avatarConfirm = async(data) => {
           }
         }
       }
+
+      // 同 .profile 的头像下拉：阿拉伯语下铃铛也在顶栏左侧，
+      // 锚 right:0 会把整个通知面板铺到视口外（实测宽 416px、左边超出 302px、只剩 27% 可见）
+      &:dir(rtl) > .infoList {
+        right: auto;
+        left: 0;
+      }
     }
 
     .profile {
       width: 48px;
       height: 48px;
       margin-left: 14px;
+      // 定位参照：菜单的 top/right 要相对头像算，而不是相对整个 .top-message
+      // （后者是 fixed，会让菜单从顶栏整体右边缘开始铺）。子树里唯一的绝对定位元素
+      // .avatar-edit-badge 有自己的 .user-avart 做参照，不受影响。
+      position: relative;
+
+      // 同 .infoList：Bootstrap 的 Popper 没了之后定位要自己给
+      > .dropdown-menu {
+        top: 100%;
+        right: 0;
+      }
+
+      // 阿拉伯语下头像在顶栏最左边，菜单再锚 right:0 会整个往左铺出视口
+      // （实测 302px 的菜单有 238px 在屏幕外、只剩 21% 可见）。镜像成锚 left:0 往右展开。
+      // 注意不能用 inset-inline-end 直接替掉上面的 right：
+      // RTL 下它会同时留下 right:0 和 left:0，两边都被约束住，菜单会被压窄（302 → 173px）。
+      // 写法对齐同文件的 &:dir(rtl) .side-menu-icon。
+      &:dir(rtl) > .dropdown-menu {
+        right: auto;
+        left: 0;
+      }
 
       > a {
         img {

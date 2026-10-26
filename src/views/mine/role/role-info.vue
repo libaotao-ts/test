@@ -816,8 +816,16 @@ const setFontSize = () => {
 }
 
 const goBackToChat = () => {
-  console.log('[role-info] goBackToChat called, pushing to /chat')
-  router.push('/chat')
+  const previousPath = window.history.state?.back
+  // 从聊天页进来时直接回退，不能 push —— 否则历史里变成 chat → role → chat，
+  // 两边的返回按钮会在这两个页面之间来回跳。
+  if (typeof previousPath === 'string' && previousPath.includes('/chat')) {
+    router.back()
+    return
+  }
+  // 直接打开角色页等没有聊天历史的情况，用 replace 落回聊天页，不新增历史。
+  const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+  router.replace(`/${lang}/chat`)
 }
 
 // 点击创作者：官方创作者（user_info 只有 name）不跳转；

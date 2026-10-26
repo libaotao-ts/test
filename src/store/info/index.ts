@@ -18,6 +18,26 @@ const characterInfoHook = defineStore('info', {
     inspirationAutoReply: {
       byConversation: {} as Record<string, string[]>
     },
+    // 当前账号最近一次模型接口返回的配置，随 info store 一起持久化到 IndexedDB。
+    modelCatalog: {
+      memory_slider: {},
+      current_conversation_tokens: 0,
+      current_conversation_model_id: '',
+      models: []
+    } as any,
+    // 非空时表示把模型和记忆上限套用到了所有角色会话。
+    allCharactersModelId: null as string | null,
+    allCharactersMemoryLimit: null as number | null,
+    // 每个会话保存的记忆上限；面板取消时不写入，只有点击储存才更新。
+    conversationMemoryLimits: {} as Record<string, number>,
+    // 用户真正保存过模型/记忆的会话。系统自动补的默认值不算，
+    // 用来判断开启全局时要不要把当前选择同时落到会话。
+    explicitConversationModels: {} as Record<string, boolean>,
+    explicitConversationMemoryLimits: {} as Record<string, boolean>,
+    // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
+    conversationGlobalModelDisabled: {} as Record<string, boolean>,
+    // 自动生图全局默认值：一旦开启不会被单个会话关闭操作清除。
+    autoGenGlobalEnabled: false,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -88,11 +108,174 @@ const characterInfoHook = defineStore('info', {
       if (!conversationId) return
       this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
-    addChat(newChat: Chat) {
+    // 剧场 → 聊天模式：把剧场会话临时挂进会话列表，聊天页就能按普通会话渲染气泡。
+    // 带 isStorySession 标记：左侧会话列表和「进入角色聊天」的查找都会跳过它；
+    // 离开聊天页时再移除，避免在本地会话列表里留下副本。
+    activateStoryChat(newChat: Chat) {
+      this.chatArr = this.chatArr.filter((item: any) => !item.isStorySession)
       this.chatArr.unshift(newChat)
       this.curConversationId = newChat.init.conversation
-      this.setInspiration(newChat.init.conversation, newChat.init.topic)
       this.markConversationRead(newChat.init.conversation)
+    },
+    deactivateStoryChat() {
+      const hadActive = this.chatArr.some(
+        (item: any) => item.isStorySession && item.init?.conversation === this.curConversationId
+      )
+      const remaining = this.chatArr.filter((item: any) => !item.isStorySession)
+      if (remaining.length === this.chatArr.length) return
+      this.chatArr = remaining
+      if (hadActive) {
+        this.curConversationId = remaining[0]?.init.conversation ?? ''
+      }
+    },
+    addChat(newChat: Chat) {
+      // 新会话在全局开启时，先把当时的全局值写成本会话原本值。
+      // 这样以后退出全局时，仍能恢复到创建会话时继承的模型和记忆上限。
+      // 复制顶层对象，避免为了写入本地快照而污染调用方持有的 newChat。
+      const chat = { ...newChat } as any
+      const conversationId = chat.init?.conversation
+      if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+        chat.model = this.allCharactersModelId
+        this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
+      }
+      if (conversationId && this.autoGenGlobalEnabled && chat.auto_gen === undefined) {
+        chat.auto_gen = true
+      }
+      this.chatArr.unshift(chat)
+      this.curConversationId = conversationId
+      this.setInspiration(conversationId, chat.init.topic)
+      this.markConversationRead(conversationId)
+    },
+    getConversationModel(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      const localModel = target?.model || ''
+      if (this.conversationGlobalModelDisabled[id]) return localModel
+      return this.allCharactersModelId || localModel
+    },
+    getConversationBaseModel(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      return target?.model || ''
+    },
+    setConversationModel(modelId: string, conversationId = '', explicit = true) {
+      const id = conversationId || this.curConversationId
+      if (!id || !modelId) return
+      const target = this.chatArr.find((item) => item.init?.conversation === id) as any
+      if (target) target.model = modelId
+      this.model = modelId
+      if (explicit) this.explicitConversationModels[id] = true
+    },
+    isConversationModelExplicit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.explicitConversationModels[id])
+    },
+    setConversationAutoGen(conversationId = '', enabled = false) {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = Boolean(enabled)
+        if (enabled) delete target.autoGenDisabled
+      }
+    },
+    enableAutoGenForAll() {
+      this.autoGenGlobalEnabled = true
+      this.chatArr.forEach((item: any) => {
+        // 重新选择「Apply to all characters」时要撤销此前的单会话关闭标记；
+        // 否则该会话虽然重新确认开启全局，右侧栏再次打开仍会被旧的
+        // autoGenDisabled 逻辑读成关闭状态。
+        delete item.autoGenDisabled
+        item.auto_gen = true
+      })
+    },
+    isConversationAutoGenEnabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
+      return Boolean(this.autoGenGlobalEnabled)
+    },
+    markConversationAutoGenDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = false
+        target.autoGenDisabled = true
+      }
+    },
+    setModelCatalog(catalog: any) {
+      if (!catalog || !Array.isArray(catalog.models)) return
+      this.modelCatalog = {
+        ...catalog,
+        models: catalog.models.map((item: any) => ({ ...item }))
+      }
+    },
+    applyModelToAll(modelId: string | null, memoryLimit: number | null = null) {
+      this.allCharactersModelId = modelId || null
+      this.allCharactersMemoryLimit = modelId && Number.isFinite(Number(memoryLimit))
+        ? Number(memoryLimit)
+        : null
+    },
+    clearModelForAll() {
+      this.allCharactersModelId = null
+      this.allCharactersMemoryLimit = null
+    },
+    setConversationGlobalModelDisabled(conversationId = '', disabled = true) {
+      const id = conversationId || this.curConversationId
+      if (!id) return
+      if (disabled) this.conversationGlobalModelDisabled[id] = true
+      else delete this.conversationGlobalModelDisabled[id]
+    },
+    isConversationGlobalModelDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.conversationGlobalModelDisabled[id])
+    },
+    clearConversationGlobalModelDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (id) delete this.conversationGlobalModelDisabled[id]
+    },
+    clearAllConversationGlobalDisabled() {
+      this.conversationGlobalModelDisabled = {}
+    },
+    // 全局配置保存后，已有会话固定使用自己的模型/记忆；之后新建会话不写入该标记，继续跟随全局。
+    // 对于尚未在本地建立快照的旧会话，用开启全局前的值补齐，避免冻结后读到空值。
+    freezeExistingGlobalConversations(
+      excludeConversationId = '',
+      fallbackModelId: string | null = null,
+      fallbackMemoryLimit: number | null = null
+    ) {
+      const excludedId = String(excludeConversationId || '')
+      this.chatArr.forEach((item: any) => {
+        const id = item?.init?.conversation
+        if (!id || id === excludedId) return
+        if (!item.model && fallbackModelId) item.model = fallbackModelId
+        if (!this.conversationMemoryLimits[id] && Number(fallbackMemoryLimit) > 0) {
+          this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)
+        }
+        this.conversationGlobalModelDisabled[id] = true
+      })
+      if (excludedId) delete this.conversationGlobalModelDisabled[excludedId]
+    },
+    getConversationMemoryLimit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (this.conversationGlobalModelDisabled[id]) return Number(this.conversationMemoryLimits[id] || 0)
+      if (this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+        return Number(this.allCharactersMemoryLimit)
+      }
+      return Number(this.conversationMemoryLimits[id] || 0)
+    },
+    getConversationBaseMemoryLimit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Number(this.conversationMemoryLimits[id] || 0)
+    },
+    setConversationMemoryLimit(limit: number, conversationId = '', explicit = true) {
+      const id = conversationId || this.curConversationId
+      if (!id || !Number.isFinite(Number(limit))) return
+      this.conversationMemoryLimits[id] = Number(limit)
+      if (explicit) this.explicitConversationMemoryLimits[id] = true
+    },
+    isConversationMemoryExplicit(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      return Boolean(this.explicitConversationMemoryLimits[id])
     },
     updateChat(newChat: Chat, conversationId: string) {
       const target = this.chatArr.find((item) => item.init.conversation === conversationId)
@@ -163,6 +346,10 @@ const characterInfoHook = defineStore('info', {
       if (index !== -1) {
         this.chatArr.splice(index, 1)
         this.unpinChat(conversationId)
+        delete this.conversationMemoryLimits[conversationId]
+        delete this.explicitConversationModels[conversationId]
+        delete this.explicitConversationMemoryLimits[conversationId]
+        delete this.conversationGlobalModelDisabled[conversationId]
         // 会话都删了，别在列表里留一个再也点不掉的未读角标
         this.markConversationRead(conversationId)
         if (conversationId === this.curConversationId) {
@@ -197,6 +384,10 @@ const characterInfoHook = defineStore('info', {
       this.pinnedConversationIds = []
       this.curConversationId = ''
       this.unreadCounts = {}
+      this.conversationMemoryLimits = {}
+      this.explicitConversationModels = {}
+      this.explicitConversationMemoryLimits = {}
+      this.conversationGlobalModelDisabled = {}
       this.clearAllInspiration()
     },
     addMessage(message: MessageType1 | MessageType2, conversationId = '') {
@@ -269,17 +460,34 @@ const characterInfoHook = defineStore('info', {
     },
     // 聊天图片解锁
     unlockChatPhoto(data: any) {
-      // 从this.chatArr中找到sku对应的图片，解锁
+      // 从 this.chatArr 中找到 sku 对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
-      // console.log('unlockChatPhoto', data, target)
       if (target) {
-        const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
+        // 聊天里的生成图片不一定带 sku，按 sku 或原图地址两种方式匹配。
+        const index = target.messages.findIndex((t: any) => {
+          if (data?.sku && t?.sku == data.sku) return true
+          const messageImage = t?.image || t?.message?.image || ''
+          return Boolean(messageImage) && [
+            data?.large,
+            data?.small,
+            data?.blur
+          ].filter(Boolean).includes(messageImage)
+        })
         if (index != -1) {
-          // 创建新对象确保响应式更新
+          // 创建新对象确保响应式更新。注意不要动 masked：
+          // masked 控制的是同一条消息里「文字内容」的模糊遮罩（跟订阅状态走），
+          // 解锁图片不应该顺带把文字也放出来；这里只标记图片已解锁。
+          const previous = target.messages[index]
           target.messages[index] = {
-            ...target.messages[index],
+            ...previous,
             image: data.large,
-            paid: true
+            paid: true,
+            imageUnlocked: true,
+            // 部分消息把图片放在 message.image 上，这里一起替换，
+            // 否则渲染时仍会优先取到旧的模糊地址。
+            ...(previous?.message && typeof previous.message === 'object'
+              ? { message: { ...previous.message, image: data.large } }
+              : {})
           }
         }
       }
@@ -371,6 +579,18 @@ const characterInfoHook = defineStore('info', {
         this.unreadCounts = {};
         this.inspirationAutoReply = { byConversation: {} };
         this.model = '';
+        this.modelCatalog = {
+          memory_slider: {},
+          current_conversation_tokens: 0,
+          current_conversation_model_id: '',
+          models: []
+        };
+        this.allCharactersModelId = null;
+        this.allCharactersMemoryLimit = null;
+        this.conversationMemoryLimits = {};
+        this.explicitConversationModels = {};
+        this.explicitConversationMemoryLimits = {};
+        this.conversationGlobalModelDisabled = {};
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){

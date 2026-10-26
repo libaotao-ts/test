@@ -38,7 +38,8 @@ import { computed, ref, watch } from 'vue'
  * AI Creation 提示词编辑器。
  *
  * Props：modelValue 为受控提示词，aiWriterLoading 为父工作区真实请求状态。
- * Emits：update:modelValue 更新输入，ai-writer 只通知父组件发起文案生成。
+ * Emits：update:modelValue 更新输入，ai-writer 只通知父组件发起文案生成，
+ *        clear 只在点「清除」时发出，让父组件解除范本选中态。
  * Expose：focus 用于历史记录或预览复用提示词后重新定位编辑区。
  *
  * 边界：组件不请求 AI Writer 接口，也不决定图片/视频请求参数。
@@ -50,7 +51,7 @@ const props = defineProps({
   inputId: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:modelValue', 'ai-writer'])
+const emit = defineEmits(['update:modelValue', 'ai-writer', 'clear'])
 
 const textarea = ref(null)
 // emit 到父组件与父级 loading 更新之间存在一个渲染间隙，本地锁先阻止重复点击。
@@ -72,7 +73,12 @@ const handleTextareaWheel = event => {
   }
 }
 
-const clear = () => emit('update:modelValue', '')
+// 「清除」除了清空文字，还要通知父组件解除范本选中态：只清文字的话，范本卡片上
+// 那圈金色选中边框会留着，而且生成请求依旧会带上这个范本 ID（promptInputIds）。
+const clear = () => {
+  emit('update:modelValue', '')
+  emit('clear')
+}
 
 /**
  * 点击后立即启用本地锁，父组件开始请求并更新 loading 后再由 watcher 接管。
@@ -209,6 +215,13 @@ textarea {
     background: #25252c;
     color: #ffffff;
     font: inherit;
+
+    // 悬浮时文字变金色（页面强调色）。这一条也命中下面的 .ai-writer-button
+    // （它自己的 color 优先级更低），两个按钮的悬浮反馈保持一致。
+    // 禁用态不给反馈：清空按钮在没有输入时不可点，变色会误导。
+    &:hover:not(:disabled) {
+      color: #f4c680;
+    }
 
     &:disabled {
       cursor: not-allowed;
