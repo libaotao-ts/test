@@ -333,6 +333,7 @@
       "loading": "Loading...",
       "copyCode": "Copy invite code",
       "inviteFriend": "Invite friends",
+      "shareMessage": "Join EmaraChat with my invite code {code}: {url}",
       "invitedCount": "Friends invited: {count} / {max}",
       "divider": "Already have an invite code?",
       "redeemLabel": "Enter invite code",

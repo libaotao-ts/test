@@ -63,13 +63,28 @@ const getChatStreamBlockText = (block) => {
   return typeof payload === 'string' ? payload : getChatStreamChunkText(payload)
 }
 
+const getChatStreamBlockPayload = (block) => {
+  const { eventName, dataLines } = parseChatStreamBlock(block)
+  if (!dataLines.length) return null
+  const dataText = dataLines.join('\n')
+  if (dataText === '[DONE]') return null
+  try {
+    const payload = JSON.parse(dataText)
+    return payload && typeof payload === 'object' ? payload : null
+  } catch {
+    return null
+  }
+}
+
 export const createChatStreamProgressHandler = (onChunk) => {
   let consumedLength = 0
   let pending = ''
 
   const processBlock = (block) => {
     const text = getChatStreamBlockText(block)
-    if (text) onChunk(text)
+    const payload = getChatStreamBlockPayload(block)
+    // 即使当前事件没有文本增量，也要把 masked / paid 等状态传给界面。
+    if (text || payload) onChunk(text, payload)
   }
 
   const processPending = (flush = false) => {

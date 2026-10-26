@@ -10,7 +10,7 @@
 				<img src="@/assets/pic/coinsIcn.png" alt="" />
 				<div>
 					<div class="invite-reward-title">
-						{{ t('benefits.invite.rewardTitle', { count: inviteInfo.inviter_reward_gems }) }}
+						{{ t('benefits.invite.rewardTitle', { count: INVITE_REWARD_GEMS }) }}
 					</div>
 					<div class="invite-reward-description">{{ t('benefits.invite.rewardDescription') }}</div>
 				</div>
@@ -30,7 +30,14 @@
 					>
 						{{ t('benefits.invite.copyCode') }}
 					</button>
-					<button class="invite-share-button" type="button">{{ t('benefits.invite.inviteFriend') }}</button>
+					<button
+						class="invite-share-button"
+						type="button"
+						:disabled="inviteLoading || !inviteInfo.code"
+						@click="shareInvite"
+					>
+						{{ t('benefits.invite.inviteFriend') }}
+					</button>
 				</div>
 				<div class="invite-count">
 					{{ t('benefits.invite.invitedCount', { count: inviteInfo.invited_count, max: inviteInfo.max_invites }) }}
@@ -100,6 +107,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const action = inject('actionDialog')
 const { t } = useI18n()
+const INVITE_REWARD_GEMS = 100
 const inviteLoading = ref(false)
 const inviteCode = ref('')
 const redeemingInviteCode = ref(false)
@@ -178,6 +186,64 @@ const copyInviteCode = async() => {
 		ElMessage.success(t('chat.copySuccess'))
 	} catch (error) {
 		console.error('复制邀请码失败:', error)
+		ElMessage.error(t('common.unexpectedErrorTryLater'))
+	}
+}
+
+const copyText = async(text) => {
+	let copied = false
+
+	if (navigator.clipboard?.writeText) {
+		try {
+			await navigator.clipboard.writeText(text)
+			copied = true
+		} catch {
+			copied = false
+		}
+	}
+
+	if (!copied) {
+		const textarea = document.createElement('textarea')
+		textarea.value = text
+		textarea.setAttribute('readonly', '')
+		textarea.style.position = 'fixed'
+		textarea.style.opacity = '0'
+		document.body.appendChild(textarea)
+		textarea.select()
+		copied = document.execCommand('copy')
+		textarea.remove()
+	}
+
+	if (!copied) throw new Error('Clipboard copy failed')
+}
+
+const shareInvite = async() => {
+	const code = inviteInfo.value.code
+	if (!code) return
+
+	const inviteUrl = new URL(window.location.href)
+	inviteUrl.searchParams.set('inviteCode', code)
+	const shareText = t('benefits.invite.shareMessage', {
+		code,
+		url: inviteUrl.toString()
+	})
+
+	try {
+		if (navigator.share) {
+			await navigator.share({
+				title: t('benefits.invite.title'),
+				text: shareText,
+				url: inviteUrl.toString()
+			})
+			return
+		}
+
+		await copyText(shareText)
+		ElMessage.success(t('chat.copySuccess'))
+	} catch (error) {
+		// 用户主动关闭系统分享面板不提示错误。
+		if (error?.name === 'AbortError') return
+		console.error('分享邀请链接失败:', error)
 		ElMessage.error(t('common.unexpectedErrorTryLater'))
 	}
 }

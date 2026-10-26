@@ -335,6 +335,7 @@
       "loading": "جارٍ التحميل...",
       "copyCode": "نسخ رمز الدعوة",
       "inviteFriend": "دعوة الأصدقاء",
+      "shareMessage": "انضم إلى EmaraChat باستخدام رمز الدعوة الخاص بي {code}: {url}",
       "invitedCount": "الأصدقاء المدعوون: {count} / {max}",
       "divider": "هل لديك رمز دعوة بالفعل؟",
       "redeemLabel": "أدخل رمز الدعوة",

@@ -259,6 +259,56 @@ const characterCache = ref({})
 const getCharacterCacheKey = (categoryName: string, gender = genderFilter.value) => {
   return `${categoryName}::gender:${gender || 'all'}`
 }
+const getCharacterIdentity = (character) => {
+  return character?.uuid || character?.sku || character?._id || ''
+}
+const getCharacterCardIdentity = (character) => {
+  const name = String(character?.name || '').trim().toLowerCase()
+  const cover = String(
+    character?.cover || character?.webp_cover || character?.thumbnail_cover || ''
+  ).split('?')[0].trim()
+
+  return name && cover ? `${name}::${cover}` : ''
+}
+const normalizeGender = (value) => {
+  const gender = String(value ?? '').trim().toLowerCase()
+  if (['1', 'female', 'woman', 'f'].includes(gender)) return 'female'
+  if (['2', 'male', 'man', 'm'].includes(gender)) return 'male'
+  return gender
+}
+const filterCharactersByGender = (characters, selectedGender) => {
+  const targetGender = normalizeGender(selectedGender)
+  if (!targetGender) return characters
+
+  return characters.filter((character) => {
+    return normalizeGender(character?.gender) === targetGender
+  })
+}
+// 接口的分页排序可能变化，导致相邻页返回同一个角色。合并分页数据时按角色标识去重，
+// 同时兼容同一角色被服务端以不同 ID 返回的情况；没有可识别信息的数据仍保留。
+const mergeUniqueCharacters = (current = [], incoming = []) => {
+  const seenIds = new Set()
+  const seenCards = new Set()
+  const merged = []
+
+  const appendUnique = (character) => {
+    const identity = getCharacterIdentity(character)
+    const cardIdentity = getCharacterCardIdentity(character)
+    if (
+      (identity && seenIds.has(identity)) ||
+      (cardIdentity && seenCards.has(cardIdentity))
+    ) return
+
+    if (identity) seenIds.add(identity)
+    if (cardIdentity) seenCards.add(cardIdentity)
+    merged.push(character)
+  }
+
+  current.forEach(appendUnique)
+  incoming.forEach(appendUnique)
+
+  return merged
+}
 // 首页数据在途请求计数：page 1 与 page 2（loadMore）可能同时在途，
 // 只有全部结束才算「首页不再加载」。用单个布尔的话，先返回的那个请求会把状态提前复位。
 const homeInflightCount = ref(0)
@@ -309,7 +359,12 @@ const isCategoryLoading = computed(() => {
 const currentCharaterArrary = computed(() => {
   if (currentCharaterArraryIx.value > -1 && categoryArray.value[currentCharaterArraryIx.value]) {
     const categoryName = categoryArray.value[currentCharaterArraryIx.value].name
-    return characterCache.value[getCharacterCacheKey(categoryName)]?.arr || []
+    const characters = characterCache.value[getCharacterCacheKey(categoryName)]?.arr || []
+    // 最后一层兜底：即使组件热更新前缓存里已经存在重复数据，也会在渲染前清理。
+    return mergeUniqueCharacters(
+      [],
+      filterCharactersByGender(characters, genderFilter.value)
+    )
   } else {
     return []
   }
@@ -536,10 +591,15 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
       // 加载当前展示的分类
       if (Array.isArray(res.characters) && (res.characters.length || (forceRefresh && targetPage === 1))) {
         const cacheKey = getCharacterCacheKey(res.name)
+        const genderMatchedCharacters = filterCharactersByGender(
+          res.characters,
+          genderFilter.value
+        )
+        const characters = mergeUniqueCharacters([], genderMatchedCharacters)
         // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
         if (forceRefresh && targetPage === 1) {
           characterCache.value[cacheKey] = {
-            arr: res.characters,
+            arr: characters,
             hasMore: res.has_more,
             page: res.page
           }
@@ -551,13 +611,16 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
           if (targetPage <= currentCharaterCache.page) {
             return
           }
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.arr = mergeUniqueCharacters(
+            currentCharaterCache.arr,
+            characters
+          )
           currentCharaterCache.hasMore = res.has_more
           currentCharaterCache.page = res.page
         } else {
           // 如果当前分类没有缓存，则创建缓存（新建缓存）
           characterCache.value[cacheKey] = {
-            arr: res.characters,
+            arr: characters,
             hasMore: res.has_more,
             page: res.page
           }
@@ -621,14 +684,22 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
       if (Array.isArray(res.characters)) {
         const cacheKey = getCharacterCacheKey(targetCategory, requestGender)
         const currentCharaterCache = characterCache.value[cacheKey]
+        const genderMatchedCharacters = filterCharactersByGender(
+          res.characters,
+          requestGender
+        )
+        const characters = mergeUniqueCharacters([], genderMatchedCharacters)
         if (targetPage === 1 || !currentCharaterCache) {
           characterCache.value[cacheKey] = {
-            arr: res.characters,
+            arr: characters,
             hasMore: res.has_more,
             page: res.page
           }
         } else if (targetPage > currentCharaterCache.page) {
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.arr = mergeUniqueCharacters(
+            currentCharaterCache.arr,
+            characters
+          )
           currentCharaterCache.hasMore = res.has_more
           currentCharaterCache.page = res.page
         }

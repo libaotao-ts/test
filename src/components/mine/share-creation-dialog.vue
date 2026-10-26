@@ -70,80 +70,7 @@
                     :style="platform.iconStyle"
                     aria-hidden="true"
                   >
-                    <svg
-                      v-if="platform.icon === 'x'"
-                      viewBox="0 0 24 24"
-                      role="img"
-                    >
-                      <path
-                        fill="currentColor"
-                        d="M18.9 2H22l-6.77 7.74L23.2 22h-6.23l-4.88-6.38L6.5 22H3.37l7.24-8.28L1 2h6.39l4.42 5.84L18.9 2Zm-1.09 18.2h1.73L6.49 3.7H4.64l13.17 16.5Z"
-                      />
-                    </svg>
-                    <svg
-                      v-else-if="platform.icon === 'youtube'"
-                      viewBox="0 0 24 24"
-                      role="img"
-                    >
-                      <path
-                        fill="currentColor"
-                        d="M21.58 7.19a2.79 2.79 0 0 0-1.96-1.97C17.93 4.75 12 4.75 12 4.75s-5.93 0-7.62.47a2.79 2.79 0 0 0-1.96 1.97A29.13 29.13 0 0 0 2 12a29.13 29.13 0 0 0 .42 4.81 2.79 2.79 0 0 0 1.96 1.97c1.69.47 7.62.47 7.62.47s5.93 0 7.62-.47a2.79 2.79 0 0 0 1.96-1.97A29.13 29.13 0 0 0 22 12a29.13 29.13 0 0 0-.42-4.81ZM10 15.27V8.73L15.65 12 10 15.27Z"
-                      />
-                    </svg>
-                    <svg
-                      v-else-if="platform.icon === 'instagram'"
-                      viewBox="0 0 24 24"
-                      role="img"
-                    >
-                      <rect
-                        x="3.15"
-                        y="3.15"
-                        width="17.7"
-                        height="17.7"
-                        rx="5.3"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="4.1"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      />
-                      <circle cx="17.45" cy="6.65" r="1.15" fill="currentColor" />
-                    </svg>
-                    <svg
-                      v-else-if="platform.icon === 'tiktok'"
-                      viewBox="0 0 24 24"
-                      role="img"
-                    >
-                      <path
-                        fill="#25f4ee"
-                        d="M14.35 2h3.1a5.3 5.3 0 0 0 4.45 4.45v3.22a8.47 8.47 0 0 1-4.42-1.32v6.97a6.5 6.5 0 1 1-6.5-6.5c.34 0 .68.03 1 .08v3.3a3.24 3.24 0 1 0 2.37 3.12V2Z"
-                      />
-                      <path
-                        fill="#fe2c55"
-                        transform="translate(-.55 .42)"
-                        d="M14.35 2h3.1a5.3 5.3 0 0 0 4.45 4.45v3.22a8.47 8.47 0 0 1-4.42-1.32v6.97a6.5 6.5 0 1 1-6.5-6.5c.34 0 .68.03 1 .08v3.3a3.24 3.24 0 1 0 2.37 3.12V2Z"
-                      />
-                      <path
-                        fill="#fff"
-                        d="M14.35 2h3.1a5.3 5.3 0 0 0 4.45 4.45v3.22a8.47 8.47 0 0 1-4.42-1.32v6.97a6.5 6.5 0 1 1-6.5-6.5c.34 0 .68.03 1 .08v3.3a3.24 3.24 0 1 0 2.37 3.12V2Z"
-                      />
-                    </svg>
-                    <svg
-                      v-else-if="platform.icon === 'discord'"
-                      viewBox="0 0 24 24"
-                      role="img"
-                    >
-                      <path
-                        fill="currentColor"
-                        d="M19.6 5.18A17.7 17.7 0 0 0 15.3 3.8l-.53 1.08a16.4 16.4 0 0 0-5.53 0L8.7 3.8a17.7 17.7 0 0 0-4.3 1.38C1.76 9.1 1.1 12.92 1.42 16.69a17.8 17.8 0 0 0 5.35 2.7l1.3-1.77a11 11 0 0 1-1.8-.87l.44-.34a12.7 12.7 0 0 0 10.58 0l.44.34c-.57.34-1.17.63-1.8.87l1.3 1.77a17.8 17.8 0 0 0 5.35-2.7c.38-4.38-.63-8.16-3.28-11.51ZM8.55 14.32c-1 0-1.82-.92-1.82-2.05s.8-2.05 1.82-2.05 1.84.92 1.82 2.05c0 1.13-.8 2.05-1.82 2.05Zm6.9 0c-1 0-1.82-.92-1.82-2.05s.8-2.05 1.82-2.05 1.84.92 1.82 2.05c0 1.13-.8 2.05-1.82 2.05Z"
-                      />
-                    </svg>
+                    <img :src="platform.iconSrc" :alt="platform.label" />
                   </span>
                   <span class="share-platform-name">{{ platform.label }}</span>
                   <span class="share-platform-open" aria-hidden="true">↗</span>
@@ -268,6 +195,11 @@ import { ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import socialXIcon from '@/assets/pic/social_x.png'
+import socialYoutubeIcon from '@/assets/pic/social_youtube.png'
+import socialInstagramIcon from '@/assets/pic/social_instagram.png'
+import socialTiktokIcon from '@/assets/pic/social_tiktok.png'
+import socialDiscordIcon from '@/assets/pic/social_discord.png'
 
 const props = defineProps({
   modelValue: {
@@ -327,6 +259,7 @@ const platforms = [
     name: 'x',
     label: 'X',
     icon: 'x',
+    iconSrc: socialXIcon,
     iconStyle: { color: '#ffffff' },
     url: 'https://x.com/emarachat',
     action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
@@ -336,6 +269,7 @@ const platforms = [
     name: 'youtube',
     label: 'YouTube',
     icon: 'youtube',
+    iconSrc: socialYoutubeIcon,
     iconStyle: { color: '#ff0033' },
     url: 'https://www.youtube.com/@EmaraChatOfficial',
     action: 'aichat://action?type=elink&link=https%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficialapp_link=youtube%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial'
@@ -344,6 +278,7 @@ const platforms = [
     name: 'instagram',
     label: 'Instagram',
     icon: 'instagram',
+    iconSrc: socialInstagramIcon,
     iconStyle: { color: '#ffffff' },
     url: 'https://www.instagram.com/emarachat',
     action: 'aichat://action?type=elink&link=https%3A%2F%2Fwww.instagram.com%2Femarachat%2Fapp_link=instagram%3A%2F%2Fuser%3Fusername%3Demarachat'
@@ -352,6 +287,7 @@ const platforms = [
     name: 'tiktok',
     label: 'TikTok',
     icon: 'tiktok',
+    iconSrc: socialTiktokIcon,
     iconStyle: null,
     url: 'https://www.tiktok.com/@emarachat',
     action: 'aichat://action?type=elink&link=https%3A%2F%2Fwww.tiktok.com%2F%40emarachatapp_link=tiktok%3A%2F%2Fuser%3Fusername%3Demarachat'
@@ -360,8 +296,9 @@ const platforms = [
     name: 'discord',
     label: 'Discord',
     icon: 'discord',
+    iconSrc: socialDiscordIcon,
     iconStyle: { color: '#5865f2' },
-    url: 'https://discord.com/'
+    url: 'https://discord.gg/bNRHzxC7z'
   }
 ]
 
@@ -636,25 +573,28 @@ onBeforeUnmount(() => {
   }
 
   .share-dialog-close {
-    position: absolute;
-    top: 26px;
-    right: 28px;
-    z-index: 4;
+    position: sticky;
+    top: 18px;
+    z-index: 10;
     width: 44px;
     height: 44px;
     display: grid;
     place-items: center;
+    margin: 18px 28px -62px auto;
     padding: 0;
     border: 0;
     border-radius: 50%;
     color: #d8cbe2;
-    background: rgba(118, 77, 147, 0.14);
+    background: rgba(45, 35, 55, 0.9);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(8px);
     cursor: pointer;
-    transition: color 160ms ease, background-color 160ms ease;
+    transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 
     &:hover {
       color: #ffffff;
-      background: rgba(133, 91, 163, 0.26);
+      background: rgba(91, 65, 112, 0.96);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
     }
 
     span {
@@ -843,21 +783,21 @@ onBeforeUnmount(() => {
   .share-platform-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 20px;
+    gap: 10px;
+    margin-top: 16px;
   }
 
   .share-platform-button {
     position: relative;
     min-width: 0;
-    min-height: 68px;
+    min-height: 56px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     box-sizing: border-box;
-    padding: 12px 20px 12px 14px;
+    padding: 8px 38px 8px 12px;
     border: 1px solid rgba(139, 102, 164, 0.27);
-    border-radius: 16px;
+    border-radius: 14px;
     color: #ffffff;
     text-decoration: none;
     background: var(--share-purple-surface);
@@ -880,9 +820,9 @@ onBeforeUnmount(() => {
   }
 
   .share-platform-icon {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
 
@@ -892,8 +832,15 @@ onBeforeUnmount(() => {
       display: block;
     }
 
+    img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
     &--instagram {
-      border-radius: 10px;
+      border-radius: 8px;
       background:
         radial-gradient(circle at 30% 105%, #fed373 0 22%, transparent 23%),
         radial-gradient(circle at 5% 95%, #f15245 0 36%, transparent 37%),
@@ -901,13 +848,13 @@ onBeforeUnmount(() => {
     }
 
     &--instagram svg {
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
     }
 
     &--discord svg {
-      width: 34px;
-      height: 34px;
+      width: 29px;
+      height: 29px;
     }
   }
 
@@ -915,7 +862,7 @@ onBeforeUnmount(() => {
     min-width: 0;
     overflow: hidden;
     color: #ffffff;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 1.2;
     text-overflow: ellipsis;
@@ -924,18 +871,19 @@ onBeforeUnmount(() => {
 
   .share-platform-open {
     position: absolute;
-    top: 26px;
-    right: 13px;
-    width: 20px;
-    height: 20px;
+    top: 50%;
+    right: 12px;
+    width: 18px;
+    height: 18px;
     display: grid;
     place-items: center;
-    border-radius: 5px;
+    border-radius: 4px;
     color: #ffffff;
     background: linear-gradient(135deg, #785791 0%, #4d3463 100%);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1;
+    transform: translateY(-50%);
   }
 
   .share-rules-list {
@@ -1271,7 +1219,7 @@ onBeforeUnmount(() => {
     }
 
     .share-platform-button {
-      min-height: 72px;
+      min-height: 58px;
     }
   }
 
@@ -1313,23 +1261,30 @@ onBeforeUnmount(() => {
     }
 
     .share-platform-grid {
-      gap: 9px;
+      gap: 8px;
+      margin-top: 14px;
     }
 
     .share-platform-button {
-      gap: 8px;
-      padding-right: 17px;
-      padding-left: 10px;
+      min-height: 52px;
+      gap: 7px;
+      padding: 7px 32px 7px 9px;
     }
 
     .share-platform-icon {
-      flex-basis: 31px;
-      width: 31px;
-      height: 31px;
+      flex-basis: 28px;
+      width: 28px;
+      height: 28px;
     }
 
     .share-platform-name {
-      font-size: 14px;
+      font-size: 13px;
+    }
+
+    .share-platform-open {
+      right: 8px;
+      width: 17px;
+      height: 17px;
     }
   }
 </style>

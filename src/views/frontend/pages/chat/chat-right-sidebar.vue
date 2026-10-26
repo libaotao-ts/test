@@ -1926,6 +1926,7 @@ const handleClick = myClickHandler
         width: 100%;
         padding-top: 100%;
         position: relative;
+        // display: block;
         margin: 0;
 
         > div {
@@ -1940,6 +1941,7 @@ const handleClick = myClickHandler
           position: absolute;
           top: 0;
           left: 0;
+          display: block;
           width: 100%;
           height: 100%;
           object-fit: cover;

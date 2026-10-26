@@ -335,6 +335,7 @@
       "loading": "लोड हो रहा है...",
       "copyCode": "कोड कॉपी करें",
       "inviteFriend": "दोस्तों को आमंत्रित करें",
+      "shareMessage": "मेरे आमंत्रण कोड {code} से EmaraChat में शामिल हों: {url}",
       "invitedCount": "आमंत्रित दोस्त: {count} / {max}",
       "divider": "पहले से आमंत्रण कोड है?",
       "redeemLabel": "आमंत्रण कोड दर्ज करें",

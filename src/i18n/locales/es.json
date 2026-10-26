@@ -335,6 +335,7 @@
       "loading": "Cargando...",
       "copyCode": "Copiar código",
       "inviteFriend": "Invitar amigos",
+      "shareMessage": "Únete a EmaraChat con mi código de invitación {code}: {url}",
       "invitedCount": "Amigos invitados: {count} / {max}",
       "divider": "¿Ya tienes un código de invitación?",
       "redeemLabel": "Introduce el código",

@@ -36,7 +36,13 @@
           <div class="share-creation-title">{{ t('benefits.shareCreation.title') }}</div>
           <div class="share-creation-description">{{ t('benefits.shareCreation.description') }}</div>
         </div>
-        <div class="share-creation-action">{{ t('benefits.taskCenter.earnGems') }} →</div>
+        <div class="share-creation-action-group">
+          <div class="share-creation-reward">
+            <img class="day-icon" :src="dayIcon" alt="" aria-hidden="true" />
+            <span>+50</span>
+          </div>
+          <div class="share-creation-action">{{ t('benefits.taskCenter.earnGems') }} →</div>
+        </div>
       </div>
       <button class="invite-friends-card" type="button" @click="openInviteDialog">
         <div class="invite-friends-icon">♧</div>
@@ -44,7 +50,13 @@
           <div class="invite-friends-title">{{ t('benefits.invite.title') }}</div>
           <div class="invite-friends-description">{{ t('benefits.invite.description') }}</div>
         </div>
-        <div class="invite-friends-action">{{ t('benefits.invite.inviteFriend') }} →</div>
+        <div class="invite-friends-action-group">
+          <div class="invite-friends-reward">
+            <img class="day-icon" :src="dayIcon" alt="" aria-hidden="true" />
+            <span>+100</span>
+          </div>
+          <div class="invite-friends-action">{{ t('benefits.invite.inviteFriend') }} →</div>
+        </div>
       </button>
       <!-- 社群任务：本地 mock 数据，沿用每日任务的展示样式 -->
       <div class="benefit-center">
@@ -133,6 +145,7 @@
 
 <script setup>
 import defaultTaskIcon from '@/assets/pic/sublogo.png'
+import dayIcon from '@/assets/images/subscribe/multi_gems7.png'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
 import ShareCreationDialog from './share-creation-dialog.vue'
@@ -146,7 +159,7 @@ import { parseActionParams } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { inject, onMounted, onUnmounted, computed, ref, watch } from 'vue'
+import { inject, onMounted, onUnmounted, computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
@@ -174,7 +187,7 @@ const dialyTask = ref([
   }
 ])
 const taskArr = ref()
-const socialTaskGroup = {
+const socialTaskGroup = reactive({
   key: 'social',
   tasks: [
     {
@@ -185,8 +198,102 @@ const socialTaskGroup = {
       url: 'https://x.com/emarachat',
       action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
       state: 0
+    },
+    {
+      "task_id": "2d9a7f34-c106-4b85-9e62-8f3c1a5d704b",
+			"icon": "social_tiktok",
+			"title": "TikTok",
+			"subtitle": "",
+			"reward": 10,
+			"url": "https://www.tiktok.com/@emarachat",
+			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.tiktok.com%2F%40emarachat",
+			"state": 0
+    },
+    {
+      "task_id": "c83e1a57-9b42-4f06-a8d3-5e7c2b1f9046",
+			"icon": "social_instagram",
+			"title": "Instagram",
+			"subtitle": "",
+			"reward": 10,
+			"url": "https://www.instagram.com/emarachat",
+			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.instagram.com%2Femarachat%2F&app_link=instagram%3A%2F%2Fuser%3Fusername%3Demarachat",
+			"state": 0
+    },
+    {
+      "task_id": "a14f6c83-2d7b-4e90-8a35-c1f2b6d9e047",
+			"icon": "social_youtube",
+			"title": "YouTube",
+			"subtitle": "",
+			"reward": 10,
+			"url": "https://www.youtube.com/@EmaraChatOfficial",
+			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial&app_link=youtube%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial",
+			"state": 0
+    },
+    {
+      "task_id": "e56b3c19-8a74-4d20-bf61-3c9e7a2d5084",
+			"icon": "social_discord",
+			"title": "Discord",
+			"subtitle": "",
+			"reward": 10,
+			"url": "https://discord.gg/bNRHzxC7z",
+			"state": 0
     }
   ]
+})
+
+const socialTaskStorageKey = (userId) => `benefits_completed_social_tasks_${userId}`
+const socialTaskStateStorageKey = (userId) => `benefits_social_task_states_${userId}`
+
+const getCompletedSocialTaskIds = () => {
+  if (!user.value?.user_id) return new Set()
+
+  try {
+    const taskIds = JSON.parse(localStorage.getItem(socialTaskStorageKey(user.value.user_id)) || '[]')
+    return new Set(Array.isArray(taskIds) ? taskIds : [])
+  } catch (error) {
+    return new Set()
+  }
+}
+
+const getSocialTaskStates = () => {
+  if (!user.value?.user_id) return {}
+
+  try {
+    const states = JSON.parse(localStorage.getItem(socialTaskStateStorageKey(user.value.user_id)) || '{}')
+    return states && typeof states === 'object' ? states : {}
+  } catch (error) {
+    return {}
+  }
+}
+
+const restoreSocialTaskStates = () => {
+  const states = getSocialTaskStates()
+  socialTaskGroup.tasks.forEach((item) => {
+    if (states[item.task_id] === 1) item.state = 1
+  })
+}
+
+const removeCompletedSocialTasks = () => {
+  const completedTaskIds = getCompletedSocialTaskIds()
+  socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => !completedTaskIds.has(item.task_id))
+}
+
+const saveCompletedSocialTask = (taskId) => {
+  const completedTaskIds = getCompletedSocialTaskIds()
+  completedTaskIds.add(taskId)
+  localStorage.setItem(
+    socialTaskStorageKey(user.value.user_id),
+    JSON.stringify([...completedTaskIds])
+  )
+}
+
+const saveSocialTaskState = (taskId, state) => {
+  const states = getSocialTaskStates()
+  states[taskId] = state
+  localStorage.setItem(
+    socialTaskStateStorageKey(user.value.user_id),
+    JSON.stringify(states)
+  )
 }
 
 const resolveTaskIcon = (icon) => {
@@ -244,10 +351,14 @@ onMounted(async() => {
 
   await mainStore.$hydrate()
   if (user.value) {
+    removeCompletedSocialTasks()
+    restoreSocialTaskStates()
     await fetchTaskData()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
+        removeCompletedSocialTasks()
+        restoreSocialTaskStates()
         await fetchTaskData()
       }
     })
@@ -285,12 +396,64 @@ const fetchTaskData = async() => {
   }
 }
 
+const rewardTask = async(data) => {
+  const loading = ElLoading.service({
+    lock: false,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const res = await getTaskReward({
+      userId: user.value?.user_id,
+      taskId: data.task_id
+    })
+    console.log('getTaskReward 响应:', res)
+    saveCompletedSocialTask(data.task_id)
+    socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => item.task_id !== data.task_id)
+    mainStore.updateUser()
+    mainStore.queryUserHistory()
+    await fetchTaskData()
+
+    setStore.showGetGems = true
+    setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
+  } catch (error) {
+    console.error('getTaskReward 请求失败:', error)
+  } finally {
+    loading.close()
+  }
+}
+
 const claimTask = async(data) => {
   const obj = parseActionParams(data.action)
+  const isSocialTask = socialTaskGroup.tasks.some(item => item.task_id === data.task_id)
+  const isDiscordTask = data.task_id === 'e56b3c19-8a74-4d20-bf61-3c9e7a2d5084'
+
+  // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
+  // state: 0 待前往，1 待领取，2 已领取。
+  if (isSocialTask && data.state === 1) {
+    await rewardTask(data)
+    return
+  }
+
+  // Discord 直接使用 url 跳转，不依赖 action 参数。
+  if (isDiscordTask && data.state === 0) {
+    window.open(data.url, '_blank', 'noopener,noreferrer')
+    data.state = 1
+    saveSocialTaskState(data.task_id, 1)
+    return
+  }
 
   if (obj.action === 'action' && obj.type === 'elink') {
     const url = obj.link || data.url
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+      if (isSocialTask && data.state === 0) {
+        data.state = 1
+        saveSocialTaskState(data.task_id, 1)
+      }
+    }
     return
   }
 
@@ -324,30 +487,7 @@ const claimTask = async(data) => {
 
   // state 1 未领取 2 已领取
   if (obj.action === 'reward') {
-    const loading = ElLoading.service({
-      lock: false,
-      text: t('common.loading'),
-      background: 'rgba(0, 0, 0, 0.7)',
-      customClass: 'el-custom-loading'
-    })
-
-    try {
-      const res = await getTaskReward({
-        userId: user.value?.user_id,
-        taskId: data.task_id
-      })
-      console.log('getTaskReward 响应:', res)
-      mainStore.updateUser()
-      mainStore.queryUserHistory()
-      await fetchTaskData()
-
-      setStore.showGetGems = true
-      setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
-    } catch (error) {
-      console.error('getTaskReward 请求失败:', error)
-    } finally {
-      loading.close()
-    }
+    await rewardTask(data)
   }
 
   if (obj.action === 'login') {
@@ -419,13 +559,13 @@ const claimTask = async(data) => {
         display: flex;
         align-items: center;
         gap: 12px;
-        border: 1px solid rgba(237, 194, 119, 0.38);
+        border: 1px solid rgba(130, 110, 254, 0.72);
         border-radius: 18px;
-        background: linear-gradient(110deg, #211b15 0%, #17130f 100%);
+        background: linear-gradient(110deg, rgba(91, 69, 161, 0.34) 0%, rgba(25, 18, 45, 0.94) 100%);
         cursor: pointer;
 
         &:focus-visible {
-          outline: 2px solid #edc277;
+          outline: 2px solid #9483ff;
           outline-offset: 2px;
         }
 
@@ -437,8 +577,8 @@ const claimTask = async(data) => {
           align-items: center;
           justify-content: center;
           border-radius: 16px;
-          background: #f1c477;
-          color: #24190d;
+          background: linear-gradient(135deg, #9d74fe, #6651db);
+          color: #fff;
           font-size: 30px;
           line-height: 1;
         }
@@ -456,18 +596,50 @@ const claimTask = async(data) => {
 
           .share-creation-description {
             margin-top: 3px;
-            color: #a9a29a;
+            color: #a28fad;
             font-size: 13px;
             line-height: 1.5;
           }
         }
 
-        .share-creation-action {
+        .share-creation-action-group {
           flex: 0 0 auto;
-          color: #edc277;
+          min-width: 94px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 7px;
+        }
+
+        .share-creation-reward {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: #fff;
           font-size: 14px;
-          font-weight: 600;
+          font-weight: 700;
+          line-height: 1;
           white-space: nowrap;
+
+          .day-icon {
+            width: 30px;
+            height: 24px;
+            object-fit: contain;
+          }
+        }
+
+        .share-creation-action {
+          max-width: 120px;
+          padding: 6px 10px;
+          border-radius: 8px;
+          background: linear-gradient(to right, #9d74fe, #814fff);
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.25;
+          text-align: center;
+          overflow-wrap: anywhere;
         }
       }
 
@@ -480,13 +652,18 @@ const claimTask = async(data) => {
         display: flex;
         align-items: center;
         gap: 12px;
-        border: 1px solid rgba(237, 194, 119, 0.38);
+        border: 1px solid rgba(130, 110, 254, 0.72);
         border-radius: 18px;
-        background: linear-gradient(110deg, #211b15 0%, #17130f 100%);
+        background: linear-gradient(110deg, rgba(91, 69, 161, 0.34) 0%, rgba(25, 18, 45, 0.94) 100%);
         cursor: pointer;
         color: inherit;
         font: inherit;
         text-align: left;
+
+        &:focus-visible {
+          outline: 2px solid #9483ff;
+          outline-offset: 2px;
+        }
 
         .invite-friends-icon {
           flex: 0 0 56px;
@@ -496,8 +673,8 @@ const claimTask = async(data) => {
           align-items: center;
           justify-content: center;
           border-radius: 16px;
-          background: #f1c477;
-          color: #24190d;
+          background: linear-gradient(135deg, #9d74fe, #6651db);
+          color: #fff;
           font-size: 38px;
           line-height: 1;
         }
@@ -515,18 +692,50 @@ const claimTask = async(data) => {
 
           .invite-friends-description {
             margin-top: 3px;
-            color: #a9a29a;
+            color: #a28fad;
             font-size: 13px;
             line-height: 1.5;
           }
         }
 
-        .invite-friends-action {
+        .invite-friends-action-group {
           flex: 0 0 auto;
-          color: #edc277;
+          min-width: 94px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 7px;
+        }
+
+        .invite-friends-reward {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: #fff;
           font-size: 14px;
-          font-weight: 600;
+          font-weight: 700;
+          line-height: 1;
           white-space: nowrap;
+
+          .day-icon {
+            width: 30px;
+            height: 24px;
+            object-fit: contain;
+          }
+        }
+
+        .invite-friends-action {
+          max-width: 120px;
+          padding: 6px 10px;
+          border-radius: 8px;
+          background: linear-gradient(to right, #9d74fe, #814fff);
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.25;
+          text-align: center;
+          overflow-wrap: anywhere;
         }
       }
 
@@ -625,13 +834,16 @@ const claimTask = async(data) => {
         max-width: 100%;
         min-width: 0;
         box-sizing: border-box;
-        height: 90px;
+        // 俄语等长文案会让标题和说明超过两行。使用最小高度让卡片随内容增高，
+        // 避免固定高度下文字溢出边框并压到下一条任务上。
+        height: auto;
+        min-height: 90px;
         // 方向跟随 <html dir>：阿拉伯语 rtl 下自动镜像，其他语言保持从左到右
         margin-inline-start: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 5px 10px;
+        padding: 10px;
         border: 1px solid #826efe;
         border-radius: 12px;
         margin-top: 20px;
@@ -650,6 +862,7 @@ const claimTask = async(data) => {
             max-width: 100%;
             max-height: 100%;
             object-fit: cover;
+            border-radius: 8px;
           }
         }
 
@@ -658,14 +871,18 @@ const claimTask = async(data) => {
           min-width: 0;
           overflow: hidden;
           text-align: start;
+          overflow-wrap: anywhere;
+
           .benefits-item-title {
             font-size: 15px;
             color: #fff;
+            line-height: 1.35;
           }
 
           .benefits-item-span {
             color: #a28fad;
             font-size: 15px;
+            line-height: 1.4;
           }
         }
 

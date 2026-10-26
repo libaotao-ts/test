@@ -702,10 +702,10 @@ const avatarConfirm = async(data) => {
               margin: 0 auto 24px;
               position: relative;
               border-bottom: 1px solid #5f576b;
-              padding: 0 10px;
+              padding-right: 10px;
 
               > .tit {
-                font-size: 16px;
+                font-size: 14px;
                 line-height: 22px;
               }
 

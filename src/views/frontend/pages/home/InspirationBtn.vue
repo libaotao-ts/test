@@ -8,7 +8,7 @@
           <circle class="path" cx="20" cy="20" r="10" fill="none"></circle>
         </svg>
       </div>
-      <div class="inspiration-btn-text" :class="showIdea ? 'active' : ''">{{ $t('home.inspiration') }}</div>
+      <!-- <div class="inspiration-btn-text" :class="showIdea ? 'active' : ''">{{ $t('home.inspiration') }}</div> -->
     </div>
   </div>
 </template>
@@ -36,7 +36,8 @@ const handleClickIdea = () => {
 .inspiration-btn {
   display: flex;
   align-items: center;
-  padding: 5px 10px 5px 2px;
+  justify-content: center;
+  padding: 5px 7px;
   height: 34px;
   border: 1px solid #fff;
   border-radius: 17px;

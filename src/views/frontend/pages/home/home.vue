@@ -13,7 +13,7 @@
       ></TopMessage>
       <!-- 内容区域 -->
       <div class="banxin">
-        <HomeBanner></HomeBanner>
+        <!-- <HomeBanner></HomeBanner> -->
         <HomeCate></HomeCate>
         <div class="back-top-btn pointer" v-if="backTopBtn" @click="scrollToTop">
           <el-icon size="24">
@@ -32,7 +32,7 @@
 import TopMessage from '@/components/mine/top-message.vue'
 import { useMediaQuery } from '@vueuse/core'
 import { onActivated, onMounted, onUnmounted, ref } from 'vue'
-import HomeBanner from './HomeBanner.vue'
+// import HomeBanner from './HomeBanner.vue'
 import HomeCate from './home-cate.vue'
 import AgeGate from './AgeGate.vue'
 // import { useRoute } from 'vue-router'
