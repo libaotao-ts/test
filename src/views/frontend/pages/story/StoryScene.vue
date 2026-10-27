@@ -1,10 +1,24 @@
 <template>
   <div class="story-scene" :style="backdropStyle">
     <!-- 桌面端：整幕收在居中的 9:16 竖栏里，两侧用同一张图做模糊背景 -->
-    <div v-if="ready" class="story-scene-frame" @click="advanceStory">
-      <img class="story-scene-bg" :src="imageSrc" alt="" @error="onImgError" />
+    <div v-if="ready" class="story-scene-frame">
+      <div class="story-scene-visual" @click="advanceStory">
+        <img class="story-scene-bg" :src="imageSrc" alt="" @error="onImgError" />
+        <button
+          class="story-scene-visual-back pointer"
+          type="button"
+          :aria-label="$t('common.close')"
+          @click.stop="onBack"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
 
-      <div class="story-scene-top" @click.stop>
+      <div class="story-scene-content" @click="advanceStory">
+        <div class="story-scene-top" @click.stop>
         <button class="story-scene-back pointer" type="button" :aria-label="$t('common.close')" @click="onBack">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
@@ -29,28 +43,36 @@
         </div>
       </div>
 
-      <div class="story-scene-spacer"></div>
+      <div class="story-scene-scroll">
+        <div class="story-scene-spacer"></div>
 
-      <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
-      <div v-if="!panelOpen" class="story-scene-caption" :class="{ 'is-generating': busy }">
-        <p class="story-scene-text">{{ captionText }}</p>
-        <!-- 有些拍会附带配图，跟着这一拍的正文一起显示 -->
-        <img
-          v-if="beatImage"
-          class="story-scene-image"
-          :src="beatImage"
-          alt=""
-          @click.stop
-          @error="onBeatImageError"
-        />
-        <p v-if="choicesError" class="story-scene-hint is-error">{{ choicesError }}</p>
-        <div v-if="busy" class="story-scene-generating" aria-live="polite" @click.stop>
-          <span class="story-scene-generating-spinner" aria-hidden="true"></span>
-          <span>{{ $t('story.writing') }}</span>
+        <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
+      <div class="story-scene-caption">
+        <div class="story-scene-message-list">
+          <article
+            v-for="event in visibleStoryMessages"
+            :key="event.id"
+            class="story-scene-message"
+            :class="{ 'is-user': event.role === 'user' }"
+          >
+            <p class="story-scene-text">{{ event.content }}</p>
+            <img
+              v-if="event.image"
+              class="story-scene-image"
+              :src="event.image"
+              alt=""
+              @click.stop
+              @error="onBeatImageError"
+            />
+          </article>
+          <article v-if="streamingText" class="story-scene-message is-streaming">
+            <p class="story-scene-text">{{ streamingText }}</p>
+          </article>
         </div>
+        <p v-if="choicesError" class="story-scene-hint is-error">{{ choicesError }}</p>
       </div>
 
-      <div v-else class="story-scene-choices" :class="{ 'is-generating': busy }" @click.stop>
+      <div v-if="panelOpen" class="story-scene-choices" :class="{ 'is-generating': busy }" @click.stop>
         <div class="story-scene-choices-head">
           <div class="story-scene-choices-title">{{ $t('story.chooseNext') }}</div>
           <div class="story-scene-choices-sub">{{ $t('story.orTypeYourOwn') }}</div>
@@ -97,13 +119,8 @@
             </svg>
           </button>
         </div>
-
-        <div v-if="busy" class="story-scene-generating" aria-live="polite" @click.stop>
-          <span class="story-scene-generating-spinner" aria-hidden="true"></span>
-          <span>{{ $t('story.writing') }}</span>
-        </div>
       </div>
-
+      </div>
       <div class="story-scene-toolbar" @click.stop>
         <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
         <div v-if="speedMenuOpen" class="story-scene-speed">
@@ -204,6 +221,7 @@
           </svg>
         </button>
       </div>
+    </div>
     </div>
 
     <story-history-panel
@@ -313,6 +331,23 @@ const characterName = computed(() => character.value?.name || character.value?.o
 
 // 底部那段文字：初始是开场白，之后每次选完分支会被 AI 的新回复替换
 const captionText = ref('')
+// 流式返回期间先显示已经收到的片段，接口结束后再落到 captionText。
+const streamingText = ref('')
+const appendStreamingText = (chunk) => {
+  if (typeof chunk === 'string' && chunk) streamingText.value += chunk
+}
+const clearStreamingText = () => { streamingText.value = '' }
+const storyMessages = ref([])
+const visibleStoryMessages = computed(() => storyMessages.value.slice(-10))
+const appendStoryMessage = (event) => {
+  if (!event?.content && !event?.image) return
+  storyMessages.value.push({
+    id: event.id || `${Date.now()}-${storyMessages.value.length}`,
+    role: event.role || 'assistant',
+    content: event.content || '',
+    image: event.image || ''
+  })
+}
 // 当前这一拍附带的配图（不是每拍都有）
 const beatImage = ref('')
 watch(() => scene.value.opening?.content, (v) => { captionText.value = v || '' }, { immediate: true })
@@ -513,6 +548,14 @@ const applySessionRecord = (record) => {
     persona: record.persona
   }
   captionText.value = record.ui?.captionText || openingEvent?.content || ''
+  storyMessages.value = (record.events || [])
+    .filter(event => event?.type !== 'choices' && (event?.content || event?.image))
+    .map(event => ({
+      id: event.id,
+      role: event.role || 'assistant',
+      content: event.content || '',
+      image: event.image || ''
+    }))
   // 老记录可能没有 ui.beatImage，退回开场事件带的图，保证图片不丢
   beatImage.value = record.ui?.beatImage || openingEvent?.image || ''
   choices.value = Array.isArray(record.ui?.choices) ? record.ui.choices : []
@@ -879,9 +922,8 @@ const canEnterChatMode = computed(() => Boolean(sessionRecord.value?.conversatio
 // 只有「閱讀中」才允许自己写台词：生成中不行，选项面板开着也不行（那个面板自己有输入框）
 const canType = computed(() => !busy.value && !panelOpen.value)
 
-// 顶栏状态三态：生成中是「撰寫中」，面板开着是「分支選擇」，平时是「閱讀中」
+// 顶栏状态两态：面板开着是「分支選擇」，平时是「閱讀中」；流式生成直接显示在正文，不再显示「撰寫中」。
 const statusText = computed(() => {
-  if (busy.value) return t('story.writing')
   if (panelOpen.value) return t('story.branchStatus')
   return t('story.reading')
 })
@@ -938,6 +980,8 @@ const fetchNextBeat = async() => {
   const conversation = scene.value.conversation
   if (!conversation) return null
 
+  clearStreamingText()
+
   // 复用在途请求，避免同一拍被推进两次。
   // 这个接口是 userChat({ continue: true })，**会推进服务端剧情**，不是幂等查询 ——
   // 重复发起会让故事多走一拍。而自动播放确实可能并发唤起 runAuto：比如播放中连点倍速
@@ -964,7 +1008,10 @@ const fetchNextBeat = async() => {
           auto_gen: autoSceneImage.value,
           continue: true
         },
-        { silent: true }
+        {
+          silent: true,
+          onChunk: (chunk) => appendStreamingText(chunk)
+        }
       )
       if (applyChatResponseAction(response)) {
         stopAuto()
@@ -976,6 +1023,7 @@ const fetchNextBeat = async() => {
       choicesError.value = t('story.choicesFailed')
       return null
     } finally {
+      clearStreamingText()
       loadingChoices.value = false
       beatInflight = null
     }
@@ -1011,7 +1059,11 @@ const applyBeat = async(res) => {
     captionText.value = res.message.content
     // 接口有时会在顶层带一张配图（和 conversation/finished 同级），跟着这一拍显示
     beatImage.value = res.image || res.message.image || ''
-    logEvent('story_advance', { conversation })
+    appendStoryMessage({
+      role: 'assistant',
+      content: res.message.content,
+      image: beatImage.value
+    })
     await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: res.message.content, image: beatImage.value })
     return true
   }
@@ -1118,6 +1170,10 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
       source
     })
     userEventId = userEvent?.id || ''
+    appendStoryMessage({
+      role: 'user',
+      content: text
+    })
 
     if (!storyModel.value) {
       await loadModels({ initialize: true })
@@ -1131,10 +1187,19 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
         auto_gen: autoSceneImage.value,
         message: { content: text, ts: Date.now() }
       },
-      { silent: true }
+      {
+        silent: true,
+        onChunk: (chunk) => appendStreamingText(chunk)
+      }
     )
 
     if (res?.message?.content) captionText.value = res.message.content
+    appendStoryMessage({
+      role: 'assistant',
+      content: res?.message?.content || '',
+      image: res?.image || res?.message?.image || ''
+    })
+    clearStreamingText()
     // 收起面板并清掉这一轮选项；下次点底部文字会重新拉一轮
     panelOpen.value = false
     choices.value = []
@@ -1274,6 +1339,110 @@ const TOOL_PATHS = {
     flex-direction: column;
   }
 
+  .story-scene-visual {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .story-scene-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .story-scene-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .story-scene {
+      justify-content: stretch;
+    }
+
+    .story-scene-frame {
+      width: 100%;
+      max-width: none;
+      flex-direction: row;
+    }
+
+    .story-scene-visual {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      flex: 0 0 50%;
+      height: 100%;
+    }
+
+    .story-scene-visual-back {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+      left: 1.5rem;
+      z-index: 3;
+      display: flex;
+      width: 3rem;
+      height: 3rem;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.42);
+      color: #fff;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+
+      svg {
+        width: 70%;
+        height: 70%;
+      }
+    }
+
+    .story-scene-content {
+      z-index: auto;
+      flex: 0 0 50%;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: rgba(10, 9, 15, 0.94);
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .story-scene-content .story-scene-top {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent);
+    }
+
+    .story-scene-content .story-scene-top .story-scene-back {
+      display: none;
+    }
+
+    .story-scene-content .story-scene-caption,
+    .story-scene-content .story-scene-choices {
+      margin-left: calc(22 / 16 * 1rem);
+      margin-right: calc(22 / 16 * 1rem);
+    }
+
+    .story-scene-content .story-scene-caption {
+      bottom: auto;
+    }
+  }
+
   .story-scene-bg {
     position: absolute;
     top: 0;
@@ -1282,6 +1451,24 @@ const TOOL_PATHS = {
     height: 100%;
     object-fit: cover;
     object-position: center 20%;
+  }
+
+  .story-scene-visual::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.72));
+    pointer-events: none;
+  }
+
+  .story-scene-visual-back {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .story-scene-visual-back {
+      display: flex;
+    }
   }
 
   .story-scene-top {
@@ -1367,7 +1554,7 @@ const TOOL_PATHS = {
   }
 
   .story-scene-caption {
-    bottom:10%;
+    bottom: 0;
     position: relative;
     z-index: 2;
     flex: 0 0 auto;
@@ -1376,6 +1563,25 @@ const TOOL_PATHS = {
     backdrop-filter: blur(4px);
     cursor: pointer;
 
+    .story-scene-message-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .story-scene-message {
+      padding: 0.75rem 0.9rem;
+      border-radius: 0.75rem;
+      background: rgba(255, 255, 255, 0.06);
+
+      &.is-user {
+        background: rgba(120, 106, 200, 0.18);
+      }
+
+      &.is-streaming {
+        opacity: 0.96;
+      }
+    }
     .story-scene-text {
       margin: 0;
       font-size: calc(16 / 16 * 1rem);

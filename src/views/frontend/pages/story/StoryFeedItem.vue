@@ -339,6 +339,11 @@ onBeforeUnmount(teardownVideo)
         margin: 0 auto;
         border-radius: calc(16 / 16 * 1rem);
       }
+
+      // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮。
+      .story-cta-layer {
+        display: none;
+      }
     }
   }
 </style>

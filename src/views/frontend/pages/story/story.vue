@@ -34,7 +34,55 @@
       </div>
     </div>
 
-    <!-- 首屏：加载中 / 空 / 失败 -->
+    <aside v-if="characters.length" class="story-overview" aria-live="polite">
+      <div v-if="activeCharacter" class="story-overview-header">
+        <div class="story-overview-avatar-wrap">
+          <span v-if="avatarLoading" class="story-overview-avatar-loading" aria-label="Loading"></span>
+          <img
+            v-show="!avatarLoading"
+            class="story-overview-avatar"
+            :src="activeCharacter.avatar || activeCharacter.cover"
+            alt=""
+            @load="avatarLoading = false"
+            @error="avatarLoading = false"
+          />
+        </div>
+        <div class="story-overview-heading">
+          <h1>{{ activeCharacter.name || activeCharacter.original_name }}</h1>
+          <p>{{ $t('story.settings') }}</p>
+        </div>
+      </div>
+
+      <div v-if="activeCharacter" class="story-overview-body">
+        <div class="story-overview-tag">{{ $t('story.setupTitle') }}</div>
+        <h2>{{ activeCharacter.name || activeCharacter.original_name }}</h2>
+        <div v-if="activePersonality.length" class="story-overview-chips">
+          <span v-for="tag in activePersonality" :key="tag">{{ tag }}</span>
+        </div>
+        <section v-if="activeCharacter.bio" class="story-overview-section">
+          <h3>{{ $t('story.bioLabel') }}</h3>
+          <p>{{ activeCharacter.bio }}</p>
+        </section>
+        <section v-if="activeCharacter.greeting" class="story-overview-section">
+          <h3>{{ $t('story.greetingLabel') }}</h3>
+          <p>{{ activeCharacter.greeting }}</p>
+        </section>
+        <section v-if="activeCharacter.description" class="story-overview-section">
+          <h3>{{ $t('story.descriptionLabel') }}</h3>
+          <p>{{ activeCharacter.description }}</p>
+        </section>
+      </div>
+
+      <button
+        v-if="activeCharacter"
+        class="story-overview-enter pointer"
+        type="button"
+        :disabled="startingUuid === activeCharacter.uuid"
+        @click="onStart(activeCharacter)"
+      >
+        {{ $t('story.enterTheater') }}
+      </button>
+    </aside>
     <div v-if="status !== 'ready'" class="story-state">
       <img v-if="status === 'loading'" class="story-state-loading" src="@/assets/pic/loading.svg" alt="" />
       <template v-else>
@@ -97,6 +145,7 @@
     <story-setup-dialog
       v-if="setupCharacter"
       :character="setupCharacter"
+      :auto-enter="isDesktop"
       @close="setupCharacter = null"
     ></story-setup-dialog>
   </div>
@@ -105,9 +154,10 @@
 <script setup>
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
+import { useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import StoryFeedItem from './StoryFeedItem.vue'
@@ -146,6 +196,18 @@ const {
   onPointerUp,
   toggleMute
 } = useStoryFeed()
+
+const isDesktop = useMediaQuery('(min-width: 768px)')
+const activeCharacter = computed(() => characters.value[playIndex.value] || null)
+const avatarLoading = ref(true)
+const activeAvatarSrc = computed(() => activeCharacter.value?.avatar || activeCharacter.value?.cover || '')
+watch(activeAvatarSrc, (src) => {
+  avatarLoading.value = Boolean(src)
+}, { immediate: true })
+const activePersonality = computed(() => {
+  const personality = activeCharacter.value?.personality
+  return Array.isArray(personality) ? personality.filter(Boolean) : []
+})
 
 const goToScene = (sessionId) => router.push({
   name: 'story-scene',
@@ -189,8 +251,13 @@ const onStart = async(character) => {
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+    display: flex;
     background: #000;
     color: #fff;
+
+    .story-overview {
+      display: none;
+    }
 
     .story-feed {
       height: 100%;
@@ -328,6 +395,176 @@ const onStart = async(character) => {
       &:dir(rtl) {
         right: auto;
         left: calc(12 / 16 * 1rem);
+      }
+    }
+  }
+
+  @media (min-width: 768px) {
+    .story-feed {
+      width: 50%;
+      flex: 0 0 50%;
+    }
+
+    .story-page .story-overview {
+      position: relative;
+      display: flex;
+      flex: 0 0 50%;
+      width: 50%;
+      height: 100%;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0b0b11;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .story-overview-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: calc(12 / 16 * 1rem);
+      padding: calc(22 / 16 * 1rem) calc(28 / 16 * 1rem);
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05), transparent);
+    }
+
+    .story-overview-avatar {
+      width: calc(56 / 16 * 1rem);
+      height: calc(56 / 16 * 1rem);
+      flex: 0 0 auto;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .story-overview-avatar-wrap {
+      position: relative;
+      width: calc(56 / 16 * 1rem);
+      height: calc(56 / 16 * 1rem);
+      flex: 0 0 auto;
+      overflow: hidden;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .story-overview-avatar-loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin: -0.625rem;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-top-color: #ffef63;
+      border-radius: 50%;
+      animation: story-overview-avatar-spin 0.8s linear infinite;
+    }
+
+    @keyframes story-overview-avatar-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .story-overview-heading {
+      min-width: 0;
+
+      h1 {
+        margin: 0;
+        overflow: hidden;
+        color: #fff;
+        font-size: clamp(1.35rem, 2.2vw, 2rem);
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      p {
+        margin: 0.25rem 0 0;
+        color: rgba(255, 255, 255, 0.58);
+        font-size: 0.9rem;
+      }
+    }
+
+    .story-overview-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 calc(28 / 16 * 1rem) calc(18 / 16 * 1rem);
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      .story-overview-tag {
+        display: inline-block;
+        margin-bottom: 1rem;
+        padding: 0.45rem 0.9rem;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      h2 {
+        margin: 0 0 1rem;
+        color: #fff;
+        font-size: clamp(1.8rem, 3vw, 2.8rem);
+      }
+    }
+
+    .story-overview-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.2rem;
+
+      span {
+        padding: 0.55rem 0.85rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        color: rgba(255, 255, 255, 0.92);
+      }
+    }
+
+    .story-overview-enter {
+      flex: 0 0 auto;
+      width: calc(100% - 56 / 16 * 1rem);
+      min-height: calc(52 / 16 * 1rem);
+      margin: 0 calc(28 / 16 * 1rem) calc(20 / 16 * 1rem);
+      border: 1.5px solid rgba(232, 196, 122, 0.75);
+      border-radius: calc(14 / 16 * 1rem);
+      background: rgba(20, 18, 28, 0.9);
+      color: #f7efdc;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+    }
+
+    .story-overview-section {
+      margin-top: 1rem;
+      padding: 1rem 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.05);
+
+      h3 {
+        margin: 0 0 0.6rem;
+        color: rgba(255, 255, 255, 0.58);
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 1rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
       }
     }
   }

@@ -190,7 +190,11 @@ const formatDate = (value) => {
 .story-history-state { display: grid; place-items: center; min-height: 8rem; padding: 1.5rem; color: rgba(255, 255, 255, 0.6); text-align: center; }
 .story-history-state.is-error { color: #ff9b9b; }
 .story-history-retry { margin-top: 0.75rem; padding: 0.55rem 1rem; border: 1px solid rgba(255, 239, 99, 0.55); border-radius: 0.5rem; background: transparent; color: #ffef63; }
-.story-history-transcript { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.85rem 0.9rem; }
+.story-history-transcript { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.85rem 0.9rem; scrollbar-width: thin; scrollbar-color: rgba(255, 239, 99, 0.55) transparent; }
+.story-history-transcript::-webkit-scrollbar { width: 0.45rem; }
+.story-history-transcript::-webkit-scrollbar-track { background: transparent; }
+.story-history-transcript::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 239, 99, 0.55); }
+.story-history-transcript::-webkit-scrollbar-thumb:hover { background: rgba(255, 239, 99, 0.8); }
 .story-history-message { margin-bottom: 0.75rem; padding: 0.7rem 0.8rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.06); }
 .story-history-message.is-user { background: rgba(120, 106, 200, 0.18); }
 .story-history-message-head { display: flex; align-items: center; justify-content: space-between; color: rgba(255, 255, 255, 0.65); font-size: 0.74rem; }

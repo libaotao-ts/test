@@ -2,7 +2,19 @@
   <div class="story-setup" role="dialog" aria-modal="true">
     <!-- 角色图铺满整屏当背景，不再塞在卡片里的框中。
          用 <img> 而不是 CSS background-image：这样才有 error 事件可以兜底 -->
-    <img class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
+    <img v-if="!mediaVideo" class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
+    <video
+      v-else
+      class="story-setup-bg story-setup-video"
+      :src="mediaVideo"
+      :poster="backgroundSrc"
+      autoplay
+      muted
+      loop
+      playsinline
+      webkit-playsinline
+      @error="onBgError"
+    ></video>
     <div class="story-setup-scrim"></div>
 
     <div class="story-setup-panel">
@@ -75,7 +87,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getStorePath } from '@/utils/storeEntry'
@@ -83,7 +95,9 @@ import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
   // randomCharacters 返回的那个角色对象
-  character: { type: Object, default: null }
+  character: { type: Object, default: null },
+  // 桌面端简介栏已经展示过设置内容，点击进入时直接创建/恢复剧场会话。
+  autoEnter: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close'])
@@ -124,6 +138,7 @@ const coverSrc = computed(() => {
   const c = props.character || {}
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
+const mediaVideo = computed(() => props.character?.video || '')
 watch(coverSrc, (v) => { backgroundSrc.value = v || IMG_DEFAULT }, { immediate: true })
 const onBgError = () => { backgroundSrc.value = IMG_DEFAULT }
 
@@ -221,6 +236,10 @@ const onEnter = async() => {
   }
 }
 
+onMounted(() => {
+  if (props.autoEnter) onEnter()
+})
+
 const onClose = () => {
   requestToken += 1
   emit('close')
@@ -251,7 +270,10 @@ const onClose = () => {
     flex-direction: column;
 
     @media (min-width: 768px) {
-      max-width: calc(600 / 16 * 1rem);
+      width: 50%;
+      max-width: none;
+      margin-left: 50%;
+      background: rgba(10, 9, 15, 0.96);
     }
   }
 
@@ -259,10 +281,14 @@ const onClose = () => {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
+    width: 50%;
     height: 100%;
     object-fit: cover;
     object-position: center top;
+
+    @media (max-width: 767px) {
+      width: 100%;
+    }
   }
 
   // 压暗，保证上面卡片里的文字都读得清
@@ -279,6 +305,11 @@ const onClose = () => {
       rgba(8, 6, 14, 0.88) 70%,
       rgba(8, 6, 14, 0.95) 100%
     );
+
+    @media (min-width: 768px) {
+      left: 50%;
+      background: linear-gradient(to right, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
+    }
   }
 
   .story-setup-top {
