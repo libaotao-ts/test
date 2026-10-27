@@ -1,6 +1,20 @@
 <template>
   <div class="home-cate">
-    <div class="tit" v-if="!isBelow">{{ t('home.category') }}</div>
+    <div class="tit" v-if="!isBelow">
+      <span>{{ t('home.category') }}</span>
+      <div class="gender-filter" role="group" :aria-label="t('home.genderFilter')">
+        <button
+          v-for="option in genderOptions"
+          :key="option.value"
+          type="button"
+          :class="{ active: genderFilter === option.value }"
+          :aria-pressed="genderFilter === option.value"
+          @click="changeGender(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+    </div>
     <!-- 选择分类导航 -->
     <div class="nav-container" :class="[isBelow ? 'nav-isBelow' : '']">
       <!--
@@ -33,7 +47,7 @@
       </div>
       <div
         class="nav-left-btn pointer"
-        v-if="(isRtl ? canScrollRight : canScrollLeft) && settingStore.appDev === 'app1'"
+        v-if="!isBelow && (isRtl ? canScrollRight : canScrollLeft) && settingStore.appDev === 'app1'"
         @click="clickNavScrool(isRtl ? 0 : 1)"
         :class="[isBelow ? 'nav-left-btn-isBleow' : '']"
       >
@@ -43,7 +57,7 @@
       </div>
       <div
         class="nav-left-btn pointer right-btn"
-        v-if="(isRtl ? canScrollLeft : canScrollRight) && settingStore.appDev === 'app1'"
+        v-if="!isBelow && (isRtl ? canScrollLeft : canScrollRight) && settingStore.appDev === 'app1'"
         @click="clickNavScrool(isRtl ? 1 : 0)"
         :class="[isBelow ? 'nav-left-btn-isBleow right-btn-isBleow' : '']"
       >
@@ -51,6 +65,17 @@
           <ArrowRight />
         </el-icon>
       </div>
+      <button
+        v-if="isBelow"
+        type="button"
+        class="nav-mobile-filter-btn"
+        :aria-label="t('home.openFilter')"
+        @click="isMobileFilterOpen = true"
+      >
+        <el-icon>
+          <ArrowLeft />
+        </el-icon>
+      </button>
     </div>
 
     <!-- 内容区域 -->
@@ -63,7 +88,7 @@
       <div
         class="list"
         :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '', { 'has-hover': hoveredIx >= 0 }]"
-        v-if="currentCharaterArrary.length"
+        v-if="currentCharaterArrary.length || hasCurrentCategoryCache"
       >
         <div
           @click="enterCharacterChatPage(item, chatArr as any)"
@@ -134,6 +159,48 @@
         </template>
       </Sentinel>
     </div>
+  <Transition name="mobile-filter">
+    <div
+      v-if="isMobileFilterOpen && isBelow"
+      class="mobile-filter-overlay"
+      @click.self="isMobileFilterOpen = false"
+    >
+      <section
+        class="mobile-filter-panel"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('home.filterDialog')"
+        @touchstart.passive="handleMobilePanelTouchStart"
+        @touchmove="preventMobilePanelScrollChain"
+        @wheel="preventMobilePanelWheelChain"
+      >
+        <h2 class="mobile-filter-title">{{ t('home.showMe') }}</h2>
+        <div class="mobile-gender-filter" role="group" :aria-label="t('home.genderFilter')">
+          <button
+            v-for="option in genderOptions"
+            :key="option.value"
+            type="button"
+            :class="{ active: genderFilter === option.value }"
+            :aria-pressed="genderFilter === option.value"
+            @click="changeGender(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+        <div class="mobile-category-list" aria-label="角色分类">
+          <button
+            v-for="item in categoryArray"
+            :key="item.name"
+            type="button"
+            :class="{ active: activeCategory === item.name }"
+            @click="selectMobileCategory(item.name)"
+          >
+            {{ item.localized_name || item.name }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </Transition>
   </div>
   <UnlockPhoto @changeUnlockFlag="changeUnlockFlag"></UnlockPhoto>
 </template>
@@ -189,6 +256,74 @@ const activeCategory = ref('')
 const categoryArray = ref([])
 const currentCharaterArraryIx = ref(0)
 const characterCache = ref({})
+const getCharacterCacheKey = (categoryName: string, gender = genderFilter.value) => {
+  return `${categoryName}::gender:${gender || 'all'}`
+}
+const getCharacterIdentity = (character) => {
+  return character?.uuid || character?.sku || character?._id || ''
+}
+const getCharacterCardIdentity = (character) => {
+  const name = String(character?.name || '').trim().toLowerCase()
+  const cover = String(
+    character?.cover || character?.webp_cover || character?.thumbnail_cover || ''
+  ).split('?')[0].trim()
+
+  return name && cover ? `${name}::${cover}` : ''
+}
+const normalizeGender = (value) => {
+  const gender = String(value ?? '').trim().toLowerCase()
+  if (['1', 'female', 'woman', 'f'].includes(gender)) return 'female'
+  if (['2', 'male', 'man', 'm'].includes(gender)) return 'male'
+  return gender
+}
+const HOME_GENDER_FILTER_KEY = 'home-gender-filter'
+const readGenderFilter = () => {
+  try {
+    return String(sessionStorage.getItem(HOME_GENDER_FILTER_KEY) || '')
+  } catch {
+    return ''
+  }
+}
+const saveGenderFilter = (gender: string) => {
+  try {
+    sessionStorage.setItem(HOME_GENDER_FILTER_KEY, gender)
+  } catch {
+    // 某些隐私模式下 sessionStorage 不可用，不影响首页筛选功能。
+  }
+}
+const filterCharactersByGender = (characters, selectedGender) => {
+  const targetGender = normalizeGender(selectedGender)
+  if (!targetGender) return characters
+
+  return characters.filter((character) => {
+    return normalizeGender(character?.gender) === targetGender
+  })
+}
+// 接口的分页排序可能变化，导致相邻页返回同一个角色。合并分页数据时按角色标识去重，
+// 同时兼容同一角色被服务端以不同 ID 返回的情况；没有可识别信息的数据仍保留。
+const mergeUniqueCharacters = (current = [], incoming = []) => {
+  const seenIds = new Set()
+  const seenCards = new Set()
+  const merged = []
+
+  const appendUnique = (character) => {
+    const identity = getCharacterIdentity(character)
+    const cardIdentity = getCharacterCardIdentity(character)
+    if (
+      (identity && seenIds.has(identity)) ||
+      (cardIdentity && seenCards.has(cardIdentity))
+    ) return
+
+    if (identity) seenIds.add(identity)
+    if (cardIdentity) seenCards.add(cardIdentity)
+    merged.push(character)
+  }
+
+  current.forEach(appendUnique)
+  incoming.forEach(appendUnique)
+
+  return merged
+}
 // 首页数据在途请求计数：page 1 与 page 2（loadMore）可能同时在途，
 // 只有全部结束才算「首页不再加载」。用单个布尔的话，先返回的那个请求会把状态提前复位。
 const homeInflightCount = ref(0)
@@ -230,7 +365,7 @@ watch(currentCharaterArraryIx, () => {
 
 const isLoadingArray = ref<{ name: string; isLoading: boolean }[]>([])
 const isCategoryHasMore = computed(() => {
-  return characterCache.value[activeCategory.value]?.hasMore
+  return characterCache.value[getCharacterCacheKey(activeCategory.value)]?.hasMore
 })
 const isCategoryLoading = computed(() => {
   return isLoadingArray.value.find((item) => item.name === activeCategory.value)?.isLoading
@@ -239,11 +374,85 @@ const isCategoryLoading = computed(() => {
 const currentCharaterArrary = computed(() => {
   if (currentCharaterArraryIx.value > -1 && categoryArray.value[currentCharaterArraryIx.value]) {
     const categoryName = categoryArray.value[currentCharaterArraryIx.value].name
-    return characterCache.value[categoryName]?.arr || []
+    const characters = characterCache.value[getCharacterCacheKey(categoryName)]?.arr || []
+    // 最后一层兜底：即使组件热更新前缓存里已经存在重复数据，也会在渲染前清理。
+    return mergeUniqueCharacters(
+      [],
+      filterCharactersByGender(characters, genderFilter.value)
+    )
   } else {
     return []
   }
 })
+const hasCurrentCategoryCache = computed(() => {
+  const category = categoryArray.value[currentCharaterArraryIx.value]
+  return Boolean(category && getCharacterCacheKey(category.name) in characterCache.value)
+})
+const genderOptions = computed(() => [
+  { label: t('home.female'), value: '1' },
+  { label: t('home.male'), value: '2' },
+  { label: t('home.all'), value: '' }
+])
+// 首页组件从聊天页返回后可能会重新挂载，筛选条件不能只保存在组件 ref 中。
+// 用 sessionStorage 保留当前标签页内的选择，刷新页面或返回首页时仍能恢复。
+const genderFilter = ref(readGenderFilter())
+const isMobileFilterOpen = ref(false)
+let mobilePanelTouchY = 0
+const handleMobilePanelTouchStart = (event: TouchEvent) => {
+  mobilePanelTouchY = event.touches[0]?.clientY || 0
+}
+const preventMobilePanelScrollChain = (event: TouchEvent) => {
+  const touch = event.touches[0]
+  if (!touch) return
+
+  const panel = event.currentTarget as HTMLElement
+  const deltaY = touch.clientY - mobilePanelTouchY
+  const isAtTop = panel.scrollTop <= 0
+  const isAtBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+
+  if ((isAtTop && deltaY > 0) || (isAtBottom && deltaY < 0)) {
+    event.preventDefault()
+  }
+  mobilePanelTouchY = touch.clientY
+}
+const preventMobilePanelWheelChain = (event: WheelEvent) => {
+  const panel = event.currentTarget as HTMLElement
+  const isAtTop = panel.scrollTop <= 0
+  const isAtBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+
+  if ((isAtTop && event.deltaY < 0) || (isAtBottom && event.deltaY > 0)) {
+    event.preventDefault()
+  }
+}
+let genderRequestVersion = 0
+const changeGender = (gender: string) => {
+  if (genderFilter.value === gender) return
+  genderFilter.value = gender
+  saveGenderFilter(gender)
+  genderRequestVersion += 1
+
+  const targetCategory = activeCategory.value || homeCategory.value
+  const cacheKey = getCharacterCacheKey(targetCategory, gender)
+  if (targetCategory && cacheKey in characterCache.value) {
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(
+      (item) => item.name === targetCategory
+    )
+    return
+  }
+
+  if (!targetCategory || targetCategory === homeCategory.value) {
+    fetchHomeData(1, true, genderRequestVersion)
+  } else {
+    currentCharaterArraryIx.value = categoryArray.value.findIndex(
+      (item) => item.name === targetCategory
+    )
+    fetchCategoryData(targetCategory, 1, true, genderRequestVersion)
+  }
+}
+const selectMobileCategory = (categoryName: string) => {
+  isMobileFilterOpen.value = false
+  router.push(categoryRoute(categoryName))
+}
 
 onBeforeMount(async() => {
   const dynamicImage = await import('@/assets/pic/unlock-bgimg.png')
@@ -292,6 +501,12 @@ onUnmounted(() => {
 })
 
 onActivated(() => {
+  // 首页被 keep-alive 恢复时，以当前标签页保存的筛选值为准，避免按钮状态
+  // 和返回后实际发起请求使用的性别不一致。
+  const storedGender = readGenderFilter()
+  if (storedGender !== genderFilter.value) {
+    changeGender(storedGender)
+  }
   // keepAlive 恢复时，检查路由参数是否需要切换分类
   syncFromRoute()
 })
@@ -339,16 +554,17 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
 }
 
 // 获取首页popular数据
-const fetchHomeData = async(targetPage: number) => {
-  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}`
+const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVersion = genderRequestVersion) => {
+  const requestGender = genderFilter.value
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}:${requestGender}${forceRefresh ? `:refresh:${requestVersion}` : ''}`
   const pendingRequest = pendingHomeRequests.get(requestKey)
-  if (pendingRequest) {
+  if (pendingRequest && !forceRefresh) {
     return pendingRequest
   }
 
   // 已有首页请求在途时不再重复发起首屏加载（同一用户同一页由上面的 Map 兜底）。
   // 放在这里而不是请求体里：被跳过的调用不该注册 key，也不该改动在途计数。
-  if (targetPage === 1 && isHomeLoading.value) {
+  if (targetPage === 1 && isHomeLoading.value && !forceRefresh) {
     return
   }
 
@@ -361,13 +577,15 @@ const fetchHomeData = async(targetPage: number) => {
         )
       }
 
-      const res = await getHomeData({
+      const params = {
         page: targetPage,
-        userId: user.value?.user_id
-      })
+        userId: user.value?.user_id,
+        ...(requestGender ? { gender: requestGender } : {})
+      }
+      const res = await getHomeData(params)
 
       // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
-      if (isUnmounted) return
+      if (isUnmounted || requestVersion !== genderRequestVersion) return
 
       // console.log('getHomeData 响应:', res)
 
@@ -396,20 +614,38 @@ const fetchHomeData = async(targetPage: number) => {
       }
 
       // 加载当前展示的分类
-      if (Array.isArray(res.characters) && res.characters.length) {
+      if (Array.isArray(res.characters) && (res.characters.length || (forceRefresh && targetPage === 1))) {
+        const cacheKey = getCharacterCacheKey(res.name, requestGender)
+        const genderMatchedCharacters = filterCharactersByGender(
+          res.characters,
+          requestGender
+        )
+        const characters = mergeUniqueCharacters([], genderMatchedCharacters)
         // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）
-        if (res.name in characterCache.value) {
-          const currentCharaterCache = characterCache.value[res.name]
+        if (forceRefresh && targetPage === 1) {
+          characterCache.value[cacheKey] = {
+            arr: characters,
+            hasMore: res.has_more,
+            page: res.page
+          }
+          currentCharaterArraryIx.value = categoryArray.value.findIndex(
+            (item) => item.name === res.name
+          )
+        } else if (cacheKey in characterCache.value) {
+          const currentCharaterCache = characterCache.value[cacheKey]
           if (targetPage <= currentCharaterCache.page) {
             return
           }
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
+          currentCharaterCache.arr = mergeUniqueCharacters(
+            currentCharaterCache.arr,
+            characters
+          )
           currentCharaterCache.hasMore = res.has_more
           currentCharaterCache.page = res.page
         } else {
           // 如果当前分类没有缓存，则创建缓存（新建缓存）
-          characterCache.value[res.name] = {
-            arr: res.characters,
+          characterCache.value[cacheKey] = {
+            arr: characters,
             hasMore: res.has_more,
             page: res.page
           }
@@ -437,8 +673,9 @@ const fetchHomeData = async(targetPage: number) => {
 }
 
 // 获取分类数据
-const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
-  const requestKey = `${user.value?.user_id || 'guest'}:${targetCategory}:${targetPage}`
+const fetchCategoryData = async(targetCategory: string, targetPage: number, forceRefresh = false, requestVersion = genderRequestVersion) => {
+  const requestGender = genderFilter.value
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetCategory}:${targetPage}:${requestGender}${forceRefresh ? `:refresh:${requestVersion}` : ''}`
   const pendingRequest = pendingCategoryRequests.get(requestKey)
   if (pendingRequest) {
     return pendingRequest
@@ -449,8 +686,7 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
 
   const request = (async() => {
     try {
-      if (!targetCategoryFlag || targetCategoryFlag?.isLoading) {
-        // console.log('repeat fetchCategoryData', targetCategoryFlag, targetCategory, targetPage)
+      if (!targetCategoryFlag || (targetCategoryFlag.isLoading && !forceRefresh)) {
         return
       }
       targetCategoryFlag.isLoading = true
@@ -464,28 +700,33 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
       const res = await getCategoryCharacter({
         page: targetPage,
         userId: user.value?.user_id,
-        type: targetCategory
+        type: targetCategory,
+        gender: requestGender,
+        __mainRecommendTitle: '推荐'
       })
-      // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
-      if (isUnmounted) return
-      // console.log('fetchCategoryData响应:', targetCategory, targetPage, res)
+      if (isUnmounted || (forceRefresh && requestVersion !== genderRequestVersion)) return
 
-      if (Array.isArray(res.characters) && res.characters.length) {
-        if (targetCategory in characterCache.value) {
-          const currentCharaterCache = characterCache.value[targetCategory]
-          // 请求重复检测，如果请求重复，则不进行缓存
-          if (targetPage <= currentCharaterCache.page) {
-            return
-          }
-          currentCharaterCache.arr = currentCharaterCache.arr.concat(res.characters)
-          currentCharaterCache.hasMore = res.has_more
-          currentCharaterCache.page = res.page
-        } else {
-          characterCache.value[targetCategory] = {
-            arr: res.characters,
+      if (Array.isArray(res.characters)) {
+        const cacheKey = getCharacterCacheKey(targetCategory, requestGender)
+        const currentCharaterCache = characterCache.value[cacheKey]
+        const genderMatchedCharacters = filterCharactersByGender(
+          res.characters,
+          requestGender
+        )
+        const characters = mergeUniqueCharacters([], genderMatchedCharacters)
+        if (targetPage === 1 || !currentCharaterCache) {
+          characterCache.value[cacheKey] = {
+            arr: characters,
             hasMore: res.has_more,
             page: res.page
           }
+        } else if (targetPage > currentCharaterCache.page) {
+          currentCharaterCache.arr = mergeUniqueCharacters(
+            currentCharaterCache.arr,
+            characters
+          )
+          currentCharaterCache.hasMore = res.has_more
+          currentCharaterCache.page = res.page
         }
       }
     } catch (error) {
@@ -504,7 +745,7 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number) => {
 
 // 加载更多数据的函数
 const loadMoreData = async() => {
-  const targetCategoryArray = characterCache.value[activeCategory.value]
+  const targetCategoryArray = characterCache.value[getCharacterCacheKey(activeCategory.value)]
   if (!targetCategoryArray || !targetCategoryArray.hasMore) {
     return
   }
@@ -520,7 +761,7 @@ const loadMoreData = async() => {
 //切换分类
 const clickNav = async(targetCategory: string) => {
   activeCategory.value = targetCategory
-  const targetCategoryArray = characterCache.value[targetCategory]
+  const targetCategoryArray = characterCache.value[getCharacterCacheKey(targetCategory)]
   // 有缓存使用缓存，否则加载分类数据
   if (targetCategoryArray) {
     currentCharaterArraryIx.value = categoryArray.value.findIndex(
@@ -777,6 +1018,32 @@ window.addEventListener('scroll', () => {
       font-weight: 500;
       font-size: 28px;
       color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+
+      .gender-filter {
+        display: flex;
+        gap: 8px;
+
+        button {
+          padding: 5px 14px;
+          border: 1px solid #5b5367;
+          border-radius: 6px;
+          background: transparent;
+          color: #c7c3ce;
+          font-size: 14px;
+          line-height: 20px;
+          cursor: pointer;
+
+          &.active {
+            border-color: var(--tab_select_color, #5f576b);
+            background: var(--tab_select_color, #5f576b);
+            color: #fff;
+          }
+        }
+      }
     }
 
     .nav-container {
@@ -916,11 +1183,149 @@ window.addEventListener('scroll', () => {
         left: auto;
       }
 
+      .nav-mobile-filter-btn {
+        position: absolute;
+        z-index: 1;
+        top: 16px;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: rgba(20, 20, 20, 0.5);
+        color: #fff;
+        font-size: 22px;
+      }
+
       .nav-isBelow {
         width: 100%;
         background-color: #141427;
         padding: env(safe-area-inset-top) 0 0;
         padding: 8px;
+      }
+    }
+
+    .mobile-filter-overlay {
+      position: fixed;
+      z-index: 3000;
+      inset: 0;
+      display: flex;
+      justify-content: flex-end;
+      background: rgba(0, 0, 0, 0.62);
+    }
+
+    .mobile-filter-panel {
+      box-sizing: border-box;
+      width: 60vw;
+      min-width: min(320px, 84vw);
+      max-width: 460px;
+      height: 100%;
+      padding: calc(24px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      background: #1f1f1f;
+      color: #fff;
+
+      @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: #626262 transparent;
+      }
+
+      &::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        border: 1px solid #1f1f1f;
+        border-radius: 999px;
+        background: #626262;
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background: #858585;
+      }
+
+      &::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+
+    .mobile-filter-title {
+      margin: 0 0 22px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .mobile-gender-filter {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+
+      button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 8px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        font-size: 16px;
+
+        &.active {
+          background: #edc477;
+          color: #171717;
+        }
+      }
+    }
+
+    .mobile-category-list {
+      display: grid;
+      gap: 8px;
+
+      button {
+        min-height: 52px;
+        padding: 12px 16px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: #2a2a2a;
+        color: #f2f2f2;
+        font-size: 17px;
+        font-weight: 500;
+        text-align: left;
+
+        &.active {
+          border-color: #edc477;
+          color: #edc477;
+        }
+      }
+    }
+
+    .mobile-filter-enter-active,
+    .mobile-filter-leave-active {
+      transition: opacity 0.2s ease;
+
+      .mobile-filter-panel {
+        transition: transform 0.2s ease;
+      }
+    }
+
+    .mobile-filter-enter-from,
+    .mobile-filter-leave-to {
+      opacity: 0;
+
+      .mobile-filter-panel {
+        transform: translateX(24px);
       }
     }
 

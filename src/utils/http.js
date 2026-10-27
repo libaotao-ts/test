@@ -72,6 +72,12 @@ service.interceptors.response.use(
   async(error) => {
     const originalRequest = error.config
 
+    // 某些响应转换 / 流式解析异常可能没有附带 Axios config。
+    // 这类错误无法安全执行重试，也不能访问请求级配置。
+    if (!originalRequest) {
+      return Promise.reject(error)
+    }
+
     // 1. 判断是否为超时错误（关键特征）
     const isTimeout = error.code === 'ECONNABORTED' &&
       error.message.includes('timeout')

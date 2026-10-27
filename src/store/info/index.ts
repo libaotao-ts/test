@@ -36,6 +36,8 @@ const characterInfoHook = defineStore('info', {
     explicitConversationMemoryLimits: {} as Record<string, boolean>,
     // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
     conversationGlobalModelDisabled: {} as Record<string, boolean>,
+    // 自动生图全局默认值：一旦开启不会被单个会话关闭操作清除。
+    autoGenGlobalEnabled: false,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -129,15 +131,19 @@ const characterInfoHook = defineStore('info', {
     addChat(newChat: Chat) {
       // 新会话在全局开启时，先把当时的全局值写成本会话原本值。
       // 这样以后退出全局时，仍能恢复到创建会话时继承的模型和记忆上限。
-      const conversationId = newChat.init?.conversation
-      const target = newChat as any
+      // 复制顶层对象，避免为了写入本地快照而污染调用方持有的 newChat。
+      const chat = { ...newChat } as any
+      const conversationId = chat.init?.conversation
       if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
-        target.model = this.allCharactersModelId
+        chat.model = this.allCharactersModelId
         this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
       }
-      this.chatArr.unshift(newChat)
+      if (conversationId && this.autoGenGlobalEnabled && chat.auto_gen === undefined) {
+        chat.auto_gen = true
+      }
+      this.chatArr.unshift(chat)
       this.curConversationId = conversationId
-      this.setInspiration(conversationId, newChat.init.topic)
+      this.setInspiration(conversationId, chat.init.topic)
       this.markConversationRead(conversationId)
     },
     getConversationModel(conversationId = '') {
@@ -163,6 +169,38 @@ const characterInfoHook = defineStore('info', {
     isConversationModelExplicit(conversationId = '') {
       const id = conversationId || this.curConversationId
       return Boolean(this.explicitConversationModels[id])
+    },
+    setConversationAutoGen(conversationId = '', enabled = false) {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = Boolean(enabled)
+        if (enabled) delete target.autoGenDisabled
+      }
+    },
+    enableAutoGenForAll() {
+      this.autoGenGlobalEnabled = true
+      this.chatArr.forEach((item: any) => {
+        // 重新选择「Apply to all characters」时要撤销此前的单会话关闭标记；
+        // 否则该会话虽然重新确认开启全局，右侧栏再次打开仍会被旧的
+        // autoGenDisabled 逻辑读成关闭状态。
+        delete item.autoGenDisabled
+        item.auto_gen = true
+      })
+    },
+    isConversationAutoGenEnabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
+      return Boolean(this.autoGenGlobalEnabled)
+    },
+    markConversationAutoGenDisabled(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target) {
+        target.auto_gen = false
+        target.autoGenDisabled = true
+      }
     },
     setModelCatalog(catalog: any) {
       if (!catalog || !Array.isArray(catalog.models)) return
@@ -199,11 +237,21 @@ const characterInfoHook = defineStore('info', {
       this.conversationGlobalModelDisabled = {}
     },
     // 全局配置保存后，已有会话固定使用自己的模型/记忆；之后新建会话不写入该标记，继续跟随全局。
-    freezeExistingGlobalConversations(excludeConversationId = '') {
+    // 对于尚未在本地建立快照的旧会话，用开启全局前的值补齐，避免冻结后读到空值。
+    freezeExistingGlobalConversations(
+      excludeConversationId = '',
+      fallbackModelId: string | null = null,
+      fallbackMemoryLimit: number | null = null
+    ) {
       const excludedId = String(excludeConversationId || '')
       this.chatArr.forEach((item: any) => {
         const id = item?.init?.conversation
-        if (id && id !== excludedId) this.conversationGlobalModelDisabled[id] = true
+        if (!id || id === excludedId) return
+        if (!item.model && fallbackModelId) item.model = fallbackModelId
+        if (!this.conversationMemoryLimits[id] && Number(fallbackMemoryLimit) > 0) {
+          this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)
+        }
+        this.conversationGlobalModelDisabled[id] = true
       })
       if (excludedId) delete this.conversationGlobalModelDisabled[excludedId]
     },
@@ -412,17 +460,34 @@ const characterInfoHook = defineStore('info', {
     },
     // 聊天图片解锁
     unlockChatPhoto(data: any) {
-      // 从this.chatArr中找到sku对应的图片，解锁
+      // 从 this.chatArr 中找到 sku 对应的图片，解锁
       const target = this.chatArr.find((item) => item.init.conversation === this.curConversationId)
-      // console.log('unlockChatPhoto', data, target)
       if (target) {
-        const index = target.messages.findIndex((t: any) => t?.sku == data?.sku)
+        // 聊天里的生成图片不一定带 sku，按 sku 或原图地址两种方式匹配。
+        const index = target.messages.findIndex((t: any) => {
+          if (data?.sku && t?.sku == data.sku) return true
+          const messageImage = t?.image || t?.message?.image || ''
+          return Boolean(messageImage) && [
+            data?.large,
+            data?.small,
+            data?.blur
+          ].filter(Boolean).includes(messageImage)
+        })
         if (index != -1) {
-          // 创建新对象确保响应式更新
+          // 创建新对象确保响应式更新。注意不要动 masked：
+          // masked 控制的是同一条消息里「文字内容」的模糊遮罩（跟订阅状态走），
+          // 解锁图片不应该顺带把文字也放出来；这里只标记图片已解锁。
+          const previous = target.messages[index]
           target.messages[index] = {
-            ...target.messages[index],
+            ...previous,
             image: data.large,
-            paid: true
+            paid: true,
+            imageUnlocked: true,
+            // 部分消息把图片放在 message.image 上，这里一起替换，
+            // 否则渲染时仍会优先取到旧的模糊地址。
+            ...(previous?.message && typeof previous.message === 'object'
+              ? { message: { ...previous.message, image: data.large } }
+              : {})
           }
         }
       }

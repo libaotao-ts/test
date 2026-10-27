@@ -347,6 +347,10 @@
               loading="lazy"
               decoding="async"
             />
+            <div v-if="card.paid === false" class="album-paid-overlay">
+              <UnlockBadge class="album-paid-unlock-badge" />
+              <span>{{ $t('chat.getPro') }}</span>
+            </div>
             <!-- 本人主页才给删除入口：垃圾桶图标，点它只删除，不影响点卡片预览 -->
             <button
               v-if="isSelfProfile"
@@ -601,8 +605,10 @@ import {
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { getStorePath } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
+import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { base64ToFile } from '@/utils/global'
 import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { localizeInternalPath, resolveSupportedLanguage } from '@/i18n'
 import {
   MEDIA_TYPE,
   mergeLocalAndRemoteHistoryCards,
@@ -2079,9 +2085,13 @@ const toggleItemFollow = async(item) => {
 // 语言前缀由路由守卫补齐（/home -> /{lang}/home）。
 const goBackToHome = () => {
   const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-  const returnToPath = returnTo.split('?')[0].split('#')[0]
+  const currentLanguage = resolveSupportedLanguage(route.params.lang)
+  const localizedReturnTo = currentLanguage
+    ? localizeInternalPath(returnTo, currentLanguage)
+    : returnTo
+  const returnToPath = localizedReturnTo.split('?')[0].split('#')[0]
   if (returnTo.startsWith('/') && returnToPath !== route.path) {
-    router.replace(returnTo)
+    router.replace(localizedReturnTo)
     return
   }
   router.replace('/home')
@@ -2447,7 +2457,29 @@ watch(creatorId, async() => {
     object-position: center;
   }
 
-  // 悬停播放中：隐藏播放角标，直接看视频画面（与角色主页「我的视频」一致）
+  .album-paid-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(5px);
+    pointer-events: none;
+
+    span {
+      padding: 2px 14px;
+      border-radius: 100px;
+      background: #000;
+      color: #ffbd58;
+      font-size: 14px;
+    }
+  }
+
+
   &.is-video-playing .album-play {
     opacity: 0;
   }

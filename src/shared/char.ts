@@ -47,16 +47,19 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
       throw new Error('createNewChatData: character.uuid is missing')
     }
 
+    const autoGen = characterStore.autoGenGlobalEnabled
     const res = await userChat({
       userId: mainStore.user?.user_id,
-      character: character.uuid
+      character: character.uuid,
+      auto_gen: autoGen
     })
     console.log('init chat 响应:', res)
     const newChat = {
       info: character,
       init: res,
       messages: [],
-      ts: new Date()
+      ts: new Date(),
+      auto_gen: autoGen
     }
     // 该版本新建聊天不带灵感回复
     newChat.init.topic = [] ;  //清空灵感回复

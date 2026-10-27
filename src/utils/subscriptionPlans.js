@@ -36,7 +36,7 @@ export const ensureSubscriptionEntitlement = async(userId) => {
   if (entitlementCache.has(id)) return entitlementCache.get(id)
   if (entitlementInflight.has(id)) return entitlementInflight.get(id)
 
-  const request = getNewUserEntitlements({ userId: id })
+  const request = getNewUserEntitlements({ userId: id }, { silent: true })
     .then((res) => {
       entitlementCache.set(id, res || {})
       return res || {}
@@ -56,7 +56,7 @@ export const clearSubscriptionEntitlement = (userId = '') => {
 export const ensureStoreSetting = async() => {
   if (storeSettingCache) return storeSettingCache
   if (storeSettingInflight) return storeSettingInflight
-  storeSettingInflight = getStoreSetting()
+  storeSettingInflight = getStoreSetting({ silent: true })
     .then((res) => {
       storeSettingCache = res
       if (res?.subscriptions_config) setSubscriptionsConfig(res.subscriptions_config)

@@ -30,6 +30,7 @@
     "pinia": "^3.0.0",
     "pinia-plugin-persistedstate": "^4.1.1",
     "postcss-pxtorem": "^5.1.1",
+    "socket.io-client": "^4.8.4",
     "swiper": "^11.1.14",
     "unplugin-auto-import": "^0.18.3",
     "unplugin-vue-components": "^0.27.4",
