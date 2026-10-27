@@ -151,31 +151,58 @@ export const switchChatProfile = (params) => {
 
 // 用户与角色对话
 export const userChat = async(params, config = {}) => {
-  const { onChunk, ...requestOptions } = config
-  const streamEnabled = await getChatStreamEnabled()
+  const { onChunk, forceNonStream = false, ...requestOptions } = config
+  const streamEnabled = !forceNonStream && await getChatStreamEnabled()
+  // 聊天请求超时后立即终止，不进入全局自动重试，避免前端已经报错但上游仍在生成。
+  const chatRequestOptions = {
+    ...requestOptions,
+    timeout: 100000,
+    maxRetry: 0
+  }
   let progressHandler
+  let receivedStreamChunk = false
   const requestConfig = streamEnabled
     ? {
-      ...requestOptions,
+      ...chatRequestOptions,
       headers: {
         ...(requestOptions.headers || {}),
         'X-Response-Type': 'stream'
       },
       transformResponse: [parseChatStreamResponse]
     }
-    : requestOptions
+    : chatRequestOptions
 
   if (streamEnabled && typeof onChunk === 'function') {
-    progressHandler = createChatStreamProgressHandler(onChunk)
+    progressHandler = createChatStreamProgressHandler((chunk, payload) => {
+      if (chunk) receivedStreamChunk = true
+      onChunk(chunk, payload)
+    })
     requestConfig.onDownloadProgress = progressHandler
   }
 
-  const response = await http.post('/v3/ai/chat', { ...params }, requestConfig)
-  progressHandler?.flush()
-  if (typeof response === 'string') {
-    return { message: { content: response } }
+  try {
+    const response = await http.post('/v3/ai/chat', { ...params }, requestConfig)
+    progressHandler?.flush()
+    if (typeof response === 'string') {
+      return { message: { content: response } }
+    }
+    return response
+  } catch (error) {
+    const errorMessage = String(error?.message || '').trim().toLowerCase()
+    const isUpstreamRequestError = errorMessage === 'upstream request failed'
+
+    // 流式请求在没有收到任何正文时遇到上游失败，降级为同参数的非流式请求一次。
+    // 已收到部分正文时不重试，避免把已经展示的内容重复生成一遍。
+    if (streamEnabled && !forceNonStream && !receivedStreamChunk && isUpstreamRequestError) {
+      const fallbackResponse = await http.post('/v3/ai/chat', { ...params }, chatRequestOptions)
+      if (typeof fallbackResponse === 'string') {
+        return { message: { content: fallbackResponse } }
+      }
+      return fallbackResponse
+    }
+
+    throw error
   }
-  return response
 }
 
 // 消息评价/反馈

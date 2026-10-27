@@ -32,6 +32,21 @@ const getChatStreamFinalText = (payload) => {
   return candidates.find(value => typeof value === 'string') || ''
 }
 
+const getChatStreamErrorMessage = (payload) => {
+  if (typeof payload === 'string') return payload.trim()
+  if (!payload || typeof payload !== 'object') return ''
+
+  const candidates = [
+    payload.error,
+    payload.error?.message,
+    payload.message,
+    payload.data?.error,
+    payload.data?.error?.message,
+    payload.data?.message
+  ]
+  return candidates.find(value => typeof value === 'string' && value.trim())?.trim() || ''
+}
+
 const parseChatStreamBlock = (block) => {
   let eventName = 'message'
   const dataLines = []
@@ -150,11 +165,7 @@ export const parseChatStreamResponse = (raw) => {
     }
 
     if (eventName === 'error' || payload?.error) {
-      throw new Error(
-        payload && typeof payload === 'object'
-          ? payload.error || 'Chat stream error'
-          : String(payload || 'Chat stream error')
-      )
+      throw new Error(getChatStreamErrorMessage(payload) || 'Chat stream error')
     }
 
     if (terminalEventNames.has(eventName)) {

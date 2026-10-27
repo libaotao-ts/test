@@ -705,7 +705,7 @@ const avatarConfirm = async(data) => {
               padding-right: 10px;
 
               > .tit {
-                font-size: 14px;
+                font-size: 13px;
                 line-height: 22px;
               }
 

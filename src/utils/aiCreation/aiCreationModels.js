@@ -311,15 +311,26 @@ export const mergeHistoryCards = (existing = [], incoming = []) => {
   return merged
 }
 
-// 两端都有任务 ID 时以 ID 为准；服务端缺少 ID 时才使用精确媒体 URL 兜底。
+// 相同 taskId 直接命中；taskId 不一致时仍要比较媒体地址。
+// 聊天自动生图可能用消息 id 当本地 taskId，服务端历史则返回生成任务 id，
+// 两边 ID 不同但指向同一张图片时必须继续按 URL / 签名资源路径去重。
 const isSameHistoryTaskAcrossSources = (localCard, remoteCard) => {
   const localTaskId = normalizeHistoryIdentifier(localCard?.taskId)
   const remoteTaskId = normalizeHistoryIdentifier(remoteCard?.taskId)
-  if (localTaskId && remoteTaskId) return localTaskId === remoteTaskId
+  if (localTaskId && remoteTaskId && localTaskId === remoteTaskId) return true
 
   const localUrl = normalizeRemoteMediaUrl(localCard?.resultUrl)
   const remoteUrl = normalizeRemoteMediaUrl(remoteCard?.resultUrl)
-  return Boolean(localUrl && remoteUrl && localUrl === remoteUrl)
+  if (!localUrl || !remoteUrl) return false
+  if (localUrl === remoteUrl) return true
+
+  // 聊天页本地记录和历史接口返回的可能是同一张图的不同签名 URL，
+  // exp / sig 变化后完整 URL 不再相等，但 origin + pathname 仍然相同。
+  // 只要任意一端是签名地址就按路径比较，兼容服务端返回未带签名的原始地址。
+  return Boolean(
+    (isSignedMediaUrl(localUrl) || isSignedMediaUrl(remoteUrl)) &&
+    mediaResourcePath(localUrl) === mediaResourcePath(remoteUrl)
+  )
 }
 
 // 远端记录覆盖已同步的本地记录，本地只补充服务端尚未返回的完成任务。

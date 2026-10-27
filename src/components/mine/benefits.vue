@@ -28,8 +28,6 @@
         role="button"
         tabindex="0"
         @click="showShareCreationDialog = true"
-        @keydown.enter="showShareCreationDialog = true"
-        @keydown.space.prevent="showShareCreationDialog = true"
       >
         <div class="share-creation-icon" aria-hidden="true">✦</div>
         <div class="share-creation-copy">
