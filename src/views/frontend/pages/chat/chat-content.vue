@@ -80,9 +80,18 @@
           <div class="chat-message-avatar">
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
-          <div class="chat-message-column">
+          <div
+            class="chat-message-column"
+            :class="{
+              'has-media-blocks': getMessageBlocks(
+                chat.init.message,
+                chat.init.image,
+                chat.init.greeting_blocks
+              ).some(block => block.type === 'image')
+            }"
+          >
             <div class="chat-message-box">
-              <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, mockGreetingBlocks || chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
+              <template v-for="(block, blockIndex) in getMessageBlocks(chat.init.message, chat.init.image, chat.init.greeting_blocks)" :key="`init-${block.type}-${blockIndex}`">
                 <div v-if="block.type === 'text'" class="chat-message-text">
                   <p
                     v-for="(i, textIndex) in splitText(block.text)"
@@ -152,7 +161,17 @@
             <div class="chat-message-avatar">
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
-            <div class="chat-message-box">
+            <div
+              class="chat-message-column"
+              :class="{
+                'has-media-blocks': getMessageBlocks(
+                  item.message,
+                  item.image,
+                  item.greeting_blocks
+                ).some(block => block.type === 'image')
+              }"
+            >
+              <div class="chat-message-box">
               <template v-for="(block, blockIndex) in getMessageBlocks(item.message, item.image, item.greeting_blocks)" :key="`${index}-${block.type}-${blockIndex}`">
                 <div
                   v-if="block.type === 'text'"
@@ -221,6 +240,7 @@
                   <span>{{ $t('chat.getPro') }}</span>
                   <el-icon><ArrowRightBold /></el-icon>
                 </div>
+              </div>
               </div>
               <!-- 消息点赞 / 重新生成 / 继续生成按钮 -->
               <div
@@ -322,7 +342,34 @@
           </div>
         </Teleport>
 
-        <div class="chat-message-loading-box" v-if="messageLoading">
+        <div
+          class="chat-receive-message streaming-ai-message"
+          v-if="hasStreamingReply"
+        >
+          <div class="chat-message-avatar">
+            <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
+          </div>
+          <div class="chat-message-box">
+            <div
+              class="chat-message-text"
+              :class="{ masked: streamingMasked }"
+              @click.stop="streamingMasked && router.push(getStorePath())"
+            >
+              <p
+                v-for="(i, textIndex) in splitStreamingText(streamingReply)"
+                :key="`stream-${textIndex}`"
+                :class="i.type === 3 ? 'text2' : ''"
+              >
+                {{ i.text }}
+              </p>
+              <div v-if="streamingMasked" class="masked pointer">
+                <div class="get_pro">{{ $t('chat.getPro') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-message-loading-box" v-if="messageLoading && !hasStreamingReply">
           <!-- 取图和消息头像（下面的 .chat-message-avatar）保持一致：avatar 优先、cover 兜底。
                原来这里是 cover 优先，等待回复时显示的是另一张图（封面），跟消息头像对不上。
                顺带补上和消息头像一样的 @error：签名图过期时也走刷新逻辑。 -->
@@ -519,7 +566,6 @@
               <div class="footer-header-icon">
                 <img :src="footerModelIcon" alt="model" />
               </div>
-              <div class="footer-header-name">{{ $t('chat.model') }}</div>
             </div>
             <!-- ai生图片 -->
             <div
@@ -531,18 +577,6 @@
               <div class="footer-header-icon">
                  <img :src="t.icon" alt="">
               </div>
-              <div class="footer-header-name">{{ t.title }}</div>
-            </div>
-            <!-- 礼物按钮 -->
-            <div
-              class="footer-header-item pointer"
-              tabindex="0"
-              @click="openGift()"
-            >
-              <div class="footer-header-icon" >
-                <img src="@/assets/images/Gift/gift-icon.png" alt="" style="width: 26px;height: 26px;">
-              </div>
-              <div class="footer-header-name">{{ $t('chat.gift') }}</div>
             </div>
             <!-- 创建按钮 -->
             <div
@@ -553,7 +587,16 @@
               <div class="footer-header-icon" >
                 <img src="@/assets/pic/add.png" alt="" style="width: 26px;height: 26px;">
               </div>
-              <div class="footer-header-name">{{ $t('create.create') }}</div>
+            </div>
+            <!-- 礼物按钮 -->
+            <div
+              class="footer-header-item pointer"
+              tabindex="0"
+              @click="openGift()"
+            >
+              <div class="footer-header-icon" >
+                <img src="@/assets/images/Gift/gift-icon.png" alt="" style="width: 26px;height: 26px;">
+              </div>
             </div>
           </div>
 
@@ -660,9 +703,9 @@
     >
       <!-- 手机/平板全屏侧栏的返回按钮 -->
       <button
+        class="right-sidebar-mobile-back"
         v-if="isMobel || isMiddleMobel"
         type="button"
-        class="right-sidebar-mobile-back pointer"
         :aria-label="$t('common.back')"
         @click.stop="setStore.showChatRight = false"
       >
@@ -673,7 +716,6 @@
       </button>
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
-          <div class="scroll-area" :class="{ 'no-scroll': isLocked }">
             <perfect-scrollbar :settings="settings">
               <chat-right-sidebar
                 :runtimeCharacter="runtimeCharacterInfo || {}"
@@ -687,8 +729,6 @@
           </div>
         </div>
       </div>
-
-    </div>
   </transition>
 
   <!-- 图片预览组件 -->
@@ -760,7 +800,7 @@ import { router } from '@/router/index'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, deleteMessages, editMessage,
+import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, getChatStreamEnabled, deleteMessages, editMessage,
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
@@ -1542,7 +1582,114 @@ const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)'
 const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
-const messageLoading = ref(false) // 消息加载状态
+const messageLoadingByConversation = ref({}) // 消息等待状态按会话隔离
+const isMessageLoading = (conversationId) => {
+  return Boolean(conversationId && messageLoadingByConversation.value[conversationId])
+}
+const setMessageLoading = (conversationId, loading) => {
+  if (!conversationId) return
+  const next = { ...messageLoadingByConversation.value }
+  if (loading) next[conversationId] = true
+  else delete next[conversationId]
+  messageLoadingByConversation.value = next
+}
+const messageLoading = computed(() => {
+  return isMessageLoading(chat.value?.init?.conversation || '')
+})
+const streamingReply = ref('')
+const streamingMasked = ref(false)
+const streamingConversationId = ref('')
+const hasStreamingReply = computed(() => {
+  return Boolean(
+    streamingReply.value &&
+    streamingConversationId.value === (chat.value?.init?.conversation || '')
+  )
+})
+let streamingChars = []
+let streamingCharIndex = 0
+let streamingTypingTimer = null
+let streamingDrainResolvers = []
+let streamingScrollFrame = null
+const scrollStreamingReply = () => {
+  if (streamingScrollFrame) return
+  streamingScrollFrame = requestAnimationFrame(() => {
+    streamingScrollFrame = null
+    scrollToBottom()
+  })
+}
+const settleStreamingDrain = () => {
+  const resolvers = streamingDrainResolvers
+  streamingDrainResolvers = []
+  resolvers.forEach(resolve => resolve())
+}
+const typeNextStreamingChar = () => {
+  if (streamingCharIndex >= streamingChars.length) {
+    clearInterval(streamingTypingTimer)
+    streamingTypingTimer = null
+    streamingChars = []
+    streamingCharIndex = 0
+    settleStreamingDrain()
+    return
+  }
+  streamingReply.value += streamingChars[streamingCharIndex]
+  streamingCharIndex += 1
+  scrollStreamingReply()
+}
+const startStreamingTyping = () => {
+  if (streamingTypingTimer) return
+  streamingTypingTimer = setInterval(typeNextStreamingChar, 20)
+}
+const enqueueStreamingReply = (chunk, conversationId) => {
+  const text = String(chunk || '')
+  if (!text) return
+  streamingConversationId.value = conversationId
+  streamingChars.push(...Array.from(text))
+  startStreamingTyping()
+}
+const handleStreamingChunk = (chunk, payload, conversationId) => {
+  if (payload?.masked === true || payload?.paid === false) streamingMasked.value = true
+}
+const waitForStreamingReply = () => {
+  if (!streamingTypingTimer && streamingCharIndex >= streamingChars.length) {
+    return Promise.resolve()
+  }
+  return new Promise(resolve => streamingDrainResolvers.push(resolve))
+}
+const getFinalReplyText = (res) => {
+  if (typeof res?.content === 'string') return res.content
+  if (typeof res?.message?.content === 'string') return res.message.content
+  if (Array.isArray(res?.greeting_blocks)) {
+    return res.greeting_blocks
+      .filter(block => block?.type === 'text' && typeof block.text === 'string')
+      .map(block => block.text)
+      .join('\n')
+  }
+  return ''
+}
+const resetStreamingReply = (conversationId = '') => {
+  // 不同会话可以同时等待回复。只清理本次请求所属会话的流式内容，
+  // 不能因为 A 已完成就把 B 正在显示的流式回复一起清掉。
+  if (
+    conversationId &&
+    streamingConversationId.value &&
+    streamingConversationId.value !== conversationId
+  ) return
+
+  streamingReply.value = ''
+  streamingMasked.value = false
+  streamingConversationId.value = ''
+  streamingChars = []
+  streamingCharIndex = 0
+  if (streamingTypingTimer) {
+    clearInterval(streamingTypingTimer)
+    streamingTypingTimer = null
+  }
+  if (streamingScrollFrame) {
+    cancelAnimationFrame(streamingScrollFrame)
+    streamingScrollFrame = null
+  }
+  settleStreamingDrain()
+}
 const autoGemEnabled = ref(false) // 是否启用自动生图
 // 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
 const inspirationLoadingByConversation = ref({})
@@ -1557,18 +1704,6 @@ const setInspirationLoading = (conversationId, loading) => {
 }
 const showDownloadBanner = ref(false)
 const msgAction = ref(null) // 消息操作弹窗状态：{ index, role, x, y } 或 null（role: 'user' | 'ai'）
-
-// 开发测试用：访问聊天页时追加 ?mockGreetingBlocks=1，即可用混合内容模拟开场白。
-// 不修改接口、不写入 store，移除 query 参数后立即恢复真实数据。
-const mockGreetingBlocks = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mockGreetingBlocks') === '1'
-  ? [
-    { type: 'text', text: 'Mitzi抱着教材站在走廊里。' },
-    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' },
-    { type: 'text', text: '"I\'m sorry. I didn\'t mean to cause trouble."' },
-    { type: 'image', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800' }
-
-  ]
-  : null
 
 const editMessageDialog = ref({
   visible: false,
@@ -1916,7 +2051,6 @@ watch(isBelow, handleWidthChange)
 // 监听角色变化
 watch(character, () => {
   scrollToBottom()
-  messageLoading.value = false
   aiGenerate.value = false
   setStore.showChatRight = !isBelow.value
 
@@ -2290,6 +2424,22 @@ const splitText = (text) => {
   return result
 }
 
+// 流式回复中，引号内容可能暂时还没有生成结束。
+// splitText 只识别完整的引号片段，未闭合时会把片段当成普通文本，导致整段显示为橘黄色。
+// 流式渲染时将未闭合的引号片段先按引用样式显示，后续字符到达后再由 splitText 正常解析。
+const splitStreamingText = (text) => {
+  const value = String(text || '')
+  const quoteCount = (value.match(/"/g) || []).length
+  if (quoteCount % 2 === 0) return splitText(value)
+
+  const openingQuoteIndex = value.lastIndexOf('"')
+  const prefix = value.slice(0, openingQuoteIndex)
+  return [
+    ...splitText(prefix),
+    { type: 2, text: value.slice(openingQuoteIndex) }
+  ]
+}
+
 /**
    * 日期格式化函数
    * @param {number} date - 时间戳
@@ -2323,13 +2473,13 @@ const chatMessage = async(message, {
   storyEventId = '',
   shouldClaimMessageReward = false
 } = {}) => {
-  if (messageLoading.value) return
+  const curConversationId = chat.value?.init?.conversation || ''
+  if (isMessageLoading(curConversationId)) return
   const messageUserId = countAsUserMessage ? String(user.value?.user_id ?? '').trim() : ''
-  messageLoading.value = true
+  setMessageLoading(curConversationId, true)
   // 新一轮对话开始：清除上一条回复的点赞/点踩标红
   resetLikeState()
   scrollToBottom()
-  const curConversationId = chat.value.init.conversation
   const autoGemRequested = autoGemEnabled.value
 
   try {
@@ -2364,7 +2514,21 @@ const chatMessage = async(message, {
       params.auto_gen = characterStore.isConversationAutoGenEnabled(curConversationId)
     }
 
-    const res = await userChat(params)
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
+    const res = await userChat(params, {
+      onChunk: (chunk, payload) => {
+        handleStreamingChunk(chunk, payload, curConversationId)
+        receivedStreamChunk = true
+        if (characterStore.curConversationId === curConversationId) {
+          enqueueStreamingReply(chunk, curConversationId)
+        }
+      }
+    })
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
+      enqueueStreamingReply(getFinalReplyText(res), curConversationId)
+    }
+    if (streamEnabled) await waitForStreamingReply()
     // 聊天激励与订阅、钻石不足等聊天 action 相互独立，接口返回后即可领取。
     if (shouldClaimMessageReward && countAsUserMessage) {
       void claimFirstMessageReward().catch(error => {
@@ -2490,19 +2654,20 @@ const chatMessage = async(message, {
       })
     }
   } finally {
-    messageLoading.value = false
+    resetStreamingReply(curConversationId)
+    setMessageLoading(curConversationId, false)
   }
 }
 
 // 继续 / 重新生成 AI 回复（区别于普通聊天 chatMessage，使用 continue / regenerate 标记）
 // @param {'continue'|'regenerate'} flag
 const chatAction = async(flag) => {
-  if (messageLoading.value) return
-  messageLoading.value = true
+  const curConversationId = chat.value?.init?.conversation || ''
+  if (isMessageLoading(curConversationId)) return
+  setMessageLoading(curConversationId, true)
   // 新一轮回复：清除上一条回复的点赞/点踩标红
   resetLikeState()
   scrollToBottom()
-  const curConversationId = chat.value.init.conversation
 
   const params = {
     userId: user.value.user_id,
@@ -2523,7 +2688,21 @@ const chatAction = async(flag) => {
   }
 
   try {
-    const res = await userChat(params)
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
+    const res = await userChat(params, {
+      onChunk: (chunk, payload) => {
+        handleStreamingChunk(chunk, payload, curConversationId)
+        receivedStreamChunk = true
+        if (characterStore.curConversationId === curConversationId) {
+          enqueueStreamingReply(chunk, curConversationId)
+        }
+      }
+    })
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
+      enqueueStreamingReply(getFinalReplyText(res), curConversationId)
+    }
+    if (streamEnabled) await waitForStreamingReply()
     // 聊天路由跳转（订阅 / 钻石不足）
     if (res.action) {
       // 同 chatMessage：用 parseActionParams 解析，避免 new URL 在非法 action 上抛错
@@ -2554,7 +2733,8 @@ const chatAction = async(flag) => {
     console.error('chat 请求失败:', error)
     characterStore.updateLastMessage({ err: true }, curConversationId)
   } finally {
-    messageLoading.value = false
+    resetStreamingReply(curConversationId)
+    setMessageLoading(curConversationId, false)
   }
 }
 
@@ -3737,8 +3917,9 @@ const sendGiftMessage = async(gift) => {
 }
 //发送礼物消息请求
 const sendGift = async(giftid) => {
-  if (messageLoading.value) return
-  messageLoading.value = true
+  const curConversationId = chat.value?.init?.conversation || ''
+  if (isMessageLoading(curConversationId)) return
+  setMessageLoading(curConversationId, true)
   scrollToBottom()
   const params = {
     userId: user.value.user_id,
@@ -3747,16 +3928,31 @@ const sendGift = async(giftid) => {
     giftId: giftid
   }
   try {
-    const res = await userChat(params)
+    const streamEnabled = await getChatStreamEnabled()
+    let receivedStreamChunk = false
+    const res = await userChat(params, {
+      onChunk: (chunk, payload) => {
+        handleStreamingChunk(chunk, payload, curConversationId)
+        receivedStreamChunk = true
+        if (characterStore.curConversationId === curConversationId) {
+          enqueueStreamingReply(chunk, curConversationId)
+        }
+      }
+    })
+    if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
+      enqueueStreamingReply(getFinalReplyText(res), curConversationId)
+    }
+    if (streamEnabled) await waitForStreamingReply()
+
     console.log('user chat res:', res)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
       ...res
-    })
-    characterStore.updateChat(res, characterStore.curConversationId)
-    characterStore.moveConversationToFirst(chat.value.init.conversation)
-    scrollToBottom()
+    }, curConversationId)
+    characterStore.updateChat(res, curConversationId)
+    characterStore.moveConversationToFirst(curConversationId)
+    if (characterStore.curConversationId === curConversationId) scrollToBottom()
     mainStore.updateUser()
   } catch (error) {
     console.error('send gift failed:', error)
@@ -3770,7 +3966,8 @@ const sendGift = async(giftid) => {
   } finally {
     // 无论成功失败都要解锁发送入口，否则请求异常后 messageLoading 一直是 true，
     // 发送 / 礼物入口会永久点不动
-    messageLoading.value = false
+    resetStreamingReply(curConversationId)
+    setMessageLoading(curConversationId, false)
   }
 }
 
@@ -4242,6 +4439,23 @@ const PhotoClick = (img, Index) => {
           display: flex;
           margin-bottom: 30px;
 
+          // 限制 AI 气泡宽度，避免长回复横向占满整个聊天区域。
+          // streaming-ai-message 和普通消息的 DOM 结构不同，因此这里需要直接约束
+          // .chat-message-box，不能只依赖下面 .chat-message-column 的 max-width。
+          .chat-message-box {
+            min-width: 0;
+            // 不要把 flex-basis 设为 70%，否则短消息也会被撑成固定宽度。
+            // 使用 auto 让气泡按内容收缩，同时由 max-width 限制长消息。
+            flex: 0 1 auto;
+            max-width: 70%;
+            width: fit-content;
+            box-sizing: border-box;
+            padding: 10px;
+            border-radius: 8px;
+            background-color: #665096;
+            overflow: hidden;
+          }
+
           .chat-message-avatar {
             width: 50px;
             height: 50px;
@@ -4269,6 +4483,7 @@ const PhotoClick = (img, Index) => {
             .chat-message-box {
               height: auto;
               max-width: 100%;
+              flex-basis: auto;
             }
           }
         }
@@ -4277,6 +4492,19 @@ const PhotoClick = (img, Index) => {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
+
+          &.has-media-blocks {
+            --chat-mixed-image-width: 150px;
+            --chat-mixed-text-max-width: calc(var(--chat-mixed-image-width) * 2.5);
+            max-width: min(
+              70%,
+              calc(var(--chat-mixed-text-max-width) + 20px)
+            );
+
+            .chat-message-text {
+              max-width: var(--chat-mixed-text-max-width);
+            }
+          }
         }
 
         .first-message-reward {
@@ -4371,13 +4599,18 @@ const PhotoClick = (img, Index) => {
         .chat-receive-message {
           .chat-message-box {
             .chat-message-text {
-              padding: 10px;
-              background-color: #665096;
-              border-radius: 8px;
+              max-width: 100%;
+              box-sizing: border-box;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              padding: 0;
+              background-color: transparent;
               position: relative;
 
               p {
                 margin: 0;
+                overflow-wrap: anywhere;
+                word-break: break-word;
               }
 
               .text2 {
@@ -4531,65 +4764,69 @@ const PhotoClick = (img, Index) => {
                 color: #FFBD58;
               }
             }
+          }
 
-            .re-btns {
+          .re-btns {
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            align-self: stretch;
+            gap: 4px;
+            margin-top: 8px;
+            padding: 0 2px;
+            box-sizing: border-box;
+
+            .re-btns-left {
               display: flex;
-              flex-direction: row;
               align-items: center;
               gap: 4px;
-              margin-top: 6px;
+            }
 
-              .re-btns-left {
-                display: flex;
-                align-items: center;
-                gap: 4px;
+            .re-like {
+              width: 22px;
+              height: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background-color: #3b3148;
+              border-radius: 50%;
+
+              svg {
+                transition: fill 0.2s ease, stroke 0.2s ease;
               }
+            }
 
-              .re-like {
-                width: 22px;
-                height: 22px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                background-color: #3b3148;
-                border-radius: 50%;
+            .re-btns-right {
+              display: flex;
+              align-items: center;
+              gap: 4px;
+              margin-left: auto;
 
-                svg {
-                  transition: fill 0.2s ease, stroke 0.2s ease;
-                }
+              &:dir(rtl) {
+                margin-left: 0;
+                margin-right: auto;
               }
+            }
 
-              .re-btns-right {
-                display: flex;
-                align-items: center;
-                gap: 4px;
-                margin-left: auto;
+            .re-btn {
+              width: 22px;
+              height: 22px;
 
-                &:dir(rtl) {
-                  margin-left: 0;
-                  margin-right: auto;
-                }
+              img {
+                max-width: 100%;
+                max-height: 100%;
               }
+            }
 
-              .re-btn {
-                width: 22px;
-                height: 22px;
-
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
-                }
-              }
-
-              .continue-btn {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 16px;
-                color: #ffffff;
-                background-color: #3b3148;
-                border-radius: 50%;
-              }
+            .continue-btn {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 16px;
+              color: #ffffff;
+              background-color: #3b3148;
+              border-radius: 50%;
             }
           }
         }
@@ -4896,7 +5133,8 @@ const PhotoClick = (img, Index) => {
             .footer-header-item {
               display: flex;
               align-items: center;
-              padding: 5px 10px 5px 2px;
+              justify-content: center;
+              padding: 5px 7px;
               height: 34px;
               border: 1px solid #fff;
               border-radius: 17px;

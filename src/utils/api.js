@@ -1,5 +1,60 @@
 import http from './http'
 import axios from 'axios'
+import { createChatStreamProgressHandler, parseChatStreamResponse } from './chatStreamParser'
+
+let chatStreamEnabledCache
+
+const getChatStreamEnabledCacheKey = () => {
+  try {
+    return String(localStorage.getItem('currentUserId') || '')
+  } catch {
+    return ''
+  }
+}
+
+export const invalidateChatStreamEnabledCache = () => {
+  chatStreamEnabledCache = null
+}
+
+export const getChatStreamEnabled = ({ forceRefresh = false } = {}) => {
+  const cacheKey = getChatStreamEnabledCacheKey()
+
+  if (forceRefresh) {
+    invalidateChatStreamEnabledCache()
+  }
+
+  if (!chatStreamEnabledCache || chatStreamEnabledCache.key !== cacheKey) {
+    const request = getStoreSetting({ silent: true })
+      .then((remoteConfig) => {
+        let chatStreamConfig = remoteConfig?.chat_stream_config
+        if (typeof chatStreamConfig === 'string') {
+          try {
+            chatStreamConfig = JSON.parse(chatStreamConfig)
+          } catch {
+            chatStreamConfig = null
+          }
+        }
+        const enabled = chatStreamConfig?.chat_stream_enabled
+        return !(
+          enabled === false ||
+          enabled === 0 ||
+          (typeof enabled === 'string' && ['false', '0'].includes(enabled.trim().toLowerCase()))
+        )
+      })
+      .catch((error) => {
+        // 失败时不能保留兜底值，否则网络恢复后仍会一直沿用流式输出。
+        if (chatStreamEnabledCache?.request === request) {
+          invalidateChatStreamEnabledCache()
+        }
+        console.warn('读取聊天流式配置失败，沿用流式输出:', error)
+        return true
+      })
+
+    chatStreamEnabledCache = { key: cacheKey, request }
+  }
+
+  return chatStreamEnabledCache.request
+}
 
 // 创建用户or获取用户信息
 export const getUserInfo = (params) => {
@@ -95,10 +150,32 @@ export const switchChatProfile = (params) => {
 }
 
 // 用户与角色对话
-export const userChat = (params, config = {}) => {
-  return http.post('/v3/ai/chat', {
-    ...params
-  }, config)
+export const userChat = async(params, config = {}) => {
+  const { onChunk, ...requestOptions } = config
+  const streamEnabled = await getChatStreamEnabled()
+  let progressHandler
+  const requestConfig = streamEnabled
+    ? {
+      ...requestOptions,
+      headers: {
+        ...(requestOptions.headers || {}),
+        'X-Response-Type': 'stream'
+      },
+      transformResponse: [parseChatStreamResponse]
+    }
+    : requestOptions
+
+  if (streamEnabled && typeof onChunk === 'function') {
+    progressHandler = createChatStreamProgressHandler(onChunk)
+    requestConfig.onDownloadProgress = progressHandler
+  }
+
+  const response = await http.post('/v3/ai/chat', { ...params }, requestConfig)
+  progressHandler?.flush()
+  if (typeof response === 'string') {
+    return { message: { content: response } }
+  }
+  return response
 }
 
 // 消息评价/反馈
@@ -585,6 +662,34 @@ export const claimMessageReward = async(params) => {
 //获取聊天激励状态
 export const getMessageReward = async(params) => {
   return http.get('/v3/ai/claimMessageReward', {
+    ...params
+  })
+}
+
+//邀请好友获取奖励
+export const getInviteReward = async(params) => {
+  return http.post('/v3/ai/referral/info', {
+    ...params
+  })
+}
+
+//输入邀请码获取奖励
+export const claimInviteReward = async(params, config = {}) => {
+  return http.post('/v3/ai/referral/redeem', {
+    ...params
+  }, config)
+}
+
+//获取社群的提交记录
+export const getSocialSubmission = async(params) => {
+  return http.get('/v3/ai/social-promotion/status', {
+    ...params
+  })
+}
+
+//提交社群的创作
+export const submitSocialCreation = async(params) => {
+  return http.post('/v3/ai/social-promotion/submissions', {
     ...params
   })
 }
