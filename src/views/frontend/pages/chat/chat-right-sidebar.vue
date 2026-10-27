@@ -957,7 +957,6 @@ const reportTags = [
   'privacyViolation',
   'otherViolations'
 ]
-const AUTO_GEM_ALL_KEY = 'chat-auto-gem-all-characters'
 const AUTO_GEM_CHARACTER_KEY = 'chat-auto-gem-by-character'
 
 const openReportDialog = () => {
@@ -1037,22 +1036,6 @@ const resetReportDialog = () => {
 onDeactivated(resetReportDialog)
 onBeforeUnmount(resetReportDialog)
 
-const readAutoGemAllPreference = () => {
-  try {
-    return localStorage.getItem(AUTO_GEM_ALL_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-const writeAutoGemAllPreference = (enabled) => {
-  try {
-    localStorage.setItem(AUTO_GEM_ALL_KEY, String(enabled))
-  } catch {
-    // 隐私模式等场景无法写入时，仅保留当前会话状态。
-  }
-}
-
 const readAutoGemCharacterPreferences = () => {
   try {
     const value = JSON.parse(localStorage.getItem(AUTO_GEM_CHARACTER_KEY) || '{}')
@@ -1096,7 +1079,7 @@ const syncAutoGemForCharacter = () => {
   const hasCharacterPreference = Object.prototype.hasOwnProperty.call(preferences, characterId)
   autoGemEnabled.value = hasCharacterPreference
     ? Boolean(preferences[characterId])
-    : readAutoGemAllPreference()
+    : Boolean(store.autoGenGlobalEnabled)
   emit('auto-gem-change', autoGemEnabled.value)
 }
 
@@ -1104,7 +1087,6 @@ const confirmAutoGemDialog = () => {
   const conversationId = store.chat?.init?.conversation || ''
   if (applyAutoGemToAll.value) {
     store.enableAutoGenForAll()
-    writeAutoGemAllPreference(true)
     clearAutoGemCharacterPreferences()
   } else if (conversationId) {
     store.setConversationAutoGen(conversationId, true)
@@ -1125,7 +1107,7 @@ const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
   const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
-    applyAutoGemToAll.value = readAutoGemAllPreference()
+    applyAutoGemToAll.value = Boolean(store.autoGenGlobalEnabled)
     showAutoGemDialog.value = true
   } else if (conversationId) {
     store.markConversationAutoGenDisabled(conversationId)

@@ -1055,8 +1055,34 @@ const handleMediaError = async(event) => {
 const handleAvatarError = handleMediaError
 
 // 打开解锁框时记下「哪条消息的图片」正在解锁：接口返回可能没有 sku，
-// 或图片地址已经变化，解锁成功后直接按这里更新，避免匹配不到。
+// 或图片地址已经变化，解锁成功后按稳定标识更新，避免匹配不到。
 const pendingUnlockImage = ref(null)
+
+const findPendingUnlockMessage = (messages, pending) => {
+  if (!Array.isArray(messages) || !pending) return null
+
+  // 优先使用服务端消息 id；消息数组发生插入、删除或重排时它仍然稳定。
+  if (pending.messageId) {
+    const byMessageId = messages.find((message) =>
+      message?.id === pending.messageId || message?.message?.id === pending.messageId
+    )
+    if (byMessageId) return byMessageId
+  }
+
+  // 生成图片可能没有消息 id，但通常会带 sku；最后用点击时记录的图片地址兜底。
+  if (pending.sku !== undefined && pending.sku !== null && pending.sku !== '') {
+    const bySku = messages.find((message) => String(message?.sku) === String(pending.sku))
+    if (bySku) return bySku
+  }
+
+  if (pending.image) {
+    return messages.find((message) =>
+      message?.image === pending.image || message?.message?.image === pending.image
+    ) || null
+  }
+
+  return null
+}
 
 const handleChatImageUnlocked = async(image) => {
   const conversationId = chat.value?.init?.conversation || ''
@@ -1069,9 +1095,10 @@ const handleChatImageUnlocked = async(image) => {
   const pending = pendingUnlockImage.value
   if (pending && imageUrl) {
     const targetChat = getOwnerChat(pending.conversationId)
-    const targetMessage = targetChat?.messages?.[pending.messageIndex]
+    const targetMessage = findPendingUnlockMessage(targetChat?.messages, pending)
     if (targetMessage) {
-      targetChat.messages[pending.messageIndex] = {
+      const targetMessageIndex = targetChat.messages.indexOf(targetMessage)
+      targetChat.messages[targetMessageIndex] = {
         ...targetMessage,
         image: imageUrl,
         paid: true,
@@ -1629,7 +1656,7 @@ const isCurrentConversationGlobalDisabled = computed(() =>
 )
 // 当前会话是否正在显示/修改全局设置（全局存在且该会话没有单独退出）。
 const currentAppliesGlobal = computed(() =>
-  Boolean(allCharactersModelId.value) && !isCurrentConversationGlobalDisabled.value
+  Boolean(allCharactersModelId.value) && Number(allCharactersMemoryLimit.value) > 0 && !isCurrentConversationGlobalDisabled.value
 )
 const currentModelId = computed(() => characterStore.getConversationModel(chat.value?.init?.conversation) || model.value)
 const baseModelId = computed(() => characterStore.getConversationBaseModel(chat.value?.init?.conversation))
@@ -2066,11 +2093,16 @@ const clickImage = (data, type = true, item = null) => {
     visible.value = true
   } else {
     const unlockConversationId = chat.value?.init?.conversation || ''
-    const messageIndex = Array.isArray(chat.value?.messages)
-      ? chat.value.messages.indexOf(item)
-      : -1
-    pendingUnlockImage.value = unlockConversationId && messageIndex >= 0
-      ? { conversationId: unlockConversationId, messageIndex }
+    const messageId = item?.id || item?.message?.id || ''
+    const image = item?.image || item?.message?.image || (Array.isArray(data) ? data[0] : data) || ''
+    const sku = item?.sku ?? item?.message?.sku
+    pendingUnlockImage.value = unlockConversationId && (messageId || sku || image)
+      ? {
+        conversationId: unlockConversationId,
+        messageId,
+        sku,
+        image
+      }
       : null
     setStore.unlockPhotoDialogModel.showFlag = true
     setStore.unlockPhotoDialogModel.targetSku = item?.sku
@@ -2832,6 +2864,11 @@ const clickRestart = async() => {
   //   return
   // }
 
+  // 重启会话应继承当前会话的实际开关状态，而不是重新读取全局默认值。
+  // 当前会话可能已单独关闭自动生图，此时新会话也应继续关闭。
+  const currentConversationId = characterStore.chat?.init?.conversation || ''
+  const autoGen = characterStore.isConversationAutoGenEnabled(currentConversationId)
+
   const initChatInfo = new Promise((resolve, reject) => {
     // 如果当前聊天数据存在，则直接使用，使用本地数据
     if (characterStore.chat.init && false) {
@@ -2839,7 +2876,7 @@ const clickRestart = async() => {
       userChat({
         userId: user.value?.user_id,
         character: character.value.uuid,
-        auto_gen: characterStore.autoGenGlobalEnabled
+        auto_gen: autoGen
       })
         .then((initChatRes) => {
           resolve(initChatRes)
@@ -2874,7 +2911,8 @@ const clickRestart = async() => {
         info: characterRes,
         init: initChatRes,
         messages: [],
-        ts: new Date()
+        ts: new Date(),
+        auto_gen: autoGen
       }
       newChatData.init.topic = [] //该版本重置聊天不显示灵感提示
       restartNewChat(newChatData)
@@ -2939,14 +2977,16 @@ const clickContinueMessage = async() => {
   }
 }
 
+const DEFAULT_MEMORY_LIMIT = 4000
+const isValidMemoryLimit = (value) => Number.isFinite(Number(value)) && Number(value) > 0
+
 const modelList = async() => {
   const conversationId = chat.value?.init?.conversation || ''
   if (!conversationId) return
 
-  const DEFAULT_MEMORY_LIMIT = 4000
   const savedMemoryLimit = characterStore.getConversationBaseMemoryLimit(conversationId)
   const usesGlobalForThisConversation = Boolean(allCharactersModelId.value)
-    && allCharactersMemoryLimit.value !== null
+    && Number(allCharactersMemoryLimit.value) > 0
     && !characterStore.isConversationGlobalModelDisabled(conversationId)
   const requestMemoryLimit = usesGlobalForThisConversation
     ? allCharactersMemoryLimit.value
@@ -2959,8 +2999,7 @@ const modelList = async() => {
 
     saveModelConfig(config)
     modelConfigConversationId.value = conversationId
-    // 首次进入没有保存过记忆上限：把默认 4K 写回当前会话，后续请求不再传 0
-    if (!savedMemoryLimit) {
+    if (!isValidMemoryLimit(savedMemoryLimit)) {
       const fallbackLimit = Number(config.memory_slider?.min) || DEFAULT_MEMORY_LIMIT
       characterStore.setConversationMemoryLimit(fallbackLimit, conversationId, false)
     }
@@ -3027,11 +3066,29 @@ const restoreConversationModel = async(item) => {
   return lastResult
 }
 
+// 恢复已有会话时限制同时进行的请求数量，避免会话较多时瞬间打满后端。
+const restoreConversationModelsWithLimit = async(items, concurrency = 3) => {
+  const results = new Array(items.length)
+  let nextIndex = 0
+  const workerCount = Math.min(Math.max(Number(concurrency) || 1, 1), items.length)
+
+  const worker = async() => {
+    while (nextIndex < items.length) {
+      const index = nextIndex
+      nextIndex += 1
+      results[index] = await restoreConversationModel(items[index])
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, worker))
+  return results
+}
+
 const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
   const conversationId = chat.value?.init?.conversation || ''
   const normalizedModelId = String(modelId || '').trim()
   const normalizedMemoryLimit = Number(memoryLimit)
-  if (!conversationId || !normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || modelSaving.value) return
+  if (!conversationId || !normalizedModelId || !isValidMemoryLimit(normalizedMemoryLimit) || modelSaving.value) return
 
   const useGlobal = Boolean(globalEnabled)
   const previousGlobalModelId = characterStore.allCharactersModelId
@@ -3048,10 +3105,10 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
         const localMemoryLimit = characterStore.getConversationBaseMemoryLimit(id)
         // 优先恢复会话自身原值；只有从未建立本地快照时才回退到旧全局值。
         const modelId = localModelId || previousGlobalModelId
-        const memoryLimit = localMemoryLimit > 0
+        const memoryLimit = isValidMemoryLimit(localMemoryLimit)
           ? localMemoryLimit
           : Number(previousGlobalMemoryLimit || 0)
-        return modelId && memoryLimit > 0 ? { conversationId: id, modelId, memoryLimit } : null
+        return modelId && isValidMemoryLimit(memoryLimit) ? { conversationId: id, modelId, memoryLimit } : null
       })
       .filter(Boolean)
 
@@ -3068,42 +3125,36 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
 
     if (useGlobal) {
       // 全局接口会暂时覆盖旧会话；先更新服务端，再恢复所有已有会话的本地模型/记忆。
-      const restoreResults = await Promise.all(existingConversationSettings.map(restoreConversationModel))
+      const restoreResults = await restoreConversationModelsWithLimit(existingConversationSettings, 3)
       const failedRestores = existingConversationSettings.filter((_, index) =>
         restoreResults[index]?.success !== true
       )
+      if (failedRestores.length) {
+        // 恢复未全部成功时不提交任何本地 store 变更，保留原始快照，便于用户重试。
+        clearModelConfigCache()
+        globalModelSyncByConversation.clear()
+        throw new Error(`已有会话模型设置恢复失败（${failedRestores.length} 个会话）`)
+      }
 
-      // 全局值先写入本地，保证恢复失败的会话与服务端当前状态一致；
-      // 成功恢复的会话再切回自己的快照并冻结。
+      // 只有所有旧会话都恢复成功后，才一次性提交本地全局状态和会话快照。
       characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
       characterStore.clearConversationGlobalModelDisabled(conversationId)
 
-      existingConversationSettings.forEach((item, index) => {
-        if (restoreResults[index]?.success === true) {
-          characterStore.setConversationModel(item.modelId, item.conversationId, false)
-          characterStore.setConversationMemoryLimit(item.memoryLimit, item.conversationId, false)
-          characterStore.setConversationGlobalModelDisabled(item.conversationId, true)
-        } else {
-          characterStore.setConversationModel(normalizedModelId, item.conversationId, false)
-          characterStore.setConversationMemoryLimit(normalizedMemoryLimit, item.conversationId, false)
-          characterStore.clearConversationGlobalModelDisabled(item.conversationId)
-        }
+      existingConversationSettings.forEach((item) => {
+        characterStore.setConversationModel(item.modelId, item.conversationId, false)
+        characterStore.setConversationMemoryLimit(item.memoryLimit, item.conversationId, false)
+        characterStore.setConversationGlobalModelDisabled(item.conversationId, true)
       })
 
-      if (!failedRestores.length) {
-        characterStore.freezeExistingGlobalConversations(
-          conversationId,
-          previousGlobalModelId || normalizedModelId,
-          previousGlobalMemoryLimit || normalizedMemoryLimit
-        )
-      }
+      characterStore.freezeExistingGlobalConversations(
+        conversationId,
+        previousGlobalModelId || normalizedModelId,
+        previousGlobalMemoryLimit || normalizedMemoryLimit
+      )
       clearModelConfigCache()
       globalModelSyncByConversation.clear()
-      if (failedRestores.length) {
-        throw new Error(`已有会话模型设置恢复失败（${failedRestores.length} 个会话）`)
-      }
     } else {
       // 关闭当前会话的套用状态：只保存当前会话自己的配置，不删除全局默认值。
       // 因此其他已套用全局的会话和后续新会话仍然继续使用全局。

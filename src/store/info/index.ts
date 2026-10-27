@@ -4,6 +4,11 @@ import { defineStore } from 'pinia'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
 
+const isValidMemoryLimit = (value: unknown) => {
+  const limit = Number(value)
+  return Number.isFinite(limit) && limit > 0
+}
+
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 所有聊天会话历史数组
@@ -134,7 +139,7 @@ const characterInfoHook = defineStore('info', {
       // 复制顶层对象，避免为了写入本地快照而污染调用方持有的 newChat。
       const chat = { ...newChat } as any
       const conversationId = chat.init?.conversation
-      if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+      if (conversationId && this.allCharactersModelId && isValidMemoryLimit(this.allCharactersMemoryLimit)) {
         chat.model = this.allCharactersModelId
         this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
       }
@@ -210,9 +215,10 @@ const characterInfoHook = defineStore('info', {
       }
     },
     applyModelToAll(modelId: string | null, memoryLimit: number | null = null) {
+      const normalizedMemoryLimit = Number(memoryLimit)
       this.allCharactersModelId = modelId || null
-      this.allCharactersMemoryLimit = modelId && Number.isFinite(Number(memoryLimit))
-        ? Number(memoryLimit)
+      this.allCharactersMemoryLimit = modelId && isValidMemoryLimit(normalizedMemoryLimit)
+        ? normalizedMemoryLimit
         : null
     },
     clearModelForAll() {
@@ -248,7 +254,7 @@ const characterInfoHook = defineStore('info', {
         const id = item?.init?.conversation
         if (!id || id === excludedId) return
         if (!item.model && fallbackModelId) item.model = fallbackModelId
-        if (!this.conversationMemoryLimits[id] && Number(fallbackMemoryLimit) > 0) {
+        if (!isValidMemoryLimit(this.conversationMemoryLimits[id]) && isValidMemoryLimit(fallbackMemoryLimit)) {
           this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)
         }
         this.conversationGlobalModelDisabled[id] = true
@@ -258,7 +264,7 @@ const characterInfoHook = defineStore('info', {
     getConversationMemoryLimit(conversationId = '') {
       const id = conversationId || this.curConversationId
       if (this.conversationGlobalModelDisabled[id]) return Number(this.conversationMemoryLimits[id] || 0)
-      if (this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+      if (this.allCharactersModelId && isValidMemoryLimit(this.allCharactersMemoryLimit)) {
         return Number(this.allCharactersMemoryLimit)
       }
       return Number(this.conversationMemoryLimits[id] || 0)
@@ -269,7 +275,7 @@ const characterInfoHook = defineStore('info', {
     },
     setConversationMemoryLimit(limit: number, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
-      if (!id || !Number.isFinite(Number(limit))) return
+      if (!id || !isValidMemoryLimit(limit)) return
       this.conversationMemoryLimits[id] = Number(limit)
       if (explicit) this.explicitConversationMemoryLimits[id] = true
     },
@@ -591,6 +597,13 @@ const characterInfoHook = defineStore('info', {
         this.explicitConversationModels = {};
         this.explicitConversationMemoryLimits = {};
         this.conversationGlobalModelDisabled = {};
+        this.autoGenGlobalEnabled = false;
+        // 清理旧版本曾使用的全局自动生图 localStorage 状态；全局状态现在只由本 store 持久化。
+        try {
+          localStorage.removeItem('chat-auto-gem-all-characters');
+        } catch {
+          // 隐私模式等场景无法访问 localStorage 时忽略
+        }
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){
