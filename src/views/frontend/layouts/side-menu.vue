@@ -34,16 +34,16 @@
       </div>
 
       <!-- story -->
-      <!-- <div
+      <div
         class="side-menu-item pointer"
         :class="String(route.name || '').startsWith('story') ? 'active' : ''"
         @click="pushRouter('/story'); isShowSide = false"
       >
         <span class="side-menu-story-icon" aria-hidden="true"></span>
         <div class="side-menu-item-text">{{ $t('menu.story') }}</div>
-      </div> -->
+      </div> 
 
-      <!-- chat -->
+      <!-- chat
       <div
         class="side-menu-item pointer"
         :class="route.name === 'chat' || route.name === 'chat-sidebar' ? 'active' : ''"
