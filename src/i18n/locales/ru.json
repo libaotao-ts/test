@@ -477,6 +477,8 @@
     "firstMessageReward": "Отправьте первое сообщение и получите гемы. Не знаете, что сказать? Используйте вдохновение для чата.",
     "firstMessageRewardIconAlt": "Награда гемами",
     "useInspiration": "Попробовать идею",
+    "inspirationTitle": "Вдохновение для чата",
+    "refreshInspiration": "Обновить вдохновение для чата",
     "review": {
       "like": "Нравится",
       "title": "Как вам этот ответ?",
@@ -550,6 +552,7 @@
     "saving": "Сохранение…",
     "currentMemoryUsage": "Текущее использование памяти",
     "maxMemoryLimit": "Максимальный объём памяти",
+    "dragMemoryHint": "Перетащите ползунок, чтобы увеличить память персонажа",
     "globalModelApply": "Глобальное применение модели",
     "applyToAllCharacters": "Применить ко всем персонажам",
     "applyToCurrentCharacter": "Применить к текущему персонажу",

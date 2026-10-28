@@ -67,6 +67,7 @@
                 <strong>{{ t('chat.maxMemoryLimit') }}</strong>
                 <strong>{{ formatMemory(memoryLimit) }}</strong>
               </div>
+              <p class="model-panel-memory-hint">{{ t('chat.dragMemoryHint') }}</p>
               <div class="model-panel-progress">
                 <span class="model-panel-progress-fill" :style="{ width: `${memoryProgress}%` }"></span>
                 <input
@@ -87,7 +88,6 @@
               </div>
               <div class="model-panel-limit-range">
                 <span>{{ formatMemory(memoryMin) }}</span>
-                <strong>{{ formatMemory(memoryLimit) }}</strong>
                 <span>{{ formatMemory(memoryMax) }}</span>
               </div>
             </div>
@@ -448,7 +448,9 @@ const memoryProgress = computed(() => {
   const min = memoryMinNumber.value
   const max = memoryMaxNumber.value
   if (max <= min) return 100
-  return Math.min(100, Math.max(0, ((toNumber(memoryLimit.value) - min) / (max - min)) * 100))
+  const actualProgress = ((toNumber(memoryLimit.value) - min) / (max - min)) * 100
+  // 最小记忆值固定映射到 3%，最大值对应 100%；中间值随滑动按比例变化。
+  return Math.min(100, Math.max(3, 3 + actualProgress * 0.97))
 })
 
 const backgroundStyle = computed(() => ({
@@ -646,6 +648,13 @@ const backgroundStyle = computed(() => ({
 .model-panel-limit-heading {
   font-size: 1.2rem;
   strong:last-child { color: #f0acd0; }
+}
+
+.model-panel-memory-hint {
+  margin: 0.55rem 0 0;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.92rem;
+  line-height: 1.4;
 }
 
 .model-panel-progress {

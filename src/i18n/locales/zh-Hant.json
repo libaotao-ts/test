@@ -475,6 +475,8 @@
     "firstMessageReward": "發送您的第一條訊息並獲得寶石，不知道要說什麼？使用聊天靈感",
     "firstMessageRewardIconAlt": "寶石獎勵",
     "useInspiration": "試試靈感",
+    "inspirationTitle": "聊天靈感",
+    "refreshInspiration": "刷新聊天靈感",
     "review": {
       "like": "點讚",
       "title": "這則回覆如何？",
@@ -549,6 +551,7 @@
     "saving": "儲存中…",
     "currentMemoryUsage": "目前記憶使用量",
     "maxMemoryLimit": "最大記憶上限",
+    "dragMemoryHint": "拖曳進度條以提升角色記憶",
     "applyToAllCharacters": "套用至所有角色",
     "globalModelApply": "套用全局",
     "applyToCurrentCharacter": "套用至當前角色",

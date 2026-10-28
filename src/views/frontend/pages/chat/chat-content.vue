@@ -397,20 +397,47 @@
 
         <!-- 话题灵感建议 -->
         <div class="chat-message-idea" v-show="showIdea" ref="inspireRef">
+          <div class="idea-header">
+            <div class="idea-title">
+              <img src="@/assets/pic/idea-icon.png" alt="" />
+              <span>{{ $t('chat.inspirationTitle') }}</span>
+            </div>
+            <button
+              type="button"
+              class="idea-refresh pointer"
+              :class="{ 'is-loading': inspirationLoading }"
+              :disabled="inspirationLoading || messageLoading"
+              :aria-label="$t('chat.refreshInspiration')"
+              :aria-busy="inspirationLoading"
+              :title="$t('chat.refreshInspiration')"
+              @click="refreshInspiration"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.35 5.65" />
+                <path d="M20 4v7h-7" />
+              </svg>
+            </button>
+          </div>
           <div
             class="idea-item pointer"
             v-for="item in currentInspiration"
             :key="item"
             @click="sendIdea(item)"
           >
-            <!-- 点图标只填入输入框，点整条消息直接发送 -->
+            <!-- 点小笔只写入输入框，点整条消息仍直接发送 -->
             <span class="idea-edit pointer" @click.stop="fillIdea(item)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 20h9" />
                 <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
               </svg>
             </span>
-            {{ item }}
+            <span class="idea-copy">
+              <span
+                v-for="(segment, segmentIndex) in parseInspirationSegments(item)"
+                :key="segmentIndex"
+                :class="{ 'idea-italic': segment.italic }"
+              >{{ segment.text }}</span>
+            </span>
           </div>
         </div>
 
@@ -2009,6 +2036,29 @@ const closeInspiration = () => {
   characterStore.clearInspiration(chat.value?.init?.conversation || '')
 }
 
+// 单星号只用于展示斜体，不改变发送到输入框/消息接口的原始文本。
+const parseInspirationSegments = (text) => {
+  const source = String(text ?? '')
+  const segments = []
+  let cursor = 0
+
+  for (const match of source.matchAll(/\*([^*\n]+)\*/g)) {
+    if (match.index > cursor) {
+      segments.push({ text: source.slice(cursor, match.index), italic: false })
+    }
+    segments.push({ text: match[0], italic: true })
+    cursor = match.index + match[0].length
+  }
+
+  if (cursor < source.length) {
+    segments.push({ text: source.slice(cursor), italic: false })
+  }
+  if (!segments.length && source) {
+    segments.push({ text: source, italic: false })
+  }
+  return segments
+}
+
 // 组件挂载时初始化
 onMounted(async() => {
   await mainStore.$hydrate()
@@ -2391,6 +2441,28 @@ const clickIdea = async() => {
   scrollToBottom()
 
   logEvent('click_inspiration_btn', {})
+}
+
+/**
+ * 在当前灵感面板内换一批建议，不关闭面板，也不影响其他会话。
+ */
+const refreshInspiration = async() => {
+  if (messageLoading.value) return
+
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!user.value?.user_id || !conversationId) return
+  if (isInspirationLoading(conversationId)) return
+
+  aiGenerate.value = false
+  setInspirationLoading(conversationId, true)
+  try {
+    const list = await regenerateInspirationAuReply(conversationId)
+    if (list) characterStore.setInspiration(conversationId, list)
+  } finally {
+    setInspirationLoading(conversationId, false)
+  }
+
+  logEvent('refresh_inspiration', {})
 }
 
 /**
@@ -3100,13 +3172,11 @@ const handleKeyup = (e) => {
 }
 
 /**
-   * 点击灵感建议的编辑图标：只填入输入框，由用户决定是否修改或发送
-   * @param {string} data - 灵感内容
-   */
+ * 点击灵感建议的编辑图标：只填入输入框，由用户决定是否修改或发送。
+ */
 const fillIdea = (data) => {
   if (!data) return
   message.value = String(data)
-  // 收起灵感面板，把编辑权交给用户
   closeInspiration()
   nextTick(() => {
     const input = inputRef.value
@@ -3504,7 +3574,10 @@ const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, char => HTML_E
 // **样式改变：转义在前、插入 <span> 在后，顺序不能反，
 // 否则刚插入的 span 标签也会被一起转义成文本
 const formatText = (str) => {
-  return escapeHtml(str).replace(/\*(.*?)\*/g, '<span style="font-style: italic; color: #ccb0e3;">$1</span> ')
+  return escapeHtml(str)
+    .replace(/\*\*(.*?)\*\*/g, '<span style="font-weight: bold;">$1</span>')
+    .replace(/「(.*?)」/g, '<span style="display: block;">「$1」</span>')
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<span style="display: block; font-style: italic; color: #ccb0e3;">$2</span>')
 }
 
 //发送消息new
@@ -4210,7 +4283,10 @@ onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: 
  * - 其它（发送失败、消息没发出去）：重新把这条内容发一次。
  */
 const retrySend = (item, index) => {
-  if (item?.errKind === 'noReply') {
+  const hasNewerUserMessage = chat.value.messages
+    .slice(index + 1)
+    .some(message => message.type === CONVERSATION_MESSAGE_TYPE.USER)
+  if (item?.errKind === 'noReply' && !hasNewerUserMessage) {
     // 点了就先让感叹号消失（表示正在补回复）；这次要是又失败，chatAction 的 catch
     // 会把 err 重新标回这条消息，感叹号会再出现。errKind 保留，下次点仍然只补回复、不重发内容。
     if (resumeInterruptedReply()) {
@@ -5147,11 +5223,70 @@ const PhotoClick = (img, Index) => {
           width: 100%;
           // margin: 0 50px 40px;
 
+          .idea-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 6px 14px 0;
+          }
+
+          .idea-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            line-height: 1.3;
+            text-shadow: 0 1px 6px rgba(35, 13, 60, 0.5);
+
+            img {
+              width: 30px;
+              height: 30px;
+              object-fit: contain;
+            }
+          }
+
+          .idea-refresh {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: #fff;
+            transition: background-color 0.2s ease, opacity 0.2s ease;
+
+            svg {
+              width: 24px;
+              height: 24px;
+            }
+
+            &:hover:not(:disabled) {
+              background-color: rgba(255, 255, 255, 0.14);
+            }
+
+            &:disabled {
+              cursor: default;
+              opacity: 0.65;
+            }
+
+            &.is-loading svg {
+              animation: inspiration-refresh-rotate 1s linear infinite;
+            }
+          }
+
           .idea-item {
             display: flex;
             align-items: center;
             padding: 10px;
-            margin: 15px 0;
+            margin: 10px 0;
             background-image: url('@/assets/pic/inspiration-bg.png');
             background-size: 100% 100%;
             background-repeat: no-repeat;
@@ -5162,25 +5297,36 @@ const PhotoClick = (img, Index) => {
               padding-right: 20px;
             }
 
+            .idea-copy {
+              min-width: 0;
+              white-space: pre-wrap;
+              overflow-wrap: anywhere;
+            }
+
+            .idea-italic {
+              font-style: italic;
+            }
+
             .idea-edit {
               flex: none;
               display: flex;
               align-items: center;
               justify-content: center;
-              width: 22px;
-              height: 22px;
+              width: 24px;
+              height: 24px;
               margin-inline-end: 8px;
               border-radius: 50%;
-              color: #cbb2ff;
+              color: #f0e3ff;
+              transition: color 0.2s ease, background-color 0.2s ease;
 
               &:hover {
                 color: #fff;
-                background-color: rgba(255, 255, 255, 0.12);
+                background-color: rgba(255, 255, 255, 0.16);
               }
 
               svg {
-                width: 14px;
-                height: 14px;
+                width: 15px;
+                height: 15px;
               }
             }
           }
@@ -6272,6 +6418,12 @@ const PhotoClick = (img, Index) => {
 
     .message-edit-save {
       background: #8c63df;
+    }
+  }
+
+  @keyframes inspiration-refresh-rotate {
+    to {
+      transform: rotate(360deg);
     }
   }
 </style>

@@ -477,6 +477,8 @@
     "firstMessageReward": "أرسل رسالتك الأولى واحصل على جواهر. لا تعرف ماذا تقول؟ استخدم إلهام الدردشة.",
     "firstMessageRewardIconAlt": "مكافأة الجواهر",
     "useInspiration": "جرّب فكرة",
+    "inspirationTitle": "إلهام الدردشة",
+    "refreshInspiration": "تحديث إلهام الدردشة",
     "review": {
       "like": "أعجبني",
       "title": "ما رأيك في هذا الرد؟",
@@ -550,6 +552,7 @@
     "saving": "جارٍ الحفظ…",
     "currentMemoryUsage": "استخدام الذاكرة الحالي",
     "maxMemoryLimit": "الحد الأقصى للذاكرة",
+    "dragMemoryHint": "اسحب شريط التقدم لزيادة ذاكرة الشخصية",
     "globalModelApply": "تطبيق النموذج العام",
     "applyToAllCharacters": "تطبيق على جميع الشخصيات",
     "applyToCurrentCharacter": "تطبيق على الشخصية الحالية",

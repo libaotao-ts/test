@@ -8,6 +8,7 @@
             ref="imgRef"
             class="pic"
             :src="displayCover"
+            @error="handleImageError"
             loading="eager"
             decoding="async"
             fetchpriority="high"
@@ -17,7 +18,8 @@
             v-else
             ref="imgRef"
             class="pic"
-            v-lazyload="displayCover"
+            v-lazyload.noreload="displayCover"
+            @error="handleImageError"
             loading="lazy"
             decoding="async"
             fetchpriority="low"
@@ -47,6 +49,8 @@
 
 <script setup lang="ts">
 import CharacterCardActions from '@/components/CharacterCardActions.vue'
+import { useMainStore } from '@/store/main'
+import { queryCharacter } from '@/utils/api'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
@@ -56,6 +60,7 @@ const props = defineProps({
             thumbnail_cover?: string;
             webp_cover?: string;
             cover?: string;
+            avatar?: string;
             name: string;
             personality: string[];
             bio?: string;
@@ -79,8 +84,12 @@ const props = defineProps({
 })
 
 const preferWebp = ref(false)
+const fallbackCover = ref('')
 const cardRef = ref<HTMLElement | null>(null)
 const imgRef = ref<HTMLImageElement | null>(null)
+const mainStore = useMainStore()
+const failedCoverSources = new Set<string>()
+let fallbackRequested = false
 let upgradeTimer: number | undefined
 let removeLoadListener: (() => void) | undefined
 
@@ -161,9 +170,55 @@ onUnmounted(() => {
 
 const displayCover = computed(() => {
   const baseSrc = props.item.thumbnail_cover || props.item.cover
+  if (fallbackCover.value) return fallbackCover.value
   if (preferWebp.value && props.item.webp_cover) return props.item.webp_cover
   return baseSrc || props.item.webp_cover
 })
+
+const loadCharacterProfileCover = async() => {
+  const avatar = String(props.item.avatar || '').trim()
+  if (avatar && !failedCoverSources.has(avatar)) {
+    fallbackCover.value = avatar
+  }
+
+  const characterId = String(props.item.uuid || '').trim()
+  const userId = String(mainStore.user?.user_id || localStorage.getItem('currentUserId') || '').trim()
+  if (!characterId || !userId) return
+
+  try {
+    const res = await queryCharacter({ userId, characterId: [characterId] })
+    const profile = Array.isArray(res) ? res[0] : null
+    const candidates = [
+      profile?.cover,
+      profile?.avatar,
+      props.item.avatar,
+      props.item.cover,
+      props.item.thumbnail_cover
+    ]
+    const nextCover = candidates
+      .map(url => String(url || '').trim())
+      .find(url => url && !failedCoverSources.has(url))
+    if (nextCover) fallbackCover.value = nextCover
+  } catch (error) {
+    console.error('获取角色资料封面失败:', error)
+  }
+}
+
+// 首页封面失败只做角色图片降级，不使用全局整页刷新。
+const handleImageError = () => {
+  const failedSource = String(displayCover.value || '').trim()
+  if (failedSource) failedCoverSources.add(failedSource)
+
+  if (preferWebp.value) {
+    preferWebp.value = false
+    return
+  }
+  if (fallbackRequested) return
+
+  fallbackRequested = true
+  void loadCharacterProfileCover()
+}
+
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
 
 // 角色付费
