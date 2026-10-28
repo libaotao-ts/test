@@ -1,6 +1,14 @@
 <template>
-  <Teleport to="body">
-    <div v-if="visible" class="story-settings" role="dialog" aria-modal="true" :aria-label="$t('story.settings')" @click.self="emit('close')">
+  <Teleport to="body" :disabled="inline && visible">
+    <div
+      v-if="visible"
+      class="story-settings"
+      :class="{ 'is-inline': inline }"
+      role="dialog"
+      :aria-modal="inline ? undefined : 'true'"
+      :aria-label="$t('story.settings')"
+      @click.self="emit('close')"
+    >
       <section class="story-settings-panel">
         <header class="story-settings-header">
           <h2>{{ $t('story.settings') }}</h2>
@@ -85,10 +93,10 @@
             </button>
           </section>
 
-          <section class="story-settings-section">
+          <!-- <section class="story-settings-section">
             <h3>{{ $t('story.settingsBackground') }}</h3>
             <p class="story-settings-muted">{{ customBackground ? $t('story.settingsCustomBackground') : $t('story.settingsOriginalBackground') }}</p>
-            <div class="story-settings-background-actions">       
+            <div class="story-settings-background-actions">
               <label class="story-settings-action story-settings-action-upload pointer" :class="{ 'is-disabled': uploading }">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" :disabled="busy || uploading" @change="onFileChange" />
                 <span>{{ uploading ? $t('story.settingsUploading') : $t('story.settingsUpload') }}</span>
@@ -104,7 +112,7 @@
             </div>
             <p v-if="uploadError" class="story-settings-error">{{ uploadError }}</p>
             <p class="story-settings-note">{{ $t('story.settingsSessionOnly') }}</p>
-          </section>
+          </section> -->
         </div>
       </section>
     </div>
@@ -117,6 +125,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  inline: { type: Boolean, default: false },
   personas: { type: Array, default: () => [] },
   selectedPersonaId: { type: String, default: '' },
   models: { type: Array, default: () => [] },
@@ -157,28 +166,30 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   inset: 0;
   z-index: 130;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0.75rem;
+  align-items: stretch;
+  justify-content: flex-end;
   background: rgba(0, 0, 0, 0.62);
 }
 
 .story-settings-panel {
-  width: min(100%, 34rem);
-  max-height: min(88dvh, 48rem);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 32rem);
+  height: 100dvh;
+  max-height: none;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 1.25rem 1.25rem 0.75rem 0.75rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
   background: #242021;
   color: #fff;
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.45);
+  box-shadow: -1rem 0 3rem rgba(0, 0, 0, 0.45);
 }
 
 .story-settings-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.1rem 0.8rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1.1rem 0.8rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
   h2 { margin: 0; font-size: 1.2rem; }
@@ -196,9 +207,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 }
 
 .story-settings-body {
-  max-height: calc(min(88dvh, 48rem) - 4.25rem);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0.25rem 1.1rem 1.25rem;
+  padding: 0.25rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
 
   &::-webkit-scrollbar {
     display: none;
@@ -263,7 +275,30 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   background: rgba(255, 255, 255, 0.07);
 
   .story-settings-persona-detail-title { color: #fff; font-size: 0.95rem; font-weight: 700; }
-  p { max-height: 7rem; margin: 0.55rem 0 0; overflow-y: auto; color: rgba(255, 255, 255, 0.78); font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; }
+  p {
+    max-height: 7rem;
+    margin: 0.55rem 0 0;
+    overflow-y: auto;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 239, 99, 0.5) transparent;
+
+    &::-webkit-scrollbar {
+      width: 0.35rem;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(255, 239, 99, 0.5);
+    }
+  }
 }
 
 .story-settings-model-heading {
@@ -396,8 +431,58 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-action input { display: none; }
 .story-settings-action:disabled, .story-settings-action.is-disabled { opacity: 0.42; cursor: default; }
 
+.story-settings.is-inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.story-settings.is-inline .story-settings-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.story-settings.is-inline .story-settings-header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+}
+
+.story-settings.is-inline .story-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.story-settings.is-inline .story-settings-close {
+  display: none;
+}
+
+
+@media (max-width: 767px) {
+  // 窄屏侧栏本身已经是全屏浮层，设定内容跟着铺满，不再做成底部小抽屉。
+  // 顶部安全区由侧栏的资料头承担，这里不重复留白。
+  .story-settings.is-inline .story-settings-header {
+    padding-top: 1rem;
+  }
+}
+
 @media (min-width: 768px) {
-  .story-settings { align-items: center; }
-  .story-settings-panel { border-radius: 1rem; }
+  .story-settings:not(.is-inline) .story-settings-panel {
+    width: min(32rem, 42vw);
+    border-radius: 1rem 0 0 1rem;
+  }
 }
 </style>

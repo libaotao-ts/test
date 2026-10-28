@@ -22,6 +22,7 @@ import { onActivated, watch } from 'vue'
 
 const setStore = settingStore()
 const isMobel = useMediaQuery('(max-width: 767px)')
+const isWideDesktop = useMediaQuery('(min-width: 1025px)')
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
 const { user } = storeToRefs(mainStore)
@@ -57,7 +58,14 @@ watch(
   { immediate: true }
 )
 
+// 进入聊天页时恢复宽桌面的右侧角色栏；中等宽度和手机端仍沿用上次的关闭状态。
+// 这样从「探索」再次进入聊天时，宽度 ≥ 1025px 不会继承之前隐藏的状态。
+const restoreChatRightSidebar = () => {
+  if (isWideDesktop.value) setStore.showChatRight = true
+}
+
 onActivated(() => {
+  restoreChatRightSidebar()
   checkNickname()
 })
 

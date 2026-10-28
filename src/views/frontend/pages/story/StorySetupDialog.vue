@@ -13,7 +13,7 @@
       loop
       playsinline
       webkit-playsinline
-      @error="onBgError"
+      @error="onVideoError"
     ></video>
     <div class="story-setup-scrim"></div>
 
@@ -138,9 +138,15 @@ const coverSrc = computed(() => {
   const c = props.character || {}
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
-const mediaVideo = computed(() => props.character?.video || '')
+const videoFailed = ref(false)
+const mediaVideo = computed(() => (videoFailed.value ? '' : props.character?.video || ''))
 watch(coverSrc, (v) => { backgroundSrc.value = v || IMG_DEFAULT }, { immediate: true })
 const onBgError = () => { backgroundSrc.value = IMG_DEFAULT }
+const onVideoError = () => { videoFailed.value = true }
+watch(
+  () => [props.character?.uuid, props.character?.video],
+  () => { videoFailed.value = false }
+)
 
 const avatarSrc = ref(IMG_DEFAULT)
 const avatarSrcRaw = computed(() => {
@@ -337,6 +343,26 @@ const onClose = () => {
       svg {
         width: 100%;
         height: 100%;
+      }
+
+      // 桌面端是「左图右文」：返回键放到角色图左上角（和剧场里的返回键同一个位置），
+      // 不再挤在右侧文字的标题栏里。fixed 是相对视口的，不受右侧面板的盒子影响。
+      @media (min-width: 768px) {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+        left: 1.5rem;
+        z-index: 3;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.42);
+        backdrop-filter: blur(8px);
+
+        svg {
+          width: 70%;
+          height: 70%;
+        }
       }
     }
 

@@ -421,6 +421,10 @@ const submitCreation = async() => {
     )
 
     const submission = response?.submission
+    // 提交成功后，打开弹窗时发出的 status 请求可能还没回来；作废它，
+    // 避免旧列表覆盖刚插入的新提交。
+    statusRequestId += 1
+    statusLoading.value = false
     if (submission) {
       submissions.value = [
         submission,

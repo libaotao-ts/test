@@ -43,6 +43,9 @@ const characterInfoHook = defineStore('info', {
     conversationGlobalModelDisabled: {} as Record<string, boolean>,
     // 自动生图全局默认值：一旦开启不会被单个会话关闭操作清除。
     autoGenGlobalEnabled: false,
+    // 不在会话列表里的会话（例如只在剧场里的故事会话）自己的自动生图开关。
+    // 会话在 chatArr 里时以 item.auto_gen 为准，这里只做兜底。
+    conversationAutoGenOverrides: {} as Record<string, boolean>,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -177,6 +180,8 @@ const characterInfoHook = defineStore('info', {
     },
     setConversationAutoGen(conversationId = '', enabled = false) {
       const id = conversationId || this.curConversationId
+      if (!id) return
+      this.conversationAutoGenOverrides[id] = Boolean(enabled)
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target) {
         target.auto_gen = Boolean(enabled)
@@ -185,6 +190,8 @@ const characterInfoHook = defineStore('info', {
     },
     enableAutoGenForAll() {
       this.autoGenGlobalEnabled = true
+      // 「套用到所有角色」优先于单个会话之前的选择
+      this.conversationAutoGenOverrides = {}
       this.chatArr.forEach((item: any) => {
         // 重新选择「Apply to all characters」时要撤销此前的单会话关闭标记；
         // 否则该会话虽然重新确认开启全局，右侧栏再次打开仍会被旧的
@@ -197,10 +204,23 @@ const characterInfoHook = defineStore('info', {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
+      // 故事会话不在 chatArr 里，用按会话存的选择兜底
+      if (id && Object.prototype.hasOwnProperty.call(this.conversationAutoGenOverrides, id)) {
+        return Boolean(this.conversationAutoGenOverrides[id])
+      }
       return Boolean(this.autoGenGlobalEnabled)
+    },
+    hasConversationAutoGenState(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (!id) return false
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target?.auto_gen !== undefined) return true
+      return Object.prototype.hasOwnProperty.call(this.conversationAutoGenOverrides, id)
     },
     markConversationAutoGenDisabled(conversationId = '') {
       const id = conversationId || this.curConversationId
+      if (!id) return
+      this.conversationAutoGenOverrides[id] = false
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target) {
         target.auto_gen = false
@@ -598,6 +618,7 @@ const characterInfoHook = defineStore('info', {
         this.explicitConversationMemoryLimits = {};
         this.conversationGlobalModelDisabled = {};
         this.autoGenGlobalEnabled = false;
+        this.conversationAutoGenOverrides = {};
         // 清理旧版本曾使用的全局自动生图 localStorage 状态；全局状态现在只由本 store 持久化。
         try {
           localStorage.removeItem('chat-auto-gem-all-characters');

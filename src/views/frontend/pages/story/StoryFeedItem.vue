@@ -24,6 +24,8 @@
       class="story-media"
       :src="imgSrc"
       alt=""
+      loading="lazy"
+      decoding="async"
       @error="onImgError"
     />
 

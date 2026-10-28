@@ -698,7 +698,8 @@
           'hide-right-sidebar': !showSidebar
         },
         isMobel ? 'right-sidebar-mobel' : '',
-        isMiddleMobel ? 'right-sidebar-middle-mobel' : ''
+        isMiddleMobel ? 'right-sidebar-middle-mobel' : '',
+        runtimeCharacterSwitching ? 'right-sidebar-switching' : ''
       ]"
     >
       <!-- 手机/平板全屏侧栏的返回按钮 -->
@@ -719,6 +720,7 @@
             <perfect-scrollbar :settings="settings">
               <chat-right-sidebar
                 :runtimeCharacter="runtimeCharacterInfo || {}"
+                :switching="runtimeCharacterSwitching"
                 @lockFn="(state) => lockFn(state)"
                 @PhotoClick="PhotoClick"
                 @startPolling="startPolling"
@@ -927,6 +929,39 @@ useEventListener(window, MESSAGE_REWARD_STATE_UPDATED_EVENT, () => {
 // 页面活跃状态
 const isPageActive = ref(true)
 const runtimeCharacterInfo = ref(null)
+const runtimeCharacterSwitching = ref(false)
+const runtimeCharacterRequestSeq = ref(0)
+const runtimeCharacterCache = new Map()
+
+const runtimeCharacterCacheKey = (characterId) => {
+  const userId = String(user.value?.user_id || '')
+  const language = String(locale.value || 'en')
+  return userId && characterId ? `${userId}:${language}:${characterId}` : ''
+}
+
+const createRuntimeCharacterSnapshot = (source) => {
+  if (!source?.uuid) return null
+  return {
+    ...source,
+    personality: Array.isArray(source.personality) ? [...source.personality] : [],
+    photos: Array.isArray(source.photos) ? [...source.photos] : [],
+    role_play: Array.isArray(source.role_play) ? [...source.role_play] : []
+  }
+}
+
+const mergeRuntimeCharacter = (local, remote) => ({
+  ...(local || {}),
+  ...(remote || {}),
+  personality: Array.isArray(remote?.personality)
+    ? remote.personality
+    : (Array.isArray(local?.personality) ? local.personality : []),
+  photos: Array.isArray(remote?.photos)
+    ? remote.photos
+    : (Array.isArray(local?.photos) ? local.photos : []),
+  role_play: Array.isArray(remote?.role_play)
+    ? remote.role_play
+    : (Array.isArray(local?.role_play) ? local.role_play : [])
+})
 
 // 角色性别统一走这里：会话里的角色资料不一定完整（见 needsCompleteCharacterInfo），
 // 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
@@ -948,30 +983,51 @@ const isMyCharacter = computed(() => {
 })
 
 // 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
-const fetchRuntimeCharacterInfo = async(characterId = character.value.uuid, retryCount = 1) => {
-  if (!characterId || !user.value?.user_id) return null
+const fetchRuntimeCharacterInfo = async(characterId = character.value?.uuid, { force = false } = {}) => {
+  const userId = String(user.value?.user_id || '')
+  if (!characterId || !userId) {
+    runtimeCharacterSwitching.value = false
+    return null
+  }
+
+  const seq = ++runtimeCharacterRequestSeq.value
+  const local = createRuntimeCharacterSnapshot(character.value)
+  const key = runtimeCharacterCacheKey(characterId)
+  const cached = key ? runtimeCharacterCache.get(key) : null
+
+  // 生成完成/解锁等显式刷新场景跳过缓存；普通切换直接复用缓存。
+  if (cached && !force) {
+    runtimeCharacterInfo.value = mergeRuntimeCharacter(local, cached)
+    runtimeCharacterSwitching.value = false
+    return cached
+  }
+
+  // 先显示当前会话已有的资料；缓存未命中时后台补全。
+  runtimeCharacterInfo.value = mergeRuntimeCharacter(local, cached)
+  runtimeCharacterSwitching.value = true
 
   try {
     const res = await queryCharacter({
-      userId: user.value.user_id,
+      userId,
       characterId: [characterId]
     })
     const info = Array.isArray(res) ? res[0] : null
 
+    // 请求期间可能快速切到 B/C：旧响应不能覆盖当前角色。
+    if (seq !== runtimeCharacterRequestSeq.value || character.value?.uuid !== characterId) return null
+
     if (info?.uuid) {
-      // 请求期间用户可能已经切到别的角色：这份信息属于上一个角色，直接丢掉，
-      // 否则右侧边栏会整个退回上一个角色（头图 + 官方/相簿/影片 一起变），
-      // 看起来就像"当前会话里出现了别的角色的资料和媒体"。
-      if (character.value?.uuid !== characterId) return null
-      runtimeCharacterInfo.value = info
-      return info
+      const merged = mergeRuntimeCharacter(local, info)
+      runtimeCharacterCache.set(key, merged)
+      runtimeCharacterInfo.value = merged
+      return merged
     }
   } catch (error) {
     console.error('fetch runtime character info failed:', error)
-  }
-
-  if (retryCount > 0) {
-    return fetchRuntimeCharacterInfo(characterId, retryCount - 1)
+  } finally {
+    if (seq === runtimeCharacterRequestSeq.value && character.value?.uuid === characterId) {
+      runtimeCharacterSwitching.value = false
+    }
   }
 
   return null
@@ -989,7 +1045,7 @@ const ensureCompleteCharacterInfo = async(characterId = character.value?.uuid) =
   if (incompleteInfoFetching.has(characterId)) return
   incompleteInfoFetching.add(characterId)
 
-  const info = await fetchRuntimeCharacterInfo(characterId, 1)
+  const info = await fetchRuntimeCharacterInfo(characterId)
   if (info?.uuid && character.value?.uuid === characterId) {
     // 合并写回会话资料：右侧栏、AI 动作弹窗、礼物弹窗读的都是这份数据
     characterStore.updateChatCharacterInfo(info, characterId)
@@ -1163,7 +1219,7 @@ const handleChatImageUnlocked = async(image) => {
       paid: true
     })
   }
-  await fetchRuntimeCharacterInfo(character.value?.uuid, 1)
+  await fetchRuntimeCharacterInfo(character.value?.uuid, { force: true })
 }
 
 const openChatRightSidebar = () => {
@@ -1311,8 +1367,8 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
     // 注意刷新的是「任务所属角色」，不是当前打开的角色 —— 两者在切走会话时不同。
     if (isImage) {
       const uuid = owner?.info?.uuid || character.value.uuid
-      fetchRuntimeCharacterInfo(uuid, 1)
-      setTimeout(() => fetchRuntimeCharacterInfo(uuid, 1), 3000)
+      fetchRuntimeCharacterInfo(uuid, { force: true })
+      setTimeout(() => fetchRuntimeCharacterInfo(uuid, { force: true }), 3000)
     }
     // 补录进 AI 创作历史（聊天页 / 侧边栏 / 角色主页的生成都汇聚到这里）
     saveMediaToAiCreationHistory({
@@ -1579,6 +1635,7 @@ const isLocked = ref(false) // 滚动条锁定状态
 const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
 const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
+const isWideDesktop = useMediaQuery('(min-width: 1025px)') // 宽桌面默认显示角色侧栏
 const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
@@ -1596,64 +1653,139 @@ const setMessageLoading = (conversationId, loading) => {
 const messageLoading = computed(() => {
   return isMessageLoading(chat.value?.init?.conversation || '')
 })
-const streamingReply = ref('')
-const streamingMasked = ref(false)
-const streamingConversationId = ref('')
-const hasStreamingReply = computed(() => {
-  return Boolean(
-    streamingReply.value &&
-    streamingConversationId.value === (chat.value?.init?.conversation || '')
-  )
-})
-let streamingChars = []
-let streamingCharIndex = 0
-let streamingTypingTimer = null
-let streamingDrainResolvers = []
-let streamingScrollFrame = null
-const scrollStreamingReply = () => {
-  if (streamingScrollFrame) return
-  streamingScrollFrame = requestAnimationFrame(() => {
-    streamingScrollFrame = null
+const streamingViewConversationId = computed(() => chat.value?.init?.conversation || '')
+const streamingReplyByConversation = ref({})
+const streamingMaskedByConversation = ref({})
+
+const streamingReply = computed(
+  () => streamingReplyByConversation.value[streamingViewConversationId.value] || ''
+)
+const streamingMasked = computed(
+  () => Boolean(streamingMaskedByConversation.value[streamingViewConversationId.value])
+)
+const hasStreamingReply = computed(() => Boolean(streamingReply.value))
+
+// 运行时状态（字符队列、定时器、drain promise）按会话隔离，不能放在组件级单例里，
+// 否则 A 还没敲完的字会混进切过去之后的 B。
+const streamingRuntimeByConversation = new Map()
+
+const getStreamingRuntime = (conversationId) => {
+  if (!conversationId) return null
+  let runtime = streamingRuntimeByConversation.get(conversationId)
+  if (!runtime) {
+    runtime = {
+      chars: [],
+      charIndex: 0,
+      typingTimer: null,
+      drainResolvers: [],
+      scrollFrame: null
+    }
+    streamingRuntimeByConversation.set(conversationId, runtime)
+  }
+  return runtime
+}
+
+const setStreamingReply = (conversationId, text) => {
+  streamingReplyByConversation.value = {
+    ...streamingReplyByConversation.value,
+    [conversationId]: text
+  }
+}
+
+const scrollStreamingReply = (conversationId) => {
+  if (conversationId !== streamingViewConversationId.value) return
+  const runtime = getStreamingRuntime(conversationId)
+  if (!runtime || runtime.scrollFrame) return
+  runtime.scrollFrame = requestAnimationFrame(() => {
+    runtime.scrollFrame = null
+    if (conversationId !== streamingViewConversationId.value) return
     scrollToBottom()
   })
 }
-const settleStreamingDrain = () => {
-  const resolvers = streamingDrainResolvers
-  streamingDrainResolvers = []
+
+const settleStreamingDrain = (runtime) => {
+  const resolvers = runtime.drainResolvers
+  runtime.drainResolvers = []
   resolvers.forEach(resolve => resolve())
 }
-const typeNextStreamingChar = () => {
-  if (streamingCharIndex >= streamingChars.length) {
-    clearInterval(streamingTypingTimer)
-    streamingTypingTimer = null
-    streamingChars = []
-    streamingCharIndex = 0
-    settleStreamingDrain()
+
+const typeNextStreamingChar = (conversationId) => {
+  const runtime = getStreamingRuntime(conversationId)
+  if (!runtime) return
+
+  if (runtime.charIndex >= runtime.chars.length) {
+    clearInterval(runtime.typingTimer)
+    runtime.typingTimer = null
+    runtime.chars = []
+    runtime.charIndex = 0
+    settleStreamingDrain(runtime)
     return
   }
-  streamingReply.value += streamingChars[streamingCharIndex]
-  streamingCharIndex += 1
-  scrollStreamingReply()
+
+  const char = runtime.chars[runtime.charIndex]
+  runtime.charIndex += 1
+  setStreamingReply(
+    conversationId,
+    (streamingReplyByConversation.value[conversationId] || '') + char
+  )
+  scrollStreamingReply(conversationId)
 }
-const startStreamingTyping = () => {
-  if (streamingTypingTimer) return
-  streamingTypingTimer = setInterval(typeNextStreamingChar, 20)
+
+const startStreamingTyping = (conversationId) => {
+  const runtime = getStreamingRuntime(conversationId)
+  if (!runtime || runtime.typingTimer) return
+  runtime.typingTimer = setInterval(() => typeNextStreamingChar(conversationId), 20)
 }
+
 const enqueueStreamingReply = (chunk, conversationId) => {
   const text = String(chunk || '')
-  if (!text) return
-  streamingConversationId.value = conversationId
-  streamingChars.push(...Array.from(text))
-  startStreamingTyping()
+  if (!text || !conversationId) return
+  const runtime = getStreamingRuntime(conversationId)
+  runtime.chars.push(...Array.from(text))
+  startStreamingTyping(conversationId)
 }
+
 const handleStreamingChunk = (chunk, payload, conversationId) => {
-  if (payload?.masked === true || payload?.paid === false) streamingMasked.value = true
+  if (!conversationId) return
+  if (payload?.masked === true || payload?.paid === false) {
+    streamingMaskedByConversation.value = {
+      ...streamingMaskedByConversation.value,
+      [conversationId]: true
+    }
+  }
 }
-const waitForStreamingReply = () => {
-  if (!streamingTypingTimer && streamingCharIndex >= streamingChars.length) {
+
+const waitForStreamingReply = (conversationId = streamingViewConversationId.value) => {
+  const runtime = streamingRuntimeByConversation.get(conversationId)
+  if (!runtime || (!runtime.typingTimer && runtime.charIndex >= runtime.chars.length)) {
     return Promise.resolve()
   }
-  return new Promise(resolve => streamingDrainResolvers.push(resolve))
+  return new Promise(resolve => runtime.drainResolvers.push(resolve))
+}
+
+const resetStreamingReply = (conversationId = '') => {
+  const id = conversationId || streamingViewConversationId.value
+  if (!id) return
+
+  const runtime = streamingRuntimeByConversation.get(id)
+  if (runtime) {
+    if (runtime.typingTimer) clearInterval(runtime.typingTimer)
+    if (runtime.scrollFrame) cancelAnimationFrame(runtime.scrollFrame)
+    settleStreamingDrain(runtime)
+    streamingRuntimeByConversation.delete(id)
+  }
+
+  if (id in streamingReplyByConversation.value) {
+    const next = { ...streamingReplyByConversation.value }
+    delete next[id]
+    streamingReplyByConversation.value = next
+  }
+
+  if (id in streamingMaskedByConversation.value) {
+    const next = { ...streamingMaskedByConversation.value }
+    delete next[id]
+    streamingMaskedByConversation.value = next
+  }
 }
 const getFinalReplyText = (res) => {
   if (typeof res?.content === 'string') return res.content
@@ -1665,30 +1797,6 @@ const getFinalReplyText = (res) => {
       .join('\n')
   }
   return ''
-}
-const resetStreamingReply = (conversationId = '') => {
-  // 不同会话可以同时等待回复。只清理本次请求所属会话的流式内容，
-  // 不能因为 A 已完成就把 B 正在显示的流式回复一起清掉。
-  if (
-    conversationId &&
-    streamingConversationId.value &&
-    streamingConversationId.value !== conversationId
-  ) return
-
-  streamingReply.value = ''
-  streamingMasked.value = false
-  streamingConversationId.value = ''
-  streamingChars = []
-  streamingCharIndex = 0
-  if (streamingTypingTimer) {
-    clearInterval(streamingTypingTimer)
-    streamingTypingTimer = null
-  }
-  if (streamingScrollFrame) {
-    cancelAnimationFrame(streamingScrollFrame)
-    streamingScrollFrame = null
-  }
-  settleStreamingDrain()
 }
 const autoGemEnabled = ref(false) // 是否启用自动生图
 // 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
@@ -1985,7 +2093,7 @@ onActivated(() => {
   initChatMessageState()
   scrollToBottom()
   // 后台预请求当前语言的角色信息
-  fetchRuntimeCharacterInfo(character.value.uuid, 1)
+  fetchRuntimeCharacterInfo(character.value.uuid)
   // 会话资料不完整（列表摘要数据建的会话）时补全一次，避免聊天页渲染报错
   ensureCompleteCharacterInfo(character.value.uuid)
 })
@@ -2034,11 +2142,7 @@ const handleBodyFocusOut = () => {
 
 // 屏幕尺寸变化处理
 const handleWidthChange = () => {
-  if (isBelow.value) {
-    setStore.showChatRight = false
-  } else {
-    setStore.showChatRight = true
-  }
+  setStore.showChatRight = isWideDesktop.value
 }
 const hotCharactersFn = async(item) => {
   character.value.uuid = item.uuid
@@ -2046,13 +2150,13 @@ const hotCharactersFn = async(item) => {
 }
 
 handleWidthChange()
-watch(isBelow, handleWidthChange)
+watch(isWideDesktop, handleWidthChange)
 
 // 监听角色变化
 watch(character, () => {
   scrollToBottom()
   aiGenerate.value = false
-  setStore.showChatRight = !isBelow.value
+  setStore.showChatRight = isWideDesktop.value
 
   if (chat.value?.messages?.length > 0 && user.value?.product) {
     chat.value.messages = chat.value.messages?.map(item => {
@@ -2085,17 +2189,19 @@ watch(
   }
 )
 
+// 监听当前角色 / 语言变化：先显示本地资料，后台补全详情并缓存。
 watch(
-  () => [setStore.showChatRight, character.value.uuid, locale.value],
+  () => [setStore.showChatRight, character.value?.uuid, locale.value, user.value?.user_id],
   ([showRight, uuid]) => {
     if (!uuid) {
       runtimeCharacterInfo.value = null
+      runtimeCharacterSwitching.value = false
       return
     }
 
     if (!showRight) return
 
-    fetchRuntimeCharacterInfo(uuid, 1)
+    fetchRuntimeCharacterInfo(uuid)
   },
   { immediate: true }
 )
@@ -2202,7 +2308,8 @@ const sendMessage = () => {
   }
   chatMessage(trimmedMessage, {
     countAsUserMessage: true,
-    shouldClaimMessageReward
+    shouldClaimMessageReward,
+    storyEventId
   })
   message.value = ''
   // 发送后清除当前对话的草稿
@@ -2332,7 +2439,7 @@ const gotoRole = () => {
   if (runtimeCharacterInfo.value?.uuid) {
     characterStore.pendingCharacterForRole = runtimeCharacterInfo.value
   }
-  fetchRuntimeCharacterInfo(character.value.uuid, 1)
+  fetchRuntimeCharacterInfo(character.value.uuid)
   const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
   router.push({
     name: 'character',
@@ -2507,12 +2614,9 @@ const chatMessage = async(message, {
     await syncCurrentModelSettings(chat.value.init.conversation)
 
     // 剧场会话：继续走剧场的生成规则，回复才会保持剧情旁白 / 对白的写法
-    if (isStoryChat.value) {
-      params.storymode = true
-      params.auto_gen = Boolean(chat.value?.storyAutoSceneImage)
-    } else {
-      params.auto_gen = characterStore.isConversationAutoGenEnabled(curConversationId)
-    }
+    if (isStoryChat.value) params.storymode = true
+    // 自动生图和聊天页右侧栏共用同一个按会话的开关（剧场设置里改的也是它）
+    params.auto_gen = characterStore.isConversationAutoGenEnabled(curConversationId)
 
     const streamEnabled = await getChatStreamEnabled()
     let receivedStreamChunk = false
@@ -2528,7 +2632,7 @@ const chatMessage = async(message, {
     if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
       enqueueStreamingReply(getFinalReplyText(res), curConversationId)
     }
-    if (streamEnabled) await waitForStreamingReply()
+    if (streamEnabled) await waitForStreamingReply(curConversationId)
     // 聊天激励与订阅、钻石不足等聊天 action 相互独立，接口返回后即可领取。
     if (shouldClaimMessageReward && countAsUserMessage) {
       void claimFirstMessageReward().catch(error => {
@@ -2675,12 +2779,9 @@ const chatAction = async(flag) => {
     model: currentModelId.value
   }
   await syncCurrentModelSettings(chat.value.init.conversation)
-  if (isStoryChat.value) {
-    params.storymode = true
-    params.auto_gen = Boolean(chat.value?.storyAutoSceneImage)
-  } else {
-    params.auto_gen = characterStore.isConversationAutoGenEnabled(curConversationId)
-  }
+  if (isStoryChat.value) params.storymode = true
+  // 与聊天页右侧栏共用同一个按会话的自动生图开关
+  params.auto_gen = characterStore.isConversationAutoGenEnabled(curConversationId)
   if (flag === 'continue') {
     params.continue = true
   } else {
@@ -2702,7 +2803,7 @@ const chatAction = async(flag) => {
     if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
       enqueueStreamingReply(getFinalReplyText(res), curConversationId)
     }
-    if (streamEnabled) await waitForStreamingReply()
+    if (streamEnabled) await waitForStreamingReply(curConversationId)
     // 聊天路由跳转（订阅 / 钻石不足）
     if (res.action) {
       // 同 chatMessage：用 parseActionParams 解析，避免 new URL 在非法 action 上抛错
@@ -3942,7 +4043,7 @@ const sendGift = async(giftid) => {
     if (streamEnabled && !receivedStreamChunk && characterStore.curConversationId === curConversationId) {
       enqueueStreamingReply(getFinalReplyText(res), curConversationId)
     }
-    if (streamEnabled) await waitForStreamingReply()
+    if (streamEnabled) await waitForStreamingReply(curConversationId)
 
     console.log('user chat res:', res)
     characterStore.addMessage({

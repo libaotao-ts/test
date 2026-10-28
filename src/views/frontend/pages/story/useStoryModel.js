@@ -10,6 +10,8 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 export const resolveStoryModel = async() => {
   const characterStore = useCharacterInfo()
 
+  // 「套用到所有角色」开着时，新会话直接用全局模型（和聊天页 addChat 一致）
+  if (characterStore.allCharactersModelId) return characterStore.allCharactersModelId
   if (characterStore.model) return characterStore.model
 
   try {

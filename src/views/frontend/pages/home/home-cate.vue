@@ -67,9 +67,12 @@
       </div>
       <button
         v-if="isBelow"
+        ref="mobileFilterTrigger"
         type="button"
         class="nav-mobile-filter-btn"
         :aria-label="t('home.openFilter')"
+        :aria-expanded="isMobileFilterOpen"
+        aria-controls="mobile-filter-panel"
         @click="isMobileFilterOpen = true"
       >
         <el-icon>
@@ -166,10 +169,14 @@
       @click.self="isMobileFilterOpen = false"
     >
       <section
+        id="mobile-filter-panel"
+        ref="mobileFilterPanel"
         class="mobile-filter-panel"
         role="dialog"
         aria-modal="true"
         :aria-label="t('home.filterDialog')"
+        tabindex="-1"
+        @keydown="handleMobileFilterKeydown"
         @touchstart.passive="handleMobilePanelTouchStart"
         @touchmove="preventMobilePanelScrollChain"
         @wheel="preventMobilePanelWheelChain"
@@ -187,12 +194,13 @@
             {{ option.label }}
           </button>
         </div>
-        <div class="mobile-category-list" aria-label="角色分类">
+        <div class="mobile-category-list" :aria-label="t('home.category')" role="group">
           <button
             v-for="item in categoryArray"
             :key="item.name"
             type="button"
             :class="{ active: activeCategory === item.name }"
+            :aria-pressed="activeCategory === item.name"
             @click="selectMobileCategory(item.name)"
           >
             {{ item.localized_name || item.name }}
@@ -220,6 +228,7 @@ import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import {
   computed,
+  nextTick,
   onActivated,
   onBeforeMount,
   onBeforeUnmount,
@@ -315,6 +324,10 @@ const homeInflightCount = ref(0)
 const isHomeLoading = computed(() => homeInflightCount.value > 0)
 const pendingHomeRequests = new Map()
 const pendingCategoryRequests = new Map()
+// 每个分类最新的请求令牌：只有最新请求可以复位该分类的 isLoading，
+// 避免旧请求晚返回时把新请求的加载状态提前关掉。
+const latestCategoryRequestTokens = new Map()
+let categoryRequestTokenSeed = 0
 // 组件是否已卸载：卸载后在途请求的异步回调不应再写组件状态
 let isUnmounted = false
 const navScroll = ref(null)
@@ -407,6 +420,81 @@ const preventMobilePanelWheelChain = (event: WheelEvent) => {
     event.preventDefault()
   }
 }
+const mobileFilterTrigger = ref<HTMLElement | null>(null)
+const mobileFilterPanel = ref<HTMLElement | null>(null)
+let lastFocusedBeforeMobileFilter: HTMLElement | null = null
+
+const MOBILE_FILTER_FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])'
+].join(',')
+
+const getMobileFilterFocusable = () => {
+  const panel = mobileFilterPanel.value
+  if (!panel) return []
+  return Array.from(panel.querySelectorAll<HTMLElement>(MOBILE_FILTER_FOCUSABLE_SELECTOR))
+    .filter((element) => element.getClientRects().length > 0)
+}
+
+const handleMobileFilterKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    isMobileFilterOpen.value = false
+    return
+  }
+  if (event.key !== 'Tab') return
+
+  const panel = mobileFilterPanel.value
+  if (!panel) return
+
+  const focusable = getMobileFilterFocusable()
+  if (!focusable.length) {
+    event.preventDefault()
+    panel.focus()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement as HTMLElement | null
+  const activeInside = Boolean(active && panel.contains(active))
+
+  if (event.shiftKey) {
+    if (!activeInside || active === panel || active === first) {
+      event.preventDefault()
+      last.focus()
+    }
+    return
+  }
+
+  if (!activeInside || active === panel || active === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+watch(
+  () => isMobileFilterOpen.value && isBelow.value,
+  async(open) => {
+    if (open) {
+      lastFocusedBeforeMobileFilter =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      await nextTick()
+      mobileFilterPanel.value?.focus()
+      return
+    }
+
+    const target = lastFocusedBeforeMobileFilter || mobileFilterTrigger.value
+    lastFocusedBeforeMobileFilter = null
+    await nextTick()
+    if (target && document.contains(target)) target.focus()
+  }
+)
 let genderRequestVersion = 0
 const changeGender = (gender: string) => {
   if (genderFilter.value === gender) return
@@ -475,6 +563,7 @@ onBeforeUnmount(() => {
   // 避免请求（网络慢/超时）未返回前 promise 闭包一直被组件持有
   pendingHomeRequests.clear()
   pendingCategoryRequests.clear()
+  latestCategoryRequestTokens.clear()
 })
 
 onUnmounted(() => {
@@ -658,6 +747,7 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
 
   const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
   let hasSendRequest = false
+  let requestToken = 0
 
   const request = (async() => {
     try {
@@ -667,6 +757,8 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
       targetCategoryFlag.isLoading = true
       setIsLoading(true)
       hasSendRequest = true
+      requestToken = ++categoryRequestTokenSeed
+      latestCategoryRequestTokens.set(targetCategory, requestToken)
 
       currentCharaterArraryIx.value = categoryArray.value.findIndex(
         (item) => item.name === targetCategory
@@ -708,7 +800,12 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
       console.error('get 请求失败:', error)
     } finally {
       pendingCategoryRequests.delete(requestKey)
-      if (!isUnmounted && hasSendRequest) {
+      if (
+        !isUnmounted &&
+        hasSendRequest &&
+        latestCategoryRequestTokens.get(targetCategory) === requestToken
+      ) {
+        latestCategoryRequestTokens.delete(targetCategory)
         targetCategoryFlag.isLoading = false
       }
     }

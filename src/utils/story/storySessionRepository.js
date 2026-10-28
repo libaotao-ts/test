@@ -148,6 +148,27 @@ export const deleteStorySession = (scope, sessionId) => enqueueWrite(scope, asyn
 })
 
 /**
+ * 只替换会话快照里的角色信息（头像 / 封面等短时效地址刷新后回写）。
+ * 不走 saveStorySession：那条路径会重算 updatedAt / revision / 预览文案，
+ * 刷新一张过期图片不应该把会话在列表里顶到最上面。
+ */
+export const updateStorySessionCharacter = (scope, sessionId, character) => {
+  if (!scope || !sessionId || !character) return Promise.resolve()
+  return enqueueWrite(scope, async() => {
+    // 先写完整记录再写索引，和 saveStorySession 一样保证索引行不会指向缺失的正文
+    const record = await db.getItem(recordKey(scope, sessionId))
+    if (record && record.scope === scope) {
+      await db.setItem(recordKey(scope, sessionId), { ...record, character: clone(character) })
+    }
+    const entries = await readIndex(scope)
+    if (!entries.some((entry) => entry.sessionId === sessionId)) return
+    await writeIndex(scope, entries.map((entry) => (entry.sessionId === sessionId
+      ? { ...entry, character: clone(character) }
+      : entry)))
+  })
+}
+
+/**
  * 找该角色最近一次有效剧场会话，返回完整记录（不是索引行）。
  * 索引行指向的完整记录可能因写入中断、手动清除而缺失 —— 这种失效行直接剔除，
  * 继续往更早的会话找；找不到返回 null（表示「确实没有历史」）。

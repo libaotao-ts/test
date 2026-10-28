@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-right-sidebar-wrapper">
+  <div class="chat-right-sidebar-wrapper" :class="{ 'is-switching': switching }">
     <!-- Right sidebar -->
     <div class="sidebar-body">
     <div class="mt-0 right_sidebar_logo">
@@ -518,6 +518,10 @@ const props = defineProps({
   runtimeCharacter: {
     type: Object,
     default: () => ({})
+  },
+  switching: {
+    type: Boolean,
+    default: false
   }
 })
 const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
@@ -1894,6 +1898,14 @@ const handleClick = myClickHandler
     width: 100%;
     min-width: 0;
     overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 180ms ease, transform 180ms ease;
+
+    &.is-switching {
+      opacity: 0.55;
+      transform: translateY(4px);
+    }
   }
 
   .sidebar-body {

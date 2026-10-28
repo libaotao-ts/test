@@ -15,9 +15,9 @@
         :key="character._id"
         class="feed-item"
         :character="character"
-        :active="index === playIndex"
-        :mount-video="Math.abs(index - windowIndex) <= 2"
-        :preload-video="Math.abs(index - windowIndex) <= 1"
+        :active="!setupCharacter && index === playIndex"
+        :mount-video="!setupCharacter && Math.abs(index - windowIndex) <= 2"
+        :preload-video="!setupCharacter && Math.abs(index - windowIndex) <= 1"
         :muted="isMuted"
         @start="onStart"
       />
@@ -215,11 +215,28 @@ const goToScene = (sessionId) => router.push({
   query: { sessionId }
 })
 
-// 点「開始你的故事」：先看这个角色有没有存过的剧场会话。
-// 有 → 直接回到上次流程（不建新会话、不请求接口）；没有 → 才开设定弹窗新建。
+// 剧场首屏的大图就是角色的 cover（头像是 avatar）。点击时先预热，
+// 打开设定弹窗 / 切到剧场时浏览器能直接命中缓存，不用从零握手再等下载。
+const preloadStoryMedia = (character) => {
+  const sources = [...new Set([character?.cover, character?.avatar].filter(Boolean))]
+  sources.forEach((src) => {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+  })
+}
+
+// 点「開始你的故事」：桌面端有历史会话就直接恢复、没有才开设定弹窗；
+// 手机端一律先跳「进入剧场」简介页，用户点「進入劇場」后再进场
+//（有历史会话也由简介页那一步去恢复，不再直接跳过简介）。
 const onStart = async(character) => {
   if (!character?.uuid || startingUuid.value) return
+  preloadStoryMedia(character)
   logEvent('click_story_start', { character: character.uuid })
+  if (!isDesktop.value) {
+    setupCharacter.value = character
+    return
+  }
   startingUuid.value = character.uuid
   try {
     const scope = resolveStoryScope(user.value?.user_id)

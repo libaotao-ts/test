@@ -157,7 +157,7 @@ import { settingStore } from '@/store/notPresist'
 import { getTask, getTaskReward } from '@/utils/api'
 import { parseActionParams } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -279,21 +279,29 @@ const removeCompletedSocialTasks = () => {
 }
 
 const saveCompletedSocialTask = (taskId) => {
-  const completedTaskIds = getCompletedSocialTaskIds()
-  completedTaskIds.add(taskId)
-  localStorage.setItem(
-    socialTaskStorageKey(user.value.user_id),
-    JSON.stringify([...completedTaskIds])
-  )
+  try {
+    const completedTaskIds = getCompletedSocialTaskIds()
+    completedTaskIds.add(taskId)
+    localStorage.setItem(
+      socialTaskStorageKey(user.value.user_id),
+      JSON.stringify([...completedTaskIds])
+    )
+  } catch (error) {
+    console.warn('保存已完成社群任务失败:', error)
+  }
 }
 
 const saveSocialTaskState = (taskId, state) => {
-  const states = getSocialTaskStates()
-  states[taskId] = state
-  localStorage.setItem(
-    socialTaskStateStorageKey(user.value.user_id),
-    JSON.stringify(states)
-  )
+  try {
+    const states = getSocialTaskStates()
+    states[taskId] = state
+    localStorage.setItem(
+      socialTaskStateStorageKey(user.value.user_id),
+      JSON.stringify(states)
+    )
+  } catch (error) {
+    console.warn('保存社群任务状态失败:', error)
+  }
 }
 
 const resolveTaskIcon = (icon) => {
@@ -396,6 +404,8 @@ const fetchTaskData = async() => {
   }
 }
 
+const claimingTaskIds = new Set()
+
 const rewardTask = async(data) => {
   const loading = ElLoading.service({
     lock: false,
@@ -404,95 +414,113 @@ const rewardTask = async(data) => {
     customClass: 'el-custom-loading'
   })
 
+  let res
   try {
-    const res = await getTaskReward({
+    res = await getTaskReward({
       userId: user.value?.user_id,
       taskId: data.task_id
     })
-    console.log('getTaskReward 响应:', res)
+  } catch (error) {
+    console.error('getTaskReward 请求失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    loading.close()
+    return
+  }
+
+  // 服务端已确认发奖：先展示奖励，再处理本地状态和列表刷新。
+  // 后续刷新失败不能回滚这次成功，也不能让用户以为没领到。
+  setStore.showGetGems = true
+  setStore.rewardGemsCount = res?.task && res.task.reward ? res.task.reward : '+'
+
+  try {
     saveCompletedSocialTask(data.task_id)
     socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => item.task_id !== data.task_id)
     mainStore.updateUser()
     mainStore.queryUserHistory()
     await fetchTaskData()
-
-    setStore.showGetGems = true
-    setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
   } catch (error) {
-    console.error('getTaskReward 请求失败:', error)
+    console.error('领奖后刷新任务失败:', error)
   } finally {
     loading.close()
   }
 }
 
 const claimTask = async(data) => {
-  const obj = parseActionParams(data.action)
-  const isSocialTask = socialTaskGroup.tasks.some(item => item.task_id === data.task_id)
-  const isDiscordTask = data.task_id === 'e56b3c19-8a74-4d20-bf61-3c9e7a2d5084'
+  const taskId = data?.task_id
+  if (!taskId || claimingTaskIds.has(taskId)) return
+  claimingTaskIds.add(taskId)
 
-  // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
-  // state: 0 待前往，1 待领取，2 已领取。
-  if (isSocialTask && data.state === 1) {
-    await rewardTask(data)
-    return
-  }
+  try {
+    const obj = parseActionParams(data.action)
+    const isSocialTask = socialTaskGroup.tasks.some(item => item.task_id === data.task_id)
+    const isDiscordTask = data.task_id === 'e56b3c19-8a74-4d20-bf61-3c9e7a2d5084'
 
-  // Discord 直接使用 url 跳转，不依赖 action 参数。
-  if (isDiscordTask && data.state === 0) {
-    window.open(data.url, '_blank', 'noopener,noreferrer')
-    data.state = 1
-    saveSocialTaskState(data.task_id, 1)
-    return
-  }
+    // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
+    // state: 0 待前往，1 待领取，2 已领取。
+    if (isSocialTask && data.state === 1) {
+      await rewardTask(data)
+      return
+    }
 
-  if (obj.action === 'action' && obj.type === 'elink') {
-    const url = obj.link || data.url
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer')
-      if (isSocialTask && data.state === 0) {
-        data.state = 1
-        saveSocialTaskState(data.task_id, 1)
+    // Discord 直接使用 url 跳转，不依赖 action 参数。
+    if (isDiscordTask && data.state === 0) {
+      window.open(data.url, '_blank', 'noopener,noreferrer')
+      data.state = 1
+      saveSocialTaskState(data.task_id, 1)
+      return
+    }
+
+    if (obj.action === 'action' && obj.type === 'elink') {
+      const url = obj.link || data.url
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+        if (isSocialTask && data.state === 0) {
+          data.state = 1
+          saveSocialTaskState(data.task_id, 1)
+        }
       }
+      return
     }
-    return
-  }
 
-  if (obj.action === 'store') {
-    setStore.showBenefits = false
-    if (!isStoreRoute(route)) {
-      router.push({ path: getStorePath() })
+    if (obj.action === 'store') {
+      setStore.showBenefits = false
+      if (!isStoreRoute(route)) {
+        router.push({ path: getStorePath() })
+      }
+      // router.push({
+      //   path: '/store',
+      //   query: {
+      //     isTask: 'true'
+      //   }
+      // })
     }
-    // router.push({
-    //   path: '/store',
-    //   query: {
-    //     isTask: 'true'
-    //   }
-    // })
-  }
 
-  if (obj.action === 'chat') {
-    setStore.showBenefits = false
-    router.push('/home')
-  }
+    if (obj.action === 'chat') {
+      setStore.showBenefits = false
+      router.push('/home')
+    }
 
-  if (obj.action == 'action') {
-    action({
-      title: obj?.title || t('create.tips'),
-      message: obj?.message || t('benefits.notMeetingConditionsForReceiving'),
-      type: 'warn',
-      confirmText: obj?.confirmTitle || t('common.ok')
-    })
-    return
-  }
+    if (obj.action == 'action') {
+      action({
+        title: obj?.title || t('create.tips'),
+        message: obj?.message || t('benefits.notMeetingConditionsForReceiving'),
+        type: 'warn',
+        confirmText: obj?.confirmTitle || t('common.ok')
+      })
+      return
+    }
 
-  // state 1 未领取 2 已领取
-  if (obj.action === 'reward') {
-    await rewardTask(data)
-  }
+    // state 1 未领取 2 已领取
+    if (obj.action === 'reward') {
+      await rewardTask(data)
+    }
 
-  if (obj.action === 'login') {
-    // setStore.showBenefits = false
-    setStore.showLogin = true
+    if (obj.action === 'login') {
+      // setStore.showBenefits = false
+      setStore.showLogin = true
+    }
+  } finally {
+    claimingTaskIds.delete(taskId)
   }
 }
 </script>

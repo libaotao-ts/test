@@ -28,7 +28,7 @@
         @click="clickItem(item)"
       >
         <div class="item-avatar">
-          <el-image class="avatar-safe" fit="cover" :src="itemAvatar(item)" @error="handleItemAvatarError(item)">
+          <el-image class="avatar-safe" fit="cover" :src="itemAvatar(item)" @error="handleItemAvatarError(item, $event)">
             <template #placeholder>
               <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -99,7 +99,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
-import { deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope } from '@/utils/story/storySessionRepository'
+import { deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -117,30 +117,62 @@ const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
 
-// 记录已尝试刷新过的角色 ID，避免重复请求
-const refreshedIds = new Set()
+// 角色头像/封面是服务端下发的短时效签名地址（icdn1），过期后加载必然失败。
+// 列表头像报错时重新请求角色信息换一套新地址；同一角色只请求一次，
+// 聊天条目和故事条目共用同一份请求结果。
+const characterMediaRequests = new Map()
 
-// 头像加载失败时，重新获取角色信息以获取新的 URL
-const handleAvatarError = async(item) => {
-  const characterId = item.info?.uuid
-  if (!characterId || !user.value?.user_id || refreshedIds.has(characterId)) return
-  refreshedIds.add(characterId)
+const itemCharacterUuid = (item) => (item.kind === 'chat'
+  ? (item.raw.info?.uuid || '')
+  : (item.raw.characterUuid || item.raw.character?.uuid || ''))
 
-  try {
-    const res = await queryCharacter({
+const fetchFreshCharacterMedia = (characterUuid) => {
+  if (!characterUuid || !user.value?.user_id) return null
+  if (!characterMediaRequests.has(characterUuid)) {
+    const request = queryCharacter({
       userId: user.value.user_id,
-      characterId: [characterId]
+      characterId: [characterUuid]
     })
-    const info = Array.isArray(res) ? res[0] : null
-    if (info?.uuid) {
-      characterStore.updateCharacterImages({
-        avatar: info.avatar,
-        cover: info.cover
-      }, item.init?.conversation)
-    }
-  } catch (error) {
-    console.error('refresh avatar url failed:', error)
+      .then((res) => (Array.isArray(res) ? res[0] : null))
+      .catch((error) => {
+        console.error('刷新角色图片地址失败:', error)
+        return null
+      })
+    characterMediaRequests.set(characterUuid, request)
   }
+  return characterMediaRequests.get(characterUuid)
+}
+
+// 故事会话的头像取自本地保存的角色快照，换到新地址后要一起写回快照，
+// 否则下次打开列表还会拿着过期地址再失败一遍。
+const applyStoryCharacterMedia = (session, info) => {
+  const current = session.character || {}
+  const fresh = {
+    ...current,
+    avatar: info.avatar || current.avatar,
+    cover: info.cover || current.cover,
+    webp_cover: info.webp_cover || current.webp_cover,
+    thumbnail_cover: info.thumbnail_cover || current.thumbnail_cover
+  }
+  session.character = fresh
+  updateStorySessionCharacter(storyScope.value, session.sessionId, fresh).catch((error) => {
+    console.error('保存角色图片地址失败:', error)
+  })
+}
+
+const handleItemAvatarError = async(item) => {
+  const info = await fetchFreshCharacterMedia(itemCharacterUuid(item))
+  if (!info) return
+  if (item.kind === 'chat') {
+    characterStore.updateCharacterImages({
+      avatar: info.avatar,
+      cover: info.cover
+    }, item.raw.init?.conversation)
+    return
+  }
+  // 列表可能在请求期间重建过，按 sessionId 找当前这一条再写入
+  const session = storySessions.value.find((entry) => entry.sessionId === item.sessionId)
+  if (session) applyStoryCharacterMedia(session, info)
 }
 
 const goHome = () => {
@@ -278,10 +310,6 @@ const itemDate = (item) => (item.kind === 'chat'
   : dateFormate(item.raw.updatedAt))
 
 const isActiveItem = (item) => item.kind === 'chat' && item.conversation === characterStore.curConversationId
-
-const handleItemAvatarError = (item) => {
-  if (item.kind === 'chat') handleAvatarError(item.raw)
-}
 
 // 点故事会话＝直接进入该角色最近一次剧场（和故事流里点「開始你的故事」同一条路径）。
 // 注意：列表可能是缓存过的（/chat 是 keepAlive，侧栏不会每次重建），
