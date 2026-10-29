@@ -485,6 +485,8 @@
     "firstMessageReward": "Sende deine erste Nachricht und erhalte Juwelen. Nicht sicher, was du sagen sollst? Nutze die Chat-Inspiration.",
     "firstMessageRewardIconAlt": "Juwelen-Belohnung",
     "useInspiration": "Idee ausprobieren",
+    "inspirationTitle": "Chat-Inspiration",
+    "refreshInspiration": "Chat-Inspiration aktualisieren",
     "review": {
       "like": "Gefällt mir",
       "title": "Wie war diese Antwort?",
@@ -558,6 +560,7 @@
     "saving": "Wird gespeichert…",
     "currentMemoryUsage": "Aktuelle Speichernutzung",
     "maxMemoryLimit": "Maximales Speicherlimit",
+    "dragMemoryHint": "Ziehe den Regler, um das Gedächtnis des Charakters zu erhöhen",
     "globalModelApply": "Globale Modellanwendung",
     "applyToAllCharacters": "Auf alle Charaktere anwenden",
     "applyToCurrentCharacter": "Auf aktuellen Charakter anwenden",

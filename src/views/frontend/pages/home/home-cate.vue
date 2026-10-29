@@ -106,6 +106,7 @@
             :item="item"
             :skuList="skuList"
             :eager="index < EAGER_CARD_COUNT"
+            @images-refreshed="handleCharacterImagesRefreshed"
           />
         </div>
       </div>
@@ -271,6 +272,23 @@ const getCharacterCacheKey = (categoryName: string, gender = genderFilter.value)
 const getCharacterIdentity = (character) => {
   return character?.uuid || character?.sku || character?._id || ''
 }
+const CHARACTER_IMAGE_FIELDS = ['cover', 'webp_cover', 'thumbnail_cover', 'avatar']
+const handleCharacterImagesRefreshed = (payload) => {
+  const characterId = String(payload?.uuid || '').trim()
+  if (!characterId) return
+
+  // 图片续签成功后同步更新已加载的列表缓存，切换分类或重新挂载时不再使用旧签名地址。
+  Object.values(characterCache.value).forEach((cache: any) => {
+    if (!Array.isArray(cache?.arr)) return
+    cache.arr.forEach((character) => {
+      if (getCharacterIdentity(character) !== characterId) return
+      CHARACTER_IMAGE_FIELDS.forEach((field) => {
+        const value = String(payload?.[field] || '').trim()
+        if (value) character[field] = value
+      })
+    })
+  })
+}
 const getCharacterCardIdentity = (character) => {
   const name = String(character?.name || '').trim().toLowerCase()
   const cover = String(
@@ -284,6 +302,21 @@ const normalizeGender = (value) => {
   if (['1', 'female', 'woman', 'f'].includes(gender)) return 'female'
   if (['2', 'male', 'man', 'm'].includes(gender)) return 'male'
   return gender
+}
+const HOME_GENDER_FILTER_KEY = 'home-gender-filter'
+const readGenderFilter = () => {
+  try {
+    return String(sessionStorage.getItem(HOME_GENDER_FILTER_KEY) || '')
+  } catch {
+    return ''
+  }
+}
+const saveGenderFilter = (gender: string) => {
+  try {
+    sessionStorage.setItem(HOME_GENDER_FILTER_KEY, gender)
+  } catch {
+    // 某些隐私模式下 sessionStorage 不可用，不影响首页筛选功能。
+  }
 }
 const filterCharactersByGender = (characters, selectedGender) => {
   const targetGender = normalizeGender(selectedGender)
@@ -391,7 +424,9 @@ const genderOptions = computed(() => [
   { label: t('home.male'), value: '2' },
   { label: t('home.all'), value: '' }
 ])
-const genderFilter = ref('')
+// 首页组件从聊天页返回后可能会重新挂载，筛选条件不能只保存在组件 ref 中。
+// 用 sessionStorage 保留当前标签页内的选择，刷新页面或返回首页时仍能恢复。
+const genderFilter = ref(readGenderFilter())
 const isMobileFilterOpen = ref(false)
 let mobilePanelTouchY = 0
 const handleMobilePanelTouchStart = (event: TouchEvent) => {
@@ -499,6 +534,7 @@ let genderRequestVersion = 0
 const changeGender = (gender: string) => {
   if (genderFilter.value === gender) return
   genderFilter.value = gender
+  saveGenderFilter(gender)
   genderRequestVersion += 1
 
   const targetCategory = activeCategory.value || homeCategory.value
@@ -572,6 +608,12 @@ onUnmounted(() => {
 })
 
 onActivated(() => {
+  // 首页被 keep-alive 恢复时，以当前标签页保存的筛选值为准，避免按钮状态
+  // 和返回后实际发起请求使用的性别不一致。
+  const storedGender = readGenderFilter()
+  if (storedGender !== genderFilter.value) {
+    changeGender(storedGender)
+  }
   // keepAlive 恢复时，检查路由参数是否需要切换分类
   syncFromRoute()
 })
@@ -620,7 +662,8 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
 
 // 获取首页popular数据
 const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVersion = genderRequestVersion) => {
-  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}:${genderFilter.value}${forceRefresh ? `:refresh:${requestVersion}` : ''}`
+  const requestGender = genderFilter.value
+  const requestKey = `${user.value?.user_id || 'guest'}:${targetPage}:${requestGender}${forceRefresh ? `:refresh:${requestVersion}` : ''}`
   const pendingRequest = pendingHomeRequests.get(requestKey)
   if (pendingRequest && !forceRefresh) {
     return pendingRequest
@@ -644,7 +687,7 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
       const params = {
         page: targetPage,
         userId: user.value?.user_id,
-        ...(genderFilter.value ? { gender: genderFilter.value } : {})
+        ...(requestGender ? { gender: requestGender } : {})
       }
       const res = await getHomeData(params)
 
@@ -679,10 +722,10 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
 
       // 加载当前展示的分类
       if (Array.isArray(res.characters) && (res.characters.length || (forceRefresh && targetPage === 1))) {
-        const cacheKey = getCharacterCacheKey(res.name)
+        const cacheKey = getCharacterCacheKey(res.name, requestGender)
         const genderMatchedCharacters = filterCharactersByGender(
           res.characters,
-          genderFilter.value
+          requestGender
         )
         const characters = mergeUniqueCharacters([], genderMatchedCharacters)
         // 如果当前分类有缓存，则将数据添加到缓存中（追加缓存）

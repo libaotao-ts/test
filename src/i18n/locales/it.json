@@ -485,6 +485,8 @@
     "firstMessageReward": "Invia il tuo primo messaggio e ottieni gemme. Non sai cosa dire? Usa l'ispirazione della chat.",
     "firstMessageRewardIconAlt": "Ricompensa in gemme",
     "useInspiration": "Prova un'idea",
+    "inspirationTitle": "Ispirazione chat",
+    "refreshInspiration": "Aggiorna l'ispirazione della chat",
     "review": {
       "like": "Mi piace",
       "title": "Come ti è sembrata questa risposta?",
@@ -558,6 +560,7 @@
     "saving": "Salvataggio…",
     "currentMemoryUsage": "Uso attuale della memoria",
     "maxMemoryLimit": "Limite massimo della memoria",
+    "dragMemoryHint": "Trascina il cursore per aumentare la memoria del personaggio",
     "globalModelApply": "Applicazione globale del modello",
     "applyToAllCharacters": "Applica a tutti i personaggi",
     "applyToCurrentCharacter": "Applica al personaggio attuale",

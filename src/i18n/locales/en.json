@@ -477,6 +477,8 @@
     "firstMessageReward": "Send your first message and get gems. Not sure what to say? Use chat inspiration.",
     "firstMessageRewardIconAlt": "Gem reward",
     "useInspiration": "Try an idea",
+    "inspirationTitle": "Chat Inspiration",
+    "refreshInspiration": "Refresh chat inspiration",
     "review": {
       "like": "Like",
       "title": "How was this reply?",
@@ -551,6 +553,7 @@
     "saving": "Saving…",
     "currentMemoryUsage": "Current memory usage",
     "maxMemoryLimit": "Maximum memory limit",
+    "dragMemoryHint": "Drag the slider to increase the character's memory",
     "applyToCurrentCharacter": "Apply to current character",
     "chooseChatModel": "Choose chat model",
     "noAvailableModels": "No models available",

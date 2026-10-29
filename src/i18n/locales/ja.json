@@ -485,6 +485,8 @@
     "firstMessageReward": "最初のメッセージを送ってジェムを獲得。何を話せばいいかわからない？チャットのインスピレーションを使おう。",
     "firstMessageRewardIconAlt": "ジェム報酬",
     "useInspiration": "アイデアを試す",
+    "inspirationTitle": "チャットのインスピレーション",
+    "refreshInspiration": "チャットのインスピレーションを更新",
     "review": {
       "like": "いいね",
       "title": "この返信はいかがでしたか？",
@@ -558,6 +560,7 @@
     "saving": "保存中…",
     "currentMemoryUsage": "現在のメモリ使用量",
     "maxMemoryLimit": "最大メモリ上限",
+    "dragMemoryHint": "スライダーをドラッグしてキャラクターの記憶を増やします",
     "globalModelApply": "グローバルモデル適用",
     "applyToAllCharacters": "すべてのキャラクターに適用",
     "applyToCurrentCharacter": "現在のキャラクターに適用",

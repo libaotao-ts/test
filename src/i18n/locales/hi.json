@@ -485,6 +485,8 @@
     "firstMessageReward": "अपना पहला संदेश भेजें और जेम्स पाएं। समझ नहीं आ रहा क्या कहें? चैट इंस्पिरेशन का उपयोग करें।",
     "firstMessageRewardIconAlt": "जेम इनाम",
     "useInspiration": "एक आइडिया आज़माएं",
+    "inspirationTitle": "चैट प्रेरणा",
+    "refreshInspiration": "चैट प्रेरणा रीफ़्रेश करें",
     "review": {
       "like": "पसंद करें",
       "title": "यह उत्तर कैसा रहा?",
@@ -558,6 +560,7 @@
     "saving": "सेव हो रहा है…",
     "currentMemoryUsage": "वर्तमान मेमोरी उपयोग",
     "maxMemoryLimit": "अधिकतम मेमोरी सीमा",
+    "dragMemoryHint": "पात्र की मेमोरी बढ़ाने के लिए स्लाइडर खींचें",
     "globalModelApply": "ग्लोबल मॉडल लागू करें",
     "applyToAllCharacters": "सभी पात्रों पर लागू करें",
     "applyToCurrentCharacter": "वर्तमान पात्र पर लागू करें",

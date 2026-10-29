@@ -89,6 +89,7 @@
 
 <script setup>
 import { claimInviteReward, getInviteReward } from '@/utils/api'
+import { useMainStore } from '@/store/main'
 import { ElMessage } from 'element-plus'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -106,6 +107,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 const action = inject('actionDialog')
+const mainStore = useMainStore()
 const { t } = useI18n()
 const INVITE_REWARD_GEMS = 100
 const inviteLoading = ref(false)
@@ -136,6 +138,7 @@ const fetchInviteInfo = async() => {
 			inviter_reward_gems: response?.inviter_reward_gems || 0,
 			redeemed: Boolean(response?.redeemed)
 		}
+		await mainStore.updateUser()
 	} catch (error) {
 		console.error('获取邀请信息失败:', error)
 	} finally {
@@ -258,6 +261,7 @@ const redeemInviteCode = async() => {
 			code: inviteCode.value.trim().toUpperCase()
 		}, { silent: true })
 		inviteInfo.value.redeemed = true
+		await mainStore.updateUser()
 		ElMessage.success(t('benefits.invite.success'))
 	} catch (error) {
 		console.error('使用邀请码失败:', error)

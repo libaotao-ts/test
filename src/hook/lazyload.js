@@ -29,7 +29,11 @@ export default (app) => {
         const nextSrc = el.dataset.src || ''
         if (!nextSrc || nextSrc === el.__lazy_last_src) return
         el.onerror = () => {
-          el.src = errorImg
+          // 使用 manual-error 的页面会在 @error 中执行自己的图片降级链路。
+          // 这里不能再抢先写入错误图，否则备用图加载前会短暂或永久显示错误图。
+          if (!binding.modifiers?.['manual-error']) {
+            el.src = errorImg
+          }
           // 元素若自带 @error（例如侧边栏走接口换取新签名地址），
           // 用 .noreload 修饰符关掉这里的整页刷新，避免两个机制互相竞争：
           // 整页重载会把接口刚拿回的新地址丢掉。
