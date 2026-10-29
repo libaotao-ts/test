@@ -117,11 +117,13 @@ const characterInfoHook = defineStore('info', {
       this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
     // 剧场 → 聊天模式：把剧场会话临时挂进会话列表，聊天页就能按普通会话渲染气泡。
-    // 带 isStorySession 标记：左侧会话列表和「进入角色聊天」的查找都会跳过它；
-    // 离开聊天页时再移除，避免在本地会话列表里留下副本。
+    // 最多保留最近 3 个剧场会话，A/B/C 切换时各自的聊天实例可以继续复用。
     activateStoryChat(newChat: Chat) {
-      this.chatArr = this.chatArr.filter((item: any) => !item.isStorySession)
-      this.chatArr.unshift(newChat)
+      const storyChats = this.chatArr
+        .filter((item: any) => item.isStorySession && item.storySessionId !== newChat.storySessionId)
+        .slice(0, 2)
+      const normalChats = this.chatArr.filter((item: any) => !item.isStorySession)
+      this.chatArr = [newChat, ...storyChats, ...normalChats]
       this.curConversationId = newChat.init.conversation
       this.markConversationRead(newChat.init.conversation)
     },

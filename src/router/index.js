@@ -279,8 +279,7 @@ const routes = [
     }
   },
   {
-    // 渲染用的会话快照存放在 story-session IndexedDB 仓库，query 只传 sessionId；
-    // 刷新时页面先尝试 hydrate 本地记录，找不到才回故事流。
+    // 界面 2 由 App.vue 中独立的 KeepAlive(max=3) 管理，这里不能再加入全局 cachedViews。
     path: '/:lang?/story/scene',
     name: 'story-scene',
     component: () => import('@/views/frontend/pages/story/StoryScene.vue'),

@@ -96,7 +96,7 @@
                   <p
                     v-for="(i, textIndex) in splitText(block.text)"
                     :key="`${textIndex}-${i.text}`"
-                    :class="i.type === 3 ? 'text2' : ''"
+                    :class="{ 'text2': i.type === 3, 'text-bold': i.type === 1 }"
                   >
                     {{ i.text }}
                   </p>
@@ -181,7 +181,7 @@
                   <p
                     v-for="(i, textIndex) in splitText(block.text)"
                     :key="`${textIndex}-${i.text}`"
-                    :class="i.type === 3 ? 'text2' : ''"
+                    :class="{ 'text2': i.type === 3, 'text-bold': i.type === 1 }"
                   >
                     {{ i.text }}
                   </p>
@@ -358,7 +358,7 @@
               <p
                 v-for="(i, textIndex) in splitStreamingText(streamingReply)"
                 :key="`stream-${textIndex}`"
-                :class="i.type === 3 ? 'text2' : ''"
+                :class="{ 'text2': i.type === 3, 'text-bold': i.type === 1 }"
               >
                 {{ i.text }}
               </p>
@@ -833,6 +833,7 @@ import {
 } from '@/utils/story/storyChatAdapter'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { useRoute } from 'vue-router'
 
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
@@ -888,6 +889,7 @@ import { logEvent } from '@/utils/logger'
 const characterStore = useCharacterInfo()
 const mainStore = useMainStore()
 const setStore = settingStore()
+const route = useRoute()
 const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
 const attrs = useAttrs()
@@ -971,6 +973,7 @@ const isFemaleCharacter = computed(() => characterGender.value === 'female')
 // 剧场 → 聊天模式：这条会话是剧场会话的聊天视图。
 const isStoryChat = computed(() => Boolean(chat.value?.isStorySession))
 const storyChatSessionId = computed(() => chat.value?.storySessionId || '')
+const storyChatReturnSessionId = computed(() => String(route.query.storySessionId || storyChatSessionId.value || ''))
 
 // 复制 / 编辑的判据：角色是当前用户自己建的 → 编辑，否则才是复制。
 // 口径与角色主页一致（role-info 的 isMyCharacter）；会话资料缺 user_id 时用运行时补全的那份兜底。
@@ -1415,6 +1418,16 @@ const goBack = () => {
   }
 
   isPageActive.value = false
+  // 从剧场进入的聊天模式：返回当前这条界面 2 会话，不依赖 /chat 历史栈
+  if (storyChatReturnSessionId.value) {
+    router.replace({
+      name: 'story-scene',
+      params: route.params.lang ? { lang: route.params.lang } : {},
+      query: { sessionId: storyChatReturnSessionId.value }
+    })
+    return
+  }
+
   const hasBackRoute = Boolean(window.history.state?.back)
   if (hasBackRoute) {
     router.back()
@@ -2531,20 +2544,56 @@ const splitText = (text) => {
   return result
 }
 
-// 流式回复中，引号内容可能暂时还没有生成结束。
-// splitText 只识别完整的引号片段，未闭合时会把片段当成普通文本，导致整段显示为橘黄色。
-// 流式渲染时将未闭合的引号片段先按引用样式显示，后续字符到达后再由 splitText 正常解析。
+// 流式回复中，Markdown 的「**」是一个完整的粗体标记，不能按两个普通字符渲染。
+// SSE 可能把它拆开（先收到「*」，下一次才收到第二个「*」），所以这里按标记状态解析：
+// 开始/结束的 ** 都不显示，正文直接进入粗体；未闭合时也先保持粗体，不会出现孤立星号。
 const splitStreamingText = (text) => {
   const value = String(text || '')
-  const quoteCount = (value.match(/"/g) || []).length
-  if (quoteCount % 2 === 0) return splitText(value)
+  const result = []
+  let cursor = 0
+  let segmentStart = 0
+  let bold = false
 
-  const openingQuoteIndex = value.lastIndexOf('"')
-  const prefix = value.slice(0, openingQuoteIndex)
-  return [
-    ...splitText(prefix),
-    { type: 2, text: value.slice(openingQuoteIndex) }
-  ]
+  const pushSegment = (end) => {
+    if (end <= segmentStart) return
+    result.push({ type: bold ? 1 : 3, text: value.slice(segmentStart, end) })
+  }
+
+  while (cursor < value.length) {
+    if (value.startsWith('**', cursor)) {
+      pushSegment(cursor)
+      bold = !bold
+      cursor += 2
+      segmentStart = cursor
+      continue
+    }
+
+    // 引号样式沿用正式消息；粗体内部的引号属于粗体正文，不单独拆色。
+    if (!bold && value[cursor] === '"') {
+      const closingQuote = value.indexOf('"', cursor + 1)
+      if (closingQuote < 0) {
+        pushSegment(cursor)
+        result.push({ type: 2, text: value.slice(cursor) })
+        segmentStart = value.length
+        break
+      }
+      pushSegment(cursor)
+      result.push({ type: 2, text: value.slice(cursor, closingQuote + 1) })
+      cursor = closingQuote + 1
+      segmentStart = cursor
+      continue
+    }
+    cursor += 1
+  }
+
+  // 末尾只有一个 * 时先不展示它：下一次 delta 若补成 **，它就是标记；
+  // 若最终确实是字面量 *，正式消息仍由 splitText 处理，不影响最终内容。
+  const hasPendingMarker = value.endsWith('*') && !value.endsWith('**')
+  const end = hasPendingMarker ? value.length - 1 : value.length
+  pushSegment(end)
+
+  if (!result.length && !hasPendingMarker) result.push({ type: 3, text: value })
+  return result
 }
 
 /**
@@ -4716,6 +4765,10 @@ const PhotoClick = (img, Index) => {
 
               .text2 {
                 color: #df8461;
+              }
+
+              .text-bold {
+                font-weight: 700;
               }
 
               .masked {

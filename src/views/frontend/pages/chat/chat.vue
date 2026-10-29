@@ -19,12 +19,14 @@ import { queryCharacter } from '@/utils/api'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onActivated, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 const setStore = settingStore()
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isWideDesktop = useMediaQuery('(min-width: 1025px)')
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
+const route = useRoute()
 const { user } = storeToRefs(mainStore)
 const { character } = storeToRefs(characterStore)
 
@@ -77,8 +79,6 @@ const showChatSidebar = computed(() =>
 // 离开聊天页时收起手机端浮层，避免下次进入时列表还盖在聊天上
 onDeactivated(() => {
   setStore.mobileChatGroupOpen = false
-  // 剧场会话只是聊天模式的临时副本：离开聊天页就撤掉，别混进本地会话列表
-  characterStore.deactivateStoryChat()
 })
 
 // 全局注册的组件直接使用，无需导入

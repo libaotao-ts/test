@@ -60,6 +60,7 @@ const normalizeRecord = (record, scope) => {
     ui: {
       captionText: String(ui.captionText || ''),
       beatImage: String(ui.beatImage || ''),
+      images: clone(Array.isArray(ui.images) ? ui.images : []),
       choices: clone(Array.isArray(ui.choices) ? ui.choices : []),
       panelOpen: Boolean(ui.panelOpen),
       inputOpen: Boolean(ui.inputOpen),
@@ -225,6 +226,7 @@ export const createStorySessionRecord = ({
     ui: {
       captionText: openingContent,
       beatImage: openingImage,
+      images: openingImage ? [openingImage] : [],
       choices: [],
       panelOpen: false,
       inputOpen: false,

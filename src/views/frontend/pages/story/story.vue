@@ -233,6 +233,8 @@ const onStart = async(character) => {
   if (!character?.uuid || startingUuid.value) return
   preloadStoryMedia(character)
   logEvent('click_story_start', { character: character.uuid })
+  // 从界面 1 开启新一轮故事链，不能沿用上一轮 A/B/C/D 的返回栈
+  mainStore.resetStorySceneSessions()
   if (!isDesktop.value) {
     setupCharacter.value = character
     return

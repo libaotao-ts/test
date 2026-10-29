@@ -1,11 +1,13 @@
 <template>
   <aside class="story-scene-sidebar" aria-label="Story profile sidebar">
     <header class="story-sidebar-profile">
-      <img class="story-sidebar-avatar" :src="avatarSrc" alt="" @error="avatarSrc = IMG_DEFAULT" />
-      <div class="story-sidebar-profile-copy">
-        <h2>{{ characterName }}</h2>
-        <p>{{ authorName }}</p>
-      </div>
+      <button class="story-sidebar-profile-link pointer" type="button" @click="openCharacterProfile">
+        <img class="story-sidebar-avatar" :src="avatarSrc" alt="" @error="avatarSrc = IMG_DEFAULT" />
+        <div class="story-sidebar-profile-copy">
+          <h2>{{ characterName }}</h2>
+          <p>{{ authorName }}</p>
+        </div>
+      </button>
       <!-- 窄屏侧栏是全屏浮层，需要一个自己的关闭入口（桌面端用设置按钮开合） -->
       <button class="story-sidebar-close pointer" type="button" :aria-label="$t('common.close')" @click="emit('close')">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -133,6 +135,7 @@
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import StorySettingsPanel from './StorySettingsPanel.vue'
 import { fetchOtherStoriesPage, getCachedOtherStories, loadOtherStories } from './storyOtherStories'
 
@@ -157,6 +160,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore', 'open-story'])
 const { t } = useI18n()
+const router = useRouter()
 const tabs = [
   { id: 'resources', label: 'story.other' },
   { id: 'settings', label: 'story.settings' }
@@ -178,6 +182,12 @@ const authorName = computed(() => {
   const c = props.character || {}
   return c.user_info?.name || c.user_info?.nickname || c.author_name || c.creator_name || c.author?.name || ''
 })
+
+const openCharacterProfile = () => {
+  const characterId = String(props.character?.uuid || '').trim()
+  if (!characterId) return
+  router.push({ name: 'character', params: { characterId } })
+}
 const personality = computed(() => {
   const value = props.character?.personality
   return Array.isArray(value) ? value.filter(Boolean) : []
@@ -340,8 +350,23 @@ onBeforeUnmount(stopResourceObserver)
   gap: 0.7rem;
   padding: 1.1rem 1rem 0.55rem;
 }
-.story-sidebar-avatar { width: 3.1rem; height: 3.1rem; flex: 0 0 auto; border-radius: 50%; object-fit: cover; }
 .story-sidebar-profile-copy { flex: 1; min-width: 0; }
+.story-sidebar-profile-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.story-sidebar-profile-link:hover .story-sidebar-profile-copy h2 { color: #ffef63; }
+.story-sidebar-profile-link:hover .story-sidebar-avatar { transform: scale(1.05); }
+.story-sidebar-avatar { width: 3.1rem; height: 3.1rem; flex: 0 0 auto; border-radius: 50%; object-fit: cover; transition: transform 0.2s ease; }
 .story-sidebar-profile-copy h2 { margin: 0; overflow: hidden; font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; }
 .story-sidebar-profile-copy p { margin: 0.25rem 0 0; color: #c3a0ff; font-size: 0.82rem; }
 .story-sidebar-close {

@@ -24,9 +24,28 @@ const userMainStoreHook = defineStore('main', {
     purchase: [], // 购买项
     skuList: [], // 商品是否付费列表
     gemHistory: [], // 消费记录
-    cachedViews: [] // 缓存的路由
+    cachedViews: [], // 缓存的路由
+    // 界面 2 最近访问的剧场会话链，最多保留 3 个；用于返回链而不是浏览器历史栈。
+    storySceneSessionStack: []
   }),
   actions: {
+    // 进入界面 2 时记录最近 3 个故事，A → B → C → D 后为 B/C/D。
+    touchStorySceneSession(sessionId) {
+      if (!sessionId) return
+      this.storySceneSessionStack = [
+        ...this.storySceneSessionStack.filter(item => item !== sessionId),
+        sessionId
+      ].slice(-3)
+    },
+    // 当前故事返回时从链尾移除，并返回剩余链尾；没有剩余就回界面 1。
+    popStorySceneSession(sessionId) {
+      const stack = this.storySceneSessionStack.filter(item => item !== sessionId)
+      this.storySceneSessionStack = stack
+      return stack[stack.length - 1] || ''
+    },
+    resetStorySceneSessions() {
+      this.storySceneSessionStack = []
+    },
     // updateSubscription(data) {
 
     // },

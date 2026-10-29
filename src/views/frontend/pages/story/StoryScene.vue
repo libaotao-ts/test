@@ -76,18 +76,36 @@
               class="story-scene-message"
               :class="{ 'is-user': event.role === 'user' }"
             >
-              <p class="story-scene-text">{{ event.content }}</p>
+              <p class="story-scene-text">
+                <template v-for="(part, textIndex) in splitStoryText(event.content)" :key="`${event.id}-text-${textIndex}`">
+                  <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                </template>
+              </p>
               <img
-                v-if="event.image"
+                v-for="(image, imageIndex) in (event.images || (event.image ? [event.image] : []))"
+                :key="`${event.id}-image-${imageIndex}`"
                 class="story-scene-image"
-                :src="event.image"
+                :src="image"
                 alt=""
                 @click.stop
                 @error="onBeatImageError"
               />
             </article>
             <article v-if="streamingText" key="__streaming__" class="story-scene-message is-streaming">
-              <p class="story-scene-text">{{ streamingText }}</p>
+              <p class="story-scene-text">
+                <template v-for="(part, textIndex) in splitStoryText(streamingText)" :key="`stream-text-${textIndex}`">
+                  <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                </template>
+              </p>
+              <img
+                v-for="(image, imageIndex) in streamingImages"
+                :key="`stream-image-${imageIndex}`"
+                class="story-scene-image"
+                :src="image"
+                alt=""
+                @click.stop
+                @error="onBeatImageError"
+              />
             </article>
           </TransitionGroup>
         </div>
@@ -378,6 +396,7 @@ const characterName = computed(() => character.value?.name || character.value?.o
 const captionText = ref('')
 // 流式返回期间先显示已经收到的片段，接口结束后再落到 captionText。
 const streamingText = ref('')
+const streamingImages = ref([])
 // 打字机队列：接口的 chunk 往往是一段一段到达的，直接往界面拼接会一顿一顿。
 // 先把字符排进缓冲，再按固定节奏逐字吐出来（和聊天页同一套观感）。
 const STREAM_CHAR_INTERVAL = 20
@@ -415,11 +434,16 @@ const appendStreamingText = (chunk) => {
   streamChars.push(...Array.from(text))
   startStreamTyping()
 }
+const appendStreamingPayload = (payload) => {
+  const images = getStoryResponseImages(payload)
+  if (images.length) streamingImages.value = [...new Set([...streamingImages.value, ...images])]
+}
 const clearStreamingText = () => {
   streamChars = []
   stopStreamTimer()
   settleStreamDrain()
   streamingText.value = ''
+  streamingImages.value = []
 }
 // 请求结束 ≠ 界面已经吐完：等缓冲清空再落最终消息，
 // 否则最后一段会被「最终消息」突然替换，看起来像跳了一下。
@@ -437,16 +461,84 @@ const visibleStoryMessages = computed(() => storyMessages.value.slice(-MESSAGE_W
 const trimmedMessageIds = new Set()
 
 const appendStoryMessage = (event) => {
-  if (!event?.content && !event?.image) return
+  const images = Array.isArray(event?.images)
+    ? event.images.filter(Boolean)
+    : (event?.image ? [event.image] : [])
+  if (!event?.content && !images.length) return
   storyMessages.value.push({
     id: event.id || `${Date.now()}-${storyMessages.value.length}`,
     role: event.role || 'assistant',
     content: event.content || '',
-    image: event.image || ''
+    image: images[0] || '',
+    images
   })
   if (storyMessages.value.length > MESSAGE_WINDOW_SIZE) {
     trimmedMessageIds.add(storyMessages.value[0].id)
   }
+}
+
+// 故事文本里的 *动作* 用黄色显示，和聊天页的动作文字保持一致。
+// 支持一条消息中多段动作，也允许流式输出暂时还没收到结束的 *。
+const getStoryResponseImages = (response) => {
+  const blocks = Array.isArray(response?.greeting_blocks)
+    ? response.greeting_blocks
+    : (Array.isArray(response?.message?.greeting_blocks) ? response.message.greeting_blocks : [])
+  const blockImages = blocks
+    .filter(block => block?.type === 'image' && typeof block.url === 'string' && block.url)
+    .map(block => block.url)
+  return [...new Set([
+    ...blockImages,
+    response?.image,
+    response?.message?.image
+  ].filter(Boolean))]
+}
+
+const getStoryResponseText = (response) => {
+  if (typeof response?.message?.content === 'string') return response.message.content
+  if (typeof response?.content === 'string') return response.content
+  return blocksToText(response?.greeting_blocks || response?.message?.greeting_blocks)
+}
+
+const blocksToText = (blocks) => Array.isArray(blocks)
+  ? blocks.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('\n')
+  : ''
+
+const appendStoryResponse = async(response) => {
+  const content = getStoryResponseText(response)
+  const images = getStoryResponseImages(response)
+  if (!content && !images.length) return false
+  captionText.value = content
+  beatImage.value = images[0] || ''
+  appendStoryMessage({ role: 'assistant', content, images })
+  await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content, image: images[0] || '', images })
+  return true
+}
+
+const splitStoryText = (text) => {
+  const value = String(text || '')
+  const parts = []
+  let cursor = 0
+  let normalStart = 0
+  let emphasisStart = -1
+  while (cursor < value.length) {
+    if (value[cursor] === '*') {
+      if (emphasisStart < 0) {
+        if (cursor > normalStart) parts.push({ type: 'normal', text: value.slice(normalStart, cursor) })
+        emphasisStart = cursor + 1
+      } else {
+        if (cursor > emphasisStart) parts.push({ type: 'emphasis', text: value.slice(emphasisStart, cursor) })
+        emphasisStart = -1
+        normalStart = cursor + 1
+      }
+    }
+    cursor += 1
+  }
+  if (emphasisStart >= 0) {
+    if (emphasisStart < value.length) parts.push({ type: 'emphasis', text: value.slice(emphasisStart) })
+  } else if (normalStart < value.length) {
+    parts.push({ type: 'normal', text: value.slice(normalStart) })
+  }
+  return parts.length ? parts : [{ type: 'normal', text: value }]
 }
 
 // 离场：高度和下边距一起收到 0，后面的消息顺势上移，
@@ -646,7 +738,10 @@ const onAvatarError = (event) => {
   })
 }
 // 配图挂了就直接不显示，别留个裂图占位
-const onBeatImageError = () => { beatImage.value = '' }
+const onBeatImageError = (event) => {
+  const failed = event?.currentTarget?.src
+  if (failed && failed === beatImage.value) beatImage.value = ''
+}
 
 // 角色的 cover/avatar 是服务端下发的远程地址（常见为带 exp/sig 的短时效签名地址），
 // 过期后图片 403。加载失败时重新请求角色信息换一套新地址，并写回当前会话快照 ——
@@ -762,12 +857,15 @@ const applySessionRecord = (record) => {
   }
   captionText.value = record.ui?.captionText || openingEvent?.content || ''
   const restoredMessages = (record.events || [])
-    .filter(event => event?.type !== 'choices' && (event?.content || event?.image))
+    .filter(event => event?.type !== 'choices' && (event?.content || event?.image || event?.images?.length))
     .map(event => ({
       id: event.id,
       role: event.role || 'assistant',
       content: event.content || '',
-      image: event.image || ''
+      image: event.image || '',
+      images: Array.isArray(event.images)
+        ? event.images.filter(Boolean)
+        : (event.image ? [event.image] : [])
     }))
   // ready 在没有 opening 事件时会退回 ui.captionText；消息列表也要做同样的兜底，
   // 否则旧记录会出现「场景已就绪、消息区却是空的」。
@@ -776,7 +874,8 @@ const applySessionRecord = (record) => {
       id: `${record.sessionId || 'session'}:caption`,
       role: 'assistant',
       content: record.ui.captionText,
-      image: record.ui?.beatImage || openingEvent?.image || ''
+      image: record.ui?.beatImage || openingEvent?.image || '',
+      images: record.ui?.images || (record.ui?.beatImage ? [record.ui.beatImage] : [])
     })
   }
   storyMessages.value = restoredMessages
@@ -799,6 +898,14 @@ const goToScene = (sessionId) => router.replace({
   name: 'story-scene',
   params: route.params.lang ? { lang: route.params.lang } : {},
   query: { ...route.query, sessionId }
+})
+
+// 从当前故事的「其他故事」进入另一个已存在的剧场会话时必须 push，
+// 这样 B 返回时才能回到 A 的界面 2，而不是直接回界面 1。
+const pushOtherStoryScene = (sessionId) => router.push({
+  name: 'story-scene',
+  params: route.params.lang ? { lang: route.params.lang } : {},
+  query: { sessionId }
 })
 
 // 只查看：读取完整记录给面板展示逐条消息，不动当前剧场、不改路由
@@ -872,7 +979,7 @@ const openOtherStory = async(character) => {
     await flushSessionPersistence()
     const latest = await findLatestStorySessionByCharacter(scope, uuid)
     if (latest?.sessionId) {
-      goToScene(latest.sessionId)
+      pushOtherStoryScene(latest.sessionId)
       return
     }
   } catch (err) {
@@ -927,6 +1034,7 @@ const persistSession = (patch = {}) => {
       ...(current.ui || {}),
       captionText: captionText.value,
       beatImage: beatImage.value,
+      images: Array.isArray(current.ui?.images) ? current.ui.images : [],
       choices: choices.value,
       panelOpen: panelOpen.value,
       inputOpen: false,
@@ -1286,8 +1394,20 @@ onMounted(async() => {
 
 const onBack = () => {
   flushSessionPersistence()
-  if (window.history.state?.back) router.back()
-  else router.replace({ name: 'story', params: route.params.lang ? { lang: route.params.lang } : {} })
+  // 返回链只认最近 3 个界面 2 会话，不再读取浏览器 history。
+  const previousSessionId = mainStore.popStorySceneSession(sessionRecord.value?.sessionId || '')
+  if (previousSessionId) {
+    router.replace({
+      name: 'story-scene',
+      params: route.params.lang ? { lang: route.params.lang } : {},
+      query: { sessionId: previousSessionId }
+    })
+    return
+  }
+  router.replace({
+    name: 'story',
+    params: route.params.lang ? { lang: route.params.lang } : {}
+  })
 }
 
 // 在途的「推进一拍」请求。用来让并发调用复用同一个请求，见下面 fetchNextBeat 的说明。
@@ -1329,7 +1449,10 @@ const fetchNextBeat = async() => {
         },
         {
           silent: true,
-          onChunk: (chunk) => appendStreamingText(chunk)
+          onChunk: (chunk, payload) => {
+            appendStreamingText(chunk)
+            appendStreamingPayload(payload)
+          }
         }
       )
       await waitForStreamingDrain()
@@ -1375,16 +1498,8 @@ const applyBeat = async(res) => {
     await appendSessionEvent({ type: 'choices', role: 'assistant', content: '', choices: list })
     return false
   }
-  if (res?.message?.content) {
-    captionText.value = res.message.content
-    // 接口有时会在顶层带一张配图（和 conversation/finished 同级），跟着这一拍显示
-    beatImage.value = res.image || res.message.image || ''
-    appendStoryMessage({
-      role: 'assistant',
-      content: res.message.content,
-      image: beatImage.value
-    })
-    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: res.message.content, image: beatImage.value })
+  if (res?.message?.content || getStoryResponseImages(res).length || res?.greeting_blocks?.length) {
+    await appendStoryResponse(res)
     return true
   }
   choicesError.value = t('story.choicesFailed')
@@ -1523,18 +1638,20 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     )
 
     await waitForStreamingDrain()
-    if (res?.message?.content) captionText.value = res.message.content
+    const responseImages = getStoryResponseImages(res)
+    const responseText = getStoryResponseText(res)
+    if (responseText) captionText.value = responseText
     appendStoryMessage({
       role: 'assistant',
-      content: res?.message?.content || '',
-      image: res?.image || res?.message?.image || ''
+      content: responseText,
+      images: responseImages
     })
     clearStreamingText()
     // 收起面板并清掉这一轮选项；下次点底部文字会重新拉一轮
     panelOpen.value = false
     choices.value = []
     customText.value = ''
-    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: res?.message?.content || '', image: res?.image || res?.message?.image || '' })
+    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: responseText, image: responseImages[0] || '', images: responseImages })
     logEvent('story_choice_sent', { conversation })
   } catch (err) {
     console.error('发送分支选择失败:', err)
@@ -1616,9 +1733,11 @@ const onChatModeTap = async() => {
     conversation: storyChat.init.conversation,
     session: record?.sessionId || ''
   })
+  // 进入聊天模式时由聊天页临时挂载当前会话
   router.push({
     name: 'chat',
-    params: route.params.lang ? { lang: route.params.lang } : {}
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { storySessionId: record.sessionId }
   })
 }
 
@@ -2024,6 +2143,16 @@ const TOOL_PATHS = {
       line-height: 1.75;
       color: #fff;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+
+      // *動作*：和會話聊天頁的動作文字一致使用橙黃色；星號作為格式標記不輸出
+      .is-emphasis {
+        color: #df8461;
+      }
+
+      .is-bold {
+        font-weight: 700;
+      }
     }
 
     // 这一拍的配图：靠左，压在正文下方

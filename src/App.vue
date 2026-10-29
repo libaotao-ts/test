@@ -21,6 +21,7 @@ import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ensureStoreSetting, ensureSubscriptionEntitlement } from '@/utils/subscriptionPlans'
 import { ensureModelConfig } from '@/utils/modelConfigCache'
+import StorySceneCache from '@/views/frontend/pages/story/StorySceneCache.vue'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -39,6 +40,22 @@ const mainStore = useMainStore()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
 const isShellReady = ref(false)
+
+// 聊天页按故事 session 拆分组件实例：故事 A/B/C 各自保留滚动位置、流式文本和消息状态。
+const viewKey = computed(() => {
+  if (route.name === 'story-scene' && route.query.sessionId) {
+    return `story-scene-${route.query.sessionId}`
+  }
+  return String(route.name || '')
+})
+
+watch(
+  () => [route.name, route.query.sessionId],
+  ([name, sessionId]) => {
+    if (name === 'story-scene' && sessionId) mainStore.touchStorySceneSession(String(sessionId))
+  },
+  { immediate: true }
+)
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
 const handlePersonaClose = () => {
@@ -132,6 +149,7 @@ const detectDevice = () => {
 watch(
   () => route.meta.keepAlive,
   (newVal) => {
+    if (route.name === 'story-scene') return
     if (newVal && !cachedViews.value.includes(route.name)) {
       cachedViews.value.push(route.name)
     }
@@ -350,8 +368,15 @@ const getSkus = async() => {
     </div>
 
     <router-view v-slot="{ Component }" v-show="isShellReady">
-      <keep-alive :include="cachedViews" :max="5">
-        <Component :is="Component" :key="$route.name" />
+      <!-- 界面 2 独立使用 max=3 的 LRU keep-alive：A → B → C → D 后只保留 B/C/D。 -->
+      <StorySceneCache
+        v-if="route.name === 'story-scene'"
+        :component="Component"
+        :session-id="String(route.query.sessionId || '')"
+      />
+      <!-- 其他页面继续使用原来的路由缓存；界面 1 story 不在 cachedViews 中。 -->
+      <keep-alive v-else :include="cachedViews" :max="5">
+        <Component :is="Component" :key="viewKey" />
       </keep-alive>
     </router-view>
 
