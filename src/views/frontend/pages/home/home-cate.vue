@@ -103,6 +103,7 @@
             :item="item"
             :skuList="skuList"
             :eager="index < EAGER_CARD_COUNT"
+            @images-refreshed="handleCharacterImagesRefreshed"
           />
         </div>
       </div>
@@ -261,6 +262,23 @@ const getCharacterCacheKey = (categoryName: string, gender = genderFilter.value)
 }
 const getCharacterIdentity = (character) => {
   return character?.uuid || character?.sku || character?._id || ''
+}
+const CHARACTER_IMAGE_FIELDS = ['cover', 'webp_cover', 'thumbnail_cover', 'avatar']
+const handleCharacterImagesRefreshed = (payload) => {
+  const characterId = String(payload?.uuid || '').trim()
+  if (!characterId) return
+
+  // 图片续签成功后同步更新已加载的列表缓存，切换分类或重新挂载时不再使用旧签名地址。
+  Object.values(characterCache.value).forEach((cache: any) => {
+    if (!Array.isArray(cache?.arr)) return
+    cache.arr.forEach((character) => {
+      if (getCharacterIdentity(character) !== characterId) return
+      CHARACTER_IMAGE_FIELDS.forEach((field) => {
+        const value = String(payload?.[field] || '').trim()
+        if (value) character[field] = value
+      })
+    })
+  })
 }
 const getCharacterCardIdentity = (character) => {
   const name = String(character?.name || '').trim().toLowerCase()

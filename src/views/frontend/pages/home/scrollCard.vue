@@ -7,7 +7,9 @@
             v-if="eager"
             ref="imgRef"
             class="pic"
+            :class="{ 'is-unavailable': isImageUnavailable }"
             :src="displayCover"
+            @load="handleImageLoad"
             @error="handleImageError"
             loading="eager"
             decoding="async"
@@ -18,7 +20,9 @@
             v-else
             ref="imgRef"
             class="pic"
-            v-lazyload.noreload="displayCover"
+            :class="{ 'is-unavailable': isImageUnavailable }"
+            v-lazyload.manual-error.noreload="displayCover"
+            @load="handleImageLoad"
             @error="handleImageError"
             loading="lazy"
             decoding="async"
@@ -48,10 +52,19 @@
 </template>
 
 <script setup lang="ts">
+import defaultCover from '@/assets/pic/img_default.png'
 import CharacterCardActions from '@/components/CharacterCardActions.vue'
 import { useMainStore } from '@/store/main'
 import { queryCharacter } from '@/utils/api'
+import { getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+
+interface CharacterImageFields {
+  cover?: string
+  webp_cover?: string
+  thumbnail_cover?: string
+  avatar?: string
+}
 
 const props = defineProps({
   item: {
@@ -83,15 +96,49 @@ const props = defineProps({
   }
 })
 
+const emit = defineEmits<{
+  (event: 'images-refreshed', payload: CharacterImageFields & { uuid: string }): void
+}>()
+
 const preferWebp = ref(false)
 const fallbackCover = ref('')
+const refreshedProfile = ref<CharacterImageFields | null>(null)
+const isImageUnavailable = ref(false)
 const cardRef = ref<HTMLElement | null>(null)
 const imgRef = ref<HTMLImageElement | null>(null)
 const mainStore = useMainStore()
 const failedCoverSources = new Set<string>()
-let fallbackRequested = false
+let profileRefreshAttempted = false
 let upgradeTimer: number | undefined
 let removeLoadListener: (() => void) | undefined
+
+const normalizeImageUrl = (url?: string) => {
+  const value = String(url || '').trim()
+  if (!value) return ''
+
+  try {
+    return new URL(value, window.location.href).href
+  } catch {
+    return value
+  }
+}
+const localDefaultCover = normalizeImageUrl(defaultCover)
+
+const getBaseCover = () => {
+  return normalizeImageUrl(
+    refreshedProfile.value?.thumbnail_cover ||
+    refreshedProfile.value?.cover ||
+    props.item.thumbnail_cover ||
+    props.item.cover
+  )
+}
+
+const getWebpCover = () => {
+  return normalizeImageUrl(
+    refreshedProfile.value?.webp_cover ||
+    props.item.webp_cover
+  )
+}
 
 const getOrderDelay = () => {
   const el = cardRef.value
@@ -107,8 +154,8 @@ const getOrderDelay = () => {
 }
 
 onMounted(() => {
-  const baseSrc = props.item.thumbnail_cover || props.item.cover
-  const webpSrc = props.item.webp_cover
+  const baseSrc = getBaseCover()
+  const webpSrc = getWebpCover()
   if (!webpSrc || !baseSrc || webpSrc === baseSrc) return
 
   const connection = (navigator as Navigator & {
@@ -169,54 +216,94 @@ onUnmounted(() => {
 })
 
 const displayCover = computed(() => {
-  const baseSrc = props.item.thumbnail_cover || props.item.cover
   if (fallbackCover.value) return fallbackCover.value
-  if (preferWebp.value && props.item.webp_cover) return props.item.webp_cover
-  return baseSrc || props.item.webp_cover
+  const webpSrc = getWebpCover()
+  if (preferWebp.value && webpSrc) return webpSrc
+  return getBaseCover() || webpSrc
 })
 
-const loadCharacterProfileCover = async() => {
-  const avatar = String(props.item.avatar || '').trim()
-  if (avatar && !failedCoverSources.has(avatar)) {
-    fallbackCover.value = avatar
-  }
+const getRemoteFallbackCandidates = () => {
+  const candidates = [
+    refreshedProfile.value?.cover,
+    refreshedProfile.value?.thumbnail_cover,
+    refreshedProfile.value?.webp_cover,
+    refreshedProfile.value?.avatar,
+    props.item.avatar,
+    props.item.webp_cover,
+    props.item.cover,
+    props.item.thumbnail_cover
+  ]
+    .map(normalizeImageUrl)
+    .filter(Boolean)
 
+  return Array.from(new Set(candidates))
+}
+
+const useNextRemoteFallback = () => {
+  const nextCover = getRemoteFallbackCandidates()
+    .find(url => !failedCoverSources.has(url))
+
+  fallbackCover.value = nextCover || localDefaultCover
+}
+
+const loadCharacterProfileCover = async(): Promise<CharacterImageFields | null> => {
   const characterId = String(props.item.uuid || '').trim()
   const userId = String(mainStore.user?.user_id || localStorage.getItem('currentUserId') || '').trim()
-  if (!characterId || !userId) return
+  if (!characterId || !userId) return null
 
   try {
     const res = await queryCharacter({ userId, characterId: [characterId] })
     const profile = Array.isArray(res) ? res[0] : null
-    const candidates = [
-      profile?.cover,
-      profile?.avatar,
-      props.item.avatar,
-      props.item.cover,
-      props.item.thumbnail_cover
+    if (!profile) return null
+
+    const freshImages: CharacterImageFields = {}
+    const imageFields: Array<keyof CharacterImageFields> = [
+      'cover',
+      'webp_cover',
+      'thumbnail_cover',
+      'avatar'
     ]
-    const nextCover = candidates
-      .map(url => String(url || '').trim())
-      .find(url => url && !failedCoverSources.has(url))
-    if (nextCover) fallbackCover.value = nextCover
+    imageFields.forEach((field) => {
+      const value = normalizeImageUrl(profile[field])
+      if (value) freshImages[field] = value
+    })
+    if (!Object.keys(freshImages).length) return null
+
+    refreshedProfile.value = freshImages
+    emit('images-refreshed', { uuid: characterId, ...freshImages })
+    return freshImages
   } catch (error) {
     console.error('获取角色资料封面失败:', error)
+    return null
   }
 }
 
-// 首页封面失败只做角色图片降级，不使用全局整页刷新。
-const handleImageError = () => {
-  const failedSource = String(displayCover.value || '').trim()
-  if (failedSource) failedCoverSources.add(failedSource)
+const handleImageLoad = () => {
+  isImageUnavailable.value = false
+}
 
-  if (preferWebp.value) {
+// 首页封面按「续签原图 -> 其他真实图片 -> 本地占位图」逐级降级。
+const handleImageError = async(event: Event) => {
+  const failedSource = normalizeImageUrl(
+    getFailedImageUrl(event) || displayCover.value
+  )
+  if (failedSource) failedCoverSources.add(failedSource)
+  isImageUnavailable.value = true
+
+  // WebP 是在基础封面成功加载后才升级的；失败时先回退到已经成功过的基础图。
+  if (preferWebp.value && failedSource !== localDefaultCover) {
     preferWebp.value = false
+    isImageUnavailable.value = false
     return
   }
-  if (fallbackRequested) return
+  if (!failedSource || failedSource === localDefaultCover) return
 
-  fallbackRequested = true
-  void loadCharacterProfileCover()
+  if (isExpiringMediaUrl(failedSource) && !profileRefreshAttempted) {
+    profileRefreshAttempted = true
+    await loadCharacterProfileCover()
+  }
+
+  useNextRemoteFallback()
 }
 
 const displayTags = computed(() => props.item.personality?.slice(0, 2) || [])
@@ -259,7 +346,11 @@ const notPaid = (item: any) => {
     height: 100%;
     object-fit: cover;
     object-position: center;
-    transition: transform 0.35s ease;
+    transition: transform 0.35s ease, opacity 0.2s ease;
+}
+
+.pic.is-unavailable {
+    opacity: 0;
 }
 
 // 悬浮：卡片内的图片放大并顺时针旋转 10°
