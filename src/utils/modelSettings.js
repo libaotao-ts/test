@@ -27,10 +27,26 @@ export const resolveGlobalModelState = (store, conversationId = '') => {
 
 // 已经同步过全局值的会话签名，避免每条消息都重复打 changeModels
 const globalModelSyncByConversation = new Map()
+const globalModelSyncInflight = new Map()
+
+export const registerConversationModelSnapshot = (store, conversationId, modelId, memoryLimit) => {
+  if (!conversationId) return
+  if (modelId) store.setConversationModel(String(modelId), conversationId, false)
+  if (isValidMemoryLimit(memoryLimit)) {
+    store.setConversationMemoryLimit(Number(memoryLimit), conversationId, false)
+  }
+}
 
 export const resetGlobalModelSync = (conversationId = '') => {
-  if (conversationId) globalModelSyncByConversation.delete(conversationId)
-  else globalModelSyncByConversation.clear()
+  if (conversationId) {
+    globalModelSyncByConversation.delete(conversationId)
+    for (const key of globalModelSyncInflight.keys()) {
+      if (key.startsWith(`${conversationId}:`)) globalModelSyncInflight.delete(key)
+    }
+  } else {
+    globalModelSyncByConversation.clear()
+    globalModelSyncInflight.clear()
+  }
 }
 
 /**
@@ -45,15 +61,25 @@ export const syncConversationGlobalModel = async(store, conversationId = '') => 
 
   const signature = `${globalModelId}:${globalMemoryLimit}`
   if (globalModelSyncByConversation.get(conversationId) === signature) return
+  const inflightKey = `${conversationId}:${signature}`
+  if (globalModelSyncInflight.has(inflightKey)) return globalModelSyncInflight.get(inflightKey)
 
-  const result = await changeModels({
-    conversationId,
-    memoryLimit: globalMemoryLimit,
-    modelId: globalModelId,
-    applyToAll: false
-  }, { silent: true })
-  if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
-  globalModelSyncByConversation.set(conversationId, signature)
+  const request = (async() => {
+    const result = await changeModels({
+      conversationId,
+      memoryLimit: globalMemoryLimit,
+      modelId: globalModelId,
+      applyToAll: false
+    }, { silent: true })
+    if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
+    globalModelSyncByConversation.set(conversationId, signature)
+  })()
+  globalModelSyncInflight.set(inflightKey, request)
+  const clearInflight = () => {
+    if (globalModelSyncInflight.get(inflightKey) === request) globalModelSyncInflight.delete(inflightKey)
+  }
+  request.then(clearInflight, clearInflight)
+  return request
 }
 
 const restoreConversationModel = async(item) => {
@@ -117,9 +143,13 @@ export const saveConversationModelSettings = async(store, {
   const previousGlobalMemoryLimit = store.allCharactersMemoryLimit
 
   // 先记下其他会话原本的模型/记忆：全局接口会暂时覆盖它们，随后需要恢复
-  const existingConversationSettings = store.chatArr
-    .map((item) => {
-      const id = item?.init?.conversation
+  const conversationIds = new Set([
+    ...store.chatArr.map((item) => item?.init?.conversation).filter(Boolean),
+    ...Object.keys(store.conversationModelSnapshots || {}),
+    ...Object.keys(store.conversationMemoryLimits || {})
+  ])
+  const existingConversationSettings = Array.from(conversationIds)
+    .map((id) => {
       if (!id || id === conversationId) return null
       const localModelId = store.getConversationBaseModel(id)
       const localMemoryLimit = store.getConversationBaseMemoryLimit(id)

@@ -425,6 +425,12 @@ const rewardTask = async(data) => {
     return
   }
 
+  if (!res || typeof res !== 'object' || !res.task || typeof res.task !== 'object') {
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    loading.close()
+    return
+  }
+
   // 服务端已确认发奖：先展示奖励，再处理本地状态和列表刷新。
   // 后续刷新失败不能回滚这次成功，也不能让用户以为没领到。
   setStore.showGetGems = true
@@ -438,6 +444,7 @@ const rewardTask = async(data) => {
     await fetchTaskData()
   } catch (error) {
     console.error('领奖后刷新任务失败:', error)
+    ElMessage.warning(t('common.unexpectedErrorTryLater'))
   } finally {
     loading.close()
   }

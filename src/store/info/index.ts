@@ -38,6 +38,8 @@ const characterInfoHook = defineStore('info', {
     // 用户真正保存过模型/记忆的会话。系统自动补的默认值不算，
     // 用来判断开启全局时要不要把当前选择同时落到会话。
     explicitConversationModels: {} as Record<string, boolean>,
+    // 不在 chatArr 里的会话（例如故事会话）也需要保存自己的基础模型。
+    conversationModelSnapshots: {} as Record<string, string>,
     explicitConversationMemoryLimits: {} as Record<string, boolean>,
     // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
     conversationGlobalModelDisabled: {} as Record<string, boolean>,
@@ -159,20 +161,21 @@ const characterInfoHook = defineStore('info', {
     getConversationModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      const localModel = target?.model || ''
+      const localModel = target?.model || this.conversationModelSnapshots[id] || ''
       if (this.conversationGlobalModelDisabled[id]) return localModel
       return this.allCharactersModelId || localModel
     },
     getConversationBaseModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      return target?.model || ''
+      return target?.model || this.conversationModelSnapshots[id] || ''
     },
     setConversationModel(modelId: string, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
       if (!id || !modelId) return
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
       if (target) target.model = modelId
+      this.conversationModelSnapshots[id] = modelId
       this.model = modelId
       if (explicit) this.explicitConversationModels[id] = true
     },
@@ -413,6 +416,7 @@ const characterInfoHook = defineStore('info', {
       this.curConversationId = ''
       this.unreadCounts = {}
       this.conversationMemoryLimits = {}
+      this.conversationModelSnapshots = {}
       this.explicitConversationModels = {}
       this.explicitConversationMemoryLimits = {}
       this.conversationGlobalModelDisabled = {}
@@ -618,6 +622,7 @@ const characterInfoHook = defineStore('info', {
         this.conversationMemoryLimits = {};
         this.explicitConversationModels = {};
         this.explicitConversationMemoryLimits = {};
+        this.conversationModelSnapshots = {};
         this.conversationGlobalModelDisabled = {};
         this.autoGenGlobalEnabled = false;
         this.conversationAutoGenOverrides = {};

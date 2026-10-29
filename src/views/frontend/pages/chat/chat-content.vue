@@ -1020,12 +1020,28 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value?.uuid, { f
     return null
   }
 
-  const seq = ++runtimeCharacterRequestSeq.value
-  const local = createRuntimeCharacterSnapshot(character.value)
+  const isCurrentCharacter = () => character.value?.uuid === characterId
   const key = runtimeCharacterCacheKey(characterId)
   const cached = key ? runtimeCharacterCache.get(key) : null
 
-  // 生成完成/解锁等显式刷新场景跳过缓存；普通切换直接复用缓存。
+  // 非当前角色只做后台缓存刷新，不能污染右侧栏或当前会话的 switching 状态。
+  if (!isCurrentCharacter()) {
+    if (cached && !force) return cached
+    try {
+      const res = await queryCharacter({ userId, characterId: [characterId] })
+      const info = Array.isArray(res) ? res[0] : null
+      if (info?.uuid) {
+        runtimeCharacterCache.set(key, info)
+        return info
+      }
+    } catch (error) {
+      console.error('fetch runtime character info failed:', error)
+    }
+    return null
+  }
+
+  const seq = ++runtimeCharacterRequestSeq.value
+  const local = createRuntimeCharacterSnapshot(character.value)
   if (cached && !force) {
     runtimeCharacterInfo.value = mergeRuntimeCharacter(local, cached)
     runtimeCharacterSwitching.value = false
@@ -2339,6 +2355,9 @@ watch(
 
     if (!showRight) return
 
+    runtimeCharacterRequestSeq.value += 1
+    runtimeCharacterInfo.value = null
+    runtimeCharacterSwitching.value = true
     fetchRuntimeCharacterInfo(uuid)
   },
   { immediate: true }

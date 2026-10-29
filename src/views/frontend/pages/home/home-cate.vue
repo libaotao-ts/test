@@ -530,6 +530,32 @@ watch(
     if (target && document.contains(target)) target.focus()
   }
 )
+let mobileFilterKeydownAttached = false
+const handleMobileFilterDocumentKeydown = (event: KeyboardEvent) => {
+  if (!isMobileFilterOpen.value || !isBelow.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    isMobileFilterOpen.value = false
+    return
+  }
+  if (event.key === 'Tab' && !mobileFilterPanel.value?.contains(document.activeElement)) {
+    handleMobileFilterKeydown(event)
+  }
+}
+const syncMobileFilterDocumentListener = (open) => {
+  if (open && !mobileFilterKeydownAttached) {
+    document.addEventListener('keydown', handleMobileFilterDocumentKeydown)
+    mobileFilterKeydownAttached = true
+  } else if (!open && mobileFilterKeydownAttached) {
+    document.removeEventListener('keydown', handleMobileFilterDocumentKeydown)
+    mobileFilterKeydownAttached = false
+  }
+}
+watch(
+  () => isMobileFilterOpen.value && isBelow.value,
+  (open) => syncMobileFilterDocumentListener(open)
+)
 let genderRequestVersion = 0
 const changeGender = (gender: string) => {
   if (genderFilter.value === gender) return
@@ -600,6 +626,7 @@ onBeforeUnmount(() => {
   pendingHomeRequests.clear()
   pendingCategoryRequests.clear()
   latestCategoryRequestTokens.clear()
+  syncMobileFilterDocumentListener(false)
 })
 
 onUnmounted(() => {
@@ -866,10 +893,9 @@ const loadMoreData = async() => {
   }
 
   if (activeCategory.value === homeCategory.value) {
-    fetchHomeData(targetCategoryArray.page + 1)
-  } else {
-    fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
+    return fetchHomeData(targetCategoryArray.page + 1)
   }
+  return fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
 }
 
 
@@ -1057,9 +1083,9 @@ const clickNavScrool = (type) => {
 
 const setIsLoading = (isLoading: boolean) => {
   const targetCategory = isLoadingArray.value.find((item) => item.name === activeCategory.value)
-  if (targetCategory) {
-    targetCategory.isLoading = isLoading
-  }
+  if (!targetCategory) return
+  if (!isLoading && (isHomeLoading.value || latestCategoryRequestTokens.size)) return
+  targetCategory.isLoading = isLoading
 }
 
 //滑动切换分类

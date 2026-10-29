@@ -473,7 +473,8 @@ const appendStoryMessage = (event) => {
     images
   })
   if (storyMessages.value.length > MESSAGE_WINDOW_SIZE) {
-    trimmedMessageIds.add(storyMessages.value[0].id)
+    const trimmed = storyMessages.value[storyMessages.value.length - MESSAGE_WINDOW_SIZE - 1]
+    if (trimmed?.id) trimmedMessageIds.add(trimmed.id)
   }
 }
 
@@ -843,6 +844,12 @@ const seedStoryAutoImage = (record) => {
 
 const applySessionRecord = (record) => {
   sessionRecord.value = record
+  if (record.conversationId) {
+    if (record.model) characterStore.setConversationModel(record.model, record.conversationId, false)
+    if (isValidMemoryLimit(record.memoryLimit)) {
+      characterStore.setConversationMemoryLimit(record.memoryLimit, record.conversationId, false)
+    }
+  }
   const openingEvent = record.events?.find((event) => event.type === 'opening')
   setStore.storyScene = {
     ...(setStore.storyScene || {}),
@@ -1025,6 +1032,7 @@ const persistSession = (patch = {}) => {
   const next = updateStoryRecordSnapshot(current, {
     ...patch,
     model: storyModel.value,
+    memoryLimit: storyMemoryLimit.value,
     settings: {
       ...(current.settings || {}),
       autoSceneImage: autoSceneImage.value,
@@ -1172,6 +1180,9 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
     if (globalModelId) storyModel.value = globalModelId
 
     storyMemoryLimit.value = characterStore.getConversationMemoryLimit(conversationId)
+    if (sessionRecord.value && isValidMemoryLimit(storyMemoryLimit.value)) {
+      void persistSession({ memoryLimit: storyMemoryLimit.value })
+    }
   } catch (err) {
     console.error('获取故事模型失败:', err)
     modelError.value = t('story.settingsModelFailed')
@@ -1282,8 +1293,10 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
     })
     if (!saved) return
     storyModel.value = String(modelId || '').trim()
-    storyMemoryLimit.value = characterStore.getConversationMemoryLimit(conversationId)
-    await persistSession({ model: storyModel.value })
+    storyMemoryLimit.value = Number(memoryLimit) || storyMemoryLimit.value
+    characterStore.setConversationModel(storyModel.value, conversationId)
+    characterStore.setConversationMemoryLimit(storyMemoryLimit.value, conversationId)
+    await persistSession({ model: storyModel.value, memoryLimit: storyMemoryLimit.value })
     storyModelPanelOpen.value = false
   } catch (err) {
     console.error('保存故事模型设置失败:', err)
