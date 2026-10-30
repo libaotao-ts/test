@@ -2,6 +2,9 @@ import { getModel } from '@/utils/api'
 
 const modelConfigCache = new Map()
 const modelConfigInflight = new Map()
+// token 刷新和全量配置请求返回的对象结构不同，不能共用同一个 in-flight map，
+// 否则调用方可能拿到另一个请求的缓存对象。
+const modelTokenRefreshInflight = new Map()
 
 const normalizeModelConfig = (result) => {
   if (Array.isArray(result)) {
@@ -20,7 +23,7 @@ const cacheKey = (conversationId, memoryLimit) =>
 
 const refreshCachedConversationTokens = (conversationId, memoryLimit, cached) => {
   const key = cacheKey(conversationId, memoryLimit)
-  if (modelConfigInflight.has(key)) return modelConfigInflight.get(key)
+  if (modelTokenRefreshInflight.has(key)) return modelTokenRefreshInflight.get(key)
 
   const request = getModel({
     conversationId,
@@ -39,10 +42,10 @@ const refreshCachedConversationTokens = (conversationId, memoryLimit, cached) =>
       return cached
     })
     .finally(() => {
-      modelConfigInflight.delete(key)
+      if (modelTokenRefreshInflight.get(key) === request) modelTokenRefreshInflight.delete(key)
     })
 
-  modelConfigInflight.set(key, request)
+  modelTokenRefreshInflight.set(key, request)
   return request
 }
 
@@ -68,7 +71,7 @@ export const ensureModelConfig = async(conversationId, memoryLimit, { force = fa
     })
     .catch(() => null)
     .finally(() => {
-      modelConfigInflight.delete(key)
+      if (modelConfigInflight.get(key) === request) modelConfigInflight.delete(key)
     })
 
   modelConfigInflight.set(key, request)

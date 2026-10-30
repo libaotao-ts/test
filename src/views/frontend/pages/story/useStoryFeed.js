@@ -60,8 +60,14 @@ export const useStoryFeed = () => {
       )
 
       const list = Array.isArray(res?.data) ? res.data : []
-      const fresh = list.filter((item) => item?._id && !seenIds.has(item._id))
-      fresh.forEach((item) => seenIds.add(item._id))
+      const excludedCharacterId = page === 0 ? mainStore.consumeStoryReturnExcludedCharacter() : ''
+      const fresh = list.filter((item) => {
+        const id = item?._id || item?.uuid
+        if (!id || seenIds.has(id)) return false
+        if (excludedCharacterId && String(item.uuid || item._id) === excludedCharacterId) return false
+        return true
+      })
+      fresh.forEach((item) => seenIds.add(item?._id || item?.uuid))
       characters.value.push(...fresh)
 
       page = nextPage

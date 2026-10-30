@@ -209,8 +209,10 @@ const characterInfoHook = defineStore('info', {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
-      // 故事会话不在 chatArr 里，用按会话存的选择兜底
-      if (id && Object.prototype.hasOwnProperty.call(this.conversationAutoGenOverrides, id)) {
+      // 故事会话不在 chatArr 里，用按会话存的选择兜底。
+      // 必须用 `in` / 直接读取，不能 hasOwnProperty：Vue 的 computed 不会通过
+      // hasOwnProperty 追踪 key 的新增/删除，故事设置里的自动生图开关会不刷新。
+      if (id && id in this.conversationAutoGenOverrides) {
         return Boolean(this.conversationAutoGenOverrides[id])
       }
       return Boolean(this.autoGenGlobalEnabled)
@@ -220,7 +222,7 @@ const characterInfoHook = defineStore('info', {
       if (!id) return false
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target?.auto_gen !== undefined) return true
-      return Object.prototype.hasOwnProperty.call(this.conversationAutoGenOverrides, id)
+      return id in this.conversationAutoGenOverrides
     },
     markConversationAutoGenDisabled(conversationId = '') {
       const id = conversationId || this.curConversationId
@@ -272,12 +274,17 @@ const characterInfoHook = defineStore('info', {
     freezeExistingGlobalConversations(
       excludeConversationId = '',
       fallbackModelId: string | null = null,
-      fallbackMemoryLimit: number | null = null
+      fallbackMemoryLimit: number | null = null,
+      conversationIds: string[] | null = null
     ) {
       const excludedId = String(excludeConversationId || '')
+      // 只冻结真正参与过服务端恢复的会话；否则恢复列表里被过滤掉的会话
+      // 也会被本地打上 disabled 标记，本地和服务端状态就对不上了。
+      const allowedIds = Array.isArray(conversationIds) ? new Set(conversationIds) : null
       this.chatArr.forEach((item: any) => {
         const id = item?.init?.conversation
         if (!id || id === excludedId) return
+        if (allowedIds && !allowedIds.has(id)) return
         if (!item.model && fallbackModelId) item.model = fallbackModelId
         if (!isValidMemoryLimit(this.conversationMemoryLimits[id]) && isValidMemoryLimit(fallbackMemoryLimit)) {
           this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)

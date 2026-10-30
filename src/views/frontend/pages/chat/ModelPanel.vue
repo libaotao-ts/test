@@ -68,7 +68,7 @@
                 <strong>{{ formatMemory(memoryLimit) }}</strong>
               </div>
               <p class="model-panel-memory-hint">{{ t('chat.dragMemoryHint') }}</p>
-              <div class="model-panel-progress">
+              <div class="model-panel-progress" :class="{ 'is-rtl': isRtl }">
                 <span class="model-panel-progress-fill" :style="{ width: `${memoryProgress}%` }"></span>
                 <input
                   v-model.number="memoryLimit"
@@ -83,7 +83,7 @@
                   class="model-panel-progress-thumb"
                   src="@/assets/pic/star.png"
                   alt=""
-                  :style="{ left: `${memoryProgress}%` }"
+                  :style="{ insetInlineStart: `${memoryProgress}%` }"
                 />
               </div>
               <div class="model-panel-limit-range">
@@ -313,6 +313,12 @@ const isDraftModel = (item) => {
 }
 const draftGlobalEnabled = ref(props.globalEnabled)
 const memoryLimit = ref(memoryMinNumber.value)
+// 文档方向由路由按语言设置（ar → rtl）。面板每次打开时同步一次，
+// 用来给滑块挂 RTL 样式，避免用 :global 选择器（见下方样式注释）。
+const isRtl = ref(false)
+const syncDocumentDirection = () => {
+  isRtl.value = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
+}
 const initialMemoryValue = computed(() => Math.min(
   Math.max(toNumber(props.globalEnabled ? props.allCharactersMemoryLimit : props.memoryValue), memoryMinNumber.value),
   memoryMaxNumber.value
@@ -325,6 +331,7 @@ watch(
       showUnsavedConfirm.value = false
       return
     }
+    syncDocumentDirection()
     draftModelId.value = props.selectedModel
     draftGlobalEnabled.value = props.globalEnabled
     memoryLimit.value = initialMemoryValue.value
@@ -683,6 +690,9 @@ const backgroundStyle = computed(() => ({
   transform: translateY(-50%);
   opacity: 0;
   cursor: pointer;
+  // 父级滚动容器是 pan-y；不接管横向手势的话，触屏上横拖会被当成页面滚动，
+  // 表现为「滑不动 / 跳到别的位置」。
+  touch-action: none;
 }
 
 .model-panel-progress-thumb {
@@ -692,13 +702,50 @@ const backgroundStyle = computed(() => ({
   width: 2.5rem;
   height: 2.5rem;
   object-fit: contain;
+  // 滑块位置改用 inset-inline-start（RTL 自动从右侧算），
+  // 这里是 LTR 下把星星居中的偏移；RTL 需要反向偏移半个宽度。
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
+// 注意：不能用 :global([dir='rtl']) .xxx —— Vue 的 scoped 编译会把
+// :global(...) 当成完整选择器，后半段被丢掉，规则会直接落到 <html> 上
+//（曾把 translate(50%,-50%) 加到 html，导致整个页面偏移半屏）。
+// 这里改成组件内 class，由 JS 读取文档方向后挂上去。
+.model-panel-progress.is-rtl .model-panel-progress-thumb {
+  transform: translate(50%, -50%);
+}
+
 .model-panel-limit-range { font-size: 0.95rem; }
 .model-panel-apply-row { display: flex; align-items: center; justify-content: space-between; margin: 2rem 0 3.2rem; font-size: 1.15rem; }
-.model-panel-switch { width: 4.1rem; height: 2rem; padding: 0.15rem; border: 0; border-radius: 2rem; background: rgba(255, 255, 255, 0.28); text-align: left; span { display: block; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; transition: transform 0.2s ease; } &.is-on { background: #ffef63; span { transform: translateX(2.05rem); } } }
+.model-panel-switch {
+  position: relative;
+  width: 4.1rem;
+  height: 2rem;
+  padding: 0.15rem;
+  border: 0;
+  border-radius: 2rem;
+  background: rgba(255, 255, 255, 0.28);
+
+  // 滑块用 inset-inline-start 定位：RTL 下从右侧起、开态往左侧滑，
+  // 不再依赖固定正向 translateX（阿拉伯语下会被推出轨道）。
+  span {
+    position: absolute;
+    top: 0.15rem;
+    inset-inline-start: 0.15rem;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: inset-inline-start 0.2s ease;
+  }
+
+  &.is-on {
+    background: #ffef63;
+
+    span { inset-inline-start: calc(100% - 1.85rem); }
+  }
+}
 
 .model-panel-models h3 { margin: 0 0 1rem; font-size: 1.45rem; }
 .model-panel-unsaved-mask {

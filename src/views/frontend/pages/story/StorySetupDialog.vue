@@ -1,5 +1,5 @@
 <template>
-  <div class="story-setup" role="dialog" aria-modal="true">
+  <div class="story-setup" :class="{ 'is-rtl': isRtl }" role="dialog" aria-modal="true">
     <!-- 角色图铺满整屏当背景，不再塞在卡片里的框中。
          用 <img> 而不是 CSS background-image：这样才有 error 事件可以兜底 -->
     <img v-if="!mediaVideo" class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
@@ -87,7 +87,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getStorePath } from '@/utils/storeEntry'
@@ -124,6 +124,9 @@ const goToStoreFromAction = () => {
 }
 
 const loading = ref(false)
+// 路由按语言在 afterEach 里设置 html[dir]；弹窗晚于导航挂载，这里直接读即可。
+// 宽屏「左图右文」用逻辑属性镜像，只有渐变方向需要这个标记（CSS 渐变没有逻辑方向）。
+const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
 const error = ref('')
 
 // 关掉弹窗 / 重新发起时自增。在飞的响应回来发现 token 变了就丢弃，
@@ -246,6 +249,12 @@ onMounted(() => {
   if (props.autoEnter) onEnter()
 })
 
+onBeforeUnmount(() => {
+  // 外部直接卸载弹窗（不是点关闭）时也要让在途的建会话请求失效，
+  // 避免请求回来后在已卸载的组件上继续改状态或跳路由。
+  requestToken += 1
+})
+
 const onClose = () => {
   requestToken += 1
   emit('close')
@@ -278,7 +287,8 @@ const onClose = () => {
     @media (min-width: 768px) {
       width: 50%;
       max-width: none;
-      margin-left: 50%;
+      // 逻辑方向：LTR 时面板在右、RTL 时面板在左（图片镜像到右侧）
+      margin-inline-start: 50%;
       background: rgba(10, 9, 15, 0.96);
     }
   }
@@ -286,7 +296,7 @@ const onClose = () => {
   .story-setup-bg {
     position: absolute;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 50%;
     height: 100%;
     object-fit: cover;
@@ -313,8 +323,15 @@ const onClose = () => {
     );
 
     @media (min-width: 768px) {
-      left: 50%;
+      inset-inline-start: 50%;
       background: linear-gradient(to right, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
+    }
+
+    // 阿拉伯语下遮罩盖住左半屏，渐变方向跟着翻：贴着图片的一侧透明、向面板一侧变暗
+    @media (min-width: 768px) {
+      .story-setup.is-rtl & {
+        background: linear-gradient(to left, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
+      }
     }
   }
 
@@ -350,7 +367,8 @@ const onClose = () => {
       @media (min-width: 768px) {
         position: fixed;
         top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
-        left: 1.5rem;
+        // 跟随图片所在的一侧：LTR 在左、RTL 在右
+        inset-inline-start: 1.5rem;
         z-index: 3;
         width: 2.5rem;
         height: 2.5rem;

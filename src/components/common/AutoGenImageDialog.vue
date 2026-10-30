@@ -1,26 +1,30 @@
 <template>
-  <div v-if="visible" class="auto-gen-dialog-mask" @click.self="emit('cancel')">
-    <div class="auto-gen-dialog" role="dialog" aria-modal="true">
-      <p class="auto-gen-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
-      <label class="auto-gen-all-characters">
-        <input
-          :checked="applyToAll"
-          type="checkbox"
-          @change="emit('update:applyToAll', $event.target.checked)"
-        />
-        <span>{{ $t('chat.applyToAllCharacters') }}</span>
-      </label>
-      <button type="button" class="auto-gen-confirm" @click="emit('confirm')">
-        {{ $t('chat.enableAutoImage') }}
-      </button>
+  <!-- 挂到 body：不放在父页面容器里，避免被 overflow / 层叠上下文挡住，
+       导致「点了开关却看不到确认弹窗」 -->
+  <Teleport to="body">
+    <div v-if="visible" class="auto-gen-dialog-mask" @click.self="emit('cancel')">
+      <div class="auto-gen-dialog" role="dialog" aria-modal="true">
+        <p class="auto-gen-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
+        <label class="auto-gen-all-characters">
+          <input
+            :checked="applyToAll"
+            type="checkbox"
+            @change="emit('update:applyToAll', $event.target.checked)"
+          />
+          <span>{{ $t('chat.applyToAllCharacters') }}</span>
+        </label>
+        <button type="button" class="auto-gen-confirm" @click="emit('confirm')">
+          {{ $t('chat.enableAutoImage') }}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="auto-gen-dialog-close"
+        :aria-label="$t('common.close')"
+        @click="emit('cancel')"
+      >×</button>
     </div>
-    <button
-      type="button"
-      class="auto-gen-dialog-close"
-      :aria-label="$t('common.close')"
-      @click="emit('cancel')"
-    >×</button>
-  </div>
+  </Teleport>
 </template>
 
 <script setup>

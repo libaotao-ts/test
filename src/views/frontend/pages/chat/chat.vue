@@ -76,7 +76,9 @@ const showChatSidebar = computed(() =>
   isMobel.value ? setStore.mobileChatGroupOpen : setStore.showChatGroup
 )
 
-// 离开聊天页时收起手机端浮层，避免下次进入时列表还盖在聊天上
+// 离开聊天页时收起手机端浮层。
+// 临时挂进 chatArr 的剧场会话不在这里清理：去剧场是聊天页的正常分支，用户会返回；
+// 清理统一放在 App.vue 的路由监听里（离开「聊天 ↔ 剧场」链路后才移除）。
 onDeactivated(() => {
   setStore.mobileChatGroupOpen = false
 })

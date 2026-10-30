@@ -144,7 +144,7 @@
     "chooseNext": "Choisis ta prochaine étape",
     "orTypeYourOwn": "Ou écris ta propre réplique",
     "inputPlaceholder": "Écris un message…",
-    "choicesFailed": "Impossible de charger les options. Réessaie.",
+    "choicesFailed": "Une erreur réseau s'est produite. Réessaie.",
     "sendFailed": "Échec de l'envoi. Réessaie.",
     "autoPlay": "Lecture automatique",
     "autoStop": "Arrêter la lecture automatique",

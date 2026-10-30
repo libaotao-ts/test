@@ -138,6 +138,12 @@ const fetchFreshCharacterMedia = (characterUuid) => {
         console.error('刷新角色图片地址失败:', error)
         return null
       })
+      .finally(() => {
+        // 只合并同角色的并发请求；请求结束后释放 key，下一次签名过期才能重新拉取。
+        if (characterMediaRequests.get(characterUuid) === request) {
+          characterMediaRequests.delete(characterUuid)
+        }
+      })
     characterMediaRequests.set(characterUuid, request)
   }
   return characterMediaRequests.get(characterUuid)
@@ -322,11 +328,16 @@ const openStorySession = async(item) => {
   } catch (error) {
     console.error('解析最近故事会话失败:', error)
   }
+  // 从聊天列表进入剧场时重新开始一条界面 2 返回链，最后回到当前聊天入口。
+  mainStore.resetStorySceneSessions()
   logEvent('chat_open_story_session', { session_id: sessionId })
   router.push({
     name: 'story-scene',
     params: route.params.lang ? { lang: route.params.lang } : {},
-    query: { sessionId }
+    query: {
+      sessionId,
+      returnTo: route.fullPath
+    }
   })
 }
 

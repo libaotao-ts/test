@@ -26,7 +26,7 @@
             <div v-if="personas.length" class="story-settings-persona-list">
               <div class="story-settings-persona-options">
                 <button
-                  v-for="persona in personas"
+                  v-for="persona in orderedPersonas"
                   :key="persona.uuid"
                   class="story-settings-persona-card pointer"
                   :class="{ 'is-selected': persona.uuid === selectedPersonaId }"
@@ -34,11 +34,12 @@
                   :disabled="busy || personaLoading"
                   @click="emit('select-persona', persona)"
                 >
+                <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
                   <span class="story-settings-option-avatar">
                     <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
                     <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
                   </span>
-                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
+                  <!-- <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small> -->
                   <span class="story-settings-option-copy">
                     <strong>{{ persona.name || persona.original_name || $t('story.settingsUnnamed') }}</strong>
                   </span>
@@ -75,7 +76,10 @@
             <p v-else-if="modelLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
           </section>
 
-          <section class="story-settings-section story-settings-row-section">
+          <section
+            class="story-settings-section story-settings-row-section pointer"
+            @click="emit('update:auto-scene-image', !autoSceneImage)"
+          >
             <div class="story-settings-row-copy">
               <h3>{{ $t('story.settingsAutoImage') }}</h3>
               <p>{{ $t('story.settingsAutoImageHint') }}</p>
@@ -86,8 +90,7 @@
               type="button"
               role="switch"
               :aria-checked="autoSceneImage"
-              :disabled="busy"
-              @click="emit('update:auto-scene-image', !autoSceneImage)"
+              @click.stop="emit('update:auto-scene-image', !autoSceneImage)"
             >
               <span></span>
             </button>
@@ -144,6 +147,24 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
+const orderedPersonas = computed(() => {
+  const list = [...props.personas]
+  const defaultIndex = list.findIndex((persona) => persona.is_default)
+  if (defaultIndex > 0) {
+    const [defaultPersona] = list.splice(defaultIndex, 1)
+    list.unshift(defaultPersona)
+  }
+
+  if (props.selectedPersonaId && list[0]?.uuid !== props.selectedPersonaId) {
+    const selectedIndex = list.findIndex((persona) => persona.uuid === props.selectedPersonaId)
+    if (selectedIndex > 0) {
+      const [selectedPersona] = list.splice(selectedIndex, 1)
+      list.splice(1, 0, selectedPersona)
+    }
+  }
+
+  return list
+})
 const fileInput = ref(null)
 
 const onFileChange = (event) => {
@@ -234,7 +255,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
-  max-height: 11rem;
+  max-height: 9rem;
   overflow-y: auto;
   padding: 0.15rem 0.15rem 0.4rem;
   scrollbar-width: thin;
@@ -251,7 +272,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   justify-items: center;
   gap: 0.55rem;
   width: 100%;
-  height: 9.5rem;
+  height: 8rem;
   min-width: 0;
   padding: 0.65rem 0.4rem;
   border: 1px solid transparent;
@@ -264,9 +285,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   &:disabled { opacity: 0.55; cursor: default; }
 }
 
+// 「预设」角标绝对定位在右上角，不参与卡片内部的居中排版，
+// 这样有没有角标的卡片，头像和名字都能对齐
 .story-settings-persona-default {
-  color: rgba(255, 239, 99, 0.85);
-  font-size: 0.72rem;
+  position: absolute;
+  top: 0.2rem;
+  right: 0.1rem;
+  padding: 0 0.35rem;
+  border: 1px solid rgba(255, 239, 99, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 239, 99, 0.12);
+  color: rgba(255, 239, 99, 0.9);
+  font-size: 0.62rem;
+  line-height: 1.6;
+  pointer-events: none;
 }
 
 .story-settings-persona-detail {
@@ -375,10 +407,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-row-section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .story-settings-row-copy { flex: 1; }
 .story-settings-row-copy p { margin: 0; color: rgba(255, 255, 255, 0.55); font-size: 0.76rem; }
-.story-settings-switch { flex: 0 0 auto; width: 3.3rem; height: 1.85rem; padding: 0.2rem; border: 0; border-radius: 999px; background: #777; }
-.story-settings-switch span { display: block; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
+.story-settings-switch { position: relative; flex: 0 0 auto; width: 3.3rem; height: 1.85rem; padding: 0.2rem; border: 0; border-radius: 999px; background: #777; }
+// 用 inset-inline-start 定位滑块：LTR 从左边起、RTL 自动从右边起，
+// 开态往 inline-end 移动，阿拉伯语下不会把滑块推出轨道。
+.story-settings-switch span { position: absolute; top: 0.2rem; inset-inline-start: 0.2rem; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #fff; transition: inset-inline-start 0.2s ease; }
 .story-settings-switch.is-on { background: #d7b83f; }
-.story-settings-switch.is-on span { transform: translateX(1.45rem); }
+.story-settings-switch.is-on span { inset-inline-start: calc(100% - 1.65rem); }
 .story-settings-switch:disabled { opacity: 0.5; }
 .story-settings-background-actions {
   display: grid;

@@ -856,7 +856,11 @@ import { needsCompleteCharacterInfo } from '@/shared/char.ts'
 import {
   appendStoryChatAssistantEvent,
   appendStoryChatUserEvent,
-  removeStoryChatEvent
+  editStoryChatEvent,
+  removeStoryChatEvent,
+  removeStoryChatEvents,
+  updateStoryChatEvent,
+  upsertStoryChatMediaEvent
 } from '@/utils/story/storyChatAdapter'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
@@ -1310,10 +1314,23 @@ const getOwnerChat = (conversationId) => {
 const findTaskMessage = (taskId, conversationId) =>
   getOwnerChat(conversationId)?.messages?.find(m => m.taskId === taskId) || null
 
+const updateStoryMediaTask = (taskId, patch = {}) => {
+  if (!isStoryChat.value || !taskId) return
+  void upsertStoryChatMediaEvent({
+    sessionId: storyChatSessionId.value,
+    userId: user.value?.user_id,
+    taskId,
+    patch
+  })
+}
+
 // 更新预览条目进度
 const updatePreviewItemProgress = (taskId, progress, conversationId = '') => {
   const msg = findTaskMessage(taskId, conversationId)
-  if (msg) msg.progress = progress
+  if (msg) {
+    msg.progress = progress
+    updateStoryMediaTask(taskId, { progress })
+  }
 }
 
 // 更新预览条目错误状态
@@ -1323,6 +1340,7 @@ const updatePreviewItemError = (taskId, conversationId = '') => {
   if (!msg) return
   msg.error = true
   msg.progress = 0 // 重置进度
+  updateStoryMediaTask(taskId, { error: true, progress: 0 })
   characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
 }
 
@@ -1408,6 +1426,14 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
     const key = isImage ? 'taskImg' : 'taskVideo'
     msg.taskImg = ''
     msg[key] = videoUrl
+    updateStoryMediaTask(taskId, {
+      taskImg: msg.taskImg,
+      taskVideo: msg.taskVideo,
+      resultUrl: videoUrl,
+      mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
+      progress: 100,
+      error: false
+    })
     // 生成完成：以服务端 gallery 为准刷新。轮询返回的是短时效签名 URL，
     // 直接写入 gallery 会过期导致 403；服务端可能尚未同步新图，延迟再刷一次兜底。
     // 注意刷新的是「任务所属角色」，不是当前打开的角色 —— 两者在切走会话时不同。
@@ -1433,6 +1459,14 @@ const renderCompletedState = (taskId, videoUrl, isImage, conversationId = '') =>
   msg.progress = 100
   // 可以清除 error 状态
   msg.error = false
+  updateStoryMediaTask(taskId, {
+    progress: 100,
+    error: false,
+    // 图片任务的结果就在 taskImg 上（上面已写入 videoUrl），这里必须原样回写，
+    // 否则会把刚存进 Story 的图片地址覆盖成空字符串，Story 里只剩一个空任务。
+    taskImg: msg.taskImg,
+    taskVideo: msg.taskVideo
+  })
   characterStore.updateCharacterMessage(owner.messages, owner.init?.conversation || '')
 
   // 聊天页生成的图片/视频（模板按钮、情景生图、make it move）都同步到角色主页对应列表，最新的排在最前
@@ -1914,15 +1948,64 @@ const resetStreamingReply = (conversationId = '') => {
   }
 }
 const getFinalReplyText = (res) => {
-  if (typeof res?.content === 'string') return res.content
-  if (typeof res?.message?.content === 'string') return res.message.content
+  // 先取 message.content：聊天页渲染的就是这个字段。
+  // 顶层 content 在部分响应里是别的含义（甚至只有一个标点），
+  // 之前优先读它会把 Story 里的正文写成单个字符。
+  if (typeof res?.message?.content === 'string' && res.message.content) return res.message.content
   if (Array.isArray(res?.greeting_blocks)) {
-    return res.greeting_blocks
+    const text = res.greeting_blocks
+      .filter(block => block?.type === 'text' && typeof block.text === 'string')
+      .map(block => block.text)
+      .join('\n')
+    if (text) return text
+  }
+  if (typeof res?.greeting_blocks === 'string') return res.greeting_blocks
+  if (Array.isArray(res?.message?.greeting_blocks)) {
+    return res.message.greeting_blocks
       .filter(block => block?.type === 'text' && typeof block.text === 'string')
       .map(block => block.text)
       .join('\n')
   }
+  if (typeof res?.content === 'string') return res.content
   return ''
+}
+
+const getReplyImages = (res) => {
+  const blocks = Array.isArray(res?.greeting_blocks)
+    ? res.greeting_blocks
+    : (Array.isArray(res?.message?.greeting_blocks) ? res.message.greeting_blocks : [])
+  return [...new Set([
+    res?.image,
+    res?.message?.image,
+    ...blocks.filter(block => block?.type === 'image').map(block => block.url)
+  ].filter(Boolean))]
+}
+
+const syncStoryAssistantReply = (res) => {
+  if (!isStoryChat.value) return
+  // 锁定内容也要留下文字，否则回到 Story 少一条回复；只对图片做保护，避免把待付费图片写进本地故事历史。
+  const locked = Boolean(res?.masked) || res?.paid === false
+  const content = getFinalReplyText(res)
+  const images = locked ? [] : getReplyImages(res)
+  if (!content && !images.length) return
+  void appendStoryChatAssistantEvent({
+    sessionId: storyChatSessionId.value,
+    userId: user.value?.user_id,
+    content,
+    image: images[0] || '',
+    images,
+    media: {
+      taskId: res?.taskId || res?.id || '',
+      taskImg: res?.taskImg || '',
+      taskVideo: res?.taskVideo || '',
+      video: res?.video || '',
+      paid: res?.paid,
+      masked: res?.masked,
+      sku: res?.sku || '',
+      prompt: res?.prompt || '',
+      action: res?.action || ''
+    }
+  })
 }
 const autoGemEnabled = ref(false) // 是否启用自动生图
 // 灵感回复加载状态：按会话记，A 在加载不该把 B 的按钮也锁住
@@ -2306,30 +2389,12 @@ const hotCharactersFn = async(item) => {
 handleWidthChange()
 watch(isWideDesktop, handleWidthChange)
 
-// 监听角色变化
-watch(character, () => {
+// 监听角色切换。只依赖 uuid：character 对象的其他字段（图片、资料补全）变化
+// 不应该重置右侧栏或触发整页滚动。
+watch(() => character.value?.uuid, () => {
   scrollToBottom()
   aiGenerate.value = false
   setStore.showChatRight = isWideDesktop.value
-
-  if (chat.value?.messages?.length > 0 && user.value?.product) {
-    chat.value.messages = chat.value.messages?.map(item => {
-      if (item.masked) {
-        return {
-          ...item,
-          masked: false
-        }
-      }
-      return item
-    })
-    characterStore.updateCharacterMessage(chat.value.messages, chat.value.init.conversation)
-  }
-  // // 根据消息数量决定是否显示灵感建议
-  // if (Array.isArray(chat.value.messages) && chat.value.messages.length) {
-  //   showIdea.value = false
-  // } else {
-  //   showIdea.value = true
-  // }
 })
 
 // 切换对话时保存/恢复输入框草稿
@@ -2962,15 +3027,7 @@ const chatMessage = async(message, {
       ts: new Date().getTime(),
       ...res
     }
-    // 剧场会话：把这一轮 AI 回复写回剧场 events（锁定内容不写，避免把付费内容带到剧场历史）
-    if (isStoryChat.value && !res.masked && res.paid !== false) {
-      void appendStoryChatAssistantEvent({
-        sessionId: storyChatSessionId.value,
-        userId: user.value?.user_id,
-        content: res?.message?.content || '',
-        image: res?.image || res?.message?.image || ''
-      })
-    }
+    syncStoryAssistantReply(res)
     // 自动生图返回的图片不走付费解锁：本前端会话内直接展示，点击也直接看大图。
     // 只要聊天接口返回图片，就同步到角色媒体记录。
     // 后端可能在自动生图开关之外返回图片（例如付费图片/模型直出图片），
@@ -2989,7 +3046,9 @@ const chatMessage = async(message, {
       const ownerChat = getOwnerChat(curConversationId)
       saveAutoGeneratedImage({
         url: res.image,
-        taskId: res.taskId || res.id,
+        // 后端字段是 task_id（下划线），旧代码只读 taskId 会退化成临时 id，
+        // 之后按任务号续期地址 / 删除媒体都对不上。
+        taskId: res.task_id || res.taskId || res.ask_id || res.id,
         conversationId: curConversationId,
         prompt: res.prompt || message,
         ownerCharacter: ownerChat?.info || character.value,
@@ -3122,6 +3181,7 @@ const chatAction = async(flag) => {
       delete lastUserMessage.errReason
     }
 
+    syncStoryAssistantReply(res)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -3259,7 +3319,53 @@ const saveEditedMessage = async() => {
   const item = chat.value.messages[dialog.index]
   const conversationId = chat.value.init?.conversation || ''
   const messageId = dialog.role === 'ai' ? (item?.message?.id || item?.id) : item?.id
+
+  // Story 转普通聊天的消息来自本地 story events，不属于普通聊天 API 的 message；
+  // 必须写回 story session，否则当前气泡虽然可能变化，返回剧场又会恢复旧文字。
+  if (chat.value?.isStorySession && storyChatSessionId.value && item && messageId) {
+    dialog.saving = true
+    try {
+      await editStoryChatEvent({
+        sessionId: storyChatSessionId.value,
+        userId: user.value?.user_id,
+        eventId: messageId,
+        content
+      })
+      const messageData = dialog.role === 'ai' ? (item.message || item) : item
+      applyEditedContent(messageData, content)
+      characterStore.updateCharacterMessage(chat.value.messages, conversationId)
+      characterStore.refreshChatPreview(conversationId)
+      editMessageDialog.value.visible = false
+      ElMessage.success(t('common.save'))
+    } catch (error) {
+      console.error('编辑故事消息失败:', error)
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    } finally {
+      dialog.saving = false
+    }
+    return
+  }
+
   if (!messageId || !conversationId) {
+    // 剧场转普通聊天的临时消息来自 story events，也允许通过 sessionId 写回本地故事记录；
+    // 它们没有后端普通消息 id，不能因此阻止编辑保存。
+    if (chat.value?.isStorySession && item) {
+      const messageData = dialog.role === 'ai' ? (item.message || item) : item
+      if (storyChatSessionId.value && messageId) {
+        await editStoryChatEvent({
+          sessionId: storyChatSessionId.value,
+          userId: user.value?.user_id,
+          eventId: messageId,
+          content
+        })
+      }
+      applyEditedContent(messageData, content)
+      characterStore.updateCharacterMessage(chat.value.messages, conversationId)
+      characterStore.refreshChatPreview(conversationId)
+      editMessageDialog.value.visible = false
+      ElMessage.success(t('common.save'))
+      return
+    }
     ElMessage.error(t('common.unexpectedErrorTryLater'))
     return
   }
@@ -3333,7 +3439,8 @@ const recallMessage = async() => {
   })
   if (!confirmed) return
 
-  const conversationId = chat.value.init.conversation
+  const conversationId = chat.value?.init?.conversation || ''
+  if (!conversationId) return
   // chat 是 store 的 getter，每次访问都会按当前 curConversationId 重新 find，
   // 先持有目标对话对象的引用，避免 await 期间用户切换对话后回滚误插到其它对话
   const targetChat = chat.value
@@ -3609,24 +3716,35 @@ const modelList = async() => {
 }
 
 const globalModelSyncByConversation = new Map()
+const globalModelSyncInflight = new Map()
 
 const syncCurrentModelSettings = async(conversationId = chat.value?.init?.conversation || '') => {
   if (characterStore.isConversationGlobalModelDisabled(conversationId)) return
   const globalModelId = allCharactersModelId.value
   const globalMemoryLimit = allCharactersMemoryLimit.value
-  if (!conversationId || !globalModelId || globalMemoryLimit === null) return
+  if (!conversationId || !globalModelId || !isValidMemoryLimit(globalMemoryLimit)) return
 
   const signature = `${globalModelId}:${globalMemoryLimit}`
   if (globalModelSyncByConversation.get(conversationId) === signature) return
+  const inflightKey = `${conversationId}:${signature}`
+  if (globalModelSyncInflight.has(inflightKey)) return globalModelSyncInflight.get(inflightKey)
 
-  const result = await changeModels({
-    conversationId,
-    memoryLimit: globalMemoryLimit,
-    modelId: globalModelId,
-    applyToAll: false
-  }, { silent: true })
-  if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
-  globalModelSyncByConversation.set(conversationId, signature)
+  const request = (async() => {
+    const result = await changeModels({
+      conversationId,
+      memoryLimit: globalMemoryLimit,
+      modelId: globalModelId,
+      applyToAll: false
+    }, { silent: true })
+    if (result?.success !== true) throw new Error(result?.message || '模型设置同步失败')
+    globalModelSyncByConversation.set(conversationId, signature)
+  })()
+  globalModelSyncInflight.set(inflightKey, request)
+  const clearInflight = () => {
+    if (globalModelSyncInflight.get(inflightKey) === request) globalModelSyncInflight.delete(inflightKey)
+  }
+  request.then(clearInflight, clearInflight)
+  return request
 }
 
 const restoreConversationModel = async(item) => {
@@ -3679,9 +3797,15 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
   modelSaving.value = true
   try {
     // 先保存所有已有会话的本地快照：全局接口会暂时覆盖它们，随后需要恢复。
-    const existingConversationSettings = characterStore.chatArr
-      .map(item => {
-        const id = item?.init?.conversation
+    // chatArr 之外的故事会话只存在于 conversationModelSnapshots /
+    // conversationMemoryLimits 里，也必须纳入快照，否则会被 applyToAll 静默覆盖。
+    const conversationIds = new Set([
+      ...characterStore.chatArr.map(item => item?.init?.conversation).filter(Boolean),
+      ...Object.keys(characterStore.conversationModelSnapshots || {}),
+      ...Object.keys(characterStore.conversationMemoryLimits || {})
+    ])
+    const existingConversationSettings = Array.from(conversationIds)
+      .map((id) => {
         if (!id || id === conversationId) return null
         const localModelId = characterStore.getConversationBaseModel(id)
         const localMemoryLimit = characterStore.getConversationBaseMemoryLimit(id)
@@ -3733,7 +3857,8 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
       characterStore.freezeExistingGlobalConversations(
         conversationId,
         previousGlobalModelId || normalizedModelId,
-        previousGlobalMemoryLimit || normalizedMemoryLimit
+        previousGlobalMemoryLimit || normalizedMemoryLimit,
+        existingConversationSettings.map(item => item.conversationId)
       )
       clearModelConfigCache()
       globalModelSyncByConversation.clear()
@@ -4183,6 +4308,14 @@ const aiCreate = async(item, isImage = true) => {
       isImage: isImage
     })
 
+    updateStoryMediaTask(res.taskId, {
+      taskImg: res.default_image || '',
+      progress: 0,
+      isImage,
+      prompt: item?.prompt || '',
+      ownerCharacter: character.value?.uuid || ''
+    })
+
     // 开始轮询
     startPolling(res.taskId, isImage)
 
@@ -4476,6 +4609,13 @@ const clickGenerateImage = async() => {
       rawId: res.taskId, // 保存原始ID
       isImage: true,
       hideActions: true, // 生成图片这条消息不显示底部操作按钮
+      prompt: generationPrompt
+    })
+
+    updateStoryMediaTask(res.taskId, {
+      taskImg: res.default_image || '',
+      progress: 0,
+      isImage: true,
       prompt: generationPrompt
     })
 

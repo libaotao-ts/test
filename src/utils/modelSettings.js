@@ -57,7 +57,7 @@ export const syncConversationGlobalModel = async(store, conversationId = '') => 
   if (!conversationId || store.isConversationGlobalModelDisabled(conversationId)) return
   const globalModelId = store.allCharactersModelId
   const globalMemoryLimit = store.allCharactersMemoryLimit
-  if (!globalModelId || globalMemoryLimit === null) return
+  if (!globalModelId || !isValidMemoryLimit(globalMemoryLimit)) return
 
   const signature = `${globalModelId}:${globalMemoryLimit}`
   if (globalModelSyncByConversation.get(conversationId) === signature) return
@@ -201,7 +201,8 @@ export const saveConversationModelSettings = async(store, {
     store.freezeExistingGlobalConversations(
       conversationId,
       previousGlobalModelId || normalizedModelId,
-      previousGlobalMemoryLimit || normalizedMemoryLimit
+      previousGlobalMemoryLimit || normalizedMemoryLimit,
+      existingConversationSettings.map(item => item.conversationId)
     )
     clearModelConfigCache()
     resetGlobalModelSync()

@@ -25,10 +25,25 @@ const userMainStoreHook = defineStore('main', {
     skuList: [], // 商品是否付费列表
     gemHistory: [], // 消费记录
     cachedViews: [], // 缓存的路由
-    // 界面 2 最近访问的剧场会话链，最多保留 3 个；用于返回链而不是浏览器历史栈。
-    storySceneSessionStack: []
+    storySceneSessionStack: [],
+    storySceneReturnTo: '',
+    storyReturnExcludedCharacterId: ''
   }),
   actions: {
+    setStorySceneReturnTo(path) {
+      this.storySceneReturnTo = String(path || '')
+    },
+    clearStorySceneReturnTo() {
+      this.storySceneReturnTo = ''
+    },
+    setStoryReturnExcludedCharacter(characterId) {
+      this.storyReturnExcludedCharacterId = String(characterId || '')
+    },
+    consumeStoryReturnExcludedCharacter() {
+      const characterId = this.storyReturnExcludedCharacterId
+      this.storyReturnExcludedCharacterId = ''
+      return characterId
+    },
     // 进入界面 2 时记录最近 3 个故事，A → B → C → D 后为 B/C/D。
     touchStorySceneSession(sessionId) {
       if (!sessionId) return
@@ -152,6 +167,7 @@ const userMainStoreHook = defineStore('main', {
         this.user = null
         localStorage.removeItem('currentUserId') // 移除存储的 userId
         this.gemHistory = []
+        this.resetStorySceneSessions()
 
         // 退出后跳到站点根路径；在 history 模式下由前端路由再重定向到 /home。
         // 这样在本地静态服务器未配置 SPA fallback 时也不会直接命中 /home 404。

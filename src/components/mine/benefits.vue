@@ -241,16 +241,28 @@ const socialTaskGroup = reactive({
 
 const socialTaskStorageKey = (userId) => `benefits_completed_social_tasks_${userId}`
 const socialTaskStateStorageKey = (userId) => `benefits_social_task_states_${userId}`
+// localStorage 写入失败（隐私模式/配额满）时的会话内兜底：
+// 服务端已经发奖，本次会话里仍要保证任务不会因为存储失败重新出现。
+const completedSocialTasksInMemory = new Set()
+const socialTaskMemoryKey = (userId, taskId) => `${userId}:${taskId}`
 
 const getCompletedSocialTaskIds = () => {
   if (!user.value?.user_id) return new Set()
 
+  let storedTaskIds = []
   try {
     const taskIds = JSON.parse(localStorage.getItem(socialTaskStorageKey(user.value.user_id)) || '[]')
-    return new Set(Array.isArray(taskIds) ? taskIds : [])
-  } catch (error) {
-    return new Set()
+    storedTaskIds = Array.isArray(taskIds) ? taskIds : []
+  } catch {
+    storedTaskIds = []
   }
+
+  const result = new Set(storedTaskIds)
+  const prefix = `${user.value.user_id}:`
+  completedSocialTasksInMemory.forEach((key) => {
+    if (key.startsWith(prefix)) result.add(key.slice(prefix.length))
+  })
+  return result
 }
 
 const getSocialTaskStates = () => {
@@ -277,15 +289,19 @@ const removeCompletedSocialTasks = () => {
 }
 
 const saveCompletedSocialTask = (taskId) => {
+  const userId = user.value?.user_id
+  if (userId) completedSocialTasksInMemory.add(socialTaskMemoryKey(userId, taskId))
   try {
     const completedTaskIds = getCompletedSocialTaskIds()
     completedTaskIds.add(taskId)
     localStorage.setItem(
-      socialTaskStorageKey(user.value.user_id),
+      socialTaskStorageKey(userId),
       JSON.stringify([...completedTaskIds])
     )
+    return true
   } catch (error) {
-    console.warn('保存已完成社群任务失败:', error)
+    console.error('保存已完成社群任务失败:', error)
+    return false
   }
 }
 
@@ -298,7 +314,8 @@ const saveSocialTaskState = (taskId, state) => {
       JSON.stringify(states)
     )
   } catch (error) {
-    console.warn('保存社群任务状态失败:', error)
+    console.error('保存社群任务状态失败:', error)
+    return false
   }
 }
 
@@ -437,7 +454,11 @@ const rewardTask = async(data) => {
   setStore.rewardGemsCount = res?.task && res.task.reward ? res.task.reward : '+'
 
   try {
-    saveCompletedSocialTask(data.task_id)
+    // 存储失败时保留会话内兜底并提示用户：本次任务仍会从列表移除，
+    // 但下次启动可能重新出现，需要让用户知道而不是静默失败。
+    if (!saveCompletedSocialTask(data.task_id)) {
+      ElMessage.warning(t('common.unexpectedErrorTryLater'))
+    }
     socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => item.task_id !== data.task_id)
     mainStore.updateUser()
     mainStore.queryUserHistory()

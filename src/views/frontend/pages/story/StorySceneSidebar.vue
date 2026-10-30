@@ -186,7 +186,12 @@ const authorName = computed(() => {
 const openCharacterProfile = () => {
   const characterId = String(props.character?.uuid || '').trim()
   if (!characterId) return
-  router.push({ name: 'character', params: { characterId } })
+  // 只有从故事剧场进入人物主页时携带 returnTo；人物页其他入口仍保持原来的首页/聊天返回逻辑。
+  router.push({
+    name: 'character',
+    params: { characterId },
+    query: { returnTo: router.currentRoute.value.fullPath }
+  })
 }
 const personality = computed(() => {
   const value = props.character?.personality

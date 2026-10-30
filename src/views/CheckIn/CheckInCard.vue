@@ -400,33 +400,42 @@ const displayedBonusReward = computed(() => (
   line-height: 1;
   text-transform: uppercase;
 }
-  :global([dir="rtl"]) .checkin-card {
-    direction: rtl;
-    text-align: right;
-  }
-
-  :global([dir="rtl"]) .checkin-card .days-row,
-  :global([dir="rtl"]) .checkin-card .day-labels-row {
-    direction: rtl;
-  }
-
-  :global([dir="rtl"]) .checkin-card .base-reward {
-    padding-right: 0;
-    padding-left: 4px;
-    text-align: left;
-  }
-
-  :global([dir="rtl"]) .checkin-card .btn-row {
-    direction: rtl;
-  }
-
-  :global([dir="rtl"]) .checkin-card .btn-claim,
-  :global([dir="rtl"]) .checkin-card .btn-pro {
-    font-family: inherit;
-  }
-
-  :global([dir="rtl"]) .checkin-card .btn-pro-badge {
-    text-transform: none;
-  }
 </style>
+
+<!--
+  RTL 覆盖必须放在非 scoped 样式里：scoped 块中的 :global([dir="rtl"]) .xxx
+  会被 Vue 编译成 `[dir="rtl"] { ... }`，后半段选择器直接丢失，
+  规则会作用到 <html> 上（此前给 html 加了 4px padding，整个页面都会偏移）。
+-->
+<style lang="scss">
+html[dir="rtl"] .checkin-card {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .checkin-card .days-row,
+html[dir="rtl"] .checkin-card .day-labels-row {
+  direction: rtl;
+}
+
+html[dir="rtl"] .checkin-card .base-reward {
+  padding-right: 0;
+  padding-left: 4px;
+  text-align: left;
+}
+
+html[dir="rtl"] .checkin-card .btn-row {
+  direction: rtl;
+}
+
+html[dir="rtl"] .checkin-card .btn-claim,
+html[dir="rtl"] .checkin-card .btn-pro {
+  font-family: inherit;
+}
+
+html[dir="rtl"] .checkin-card .btn-pro-badge {
+  text-transform: none;
+}
+</style>
+
 

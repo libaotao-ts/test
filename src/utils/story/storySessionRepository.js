@@ -50,6 +50,9 @@ const normalizeRecord = (record, scope) => {
     character: clone(character),
     conversationId: String(record?.conversationId || '').trim(),
     model: String(record?.model || '').trim(),
+    // 会话自己的基础模型（关闭「套用到所有角色」时恢复用）。
+    // 空字符串表示还没单独设置过，展示时回落到默认模型（id=1 精髓）。
+    baseModel: String(record?.baseModel || '').trim(),
     memoryLimit: Number(record?.memoryLimit) || 0,
     persona: clone(record?.persona || null),
     topic: clone(Array.isArray(record?.topic) ? record.topic : []),
@@ -203,6 +206,7 @@ export const createStorySessionRecord = ({
   character,
   conversationId,
   model,
+  baseModel = '',
   memoryLimit = 0,
   persona = null,
   topic = [],
@@ -219,6 +223,7 @@ export const createStorySessionRecord = ({
     character,
     conversationId,
     model,
+    baseModel,
     memoryLimit,
     persona,
     topic,

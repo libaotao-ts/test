@@ -101,3 +101,44 @@ export const appendCharacterMediaEntries = (userId, characterId, tasks = []) => 
     return []
   }
 }
+
+/**
+ * 自动生图（聊天接口直接返回 image）补录一条角色本地媒体记录。
+ * 角色主页「相簿」和聊天页右侧栏读的都是这份 localStorage；
+ * 聊天页 / 剧场共用，避免两边各写一套 key 和字段。
+ */
+export const appendCharacterMediaEntry = ({
+  userId,
+  characterId,
+  taskId,
+  resultUrl,
+  posterUrl = '',
+  prompt = '',
+  mediaType = MEDIA_TYPE.IMAGE
+} = {}) => {
+  const scopeUserId = String(userId || '').trim()
+  const id = String(characterId || '').trim()
+  const url = String(resultUrl || '').trim()
+  if (!scopeUserId || !id || !url) return false
+  const mediaTaskId = String(taskId || `auto-${id}-${Date.now()}`)
+
+  try {
+    const current = readCharacterMediaEntries(scopeUserId, id)
+    if (current.some(entry => String(entry?.taskId || '') === mediaTaskId)) return false
+    const entry = {
+      taskId: mediaTaskId,
+      mediaType,
+      resultUrl: url,
+      posterUrl: String(posterUrl || ''),
+      prompt: String(prompt || '')
+    }
+    localStorage.setItem(
+      characterMediaStorageKey(scopeUserId, id),
+      JSON.stringify([entry, ...current].slice(0, 60))
+    )
+    return true
+  } catch (error) {
+    console.warn('[AI创作] 同步角色媒体失败:', error)
+    return false
+  }
+}

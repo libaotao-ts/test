@@ -144,7 +144,7 @@
     "chooseNext": "Elige tu próximo paso",
     "orTypeYourOwn": "O escribe tu propia línea",
     "inputPlaceholder": "Escribe un mensaje…",
-    "choicesFailed": "No se pudieron cargar las opciones. Inténtalo de nuevo.",
+    "choicesFailed": "Se produjo un error de red. Inténtalo de nuevo.",
     "sendFailed": "No se pudo enviar. Inténtalo de nuevo.",
     "autoPlay": "Reproducción automática",
     "autoStop": "Detener la reproducción",

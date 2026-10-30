@@ -144,7 +144,7 @@
     "chooseNext": "Wähle deinen nächsten Schritt",
     "orTypeYourOwn": "Oder gib deine eigene Zeile ein",
     "inputPlaceholder": "Nachricht eingeben…",
-    "choicesFailed": "Optionen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "choicesFailed": "Ein Netzwerkfehler ist aufgetreten. Bitte erneut versuchen.",
     "sendFailed": "Senden fehlgeschlagen. Bitte erneut versuchen.",
     "autoPlay": "Automatisch abspielen",
     "autoStop": "Automatische Wiedergabe stoppen",

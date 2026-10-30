@@ -37,6 +37,7 @@ const route = useRoute()
 const { locale } = useI18n()
 
 const mainStore = useMainStore()
+const characterStore = useCharacterInfo()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
 const isShellReady = ref(false)
@@ -55,6 +56,18 @@ watch(
     if (name === 'story-scene' && sessionId) mainStore.touchStorySceneSession(String(sessionId))
   },
   { immediate: true }
+)
+
+// 剧场会话是临时挂进 chatArr 的（isStorySession），离开「聊天 ↔ 剧场」这条链路后要清掉，
+// 否则会长期占用会话列表 / curConversationId，还会跟着 info store 被持久化。
+// 但不能在 chat.vue 的 onDeactivated 里无条件清理：从聊天页去剧场是正常的分支，
+// 用户会从剧场返回聊天，提前清掉会让聊天页找不到原来那条会话（返回后显示成别的聊天）。
+watch(
+  () => route.name,
+  (name) => {
+    if (!name || name === 'chat' || name === 'story-scene') return
+    characterStore.deactivateStoryChat()
+  }
 )
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
@@ -111,6 +124,13 @@ onMounted(async() => {
   try {
     await mainStore.$hydrate()
   } finally {
+    // 返回链只是本次页面会话的 UI 状态，不应该从上次持久化里恢复旧 sessionId
+    // （可能已删除/过期），更不能覆盖启动时按当前路由写入的栈。
+    mainStore.resetStorySceneSessions()
+    const currentStorySession = route.name === 'story-scene'
+      ? String(route.query.sessionId || '')
+      : ''
+    if (currentStorySession) mainStore.touchStorySceneSession(currentStorySession)
     requestAnimationFrame(() => {
       isShellReady.value = true
     })
@@ -123,7 +143,6 @@ onMounted(async() => {
     if (userId) void ensureSubscriptionEntitlement(userId)
   }, { immediate: true })
   // 当前会话模型目录后台预加载；进入聊天页后会按会话记忆上限复用缓存。
-  const characterStore = useCharacterInfo()
   await characterStore.$hydrate()
   const conversationId = characterStore.chat?.init?.conversation
   if (conversationId) {
@@ -149,7 +168,12 @@ const detectDevice = () => {
 watch(
   () => route.meta.keepAlive,
   (newVal) => {
-    if (route.name === 'story-scene') return
+    if (route.name === 'story-scene') {
+      const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+      if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
+      if (route.query.sessionId) mainStore.touchStorySceneSession(String(route.query.sessionId))
+      return
+    }
     if (newVal && !cachedViews.value.includes(route.name)) {
       cachedViews.value.push(route.name)
     }

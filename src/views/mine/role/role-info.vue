@@ -43,7 +43,7 @@
               <div
                 @click="goBackToChat"
                 class="back pointer"
-                v-if="route.params.characterId === character.uuid"
+                v-if="route.query.returnTo || route.params.characterId === character.uuid"
               >
                 <img src="@/assets/pic/back-arrow.png" alt="" />
               </div>
@@ -106,7 +106,7 @@
                 <div
                   class="create-btn pointer"
                   @click="openCreateDialog"
-                  v-if="route.params.characterId === character.uuid"
+                  v-if="route.query.returnTo || route.params.characterId === character.uuid"
                 >
                   {{ t('create.create') }}
                 </div>
@@ -816,6 +816,11 @@ const setFontSize = () => {
 }
 
 const goBackToChat = () => {
+  const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+  if (returnTo) {
+    router.replace(returnTo)
+    return
+  }
   const previousPath = window.history.state?.back
   // 从聊天页进来时直接回退，不能 push —— 否则历史里变成 chat → role → chat，
   // 两边的返回按钮会在这两个页面之间来回跳。
