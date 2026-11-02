@@ -126,6 +126,7 @@
     "enterTheater": "劇場に入る",
     "reading": "読書中",
     "writing": "執筆中",
+    "tapBlankHint": "空白部分をタップして続ける",
     "preparing": "準備中…",
     "createFailed": "ストーリーを開始できませんでした。もう一度お試しください。",
     "settings": "設定",

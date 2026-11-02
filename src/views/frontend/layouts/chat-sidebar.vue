@@ -99,7 +99,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
-import { deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
+import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -426,6 +426,15 @@ const clickClear = async() => {
   })
   if (confirm) {
     characterStore.clearChat()
+    // 剧场会话存在本地故事库、不在 chatArr 里，必须单独清空；
+    // 否则一键清除后聊天列表仍会显示 STORY 记录。
+    try {
+      await clearStorySessions(storyScope.value)
+      storySessions.value = []
+      mainStore.resetStorySceneSessions()
+    } catch (error) {
+      console.error('清空故事会话失败:', error)
+    }
   }
 }
 

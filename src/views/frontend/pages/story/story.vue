@@ -67,10 +67,10 @@
           <h3>{{ $t('story.greetingLabel') }}</h3>
           <p>{{ activeCharacter.greeting }}</p>
         </section>
-        <section v-if="activeCharacter.description" class="story-overview-section">
+        <!-- <section v-if="activeCharacter.description" class="story-overview-section">
           <h3>{{ $t('story.descriptionLabel') }}</h3>
           <p>{{ activeCharacter.description }}</p>
-        </section>
+        </section> -->
       </div>
 
       <button
@@ -154,7 +154,7 @@
 <script setup>
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onActivated, onDeactivated } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
@@ -189,6 +189,9 @@ const {
   windowIndex,
   playIndex,
   isMuted,
+  rememberCurrentPosition,
+  restoreCurrentPosition,
+  restorePositionForCharacter,
   retry,
   onScroll,
   onPointerDown,
@@ -207,6 +210,38 @@ watch(activeAvatarSrc, (src) => {
 const activePersonality = computed(() => {
   const personality = activeCharacter.value?.personality
   return Array.isArray(personality) ? personality.filter(Boolean) : []
+})
+
+// 从故事流进入剧场时保存角色 ID，而不是只保存索引；这样即使滚动吸附尚未完成，
+// 返回时也能精确回到用户刚点击的那一个 Story。
+const pendingReturnCharacterId = ref('')
+
+const pauseFeedVideos = () => {
+  rememberCurrentPosition()
+  feedRef.value?.querySelectorAll('video').forEach((video) => {
+    video.pause()
+  })
+}
+const resumeActiveVideo = () => {
+  const item = feedRef.value?.querySelectorAll('.feed-item')[playIndex.value]
+  const video = item?.querySelector('video')
+  if (!video) return
+  video.muted = isMuted.value
+  void video.play().catch(() => {
+    // 浏览器策略或视频尚未 ready 时，StoryFeedItem 的媒体事件会再次尝试播放。
+  })
+}
+onDeactivated(pauseFeedVideos)
+onActivated(() => {
+  // 用进入剧场前记录的角色 ID 优先恢复，避免当前索引还没完成吸附时回到第一个 Story。
+  if (pendingReturnCharacterId.value) {
+    restorePositionForCharacter(pendingReturnCharacterId.value)
+    pendingReturnCharacterId.value = ''
+  } else {
+    restoreCurrentPosition()
+  }
+  onScroll()
+  requestAnimationFrame(resumeActiveVideo)
 })
 
 const goToScene = (sessionId) => router.push({
@@ -231,6 +266,7 @@ const preloadStoryMedia = (character) => {
 //（有历史会话也由简介页那一步去恢复，不再直接跳过简介）。
 const onStart = async(character) => {
   if (!character?.uuid || startingUuid.value) return
+  pendingReturnCharacterId.value = String(character.uuid || character._id || '')
   preloadStoryMedia(character)
   logEvent('click_story_start', { character: character.uuid })
   // 从界面 1 开启新一轮故事链，不能沿用上一轮 A/B/C/D 的返回栈

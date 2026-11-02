@@ -126,6 +126,7 @@
     "enterTheater": "Entrar al teatro",
     "reading": "Leyendo",
     "writing": "Escribiendo",
+    "tapBlankHint": "Toca el área vacía para continuar",
     "preparing": "Preparando…",
     "createFailed": "No se pudo iniciar la historia. Inténtalo de nuevo.",
     "settings": "Ajustes",

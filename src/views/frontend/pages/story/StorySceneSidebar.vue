@@ -190,7 +190,12 @@ const openCharacterProfile = () => {
   router.push({
     name: 'character',
     params: { characterId },
-    query: { returnTo: router.currentRoute.value.fullPath }
+    // 从剧场进入角色资料时直接打开个人相簿，避免先挂载隐藏的官方画廊，
+    // 导致本地生成图片要切一次 tab 后才显示。
+    query: {
+      returnTo: router.currentRoute.value.fullPath,
+      tab: 'my-image'
+    }
   })
 }
 const personality = computed(() => {
@@ -459,12 +464,12 @@ onBeforeUnmount(stopResourceObserver)
 }
 
 .story-sidebar-resource-pane, .story-sidebar-settings-pane { min-height: 0; flex: 1 1 auto; overflow: hidden; }
-.story-sidebar-resource-pane { overflow-y: auto; padding: 1rem; scrollbar-width: thin; scrollbar-color: rgba(195,160,255,.55) transparent; }
+.story-sidebar-resource-pane { overflow-y: auto; padding: 1rem; scrollbar-width: thin; scrollbar-color: rgba(195,160,255,.55) transparent; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .story-sidebar-resource-pane::-webkit-scrollbar { width: 0.35rem; }
 .story-sidebar-resource-pane::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(195,160,255,.55); }
 .story-sidebar-resource-pane h3 { margin: 0 0 0.8rem; font-size: 1rem; }
 .story-sidebar-resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
-.story-sidebar-resource-card { position: relative; min-height: 12rem; overflow: hidden; border-radius: 0.7rem; background: #343236; }
+.story-sidebar-resource-card { position: relative; min-height: 12rem; overflow: hidden; border-radius: 0.7rem; background: #343236; cursor: pointer; }
 .story-sidebar-resource-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
 // 悬浮：卡片内的图轻微放大（卡片本身尺寸不变，overflow 裁切保证不出框）。
 // 只在有真实 hover 的设备上生效，触屏点按不会留下放大态。
@@ -475,7 +480,7 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-resource-card h4, .story-sidebar-resource-card p, .story-sidebar-resource-personality { position: relative; z-index: 1; margin: 0; }
 .story-sidebar-resource-card h4 { position: absolute; right: 0.55rem; bottom: 2.2rem; left: 0.55rem; font-size: 0.76rem; line-height: 1.35; }
 .story-sidebar-resource-card p { position: absolute; right: 0.55rem; bottom: 1.15rem; left: 0.55rem; color: rgba(255,255,255,.72); font-size: 0.68rem; }
-.story-sidebar-resource-personality { position: absolute; right: 0.55rem; bottom: 0.35rem; left: 0.55rem; display: flex; gap: 0.3rem; min-width: 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; scrollbar-color: rgba(195,160,255,.65) transparent; touch-action: pan-x; cursor: grab; }
+.story-sidebar-resource-personality { position: absolute; right: 0.55rem; bottom: 0.35rem; left: 0.55rem; display: flex; gap: 0.3rem; min-width: 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; scrollbar-color: rgba(195,160,255,.65) transparent; touch-action: pan-x; cursor: grab; }
 .story-sidebar-resource-personality:active { cursor: grabbing; }
 .story-sidebar-resource-personality::-webkit-scrollbar { height: 0.25rem; }
 .story-sidebar-resource-personality::-webkit-scrollbar-track { background: transparent; }

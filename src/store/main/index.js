@@ -27,6 +27,7 @@ const userMainStoreHook = defineStore('main', {
     cachedViews: [], // 缓存的路由
     storySceneSessionStack: [],
     storySceneReturnTo: '',
+    storyReturnCharacter: null,
     storyReturnExcludedCharacterId: ''
   }),
   actions: {
@@ -35,6 +36,14 @@ const userMainStoreHook = defineStore('main', {
     },
     clearStorySceneReturnTo() {
       this.storySceneReturnTo = ''
+    },
+    setStoryReturnCharacter(character) {
+      this.storyReturnCharacter = character ? { ...character } : null
+    },
+    consumeStoryReturnCharacter() {
+      const character = this.storyReturnCharacter
+      this.storyReturnCharacter = null
+      return character
     },
     setStoryReturnExcludedCharacter(characterId) {
       this.storyReturnExcludedCharacterId = String(characterId || '')
@@ -60,6 +69,9 @@ const userMainStoreHook = defineStore('main', {
     },
     resetStorySceneSessions() {
       this.storySceneSessionStack = []
+      this.storySceneReturnTo = ''
+      this.storyReturnCharacter = null
+      this.storyReturnExcludedCharacterId = ''
     },
     // updateSubscription(data) {
 
@@ -150,6 +162,7 @@ const userMainStoreHook = defineStore('main', {
         if (!normalizedUserId) {
           return
         }
+        this.resetStorySceneSessions()
         localStorage.setItem('currentUserId', normalizedUserId) // 登录回跳后立即落库 userId
 
         const res = await getUserInfo({

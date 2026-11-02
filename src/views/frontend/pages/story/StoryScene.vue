@@ -1,9 +1,22 @@
 <template>
-  <div class="story-scene" :style="backdropStyle">
+  <div ref="sceneRootRef" class="story-scene" :style="sceneRootStyle">
     <!-- 桌面端：整幕收在居中的 9:16 竖栏里，两侧用同一张图做模糊背景 -->
-    <div v-if="ready" class="story-scene-frame" :class="{ 'has-settings': settingsOpen }">
+    <div v-if="ready && sessionRestored" class="story-scene-frame" :class="{ 'has-settings': settingsOpen }">
       <div class="story-scene-visual" @click="advanceStory">
-        <img class="story-scene-bg" :src="imageSrc" alt="" fetchpriority="high" decoding="async" @error="onImgError" />
+        <video
+          v-if="backgroundVideoSrc"
+          class="story-scene-bg"
+          :src="backgroundVideoSrc"
+          :poster="imageSrc"
+          autoplay
+          muted
+          loop
+          playsinline
+          webkit-playsinline
+          preload="auto"
+          @error="onBgVideoError"
+        ></video>
+        <img v-else class="story-scene-bg" :src="imageSrc" alt="" fetchpriority="high" decoding="async" @error="onImgError" />
         <button
           class="story-scene-visual-back pointer"
           type="button"
@@ -17,7 +30,7 @@
         </button>
       </div>
 
-      <div class="story-scene-content" :class="{ 'is-input-open': inputOpen }" @click="advanceStory">
+      <div class="story-scene-content" @click="advanceStory">
         <div class="story-scene-top" @click.stop>
         <button class="story-scene-back pointer" type="button" :aria-label="$t('common.close')" @click="onBack">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -64,13 +77,13 @@
       <div class="story-scene-scroll" ref="storyScrollRef" @scroll.passive="handleStoryScroll">
         <div class="story-scene-spacer"></div>
 
-        <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
-      <div class="story-scene-caption">
+      <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
+      <div class="story-scene-caption" ref="storyCaptionRef">
         <div class="story-scene-message-list">
-          <!-- 10 条窗口挤掉最旧一条时，用 @leave 把它收掉再移除（见 onMessageLeave） -->
+          <!-- 剧场只展示当前这一拍的叙事，不堆叠最近 10 条聊天记录 -->
           <TransitionGroup @leave="onMessageLeave">
             <article
-              v-for="event in visibleStoryMessages"
+              v-for="event in displayedStoryMessages"
               :key="event.id"
               :data-message-id="event.id"
               class="story-scene-message"
@@ -84,26 +97,28 @@
               <img
                 v-for="(image, imageIndex) in (event.images || (event.image ? [event.image] : []))"
                 :key="`${event.id}-image-${imageIndex}`"
-                class="story-scene-image"
+                class="story-scene-image pointer"
                 :src="image"
                 alt=""
-                @click.stop
+                @click.stop="openImagePreview(event, image)"
                 @error="onBeatImageError"
               />
               <img
-                v-if="event.taskImg"
-                class="story-scene-image story-scene-task-image"
+                v-if="event.taskImg && event.taskImg !== event.image && !(event.images || []).includes(event.taskImg)"
+                class="story-scene-image story-scene-task-image pointer"
                 :src="event.taskImg"
                 alt=""
-                @click.stop
+                @click.stop="openImagePreview(event, event.taskImg)"
                 @error="onBeatImageError"
               />
+              <!-- 一次生成只会是图片或视频：有图就只显示图，别在下面再挂一个空播放器 -->
               <video
-                v-if="event.taskVideo || event.video"
+                v-if="(event.taskVideo || event.video) && !messageImages(event).length"
                 class="story-scene-video"
                 :src="event.taskVideo || event.video"
                 controls
                 playsinline
+                preload="metadata"
                 @click.stop
               ></video>
             </article>
@@ -177,23 +192,19 @@
         </div>
       </div>
       </div>
-      <div class="story-scene-toolbar" @click.stop>
-        <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
-        <div v-if="speedMenuOpen" class="story-scene-speed">
-          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(1)">1x</button>
-          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(2)">2x</button>
-        </div>
-
-        <!-- 自己输入台词的弹层（羽毛笔唤起） -->
-        <div v-show="inputOpen" class="story-scene-typing" :class="{ 'is-open': inputOpen }">
-          <input
+      <!-- 自己输入台词的输入条（羽毛笔唤起）：作为普通布局项占据高度，
+           输入变多时把上方消息区一起顶上去，而不是压在消息上 -->
+      <Transition name="story-typing">
+        <div v-if="inputOpen" class="story-scene-typing" @click.stop>
+          <textarea
             ref="inputRef"
             v-model="customText"
             class="story-scene-typing-field"
-            type="text"
+            rows="1"
             :placeholder="$t('story.inputPlaceholder')"
-            @keyup.enter="submitCustom"
-          />
+            @input="resizeTypingInput"
+            @keydown="handleTypingKeydown"
+          ></textarea>
           <button
             class="story-scene-typing-send pointer"
             type="button"
@@ -206,6 +217,25 @@
                 stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
+        </div>
+      </Transition>
+
+      <div class="story-scene-toolbar" @click.stop>
+        <!-- 新故事（只有开场白）进入剧场时提示第一次怎么继续。
+             浮在工具条上方，不随开场白长度和滚动位置被顶出可视区。 -->
+        <p v-if="showAdvanceHint" class="story-scene-advance-hint" aria-live="polite">
+          <span class="story-scene-advance-hint-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          {{ $t('story.tapBlankHint') }}
+        </p>
+        <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
+        <div v-if="speedMenuOpen" class="story-scene-speed">
+          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(1)">1x</button>
+          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(2)">2x</button>
         </div>
 
         <!-- 1 历史：打开剧场会话历史 -->
@@ -248,11 +278,12 @@
 
         <!-- 4 自动播放 / 停止 -->
         <button
-          class="story-scene-tool pointer"
-          :class="{ 'is-active': autoSpeed > 0 }"
+          class="story-scene-tool"
+          :class="{ 'pointer': canPlay, 'is-locked': !canPlay, 'is-active': autoSpeed > 0 }"
           type="button"
+          :disabled="!canPlay"
           :aria-label="autoSpeed ? $t('story.autoStop') : $t('story.autoPlay')"
-          @click="onPlayTap"
+          @pointerdown.prevent="onPlayTap"
         >
           <svg v-if="autoSpeed" viewBox="0 0 24 24" aria-hidden="true">
             <text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="9" font-weight="700">x{{ autoSpeed }}</text>
@@ -316,6 +347,7 @@
       :loading="historyLoading"
       :error="historyError"
       :opening-id="openingSessionId"
+      :user-id="user?.user_id || ''"
       :detail-record="historyDetailRecord"
       :detail-loading="historyDetailLoading"
       :detail-error="historyDetailError"
@@ -325,6 +357,7 @@
       @resume="resumeHistorySession"
       @back="closeHistoryDetail"
       @delete="deleteHistorySession"
+      @edited="onHistoryEventEdited"
     />
 
     <ModelPanel
@@ -346,6 +379,15 @@
       :loading="modelLoading"
       @close="storyModelPanelOpen = false"
       @save="saveStoryModelPanel"
+    />
+
+    <!-- 图片预览：和聊天页共用同一套 lightbox -->
+    <vue-easy-lightbox
+      :visible="previewVisible"
+      :index="previewIndex"
+      :imgs="previewImages"
+      @hide="previewVisible = false"
+      style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
     />
   </div>
 </template>
@@ -374,6 +416,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
+import VueEasyLightbox from 'vue-easy-lightbox'
 import { buildStoryChat } from '@/utils/story/storyChatAdapter'
 import { appendCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
@@ -391,6 +434,7 @@ import {
   listStorySessions,
   resolveStoryScope,
   saveStorySession,
+  subscribeStorySessions,
   updateStoryRecordSnapshot
 } from '@/utils/story/storySessionRepository'
 import { readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
@@ -479,12 +523,21 @@ const waitForStreamingDrain = () => {
   return new Promise((resolve) => streamDrainResolvers.push(resolve))
 }
 const storyMessages = ref([])
-// 底部只保留最近 10 条消息
-const MESSAGE_WINDOW_SIZE = 10
+// 记录完整事件供历史/聊天模式使用，但剧场画面只显示最后一条当前叙事。
+const MESSAGE_WINDOW_SIZE = 1
 const MESSAGE_LEAVE_MS = 260
-const visibleStoryMessages = computed(() => storyMessages.value.slice(-MESSAGE_WINDOW_SIZE))
-// 被 10 条窗口挤出去的消息 id：只有它们播离场动画；
-// 切换会话 / 恢复历史时整列替换不做动画
+const visibleStoryMessages = computed(() => {
+  const last = storyMessages.value.at(-1)
+  return last ? [last] : []
+})
+// 只有服务端已经返回可渲染内容（流式打字机 / 图片）时才清掉上一条；
+// 请求还在等待时保留旧消息，避免用户看到一段不必要的空白。
+const displayedStoryMessages = computed(() => (
+  streamingText.value || streamingImages.value.length
+    ? []
+    : visibleStoryMessages.value
+))
+// 当前叙事切换时保留旧 id，TransitionGroup 可以平滑移除；完整事件仍在 storyMessages/session 中。
 const trimmedMessageIds = new Set()
 
 const appendStoryMessage = (event) => {
@@ -502,6 +555,7 @@ const appendStoryMessage = (event) => {
     taskVideo: event.taskVideo || '',
     video: event.video || '',
   })
+  // 画面只显示最新一拍，不需要把旧消息标记为离场；完整记录仍保存在 storyMessages/session。
   if (storyMessages.value.length > MESSAGE_WINDOW_SIZE) {
     const trimmed = storyMessages.value[storyMessages.value.length - MESSAGE_WINDOW_SIZE - 1]
     if (trimmed?.id) trimmedMessageIds.add(trimmed.id)
@@ -524,6 +578,19 @@ const getStoryResponseImages = (response) => {
   ].filter(Boolean))]
 }
 
+// 生成任务下发的图片/视频（和聊天页 syncStoryAssistantReply 同一套字段），
+// 剧场也要落进事件，否则这一拍回到聊天模式或重开历史时会丢。
+const getStoryResponseTaskId = (response) => String(
+  response?.task_id || response?.taskId || response?.id || ''
+)
+const getStoryResponseTaskImage = (response) => String(
+  response?.taskImg || response?.message?.taskImg || ''
+)
+const getStoryResponseVideo = (response) => ({
+  taskVideo: String(response?.taskVideo || response?.message?.taskVideo || ''),
+  video: String(response?.video || response?.message?.video || '')
+})
+
 const getStoryResponseText = (response) => {
   if (typeof response?.message?.content === 'string') return response.message.content
   if (typeof response?.content === 'string') return response.content
@@ -540,7 +607,10 @@ const blocksToText = (blocks) => Array.isArray(blocks)
 const syncGeneratedBeatMedia = (response) => {
   const url = getStoryResponseImages(response)[0] || ''
   const userId = String(user.value?.user_id || '')
-  const characterId = String(character.value?.uuid || '')
+  // 用本实例会话自己的角色/会话：请求返回前用户可能已经切到别的故事，
+  // 这时共享 scene 已经是别人的，会把这张图记到错误的角色名下。
+  const record = sessionRecord.value
+  const characterId = String(record?.character?.uuid || '')
   if (!url || !userId || !characterId) return
 
   // 后端字段是 task_id（下划线）；拿不到任务号时退回图片地址，保证同一张图只写一次。
@@ -551,7 +621,7 @@ const syncGeneratedBeatMedia = (response) => {
     characterId,
     taskId,
     resultUrl: url,
-    posterUrl: character.value?.cover || '',
+    posterUrl: record?.character?.cover || '',
     prompt
   })
   if (!added) return
@@ -562,7 +632,7 @@ const syncGeneratedBeatMedia = (response) => {
     payload: {
       userId,
       character: characterId,
-      conversation: scene.value.conversation || '',
+      conversation: record?.conversationId || '',
       // 复用聊天页既有来源，AI 创作历史只合并 chat / character 来源的本地任务。
       source: 'chat',
       description: prompt
@@ -575,16 +645,35 @@ const syncGeneratedBeatMedia = (response) => {
 const appendStoryResponse = async(response) => {
   const content = getStoryResponseText(response)
   const images = getStoryResponseImages(response)
-  if (!content && !images.length) return false
+  const taskImage = getStoryResponseTaskImage(response)
+  const taskImg = taskImage && !images.includes(taskImage) ? taskImage : ''
+  const taskId = getStoryResponseTaskId(response)
+  // 这一拍已经有图（生成图/场景图）时不要再收视频字段：
+  // 后端有时会顺带返回 video，剧场会把它渲染成图片下面一个空播放器。
+  const { taskVideo, video } = images.length || taskImg
+    ? { taskVideo: '', video: '' }
+    : getStoryResponseVideo(response)
+  if (!content && !images.length && !taskImg && !taskVideo && !video) return false
+  const primaryImage = images[0] || taskImg
   captionText.value = content
-  beatImage.value = images[0] || ''
-  appendStoryMessage({ role: 'assistant', content, images })
+  beatImage.value = primaryImage
+  appendStoryMessage({ role: 'assistant', content, images, taskImg, taskId, taskVideo, video })
   syncGeneratedBeatMedia(response)
   // 必须在落库（异步 IndexedDB 写入）之前收起流式气泡：
   // 否则等落库期间列表里会同时出现「流式气泡」和「最终消息」两条相同内容，
   // 落库完成、流式气泡被移除时列表高度少一条，就会上下跳一下。
   clearStreamingText()
-  await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content, image: images[0] || '', images })
+  await appendSessionEvent({
+    type: 'assistant-beat',
+    role: 'assistant',
+    content,
+    image: primaryImage,
+    images,
+    taskImg,
+    taskId,
+    taskVideo,
+    video
+  })
   return true
 }
 
@@ -615,9 +704,9 @@ const splitStoryText = (text) => {
   return parts.length ? parts : [{ type: 'normal', text: value }]
 }
 
-// 离场：默认直接移除。跟随底部时不播动画 —— 动画期间列表高度每帧都在变，
+// 离场：当前叙事切换时默认直接移除。跟随底部时不播动画 —— 动画期间列表高度每帧都在变，
 // 视口又要跟着底部补偿，会先下后上地抖一下。只有用户往上翻、不跟随底部时，
-// 才播放「高度收起 + 淡出」，让旧消息平滑消失。
+// 才播放旧叙事收起动画，让切换更平滑。
 const onMessageLeave = (el, done) => {
   const id = el?.dataset?.messageId
   const shouldAnimate = Boolean(id) && trimmedMessageIds.has(id)
@@ -652,6 +741,7 @@ const onMessageLeave = (el, done) => {
 }
 
 const storyScrollRef = ref(null)
+const storyCaptionRef = ref(null)
 const STORY_SCROLL_BOTTOM_THRESHOLD = 80
 let storyStickToBottom = true
 
@@ -690,6 +780,17 @@ const scheduleScrollStoryToBottom = () => {
     void scrollStoryToBottom()
   })
 }
+// 图片/视频异步加载、字体回流都会改变台词区高度；只在用户贴着底部时重新贴底，
+// 否则进入会话时内容高度增长会把最新一条顶到屏幕下面，看起来就是「文字下移」。
+let storyCaptionObserver = null
+watch(storyCaptionRef, (el) => {
+  if (typeof ResizeObserver === 'undefined') return
+  if (!storyCaptionObserver) {
+    storyCaptionObserver = new ResizeObserver(() => scheduleScrollStoryToBottom())
+  }
+  storyCaptionObserver.disconnect()
+  if (el) storyCaptionObserver.observe(el)
+}, { flush: 'post' })
 watch(
   [() => storyMessages.value.length, () => streamingText.value.length],
   ([, streamingLength], previous) => {
@@ -725,12 +826,26 @@ const historyError = ref('')
 const openingSessionId = ref('')
 const historyScope = ref('')
 const sessionRecord = ref(null)
+// 会话记录真正装进剧场（消息/开场白都就位）之前先不画 frame：
+// 否则会先按共享快照画一帧空消息，再被恢复的记录撑开，进场时看起来就是图片/文字跳一下。
+const sessionRestored = ref(false)
 const sessionGeneration = ref(0)
 // 历史详情：列表里点开某条会话时读取的完整记录（含逐条消息），与「恢复」分开
 const historyDetailItem = ref(null)
 const historyDetailRecord = ref(null)
 const historyDetailLoading = ref(false)
 const historyDetailError = ref('')
+// 历史列表跟随仓库索引实时更新：故事 A 的回复在切到故事 B 后才落库时，
+// 打开着的历史面板也要立刻看到 A 的幕数/预览变化。
+let unsubscribeStoryHistory = null
+const syncHistorySessions = (sessions) => {
+  historySessions.value = [...sessions].sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))
+}
+const watchStoryHistory = () => {
+  unsubscribeStoryHistory?.()
+  const scope = historyScope.value
+  unsubscribeStoryHistory = scope ? subscribeStorySessions(scope, syncHistorySessions) : null
+}
 // 角色图片签名过期时的「同角色只刷新一次」守卫
 const mediaRefreshGuard = createMediaRefreshGuard()
 // 自动生成场景图：和聊天页共用同一个按会话的开关（全局默认 + 单会话覆盖），
@@ -798,19 +913,21 @@ const findDefaultStoryModelId = (list = models.value) => {
     || list[0]?.client_id
     || ''
 }
-// 会话自己的基础模型：记录里显式保存过的优先；但如果是被全局套用带进来的同一个模型
-// （旧逻辑可能把全局模型写成了 base），就当没选过，回落到默认（精髓）。
+// 会话自己的基础模型：和普通聊天一致，取会话自己的模型；
+// 没有设置过才回落到默认（精髓）。
 const resolveStoryBaseModelId = (record) => {
-  const globalModelId = String(storyGlobalModel.value.modelId || '')
   const storedBase = String(characterStore.getConversationBaseModel(storyConversationId.value) || '')
   const explicitBase = [record?.baseModel, storedBase]
     .map((value) => String(value || ''))
-    .find((value) => value && value !== globalModelId)
+    .find(Boolean)
   return explicitBase || findDefaultStoryModelId()
 }
 const storyBaseModelId = computed(() => resolveStoryBaseModelId(sessionRecord.value))
+// 关闭全局后要恢复的「会话自己的记忆上限」，和普通聊天一致：
+// 优先记录里保存的 base，其次本地快照，最后才是记录里的有效值。
 const storyBaseMemoryLimit = computed(() => (
-  characterStore.getConversationBaseMemoryLimit(storyConversationId.value)
+  Number(sessionRecord.value?.baseMemoryLimit || 0)
+  || characterStore.getConversationBaseMemoryLimit(storyConversationId.value)
   || Number(sessionRecord.value?.memoryLimit || 0)
 ))
 
@@ -821,6 +938,19 @@ const posterSrc = computed(() => {
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
 const displayedBackgroundSrc = computed(() => customBackgroundSrc.value || posterSrc.value)
+// 视频流和「进入剧场」页展示的都是角色 video，剧场如果退回 cover 静态图，
+// 进场的一瞬间背景会换一张构图不同的画，看起来就是图片/人物往下跳。
+// 有视频时沿用同一个 video（cover 作 poster），和设置页里自定义桌布互斥。
+const backgroundVideoFailed = ref(false)
+const backgroundVideoSrc = computed(() => {
+  if (customBackgroundSrc.value || backgroundVideoFailed.value) return ''
+  return String(character.value?.video || '')
+})
+watch(
+  () => [character.value?.uuid, character.value?.video],
+  () => { backgroundVideoFailed.value = false }
+)
+const onBgVideoError = () => { backgroundVideoFailed.value = true }
 const avatarSrcRaw = computed(() => {
   const c = character.value || {}
   return c.avatar || c.cover || IMG_DEFAULT
@@ -881,6 +1011,24 @@ const onBeatImageError = (event) => {
   if (failed && failed === beatImage.value) beatImage.value = ''
 }
 
+// 图片预览：和聊天页一样点图打开 lightbox，多张图可以左右切换
+const previewVisible = ref(false)
+const previewImages = ref([])
+const previewIndex = ref(0)
+const messageImages = (event) => {
+  const images = Array.isArray(event?.images) && event.images.length
+    ? event.images
+    : (event?.image ? [event.image] : [])
+  return [...new Set([...images, event?.taskImg].filter(Boolean))]
+}
+const openImagePreview = (event, url) => {
+  const images = messageImages(event)
+  if (!images.length) return
+  previewImages.value = images
+  previewIndex.value = Math.max(0, images.indexOf(url))
+  previewVisible.value = true
+}
+
 // 角色的 cover/avatar 是服务端下发的远程地址（常见为带 exp/sig 的短时效签名地址），
 // 过期后图片 403。加载失败时重新请求角色信息换一套新地址，并写回当前会话快照 ——
 // 否则这个会话每次打开都是黑图。不按域名做白名单：角色图域名以后可能变，
@@ -912,7 +1060,7 @@ const refreshCharacterMedia = async(failedUrl) => {
     if (isCurrentScene()) {
       setStore.storyScene = { ...(setStore.storyScene || {}), character: fresh }
     }
-    if (sessionRecord.value) persistSession({ character: fresh })
+    if (sessionRecord.value) persistSession({ character: fresh }, { touchUpdatedAt: false })
     return true
   } catch (err) {
     console.error('刷新角色图片地址失败:', err)
@@ -921,6 +1069,66 @@ const refreshCharacterMedia = async(failedUrl) => {
 }
 
 const backdropStyle = computed(() => ({ '--story-scene-poster': `url("${imageSrc.value}")` }))
+
+// 移动端 Safari 弹键盘时不会改布局视口（100dvh 不变），固定在底部的输入条会被键盘盖住。
+// 监听 visualViewport：输入框聚焦且键盘确实弹起时，把整幕缩到可视区域的高度，
+// 键盘收起 / 失焦后恢复 CSS 的 100dvh。
+const sceneRootRef = ref(null)
+const keyboardInset = ref(0)
+const keyboardViewportTop = ref(0)
+const keyboardViewportHeight = ref(0)
+const sceneRootStyle = computed(() => {
+  const style = { ...backdropStyle.value }
+  if (keyboardInset.value > 0) {
+    style.top = `${keyboardViewportTop.value}px`
+    style.height = `${keyboardViewportHeight.value}px`
+  }
+  return style
+})
+
+const isStoryInputFocused = () => {
+  const el = document.activeElement
+  if (!el || !sceneRootRef.value?.contains(el)) return false
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
+}
+
+let keyboardFrame = 0
+const syncKeyboardViewport = () => {
+  keyboardFrame = 0
+  const viewport = window.visualViewport
+  if (!viewport) return
+  const inset = Math.round(window.innerHeight - viewport.height - viewport.offsetTop)
+  // 键盘至少占两三百像素；Safari 顶部/底部工具栏收放只有几十像素，用阈值排除，
+  // 避免正常滚动时整幕跟着抖。
+  if (isStoryInputFocused() && inset > 60) {
+    keyboardInset.value = inset
+    keyboardViewportTop.value = Math.max(0, Math.round(viewport.offsetTop))
+    keyboardViewportHeight.value = Math.round(viewport.height)
+  } else {
+    keyboardInset.value = 0
+  }
+}
+const scheduleKeyboardSync = () => {
+  if (keyboardFrame) cancelAnimationFrame(keyboardFrame)
+  keyboardFrame = requestAnimationFrame(syncKeyboardViewport)
+}
+const bindKeyboardViewport = () => {
+  const viewport = window.visualViewport
+  viewport?.addEventListener('resize', scheduleKeyboardSync)
+  viewport?.addEventListener('scroll', scheduleKeyboardSync)
+  window.addEventListener('focusin', scheduleKeyboardSync)
+  window.addEventListener('focusout', scheduleKeyboardSync)
+}
+const unbindKeyboardViewport = () => {
+  const viewport = window.visualViewport
+  viewport?.removeEventListener('resize', scheduleKeyboardSync)
+  viewport?.removeEventListener('scroll', scheduleKeyboardSync)
+  window.removeEventListener('focusin', scheduleKeyboardSync)
+  window.removeEventListener('focusout', scheduleKeyboardSync)
+  if (keyboardFrame) cancelAnimationFrame(keyboardFrame)
+  keyboardFrame = 0
+  keyboardInset.value = 0
+}
 
 const onSettingsTap = () => {
   speedMenuOpen.value = false
@@ -940,12 +1148,15 @@ const onHistoryTap = async() => {
   historyOpen.value = true
   historyDetailError.value = ''
   const current = sessionRecord.value
+  // 列表的幕数/预览来自仓库索引，每次打开都要重读；先等这一局的保存队列落完，
+  // 否则刚聊出来的内容还在队列里，打开面板看到的还是旧幕数（要退出去再进来才更新）。
+  const refreshList = flushSessionPersistence().then(loadHistory)
   if (!current) {
-    loadHistory()
+    await refreshList
     return
   }
   historyDetailItem.value = { sessionId: current.sessionId }
-  await loadHistoryDetail(historyDetailItem.value)
+  await Promise.all([refreshList, loadHistoryDetail(historyDetailItem.value)])
 }
 
 const loadHistory = async() => {
@@ -968,8 +1179,37 @@ const deleteHistorySession = async(item) => {
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
+
+    const currentSessionId = String(route.query.sessionId || ownSessionId || '')
+    const isCurrentSession = String(item.sessionId) === currentSessionId
+    // 删除前先记下列表里的「下一行」：仓库索引更新会同步刷新 historySessions，
+    // 删除后再找位置就已经没有这一条了。
+    const listIndex = historySessions.value.findIndex((entry) => entry.sessionId === item.sessionId)
+    const nextSession = isCurrentSession && listIndex >= 0
+      ? (historySessions.value[listIndex + 1] || null)
+      : null
+
     await deleteStorySession(historyScope.value, item.sessionId)
     historySessions.value = historySessions.value.filter((entry) => entry.sessionId !== item.sessionId)
+
+    // 删掉的正是当前正在看的这一条：记录已经不存在了，继续留在剧场只会一直画着
+    // 已删除的故事，而且下一次落库还会把它写回来。
+    if (isCurrentSession) {
+      closeHistory()
+      stopAuto()
+      clearStreamingText()
+      sessionGeneration.value += 1
+      sessionRecord.value = null
+      // 先把已删除的会话从 A→B→C 返回链里摘掉，避免之后又返回到它
+      mainStore.popStorySceneSession(currentSessionId)
+      if (nextSession?.sessionId) {
+        // 接着看历史列表里顶到这一行的下一个故事
+        goToScene(nextSession.sessionId)
+      } else {
+        // 列表里没有下一条了，按返回键的路径离开剧场
+        onBack()
+      }
+    }
   } catch {
     // cancel or deletion failure leaves the history list unchanged
   }
@@ -1004,12 +1244,37 @@ const writeSceneSnapshot = (record) => {
   }
 }
 
+// 新用户第一次进剧场时，和普通聊天一样先补昵称/人设。
+// 用 queryCharacter 返回的 user_role.name 判断：为空就弹创建人设，
+// 关闭后由 App.vue 接着切到昵称输入；同一实例只检查一次，避免每次切回都弹。
+let storyNicknameChecked = false
+const checkStoryNickname = async() => {
+  if (storyNicknameChecked) return
+  const userId = user.value?.user_id
+  const characterId = sessionRecord.value?.character?.uuid || character.value?.uuid
+  if (!userId || !characterId) return
+  storyNicknameChecked = true
+  try {
+    const res = await queryCharacter({ userId, characterId: [characterId] })
+    const info = Array.isArray(res) ? res[0] : null
+    if (!info?.user_role?.name) {
+      setStore.personaDialogSource = 'first-open'
+      setStore.personaDialogMode = 'persona'
+      setStore.showPersonaCreate = true
+    }
+  } catch (error) {
+    console.error('检查昵称失败:', error)
+  }
+}
+
 const applySessionRecord = (record) => {
+  autoSceneImageLocal.value = null
   sessionRecord.value = record
   if (record.conversationId) {
     if (record.model) characterStore.setConversationModel(record.model, record.conversationId, false)
-    if (isValidMemoryLimit(record.memoryLimit)) {
-      characterStore.setConversationMemoryLimit(record.memoryLimit, record.conversationId, false)
+    const baseMemoryLimit = Number(record.baseMemoryLimit || record.memoryLimit || 0)
+    if (isValidMemoryLimit(baseMemoryLimit)) {
+      characterStore.setConversationMemoryLimit(baseMemoryLimit, record.conversationId, false)
     }
   }
   writeSceneSnapshot(record)
@@ -1055,7 +1320,12 @@ const applySessionRecord = (record) => {
   seedStoryAutoImage(record)
   customBackgroundSrc.value = record.settings?.customBackgroundSrc || ''
   selectedPersonaId.value = record.persona?.id || ''
+  // 先让 frame 带着完整消息渲染出来，再在同一个微任务里贴底；
+  // 中间不会出现「先画空消息区、再被内容撑开」的那一帧。
+  sessionRestored.value = true
   void scrollStoryToBottom(true)
+  // 故事记录就绪后再检查昵称/人设，新用户不会漏掉创建引导
+  void checkStoryNickname()
 }
 
 const goToScene = (sessionId) => router.replace({
@@ -1095,6 +1365,29 @@ const loadHistoryDetail = async(item) => {
   }
 }
 
+// 历史面板里改了一条用户台词：更新详情记录；如果改的是当前这一局，
+// 同时同步内存里的 sessionRecord / storyMessages，否则下一次保存会把旧文本写回仓库。
+const onHistoryEventEdited = ({ eventId, content }) => {
+  const record = historyDetailRecord.value
+  if (!record || !eventId) return
+  // 实时追加的用户消息没有带 event id（appendStoryMessage 自生成 id），
+  // 先记下旧文本，同步内存消息时按「同角色的旧文本」兜底匹配。
+  const previousContent = String((record.events || []).find((event) => event?.id === eventId)?.content || '')
+  const patchEvents = (events) => (events || []).map((event) =>
+    event?.id === eventId ? { ...event, content } : event
+  )
+  historyDetailRecord.value = { ...record, events: patchEvents(record.events) }
+
+  const current = sessionRecord.value
+  if (current && current.sessionId === record.sessionId) {
+    sessionRecord.value = { ...current, events: patchEvents(current.events) }
+    const message = storyMessages.value.find((item) => item.id === eventId)
+      || [...storyMessages.value].reverse().find((item) => item.role === 'user' && item.content === previousContent)
+    if (message) message.content = content
+  }
+  // 历史列表的预览/时间由 storySessionRepository 的索引订阅自动刷新
+}
+
 const closeHistoryDetail = () => {
   historyDetailItem.value = null
   historyDetailRecord.value = null
@@ -1119,7 +1412,12 @@ const resumeHistorySession = async(item) => {
     const record = await getStorySession(historyScope.value, sessionId)
     if (!record) throw new Error('story session missing')
     await flushSessionPersistence()
-    applySessionRecord(record)
+    // 目标会话有自己的 keep-alive 实例，由它按路由自己 hydrate。
+    // 不能把目标记录 apply 到当前实例上：当前实例是另一个会话的缓存，
+    // 改掉它的 sessionRecord 后，返回时它会用错 sessionId 判断返回目标，
+    // 返回键就会原地不动。只更新共享快照，保证切换瞬间画面已经是目标故事。
+    if (record.sessionId === ownSessionId) applySessionRecord(record)
+    else writeSceneSnapshot(record)
     closeHistory()
     goToScene(sessionId)
   } catch (err) {
@@ -1183,16 +1481,21 @@ let saveChain = Promise.resolve()
 // 保存任务保留一份未吞异常的 Promise，供离开页面前的 flush 感知最后一次保存失败。
 let lastSave = Promise.resolve()
 
-const persistSession = (patch = {}) => {
+const persistSession = (patch = {}, { touchUpdatedAt = true } = {}) => {
   const current = sessionRecord.value
   if (!current || !historyScope.value) return Promise.resolve()
+  // 和普通聊天一致：记录里保存会话自己的记忆上限（base），而不是全局套用后的
+  // 有效值。关闭「套用」时恢复的就是这里存的值。
+  const baseMemoryLimit = Number(patch.baseMemoryLimit || current.baseMemoryLimit || current.memoryLimit || 0)
+    || characterStore.getConversationBaseMemoryLimit(storyConversationId.value)
+    || storyMemoryLimit.value
   const next = updateStoryRecordSnapshot(current, {
     ...patch,
     model: storyModel.value,
     // 记录里保存会话自己的记忆上限（base），不是全局套用后的有效值：
     // 否则关闭「套用」时恢复不回原本的 4k / 会话设置。
-    memoryLimit: characterStore.getConversationBaseMemoryLimit(storyConversationId.value)
-      || storyMemoryLimit.value,
+    memoryLimit: baseMemoryLimit,
+    baseMemoryLimit,
     settings: {
       ...(current.settings || {}),
       autoSceneImage: autoSceneImage.value,
@@ -1215,7 +1518,7 @@ const persistSession = (patch = {}) => {
   // raw 保留失败信息给当前调用方；saveChain 只保留已处理的尾部，保证后续保存和
   // 未 await 的调用不会被一次失败打断。这个结构与 storySessionRepository 的队列语义一致。
   const raw = saveChain.then(async() => {
-    const saved = await saveStorySession(historyScope.value, next)
+    const saved = await saveStorySession(historyScope.value, next, { touchUpdatedAt })
     // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
     if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
     return saved
@@ -1335,7 +1638,7 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
     // 否则面板会出现「一个都没选中」。
     if ((initialize || !validIds.has(String(storyModel.value ?? ''))) && nextModelId) {
       storyModel.value = nextModelId
-      if (sessionRecord.value) await persistSession({ model: nextModelId })
+      if (sessionRecord.value) await persistSession({ model: nextModelId }, { touchUpdatedAt: false })
     }
     // 跟随全局时必须显示/使用全局模型，否则面板显示和实际请求对不上
     if (globalModelId) storyModel.value = globalModelId
@@ -1345,7 +1648,7 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
     // 关闭套用时面板要能恢复成原本的 4k / 会话设置。
     const baseMemoryLimit = characterStore.getConversationBaseMemoryLimit(conversationId)
     if (sessionRecord.value && isValidMemoryLimit(baseMemoryLimit)) {
-      void persistSession({ memoryLimit: baseMemoryLimit })
+      void persistSession({ memoryLimit: baseMemoryLimit }, { touchUpdatedAt: false })
     }
   } catch (err) {
     console.error('获取故事模型失败:', err)
@@ -1467,6 +1770,11 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
   storyModelSaving.value = true
   modelError.value = ''
   try {
+    // 在调用全局保存接口前先取出会话原值。接口成功后会把当前会话的本地快照
+    // 暂时改成全局选择的数据2，不能再从 store 里反推原本的数据1。
+    // 用计算后的 base：全局期间新建的会话会落到默认模型/默认记忆上限。
+    const preservedBaseModel = String(storyBaseModelId.value || '').trim()
+    const preservedBaseMemoryLimit = Number(storyBaseMemoryLimit.value || 0)
     // 和聊天页共用同一套保存逻辑：全局开关决定 applyToAll + 其他会话的恢复
     const saved = await saveConversationModelSettings(characterStore, {
       conversationId,
@@ -1482,9 +1790,17 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
     await persistSession({
       model: storyModel.value,
       memoryLimit: storyMemoryLimit.value,
-      // 只保存当前会话时更新「会话自己的模型」；套用到所有角色时保留原值，
-      // 这样之后关闭套用仍能回到原本的模型（没选过就是默认的精髓）。
-      ...(globalEnabled ? {} : { baseModel: storyModel.value })
+      // 只保存当前会话时更新「会话自己的模型/记忆」；套用到所有角色时保留原值，
+      // 这样之后关闭套用仍能回到原本的数据1。
+      ...(globalEnabled
+        ? {
+          baseModel: preservedBaseModel,
+          baseMemoryLimit: preservedBaseMemoryLimit
+        }
+        : {
+          baseModel: storyModel.value,
+          baseMemoryLimit: storyMemoryLimit.value
+        })
     })
     storyModelPanelOpen.value = false
   } catch (err) {
@@ -1556,6 +1872,42 @@ const statusText = computed(() => {
   return t('story.reading')
 })
 
+// 新故事只有开场白时，进入剧场提示一次「点击空白区域继续回复」。
+// 只给第一次用 story 的用户看：仓库里除当前会话外还有其他故事就不再提示。
+const advanceHintDismissed = ref(false)
+const storyHistoryChecked = ref(false)
+const hasOtherStorySessions = ref(true)
+const checkStoryHistoryPresence = async() => {
+  const scope = historyScope.value
+  if (!scope) return
+  try {
+    const sessions = await listStorySessions(scope)
+    hasOtherStorySessions.value = sessions.some((session) => session.sessionId !== ownSessionId)
+  } catch (err) {
+    console.error('读取故事列表失败:', err)
+    hasOtherStorySessions.value = true
+  } finally {
+    storyHistoryChecked.value = true
+  }
+}
+const hasStoryProgress = computed(() => {
+  const events = Array.isArray(sessionRecord.value?.events) ? sessionRecord.value.events : []
+  return events.some((event) => event?.type === 'user-choice'
+    || event?.type === 'user-custom'
+    || event?.type === 'assistant-beat')
+})
+const showAdvanceHint = computed(() => storyHistoryChecked.value
+  && !hasOtherStorySessions.value
+  && Boolean(sessionRecord.value)
+  && !advanceHintDismissed.value
+  && !hasStoryProgress.value
+  && !busy.value
+  && !panelOpen.value
+  && !inputOpen.value
+  && !autoSpeed.value
+  // 倍速菜单也贴在工具条上方，和提示框会重叠
+  && !speedMenuOpen.value)
+
 const goToStoryFeed = () => router.replace({
   name: 'story',
   params: route.params.lang ? { lang: route.params.lang } : {}
@@ -1563,25 +1915,41 @@ const goToStoryFeed = () => router.replace({
 
 const syncSessionFromRepository = async() => {
   const scope = historyScope.value
-  const sessionId = sessionRecord.value?.sessionId || String(route.query.sessionId || '')
+  // 实例自己的 sessionId 才是权威：缓存实例的 sessionRecord 可能是别的会话
+  // （从历史恢复时被写进来的），拿它查记录会同步错故事。
+  const sessionId = ownSessionId || String(route.query.sessionId || '')
   if (!scope || !sessionId) return
   const latest = await getStorySession(scope, sessionId)
-  if (!latest || latest.revision <= (sessionRecord.value?.revision || 0)) return
+  if (!latest) return
+  // revision 只在同一条会话内可比。跨会话时直接换成自己的记录，
+  // 否则返回被缓存的会话会一直显示上一个故事，返回键看起来没反应。
+  const current = sessionRecord.value
+  if (current?.sessionId === sessionId && latest.revision <= (current.revision || 0)) return
   applySessionRecord(latest)
 }
 
 // 界面 2 被 keep-alive 缓存：从普通聊天编辑 / 继续生成 / 生成图片后回来，
 // 重新读一次 Story session，和聊天页共用同一份数据。
 onActivated(() => {
+  autoSceneImageLocal.value = null
+  // 只把自己这条会话写回共享快照：从会话 A 恢复历史 B 时旧实例的
+  // sessionRecord 可能已经是 B，再写回去会让返回 A 后还显示 B。
+  if (sessionRecord.value?.sessionId === ownSessionId) writeSceneSnapshot(sessionRecord.value)
   // 共享的 storyScene 可能还停在上一个被访问的故事上，先把本实例的会话写回去，
   // 再按 revision 从仓库同步（有更新时才会覆盖并重建消息）。
-  writeSceneSnapshot(sessionRecord.value)
   void syncSessionFromRepository()
+  // 期间可能建过别的故事，重新确认一次是否还是「首次使用」
+  void checkStoryHistoryPresence()
+  // 首次挂载时用户信息可能还没就绪，回到剧场时补一次昵称/人设检查
+  void checkStoryNickname()
 })
 
 // route 上的 sessionId 是唯一权威：刷新/深链都从这里恢复
 onMounted(async() => {
+  bindKeyboardViewport()
   historyScope.value = resolveStoryScope(user.value?.user_id)
+  watchStoryHistory()
+  void checkStoryHistoryPresence()
   const generation = ++sessionGeneration.value
   const routeSessionId = String(route.query.sessionId || '')
   if (routeSessionId) {
@@ -1614,10 +1982,13 @@ onMounted(async() => {
 
 const onBack = () => {
   flushSessionPersistence()
-  // 回到故事流时排除刚刚离开的角色一次，避免随机第一页马上又显示同一个角色。
-  if (character.value?.uuid) mainStore.setStoryReturnExcludedCharacter(character.value.uuid)
-  // 返回链只认最近 3 个界面 2 会话，不再读取浏览器 history。
-  const previousSessionId = mainStore.popStorySceneSession(sessionRecord.value?.sessionId || '')
+
+  // 从「其他故事」进入的会话保留 A → B → C 的返回链：
+  // B 返回 A，A 再返回才回 Story 视频流。
+  // 当前会话以路由为准：缓存实例里的 sessionRecord 理论上可能不是自己
+  // （旧版本从历史恢复会写错），用它算出「上一个会话」会变成当前页，replace 原地不动。
+  const currentSessionId = String(route.query.sessionId || ownSessionId || sessionRecord.value?.sessionId || '')
+  const previousSessionId = mainStore.popStorySceneSession(currentSessionId)
   if (previousSessionId) {
     router.replace({
       name: 'story-scene',
@@ -1626,13 +1997,24 @@ const onBack = () => {
     })
     return
   }
-  // 最后一个界面 2 返回到入口：聊天列表进入则回聊天列表，故事流进入则回故事流。
+
+  // 没有上一个剧场会话时，才离开界面 2。
+  // 从聊天入口进入的场景仍回原聊天；从 Story 流进入的场景回 Story 流。
   const returnTo = mainStore.storySceneReturnTo
   mainStore.clearStorySceneReturnTo()
-  if (returnTo) {
+  const isInternalReturnPath = Boolean(
+    returnTo
+      && returnTo.startsWith('/')
+      && !returnTo.startsWith('//')
+      && router.resolve(returnTo).matched.length
+  )
+  if (isInternalReturnPath) {
     router.replace(returnTo)
     return
   }
+  // 首次进入故事后返回视频流时，保留刚才正在聊天的角色作为首屏，
+  // 不要让随机刷新把用户直接带到另一个角色。
+  if (character.value?.uuid) mainStore.setStoryReturnCharacter(character.value)
   router.replace({
     name: 'story',
     params: route.params.lang ? { lang: route.params.lang } : {}
@@ -1732,7 +2114,9 @@ const applyBeat = async(res) => {
     await appendSessionEvent({ type: 'choices', role: 'assistant', content: '', choices: list })
     return false
   }
-  if (res?.message?.content || getStoryResponseImages(res).length || res?.greeting_blocks?.length) {
+  const { taskVideo, video } = getStoryResponseVideo(res)
+  if (res?.message?.content || getStoryResponseImages(res).length || res?.greeting_blocks?.length
+    || getStoryResponseTaskImage(res) || taskVideo || video) {
     await appendStoryResponse(res)
     // 最终消息已经入列，再收起流式气泡，避免中间出现一帧空列表
     clearStreamingText()
@@ -1745,17 +2129,27 @@ const applyBeat = async(res) => {
 
 // 点底部文字 → 手动推进一拍
 const advanceStory = async() => {
-  // 自动播放时由循环控制节奏，手动点不插手
-  if (busy.value || panelOpen.value || autoSpeed.value) return
+  // 自动播放中：点空白只跳过当前这一拍的阅读等待，让循环马上去取下一拍，倍速保持开启。
+  // 循环正在请求 / 渲染时忽略，避免并发多推一拍。
+  if (autoSpeed.value) {
+    if (!busy.value && !panelOpen.value) skipAutoWait()
+    return
+  }
+  if (busy.value || panelOpen.value) return
+  advanceHintDismissed.value = true
   const res = await fetchNextBeat()
   if (res) await applyBeat(res)
 }
 
 // --- 自动播放（工具条右侧的 ▶）---
 const autoSpeed = ref(0) // 0 关；1 / 2 = 倍速
+// 撰寫中 / 分支面板开着时不能开始自动播放；已经开始播放时仍允许点停。
+const canPlay = computed(() => Boolean(autoSpeed.value) || (!busy.value && !panelOpen.value))
 const speedMenuOpen = ref(false)
 let autoToken = 0
 let autoTimer = 0
+// 当前这一拍阅读等待的「提前结束」回调：点空白时调用它，直接进入下一拍
+let autoWake = null
 
 // 按字数估算阅读时间：1x 每字 0.24 秒，2x 每字 0.12 秒。
 // 空文本至少停留 0.12 秒，避免自动播放在空内容时快速空转。
@@ -1764,13 +2158,35 @@ const readingMs = (text, speed) => {
   return Math.max(120, Math.round(charCount * 240 / (speed || 1)))
 }
 
-const sleep = (ms) => new Promise((resolve) => { autoTimer = setTimeout(resolve, ms) })
+const sleep = (ms) => new Promise((resolve) => {
+  const finish = () => {
+    clearTimeout(autoTimer)
+    autoTimer = 0
+    autoWake = null
+    resolve()
+  }
+  autoTimer = setTimeout(finish, ms)
+  autoWake = finish
+})
+
+// 自动播放中点空白：结束当前这一拍的阅读等待，循环随即去取下一拍；倍速不变。
+const skipAutoWait = () => {
+  if (!autoSpeed.value || !autoWake) return false
+  const wake = autoWake
+  autoWake = null
+  wake()
+  return true
+}
 
 const stopAuto = () => {
   autoToken += 1
   autoSpeed.value = 0
   clearTimeout(autoTimer)
   autoTimer = 0
+  // 释放还在等待的睡眠，循环会在 token 检查处退出，避免 promise 永远悬着
+  const wake = autoWake
+  autoWake = null
+  if (wake) wake()
 }
 
 const runAuto = async(token) => {
@@ -1807,12 +2223,19 @@ const onPlayTap = () => {
     logEvent('story_auto_stop', { conversation: scene.value.conversation || '' })
     return
   }
+  // 撰寫中 / 分支面板开着时不响应，避免生成过程中再启动自动播放
+  if (!canPlay.value) return
   inputOpen.value = false
   speedMenuOpen.value = !speedMenuOpen.value
 }
 
 onBeforeUnmount(() => {
+  unbindKeyboardViewport()
+  storyCaptionObserver?.disconnect()
+  storyCaptionObserver = null
   stopAuto()
+  unsubscribeStoryHistory?.()
+  unsubscribeStoryHistory = null
   // 停掉打字机，并放行还在等 drain 的请求，避免卸载后 promise 永远悬着
   clearStreamingText()
   if (storyScrollFrame) {
@@ -1878,11 +2301,23 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     await waitForStreamingDrain()
     const responseImages = getStoryResponseImages(res)
     const responseText = getStoryResponseText(res)
+    const responseTaskImage = getStoryResponseTaskImage(res)
+    const taskImg = responseTaskImage && !responseImages.includes(responseTaskImage) ? responseTaskImage : ''
+    const taskId = getStoryResponseTaskId(res)
+    // 和 appendStoryResponse 一样：这一拍有图就不收视频字段，避免图片下面多出空播放器。
+    const { taskVideo, video } = responseImages.length || taskImg
+      ? { taskVideo: '', video: '' }
+      : getStoryResponseVideo(res)
+    const primaryImage = responseImages[0] || taskImg
     if (responseText) captionText.value = responseText
     appendStoryMessage({
       role: 'assistant',
       content: responseText,
-      images: responseImages
+      images: responseImages,
+      taskImg,
+      taskId,
+      taskVideo,
+      video
     })
     syncGeneratedBeatMedia(res)
     clearStreamingText()
@@ -1890,7 +2325,17 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     panelOpen.value = false
     choices.value = []
     customText.value = ''
-    await appendSessionEvent({ type: 'assistant-beat', role: 'assistant', content: responseText, image: responseImages[0] || '', images: responseImages })
+    await appendSessionEvent({
+      type: 'assistant-beat',
+      role: 'assistant',
+      content: responseText,
+      image: primaryImage,
+      images: responseImages,
+      taskImg,
+      taskId,
+      taskVideo,
+      video
+    })
     logEvent('story_choice_sent', { conversation })
   } catch (err) {
     console.error('发送分支选择失败:', err)
@@ -1935,7 +2380,32 @@ const onFeatherTap = () => {
   if (autoSpeed.value) stopAuto()
   speedMenuOpen.value = false
   inputOpen.value = !inputOpen.value
-  if (inputOpen.value) nextTick(() => inputRef.value?.focus())
+  if (inputOpen.value) {
+    nextTick(() => {
+      inputRef.value?.focus()
+      resizeTypingInput()
+    })
+  }
+}
+
+// 输入条随内容增高；超过上限（约 5 行）后高度固定，内容在内部滚动
+const resizeTypingInput = () => {
+  const input = inputRef.value
+  if (!input || input.tagName !== 'TEXTAREA') return
+  input.style.height = 'auto'
+  const maxHeight = Number.parseFloat(getComputedStyle(input).maxHeight) || 112
+  input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`
+  input.scrollTop = input.scrollHeight
+  // 输入条长高 / 缩回会改变上方消息区高度，保持贴底，避免底部内容被截掉
+  void scrollStoryToBottom()
+}
+
+// Enter 发送；Shift + Enter 换行
+const handleTypingKeydown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    submitCustom()
+  }
 }
 
 const submitCustom = () => {
@@ -1967,7 +2437,8 @@ const onChatModeTap = async() => {
   if (!storyChat?.init.conversation) return
   // 把当前自动生图开关写到聊天页的会话条目上，两个入口读同一个值
   storyChat.auto_gen = characterStore.isConversationAutoGenEnabled(storyChat.init.conversation)
-  characterStore.activateStoryChat(storyChat)
+  const hasChatReturn = Boolean(mainStore.storySceneReturnTo)
+  characterStore.activateStoryChat(storyChat, { moveToFirst: hasChatReturn })
   logEvent('story_enter_chat_mode', {
     conversation: storyChat.init.conversation,
     session: record?.sessionId || ''
@@ -2004,7 +2475,8 @@ const TOOL_PATHS = {
     display: flex;
     justify-content: center;
 
-    // 宽屏下的模糊填充，避免两侧纯黑
+    // 宽屏下的背景：左侧被角色图盖住，右侧聊天区半透明后透出来。
+    // 只做轻度模糊（保留画面细节，别糊成一片色块），再压暗保证文字对比。
     @media (min-width: 768px) {
       &::before {
         content: '';
@@ -2014,8 +2486,8 @@ const TOOL_PATHS = {
         right: 0;
         bottom: 0;
         background: center / cover no-repeat var(--story-scene-poster, none);
-        filter: blur(40px) brightness(0.35);
-        transform: scale(1.15);
+        filter: blur(10px) brightness(0.62) saturate(1.05);
+        transform: scale(1.06);
       }
     }
   }
@@ -2069,20 +2541,22 @@ const TOOL_PATHS = {
     flex-direction: column;
   }
 
-  // 羽毛笔输入框弹出时只把「消息区」向上推，顶部功能栏保持不动。
-  // 用 transform 而不是给容器加 padding：padding 会让外层内容溢出、把顶栏一起卷走。
-  .story-scene-content.is-input-open .story-scene-caption {
-    transform: translateY(calc(-70 / 16 * 1rem));
-  }
+  // 消息区只负责自己的滚动；输入条作为独立的布局项放在它下面，
+  // 长高时由 flex 自然压缩消息区，不需要再手动位移。
 
   .story-scene-scroll {
-    flex: 1 1 auto;
+    // flex-basis 必须是 0：iOS Safari 用 auto 时会把元素撑到内容高度而不是在内部滚动
+    flex: 1 1 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
+    // iOS Safari：声明这层自己处理纵向手势，避免父级的 overflow 层把滑动吞掉
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     // 自己接管底部跟随，关掉浏览器滚动锚定，避免两套滚动补偿互相打架导致抖动
     overflow-anchor: none;
 
@@ -2173,8 +2647,9 @@ const TOOL_PATHS = {
       // 消息滚动统一交给内层 .story-scene-scroll。
       overflow: hidden;
       overflow-anchor: none;
-      background: rgba(10, 9, 15, 0.94);
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      // 半透明：让背后模糊的角色图透出来，和聊天页一样不是一块死黑
+      background: rgba(10, 9, 15, 0.65);
+      border-left: 1px solid rgba(255, 255, 255, 0.01);
     }
 
     .story-scene-content .story-scene-top {
@@ -2351,8 +2826,10 @@ const TOOL_PATHS = {
     z-index: 2;
     flex: 0 0 auto;
     padding: calc(18 / 16 * 1rem) calc(18 / 16 * 1rem) calc(16 / 16 * 1rem);
-    background: rgba(12, 10, 18, 0.62);
-    backdrop-filter: blur(4px);
+    // 消息区本身透明，只让每条消息气泡有底色，背后的角色图/模糊层能透出来
+    background: transparent;
+    // 当前叙事放在画面中下方，不贴着底部工具条
+    margin-bottom: clamp(3.5rem, 10vh, 8rem);
     cursor: pointer;
     // 书写框开合时消息区上下滑动；顶栏不在这个容器里，不会被带动
     transition: transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -2419,6 +2896,18 @@ const TOOL_PATHS = {
       border-radius: calc(12 / 16 * 1rem);
       object-fit: contain;
       cursor: default;
+    }
+
+    @keyframes story-advance-hint-in {
+      from {
+        opacity: 0;
+        transform: translateY(calc(6 / 16 * 1rem));
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .story-scene-hint {
@@ -2602,17 +3091,143 @@ const TOOL_PATHS = {
     }
   }
 
+  // 羽毛笔唤起的输入条：作为消息区与工具条之间的独立布局项，
+  // 高度随内容增长，由 flex 把上方消息区一起顶上去。
+  .story-scene-typing {
+    position: relative;
+    // 低于工具条：倍速菜单从工具条向上弹出时会盖在输入条上方，仍然可点
+    z-index: 1;
+    flex: 0 0 auto;
+    margin: 0 calc(14 / 16 * 1rem) calc(8 / 16 * 1rem);
+    display: flex;
+    align-items: flex-end;
+    gap: calc(8 / 16 * 1rem);
+    padding: calc(8 / 16 * 1rem) calc(12 / 16 * 1rem);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: calc(14 / 16 * 1rem);
+    background: rgba(18, 16, 26, 0.94);
+    backdrop-filter: blur(8px);
+    // 跟随输入框预留区做淡入淡出，避免直接跳出来
+    opacity: 1;
+    transform: translateY(0);
+
+    &.story-typing-enter-active,
+    &.story-typing-leave-active {
+      transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    &.story-typing-enter-from,
+    &.story-typing-leave-to {
+      opacity: 0;
+      transform: translateY(0.6rem);
+    }
+
+    &.story-typing-enter-to,
+    &.story-typing-leave-from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .story-scene-typing-field {
+      box-sizing: border-box;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: calc(38 / 16 * 1rem);
+      max-height: calc(112 / 16 * 1rem);
+      padding: calc(8 / 16 * 1rem) 0;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      font-size: calc(15 / 16 * 1rem);
+      line-height: 1.5;
+      resize: none;
+      overflow-y: auto;
+      outline: none;
+      // 滚动条隐藏，但到上限后仍可继续滚动查看全部内容
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      &::placeholder {
+        color: rgba(255, 255, 255, 0.45);
+      }
+    }
+
+    .story-scene-typing-send {
+      flex: 0 0 auto;
+      width: calc(34 / 16 * 1rem);
+      height: calc(34 / 16 * 1rem);
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+
+      svg {
+        width: 55%;
+        height: 55%;
+      }
+
+      &:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+    }
+  }
+
   .story-scene-toolbar {
     position: relative;
-    z-index: 2;
+    // 高于输入条：弹在上方的倍速菜单不会被输入条挡住
+    z-index: 3;
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: calc(12 / 16 * 1rem) calc(22 / 16 * 1rem)
       calc(env(safe-area-inset-bottom, 0px) + 14 / 16 * 1rem);
-    background: rgba(12, 10, 18, 0.62);
-    backdrop-filter: blur(4px);
+    // 和消息区一致：不铺整条深色底，图标用自身投影保证在亮色画面上也看得清
+    background: transparent;
+
+    // 首次进入的提示框：浮在工具条上方，不占消息流高度，开场白再长也不会被顶出可视区
+    .story-scene-advance-hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      z-index: 1;
+      // 只是提示，点击要穿透到下面的「点空白处推进」
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6 / 16 * 1rem);
+      width: fit-content;
+      max-width: calc(100% - calc(32 / 16 * 1rem));
+      margin: 0 auto calc(10 / 16 * 1rem);
+      padding: calc(7 / 16 * 1rem) calc(14 / 16 * 1rem);
+      border: 1px solid rgba(255, 239, 99, 0.45);
+      border-radius: 999px;
+      background: rgba(18, 16, 26, 0.9);
+      backdrop-filter: blur(8px);
+      color: #ffef63;
+      font-size: calc(13 / 16 * 1rem);
+      line-height: 1.4;
+      text-align: center;
+      animation: story-advance-hint-in 320ms ease both;
+
+      svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+      }
+    }
 
     .story-scene-speed {
       position: absolute;
@@ -2647,72 +3262,6 @@ const TOOL_PATHS = {
       }
     }
 
-    // 羽毛笔唤起的输入条，和倍速菜单一样贴在工具条上方
-    .story-scene-typing {
-      position: absolute;
-      left: calc(14 / 16 * 1rem);
-      right: calc(14 / 16 * 1rem);
-      bottom: 100%;
-      margin-bottom: calc(8 / 16 * 1rem);
-      display: flex;
-      align-items: center;
-      gap: calc(8 / 16 * 1rem);
-      padding: calc(8 / 16 * 1rem) calc(12 / 16 * 1rem);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: calc(14 / 16 * 1rem);
-      background: rgba(18, 16, 26, 0.94);
-      backdrop-filter: blur(8px);
-      // 跟随输入框预留区做淡入淡出，避免直接跳出来
-      opacity: 0;
-      transform: translateY(0.6rem);
-      transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
-
-      &.is-open {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      .story-scene-typing-field {
-        flex: 1 1 auto;
-        min-width: 0;
-        height: calc(38 / 16 * 1rem);
-        border: 0;
-        background: transparent;
-        color: #fff;
-        font-size: calc(15 / 16 * 1rem);
-        outline: none;
-
-        &::placeholder {
-          color: rgba(255, 255, 255, 0.45);
-        }
-      }
-
-      .story-scene-typing-send {
-        flex: 0 0 auto;
-        width: calc(34 / 16 * 1rem);
-        height: calc(34 / 16 * 1rem);
-        padding: 0;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-
-        svg {
-          width: 55%;
-          height: 55%;
-        }
-
-        &:disabled {
-          opacity: 0.45;
-          cursor: default;
-        }
-      }
-    }
-
     .story-scene-tool {
       width: calc(34 / 16 * 1rem);
       height: calc(34 / 16 * 1rem);
@@ -2730,6 +3279,8 @@ const TOOL_PATHS = {
       svg {
         width: 100%;
         height: 100%;
+        // 工具条不再铺底色，靠投影让图标在亮色画面上也有轮廓
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
         transition: transform 0.22s ease;
       }
 

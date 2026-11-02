@@ -13,23 +13,6 @@ import {
 const makeEventId = (sessionId, kind) =>
   `${sessionId}:${kind}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
 
-const pickResponseMedia = (response = {}) => ({
-  image: response.image || response.message?.image || '',
-  images: Array.isArray(response.images) ? response.images : [],
-  greeting_blocks: Array.isArray(response.greeting_blocks)
-    ? response.greeting_blocks
-    : (Array.isArray(response.message?.greeting_blocks) ? response.message.greeting_blocks : []),
-  taskId: response.taskId || '',
-  taskImg: response.taskImg || '',
-  taskVideo: response.taskVideo || '',
-  video: response.video || '',
-  paid: response.paid,
-  masked: response.masked,
-  sku: response.sku || '',
-  prompt: response.prompt || '',
-  action: response.action || ''
-})
-
 const eventText = (event) => String(event?.content || event?.message?.content || '').trim()
 const hasRenderableEvent = (event) => Boolean(
   eventText(event)
@@ -55,6 +38,8 @@ const eventToChatMessage = (event, openingTs) => {
       ...event,
       type: 1,
       id: event.id,
+      // 聊天模式撤回时要按这个 id 回删剧场事件（id 在实时消息里是服务端消息号）
+      storyEventId: event.id,
       content,
       ts
     }
@@ -80,8 +65,9 @@ const eventToChatMessage = (event, openingTs) => {
     image: images[0] || '',
     images,
     taskImg: event.taskImg || '',
-    taskVideo: event.taskVideo || '',
-    video: event.video || '',
+    // 和剧场一致：这一拍有图就不再投影视频，避免聊天页图片下面多一个空播放器
+    taskVideo: images.length || event.taskImg ? '' : (event.taskVideo || ''),
+    video: images.length || event.taskImg ? '' : (event.video || ''),
     ts
   }
 }
@@ -95,7 +81,9 @@ export const buildStoryChat = (record) => {
   const opening = events.find((event) => event?.type === 'opening') || null
   const openingTs = Number(opening?.ts || record.createdAt) || Date.now()
   const openingContent = opening ? eventText(opening) : String(record.ui?.captionText || '')
-  const openingImage = opening?.image || record.ui?.beatImage || ''
+  // 开场白只认开场事件自带的图。不能退回 ui.beatImage：那是「最新一拍」的配图，
+  // 用它会让你后来自动生成的图跑到聊天页第一条消息上。
+  const openingImage = opening?.image || ''
 
   const messages = []
   events.forEach((event) => {
@@ -151,7 +139,9 @@ const saveRecordEvents = (record, events, uiPatch = {}) => {
 }
 
 // 编辑聊天模式里的剧场消息：按 event id 更新本地故事记录，保持与界面 2 同步。
-export const editStoryChatEvent = ({ sessionId, userId, eventId, content }) =>
+// syncCaption：聊天页编辑的是当前这一步，改完要同步剧场的 caption；
+// 历史面板编辑的是旧台词，传 false，避免把底部「最新一拍」的文案改成旧内容。
+export const editStoryChatEvent = ({ sessionId, userId, eventId, content, syncCaption = true }) =>
   enqueueSync(sessionId, async() => {
     if (!sessionId || !eventId) return false
     const record = await loadRecord(sessionId, userId)
@@ -160,10 +150,9 @@ export const editStoryChatEvent = ({ sessionId, userId, eventId, content }) =>
       event?.id === eventId ? { ...event, content: String(content || '') } : event
     )
     if (events.every((event, index) => event === record.events[index])) return false
-    await saveRecordEvents(record, events, {
-      captionText: String(content || ''),
-      panelOpen: false
-    })
+    await saveRecordEvents(record, events, syncCaption
+      ? { captionText: String(content || ''), panelOpen: false }
+      : {})
     return true
   })
 
@@ -200,6 +189,26 @@ export const removeStoryChatEvent = ({ sessionId, userId, eventId }) => {
     await saveRecordEvents(record, next)
   })
 }
+
+// 聊天页重试 / make it move 时会复用同一条消息、把 taskId 换成新的任务。
+// 剧场记录里的媒体事件还挂在旧 taskId 上：不跟着换的话，旧事件继续按图片渲染，
+// 完成时又按新 taskId 造一条视频事件 —— 回到故事聊天 / 剧场会同时出现图片和视频。
+export const retargetStoryChatMediaTask = ({ sessionId, userId, fromTaskId, toTaskId, patch = {} }) =>
+  enqueueSync(sessionId, async() => {
+    if (!sessionId || !fromTaskId || !toTaskId || fromTaskId === toTaskId) return false
+    const record = await loadRecord(sessionId, userId)
+    if (!record) return false
+    let changed = false
+    const events = (record.events || []).map((event) => {
+      if (event?.taskId !== fromTaskId) return event
+      changed = true
+      // patch 先展开、taskId 后写：避免 patch 里带的 taskId 覆盖目标任务
+      return { ...event, ...patch, taskId: toTaskId }
+    })
+    if (!changed) return false
+    await saveRecordEvents(record, events)
+    return true
+  })
 
 export const upsertStoryChatMediaEvent = ({ sessionId, userId, taskId, patch = {} }) =>
   enqueueSync(sessionId, async() => {
@@ -250,6 +259,36 @@ export const removeStoryChatEvents = ({ sessionId, userId, eventIds = [] }) =>
     if (!record) return false
     const events = (record.events || []).filter(event => !ids.has(event?.id))
     await saveRecordEvents(record, events)
+    return true
+  })
+
+// 聊天模式撤回：和聊天页的语义一致 —— 删掉这条用户事件以及它之后的所有事件
+//（AI 回复、后面的对话、选项）。否则回到剧场/剧场历史还能看到被撤回的内容。
+export const recallStoryChatEvents = ({ sessionId, userId, eventId }) =>
+  enqueueSync(sessionId, async() => {
+    if (!sessionId || !eventId) return false
+    const record = await loadRecord(sessionId, userId)
+    if (!record) return false
+    const events = record.events || []
+    const index = events.findIndex(event => event?.id === eventId)
+    if (index < 0) return false
+
+    const remaining = events.slice(0, index)
+    // 撤回后底部文字/配图回退到最后一条还能渲染的事件，别让剧场停在被撤回的那一拍
+    const last = [...remaining].reverse().find(event => (
+      event?.content || event?.image || event?.images?.length
+      || event?.taskImg || event?.taskVideo || event?.video
+    )) || null
+    const images = Array.isArray(last?.images) && last.images.length
+      ? last.images.filter(Boolean)
+      : [last?.image || last?.taskImg || ''].filter(Boolean)
+    await saveRecordEvents(record, remaining, {
+      captionText: String(last?.content || ''),
+      beatImage: String(last?.image || last?.taskImg || images[0] || ''),
+      images,
+      choices: [],
+      panelOpen: false
+    })
     return true
   })
 

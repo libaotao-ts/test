@@ -202,7 +202,7 @@
                 </div>
               </template>
               <!-- ai任务部分 -->
-              <div class="ai_task" v-if="item?.taskImg || item?.taskVideo" :id="item.taskId">
+              <div class="ai_task" v-if="item?.taskImg || (item?.taskVideo && !hasMessageMediaImage(item))" :id="item.taskId">
                 <div v-if="item?.taskImg" style="position: relative;height: 100%;">
                   <img :src="item.taskImg" @click="clickImage(item.taskImg, true, item)" @error="handleMediaError" alt="">
                   <div v-if="!item?.showMove && item.progress == 100" class="make_it_move pointer" @click="movePhoto(item)">
@@ -210,7 +210,7 @@
                     <span>{{ $t('chat.makeItMove') }}</span>
                   </div>
                 </div>
-                <video v-show="item?.taskVideo" :src="item.taskVideo" controls></video>
+                <video v-if="item?.taskVideo && !hasMessageMediaImage(item)" :src="item.taskVideo" controls></video>
 
                 <!-- 进度遮罩 -->
                 <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
@@ -857,8 +857,10 @@ import {
   appendStoryChatAssistantEvent,
   appendStoryChatUserEvent,
   editStoryChatEvent,
+  recallStoryChatEvents,
   removeStoryChatEvent,
   removeStoryChatEvents,
+  retargetStoryChatMediaTask,
   updateStoryChatEvent,
   upsertStoryChatMediaEvent
 } from '@/utils/story/storyChatAdapter'
@@ -1987,6 +1989,10 @@ const syncStoryAssistantReply = (res) => {
   const locked = Boolean(res?.masked) || res?.paid === false
   const content = getFinalReplyText(res)
   const images = locked ? [] : getReplyImages(res)
+  const taskImg = locked ? '' : (res?.taskImg || '')
+  // 一次生成只会是图片或视频：后端有时在返回图片的同时还带上 video 字段，
+  // 原样落库会在图片下面多渲染一个空播放器。有图时不再收视频字段。
+  const hasImage = Boolean(images.length || taskImg)
   if (!content && !images.length) return
   void appendStoryChatAssistantEvent({
     sessionId: storyChatSessionId.value,
@@ -1995,10 +2001,10 @@ const syncStoryAssistantReply = (res) => {
     image: images[0] || '',
     images,
     media: {
-      taskId: res?.taskId || res?.id || '',
-      taskImg: res?.taskImg || '',
-      taskVideo: res?.taskVideo || '',
-      video: res?.video || '',
+      taskId: res?.task_id || res?.taskId || res?.id || '',
+      taskImg,
+      taskVideo: hasImage ? '' : (res?.taskVideo || ''),
+      video: hasImage ? '' : (res?.video || ''),
       paid: res?.paid,
       masked: res?.masked,
       sku: res?.sku || '',
@@ -2557,7 +2563,9 @@ const sendMessage = () => {
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
-    type: CONVERSATION_MESSAGE_TYPE.USER
+    type: CONVERSATION_MESSAGE_TYPE.USER,
+    // 剧场会话：记住这条消息对应的剧场事件 id，撤回时按它同步删除故事记录
+    ...(storyEventId ? { storyEventId } : {})
   })
   const shouldClaimMessageReward = shouldShowMessageRewardPrompt.value
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
@@ -2734,9 +2742,11 @@ const gotoRole = () => {
   }
   fetchRuntimeCharacterInfo(character.value.uuid)
   const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
+  // 带上 returnTo：角色主页的左上角显示「返回」而不是「首页」，点返回回到当前聊天。
   router.push({
     name: 'character',
-    params: { lang, characterId: character.value.uuid }
+    params: { lang, characterId: character.value.uuid },
+    query: { returnTo: router.currentRoute.value.fullPath }
   })
 }
 
@@ -2773,6 +2783,12 @@ const getMessageBlocks = (message, fallbackImage = '', directBlocks = null) => {
 
   return normalized
 }
+
+// 消息里已经有图片（taskImg 或正文/附加块里的图片）时不再渲染任务视频：
+// 一次生成只会是图片或视频，后端有时会顺带返回 video 字段，
+// 原样渲染会在图片下面多出一个空播放器。
+const hasMessageMediaImage = (item) => Boolean(item?.taskImg)
+  || getMessageBlocks(item?.message, item?.image, item?.greeting_blocks).some(block => block.type === 'image')
 
 const getMessageLayoutClasses = (item) => {
   const blocks = getMessageBlocks(item?.message, item?.image, item?.greeting_blocks)
@@ -3447,6 +3463,12 @@ const recallMessage = async() => {
   // 用户消息的 id 存在其后 AI 回复消息的顶层 id（与 message 同级），而非 message.id
   const aiReply = targetChat.messages[index + 1]
   const messageId = aiReply?.id || ''
+  // 剧场会话：用户消息上记着对应的剧场事件 id，撤回成功后要同步删掉故事记录
+  //（以及这条之后的所有事件），否则回剧场还能看到被撤回的对话。
+  const storyEventId = targetChat.isStorySession
+    ? String(targetChat.messages[index]?.storyEventId || '')
+    : ''
+  const storySessionId = targetChat.isStorySession ? String(targetChat.storySessionId || '') : ''
 
   // 没有服务端 id 就撤回不了：只提示失败、不做本地删除，
   // 否则会留下「本地删了、服务端还在」的静默不一致
@@ -3467,6 +3489,19 @@ const recallMessage = async() => {
   // 调用删除接口
   try {
     await deleteMessages({ data: { conversationId: conversationId, messageId: messageId } })
+    // 服务端删除成功后，再从这里对应的剧场事件开始截断故事记录。
+    // 放在成功分支里：上面本地回滚时故事记录保持不动，两边才不会对不上。
+    if (storyEventId && storySessionId) {
+      try {
+        await recallStoryChatEvents({
+          sessionId: storySessionId,
+          userId: user.value?.user_id,
+          eventId: storyEventId
+        })
+      } catch (syncError) {
+        console.error('同步撤回剧场历史失败:', syncError)
+      }
+    }
   } catch (error) {
     console.error('删除消息失败:', error)
     // 回滚：把被截断的片段插回原位置。用 splice 而不是整体覆盖快照，
@@ -3628,6 +3663,26 @@ const clickGenerateMessage = async() => {
         msg => msg.type === CONVERSATION_MESSAGE_TYPE.USER
       )
       if (lastUserMessage) {
+        // 普通聊天只删 chatArr 里的旧回复；Story 聊天还要同步删除 Story session
+        // 里的对应 event，否则重新生成后回到剧场会同时看到旧回复和新回复。
+        const previousAiMessage = chat.value.messages.at(-1)
+        const previousStoryEventId = chat.value?.isStorySession
+          ? (previousAiMessage?.id || previousAiMessage?.message?.id || '')
+          : ''
+        if (previousStoryEventId && storyChatSessionId.value) {
+          try {
+            await removeStoryChatEvents({
+              sessionId: storyChatSessionId.value,
+              userId: user.value?.user_id,
+              eventIds: [previousStoryEventId]
+            })
+          } catch (error) {
+            console.error('删除故事旧回复失败:', error)
+            ElMessage.error(t('common.unexpectedErrorTryLater'))
+            return
+          }
+        }
+
         characterStore.removeMessage()
         if (lastUserMessage.giftImg) {
           sendGift(lastUserMessage.giftId)
@@ -4224,6 +4279,8 @@ const retryTask = async(item, toVideo = false, cover = '') => {
   })
   // 重置状态
   const msgIndex = chat.value.messages.findIndex(m => m.taskId === item.taskId)
+  // 重试 / make it move 会换成新的 taskId，剧场事件还挂在旧 id 上，需要跟着迁移
+  const previousTaskId = item.taskId
 
   try {
     const params = {
@@ -4243,6 +4300,28 @@ const retryTask = async(item, toVideo = false, cover = '') => {
     chat.value.messages[msgIndex].ts = new Date().getTime()
     chat.value.messages[msgIndex].taskId = res.taskId
     chat.value.messages[msgIndex].taskImg = res.default_image
+    // 剧场记录里的媒体事件按 taskId 定位：不迁移的话，完成时会在新 taskId 下再建一条事件，
+    // 回到故事聊天 / 剧场就会同时看到原来的图片和新生成的视频。
+    let retargetPatch = { taskImg: res.default_image || '', progress: 0 }
+    if (toVideo) {
+      // make it move：旧的图片字段一并清掉，这一拍只保留生成后的视频。
+      retargetPatch = {
+        taskImg: res.default_image || '',
+        taskVideo: '',
+        video: '',
+        resultUrl: '',
+        image: '',
+        images: [],
+        progress: 0
+      }
+    }
+    void retargetStoryChatMediaTask({
+      sessionId: storyChatSessionId.value,
+      userId: user.value?.user_id,
+      fromTaskId: previousTaskId,
+      toTaskId: res.taskId,
+      patch: retargetPatch
+    })
     // chat.value.messages[msgIndex].hasLoaded = false;
     let isImg
     if (toVideo) isImg = false

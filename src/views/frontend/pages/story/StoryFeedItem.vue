@@ -319,10 +319,11 @@ onBeforeUnmount(teardownVideo)
     }
   }
 
-  // 宽屏（桌面）下 9:16 的竖屏视频铺满 1440px 宽会被裁到只剩中间一小条，
-  // 所以限制成居中的 9:16 竖栏，两侧用同一张图做模糊背景填充。
+  // 宽屏（桌面）下左侧画面直接铺满整列，和「进入剧场」设定页的左侧保持一致；
+  // 不再收成居中的 9:16 竖条，否则竖条两侧会露出模糊填充，看起来没有铺满。
   @media (min-width: 768px) {
     .story-feed-item {
+      // 图片/视频加载完成前往后铺一张模糊封面，避免先闪一块纯黑
       &::before {
         content: '';
         position: absolute;
@@ -337,9 +338,10 @@ onBeforeUnmount(teardownVideo)
 
       .story-media {
         position: relative;
-        width: min(100%, 100dvh * 9 / 16);
-        margin: 0 auto;
-        border-radius: calc(16 / 16 * 1rem);
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 0;
       }
 
       // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮。

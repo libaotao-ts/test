@@ -37,6 +37,9 @@ export const useStoryFeed = () => {
   const windowIndex = ref(0)
   const playIndex = ref(0)
   const isMuted = ref(true)
+  // KeepAlive 切换时不要依赖浏览器是否恢复 scrollTop；显式保存当前卡片。
+  const savedFeedIndex = ref(0)
+  const savedFeedScrollTop = ref(0)
 
   let page = 0
   let fetching = false
@@ -60,13 +63,20 @@ export const useStoryFeed = () => {
       )
 
       const list = Array.isArray(res?.data) ? res.data : []
+      const returnCharacter = page === 0 ? mainStore.consumeStoryReturnCharacter() : null
       const excludedCharacterId = page === 0 ? mainStore.consumeStoryReturnExcludedCharacter() : ''
+      const returnCharacterId = String(returnCharacter?.uuid || returnCharacter?._id || '')
       const fresh = list.filter((item) => {
         const id = item?._id || item?.uuid
         if (!id || seenIds.has(id)) return false
         if (excludedCharacterId && String(item.uuid || item._id) === excludedCharacterId) return false
+        // 返回角色固定插在首位，接口随机结果里重复的那份不要再追加。
+        if (returnCharacterId && String(item.uuid || item._id) === returnCharacterId) return false
         return true
       })
+      if (returnCharacterId && !seenIds.has(returnCharacterId)) {
+        fresh.unshift(returnCharacter)
+      }
       fresh.forEach((item) => seenIds.add(item?._id || item?.uuid))
       characters.value.push(...fresh)
 
@@ -110,6 +120,8 @@ export const useStoryFeed = () => {
     const next = Math.min(Math.max(Math.round(el.scrollTop / height), 0), maxIndex)
 
     if (next !== windowIndex.value) windowIndex.value = next
+    savedFeedIndex.value = next
+    savedFeedScrollTop.value = next * height
 
     clearTimeout(settleTimer)
     settleTimer = window.setTimeout(() => {
@@ -125,6 +137,48 @@ export const useStoryFeed = () => {
   const onScroll = () => {
     if (rafId) return
     rafId = requestAnimationFrame(syncIndex)
+  }
+
+  const rememberCurrentPosition = () => {
+    const element = feedRef.value
+    if (!element) return
+    const height = element.clientHeight || 1
+    const index = Math.min(
+      Math.max(Math.round(element.scrollTop / height), 0),
+      Math.max(characters.value.length - 1, 0)
+    )
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = index * height
+    windowIndex.value = index
+    playIndex.value = index
+  }
+
+  const restoreCurrentPosition = () => {
+    const element = feedRef.value
+    if (!element || !characters.value.length) return
+    const height = element.clientHeight || 1
+    const maxIndex = Math.max(characters.value.length - 1, 0)
+    const index = Math.min(Math.max(savedFeedIndex.value, 0), maxIndex)
+    const top = index * height
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = top
+    windowIndex.value = index
+    playIndex.value = index
+    element.scrollTop = top
+  }
+
+  const restorePositionForCharacter = (characterId) => {
+    if (!characterId || !characters.value.length) return false
+    const index = characters.value.findIndex((item) =>
+      String(item?.uuid || item?._id || '') === String(characterId)
+    )
+    if (index < 0) return false
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = index * (feedRef.value?.clientHeight || 1)
+    windowIndex.value = index
+    playIndex.value = index
+    if (feedRef.value) feedRef.value.scrollTop = savedFeedScrollTop.value
+    return true
   }
 
   // --- 桌面端鼠标按住拖动 ---
@@ -232,6 +286,10 @@ export const useStoryFeed = () => {
     windowIndex,
     playIndex,
     isMuted,
+    savedFeedIndex,
+    rememberCurrentPosition,
+    restoreCurrentPosition,
+    restorePositionForCharacter,
     fetchNext,
     retry,
     onScroll,

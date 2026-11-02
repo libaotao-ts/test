@@ -17,7 +17,7 @@
 
     <div class="sidebar-content" :class="{ 'compact-nav': isCompactNavLocale }" :style="sideStyle">
       <!-- 顶部标签 -->
-      <div class="logo-col pointer" @click="pushRouter('/home')">
+      <div class="logo-col pointer" @click="pushRouter('/home'); isShowSide = false">
         <img src="@/assets/pic/logo.png" :alt="$t('menu.appName')" />
         <span class="logo-text">{{ $t('menu.appName') }}</span>
       </div>
@@ -39,7 +39,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'chat' || route.name === 'chat-sidebar' ? 'active' : ''"
-        @click="pushRouter('/chat')"
+        @click="pushRouter('/chat'); isShowSide = false"
       >
         <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
         <img v-else src="@/assets/pic/chaticon.png" alt="" />
@@ -93,7 +93,7 @@
       <!-- contact us -->
       <div
         class="side-menu-item pointer"
-        @click="openContactUs"
+        @click="openContactUs(); isShowSide = false"
       >
         <img src="@/assets/pic/contact_us.png" alt="" style="width: 20px;height: 20px;margin-left: 3px"/>
         <div class="side-menu-item-text">{{ $t('menu.contactUs') }}</div>
@@ -103,7 +103,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'aboutus-type' ? 'active' : ''"
-        @click="pushRouter('/aboutus/about')"
+        @click="pushRouter('/aboutus/about'); isShowSide = false"
       >
         <img src="@/assets/pic/aboutus.png" alt="" />
         <div class="side-menu-item-text">{{ $t('menu.aboutUs') }}</div>
@@ -142,7 +142,7 @@ import { logEvent } from '@/utils/logger'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
@@ -165,6 +165,13 @@ const isCompactNavLocale = computed(() => true)
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
+
+// 抽屉只属于「当前这一次停留」：任何路由跳转后都收起。
+// 各页面是 keep-alive 缓存的，isShowSide 会被一起记住 —— 例如在故事页打开导航后
+// 点「聊天」离开（这一项以前没有重置），下次再点「故事」回来，抽屉会自己弹出来。
+watch(() => route.fullPath, () => {
+  if (isShowSide.value) isShowSide.value = false
+})
 
 // 故事页这类全屏沉浸页面用：桌面端也不让侧栏常驻，始终以抽屉形式滑入滑出，
 // 否则那 200px 会一直压在满屏视频上。
@@ -390,6 +397,8 @@ onMounted(() => {
 
 onActivated(() => {
   bindPopupListeners()
+  // 从 keep-alive 缓存恢复的页面不带上一次打开的抽屉
+  isShowSide.value = false
 })
 
 onDeactivated(() => {

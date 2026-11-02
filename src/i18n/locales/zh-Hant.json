@@ -126,6 +126,7 @@
     "enterTheater": "進入劇場",
     "reading": "閱讀中",
     "writing": "撰寫中",
+    "tapBlankHint": "點擊空白區域繼續回覆",
     "preparing": "正在準備…",
     "createFailed": "無法開始故事，請再試一次。",
     "settings": "設定",

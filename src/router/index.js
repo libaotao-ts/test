@@ -268,14 +268,13 @@ const routes = [
     }
   },
   {
-    // 故事：竖屏全屏视频流，一次只展示一个角色的 video，上下滑动切换。
-    // 不缓存是刻意的：randomCharacters 每次返回的结果都是随机的，缓存住会看到旧的一批；
-    // 而且离开页面时必须真的 unmount，视频清理（断流）依赖 onUnmounted。
+    // 故事流需要缓存：进入剧场再返回时，保留原来的随机角色列表、当前卡片和滚动位置。
+    // 返回后重新请求会随机换一批角色，用户会感觉没有回到原来进入剧场的 story。
     path: '/:lang?/story',
     name: 'story',
     component: () => import('@/views/frontend/pages/story/story.vue'),
     meta: {
-      keepAlive: false
+      keepAlive: true
     }
   },
   {

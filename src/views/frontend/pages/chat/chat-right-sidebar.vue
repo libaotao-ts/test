@@ -236,7 +236,7 @@
           >
             {{ $t('chat.video') }}
           </a>
-          <a
+          <!-- <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'role' }"
             @click="activeTab = 'role'"
@@ -246,7 +246,7 @@
             v-if="displayCharacter.role_play"
           >
             {{ $t('chat.rolePlay') }}
-          </a>
+          </a> -->
 
         </div>
       </nav>
@@ -1256,7 +1256,11 @@ const clickGalleryImage = (item, index) => {
 }
 
 const gotoRole = () => {
-  router.push('/character/' + displayCharacter.value.uuid)
+  // 带上 returnTo：角色主页的左上角显示「返回」而不是「首页」，点返回回到当前聊天。
+  router.push({
+    path: `/character/${displayCharacter.value.uuid}`,
+    query: { returnTo: route.fullPath }
+  })
 }
 
 const shareCharacter = async() => {
@@ -2011,14 +2015,26 @@ const handleClick = myClickHandler
 
     nav {
       padding: 0 8px;
+      min-width: 0;
       .nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
         width: 100% !important;
+        min-width: 0;
 
         .nav-item {
-          margin-right: 5px;
-          padding: 5px 10px;
-          flex-grow: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 0;
+          min-height: 56px;
+          margin-right: 0;
+          padding: 5px 4px;
           text-align: center;
+          line-height: 1.2;
+          white-space: normal;
+          overflow-wrap: anywhere;
         }
 
         .active {
@@ -2054,13 +2070,14 @@ const handleClick = myClickHandler
 
       .unlock {
         width: min(100%, 322px);
-        height: 70px;
+        min-height: 70px;
+        height: auto;
         border-radius: 12px;
         margin: 20px 0;
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 0 12px;
+        padding: 10px 12px;
         box-sizing: border-box;
         color: #fff;
         // 取色自原图 unlock.png：左粉 → 中暗 → 右紫，右侧紫色按钮
@@ -2096,9 +2113,10 @@ const handleClick = myClickHandler
           font-size: 15px;
           font-weight: 600;
           line-height: 1.25;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          overflow: visible;
+          text-overflow: clip;
+          white-space: normal;
+          overflow-wrap: anywhere;
         }
 
         .unlock-action {

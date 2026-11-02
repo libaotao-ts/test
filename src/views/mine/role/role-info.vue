@@ -158,7 +158,7 @@
                       >
                         {{ $t('chat.myVideos') }}
                       </a>
-                      <a
+                      <!-- <a
                         class="nav-item nav-link"
                         :class="{ active: activeTab === 'role-play' }"
                         id="nav-profile-tab2"
@@ -167,7 +167,7 @@
                         @click.prevent="switchTab('role-play')"
                       >
                         {{ $t('chat.rolePlay') }}
-                      </a>
+                      </a> -->
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
@@ -487,7 +487,6 @@ import {
   queryCharacter,
   unlockAllPhoto,
   getCharacterCollection,
-  deleteGenerateMedia,
   getRawTaskStatus
 } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
@@ -504,8 +503,7 @@ import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntri
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import {
-  filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches
+  filterDeletedGeneratedMedia
 } from '@/utils/aiCreation/generatedMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
@@ -559,6 +557,11 @@ const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
 
 const activeTab = ref('gallary')
+
+const initialTab = String(route.query.tab || '')
+if (['gallary', 'my-image', 'my-video'].includes(initialTab)) {
+  activeTab.value = initialTab
+}
 
 const myVideoPreviewTask = ref(null)
 
@@ -817,7 +820,13 @@ const setFontSize = () => {
 
 const goBackToChat = () => {
   const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
-  if (returnTo) {
+  const isInternalReturnPath = Boolean(
+    returnTo
+      && returnTo.startsWith('/')
+      && !returnTo.startsWith('//')
+      && router.resolve(returnTo).matched.length
+  )
+  if (isInternalReturnPath) {
     router.replace(returnTo)
     return
   }
@@ -892,6 +901,9 @@ const applyLocalInteractionIntent = (character) => {
 }
 
 const fetchRoleCharacter = async() => {
+  // 从 Story 剧场进入时，个人相簿需要本地生成媒体；先读本地缓存，
+  // 不依赖用户再点一次其它 tab 才触发相簿重挂载。
+  if (activeTab.value === 'my-image' || activeTab.value === 'my-video') loadMediaEntries()
   // 优先使用聊天页传递的预请求角色信息。
   // 但语言切换后（整页重载）这份缓存里仍是旧语言的角色内容（名字/简介/标签），
   // 这时必须丢掉缓存、按当前语言重新拉一次接口。
@@ -1215,7 +1227,8 @@ onBeforeUnmount(() => {
   stopAllCardVideos()
 })
 
-// 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
+// 个人中心删除只移除当前个人中心页面的卡片；不删除服务端媒体，
+// 也不清理普通聊天 / Story 聊天 / Story 历史共用的本地记录。
 const deletingMediaTaskIds = ref([])
 
 const isDeletingMedia = card => {
@@ -1240,27 +1253,20 @@ const deleteMyMedia = async(card) => {
 
   deletingMediaTaskIds.value = [...deletingMediaTaskIds.value, taskId]
   try {
-    await deleteGenerateMedia({
-      task_id: taskId,
-      user_id: user.value?.user_id
-    })
-
+    // 只更新当前角色主页的本地展示列表。
+    // 刻意不调用 deleteGenerateMedia / purgeGeneratedMediaCaches：
+    // 这样普通聊天、Story 聊天和 Story 历史仍然保留这条媒体。
     generatedMediaEntries.value = generatedMediaEntries.value.filter(
       entry => String(entry.taskId || '') !== taskId
     )
     persistMediaEntries(generatedMediaEntries.value)
 
-    // 同一条媒体还可能在其它角色的本地记录、AI 创作历史的本地任务里各有一份
-    //（本页补录的历史记录就是 external-* 任务），统一清掉并留下删除标记，
-    // 否则换个入口（个人中心相册 / 聊天侧栏 / AI 创作历史）又会看到它。
-    purgeGeneratedMediaCaches({ taskId, userId: user.value?.user_id })
-
-    // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
+    // 正在全屏预览的就是这条时，一并关掉当前页面的预览
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
       myVideoPreviewTask.value = null
     }
   } catch (error) {
-    console.error('[role-info] 删除生成记录失败:', error)
+    console.error('[role-info] 删除本地媒体展示失败:', error)
     ElMessage.error(t('chat.deleteMediaFailed'))
   } finally {
     deletingMediaTaskIds.value = deletingMediaTaskIds.value.filter(id => id !== taskId)

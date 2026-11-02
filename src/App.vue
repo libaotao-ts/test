@@ -62,10 +62,26 @@ watch(
 // 否则会长期占用会话列表 / curConversationId，还会跟着 info store 被持久化。
 // 但不能在 chat.vue 的 onDeactivated 里无条件清理：从聊天页去剧场是正常的分支，
 // 用户会从剧场返回聊天，提前清掉会让聊天页找不到原来那条会话（返回后显示成别的聊天）。
+// 同理，角色主页 / 创作者主页这类带 returnTo 的分支页也只是临时离开：
+// 用户会沿返回链回到刚才那条聊天，期间清掉的话返回会落到列表里的另一条普通聊天。
+// 只有出现一次不带 returnTo 的跳转（首页、侧栏导航等），才算真正离开这条链路。
+let inChatBranchChain = false
 watch(
   () => route.name,
-  (name) => {
-    if (!name || name === 'chat' || name === 'story-scene') return
+  (name, previousName) => {
+    if (!name) return
+    if (name === 'chat' || name === 'story-scene') {
+      inChatBranchChain = false
+      return
+    }
+    const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+    const fromChatChain =
+      previousName === 'chat' || previousName === 'story-scene' || inChatBranchChain
+    if (fromChatChain && returnTo) {
+      inChatBranchChain = true
+      return
+    }
+    inChatBranchChain = false
     characterStore.deactivateStoryChat()
   }
 )
@@ -131,6 +147,10 @@ onMounted(async() => {
       ? String(route.query.sessionId || '')
       : ''
     if (currentStorySession) mainStore.touchStorySceneSession(currentStorySession)
+    const returnTo = route.name === 'story-scene' && typeof route.query.returnTo === 'string'
+      ? route.query.returnTo
+      : ''
+    if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
     requestAnimationFrame(() => {
       isShellReady.value = true
     })
@@ -392,16 +412,21 @@ const getSkus = async() => {
     </div>
 
     <router-view v-slot="{ Component }" v-show="isShellReady">
+      <!-- 普通页面的 KeepAlive 必须始终挂在：进入界面 2 时只隐藏里面的组件，
+           不能把 KeepAlive 本身 v-if 卸载，否则 story 流的列表和滚动位置会丢失。 -->
+      <keep-alive :include="cachedViews" :max="5">
+        <Component
+          v-if="route.name !== 'story-scene'"
+          :is="Component"
+          :key="viewKey"
+        />
+      </keep-alive>
       <!-- 界面 2 独立使用 max=3 的 LRU keep-alive：A → B → C → D 后只保留 B/C/D。 -->
       <StorySceneCache
         v-if="route.name === 'story-scene'"
         :component="Component"
         :session-id="String(route.query.sessionId || '')"
       />
-      <!-- 其他页面继续使用原来的路由缓存；界面 1 story 不在 cachedViews 中。 -->
-      <keep-alive v-else :include="cachedViews" :max="5">
-        <Component :is="Component" :key="viewKey" />
-      </keep-alive>
     </router-view>
 
     <!-- claim -->

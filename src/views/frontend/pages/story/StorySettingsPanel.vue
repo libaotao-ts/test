@@ -29,12 +29,12 @@
                   v-for="persona in orderedPersonas"
                   :key="persona.uuid"
                   class="story-settings-persona-card pointer"
-                  :class="{ 'is-selected': persona.uuid === selectedPersonaId }"
+                  :class="{ 'is-selected': persona.uuid === selectedPersonaId, 'has-default': persona.is_default }"
                   type="button"
                   :disabled="busy || personaLoading"
                   @click="emit('select-persona', persona)"
                 >
-                <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
+                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
                   <span class="story-settings-option-avatar">
                     <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
                     <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
@@ -147,24 +147,32 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
-const orderedPersonas = computed(() => {
-  const list = [...props.personas]
-  const defaultIndex = list.findIndex((persona) => persona.is_default)
-  if (defaultIndex > 0) {
-    const [defaultPersona] = list.splice(defaultIndex, 1)
-    list.unshift(defaultPersona)
-  }
 
-  if (props.selectedPersonaId && list[0]?.uuid !== props.selectedPersonaId) {
-    const selectedIndex = list.findIndex((persona) => persona.uuid === props.selectedPersonaId)
-    if (selectedIndex > 0) {
-      const [selectedPersona] = list.splice(selectedIndex, 1)
-      list.splice(1, 0, selectedPersona)
-    }
-  }
+const personaCreatedAt = (persona) => {
+  const value = persona?.createdAt
+    ?? persona?.created_at
+    ?? persona?.createTime
+    ?? persona?.create_time
+    ?? persona?.ts
+  if (typeof value === 'number') return value
+  if (value === undefined || value === null || value === '') return 0
+  const numeric = Number(value)
+  if (Number.isFinite(numeric)) return numeric
+  const parsed = Date.parse(String(value))
+  return Number.isFinite(parsed) ? parsed : 0
+}
 
-  return list
-})
+const orderedPersonas = computed(() => props.personas
+  .map((persona, index) => ({ persona, index }))
+  .sort((left, right) => {
+    // 预设人设永远排在自定义人设之前；同一组内保留接口顺序。
+    const defaultOrder = Number(Boolean(right.persona.is_default)) - Number(Boolean(left.persona.is_default))
+    if (defaultOrder) return defaultOrder
+    // 自定义人设按创建时间倒序，越新创建的越靠前。
+    const createdOrder = personaCreatedAt(right.persona) - personaCreatedAt(left.persona)
+    return createdOrder || left.index - right.index
+  })
+  .map(({ persona }) => persona))
 const fileInput = ref(null)
 
 const onFileChange = (event) => {
@@ -282,6 +290,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   text-align: center;
 
   &.is-selected { border-color: rgba(255, 239, 99, 0.8); background: rgba(255, 239, 99, 0.1); }
+  &.has-default { padding-top: 1.85rem; }
   &:disabled { opacity: 0.55; cursor: default; }
 }
 
@@ -290,15 +299,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-persona-default {
   position: absolute;
   top: 0.2rem;
-  right: 0.1rem;
+  left: 50%;
+  max-width: calc(100% - 0.8rem);
   padding: 0 0.35rem;
+  overflow: hidden;
   border: 1px solid rgba(255, 239, 99, 0.45);
   border-radius: 999px;
   background: rgba(255, 239, 99, 0.12);
   color: rgba(255, 239, 99, 0.9);
   font-size: 0.62rem;
   line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .story-settings-persona-detail {

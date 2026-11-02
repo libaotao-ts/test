@@ -50,9 +50,10 @@ const normalizeRecord = (record, scope) => {
     character: clone(character),
     conversationId: String(record?.conversationId || '').trim(),
     model: String(record?.model || '').trim(),
-    // 会话自己的基础模型（关闭「套用到所有角色」时恢复用）。
-    // 空字符串表示还没单独设置过，展示时回落到默认模型（id=1 精髓）。
+    // 会话自己的基础模型/记忆上限（关闭「套用到所有角色」时恢复用）。
+    // 空值表示还没单独设置过，展示时回落到当前会话的本地快照或默认值。
     baseModel: String(record?.baseModel || '').trim(),
+    baseMemoryLimit: Number(record?.baseMemoryLimit) || 0,
     memoryLimit: Number(record?.memoryLimit) || 0,
     persona: clone(record?.persona || null),
     topic: clone(Array.isArray(record?.topic) ? record.topic : []),
@@ -72,7 +73,7 @@ const normalizeRecord = (record, scope) => {
       autoPlaying: false
     },
     createdAt: Number(record?.createdAt) || now,
-    updatedAt: now,
+    updatedAt: Number(record?.updatedAt) || now,
     revision: Number(record?.revision) || 0
   }
 }
@@ -103,8 +104,38 @@ const readIndex = async(scope) => {
   return Array.isArray(value) ? value : []
 }
 
+// 索引订阅：故事 A 的回复在切到故事 B 之后才落库时，B 里打开的历史列表
+// 也要立刻看到 A 的幕数/预览变化，而不是等下次打开面板。
+// 按 scope 分组，通知的是克隆数据，订阅方改不到仓库里的索引。
+const indexListeners = new Map()
+
+export const subscribeStorySessions = (scope, listener) => {
+  if (!scope || typeof listener !== 'function') return () => undefined
+  const listeners = indexListeners.get(scope) || new Set()
+  listeners.add(listener)
+  indexListeners.set(scope, listeners)
+  return () => {
+    listeners.delete(listener)
+    if (!listeners.size && indexListeners.get(scope) === listeners) indexListeners.delete(scope)
+  }
+}
+
+const notifyIndexListeners = (scope, entries) => {
+  const listeners = indexListeners.get(scope)
+  if (!listeners?.size) return
+  const snapshot = clone(entries)
+  listeners.forEach((listener) => {
+    try {
+      listener(snapshot)
+    } catch (err) {
+      console.error('通知故事索引订阅失败:', err)
+    }
+  })
+}
+
 const writeIndex = async(scope, entries) => {
   await db.setItem(indexKey(scope), entries)
+  notifyIndexListeners(scope, entries)
   return entries
 }
 
@@ -131,10 +162,11 @@ export const getStorySession = async(scope, sessionId) => {
   return normalizeRecord(record, scope)
 }
 
-export const saveStorySession = (scope, record) => enqueueWrite(scope, async() => {
+export const saveStorySession = (scope, record, { touchUpdatedAt = true } = {}) => enqueueWrite(scope, async() => {
   const normalized = normalizeRecord({ ...record, scope }, scope)
   const current = await getStorySession(scope, normalized.sessionId)
   normalized.createdAt = current?.createdAt || normalized.createdAt
+  if (touchUpdatedAt) normalized.updatedAt = Date.now()
   normalized.revision = (current?.revision || normalized.revision || 0) + 1
 
   // Record first, index second: an index row never points to a missing body.
@@ -151,6 +183,22 @@ export const deleteStorySession = (scope, sessionId) => enqueueWrite(scope, asyn
   const entries = await readIndex(scope)
   await writeIndex(scope, entries.filter((entry) => entry.sessionId !== sessionId))
 })
+
+/**
+ * 清空该账号下的全部剧场会话（聊天列表「一键清除」用）。
+ * 剧场会话存在本地故事库、不在 chatArr 里，只清 store 会残留 Story 记录。
+ * 逐条删正文后清空索引，避免留下没有正文的索引行。
+ */
+export const clearStorySessions = (scope) => {
+  if (!scope) return Promise.resolve()
+  return enqueueWrite(scope, async() => {
+    const entries = await readIndex(scope)
+    for (const entry of entries) {
+      if (entry?.sessionId) await db.removeItem(recordKey(scope, entry.sessionId))
+    }
+    await writeIndex(scope, [])
+  })
+}
 
 /**
  * 只替换会话快照里的角色信息（头像 / 封面等短时效地址刷新后回写）。
@@ -207,6 +255,7 @@ export const createStorySessionRecord = ({
   conversationId,
   model,
   baseModel = '',
+  baseMemoryLimit = 0,
   memoryLimit = 0,
   persona = null,
   topic = [],
@@ -224,6 +273,7 @@ export const createStorySessionRecord = ({
     conversationId,
     model,
     baseModel,
+    baseMemoryLimit,
     memoryLimit,
     persona,
     topic,
