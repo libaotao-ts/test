@@ -147,6 +147,8 @@
     "inputPlaceholder": "Scrivi un messaggio…",
     "choicesFailed": "Si è verificato un errore di rete. Riprova.",
     "sendFailed": "Invio non riuscito. Riprova.",
+    "retryHint": "Riprova.",
+    "emptyReply": "L'IA non ha restituito alcuna risposta. Riprova.",
     "autoPlay": "Riproduzione automatica",
     "autoStop": "Interrompi la riproduzione",
     "settingsPersona": "Persona",

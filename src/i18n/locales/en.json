@@ -141,6 +141,8 @@
     "inputPlaceholder": "Type a message…",
     "choicesFailed": "A network error occurred. Please try again.",
     "sendFailed": "Couldn't send. Please try again.",
+    "retryHint": "Please try again.",
+    "emptyReply": "The AI didn't return a reply. Please try again.",
     "autoPlay": "Auto play",
     "autoStop": "Stop auto play",
     "settingsPersona": "Persona",

@@ -147,6 +147,8 @@
     "inputPlaceholder": "Écris un message…",
     "choicesFailed": "Une erreur réseau s'est produite. Réessaie.",
     "sendFailed": "Échec de l'envoi. Réessaie.",
+    "retryHint": "Veuillez réessayer.",
+    "emptyReply": "L'IA n'a pas renvoyé de réponse. Veuillez réessayer.",
     "autoPlay": "Lecture automatique",
     "autoStop": "Arrêter la lecture automatique",
     "settingsPersona": "Persona",

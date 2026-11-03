@@ -591,7 +591,6 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import {
-  deleteAIGenMedia,
   deleteOcCharacter,
   follow,
   getAiCreationHistory,
@@ -616,7 +615,7 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import {
   filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches,
+  markGeneratedMediaDeleted,
   readUserGeneratedMediaCards
 } from '@/utils/aiCreation/generatedMediaSync'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
@@ -1110,6 +1109,12 @@ const albumImageOf = (item) => {
 // 刚在角色主页 / 聊天页 / AI 创作生成的内容往往还没落进历史接口，只读服务端会「生成完看不到」。
 const scopeUserId = computed(() => String(viewerId.value || creatorId.value || ''))
 
+// 相册删除与角色主页 / 聊天右侧栏共用同一份「已删除」标记：
+// 任一入口删除后这三个位置都不再展示；普通聊天、Story 聊天和 Story 历史仍保留。
+const hideAlbumTaskId = taskId => {
+  markGeneratedMediaDeleted(taskId, scopeUserId.value)
+}
+
 const albumRemoteCards = computed(() =>
   tabState.album.list
     .map((item) => {
@@ -1127,13 +1132,15 @@ const albumRemoteCards = computed(() =>
     .filter((card) => Boolean(card.resultUrl || card.posterUrl))
 )
 
-const albumCards = computed(() => filterDeletedGeneratedMedia(
-  mergeLocalAndRemoteHistoryCards(
-    readUserGeneratedMediaCards(scopeUserId.value),
-    albumRemoteCards.value
-  ),
-  scopeUserId.value
-))
+const albumCards = computed(() => {
+  return filterDeletedGeneratedMedia(
+    mergeLocalAndRemoteHistoryCards(
+      readUserGeneratedMediaCards(scopeUserId.value),
+      albumRemoteCards.value
+    ),
+    scopeUserId.value
+  )
+})
 
 // 图片格子取图：优先真实地址，视频兜底封面
 const albumCoverOf = (card) => card?.resultUrl || card?.posterUrl || ''
@@ -1331,7 +1338,8 @@ const removeRoleCard = async(item) => {
   }
 }
 
-// 相册：删除 AI 生成的图片 / 视频（deleteAIGenMedia），接口按 task_id 删除
+// 相册删除写入三个位置共用的「已删除」标记，不删除服务端媒体，
+// 普通聊天 / Story 聊天 / Story 历史不读这份标记，仍然保留。
 const removeAlbumCard = async(card) => {
   const taskId = String(card?.taskId || '').trim()
   if (!taskId) return
@@ -1339,19 +1347,14 @@ const removeAlbumCard = async(card) => {
 
   cardActionPending.value = taskId
   try {
-    const res = await deleteAIGenMedia({ task_id: taskId, user_id: viewerId.value })
-    if (res && res.success === false) throw new Error(res.message || `delete media failed: ${taskId}`)
-
     tabState.album.list = tabState.album.list.filter((item) => {
       const normalized = normalizeHistoryCard(item)
       return String(normalized?.taskId || '') !== taskId
     })
-    // 这条媒体在角色主页 / 聊天侧栏读的是本地记录、AI 创作历史读的是本地任务，
-    // 只删接口不动本地缓存的话，换个入口又会看到它，这里统一清掉。
-    purgeGeneratedMediaCaches({ taskId, userId: scopeUserId.value })
+    hideAlbumTaskId(taskId)
     ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
-    console.error('[creator-info] 删除相册内容失败:', error)
+    console.error('[creator-info] 隐藏相册内容失败:', error)
     ElMessage.error(t('chat.deleteFailed'))
   } finally {
     cardActionPending.value = ''

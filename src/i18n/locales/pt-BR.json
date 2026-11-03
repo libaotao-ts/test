@@ -147,6 +147,8 @@
     "inputPlaceholder": "Digite uma mensagem…",
     "choicesFailed": "Ocorreu um erro de rede. Tente novamente.",
     "sendFailed": "Não foi possível enviar. Tente de novo.",
+    "retryHint": "Tente novamente.",
+    "emptyReply": "A IA não retornou nenhuma resposta. Tente novamente.",
     "autoPlay": "Reprodução automática",
     "autoStop": "Parar a reprodução automática",
     "settingsPersona": "Persona",

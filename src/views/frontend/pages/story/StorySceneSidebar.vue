@@ -96,6 +96,10 @@
       </div>
       <!-- 触底哨兵：移动端惯性滚动时只靠 scroll 事件容易漏，滚到这里就加载下一页 -->
       <div ref="resourceSentinelRef" class="story-sidebar-resource-sentinel" aria-hidden="true"></div>
+      <div v-if="resourceLoading && resources.length" class="story-sidebar-resource-loading-more" role="status" aria-live="polite">
+        <span class="story-sidebar-loading-spinner" aria-hidden="true"></span>
+        <span>{{ $t('story.settingsLoading') }}</span>
+      </div>
       <p v-if="resources.length && !hasMoreResources && !resourceLoading" class="story-sidebar-muted story-sidebar-end">
         {{ $t('story.noMore') }}
       </p>
@@ -488,6 +492,9 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-resource-tag { flex: 0 0 auto; padding: 0.14rem 0.35rem; border: 1px solid rgba(195,160,255,.45); border-radius: 999px; background: rgba(36,32,33,.72); color: rgba(255,255,255,.86); font-size: 0.58rem; line-height: 1.2; white-space: nowrap; }
 .story-sidebar-muted, .story-sidebar-resource-state { color: rgba(255,255,255,.55); font-size: 0.82rem; }
 .story-sidebar-resource-sentinel { width: 100%; height: 1px; }
+.story-sidebar-resource-loading-more { display: flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.5rem; color: rgba(255,255,255,.62); font-size: 0.78rem; }
+.story-sidebar-loading-spinner { width: 0.9rem; height: 0.9rem; border: 2px solid rgba(195,160,255,.28); border-top-color: rgba(195,160,255,.95); border-radius: 50%; animation: story-sidebar-loading-spin 0.75s linear infinite; }
+@keyframes story-sidebar-loading-spin { to { transform: rotate(360deg); } }
 .story-sidebar-end { margin: 0.8rem 0 0; text-align: center; }
 .story-sidebar-retry { padding: 0.35rem 0.7rem; border: 1px solid rgba(195,160,255,.55); border-radius: 0.5rem; background: transparent; color: #c3a0ff; }
 .story-sidebar-settings-pane :deep(.story-settings) { height: 100%; }

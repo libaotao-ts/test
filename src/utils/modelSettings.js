@@ -122,9 +122,9 @@ export const restoreConversationModelsWithLimit = async(items, concurrency = 3) 
 /**
  * 保存一个会话的模型/记忆。
  *
- * useGlobal=true 等同于聊天页的「套用到所有角色」：服务端 applyToAll 会临时覆盖
- * 所有会话，所以先在本地记下每个会话原本的模型/记忆，保存成功后逐个恢复，
- * 全部恢复成功才提交本地 store 的全局状态；任何一步失败都抛错、不动本地状态。
+ * useGlobal=true 等同于聊天页的「套用到所有角色」：只把当前会话同步到服务端，
+ * 全局模型/记忆保存在本地；其他会话等真正进入并发送/推进时，再由
+ * syncConversationGlobalModel 懒同步，避免保存时按会话数量批量调用 changeModels。
  *
  * useGlobal=false 只保存当前会话，并把它标记为「已退出全局」——
  * 全局默认值保留，其他仍在跟随全局的会话/新会话不受影响。
@@ -139,36 +139,13 @@ export const saveConversationModelSettings = async(store, {
   const normalizedMemoryLimit = Number(memoryLimit)
   if (!conversationId || !normalizedModelId || !isValidMemoryLimit(normalizedMemoryLimit)) return false
 
-  const previousGlobalModelId = store.allCharactersModelId
-  const previousGlobalMemoryLimit = store.allCharactersMemoryLimit
-
-  // 先记下其他会话原本的模型/记忆：全局接口会暂时覆盖它们，随后需要恢复
-  const conversationIds = new Set([
-    ...store.chatArr.map((item) => item?.init?.conversation).filter(Boolean),
-    ...Object.keys(store.conversationModelSnapshots || {}),
-    ...Object.keys(store.conversationMemoryLimits || {})
-  ])
-  const existingConversationSettings = Array.from(conversationIds)
-    .map((id) => {
-      if (!id || id === conversationId) return null
-      const localModelId = store.getConversationBaseModel(id)
-      const localMemoryLimit = store.getConversationBaseMemoryLimit(id)
-      // 优先恢复会话自身原值；只有从未建立本地快照时才回退到旧全局值
-      const resolvedModelId = localModelId || previousGlobalModelId
-      const resolvedMemoryLimit = isValidMemoryLimit(localMemoryLimit)
-        ? localMemoryLimit
-        : Number(previousGlobalMemoryLimit || 0)
-      return resolvedModelId && isValidMemoryLimit(resolvedMemoryLimit)
-        ? { conversationId: id, modelId: resolvedModelId, memoryLimit: resolvedMemoryLimit }
-        : null
-    })
-    .filter(Boolean)
-
+  // 全局开关只保存本地默认值；服务端先只改当前会话。
+  // 其它会话在真正进入/发送时由 syncConversationGlobalModel 懒同步。
   const result = await changeModels({
     conversationId,
     memoryLimit: normalizedMemoryLimit,
     modelId: normalizedModelId,
-    applyToAll: useGlobal
+    applyToAll: false
   }, { silent: true })
 
   if (result?.success !== true) {
@@ -176,34 +153,14 @@ export const saveConversationModelSettings = async(store, {
   }
 
   if (useGlobal) {
-    const restoreResults = await restoreConversationModelsWithLimit(existingConversationSettings, 3)
-    const failedRestores = existingConversationSettings.filter((_, index) =>
-      restoreResults[index]?.success !== true
-    )
-    if (failedRestores.length) {
-      // 恢复未全部成功时不提交任何本地变更，保留原始快照，便于用户重试
-      clearModelConfigCache()
-      resetGlobalModelSync()
-      throw new Error(`已有会话模型设置恢复失败（${failedRestores.length} 个会话）`)
-    }
-
+    // 不再恢复其他会话：applyToAll 成功后，其他会话都先按本地全局状态运行，
+    // 真正发送/推进时由 syncConversationGlobalModel 单独懒同步。
     store.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
+    store.clearAllConversationGlobalDisabled()
     store.setConversationModel(normalizedModelId, conversationId)
     store.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
     store.clearConversationGlobalModelDisabled(conversationId)
 
-    existingConversationSettings.forEach((item) => {
-      store.setConversationModel(item.modelId, item.conversationId, false)
-      store.setConversationMemoryLimit(item.memoryLimit, item.conversationId, false)
-      store.setConversationGlobalModelDisabled(item.conversationId, true)
-    })
-
-    store.freezeExistingGlobalConversations(
-      conversationId,
-      previousGlobalModelId || normalizedModelId,
-      previousGlobalMemoryLimit || normalizedMemoryLimit,
-      existingConversationSettings.map(item => item.conversationId)
-    )
     clearModelConfigCache()
     resetGlobalModelSync()
     return true

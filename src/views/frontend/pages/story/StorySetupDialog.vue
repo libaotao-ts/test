@@ -207,6 +207,8 @@ const onEnter = async() => {
     const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid)
     if (token !== requestToken) return
     if (existing?.sessionId) {
+      // 先把目标记录交给新剧场实例，让它不用等 IndexedDB 再渲染。
+      setStore.storyScenePendingRecord = existing
       // 先等导航落地再关弹窗：提前关掉会先露出 story 流的原页面（左侧视频 + 右侧简介），
       // 再切到剧场，看起来就是两个页面同时「移动」了一下。
       await goToScene(existing.sessionId)
@@ -225,7 +227,8 @@ const onEnter = async() => {
       },
       // silent：失败在弹窗里内联提示。全局错误弹窗没有重试入口，
       // 弹出来只会盖住这个弹窗。
-      { silent: true }
+      // forceNonStream：剧场的建场请求同样不请求流式，和 StoryScene 保持一致。
+      { silent: true, forceNonStream: true }
     )
 
     if (parseActionParams(res?.action).type === 'store') {
@@ -627,5 +630,37 @@ const onClose = () => {
         cursor: default;
       }
     }
+  }
+
+  // 手机端字号兜底：useSetFontSize 把根字号压到 10px 上下，
+  // 上面 calc(n / 16 * 1rem) 写法的正文实际只有 10px 左右，设定页读起来很吃力。
+  // 这里只覆盖字号（间距/布局继续用 rem），桌面端保持原来的随视口缩放。
+  @media (max-width: 767px) {
+    .story-setup-top {
+      .story-setup-name { font-size: 17px; }
+      .story-setup-sub { font-size: 13px; }
+    }
+
+    .story-setup-card {
+      .story-setup-tag { font-size: 13px; }
+      .story-setup-title { font-size: 28px; }
+      .story-setup-chip { font-size: 13px; }
+
+      .story-setup-section {
+        .story-setup-label { font-size: 13px; }
+
+        .story-setup-text {
+          font-size: 16px;
+          line-height: 1.7;
+        }
+      }
+    }
+
+    .story-setup-footer {
+      .story-setup-error { font-size: 13px; }
+      .story-setup-enter { font-size: 17px; }
+    }
+
+    .story-setup-auto { font-size: 14px; }
   }
 </style>

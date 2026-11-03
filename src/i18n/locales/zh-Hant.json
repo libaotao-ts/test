@@ -147,6 +147,8 @@
     "inputPlaceholder": "輸入訊息…",
     "choicesFailed": "網路發生錯誤，請再試一次。",
     "sendFailed": "發送失敗，請再試一次。",
+    "retryHint": "請再試一次。",
+    "emptyReply": "AI 沒有回覆內容，請再試一次。",
     "autoPlay": "自動播放",
     "autoStop": "停止自動播放",
     "settingsPersona": "人設",

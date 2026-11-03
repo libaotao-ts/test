@@ -36,7 +36,10 @@ const settingStoreHook = defineStore('not-persist', {
       conversation: '', // 后端返回的会话 id
       topic: [], // 灵感回复，本轮不渲染，先存着
       opening: null // 开场白 message 对象 { id, content, ts }
-    }
+    },
+    // 从「其他故事」切换时先把目标完整记录交给新的剧场实例，
+    // 避免路由切换后再等待 IndexedDB 读取，期间出现旧画面/空白闪烁。
+    storyScenePendingRecord: null
   }),
 
   actions: {},

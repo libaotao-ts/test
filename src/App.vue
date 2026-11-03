@@ -22,6 +22,7 @@ import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ensureStoreSetting, ensureSubscriptionEntitlement } from '@/utils/subscriptionPlans'
 import { ensureModelConfig } from '@/utils/modelConfigCache'
 import StorySceneCache from '@/views/frontend/pages/story/StorySceneCache.vue'
+import { clearStoryChatHandoff } from '@/utils/story/storyChatHandoff'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -83,6 +84,9 @@ watch(
     }
     inChatBranchChain = false
     characterStore.deactivateStoryChat()
+    // 真正离开「聊天 ↔ 剧场」链路后，Story 聊天的恢复标记也必须清掉：
+    // 否则之后从首页重新进入普通聊天，刷新时会被误恢复成上次的 Story。
+    clearStoryChatHandoff()
   }
 )
 

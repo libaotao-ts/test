@@ -100,6 +100,7 @@ import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
 import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
+import { clearStoryChatHandoff, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -366,7 +367,27 @@ const dateFormate = (date) => {
   }:${minutes < 10 ? '0' + minutes : minutes}`
 }
 
-const clickChat = (item) => {
+const clearStoryChatRoute = async() => {
+  // 切去普通聊天期间先压制 Story 恢复，等路由 query 清完再放开。
+  suppressStoryChatRestore()
+  clearStoryChatHandoff()
+  if (!route.query.storySessionId) return
+  const query = { ...route.query }
+  delete query.storySessionId
+  // 必须等路由真正去掉 storySessionId 再切会话：否则紧接着的 searchChangeChat
+  // 会让恢复 watcher 看到旧 query，又把当前会话抢回 Story。
+  await router.replace({
+    name: 'chat',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query
+  }).catch(() => undefined)
+}
+
+const clickChat = async(item) => {
+  // 从 Story 聊天切回普通聊天时清掉 Story 的恢复标记和路由参数。
+  // 否则浏览器刷新仍会按旧 storySessionId 恢复临时 Story 会话，
+  // 覆盖当前普通聊天选择，表现为普通聊天消息消失。
+  await clearStoryChatRoute()
   if (isMobel.value) {
     // 浮层模式：先切换会话，再收起浮层，让用户直接看到聊天内容。
     // 如果不在浮层里（独立 /chat-sidebar 页面），则跳到聊天页。

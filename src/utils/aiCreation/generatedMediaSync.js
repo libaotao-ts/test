@@ -77,7 +77,9 @@ const readDeletedMediaRecords = (userId) => {
 
 // 记录「这条媒体已经被删掉」：删除接口成功后就该标记，
 // 否则服务端历史 / 角色相簿接口晚一步更新，卡片会带着坏图重新出现。
-const markGeneratedMediaDeleted = (taskId, userId) => {
+// 角色主页 / 个人中心相册 / 聊天右侧栏三个入口共用这一份标记，
+// 任一入口删除后其余入口也会过滤掉；普通聊天、Story 聊天和 Story 历史不读它，仍正常展示。
+export const markGeneratedMediaDeleted = (taskId, userId) => {
   const id = String(taskId || '')
   if (!id || !hasStorage()) return
   try {

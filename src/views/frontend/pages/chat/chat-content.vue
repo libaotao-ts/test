@@ -856,6 +856,7 @@ import { needsCompleteCharacterInfo } from '@/shared/char.ts'
 import {
   appendStoryChatAssistantEvent,
   appendStoryChatUserEvent,
+  buildStoryChat,
   editStoryChatEvent,
   recallStoryChatEvents,
   removeStoryChatEvent,
@@ -864,6 +865,13 @@ import {
   updateStoryChatEvent,
   upsertStoryChatMediaEvent
 } from '@/utils/story/storyChatAdapter'
+import { getStorySession, resolveStoryScope } from '@/utils/story/storySessionRepository'
+import {
+  clearStoryChatHandoff,
+  isStoryChatRestoreSuppressed,
+  readStoryChatHandoff,
+  rememberStoryChatHandoff
+} from '@/utils/story/storyChatHandoff'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useRoute } from 'vue-router'
@@ -1008,6 +1016,89 @@ const isStoryChat = computed(() => Boolean(chat.value?.isStorySession))
 const storyChatSessionId = computed(() => chat.value?.storySessionId || '')
 const storyChatReturnSessionId = computed(() => String(route.query.storySessionId || storyChatSessionId.value || ''))
 
+let storyHydrationPromise = null
+let storyHydratedSessionId = ''
+const resolveRouteStorySessionId = () => {
+  // 用户正在切去普通聊天时不参与 Story 恢复，避免旧 query 在路由清理完成前抢回会话。
+  if (isStoryChatRestoreSuppressed()) return ''
+
+  // URL 上的 sessionId 是用户明确进入 Story 聊天的信号，优先从故事仓库恢复。
+  const fromRoute = String(route.query.storySessionId || '')
+  if (fromRoute) return fromRoute
+
+  // Story 临时会话不再写入 info store。这里直接使用当前用户对应的恢复标记，
+  // 再从 storySessionRepository 读取原始 events，不依赖 chatArr 里的临时快照。
+  const rememberedSessionId = readStoryChatHandoff()
+  if (rememberedSessionId) return rememberedSessionId
+
+  const currentConversation = String(characterStore.curConversationId || '')
+  const currentChat = chatArr.value.find(item =>
+    String(item?.init?.conversation || '') === currentConversation
+  )
+  const currentStory = currentChat?.isStorySession ? currentChat : null
+  if (currentStory?.storySessionId) return String(currentStory.storySessionId)
+  return ''
+}
+const hydrateStoryChatFromRoute = async({ retry = 0 } = {}) => {
+  const userId = String(user.value?.user_id || '')
+  if (!userId) {
+    if (retry >= 20) return false
+    await new Promise(resolve => setTimeout(resolve, 100))
+    return hydrateStoryChatFromRoute({ retry: retry + 1 })
+  }
+  // 这个 watcher 在 setup 阶段就会立即执行，必须先等 info store 恢复完整。
+  // 否则 activateStoryChat 会基于空 chatArr 重建列表，刷新后普通聊天会话及消息
+  // 会被临时的 Story 会话覆盖。
+  await characterStore.$hydrate?.()
+  // hydrate 完成后再解析目标。不能在 hydrate 前先读取旧 query：用户已经退出 Story
+  // 并切到普通聊天时，旧的 storySessionId 可能还留在地址栏，不能据此再次激活 Story。
+  const sessionId = resolveRouteStorySessionId()
+  if (!sessionId) {
+    if (chat.value && !chat.value.isStorySession) {
+      clearStoryChatHandoff()
+      if (route.query.storySessionId) {
+        const query = { ...route.query }
+        delete query.storySessionId
+        void router.replace({ query })
+      }
+    }
+    return false
+  }
+  if (storyHydratedSessionId === sessionId && chat.value?.storySessionId === sessionId) return true
+  if (storyHydrationPromise) return storyHydrationPromise
+  storyHydrationPromise = (async() => {
+    try {
+      const record = await getStorySession(resolveStoryScope(userId), sessionId)
+      if (!record) return false
+      const storyChat = buildStoryChat(record)
+      if (!storyChat?.init?.conversation) return false
+      characterStore.activateStoryChat(storyChat, { moveToFirst: true })
+      characterStore.setCurConversation(storyChat.init.conversation)
+      storyHydratedSessionId = sessionId
+      // 保留当前 Story 会话的恢复标记：浏览器刷新时即使 query 被路由入口丢掉，
+      // 仍可直接从故事仓库恢复原始 events。切换到普通聊天时由 chat-sidebar 清除。
+      rememberStoryChatHandoff(sessionId)
+      if (String(route.query.storySessionId || '') !== sessionId) {
+        router.replace({ query: { ...route.query, storySessionId: sessionId } })
+      }
+      return true
+    } catch (error) {
+      console.error('恢复 Story 聊天失败:', error)
+      return false
+    } finally {
+      storyHydrationPromise = null
+    }
+  })()
+  return storyHydrationPromise
+}
+
+watch(
+  () => [route.query.storySessionId, user.value?.user_id, characterStore.curConversationId, chatArr.value.length],
+  ([sessionId, userId]) => {
+    if ((sessionId || userId) && userId) void hydrateStoryChatFromRoute()
+  },
+  { immediate: true }
+)
 // 复制 / 编辑的判据：角色是当前用户自己建的 → 编辑，否则才是复制。
 // 口径与角色主页一致（role-info 的 isMyCharacter）；会话资料缺 user_id 时用运行时补全的那份兜底。
 const isMyCharacter = computed(() => {
@@ -1983,7 +2074,7 @@ const getReplyImages = (res) => {
   ].filter(Boolean))]
 }
 
-const syncStoryAssistantReply = (res) => {
+const syncStoryAssistantReply = async(res) => {
   if (!isStoryChat.value) return
   // 锁定内容也要留下文字，否则回到 Story 少一条回复；只对图片做保护，避免把待付费图片写进本地故事历史。
   const locked = Boolean(res?.masked) || res?.paid === false
@@ -1994,7 +2085,9 @@ const syncStoryAssistantReply = (res) => {
   // 原样落库会在图片下面多渲染一个空播放器。有图时不再收视频字段。
   const hasImage = Boolean(images.length || taskImg)
   if (!content && !images.length) return
-  void appendStoryChatAssistantEvent({
+  // 必须等待故事仓库写入完成，再让聊天界面认为本轮回复结束。
+  // 否则用户在回复刚显示后立即刷新，IndexedDB 可能还没有保存这条 event。
+  await appendStoryChatAssistantEvent({
     sessionId: storyChatSessionId.value,
     userId: user.value?.user_id,
     content,
@@ -2317,9 +2410,17 @@ onMounted(async() => {
   await mainStore.$hydrate()
   await characterStore.$hydrate()
   await modelList()
-  // hydrate 完成后再检查一次，确保刷新后能自动补回复。
+  // Story 会话通过路由 watcher 按 user scope 恢复；这里再等待一次，
+  // 确保 hydrate / userId 已准备好后才初始化聊天 UI。
+  await hydrateStoryChatFromRoute()
+  // 首次进入聊天页时 onActivated 不一定会触发（KeepAlive 还没匹配到当前路由、
+  // 或组件是异步加载的），而 isChatScrollRestoring 初值是 true（visibility: hidden）。
+  // 必须在 mount 阶段自己收尾，否则刷新后消息其实渲染了却被一直隐藏，
+  // 看起来就像「刷新后聊天消息不见了」。
   initChatMessageState()
   await restoreChatScroll()
+  // 当前会话真正进入聊天页后才同步全局模型，避免保存设置时批量同步所有会话。
+  void syncCurrentModelSettings(characterStore.curConversationId || chat.value?.init?.conversation || '')
   // 点击聊天区域之外的地方收起撤回小框
   document.addEventListener('click', closeRecallMenu)
   // 键盘收起后把视口钉回原位
@@ -2332,6 +2433,7 @@ onActivated(() => {
   isPageActive.value = true
   isChatScrollRestoring.value = true
   initChatMessageState()
+  void syncCurrentModelSettings(characterStore.curConversationId || chat.value?.init?.conversation || '')
   void restoreChatScroll()
   // 后台预请求当前语言的角色信息
   fetchRuntimeCharacterInfo(character.value.uuid)
@@ -2523,7 +2625,7 @@ const handlePrev = (oldIndex, newIndex) => {}
 const handleNext = (oldIndex, newIndex) => {}
 
 //发送消息
-const sendMessage = () => {
+const sendMessage = async() => {
   if (messageLoading.value) return
   if (!user.value?.user_id) {
     console.warn('user not login')
@@ -2553,7 +2655,7 @@ const sendMessage = () => {
     ? `${storyChatSessionId.value}:chat-user:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
     : ''
   if (isStoryChat.value) {
-    void appendStoryChatUserEvent({
+    await appendStoryChatUserEvent({
       sessionId: storyChatSessionId.value,
       userId: user.value?.user_id,
       content: trimmedMessage,
@@ -3043,7 +3145,7 @@ const chatMessage = async(message, {
       ts: new Date().getTime(),
       ...res
     }
-    syncStoryAssistantReply(res)
+    await syncStoryAssistantReply(res)
     // 自动生图返回的图片不走付费解锁：本前端会话内直接展示，点击也直接看大图。
     // 只要聊天接口返回图片，就同步到角色媒体记录。
     // 后端可能在自动生图开关之外返回图片（例如付费图片/模型直出图片），
@@ -3197,7 +3299,7 @@ const chatAction = async(flag) => {
       delete lastUserMessage.errReason
     }
 
-    syncStoryAssistantReply(res)
+    await syncStoryAssistantReply(res)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -3846,38 +3948,16 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
   if (!conversationId || !normalizedModelId || !isValidMemoryLimit(normalizedMemoryLimit) || modelSaving.value) return
 
   const useGlobal = Boolean(globalEnabled)
-  const previousGlobalModelId = characterStore.allCharactersModelId
-  const previousGlobalMemoryLimit = characterStore.allCharactersMemoryLimit
 
   modelSaving.value = true
   try {
-    // 先保存所有已有会话的本地快照：全局接口会暂时覆盖它们，随后需要恢复。
-    // chatArr 之外的故事会话只存在于 conversationModelSnapshots /
-    // conversationMemoryLimits 里，也必须纳入快照，否则会被 applyToAll 静默覆盖。
-    const conversationIds = new Set([
-      ...characterStore.chatArr.map(item => item?.init?.conversation).filter(Boolean),
-      ...Object.keys(characterStore.conversationModelSnapshots || {}),
-      ...Object.keys(characterStore.conversationMemoryLimits || {})
-    ])
-    const existingConversationSettings = Array.from(conversationIds)
-      .map((id) => {
-        if (!id || id === conversationId) return null
-        const localModelId = characterStore.getConversationBaseModel(id)
-        const localMemoryLimit = characterStore.getConversationBaseMemoryLimit(id)
-        // 优先恢复会话自身原值；只有从未建立本地快照时才回退到旧全局值。
-        const modelId = localModelId || previousGlobalModelId
-        const memoryLimit = isValidMemoryLimit(localMemoryLimit)
-          ? localMemoryLimit
-          : Number(previousGlobalMemoryLimit || 0)
-        return modelId && isValidMemoryLimit(memoryLimit) ? { conversationId: id, modelId, memoryLimit } : null
-      })
-      .filter(Boolean)
-
+    // 全局保存只同步当前会话；其它会话等真正发送消息时由
+    // syncCurrentModelSettings 懒同步，避免按会话数量批量调用 changeModels。
     const result = await changeModels({
       conversationId,
       memoryLimit: normalizedMemoryLimit,
       modelId: normalizedModelId,
-      applyToAll: useGlobal
+      applyToAll: false
     }, { silent: true })
 
     if (result?.success !== true) {
@@ -3885,36 +3965,11 @@ const handleModelPanelSave = async({ modelId, globalEnabled, memoryLimit }) => {
     }
 
     if (useGlobal) {
-      // 全局接口会暂时覆盖旧会话；先更新服务端，再恢复所有已有会话的本地模型/记忆。
-      const restoreResults = await restoreConversationModelsWithLimit(existingConversationSettings, 3)
-      const failedRestores = existingConversationSettings.filter((_, index) =>
-        restoreResults[index]?.success !== true
-      )
-      if (failedRestores.length) {
-        // 恢复未全部成功时不提交任何本地 store 变更，保留原始快照，便于用户重试。
-        clearModelConfigCache()
-        globalModelSyncByConversation.clear()
-        throw new Error(`已有会话模型设置恢复失败（${failedRestores.length} 个会话）`)
-      }
-
-      // 只有所有旧会话都恢复成功后，才一次性提交本地全局状态和会话快照。
       characterStore.applyModelToAll(normalizedModelId, normalizedMemoryLimit)
+      characterStore.clearAllConversationGlobalDisabled()
       characterStore.setConversationModel(normalizedModelId, conversationId)
       characterStore.setConversationMemoryLimit(normalizedMemoryLimit, conversationId)
       characterStore.clearConversationGlobalModelDisabled(conversationId)
-
-      existingConversationSettings.forEach((item) => {
-        characterStore.setConversationModel(item.modelId, item.conversationId, false)
-        characterStore.setConversationMemoryLimit(item.memoryLimit, item.conversationId, false)
-        characterStore.setConversationGlobalModelDisabled(item.conversationId, true)
-      })
-
-      characterStore.freezeExistingGlobalConversations(
-        conversationId,
-        previousGlobalModelId || normalizedModelId,
-        previousGlobalMemoryLimit || normalizedMemoryLimit,
-        existingConversationSettings.map(item => item.conversationId)
-      )
       clearModelConfigCache()
       globalModelSyncByConversation.clear()
     } else {

@@ -147,6 +147,8 @@
     "inputPlaceholder": "メッセージを入力…",
     "choicesFailed": "ネットワークエラーが発生しました。もう一度お試しください。",
     "sendFailed": "送信できませんでした。もう一度お試しください。",
+    "retryHint": "もう一度お試しください。",
+    "emptyReply": "AIから応答がありませんでした。もう一度お試しください。",
     "autoPlay": "自動再生",
     "autoStop": "自動再生を停止",
     "settingsPersona": "ペルソナ",

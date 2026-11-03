@@ -13,6 +13,16 @@ import { applyPendingSubscription } from '@/utils/pendingSubscription'
 let userRequestPromise = null
 let userHistoryRequestPromise = null
 
+// 余额来自后端，充值加赠/加成后偶尔会带浮点尾数（实测出现过 220.000000000000003）。
+// gems 本身是整数单位，入 store 前统一取整：顶栏、商店读的都是这份 user，
+// 这样不用在各处模板里各写一遍格式化；顺带也避免「0.0000001 颗宝石 > 0」这种边界判断。
+const normalizeUserGems = (userData) => {
+  if (!userData || typeof userData !== 'object') return userData
+  const gems = Number(userData.gems)
+  if (Number.isFinite(gems)) userData.gems = Math.round(gems)
+  return userData
+}
+
 const userMainStoreHook = defineStore('main', {
   state: () => ({
     user: null, // 用户信息
@@ -104,7 +114,7 @@ const userMainStoreHook = defineStore('main', {
       userRequestPromise = getUserInfo(data)
         .then((res) => {
           // 支付成功后 userinfo.product 可能还没落库：用本地待确认订阅先顶一会儿
-          this.user = applyPendingSubscription(res)
+          this.user = normalizeUserGems(applyPendingSubscription(res))
           return this.user
         })
         .finally(() => {
@@ -168,7 +178,7 @@ const userMainStoreHook = defineStore('main', {
         const res = await getUserInfo({
           userId: normalizedUserId
         })
-        this.user = res
+        this.user = normalizeUserGems(res)
         console.log('loginUser getUser res:', res)
       } catch (error) {
         console.error('loginUser getUser error :', error)

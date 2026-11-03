@@ -486,7 +486,6 @@ import { settingStore } from '@/store/notPresist'
 import {
   queryCharacter,
   unlockAllPhoto,
-  getCharacterCollection,
   getRawTaskStatus
 } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
@@ -503,7 +502,8 @@ import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntri
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import {
-  filterDeletedGeneratedMedia
+  filterDeletedGeneratedMedia,
+  markGeneratedMediaDeleted
 } from '@/utils/aiCreation/generatedMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
@@ -1227,8 +1227,8 @@ onBeforeUnmount(() => {
   stopAllCardVideos()
 })
 
-// 个人中心删除只移除当前个人中心页面的卡片；不删除服务端媒体，
-// 也不清理普通聊天 / Story 聊天 / Story 历史共用的本地记录。
+// 角色主页删除与个人中心相册 / 聊天右侧栏共用同一份「已删除」标记：
+// 任一入口删除后这三个位置都不再展示；普通聊天、Story 聊天和 Story 历史仍保留。
 const deletingMediaTaskIds = ref([])
 
 const isDeletingMedia = card => {
@@ -1253,13 +1253,14 @@ const deleteMyMedia = async(card) => {
 
   deletingMediaTaskIds.value = [...deletingMediaTaskIds.value, taskId]
   try {
-    // 只更新当前角色主页的本地展示列表。
-    // 刻意不调用 deleteGenerateMedia / purgeGeneratedMediaCaches：
+    // 只处理展示层：从本地记录移除并写入三处共用的「已删除」标记，
+    // 不调用 deleteGenerateMedia / purgeGeneratedMediaCaches 清理全部缓存，
     // 这样普通聊天、Story 聊天和 Story 历史仍然保留这条媒体。
     generatedMediaEntries.value = generatedMediaEntries.value.filter(
       entry => String(entry.taskId || '') !== taskId
     )
     persistMediaEntries(generatedMediaEntries.value)
+    markGeneratedMediaDeleted(taskId, user.value?.user_id)
 
     // 正在全屏预览的就是这条时，一并关掉当前页面的预览
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {

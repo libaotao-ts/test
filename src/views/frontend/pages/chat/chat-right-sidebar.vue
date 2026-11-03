@@ -196,9 +196,8 @@
            <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'persona' }"
-            @click="activeTab = 'persona'"
+            @click.prevent="activeTab = 'persona'"
             id="nav-profile-tab3"
-            data-bs-toggle="tab"
             href="#your-persona"
           >
             {{ $t('chat.chatPersona') }}
@@ -207,9 +206,8 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'official' }"
-            @click="activeTab = 'official'"
+            @click.prevent="activeTab = 'official'"
             id="nav-official-tab"
-            data-bs-toggle="tab"
             href="#official-tab"
           >
             {{ $t('chat.official') }}
@@ -218,9 +216,8 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'gallary' }"
-            @click="activeTab = 'gallary'"
+            @click.prevent="activeTab = 'gallary'"
             id="nav-home-tab"
-            data-bs-toggle="tab"
             href="#gallary-image"
             ref="rightNav1"
           >
@@ -229,9 +226,8 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'video' }"
-            @click="activeTab = 'video'"
+            @click.prevent="activeTab = 'video'"
             id="nav-video-tab"
-            data-bs-toggle="tab"
             href="#video-tab"
           >
             {{ $t('chat.video') }}
@@ -239,9 +235,8 @@
           <!-- <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'role' }"
-            @click="activeTab = 'role'"
+            @click.prevent="activeTab = 'role'"
             id="nav-profile-tab2"
-            data-bs-toggle="tab"
             href="#role-play"
             v-if="displayCharacter.role_play"
           >
@@ -304,7 +299,7 @@
 
         <!-- 相簿（聊天生成的图片） -->
         <div
-          class="tab-pane fade"
+          class="tab-pane fade show"
           :class="{ active: activeTab === 'gallary' }"
           id="gallary-image"
         >
@@ -339,7 +334,7 @@
         </div>
 
         <!-- 影片（聊天生成的视频） -->
-        <div class="tab-pane fade" :class="{ active: activeTab === 'video' }" id="video-tab">
+        <div class="tab-pane fade show" :class="{ active: activeTab === 'video' }" id="video-tab">
           <div class="video-container">
             <div
               class="item"
@@ -392,7 +387,7 @@
 
           </div>
         </div>
-        <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
+        <div class="tab-pane fade show" :class="{ active: activeTab === 'persona' }" id="your-persona">
           <!-- 加载中：什么都不显示或显示骨架屏/loading -->
             <div v-if="!isPersonaLoaded" class="persona-loading">
               <el-icon class="generating-spin"><Loading /></el-icon>
@@ -475,30 +470,28 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat, submitReport } from '@/utils/api'
+import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat, submitReport } from '@/utils/api'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import {
   filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches
+  markGeneratedMediaDeleted
 } from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
-import { parseActionParams } from '@/utils/global'
+import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
-import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import defaultGenderIcon from '@/assets/pic/default.png'
 import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
-import * as bootstrap from 'bootstrap'
 import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -540,6 +533,12 @@ const isMediaLoading = ref(false)
 // 三个 tab 的图片、视频保持一致（官方面板仍走接口 photos）。
 const localMediaStorageKey = () =>
   `char-media:${user.value?.user_id || 'guest'}:${displayCharacter.value?.uuid || ''}`
+
+// 侧栏删除与角色主页 / 个人中心相册共用同一份「已删除」标记；
+// 任一入口删除后这三个位置都不再展示，普通聊天、Story 聊天和 Story 历史仍可正常查看。
+const hideSidebarMedia = taskId => {
+  markGeneratedMediaDeleted(taskId, user.value?.user_id)
+}
 
 const readLocalMediaEntries = () => {
   try {
@@ -642,24 +641,9 @@ const mergeLocalMediaCards = () => {
 //   }
 // }
 
-// 同步删除聊天记录中对应的图片/视频消息（优先按 taskId 匹配，其次按图片/视频地址匹配）
-const removeChatMedia = (item) => {
-  if (!item) return
-  const chat = chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid)
-  if (!chat) return
-  const taskId = item.task_id
-  const mediaUrl = item.large || item.video
-  const idx = chat.messages.findIndex(m =>
-    (taskId && m.taskId === taskId) ||
-    (mediaUrl && (m.taskImg === mediaUrl || m.taskVideo === mediaUrl))
-  )
-  if (idx !== -1) {
-    store.removeMessageByIndex(idx, chat.init.conversation)
-  }
-}
-
-// 删除 AI 生成的图片/视频（带确认框 + 调接口 + 本地移除）
-// @param {'image'|'video'} type
+// 删除仅影响当前聊天侧栏的媒体卡片；普通聊天消息、Story 事件、AI 创作历史都必须保留。
+// 不能调用 removeChatMedia / deleteAIGenMedia / purgeGeneratedMediaCaches：
+// 前两者会破坏历史消息或服务端资源，后者会写全局删除标记，导致其他入口也看不到。
 const deleteMedia = async(item, type) => {
   // 标记确认框已打开，避免 chat-content 的点击外部逻辑把侧边栏收起
   setStore.sidebarDialogOpen = true
@@ -694,27 +678,14 @@ const deleteMedia = async(item, type) => {
   } else {
     galleryImages.value = galleryImages.value.filter(g => g.task_id !== item.task_id)
   }
-  // 同步删除聊天页面中对应的图片/视频消息
-  removeChatMedia(item)
 
-  // 调用后端删除接口
+  // 写入三个位置共用的「已删除」标记：角色主页 / 个人中心相册也不再展示；
+  // 普通聊天消息、Story 事件和 Story 历史不读这份标记，仍然保留。
   try {
-    const res = await deleteAIGenMedia({
-      task_id: item.task_id,
-      user_id: user.value?.user_id
-    })
-    if (res?.success) {
-      // 这条媒体在角色主页 / 个人中心相册读的是本地记录、AI 创作历史读的是本地任务，
-      // 只删接口不动本地缓存的话，换个入口又会显示回来，这里统一清掉并留下删除标记
-      purgeGeneratedMediaCaches({ taskId: item?.task_id, userId: user.value?.user_id })
-      ElMessage.success(t('chat.deleteSuccess'))
-    } else {
-      ElMessage.error(t('chat.deleteFailed'))
-      // 接口失败则重新拉取列表，恢复正常数据
-      fetchCharacterMedia()
-    }
+    hideSidebarMedia(item?.task_id)
+    ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
-    console.error('删除媒体失败:', error)
+    console.error('隐藏侧栏媒体展示失败:', error)
     ElMessage.error(t('chat.deleteFailed'))
     fetchCharacterMedia()
   }
@@ -788,7 +759,6 @@ const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
 const isUnlockAllBtn = ref(false)
-const rightNav1 = ref()
 const activeTab = ref('gallary')
 
 // 我的人设列表
@@ -1136,6 +1106,13 @@ watch(
     lightImg.value = null // 清空图片
   }
 )
+// 右侧栏重新激活时 Bootstrap 的 tab 状态可能还停留在上一个组件实例，
+// 这里始终显式同步相簿为当前 tab，避免 Vue 状态是 gallary、DOM 却仍隐藏列表。
+const syncGalleryTab = async() => {
+  await nextTick()
+  activeTab.value = 'gallary'
+}
+
 onMounted(() => {
   console.log('displayCharacter.value', displayCharacter.value)
   fetchPersonaList()
@@ -1144,16 +1121,14 @@ onMounted(() => {
     handleClick()
   }
   // 获取第一个选项卡的 DOM 元素
-  const firstTabEl = document.querySelector('#nav-tab a:first-child')
-  if (firstTabEl) {
-    const firstTab = new bootstrap.Tab(firstTabEl)
-    firstTab.show()
-  }
+  activeTab.value = 'gallary'
 })
 
-onActivated(() => {
+onActivated(async() => {
   fetchPersonaList()
-  fetchCharacterMedia()
+  await fetchCharacterMedia()
+  // 只在右侧栏重新激活后同步 Bootstrap 的 DOM 状态；首次挂载由 onMounted 初始化。
+  await syncGalleryTab()
 })
 
 // 切换会话时，显示该会话对应的人设

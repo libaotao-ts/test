@@ -147,6 +147,8 @@
     "inputPlaceholder": "Nachricht eingeben…",
     "choicesFailed": "Ein Netzwerkfehler ist aufgetreten. Bitte erneut versuchen.",
     "sendFailed": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+    "retryHint": "Bitte erneut versuchen.",
+    "emptyReply": "Die KI hat keine Antwort zurückgegeben. Bitte erneut versuchen.",
     "autoPlay": "Automatisch abspielen",
     "autoStop": "Automatische Wiedergabe stoppen",
     "settingsPersona": "Persona",

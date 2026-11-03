@@ -78,9 +78,10 @@
                   <img
                     v-for="(url, imageIndex) in eventImageUrls(event)"
                     :key="`${event.id}-image-${imageIndex}`"
-                    class="story-history-message-image"
+                    class="story-history-message-image pointer"
                     :src="url"
                     alt=""
+                    @click.stop="previewImageUrl = url"
                     @error="onImageError(event)"
                   />
                 </template>
@@ -134,6 +135,10 @@
         </template>
       </section>
     </div>
+    <div v-if="previewImageUrl" class="story-history-image-preview" role="dialog" aria-modal="true" @click="previewImageUrl = ''">
+      <img :src="previewImageUrl" alt="" @click.stop />
+      <button class="story-history-image-preview-close pointer" type="button" :aria-label="$t('common.close')" @click="previewImageUrl = ''">×</button>
+    </div>
   </Teleport>
 </template>
 
@@ -162,6 +167,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'view', 'resume', 'delete', 'retry', 'back', 'edited'])
 const query = ref('')
 const fallbackImage = IMG_DEFAULT
+const previewImageUrl = ref('')
 // 图片加载失败的 event id：只隐藏那张图，正文和其余消息保持不变
 const brokenImages = ref([])
 
@@ -176,6 +182,7 @@ watch(() => props.visible, (visible) => {
   if (!visible) {
     query.value = ''
     brokenImages.value = []
+    previewImageUrl.value = ''
     editingId.value = ''
     editingContent.value = ''
   }
@@ -236,13 +243,17 @@ const submitEdit = async(event) => {
 }
 
 // 剧场事件里的媒体：生成任务存 taskImg / taskVideo，剧情配图存 image / images。
-// make it move 之后同一拍只保留生成出来的视频，不再显示原来的图片。
-const eventVideoUrl = (event) => String(event?.taskVideo || event?.video || '')
+// 旧版本有些图片事件同时带了后端顺带返回的 video 字段；只要事件有图片，
+// 就按图片处理，不能让这个无效 video 抢在图片前显示成 0:00 播放器。
+// make it move 后同一拍会清掉图片字段，因此真正的视频事件仍能正常显示。
 const eventImageUrls = (event) => [...new Set([
   ...(Array.isArray(event?.images) ? event.images.filter(Boolean) : []),
   event?.image,
   event?.taskImg
 ].filter(Boolean))]
+const eventVideoUrl = (event) => eventImageUrls(event).length
+  ? ''
+  : String(event?.taskVideo || event?.video || '')
 const hasEventMedia = (event) => Boolean(eventVideoUrl(event) || eventImageUrls(event).length)
 
 // 只渲染「消息」：opening / assistant-beat 显示为 AI 回复，user-choice / user-custom 显示为用户回复。
@@ -326,8 +337,11 @@ const formatDate = (value) => {
 .story-history-edit-btn:disabled { opacity: 0.55; }
 .story-history-message-text { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 .story-history-choices { margin: 0.45rem 0 0; padding-left: 1rem; color: rgba(255, 255, 255, 0.7); font-size: 0.8rem; }
-.story-history-message-image { display: block; width: 100%; margin-top: 0.55rem; border-radius: 0.6rem; object-fit: contain; }
+.story-history-message-image { display: block; width: 100%; margin-top: 0.55rem; border-radius: 0.6rem; object-fit: contain; cursor: zoom-in; }
 .story-history-message-video { display: block; width: 100%; margin-top: 0.55rem; border-radius: 0.6rem; background: #000; }
+.story-history-image-preview { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 1.5rem; background: rgba(0, 0, 0, 0.92); }
+.story-history-image-preview img { display: block; max-width: min(100%, 90rem); max-height: calc(100dvh - 3rem); object-fit: contain; }
+.story-history-image-preview-close { position: absolute; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(1rem, env(safe-area-inset-right, 0px)); z-index: 1; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 1.8rem; line-height: 1; }
 .story-history-footer { flex: 0 0 auto; padding: 0.8rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.9rem); border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .story-history-resume { width: 100%; height: 2.9rem; border: 0; border-radius: 0.7rem; background: #ffef63; color: #1b1a20; font-size: 0.95rem; font-weight: 700; }
 .story-history-resume:disabled { opacity: 0.55; }

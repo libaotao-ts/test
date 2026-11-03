@@ -147,6 +147,8 @@
     "inputPlaceholder": "Escribe un mensaje…",
     "choicesFailed": "Se produjo un error de red. Inténtalo de nuevo.",
     "sendFailed": "No se pudo enviar. Inténtalo de nuevo.",
+    "retryHint": "Inténtalo de nuevo.",
+    "emptyReply": "La IA no devolvió ninguna respuesta. Inténtalo de nuevo.",
     "autoPlay": "Reproducción automática",
     "autoStop": "Detener la reproducción",
     "settingsPersona": "Persona",

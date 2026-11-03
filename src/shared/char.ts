@@ -10,6 +10,7 @@ import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
 import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
+import { clearStoryChatHandoff, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
@@ -218,6 +219,10 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     console.error("enterCharacterChatPage: character or chatArr is not defined")
     return
   }
+  // 进入的是普通角色聊天：清掉 Story 聊天的恢复标记，并压制切换瞬间的恢复 watcher，
+  // 避免旧的 storySessionId 把页面又抢回 Story。
+  suppressStoryChatRestore()
+  clearStoryChatHandoff()
   const characterStore: CharacterInfoStore = useCharacterInfo()
   // 聊天模式临时挂进来的剧场会话（isStorySession）不是普通聊天，不能在这里复用
   const isNormalChat = (item: Chat) => !(item as any).isStorySession

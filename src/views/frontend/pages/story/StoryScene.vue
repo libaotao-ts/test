@@ -418,6 +418,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import { buildStoryChat } from '@/utils/story/storyChatAdapter'
+import { rememberStoryChatHandoff } from '@/utils/story/storyChatHandoff'
 import { appendCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
@@ -452,6 +453,11 @@ const { user } = storeToRefs(mainStore)
 // 每个实例只属于一个故事会话：App.vue 用 sessionId 作为 keep-alive key，
 // 路由切到别的会话时是新建/复用另一个实例，不会复用这一个。
 const ownSessionId = String(route.query.sessionId || '')
+// 从「其他故事」切换时，目标记录会在 push 前先放进非持久化 store，
+// 新实例可以在 setup 阶段直接 hydrate，避免先显示旧故事或空白帧。
+const initialPendingRecord = setStore.storyScenePendingRecord?.sessionId === ownSessionId
+  ? setStore.storyScenePendingRecord
+  : null
 // 当前路由是不是这个实例自己的会话。共享 store（storyScene）只有当前实例能写，
 // 被缓存的其它实例不能覆盖正在显示的场景。
 const isCurrentScene = () => Boolean(ownSessionId)
@@ -825,7 +831,11 @@ const historyLoading = ref(false)
 const historyError = ref('')
 const openingSessionId = ref('')
 const historyScope = ref('')
-const sessionRecord = ref(null)
+const sessionRecord = ref(initialPendingRecord)
+// 目标记录已在路由 push 前读取：直接用它渲染，避免切换时先出现上一故事的画面
+if (initialPendingRecord) {
+  setStore.storyScenePendingRecord = null
+}
 // 会话记录真正装进剧场（消息/开场白都就位）之前先不画 frame：
 // 否则会先按共享快照画一帧空消息，再被恢复的记录撑开，进场时看起来就是图片/文字跳一下。
 const sessionRestored = ref(false)
@@ -978,6 +988,13 @@ watch(() => route.query.sessionId, async(value) => {
   const generation = ++sessionGeneration.value
   stopAuto()
   try {
+    const pending = setStore.storyScenePendingRecord
+    if (pending?.sessionId === sessionId) {
+      setStore.storyScenePendingRecord = null
+      applySessionRecord(pending)
+      await loadModels({ initialize: true })
+      return
+    }
     const record = await getStorySession(historyScope.value, sessionId)
     // 迟到响应不能覆盖更新的会话
     if (generation !== sessionGeneration.value) return
@@ -1206,7 +1223,8 @@ const deleteHistorySession = async(item) => {
         // 接着看历史列表里顶到这一行的下一个故事
         goToScene(nextSession.sessionId)
       } else {
-        // 列表里没有下一条了，按返回键的路径离开剧场
+        // 没有下一条时沿用进入剧场的来源：从 Chats 列表进入就回 Chats，
+        // 从 Story 流进入才回 Story 流。
         onBack()
       }
     }
@@ -1336,11 +1354,14 @@ const goToScene = (sessionId) => router.replace({
 
 // 从当前故事的「其他故事」进入另一个已存在的剧场会话时必须 push，
 // 这样 B 返回时才能回到 A 的界面 2，而不是直接回界面 1。
-const pushOtherStoryScene = (sessionId) => router.push({
-  name: 'story-scene',
-  params: route.params.lang ? { lang: route.params.lang } : {},
-  query: { sessionId }
-})
+const pushOtherStoryScene = (sessionId, record = null) => {
+  if (record?.sessionId === sessionId) setStore.storyScenePendingRecord = record
+  return router.push({
+    name: 'story-scene',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { sessionId }
+  })
+}
 
 // 只查看：读取完整记录给面板展示逐条消息，不动当前剧场、不改路由
 const viewHistorySession = async(item) => {
@@ -1441,7 +1462,7 @@ const openOtherStory = async(character) => {
     await flushSessionPersistence()
     const latest = await findLatestStorySessionByCharacter(scope, uuid)
     if (latest?.sessionId) {
-      pushOtherStoryScene(latest.sessionId)
+      pushOtherStoryScene(latest.sessionId, latest)
       return
     }
   } catch (err) {
@@ -1623,8 +1644,8 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
     const serverModelId = catalog?.current_conversation_model_id
     const validIds = new Set(models.value.map((item) => String(item.client_id ?? '')).filter(Boolean))
     // 和聊天页同一套默认值：会话自己的基础模型 > 后端当前模型 > 默认（精髓）> 列表第一个
-    // 用 baseModel 而不是当前生效的 storyModel：当前生效值可能是全局套用的结果，
-    // 拿它当“原本的模型”会导致取消套用后恢复不回精髓。
+    // 用 baseModel 而不是当前生效的 storyModel：当前生效值可能只是还没保存的全局套用结果；
+    // baseModel 存的是最近一次保存时写回故事自己的模型（「套用全局」保存的那次也算）。
     const localModelId = String(resolveStoryBaseModelId(sessionRecord.value) || '')
     const defaultModelId = findDefaultStoryModelId(models.value)
     // 跟随全局时用全局模型，否则沿用会话自己的 / 后端默认
@@ -1717,8 +1738,10 @@ const openStoryModelPanel = async() => {
 // 跟随全局的会话：生成前把全局模型/记忆同步到服务端（和聊天页一致）。
 // 失败只记录日志，不打断这一拍生成。
 const syncStoryModelSettings = async() => {
+  const conversationId = String(sessionRecord.value?.conversationId || '')
+  if (!conversationId) return
   try {
-    await syncConversationGlobalModel(characterStore, scene.value.conversation || '')
+    await syncConversationGlobalModel(characterStore, conversationId)
   } catch (err) {
     console.error('同步故事模型设置失败:', err)
   }
@@ -1770,11 +1793,6 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
   storyModelSaving.value = true
   modelError.value = ''
   try {
-    // 在调用全局保存接口前先取出会话原值。接口成功后会把当前会话的本地快照
-    // 暂时改成全局选择的数据2，不能再从 store 里反推原本的数据1。
-    // 用计算后的 base：全局期间新建的会话会落到默认模型/默认记忆上限。
-    const preservedBaseModel = String(storyBaseModelId.value || '').trim()
-    const preservedBaseMemoryLimit = Number(storyBaseMemoryLimit.value || 0)
     // 和聊天页共用同一套保存逻辑：全局开关决定 applyToAll + 其他会话的恢复
     const saved = await saveConversationModelSettings(characterStore, {
       conversationId,
@@ -1790,17 +1808,11 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
     await persistSession({
       model: storyModel.value,
       memoryLimit: storyMemoryLimit.value,
-      // 只保存当前会话时更新「会话自己的模型/记忆」；套用到所有角色时保留原值，
-      // 这样之后关闭套用仍能回到原本的数据1。
-      ...(globalEnabled
-        ? {
-          baseModel: preservedBaseModel,
-          baseMemoryLimit: preservedBaseMemoryLimit
-        }
-        : {
-          baseModel: storyModel.value,
-          baseMemoryLimit: storyMemoryLimit.value
-        })
+      // 保存即视为这个故事「自己的」模型/记忆，全局套用时也照样写回：
+      // 下次进入这个故事、或之后关闭「套用全局」，面板显示的就是这次保存的值，
+      // 而不是套用之前那份旧设置。
+      baseModel: storyModel.value,
+      baseMemoryLimit: storyMemoryLimit.value
     })
     storyModelPanelOpen.value = false
   } catch (err) {
@@ -1858,6 +1870,19 @@ const inputOpen = ref(false)
 
 // 拉选项和发选项都算在生成，顶栏都显示「撰寫中」
 const busy = computed(() => loadingChoices.value || sending.value)
+
+// 故事聊天的钻石由后端在 userChat 里直接扣（一次回复 2 颗、自动生图 50 颗），
+// 本页又没有余额入口，不刷新 mainStore.user 的话，回到首页/商店看到的还是旧余额
+// （首页被 keep-alive 缓存，setup 里的 updateUser 不会再跑）。
+// 自动播放会连续推进多拍，这里做 1.5s 节流，避免每一拍都打一次 userinfo。
+let refreshUserTimer = null
+const refreshUserBalance = () => {
+  if (refreshUserTimer) return
+  refreshUserTimer = setTimeout(() => {
+    refreshUserTimer = null
+    void mainStore.updateUser()
+  }, 1500)
+}
 
 // 工具条第 4 个（变出为聊天模式）：生成中先禁用，避免半途切走丢掉这一拍
 const canEnterChatMode = computed(() => Boolean(sessionRecord.value?.conversationId) && !busy.value)
@@ -1938,6 +1963,8 @@ onActivated(() => {
   // 共享的 storyScene 可能还停在上一个被访问的故事上，先把本实例的会话写回去，
   // 再按 revision 从仓库同步（有更新时才会覆盖并重建消息）。
   void syncSessionFromRepository()
+  // 进入 Story 会话时才同步全局模型；保存全局设置不再提前遍历所有 Story。
+  void syncStoryModelSettings()
   // 期间可能建过别的故事，重新确认一次是否还是「首次使用」
   void checkStoryHistoryPresence()
   // 首次挂载时用户信息可能还没就绪，回到剧场时补一次昵称/人设检查
@@ -1953,6 +1980,21 @@ onMounted(async() => {
   const generation = ++sessionGeneration.value
   const routeSessionId = String(route.query.sessionId || '')
   if (routeSessionId) {
+    if (initialPendingRecord?.sessionId === routeSessionId) {
+      // 目标记录是在路由切换前读取好的：直接恢复，不再等待 IndexedDB，避免先闪旧故事/空白。
+      applySessionRecord(initialPendingRecord)
+      await loadModels({ initialize: true })
+      loadHistory()
+      return
+    }
+    const pending = setStore.storyScenePendingRecord
+    if (pending?.sessionId === routeSessionId) {
+      setStore.storyScenePendingRecord = null
+      applySessionRecord(pending)
+      await loadModels({ initialize: true })
+      loadHistory()
+      return
+    }
     const record = await getStorySession(historyScope.value, routeSessionId)
     if (generation !== sessionGeneration.value) return
     if (record) {
@@ -2024,6 +2066,19 @@ const onBack = () => {
 // 在途的「推进一拍」请求。用来让并发调用复用同一个请求，见下面 fetchNextBeat 的说明。
 let beatInflight = null
 
+// 后端 SSE event:error 的 message 是英文技术串，直接透出对用户没有意义：
+// 已知错误（目前是 "empty assistant response"）映射成本地化文案；
+// 未覆盖的错误保留原文，并在后面补一句本地化的「请再试一次」。
+const resolveChatErrorMessage = (err) => {
+  // 非流式请求的错误通常是 HTTP 4xx/5xx，后端 message 在 response.data 里；
+  // 流式模式下由 SSE 解析器抛成 Error.message，这里两个位置都取。
+  const responseMessage = err?.response?.data?.message
+  const raw = String(typeof responseMessage === 'string' ? responseMessage : err?.message || '').trim()
+  if (!raw) return t('story.choicesFailed')
+  if (/empty assistant response/i.test(raw)) return t('story.emptyReply')
+  return `${raw} ${t('story.retryHint')}`
+}
+
 // 拉下一拍。返回接口响应；失败返回 null 并写好内联错误。
 const fetchNextBeat = async() => {
   const conversation = scene.value.conversation
@@ -2060,6 +2115,10 @@ const fetchNextBeat = async() => {
         },
         {
           silent: true,
+          // 剧场不走流式：不请求 X-Response-Type: stream，整段返回后再落消息。
+          // 后端流式模式偶发 event:error（如 "empty assistant response"），
+          // 而剧场是一拍一拍推进的，不需要逐字吐；普通聊天仍保持流式。
+          forceNonStream: true,
           onChunk: (chunk, payload) => {
             appendStreamingText(chunk)
             appendStreamingPayload(payload)
@@ -2075,7 +2134,7 @@ const fetchNextBeat = async() => {
       return response
     } catch (err) {
       console.error('推进故事失败:', err)
-      choicesError.value = err?.message || t('story.choicesFailed')
+      choicesError.value = resolveChatErrorMessage(err)
       clearStreamingText()
       return null
     } finally {
@@ -2083,6 +2142,8 @@ const fetchNextBeat = async() => {
       // 「旧气泡消失、新气泡还没入列」的一帧，列表高度先缩后涨，看起来在抖。
       loadingChoices.value = false
       beatInflight = null
+      // 每一拍同样会扣钻石（chat_consume / 自动生图），余额跟着刷新
+      refreshUserBalance()
     }
   })()
 
@@ -2129,10 +2190,20 @@ const applyBeat = async(res) => {
 
 // 点底部文字 → 手动推进一拍
 const advanceStory = async() => {
-  // 自动播放中：点空白只跳过当前这一拍的阅读等待，让循环马上去取下一拍，倍速保持开启。
-  // 循环正在请求 / 渲染时忽略，避免并发多推一拍。
+  // 自动播放中：点空白继续调用 chat，保留当前倍速；如果当前一拍还在阅读等待，
+  // 先跳过等待。上一轮自动循环因异常/空响应结束时，则直接手动拉下一拍，成功后恢复循环。
   if (autoSpeed.value) {
-    if (!busy.value && !panelOpen.value) skipAutoWait()
+    if (busy.value || panelOpen.value) return
+    advanceHintDismissed.value = true
+    if (skipAutoWait()) return
+    if (autoLoopRunning) return
+    const token = autoToken
+    const res = await fetchNextBeat()
+    if (token !== autoToken || !res) return
+    const canContinue = await applyBeat(res)
+    if (canContinue && token === autoToken && autoSpeed.value && !autoLoopRunning) {
+      void runAuto(token)
+    }
     return
   }
   if (busy.value || panelOpen.value) return
@@ -2148,6 +2219,7 @@ const canPlay = computed(() => Boolean(autoSpeed.value) || (!busy.value && !pane
 const speedMenuOpen = ref(false)
 let autoToken = 0
 let autoTimer = 0
+let autoLoopRunning = false
 // 当前这一拍阅读等待的「提前结束」回调：点空白时调用它，直接进入下一拍
 let autoWake = null
 
@@ -2181,6 +2253,7 @@ const skipAutoWait = () => {
 const stopAuto = () => {
   autoToken += 1
   autoSpeed.value = 0
+  autoLoopRunning = false
   clearTimeout(autoTimer)
   autoTimer = 0
   // 释放还在等待的睡眠，循环会在 token 检查处退出，避免 promise 永远悬着
@@ -2190,21 +2263,29 @@ const stopAuto = () => {
 }
 
 const runAuto = async(token) => {
-  while (token === autoToken && autoSpeed.value) {
-    const res = await fetchNextBeat()
-    if (!res) { stopAuto(); return }
+  autoLoopRunning = true
+  try {
+    while (token === autoToken && autoSpeed.value) {
+      const res = await fetchNextBeat()
+      // 请求失败 / 没有可继续的内容时不要在这里关掉倍速；保持用户选择，
+      // 用户仍可点击空白再次调用 chat，下一次成功回复后自动模式继续。
+      if (!res) return
 
-    // 关键：continue:true 已经在服务端推进了一拍，响应到手就必须渲染出来。
-    // 不能因为「用户刚点了停止」（autoToken 变了）就把响应丢掉 ——
-    // 那样服务端剧情前进了、页面上却什么都没变，等于凭空丢一拍。
-    // token 只用来决定「这一拍渲染完之后还要不要继续循环」。
-    const canContinue = await applyBeat(res)
-    if (token !== autoToken) return
-    // 给了选项说明轮到用户决策了，自动播放必须停下来。
-    if (!canContinue) { stopAuto(); return }
+      // 关键：continue:true 已经在服务端推进了一拍，响应到手就必须渲染出来。
+      // 不能因为「用户刚点了停止」（autoToken 变了）就把响应丢掉 ——
+      // 那样服务端剧情前进了、页面上却什么都没变，等于凭空丢一拍。
+      // token 只用来决定「这一拍渲染完之后还要不要继续循环」。
+      const canContinue = await applyBeat(res)
+      if (token !== autoToken) return
+      // 给了选项说明轮到用户决策了；倍速仍保持开启，用户可以手动选择分支。
+      if (!canContinue) return
 
-    await sleep(readingMs(captionText.value, autoSpeed.value))
-    if (token !== autoToken) return
+      await sleep(readingMs(captionText.value, autoSpeed.value))
+      if (token !== autoToken) return
+    }
+  } finally {
+    // 旧倍速循环在切换速度后可能晚一步结束，不能把新循环的运行标记清掉。
+    if (token === autoToken) autoLoopRunning = false
   }
 }
 
@@ -2294,6 +2375,8 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
       },
       {
         silent: true,
+        // 同 fetchNextBeat：剧场不请求流式返回，整段拿到后再渲染
+        forceNonStream: true,
         onChunk: (chunk) => appendStreamingText(chunk)
       }
     )
@@ -2345,6 +2428,7 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     choicesError.value = t('story.sendFailed')
   } finally {
     sending.value = false
+    refreshUserBalance()
   }
 }
 
@@ -2439,6 +2523,9 @@ const onChatModeTap = async() => {
   storyChat.auto_gen = characterStore.isConversationAutoGenEnabled(storyChat.init.conversation)
   const hasChatReturn = Boolean(mainStore.storySceneReturnTo)
   characterStore.activateStoryChat(storyChat, { moveToFirst: hasChatReturn })
+  // 刷新 Story 聊天时不依赖 info store 里的临时会话快照，按用户保存当前故事 id，
+  // 由聊天页直接从 storySessionRepository 读取原始 events。
+  rememberStoryChatHandoff(record.sessionId)
   logEvent('story_enter_chat_mode', {
     conversation: storyChat.init.conversation,
     session: record?.sessionId || ''
@@ -3321,5 +3408,51 @@ const TOOL_PATHS = {
   @keyframes story-stream-caret {
     0%, 49% { opacity: 1; }
     50%, 100% { opacity: 0; }
+  }
+
+  // 手机端字号兜底：useSetFontSize 把根字号压到 10px 上下，
+  // 上面 calc(16 / 16 * 1rem) 写法的正文实际只有 10px 出头，读起来很吃力。
+  // 这里只覆盖字号（间距/布局继续用 rem），桌面端保持原来的随视口缩放。
+  @media (max-width: 767px) {
+    .story-scene-top {
+      .story-scene-name { font-size: 16px; }
+      .story-scene-status { font-size: 12px; }
+    }
+
+    .story-scene-caption {
+      .story-scene-text {
+        font-size: 17px;
+        line-height: 1.7;
+      }
+
+      .story-scene-hint { font-size: 13px; }
+      .story-scene-generating { font-size: 14px; }
+
+      // 气泡原来只有 6% 白底，压在角色图上几乎看不出边界；
+      // 手机端换成更实的深色底（降低透明度），保证白字可读。
+      .story-scene-message {
+        background: rgba(10, 9, 15, 0.62);
+
+        &.is-user {
+          background: rgba(74, 58, 140, 0.7);
+        }
+      }
+    }
+
+    .story-scene-choices {
+      .story-scene-choices-title { font-size: 20px; }
+      .story-scene-choices-sub { font-size: 13px; }
+      .story-scene-hint { font-size: 13px; }
+      .story-scene-choice-spark { font-size: 12px; }
+      .story-scene-choice-text { font-size: 16px; }
+      .story-scene-input-field { font-size: 15px; }
+    }
+
+    .story-scene-typing .story-scene-typing-field { font-size: 15px; }
+
+    .story-scene-toolbar {
+      .story-scene-advance-hint { font-size: 13px; }
+      .story-scene-speed-item { font-size: 14px; }
+    }
   }
 </style>
