@@ -22,6 +22,11 @@ export const suppressStoryChatRestore = (durationMs = 2000) => {
 
 export const isStoryChatRestoreSuppressed = () => Date.now() < suppressRestoreUntil
 
+// 主动打开某条 Story 聊天时清掉抑制，确保恢复 watcher 能立即生效。
+export const clearStoryChatRestoreSuppression = () => {
+  suppressRestoreUntil = 0
+}
+
 export const rememberStoryChatHandoff = (sessionId) => {
   const id = String(sessionId || '').trim()
   if (!id) return

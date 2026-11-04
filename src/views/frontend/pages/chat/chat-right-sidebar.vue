@@ -196,7 +196,7 @@
            <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'persona' }"
-            @click.prevent="activeTab = 'persona'"
+            @click.prevent="selectTab('persona')"
             id="nav-profile-tab3"
             href="#your-persona"
           >
@@ -206,7 +206,7 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'official' }"
-            @click.prevent="activeTab = 'official'"
+            @click.prevent="selectTab('official')"
             id="nav-official-tab"
             href="#official-tab"
           >
@@ -216,7 +216,7 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'gallary' }"
-            @click.prevent="activeTab = 'gallary'"
+            @click.prevent="selectTab('gallary')"
             id="nav-home-tab"
             href="#gallary-image"
             ref="rightNav1"
@@ -226,7 +226,7 @@
           <a
             class="nav-item nav-link"
             :class="{ active: activeTab === 'video' }"
-            @click.prevent="activeTab = 'video'"
+            @click.prevent="selectTab('video')"
             id="nav-video-tab"
             href="#video-tab"
           >
@@ -492,6 +492,11 @@ import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
 import { computed, inject, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import {
+  getChatSidebarTab,
+  resetChatSidebarTab,
+  setChatSidebarTab
+} from '@/utils/chatRightSidebarTab'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -759,7 +764,14 @@ const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
 const isUnlockAllBtn = ref(false)
-const activeTab = ref('gallary')
+const activeTab = ref(getChatSidebarTab())
+
+// 用户手动选择 tab：记到模块级变量里，右侧栏重新挂载（切换会话）时还能保留；
+// 默认值仍然是「聊天人设」，只有用户主动点过相簿才会停在相簿。
+const selectTab = (tab) => {
+  setChatSidebarTab(tab)
+  activeTab.value = tab
+}
 
 // 我的人设列表
 const personaList = ref([])
@@ -1102,41 +1114,44 @@ watch(
     console.log('路由变化:', oldPath, '→', newPath)
     visible.value = false
     emit('lockFn', false)
-    activeTab.value = 'gallary' // 重置为默认选项卡
+    // 页面导航后回到默认的聊天人设；用户本次在右侧栏手动选过的 tab 不再沿用。
+    resetChatSidebarTab()
+    activeTab.value = getChatSidebarTab()
     lightImg.value = null // 清空图片
   }
 )
-// 右侧栏重新激活时 Bootstrap 的 tab 状态可能还停留在上一个组件实例，
-// 这里始终显式同步相簿为当前 tab，避免 Vue 状态是 gallary、DOM 却仍隐藏列表。
+// 重新激活时把当前记录的选择同步到 DOM（User 手动选过相簿时保持相簿）。
 const syncGalleryTab = async() => {
   await nextTick()
-  activeTab.value = 'gallary'
+  activeTab.value = getChatSidebarTab()
 }
 
 onMounted(() => {
-  console.log('displayCharacter.value', displayCharacter.value)
   fetchPersonaList()
   fetchCharacterMedia()
   if (!displayCharacter.value.uuid) {
     handleClick()
   }
-  // 获取第一个选项卡的 DOM 元素
-  activeTab.value = 'gallary'
+  // 默认显示聊天人设；用户本次手动点过其它 tab 时恢复那个选择。
+  activeTab.value = getChatSidebarTab()
 })
 
 onActivated(async() => {
   fetchPersonaList()
   await fetchCharacterMedia()
-  // 只在右侧栏重新激活后同步 Bootstrap 的 DOM 状态；首次挂载由 onMounted 初始化。
+  // 只在右侧栏重新激活后同步 tab 状态；首次挂载由 onMounted 初始化。
   await syncGalleryTab()
 })
 
 // 切换会话时，显示该会话对应的人设
 watch(
   () => currentConversationId.value,
-  () => {
+  async() => {
     restorePersonaByConversation()
     showAllPersonas.value = false
+    await nextTick()
+    // 切换会话不覆盖用户手动选过的 tab；默认仍然是聊天人设。
+    activeTab.value = getChatSidebarTab()
   }
 )
 

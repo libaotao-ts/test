@@ -870,7 +870,8 @@ import {
   clearStoryChatHandoff,
   isStoryChatRestoreSuppressed,
   readStoryChatHandoff,
-  rememberStoryChatHandoff
+  rememberStoryChatHandoff,
+  suppressStoryChatRestore
 } from '@/utils/story/storyChatHandoff'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
@@ -1070,6 +1071,9 @@ const hydrateStoryChatFromRoute = async({ retry = 0 } = {}) => {
     try {
       const record = await getStorySession(resolveStoryScope(userId), sessionId)
       if (!record) return false
+      // 读取记录期间用户可能已经点了「重新开始」/切去普通聊天：此时不能再把
+      // 旧 Story 会话激活回来，否则会覆盖刚创建的新普通会话。
+      if (isStoryChatRestoreSuppressed()) return false
       const storyChat = buildStoryChat(record)
       if (!storyChat?.init?.conversation) return false
       characterStore.activateStoryChat(storyChat, { moveToFirst: true })
@@ -3676,6 +3680,18 @@ const needRestartNewChat = () => {
   return characterStore.chat.messages.length > 0
 }
 
+// 从 Story 聊天点「重新开始」时，先退出 Story 模式：
+// 清掉恢复标记/URL 上的 storySessionId，并短暂压制恢复 watcher。
+// 否则新会话刚建好，就会被旧 storySessionId 的恢复逻辑重新抢回旧故事。
+const exitStoryChatForRestart = async() => {
+  suppressStoryChatRestore()
+  clearStoryChatHandoff()
+  if (!route.query.storySessionId) return
+  const query = { ...route.query }
+  delete query.storySessionId
+  await router.replace({ path: route.path, query }).catch(() => undefined)
+}
+
 const clickRestart = async() => {
   const loading = ElLoading.service({
     lock: true,
@@ -3683,6 +3699,10 @@ const clickRestart = async() => {
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
   })
+
+  // 先退出 Story 聊天模式，再创建新的普通会话，保证「重新开始」是一条
+  // 和旧故事无关的新聊天，并停留在新会话页面上。
+  await exitStoryChatForRestart()
 
   // 如果当前聊天没有发送过消息，则不需要开启新的聊天
   // if (!needRestartNewChat()) {

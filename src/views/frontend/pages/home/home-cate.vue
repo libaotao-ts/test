@@ -626,6 +626,8 @@ onBeforeUnmount(() => {
   pendingHomeRequests.clear()
   pendingCategoryRequests.clear()
   latestCategoryRequestTokens.clear()
+  // 卸载后清理页面滚动监听，避免 keep-alive/路由切换后残留旧组件回调
+  window.removeEventListener('scroll', handlePageScroll)
   syncMobileFilterDocumentListener(false)
 })
 
@@ -821,7 +823,9 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
 
   const request = (async() => {
     try {
-      if (!targetCategoryFlag || (targetCategoryFlag.isLoading && !forceRefresh)) {
+      // Sentinel 会在调用 loadMore 前先把分类标记为 loading，不能再用这个
+      // 标记拒绝请求；同一请求的并发去重由 pendingCategoryRequests 负责。
+      if (!targetCategoryFlag) {
         return
       }
       targetCategoryFlag.isLoading = true
@@ -864,6 +868,14 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
           )
           currentCharaterCache.hasMore = res.has_more
           currentCharaterCache.page = res.page
+        }
+
+        // 切换到未缓存的分类时，clickNav 会先将索引置为 -1 来显示加载状态。
+        // 请求返回后必须恢复当前分类索引，否则即使缓存已经写入，模板仍会一直渲染骨架屏。
+        if (activeCategory.value === targetCategory) {
+          currentCharaterArraryIx.value = categoryArray.value.findIndex(
+            (item) => item.name === targetCategory
+          )
         }
       }
     } catch (error) {
@@ -1134,16 +1146,13 @@ const TouchnavScroll = (index:number) => {
   }
 }
 
-// 优化滚动事件，减杀触发频率为60帧
-let isScrolling = false
-window.addEventListener('scroll', () => {
-  if (!isScrolling) {
-    window.requestAnimationFrame(() => {
-      isScrolling = false
-    })
-    isScrolling = true
-  }
-})
+// 页面滚动时鼠标位置可能仍停在原卡片上，浏览器不会可靠地触发 mouseleave；
+// 清掉悬浮态，避免分页插入新卡片时旧卡片继续放大并参与溢出计算。
+const handlePageScroll = () => {
+  if (hoveredIx.value >= 0) hoveredIx.value = -1
+}
+
+window.addEventListener('scroll', handlePageScroll, { passive: true })
 
 
 </script>
@@ -1472,14 +1481,18 @@ window.addEventListener('scroll', () => {
 
     .tab {
       margin-top: 80px;
-      // overflow: hidden;
+      // 卡片悬浮时由列表裁剪 transform 溢出，避免生成第二个纵向滚动区域。
+      overflow-x: clip;
+      overflow-y: visible;
       height: calc(100vh - 5px);
       > .list {
         width: 100%;
         display: grid;
         gap: calc(0.5rem + 1vw);
         grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-        overflow-y: auto;
+        // 页面纵向滚动由 document 负责，grid 不应成为第二个纵向滚动容器。
+        // 同时裁掉卡片 transform 的横向视觉溢出，避免出现内部滚动条。
+        overflow: clip;
         align-items: stretch;
         // flex-wrap: wrap;
         // justify-content: space-around;

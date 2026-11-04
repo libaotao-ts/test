@@ -100,7 +100,7 @@ import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
 import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
-import { clearStoryChatHandoff, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
+import { clearStoryChatHandoff, clearStoryChatRestoreSuppression, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -417,6 +417,29 @@ const deleteStoryItem = async(sessionId) => {
   await loadStorySessions()
 }
 
+// 删除某条 Story 后要跳到的「下一条 Story」：按当前列表的视觉顺序找它下面最近的一条。
+const findNextStorySessionId = (sessionId) => {
+  const list = mergedChats.value
+  const index = list.findIndex(item => item.kind === 'story' && item.sessionId === sessionId)
+  if (index < 0) return ''
+  for (let i = index + 1; i < list.length; i += 1) {
+    if (list[i].kind === 'story') return list[i].sessionId
+  }
+  return ''
+}
+
+// 直接打开某条 Story 的聊天界面（不是剧场），由聊天页按 query 从故事仓库恢复。
+const openStoryChatMode = async(sessionId) => {
+  if (!sessionId) return
+  clearStoryChatRestoreSuppression()
+  setStore.mobileChatGroupOpen = false
+  await router.push({
+    name: 'chat',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { ...route.query, storySessionId: sessionId }
+  }).catch(() => undefined)
+}
+
 const clickItemDelete = async(item) => {
   if (item.kind === 'story') {
     const confirmed = await action({
@@ -426,7 +449,24 @@ const clickItemDelete = async(item) => {
       visible: true,
       confirmText: t('common.delete')
     })
-    if (confirmed) await deleteStoryItem(item.sessionId)
+    if (!confirmed) return
+
+    // 删的是当前正在看的 Story 时，不能停留在已被删除的聊天界面：
+    // 先记下下一条 Story，删完直接切到它的聊天界面。
+    const wasActiveStory = String(characterStore.chat?.storySessionId || '') === String(item.sessionId)
+      || String(route.query.storySessionId || '') === String(item.sessionId)
+    const nextStorySessionId = wasActiveStory ? findNextStorySessionId(item.sessionId) : ''
+
+    await deleteStoryItem(item.sessionId)
+
+    if (!wasActiveStory) return
+    if (nextStorySessionId) {
+      await openStoryChatMode(nextStorySessionId)
+      return
+    }
+    // 没有下一条 Story：退出已被删除的 Story 聊天，回到普通聊天。
+    await clearStoryChatRoute()
+    characterStore.deactivateStoryChat()
     return
   }
   const confirmed = await action({
