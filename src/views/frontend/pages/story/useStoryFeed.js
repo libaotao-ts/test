@@ -1,4 +1,5 @@
 import { getRandomCharacters } from '@/utils/api'
+import { consumePrefetchedStoryFeed, resolveStoryUserId } from './storyFeedPrefetch'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
@@ -55,12 +56,26 @@ export const useStoryFeed = () => {
 
     const nextPage = page + 1
     try {
-      const res = await getRandomCharacters(
-        { userId: user.value?.user_id, page: nextPage },
-        // silent：失败由页面自己给内联重试。全局弹窗没有重试入口，
-        // 在满屏视频上弹出来等于把用户堵死。
-        { silent: true }
-      )
+      const storyUserId = resolveStoryUserId(user.value?.user_id)
+      const prefetched = nextPage === 1
+        ? consumePrefetchedStoryFeed(storyUserId)
+        : null
+      let res = prefetched
+        ? await prefetched
+        : await getRandomCharacters(
+          { userId: storyUserId || undefined, page: nextPage },
+          // silent：失败由页面自己给内联重试。全局弹窗没有重试入口，
+          // 在满屏视频上弹出来等于把用户堵死。
+          { silent: true }
+        )
+
+      if (!res && prefetched) {
+        res = await getRandomCharacters(
+          { userId: storyUserId || undefined, page: nextPage },
+          { silent: true }
+        )
+      }
+      if (!res) throw new Error('Story feed response is empty')
 
       const list = Array.isArray(res?.data) ? res.data : []
       const returnCharacter = page === 0 ? mainStore.consumeStoryReturnCharacter() : null

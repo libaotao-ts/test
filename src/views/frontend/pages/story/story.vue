@@ -16,8 +16,8 @@
         class="feed-item"
         :character="character"
         :active="!setupCharacter && index === playIndex"
-        :mount-video="!setupCharacter && Math.abs(index - windowIndex) <= 2"
-        :preload-video="!setupCharacter && Math.abs(index - windowIndex) <= 1"
+        :mount-video="!setupCharacter && Math.abs(index - windowIndex) <= 1"
+        :preload-video="!setupCharacter && index === windowIndex"
         :muted="isMuted"
         @start="onStart"
       />
@@ -41,7 +41,7 @@
           <img
             v-show="!avatarLoading"
             class="story-overview-avatar"
-            :src="activeCharacter.avatar || activeCharacter.cover"
+            :src="activeCharacter.cover || activeCharacter.avatar "
             alt=""
             @load="avatarLoading = false"
             @error="avatarLoading = false"
@@ -54,8 +54,8 @@
       </div>
 
       <div v-if="activeCharacter" class="story-overview-body">
-        <div class="story-overview-tag">{{ $t('story.setupTitle') }}</div>
-        <h2>{{ activeCharacter.name || activeCharacter.original_name }}</h2>
+        <!-- <div class="story-overview-tag">{{ $t('story.setupTitle') }}</div> -->
+        <!-- <h2>{{ activeCharacter.name || activeCharacter.original_name }}</h2> -->
         <div v-if="activePersonality.length" class="story-overview-chips">
           <span v-for="tag in activePersonality" :key="tag">{{ tag }}</span>
         </div>
@@ -109,7 +109,7 @@
     </button>
 
     <!-- 浏览器禁止非静音自动播放，所以一律静音起播，声音由这里手动打开 -->
-    <button
+    <!-- <button
       v-if="!setupCharacter"
       class="story-icon-btn story-mute-btn pointer"
       type="button"
@@ -136,7 +136,7 @@
           stroke-linecap="round"
         />
       </svg>
-    </button>
+    </button> -->
 
     <!-- overlay：全屏页里侧栏在所有宽度下都当抽屉用，不常驻占掉 200px -->
     <side-menu v-model="isShowSide" overlay></side-menu>

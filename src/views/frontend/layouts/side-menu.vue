@@ -34,7 +34,6 @@
       </div>
 
 
-
       <!-- chat -->
       <div
         class="side-menu-item pointer"
@@ -52,10 +51,11 @@
         class="side-menu-item pointer"
         :class="String(route.name || '').startsWith('story') ? 'active' : ''"
         @click="pushRouter('/story'); isShowSide = false"
+        @mouseenter="prefetchStoryRoute()"
       >
         <span class="side-menu-story-icon" aria-hidden="true"></span>
         <div class="side-menu-item-text">{{ $t('menu.story') }}</div>
-      </div> 
+      </div>
 
       <!-- create -->
       <div
@@ -146,6 +146,7 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, 
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { prefetchStoryFeed, resolveStoryUserId } from '@/views/frontend/pages/story/storyFeedPrefetch'
 
 useSetFontSize()
 
@@ -291,6 +292,15 @@ const userGemsCount = computed(() => {
   }
   return 'unknown'
 })
+
+const prefetchStoryRoute = () => {
+  const loadStoryRoute = () => import('@/views/frontend/pages/story/story.vue')
+  const userId = resolveStoryUserId(user.value?.user_id)
+  void Promise.allSettled([
+    loadStoryRoute(),
+    prefetchStoryFeed(userId)
+  ])
+}
 
 const bindPopupListeners = () => {
   if (popupListenersBound) {

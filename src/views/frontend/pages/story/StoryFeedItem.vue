@@ -1,5 +1,29 @@
 <template>
-  <div class="story-feed-item" :style="posterVarStyle">
+  <div ref="rootRef" class="story-feed-item" :style="posterVarStyle">
+    <div
+      v-if="backdropSize.height > 0"
+      class="story-media-backdrop story-media-backdrop-top"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.height > 0"
+      class="story-media-backdrop story-media-backdrop-bottom"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.width > 0"
+      class="story-media-backdrop story-media-backdrop-left"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.width > 0"
+      class="story-media-backdrop story-media-backdrop-right"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
     <video
       v-if="hasVideo && mountVideo"
       ref="videoRef"
@@ -12,6 +36,7 @@
       webkit-playsinline
       :preload="preloadVideo ? 'auto' : 'metadata'"
       @loadeddata="onLoadedData"
+      @loadedmetadata="updateMediaBackdrop"
       @canplay="onMediaReady"
       @progress="onMediaReady"
       @playing="onPlaying"
@@ -21,11 +46,13 @@
     ></video>
     <img
       v-else
+      ref="mediaRef"
       class="story-media"
       :src="imgSrc"
       alt=""
-      loading="lazy"
+      :loading="active ? 'eager' : 'lazy'"
       decoding="async"
+      @load="updateMediaBackdrop"
       @error="onImgError"
     />
 
@@ -61,7 +88,30 @@ const props = defineProps({
 const emit = defineEmits(['start'])
 
 const videoRef = ref(null)
-// video/video 里的 src 挂了（或字段脏数据）后退回静态图
+const rootRef = ref(null)
+const mediaRef = ref(null)
+const backdropSize = ref({ width: 0, height: 0 })
+const backdropStyle = computed(() => ({
+  '--story-poster': `url("${posterSrc.value}")`,
+  '--story-backdrop-width': `${backdropSize.value.width}px`,
+  '--story-backdrop-height': `${backdropSize.value.height}px`
+}))
+
+const updateMediaBackdrop = () => {
+  const root = rootRef.value
+  const media = videoRef.value || mediaRef.value
+  if (!root || !media || !media.videoWidth && !media.naturalWidth) return
+
+  const mediaWidth = media.videoWidth || media.naturalWidth
+  const mediaHeight = media.videoHeight || media.naturalHeight
+  const scale = Math.min(root.clientWidth / mediaWidth, root.clientHeight / mediaHeight)
+  const containWidth = mediaWidth * scale
+  const containHeight = mediaHeight * scale
+  backdropSize.value = {
+    width: Math.max(0, (root.clientWidth - containWidth) / 2),
+    height: Math.max(0, (root.clientHeight - containHeight) / 2)
+  }
+}
 const videoFailed = ref(false)
 
 const hasVideo = computed(() => Boolean(props.character?.video) && !videoFailed.value)
@@ -217,12 +267,20 @@ const teardownVideo = () => {
 // 切到后台/别的标签页时停掉，否则会一直偷偷拉 mp4
 const onVisibilityChange = () => { syncPlayback() }
 
+let backdropResizeObserver
+
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibilityChange)
+  if (typeof ResizeObserver === 'function' && rootRef.value) {
+    backdropResizeObserver = new ResizeObserver(updateMediaBackdrop)
+    backdropResizeObserver.observe(rootRef.value)
+  }
+  updateMediaBackdrop()
 })
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  backdropResizeObserver?.disconnect()
 })
 
 onBeforeUnmount(teardownVideo)
@@ -236,11 +294,16 @@ onBeforeUnmount(teardownVideo)
     overflow: hidden;
     background: #000;
 
+    .story-media-backdrop {
+      display: none;
+    }
+
     .story-media {
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center;
     }
   }
 
@@ -319,28 +382,59 @@ onBeforeUnmount(teardownVideo)
     }
   }
 
-  // 宽屏（桌面）下左侧画面直接铺满整列，和「进入剧场」设定页的左侧保持一致；
-  // 不再收成居中的 9:16 竖条，否则竖条两侧会露出模糊填充，看起来没有铺满。
+  // 宽屏下使用 contain，保证左侧图片/视频完整显示；多出来的区域由模糊封面背景填充。
   @media (min-width: 768px) {
     .story-feed-item {
-      // 图片/视频加载完成前往后铺一张模糊封面，避免先闪一块纯黑
-      &::before {
-        content: '';
+      // 主体图片使用 contain，保证完整显示；左右多出的区域使用当前图片
+      // 的模糊背景填充。上下区域保持黑色，不做上下模糊。
+      .story-media-backdrop {
+        display: block;
         position: absolute;
+        background: center / cover no-repeat var(--story-poster, none);
+        filter: blur(28px) brightness(0.8);
+        transform: scale(1.08);
+        opacity: 0.95;
+        pointer-events: none;
+      }
+
+      .story-media-backdrop-top {
         top: 0;
+        right: 0;
         left: 0;
+        height: var(--story-backdrop-height);
+        transform-origin: center bottom;
+      }
+
+      .story-media-backdrop-bottom {
         right: 0;
         bottom: 0;
-        background: center / cover no-repeat var(--story-poster, none);
-        filter: blur(40px) brightness(0.45);
-        transform: scale(1.15);
+        left: 0;
+        height: var(--story-backdrop-height);
+        transform-origin: center top;
+      }
+
+      .story-media-backdrop-left {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--story-backdrop-width);
+        transform-origin: right center;
+      }
+
+      .story-media-backdrop-right {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: var(--story-backdrop-width);
+        transform-origin: left center;
       }
 
       .story-media {
         position: relative;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
+        object-position: center;
         border-radius: 0;
       }
 

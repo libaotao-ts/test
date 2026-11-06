@@ -20,6 +20,7 @@ import {
   resolveOfferPaymentCallback
 } from '@/utils/newUserOfferPayment.mjs'
 import { inject } from 'vue'
+import { prefetchStoryFeed } from '@/views/frontend/pages/story/storyFeedPrefetch'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const ONLY_PAY_SUCCESS_STATUS = '2'
@@ -531,6 +532,11 @@ router.beforeEach(async(to, from, next) => {
 
   const mainStore = useMainStore()
   const rawRouteLang = typeof to.params.lang === 'string' ? to.params.lang : ''
+  if (to.name === 'story') {
+    // 直接刷新 Story 时没有菜单 hover 事件，先预热路由 chunk；
+    // 首屏数据在语言设置完成后再启动，避免拿到上一语言的文案。
+    void import('@/views/frontend/pages/story/story.vue')
+  }
   const normalizedRouteLang = rawRouteLang ? resolveSupportedLanguage(rawRouteLang) : ''
   const preferredLanguage = getPreferredLanguage()
 
@@ -589,6 +595,11 @@ router.beforeEach(async(to, from, next) => {
     localStorage.setItem('lang', normalizedRouteLang)
   }
 
+  if (to.name === 'story') {
+    const userId = localStorage.getItem('currentUserId') || ''
+    void prefetchStoryFeed(userId)
+  }
+
   const queryUserId = typeof to.query.userId === 'string' ? to.query.userId : ''
   const hashUserId = getHashQueryParam(to.hash, 'userId')
   const effectiveUserId = queryUserId || hashUserId
@@ -596,7 +607,8 @@ router.beforeEach(async(to, from, next) => {
   if (effectiveUserId) {
     await mainStore.loginUser(effectiveUserId)
     if (mainStore.user?.user_id) {
-      await mainStore.queryUserHistory()
+      if (to.name === 'story') void mainStore.queryUserHistory()
+      else await mainStore.queryUserHistory()
     }
 
     // userId 仅用于一次性登录，消费后立即从 URL 清除，避免后续 logout 后被再次自动登录。
@@ -616,7 +628,8 @@ router.beforeEach(async(to, from, next) => {
   } else if (!mainStore.user) {
     await mainStore.initUser()
     if (mainStore.user?.user_id) {
-      await mainStore.queryUserHistory()
+      if (to.name === 'story') void mainStore.queryUserHistory()
+      else await mainStore.queryUserHistory()
     }
   }
 

@@ -2223,11 +2223,25 @@ let autoLoopRunning = false
 // 当前这一拍阅读等待的「提前结束」回调：点空白时调用它，直接进入下一拍
 let autoWake = null
 
-// 按字数估算阅读时间：1x 每字 0.24 秒，2x 每字 0.12 秒。
-// 空文本至少停留 0.12 秒，避免自动播放在空内容时快速空转。
+// 按「阅读单位」估算停留时间：1x 每单位 0.24 秒，2x 每单位 0.12 秒。
+// 不能直接用 string.length：中文/日文/韩文是一字一义，英文是多个字母组成一个词，
+// 同样长度的文本英文需要的阅读时间会明显偏长。这里把中日韩字符按字计数，
+// 其他语言（英/俄/阿拉伯等）按单词计数，让不同语言的自动播放节奏接近。
+const CJK_CHAR_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF]/
+const CJK_CHAR_GLOBAL_RE = new RegExp(CJK_CHAR_RE.source, 'g')
+const WORD_RE = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu
+
+const readingUnitCount = (text) => {
+  const source = String(text || '')
+  const cjkCount = (source.match(CJK_CHAR_GLOBAL_RE) || []).length
+  // 去掉中日韩字符后，剩下的按单词数计（标点不计）
+  const words = (source.replace(CJK_CHAR_GLOBAL_RE, ' ').match(WORD_RE) || []).length
+  return cjkCount + words
+}
+
 const readingMs = (text, speed) => {
-  const charCount = String(text || '').length
-  return Math.max(120, Math.round(charCount * 240 / (speed || 1)))
+  const unitCount = readingUnitCount(text)
+  return Math.max(120, Math.round(unitCount * 240 / (speed || 1)))
 }
 
 const sleep = (ms) => new Promise((resolve) => {

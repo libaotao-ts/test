@@ -737,11 +737,13 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
       if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
         categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
         // categoryArray.value = [{name: res.name}, ...res.category]
-        res.category.forEach((item) => {
-          isLoadingArray.value.push({
-            name: item.name,
-            isLoading: false
-          })
+        categoryArray.value.forEach((item) => {
+          if (!isLoadingArray.value.some((loadingItem) => loadingItem.name === item.name)) {
+            isLoadingArray.value.push({
+              name: item.name,
+              isLoading: false
+            })
+          }
         })
 
         const container = navScroll.value
