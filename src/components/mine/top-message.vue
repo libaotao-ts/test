@@ -54,6 +54,20 @@ const profileMenuRef = ref(null)
 const infoMenuOpen = ref(false)
 const profileMenuOpen = ref(false)
 
+// 社媒链接（导航栏搜索按钮左侧）
+const socialMenuRef = ref(null)
+const socialMenuOpen = ref(false)
+const socialLinks = [
+  { name: 'x', label: 'X', url: 'https://x.com/emarachat' },
+  { name: 'youtube', label: 'YouTube Shorts', url: 'https://www.youtube.com/@EmaraChatOfficial' },
+  { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emarachat/' },
+  { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@emarachat' },
+  { name: 'discord', label: 'Discord', url: 'https://discord.gg/bNRHzxC7z' }
+]
+const toggleSocialMenu = () => {
+  socialMenuOpen.value = !socialMenuOpen.value
+}
+
 // 钻石明细：展开的那一刻才去拉流水。
 // 放在这里而不是「生成后」触发，是因为生成扣费走的是另一条链（userinfo 刷新余额），
 // 流水要靠「user 对象被换掉」间接触发，链路很脆（实测抓包里根本看不到 userHistory 请求）。
@@ -80,6 +94,7 @@ const toggleProfileMenu = () => {
 
 onClickOutside(infoMenuRef, () => { infoMenuOpen.value = false })
 onClickOutside(profileMenuRef, () => { profileMenuOpen.value = false })
+onClickOutside(socialMenuRef, () => { socialMenuOpen.value = false })
 
 onMounted(async() => {
   await mainStore.$hydrate()
@@ -316,6 +331,47 @@ const avatarConfirm = async(data) => {
       @click="setStore.showBenefits = !setStore.showBenefits"
     >
       <img src="@/assets/pic/gift.png" alt="" />
+    </div>
+    <!-- 社媒链接（大屏平铺，移动端下拉） -->
+    <div class="social-links" ref="socialMenuRef">
+      <!-- 大屏幕：直接平铺 -->
+      <a
+        v-if="!isBelow"
+        v-for="social in socialLinks"
+        :key="social.name"
+        class="social-link-item pointer"
+        :href="social.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="social.label"
+      >
+        <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <use :href="`#icon-${social.name}`" />
+        </svg>
+      </a>
+      <!-- 移动端：下拉列表 -->
+      <div v-if="isBelow" class="social-dropdown-wrap">
+        <div class="social-toggle pointer" @click="toggleSocialMenu">
+          <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="#icon-x" />
+          </svg>
+        </div>
+        <div class="social-dropdown-menu" :class="{ show: socialMenuOpen }">
+          <a
+            v-for="social in socialLinks"
+            :key="social.name"
+            class="social-dropdown-item pointer"
+            :href="social.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <use :href="`#icon-${social.name}`" />
+            </svg>
+            <span>{{ social.label }}</span>
+          </a>
+        </div>
+      </div>
     </div>
     <!-- 搜索 -->
     <div class="search-icon pointer" @click="router.push('/search')">
@@ -953,6 +1009,106 @@ const avatarConfirm = async(data) => {
   @media(max-width: 767px) {
     .top-message {
       height: 100px;
+    }
+  }
+
+  /* ===== 社媒链接 ===== */
+  .social-links {
+    display: flex;
+    align-items: center;
+    margin-right: 10px;
+  }
+
+  .social-svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    fill: #ffffff;
+    transition: fill 0.2s ease;
+  }
+
+  /* 大屏：平铺 */
+  .social-link-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: 4px;
+
+    @media (hover: hover) {
+      &:hover .social-svg {
+        fill: #ffef63;
+      }
+    }
+  }
+
+  /* 移动端：下拉 */
+  .social-dropdown-wrap {
+    position: relative;
+    width: 40px;
+    height: 40px;
+  }
+
+  .social-toggle {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .social-svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  .social-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 160px;
+    background: #1e1e3a;
+    border-radius: 12px;
+    padding: 8px 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 30;
+
+    &.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  }
+
+  .social-dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    color: #ffffff;
+    font-size: 14px;
+    text-decoration: none;
+    gap: 12px;
+
+    .social-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    &:active .social-svg,
+    &:hover .social-svg {
+      fill: #ffef63;
+    }
+  }
+
+  @media(max-width: 767px) {
+    .social-links {
+      margin-right: 6px;
     }
   }
 </style>
