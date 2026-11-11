@@ -14,6 +14,11 @@ function importAllSvg() {
     svgRequire.keys().forEach((fileName) => {
       svgRequire(fileName)
     })
+    // 递归加载 social 子目录下的社媒图标
+    const socialRequire = require.context("../../assets/icons/social", false, /\.svg$/)
+    socialRequire.keys().forEach((fileName) => {
+      socialRequire(fileName)
+    })
   } catch (error) {
     console.warn('SVG icons loading error:', error)
   }
