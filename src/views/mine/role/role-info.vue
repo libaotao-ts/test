@@ -499,6 +499,7 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import {
@@ -679,12 +680,35 @@ const generatedMediaEntries = ref([])
 // 它们是用户级历史，不能被角色主页的「结算」逻辑摘掉，否则一进角色页历史卡片就消失。
 const isExternalHistoryTask = task => String(task?.clientId || '').startsWith('external-')
 
+const roleMediaSource = task => {
+  const snapshot = task?.requestSnapshot || {}
+  return task?.source || snapshot.source || (
+    snapshot.storySessionId
+      ? 'story'
+      : (snapshot.conversation ? 'chat' : 'character')
+  )
+}
+
+const storySessionIdFromRoute = computed(() => String(route.query.storySessionId || ''))
+const isTaskInRoleMediaScope = task => {
+  const source = roleMediaSource(task)
+  if (storySessionIdFromRoute.value) {
+    return source === 'story'
+      && String(task?.storySessionId || task?.requestSnapshot?.storySessionId || '') === storySessionIdFromRoute.value
+  }
+  return source !== 'story'
+}
+
+// AI 创作任务按角色筛选还不够：从 Story 进入角色页时，只允许当前 Story session 的任务进入相册，
+// 否则同角色的普通聊天任务会在任务结算 watcher 中再次写回 Story 角色页。
 // 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
 const roleMediaTasks = computed(() => {
   const uuid = roleCharacter.value?.uuid
   if (!uuid) return []
   return aiStore.tasks.filter(task =>
-    !isExternalHistoryTask(task) && task.requestSnapshot?.character === uuid
+    !isExternalHistoryTask(task)
+    && task.requestSnapshot?.character === uuid
+    && isTaskInRoleMediaScope(task)
   )
 })
 const activeMediaTasks = computed(() =>
@@ -818,6 +842,11 @@ const setFontSize = () => {
   document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
 }
 
+const normalizeRoutePath = (value) => {
+  const path = String(value || '').split('?')[0].split('#')[0]
+  return path.length > 1 ? path.replace(/\/+$/, '') : path
+}
+
 const goBackToChat = () => {
   const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
   const isInternalReturnPath = Boolean(
@@ -826,14 +855,30 @@ const goBackToChat = () => {
       && !returnTo.startsWith('//')
       && router.resolve(returnTo).matched.length
   )
+  const previousPath = window.history.state?.back
+  const hasPrevious = typeof previousPath === 'string' && previousPath.startsWith('/')
+  const currentPath = normalizeRoutePath(route.fullPath)
+  const previousResolved = hasPrevious ? router.resolve(previousPath) : null
+  const previousRoutePath = previousResolved?.matched?.length
+    ? normalizeRoutePath(previousResolved.path)
+    : ''
+
   if (isInternalReturnPath) {
+    const returnPath = normalizeRoutePath(router.resolve(returnTo).path)
+    // 上一页就是 returnTo 指向的页面：走真正的历史回退，不能 replace。
+    // replace 会把当前角色页覆盖成聊天页，历史里留下两条相同的聊天记录，
+    // 之后每次点击返回都像「没反应」，甚至被守卫重定向回角色页形成循环。
+    if (previousRoutePath && previousRoutePath !== currentPath && previousRoutePath === returnPath) {
+      router.back()
+      return
+    }
     router.replace(returnTo)
     return
   }
-  const previousPath = window.history.state?.back
   // 从聊天页进来时直接回退，不能 push —— 否则历史里变成 chat → role → chat，
   // 两边的返回按钮会在这两个页面之间来回跳。
-  if (typeof previousPath === 'string' && previousPath.includes('/chat')) {
+  const isChatRoute = previousResolved?.name === 'chat' || previousResolved?.name === 'chat-sidebar'
+  if (isChatRoute && previousRoutePath !== currentPath) {
     router.back()
     return
   }
@@ -969,8 +1014,14 @@ const mediaStorageKey = () =>
 
 const readMediaEntries = () => {
   try {
-    const raw = JSON.parse(localStorage.getItem(mediaStorageKey()) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const storySessionId = String(route.query.storySessionId || '')
+    return readCharacterMediaEntries(
+      user.value?.user_id,
+      route.params.characterId,
+      storySessionId
+        ? { source: 'story', storySessionId }
+        : { source: ['chat', 'character'] }
+    )
   } catch {
     return []
   }

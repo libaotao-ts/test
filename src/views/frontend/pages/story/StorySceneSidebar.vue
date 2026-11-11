@@ -140,6 +140,7 @@ import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import StorySettingsPanel from './StorySettingsPanel.vue'
 import { fetchOtherStoriesPage, getCachedOtherStories, loadOtherStories } from './storyOtherStories'
 
@@ -190,10 +191,12 @@ const authorName = computed(() => {
 const openCharacterProfile = () => {
   const characterId = String(props.character?.uuid || '').trim()
   if (!characterId) return
+  // 必须显式带语言前缀：路由守卫补前缀会再记一条历史，返回时容易在角色页/来源页之间反复跳。
+  const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
   // 只有从故事剧场进入人物主页时携带 returnTo；人物页其他入口仍保持原来的首页/聊天返回逻辑。
   router.push({
     name: 'character',
-    params: { characterId },
+    params: { lang, characterId },
     // 从剧场进入角色资料时直接打开个人相簿，避免先挂载隐藏的官方画廊，
     // 导致本地生成图片要切一次 tab 后才显示。
     query: {

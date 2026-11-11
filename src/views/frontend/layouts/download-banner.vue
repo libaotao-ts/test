@@ -38,11 +38,13 @@ function onClose() {
 
 <style lang="scss" scoped>
   .banner {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 12px;
 
     width: 100%;
+    min-width: 0;
     padding: 10px 10px 10px 12px;
     border: 1px solid rgba(193, 143, 255, 0.32);
     border-radius: 14px;
@@ -95,7 +97,8 @@ function onClose() {
 
   .content {
     min-width: 0;
-    flex: 1;
+    flex: 1 1 0;
+    overflow: hidden;
 
     .title {
       color: #f8f5ff;
@@ -130,6 +133,7 @@ function onClose() {
   }
 
   .download-btn {
+    flex: 0 0 auto;
     height: 34px;
     padding: 0 14px;
     border: none;
@@ -173,6 +177,15 @@ function onClose() {
     .banner {
       padding: 10px;
       gap: 10px;
+    }
+
+    .content {
+      .subtitle {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
     }
 
     .brand-glow {

@@ -32,7 +32,7 @@
 // 确认时可以选择「套用到所有角色」。
 defineProps({
   visible: { type: Boolean, default: false },
-  applyToAll: { type: Boolean, default: false }
+  applyToAll: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['confirm', 'cancel', 'update:applyToAll'])

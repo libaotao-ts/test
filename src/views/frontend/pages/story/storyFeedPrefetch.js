@@ -19,17 +19,7 @@ export const prefetchStoryFeed = (userId = '') => {
   const request = getRandomCharacters(
     { userId: key || undefined, page: 1 },
     { silent: true }
-  ).then((response) => {
-    const characters = Array.isArray(response?.data) ? response.data : []
-    characters.slice(0, 3).forEach((character) => {
-      const source = character?.cover || character?.avatar
-      if (!source) return
-      const image = new Image()
-      image.decoding = 'async'
-      image.src = source
-    })
-    return response
-  }).catch((error) => {
+  ).then((response) => response).catch((error) => {
     if (pendingByUser.get(key) === request) pendingByUser.delete(key)
     console.warn('预加载故事首屏数据失败:', error)
     return null

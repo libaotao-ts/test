@@ -124,6 +124,25 @@ export const useStoryFeed = () => {
     fetchNext()
   }
 
+  // 从其他页面重新进入 Story 时刷新整组随机角色；剧场返回路径不调用这个方法，
+  // 这样可以继续保留进入剧场前的列表、当前位置和返回角色。
+  const refresh = async() => {
+    if (fetching) return
+    page = 0
+    hasMore.value = true
+    tailError.value = false
+    status.value = 'loading'
+    emptyStreak = 0
+    seenIds.clear()
+    characters.value = []
+    windowIndex.value = 0
+    playIndex.value = 0
+    savedFeedIndex.value = 0
+    savedFeedScrollTop.value = 0
+    if (feedRef.value) feedRef.value.scrollTop = 0
+    await fetchNext()
+  }
+
   const syncIndex = () => {
     rafId = 0
     const el = feedRef.value
@@ -307,6 +326,7 @@ export const useStoryFeed = () => {
     restorePositionForCharacter,
     fetchNext,
     retry,
+    refresh,
     onScroll,
     onPointerDown,
     onPointerMove,

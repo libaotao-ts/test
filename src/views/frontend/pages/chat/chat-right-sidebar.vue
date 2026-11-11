@@ -91,19 +91,21 @@
       <span>{{ $t('role.shareCharacter') }}</span>
     </button>
     <!-- 自动生成图片弹框 -->
-    <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
-      <div class="auto-gem-dialog" role="dialog" aria-modal="true">
-        <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
-        <label class="auto-gem-all-characters">
-          <input v-model="applyAutoGemToAll" type="checkbox" />
-          <span>{{ $t('chat.applyToAllCharacters') }}</span>
-        </label>
-        <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
-          {{ $t('chat.enableAutoImage') }}
-        </button>
+    <Teleport to="body">
+      <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
+        <div class="auto-gem-dialog" role="dialog" aria-modal="true">
+          <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
+          <label class="auto-gem-all-characters">
+            <input v-model="applyAutoGemToAll" type="checkbox" />
+            <span>{{ $t('chat.applyToAllCharacters') }}</span>
+          </label>
+          <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
+            {{ $t('chat.enableAutoImage') }}
+          </button>
+        </div>
+        <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
       </div>
-      <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
-    </div>
+    </Teleport>
     <Teleport to="body">
       <div v-if="showReportDialog" class="report-dialog-mask" @click.self="closeReportDialog">
         <section
@@ -478,8 +480,10 @@ import {
   markGeneratedMediaDeleted
 } from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
+import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
 import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
@@ -534,10 +538,7 @@ const isMediaLoading = ref(false)
 
 // 角色主页（role-info）的 Gallery / Videos 读的是本机记录
 // char-media:<userId>:<characterId>（聊天页生成完成时写入）。
-// 这里用同一份数据补齐接口没返回的部分，让「聊天页角色详情」和「角色主页」
-// 三个 tab 的图片、视频保持一致（官方面板仍走接口 photos）。
-const localMediaStorageKey = () =>
-  `char-media:${user.value?.user_id || 'guest'}:${displayCharacter.value?.uuid || ''}`
+// 这里通过共享 helper 读取，并过滤掉 Story 会话媒体。
 
 // 侧栏删除与角色主页 / 个人中心相册共用同一份「已删除」标记；
 // 任一入口删除后这三个位置都不再展示，普通聊天、Story 聊天和 Story 历史仍可正常查看。
@@ -547,8 +548,15 @@ const hideSidebarMedia = taskId => {
 
 const readLocalMediaEntries = () => {
   try {
-    const raw = JSON.parse(localStorage.getItem(localMediaStorageKey()) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const storySessionId = String(store.chat?.storySessionId || '')
+    const options = storySessionId
+      ? { source: 'story', storySessionId }
+      : { source: 'chat', conversationId: currentConversationId.value }
+    return readCharacterMediaEntries(
+      user.value?.user_id,
+      displayCharacter.value?.uuid,
+      options
+    )
   } catch {
     return []
   }
@@ -732,8 +740,11 @@ const fetchCharacterMedia = async() => {
     console.log('fetchCharacterMedia111', characterId, info, res)
     if (info) {
       officialPhotos.value = Array.isArray(info.photos) ? info.photos : []
-      galleryImages.value = Array.isArray(info.gallery) ? info.gallery : []
-      galleryVideos.value = Array.isArray(info.videos) ? info.videos : []
+      // gallery/videos 没有 conversation/session 归属，不能直接使用角色级接口结果：
+      // 它会把 Story 和普通聊天的资源重新混在当前会话里。当前会话媒体统一从
+      // 带 source + conversationId/storySessionId 的本地记录读取。
+      galleryImages.value = []
+      galleryVideos.value = []
       checkUnlock()
     }
   } catch (error) {
@@ -1078,6 +1089,8 @@ const confirmAutoGemDialog = () => {
     store.setConversationAutoGen(conversationId, true)
   }
   showAutoGemDialog.value = false
+  // 弹窗关闭后恢复右侧栏的正常点击外部行为。
+  setStore.sidebarDialogOpen = false
 }
 
 const cancelAutoGemDialog = () => {
@@ -1086,6 +1099,8 @@ const cancelAutoGemDialog = () => {
   if (conversationId) store.markConversationAutoGenDisabled(conversationId)
   else writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
   showAutoGemDialog.value = false
+  // 取消只关闭确认弹窗，不应因 Teleport 到 body 被判断为点击了侧栏外部。
+  setStore.sidebarDialogOpen = false
   emit('auto-gem-change', false)
 }
 
@@ -1093,7 +1108,9 @@ const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
   const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
-    applyAutoGemToAll.value = Boolean(store.autoGenGlobalEnabled)
+    applyAutoGemToAll.value = true
+    // 弹窗 Teleport 到 body，标记其为侧栏内的确认流程，避免点击复选框 / 按钮时收起侧栏。
+    setStore.sidebarDialogOpen = true
     showAutoGemDialog.value = true
   } else if (conversationId) {
     store.markConversationAutoGenDisabled(conversationId)
@@ -1147,6 +1164,9 @@ onActivated(async() => {
 watch(
   () => currentConversationId.value,
   async() => {
+    galleryImages.value = []
+    galleryVideos.value = []
+    await fetchCharacterMedia()
     restorePersonaByConversation()
     showAllPersonas.value = false
     await nextTick()
@@ -1246,9 +1266,13 @@ const clickGalleryImage = (item, index) => {
 }
 
 const gotoRole = () => {
+  // 必须显式带语言前缀：无前缀路径会被路由守卫补一次前缀并多记一条历史，
+  // 角色页返回时就会在聊天页和角色页之间来回弹。
+  const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
   // 带上 returnTo：角色主页的左上角显示「返回」而不是「首页」，点返回回到当前聊天。
   router.push({
-    path: `/character/${displayCharacter.value.uuid}`,
+    name: 'character',
+    params: { lang, characterId: displayCharacter.value.uuid },
     query: { returnTo: route.fullPath }
   })
 }

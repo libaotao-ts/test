@@ -599,6 +599,19 @@ onBeforeUnmount(() => {
 
       .logo-col {
         margin-bottom: 8px;
+
+        .logo-brand .logo-text {
+          font-size: 18px;
+        }
+
+        .discord-link,
+        .social-more-button {
+          width: 26px;
+        }
+
+        .social-more-button {
+          width: 30px;
+        }
       }
     }
 

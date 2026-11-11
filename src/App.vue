@@ -190,15 +190,19 @@ const detectDevice = () => {
 }
 
 watch(
-  () => route.meta.keepAlive,
-  (newVal) => {
+  // 必须按 fullPath 监听，不能只看 meta.keepAlive：
+  // 从手机端会话列表（/chat-sidebar，keepAlive=false）进入剧场时，
+  // 「keepAlive 值没变化」会让 watcher 不触发，returnTo 没被写入，
+  // 剧场返回就会落到 Story 视频流而不是原来的聊天列表。
+  () => route.fullPath,
+  () => {
     if (route.name === 'story-scene') {
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
       if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
       if (route.query.sessionId) mainStore.touchStorySceneSession(String(route.query.sessionId))
       return
     }
-    if (newVal && !cachedViews.value.includes(route.name)) {
+    if (route.meta.keepAlive && !cachedViews.value.includes(route.name)) {
       cachedViews.value.push(route.name)
     }
   },

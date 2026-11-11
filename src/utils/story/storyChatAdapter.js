@@ -156,6 +156,29 @@ export const editStoryChatEvent = ({ sessionId, userId, eventId, content, syncCa
     return true
   })
 
+// 聊天模式里改的模型/记忆必须写回故事记录：再次进入聊天模式时
+// buildStoryChat 是用 record.model 重建会话的，只改聊天页的临时会话对象，
+// 回剧场再进来就会变回保存前的模型（记忆上限同理）。
+export const updateStoryChatModelSettings = ({ sessionId, userId, modelId, memoryLimit }) =>
+  enqueueSync(sessionId, async() => {
+    if (!sessionId) return false
+    const normalizedModelId = String(modelId || '').trim()
+    const normalizedMemoryLimit = Number(memoryLimit)
+    if (!normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || normalizedMemoryLimit <= 0) return false
+    const record = await loadRecord(sessionId, userId)
+    if (!record) return false
+    const next = updateStoryRecordSnapshot(record, {
+      model: normalizedModelId,
+      // 与剧场设置面板保存时的口径一致：同时记为这个故事自己的基础模型/记忆，
+      // 之后关闭「套用所有角色」时恢复的就是这次保存的值。
+      baseModel: normalizedModelId,
+      memoryLimit: normalizedMemoryLimit,
+      baseMemoryLimit: normalizedMemoryLimit
+    })
+    await saveStorySession(record.scope, next, { touchUpdatedAt: false })
+    return true
+  })
+
 export const appendStoryChatUserEvent = ({ sessionId, userId, content, eventId = '' }) =>
   enqueueSync(sessionId, async() => {
     const text = String(content || '').trim()
@@ -166,8 +189,7 @@ export const appendStoryChatUserEvent = ({ sessionId, userId, content, eventId =
     const event = {
       id,
       ts: Date.now(),
-      type: 'user-custom',
-      role: 'user',
+      type: 'user-custom',      role: 'user',
       source: 'chat-mode',
       content: text,
       image: '',

@@ -34,7 +34,7 @@
       loop
       playsinline
       webkit-playsinline
-      :preload="preloadVideo ? 'auto' : 'metadata'"
+      :preload="active ? 'auto' : 'metadata'"
       @loadeddata="onLoadedData"
       @loadedmetadata="updateMediaBackdrop"
       @canplay="onMediaReady"
@@ -45,16 +45,18 @@
       @error="onVideoError"
     ></video>
     <img
-      v-else
+      v-else-if="mountImage"
       ref="mediaRef"
       class="story-media"
       :src="imgSrc"
       alt=""
       :loading="active ? 'eager' : 'lazy'"
+      :fetchpriority="active ? 'high' : 'low'"
       decoding="async"
-      @load="updateMediaBackdrop"
+      @load="onImageLoad"
       @error="onImgError"
     />
+    <div v-else class="story-media-placeholder" aria-hidden="true"></div>
 
     <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
       <span class="story-video-spinner"></span>
@@ -78,14 +80,17 @@ const props = defineProps({
   character: { type: Object, required: true },
   // 是否是当前这一屏（决定播还是停）
   active: { type: Boolean, default: false },
-  // 是否挂 <video>（当前及相邻 ±2 张挂载，控制并发下载数）
+  // 是否挂 <video>（当前及相邻 ±1 张挂载，控制并发下载数）
   mountVideo: { type: Boolean, default: false },
-  // 当前或下一张视频主动预加载正文；其他保留在窗口内的卡只取元数据
+  // 是否挂封面图片；只给距离当前最近的图片卡片挂载，远处只保留占位
+  mountImage: { type: Boolean, default: false },
+  // 保留父组件传入的预加载标记，实际优先级以 active 为准
   preloadVideo: { type: Boolean, default: false },
+  // 只有当前真正播放的卡片主动预加载视频正文；相邻卡片只取元数据
   muted: { type: Boolean, default: true }
 })
 
-const emit = defineEmits(['start'])
+const emit = defineEmits(['start', 'media-ready'])
 
 const videoRef = ref(null)
 const rootRef = ref(null)
@@ -139,7 +144,15 @@ const posterVarStyle = computed(() => ({
   '--story-poster': `url("${posterSrc.value}")`
 }))
 
-const onImgError = () => { imgSrc.value = IMG_DEFAULT }
+const onImgError = () => {
+  imgSrc.value = IMG_DEFAULT
+  if (props.active) emit('media-ready')
+}
+
+const onImageLoad = (event) => {
+  updateMediaBackdrop(event)
+  if (props.active) emit('media-ready')
+}
 
 let playPromise = null
 let playToken = 0
@@ -207,6 +220,7 @@ const onMediaReady = (event) => {
 const onLoadedData = (event) => {
   if (!isCurrentVideo(event.currentTarget)) return
   videoPlaying.value = false
+  if (props.active) emit('media-ready')
   attemptPlay()
 }
 
@@ -304,6 +318,12 @@ onBeforeUnmount(teardownVideo)
       height: 100%;
       object-fit: contain;
       object-position: center;
+    }
+
+    .story-media-placeholder {
+      width: 100%;
+      height: 100%;
+      background: #000;
     }
   }
 

@@ -332,31 +332,37 @@ const avatarConfirm = async(data) => {
     >
       <img src="@/assets/pic/gift.png" alt="" />
     </div>
-    <!-- 社媒链接（大屏平铺，移动端下拉） -->
+    <!-- 社交媒体：桌面端平铺显示，移动端收进下拉菜单 -->
     <div class="social-links" ref="socialMenuRef">
-      <!-- 大屏幕：直接平铺 -->
-      <a
-        v-if="!isBelow"
-        v-for="social in socialLinks"
-        :key="social.name"
-        class="social-link-item pointer"
-        :href="social.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        :title="social.label"
-      >
-        <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <use :href="`#icon-${social.name}`" />
-        </svg>
-      </a>
-      <!-- 移动端：下拉列表 -->
-      <div v-if="isBelow" class="social-dropdown-wrap">
-        <div class="social-toggle pointer" @click="toggleSocialMenu">
+      <template v-if="!isBelow">
+        <a
+          v-for="social in socialLinks"
+          :key="social.name"
+          class="social-link-item pointer"
+          :href="social.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="social.label"
+        >
           <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <use href="#icon-x" />
+            <use :href="`#icon-${social.name}`" />
           </svg>
-        </div>
-        <div class="social-dropdown-menu" :class="{ show: socialMenuOpen }">
+        </a>
+      </template>
+      <div v-else class="social-dropdown-wrap">
+        <button
+          type="button"
+          class="social-toggle pointer"
+          :aria-expanded="socialMenuOpen"
+          aria-haspopup="menu"
+          aria-label="More"
+          @click="toggleSocialMenu"
+        >
+          <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="#icon-discord" />
+          </svg>
+        </button>
+        <div class="social-dropdown-menu" :class="{ show: socialMenuOpen }" role="menu">
           <a
             v-for="social in socialLinks"
             :key="social.name"
@@ -364,16 +370,18 @@ const avatarConfirm = async(data) => {
             :href="social.url"
             target="_blank"
             rel="noopener noreferrer"
+            role="menuitem"
+            @click="socialMenuOpen = false"
           >
             <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <use :href="`#icon-${social.name}`" />
             </svg>
-            <span>{{ social.label }}</span>
+            <span class="social-dropdown-label">{{ social.label }}</span>
+            <span class="social-dropdown-arrow" aria-hidden="true">›</span>
           </a>
         </div>
       </div>
     </div>
-    <!-- 搜索 -->
     <div class="search-icon pointer" @click="router.push('/search')">
       <span class="top-bar-icon icon-search" />
     </div>
@@ -1053,6 +1061,9 @@ const avatarConfirm = async(data) => {
   .social-toggle {
     width: 40px;
     height: 40px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1067,8 +1078,9 @@ const avatarConfirm = async(data) => {
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    min-width: 160px;
+    min-width: 205px;
     background: #1e1e3a;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 12px;
     padding: 8px 0;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -1088,22 +1100,38 @@ const avatarConfirm = async(data) => {
   .social-dropdown-item {
     display: flex;
     align-items: center;
-    padding: 10px 16px;
+    padding: 12px 16px;
     color: #ffffff;
     font-size: 14px;
     text-decoration: none;
     gap: 12px;
 
     .social-svg {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
     }
 
-    &:active .social-svg,
-    &:hover .social-svg {
-      fill: #ffef63;
+    &:active,
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+
+      .social-svg,
+      .social-dropdown-arrow {
+        color: #ffef63;
+        fill: #ffef63;
+      }
     }
+  }
+
+  .social-dropdown-label {
+    flex: 1;
+  }
+
+  .social-dropdown-arrow {
+    color: #c5c5c5;
+    font-size: 24px;
+    line-height: 16px;
   }
 
   @media(max-width: 767px) {
@@ -1111,4 +1139,5 @@ const avatarConfirm = async(data) => {
       margin-right: 6px;
     }
   }
+
 </style>

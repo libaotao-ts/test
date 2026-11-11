@@ -39,11 +39,20 @@
           </svg>
         </button>
 
-        <img class="story-scene-avatar" :src="avatarSrc" alt="" decoding="async" @error="onAvatarError" />
+        <div
+          class="story-scene-character-link pointer"
+          role="link"
+          tabindex="0"
+          :aria-label="characterName"
+          @click.stop="openCharacterProfile"
+          @keydown.enter.stop="openCharacterProfile"
+        >
+          <img class="story-scene-avatar" :src="avatarSrc" alt="" decoding="async" @error="onAvatarError" />
 
-        <div class="story-scene-names">
-          <div class="story-scene-name">{{ characterName }}</div>
-          <div class="story-scene-status" :class="{ 'is-writing': busy }">{{ statusText }}</div>
+          <div class="story-scene-names">
+            <div class="story-scene-name">{{ characterName }}</div>
+            <div class="story-scene-status" :class="{ 'is-writing': busy }">{{ statusText }}</div>
+          </div>
         </div>
 
         <!-- 视觉占位：功能待定 -->
@@ -232,11 +241,6 @@
           </span>
           {{ $t('story.tapBlankHint') }}
         </p>
-        <!-- 倍速菜单：贴在工具条上方，跟着工具条定位就不会被安全区顶偏 -->
-        <div v-if="speedMenuOpen" class="story-scene-speed">
-          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(1)">1x</button>
-          <button class="story-scene-speed-item pointer" type="button" @click="startAuto(2)">2x</button>
-        </div>
 
         <!-- 1 历史：打开剧场会话历史 -->
         <button class="story-scene-tool pointer" type="button" :aria-label="$t('story.historyTitle')" @click="onHistoryTap">
@@ -469,6 +473,24 @@ const ready = computed(() => Boolean(character.value && scene.value.opening?.con
 
 const characterName = computed(() => character.value?.name || character.value?.original_name || '')
 
+const openCharacterProfile = () => {
+  const characterId = String(character.value?.uuid || '').trim()
+  if (!characterId) return
+
+  const lang = typeof route.params.lang === 'string' ? route.params.lang : ''
+  router.push({
+    name: 'character',
+    params: {
+      ...(lang ? { lang } : {}),
+      characterId
+    },
+    query: {
+      returnTo: route.fullPath,
+      storySessionId: ownSessionId
+    }
+  })
+}
+
 // 底部那段文字：初始是开场白，之后每次选完分支会被 AI 的新回复替换
 const captionText = ref('')
 // 流式返回期间先显示已经收到的片段，接口结束后再落到 captionText。
@@ -559,7 +581,7 @@ const appendStoryMessage = (event) => {
     images,
     taskImg: event.taskImg || '',
     taskVideo: event.taskVideo || '',
-    video: event.video || '',
+    video: event.video || ''
   })
   // 画面只显示最新一拍，不需要把旧消息标记为离场；完整记录仍保存在 storyMessages/session。
   if (storyMessages.value.length > MESSAGE_WINDOW_SIZE) {
@@ -628,7 +650,10 @@ const syncGeneratedBeatMedia = (response) => {
     taskId,
     resultUrl: url,
     posterUrl: record?.character?.cover || '',
-    prompt
+    prompt,
+    source: 'story',
+    storySessionId: String(record.sessionId || ''),
+    conversationId: String(record.conversationId || '')
   })
   if (!added) return
 
@@ -639,8 +664,7 @@ const syncGeneratedBeatMedia = (response) => {
       userId,
       character: characterId,
       conversation: record?.conversationId || '',
-      // 复用聊天页既有来源，AI 创作历史只合并 chat / character 来源的本地任务。
-      source: 'chat',
+      source: 'story',
       description: prompt
     },
     mediaType: MEDIA_TYPE.IMAGE,
@@ -687,27 +711,41 @@ const splitStoryText = (text) => {
   const value = String(text || '')
   const parts = []
   let cursor = 0
-  let normalStart = 0
-  let emphasisStart = -1
+  let segmentStart = 0
+  let type = 'normal'
+
+  const pushSegment = (end) => {
+    if (end <= segmentStart) return
+    parts.push({ type, text: value.slice(segmentStart, end) })
+  }
+
   while (cursor < value.length) {
-    if (value[cursor] === '*') {
-      if (emphasisStart < 0) {
-        if (cursor > normalStart) parts.push({ type: 'normal', text: value.slice(normalStart, cursor) })
-        emphasisStart = cursor + 1
-      } else {
-        if (cursor > emphasisStart) parts.push({ type: 'emphasis', text: value.slice(emphasisStart, cursor) })
-        emphasisStart = -1
-        normalStart = cursor + 1
-      }
+    if (value.startsWith('**', cursor)) {
+      pushSegment(cursor)
+      type = type === 'bold' ? 'normal' : 'bold'
+      cursor += 2
+      segmentStart = cursor
+      continue
     }
+
+    // 粗体中的单个 * 是正文，不再嵌套拆分动作样式。
+    if (type !== 'bold' && value[cursor] === '*') {
+      pushSegment(cursor)
+      type = type === 'emphasis' ? 'normal' : 'emphasis'
+      cursor += 1
+      segmentStart = cursor
+      continue
+    }
+
     cursor += 1
   }
-  if (emphasisStart >= 0) {
-    if (emphasisStart < value.length) parts.push({ type: 'emphasis', text: value.slice(emphasisStart) })
-  } else if (normalStart < value.length) {
-    parts.push({ type: 'normal', text: value.slice(normalStart) })
-  }
-  return parts.length ? parts : [{ type: 'normal', text: value }]
+
+  // 末尾只有一个 * 时先不显示它，等待下一段流式内容补成格式标记。
+  const hasPendingMarker = value.endsWith('*') && !value.endsWith('**')
+  const end = hasPendingMarker ? value.length - 1 : value.length
+  pushSegment(end)
+
+  return parts.length ? parts : (hasPendingMarker ? [] : [{ type: 'normal', text: value }])
 }
 
 // 离场：当前叙事切换时默认直接移除。跟随底部时不播动画 —— 动画期间列表高度每帧都在变，
@@ -1148,7 +1186,6 @@ const unbindKeyboardViewport = () => {
 }
 
 const onSettingsTap = () => {
-  speedMenuOpen.value = false
   inputOpen.value = false
   if (autoSpeed.value) stopAuto()
   settingsOpen.value = !settingsOpen.value
@@ -1158,7 +1195,6 @@ const onSettingsTap = () => {
 // 历史图标：直接展示「当前这个会话」的对话记录（不是先给列表）。
 // 现阶段一个角色只有一个会话，列表没有意义；返回键留给以后多会话分支用。
 const onHistoryTap = async() => {
-  speedMenuOpen.value = false
   inputOpen.value = false
   // 不关右侧边栏：历史记录只是覆盖在上面，关掉后侧栏还是原来的状态
   if (autoSpeed.value) stopAuto()
@@ -1769,7 +1805,7 @@ const setStoryAutoGenState = (enabled) => {
 
 const onToggleAutoSceneImage = (enabled) => {
   if (enabled) {
-    applyAutoImageToAll.value = Boolean(characterStore.autoGenGlobalEnabled)
+    applyAutoImageToAll.value = true
     showAutoImageDialog.value = true
     return
   }
@@ -1929,9 +1965,7 @@ const showAdvanceHint = computed(() => storyHistoryChecked.value
   && !busy.value
   && !panelOpen.value
   && !inputOpen.value
-  && !autoSpeed.value
-  // 倍速菜单也贴在工具条上方，和提示框会重叠
-  && !speedMenuOpen.value)
+  && !autoSpeed.value)
 
 const goToStoryFeed = () => router.replace({
   name: 'story',
@@ -2216,7 +2250,6 @@ const advanceStory = async() => {
 const autoSpeed = ref(0) // 0 关；1 / 2 = 倍速
 // 撰寫中 / 分支面板开着时不能开始自动播放；已经开始播放时仍允许点停。
 const canPlay = computed(() => Boolean(autoSpeed.value) || (!busy.value && !panelOpen.value))
-const speedMenuOpen = ref(false)
 let autoToken = 0
 let autoTimer = 0
 let autoLoopRunning = false
@@ -2304,7 +2337,6 @@ const runAuto = async(token) => {
 }
 
 const startAuto = (speed) => {
-  speedMenuOpen.value = false
   inputOpen.value = false
   autoToken += 1
   autoSpeed.value = speed
@@ -2312,16 +2344,21 @@ const startAuto = (speed) => {
   runAuto(autoToken)
 }
 
+// 和 App 一致：同一个按钮循环 1x → 2x → 暂停，不再弹倍速选择菜单。
 const onPlayTap = () => {
-  if (autoSpeed.value) {
+  inputOpen.value = false
+  if (autoSpeed.value === 1) {
+    startAuto(2)
+    return
+  }
+  if (autoSpeed.value === 2) {
     stopAuto()
     logEvent('story_auto_stop', { conversation: scene.value.conversation || '' })
     return
   }
   // 撰寫中 / 分支面板开着时不响应，避免生成过程中再启动自动播放
   if (!canPlay.value) return
-  inputOpen.value = false
-  speedMenuOpen.value = !speedMenuOpen.value
+  startAuto(1)
 }
 
 onBeforeUnmount(() => {
@@ -2337,7 +2374,6 @@ onBeforeUnmount(() => {
     cancelAnimationFrame(storyScrollFrame)
     storyScrollFrame = 0
   }
-  speedMenuOpen.value = false
   inputOpen.value = false
   settingsOpen.value = false
   // 离开前把排队中的保存跑完，别让 fire-and-forget 保存被卸载打断
@@ -2476,7 +2512,6 @@ const onFeatherTap = () => {
   if (!canType.value) return
   // 自动播放中点它 = 接管，先把自动停掉再开输入
   if (autoSpeed.value) stopAuto()
-  speedMenuOpen.value = false
   inputOpen.value = !inputOpen.value
   if (inputOpen.value) {
     nextTick(() => {
@@ -2524,7 +2559,6 @@ const submitCustom = () => {
 const onChatModeTap = async() => {
   if (!canEnterChatMode.value) return
   stopAuto()
-  speedMenuOpen.value = false
   inputOpen.value = false
   settingsOpen.value = false
   // 先把排队中的剧场状态落库，聊天模式读到的是最新剧情
@@ -2836,9 +2870,39 @@ const TOOL_PATHS = {
       border-radius: 50%;
       object-fit: cover;
       border: 1px solid rgba(255, 255, 255, 0.4);
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
 
-    .story-scene-names {
+    .story-scene-character-link {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: calc(10 / 16 * 1rem);
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+
+      &:hover {
+        opacity: 0.86;
+
+        .story-scene-avatar {
+          // border-color: #ffef63;
+          transform: scale(1.06);
+        }
+
+        .story-scene-name {
+          color: #ffef63;
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid #ffef63;
+        outline-offset: 4px;
+        border-radius: 8px;
+      }
+    }
+
+  .story-scene-names {
       flex: 1 1 auto;
       min-width: 0;
 
@@ -3330,39 +3394,6 @@ const TOOL_PATHS = {
       }
     }
 
-    .story-scene-speed {
-      position: absolute;
-      right: calc(14 / 16 * 1rem);
-      bottom: 100%;
-      margin-bottom: calc(8 / 16 * 1rem);
-      display: flex;
-      gap: calc(6 / 16 * 1rem);
-      padding: calc(6 / 16 * 1rem);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: calc(12 / 16 * 1rem);
-      background: rgba(18, 16, 26, 0.92);
-      backdrop-filter: blur(8px);
-
-      .story-scene-speed-item {
-        min-width: calc(46 / 16 * 1rem);
-        height: calc(34 / 16 * 1rem);
-        padding: 0;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: calc(8 / 16 * 1rem);
-        background: rgba(255, 255, 255, 0.08);
-        color: #fff;
-        font-size: calc(14 / 16 * 1rem);
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
-
-        &:hover {
-          background: rgba(255, 255, 255, 0.16);
-          border-color: rgba(255, 239, 99, 0.5);
-        }
-      }
-    }
-
     .story-scene-tool {
       width: calc(34 / 16 * 1rem);
       height: calc(34 / 16 * 1rem);
@@ -3466,7 +3497,6 @@ const TOOL_PATHS = {
 
     .story-scene-toolbar {
       .story-scene-advance-hint { font-size: 13px; }
-      .story-scene-speed-item { font-size: 14px; }
     }
   }
 </style>

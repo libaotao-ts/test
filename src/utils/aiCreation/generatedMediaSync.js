@@ -151,7 +151,7 @@ const buildCharacterMediaCard = (entry, characterId) => {
 }
 
 // 当前用户名下所有角色的本地媒体记录（一个角色一个 key）
-export const readUserCharacterMediaScopes = (userId) => {
+export const readUserCharacterMediaScopes = (userId, options = {}) => {
   if (!hasStorage()) return []
   const prefix = characterMediaKeyPrefix(userId)
   const scopes = []
@@ -163,7 +163,7 @@ export const readUserCharacterMediaScopes = (userId) => {
     }
     keys.forEach(key => {
       const characterId = key.slice(prefix.length)
-      const entries = readCharacterMediaEntries(scopeUserId(userId), characterId)
+      const entries = readCharacterMediaEntries(scopeUserId(userId), characterId, options)
       if (entries.length) scopes.push({ characterId, entries })
     })
   } catch {

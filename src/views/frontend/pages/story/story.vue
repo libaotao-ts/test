@@ -16,9 +16,11 @@
         class="feed-item"
         :character="character"
         :active="!setupCharacter && index === playIndex"
-        :mount-video="!setupCharacter && Math.abs(index - windowIndex) <= 1"
+        :mount-video="!setupCharacter && (mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index))"
+        :mount-image="!setupCharacter && (mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index))"
         :preload-video="!setupCharacter && index === windowIndex"
         :muted="isMuted"
+        @media-ready="openMediaWindow"
         @start="onStart"
       />
 
@@ -193,6 +195,7 @@ const {
   restoreCurrentPosition,
   restorePositionForCharacter,
   retry,
+  refresh,
   onScroll,
   onPointerDown,
   onPointerMove,
@@ -202,6 +205,8 @@ const {
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
 const activeCharacter = computed(() => characters.value[playIndex.value] || null)
+const isInitialMediaIndex = (index) => index === windowIndex.value || index === windowIndex.value + 1
+const isNormalMediaIndex = (index) => Math.abs(index - windowIndex.value) <= 2
 const avatarLoading = ref(true)
 const activeAvatarSrc = computed(() => activeCharacter.value?.avatar || activeCharacter.value?.cover || '')
 watch(activeAvatarSrc, (src) => {
@@ -215,6 +220,24 @@ const activePersonality = computed(() => {
 // 从故事流进入剧场时保存角色 ID，而不是只保存索引；这样即使滚动吸附尚未完成，
 // 返回时也能精确回到用户刚点击的那一个 Story。
 const pendingReturnCharacterId = ref('')
+const mediaWindowOpen = ref(false)
+
+const openMediaWindow = () => {
+  mediaWindowOpen.value = true
+}
+
+const resetMediaWindow = () => {
+  mediaWindowOpen.value = false
+}
+
+const refreshFeedOnActivate = ref(false)
+
+// Story 流由 KeepAlive 缓存：从探索页等外部页面回来时刷新，
+// 但从剧场返回时保留原列表和滚动位置。
+watch(() => route.name, (name, previousName) => {
+  if (name !== 'story' || !previousName || previousName === 'story' || previousName === 'story-scene') return
+  refreshFeedOnActivate.value = true
+})
 
 const pauseFeedVideos = () => {
   rememberCurrentPosition()
@@ -233,6 +256,12 @@ const resumeActiveVideo = () => {
 }
 onDeactivated(pauseFeedVideos)
 onActivated(() => {
+  if (refreshFeedOnActivate.value) {
+    refreshFeedOnActivate.value = false
+    resetMediaWindow()
+    void refresh()
+    return
+  }
   // 用进入剧场前记录的角色 ID 优先恢复，避免当前索引还没完成吸附时回到第一个 Story。
   if (pendingReturnCharacterId.value) {
     restorePositionForCharacter(pendingReturnCharacterId.value)

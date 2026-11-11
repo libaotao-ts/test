@@ -486,6 +486,9 @@ const clickClear = async() => {
     type: 'confuse'
   })
   if (confirm) {
+    // 先阻止 chat-content 的 Story 恢复 watcher：清空 chatArr 后它可能仍从旧的
+    // storySessionId / handoff 重新挂回当前 Story，会表现为「聊天列表空了，右侧聊天还在」。
+    await clearStoryChatRoute()
     characterStore.clearChat()
     // 剧场会话存在本地故事库、不在 chatArr 里，必须单独清空；
     // 否则一键清除后聊天列表仍会显示 STORY 记录。

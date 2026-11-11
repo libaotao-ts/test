@@ -12,10 +12,20 @@ import { MEDIA_TYPE, isReferenceImagePoster } from '@/utils/aiCreation/aiCreatio
 export const characterMediaStorageKey = (userId, characterId) =>
   `char-media:${userId || 'guest'}:${characterId || ''}`
 
-export const readCharacterMediaEntries = (userId, characterId) => {
+export const readCharacterMediaEntries = (userId, characterId, options = {}) => {
   try {
     const raw = JSON.parse(localStorage.getItem(characterMediaStorageKey(userId, characterId)) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const entries = Array.isArray(raw) ? raw : []
+    const { source, storySessionId, conversationId } = options
+    const sources = Array.isArray(source) ? source : (source ? [source] : [])
+    return entries.filter((entry) => {
+      const entrySource = entry?.source || 'legacy'
+      if (sources.length && !sources.includes(entrySource)
+        && !(entrySource === 'legacy' && sources.includes('chat'))) return false
+      if (storySessionId && String(entry?.storySessionId || '') !== String(storySessionId)) return false
+      if (conversationId && String(entry?.conversationId || '') !== String(conversationId)) return false
+      return true
+    })
   } catch {
     return []
   }
@@ -57,7 +67,14 @@ export const buildCharacterMediaEntry = (task = {}) => {
     posterUrl: mediaType === MEDIA_TYPE.VIDEO
       ? (posterUrl && !isReferenceImagePoster(posterUrl, task.requestSnapshot) ? posterUrl : '')
       : (posterUrl || references[0] || ''),
-    prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || '')
+    prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || ''),
+    source: task.source || task.requestSnapshot?.source || (
+      task.requestSnapshot?.storySessionId
+        ? 'story'
+        : (task.conversationId || task.requestSnapshot?.conversation ? 'chat' : 'character')
+    ),
+    conversationId: String(task.conversationId || task.requestSnapshot?.conversation || ''),
+    storySessionId: String(task.storySessionId || task.requestSnapshot?.storySessionId || '')
   }
 }
 
@@ -114,7 +131,10 @@ export const appendCharacterMediaEntry = ({
   resultUrl,
   posterUrl = '',
   prompt = '',
-  mediaType = MEDIA_TYPE.IMAGE
+  mediaType = MEDIA_TYPE.IMAGE,
+  source = 'chat',
+  conversationId = '',
+  storySessionId = ''
 } = {}) => {
   const scopeUserId = String(userId || '').trim()
   const id = String(characterId || '').trim()
@@ -130,7 +150,10 @@ export const appendCharacterMediaEntry = ({
       mediaType,
       resultUrl: url,
       posterUrl: String(posterUrl || ''),
-      prompt: String(prompt || '')
+      prompt: String(prompt || ''),
+      source,
+      conversationId: String(conversationId || ''),
+      storySessionId: String(storySessionId || '')
     }
     localStorage.setItem(
       characterMediaStorageKey(scopeUserId, id),
