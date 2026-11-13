@@ -39,7 +39,7 @@ const handleClickIdea = () => {
   justify-content: center;
   padding: 5px 7px;
   height: 34px;
-  border: 1px solid #fff;
+  border: 0;
   border-radius: 17px;
   margin-right: 15px;
   background-color: #141427;
@@ -61,6 +61,7 @@ const handleClickIdea = () => {
     img {
       max-width: 100%;
       max-height: 100%;
+      clip-path: inset(8% round 50%);
     }
 
     .circular {

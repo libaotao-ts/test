@@ -1,5 +1,5 @@
 <template>
-  <div class="home" :style="loginBox ? 'height: 100vh; overflow: hidden;' : ''">
+  <div class="home">
     <!-- 侧边栏 -->
     <side-menu class="sidebar-menu" v-model="isShowSide"></side-menu>
 
@@ -8,7 +8,6 @@
       <!--顶部消息栏 -->
       <TopMessage
         class="top-message"
-        @callParentLogin="changeLoginFn"
         @showSideMenu="isShowSide = true"
       ></TopMessage>
       <!-- 内容区域 -->
@@ -24,7 +23,7 @@
     </div>
 
     <!-- 年龄确认弹窗 -->
-    <AgeGate v-model="showAgeGate" @confirm="onAgeConfirm" @close="onAgeClose"></AgeGate>
+    <AgeGate v-model="setStore.showAgeGate" @confirm="onAgeConfirm" @close="onAgeClose"></AgeGate>
   </div>
 </template>
 
@@ -38,14 +37,14 @@ import AgeGate from './AgeGate.vue'
 // import { useRoute } from 'vue-router'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import { getMessageReward } from '@/utils/api'
 
 useSetFontSize()
 
-const loginBox = ref(false)
 const backTopBtn = ref(false)
 const isShowSide = ref(false)
-const showAgeGate = ref(false)
+const setStore = settingStore()
 const MESSAGE_REWARD_IS_RECEIVE_KEY = 'chat_first_message_reward_is_receive'
 const MESSAGE_REWARD_NEXT_TASK_ID_KEY = 'chat_first_message_reward_next_task_id'
 const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
@@ -85,18 +84,14 @@ const fetchMessageRewardState = async() => {
   }
 }
 
-function changeLoginFn(flag) {
-  loginBox.value = flag
-}
-
 function onAgeConfirm() {
   localStorage.setItem('ageConfirmed', 'true')
-  showAgeGate.value = false
+  setStore.showAgeGate = false
 }
 
 function onAgeClose() {
   localStorage.setItem('ageConfirmed', 'true')
-  showAgeGate.value = false
+  setStore.showAgeGate = false
 }
 
 const handleScroll = () => {
@@ -121,7 +116,7 @@ onMounted(() => {
   // 首次进入显示年龄确认弹窗
   const hasConfirmedAge = localStorage.getItem('ageConfirmed')
   if (!hasConfirmedAge) {
-    showAgeGate.value = true
+    setStore.showAgeGate = true
   }
   document.documentElement.classList.add(STABLE_SCROLLBAR_CLASS)
 })

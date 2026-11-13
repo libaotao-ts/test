@@ -10,6 +10,7 @@ import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
 import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
+import { getSavedChatNickname } from '@/utils/persona'
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
@@ -68,11 +69,11 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
     characterStore.changeChat(newChat.init.conversation, false)
     // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
     bindDefaultPersonaToConversation(newChat.init.conversation)
-    router.push('/chat')
+    await router.push('/chat')
   } catch (error) {
     console.error('init chat 请求失败:', error)
   } finally {
-    loading.close()
+    loading?.close?.()
   }
 }
 
@@ -122,21 +123,25 @@ export const resolveCharacterPaid = (skuRes: any, paySku: string, skuList: any):
  *    接口说不清时回落到 skuList，仍无结论则放行（详见 resolveCharacterPaid）。
  *    这一步曾经在「统一进入聊天逻辑」那次改动里被整体删掉，导致付费角色可以免解锁直接进聊天。
  */
-const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
+const enterNewCharacterChat = async(
+  character: Character | MiniCharacter,
+  { showLoading = true }: { showLoading?: boolean } = {}
+) => {
   const mainStore = useMainStore()
   const settingStore = useSettingStore()
 
   if (!mainStore.user?.user_id) {
     console.warn("user not login")
+    settingStore.showLogin = true
     return
   }
 
-  const loading = ElLoading.service({
+  const loading = showLoading ? ElLoading.service({
     lock: false,
     text: 'Loading',
     background: 'rgba(0, 0, 0, 0.7)',
     customClass: 'el-custom-loading'
-  })
+  }) : null
 
   try {
     // 传入的角色可能不完整：只有 sku / uuid（isMini）或者只有摘要字段
@@ -165,6 +170,16 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
     const fetched = Array.isArray(completeCharacterRes) ? completeCharacterRes[0] : null
     const completeCharacter = fetched?.uuid ? fetched : (character as Character)
 
+    const nickname = completeCharacter.user_role?.name?.trim() || getSavedChatNickname(mainStore.user.user_id)
+    if (!nickname) {
+      settingStore.pendingChatCharacterId = character.uuid
+      settingStore.personaDialogSource = 'first-open'
+      settingStore.personaDialogMode = 'choice'
+      settingStore.showPersonaCreate = true
+      loading?.close?.()
+      return
+    }
+
     // 付费判定：只有「明确未付费」才拦去解锁，其余（已付费 / 无法判定）都正常建会话进聊天。
     // 无法判定时放行是有意为之 —— 接口对免费角色可能返回空对象或缺 paid 字段，
     // 旧写法 `if (skuRes?.paid)` 会把这种免费角色当成未付费，弹解锁窗把用户挡在聊天外面。
@@ -187,9 +202,9 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
     settingStore.unlockPhotoDialogModel.needPayGems = needPayGems || 50
     settingStore.unlockPhotoDialogModel.unlockTargetType = 'character'
     settingStore.unlockPhotoDialogModel.showFlag = true
-    loading.close()
+    loading?.close?.()
   } catch (error) {
-    loading.close()
+    loading?.close?.()
     console.error('进入角色聊天失败:', error)
   }
 }
@@ -213,48 +228,53 @@ const repairConversationInfo = (
 }
 
 // 首页进入聊天
-export const enterCharacterChatPage = (character: Character | MiniCharacter, chatArr: Ref<Chat[]>) => {
-  if (!character || !Array.isArray(chatArr)) {
+export const enterCharacterChatPage = async(
+  character: Character | MiniCharacter,
+  chatArr: Ref<Chat[]> | Chat[],
+  options: { showLoading?: boolean } = {}
+) => {
+  const chats = Array.isArray(chatArr) ? chatArr : chatArr?.value
+  if (!character || !Array.isArray(chats)) {
     console.error("enterCharacterChatPage: character or chatArr is not defined")
     return
   }
   const characterStore: CharacterInfoStore = useCharacterInfo()
   // 聊天模式临时挂进来的剧场会话（isStorySession）不是普通聊天，不能在这里复用
   const isNormalChat = (item: Chat) => !(item as any).isStorySession
-  const preChatCharacterIx = chatArr.findIndex(
+  const preChatCharacterIx = chats.findIndex(
     item => isNormalChat(item) && item.init.conversation === characterStore.curConversationId
   )
 
-  if (chatArr.length === 0
+  if (chats.length === 0
     || !Number.isInteger(preChatCharacterIx)
     || preChatCharacterIx < 0
-    || preChatCharacterIx >= chatArr.length) {
+    || preChatCharacterIx >= chats.length) {
     // 当前没有普通会话：这个角色已有普通会话就直接复用，确实没有才新建
-    const existingIndex = chatArr.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
+    const existingIndex = chats.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
     if (existingIndex > -1) {
-      repairConversationInfo(characterStore, chatArr[existingIndex], character)
-      characterStore.changeChat(chatArr[existingIndex].init.conversation)
-      router.push('/chat')
+      repairConversationInfo(characterStore, chats[existingIndex], character)
+      characterStore.changeChat(chats[existingIndex].init.conversation)
+      await router.push('/chat')
     } else {
-      enterNewCharacterChat(character)
+      await enterNewCharacterChat(character, options)
     }
     return
   }
 
   // 查找本地的聊天记录
-  const preChatCharacter = chatArr[preChatCharacterIx].info
+  const preChatCharacter = chats[preChatCharacterIx].info
   if (preConversationIsSameCharacter(preChatCharacter, character)) {
-    repairConversationInfo(characterStore, chatArr[preChatCharacterIx], character)
-    router.push('/chat')
+    repairConversationInfo(characterStore, chats[preChatCharacterIx], character)
+    await router.push('/chat')
   } else {
     // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
-    const index = chatArr.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
+    const index = chats.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
     if (index > -1) {
-      repairConversationInfo(characterStore, chatArr[index], character)
-      characterStore.changeChat(chatArr[index].init.conversation)
-      router.push('/chat')
+      repairConversationInfo(characterStore, chats[index], character)
+      characterStore.changeChat(chats[index].init.conversation)
+      await router.push('/chat')
     } else {
-      enterNewCharacterChat(character)
+      await enterNewCharacterChat(character, options)
     }
   }
 }

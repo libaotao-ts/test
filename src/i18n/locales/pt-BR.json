@@ -59,6 +59,8 @@
     "personaTitle": "Crie sua própria persona"
   },
   "persona": {
+    "choiceTitle": "Como você quer começar a conversar?",
+    "profileTitle": "Perfil de conversa",
     "createTitle": "Crie sua persona",
     "createDesc": "Crie sua primeira persona para começar a conversar",
     "goCreate": "Criar",

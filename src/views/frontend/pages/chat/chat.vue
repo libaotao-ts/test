@@ -16,6 +16,7 @@ import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { queryCharacter } from '@/utils/api'
+import { getSavedChatNickname } from '@/utils/persona'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onActivated, watch } from 'vue'
@@ -37,11 +38,11 @@ const checkNickname = async() => {
   try {
     const res = await queryCharacter({ userId, characterId: [characterId] })
     const info = Array.isArray(res) ? res[0] : null
-    const nickname = info?.user_role?.name
+    const nickname = info?.user_role?.name?.trim() || getSavedChatNickname(userId)
     // 昵称为空则弹创建人设/昵称弹窗
     if (!nickname) {
       setStore.personaDialogSource = 'first-open'
-      setStore.personaDialogMode = 'persona'
+      setStore.personaDialogMode = 'choice'
       setStore.showPersonaCreate = true
     }
   } catch (error) {

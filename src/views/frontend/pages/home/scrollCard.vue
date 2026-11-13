@@ -24,6 +24,16 @@
             alt=""
         />
         <div class="mask"></div>
+        <button
+          v-if="isStarting"
+          type="button"
+          class="chat-starting-overlay"
+          disabled
+          aria-live="polite"
+        >
+          <span class="chat-starting-spinner" aria-hidden="true"></span>
+          <span>{{ startingText }}</span>
+        </button>
         <div class="lock-box" v-if="notPaid(item)">
             <img src="@/assets/pic/lock-icon.png" alt="" />
         </div>
@@ -75,6 +85,14 @@ const props = defineProps({
   eager: {
     type: Boolean,
     default: false
+  },
+  isStarting: {
+    type: Boolean,
+    default: false
+  },
+  startingText: {
+    type: String,
+    default: 'Loading...'
   }
 })
 
@@ -228,6 +246,39 @@ const notPaid = (item: any) => {
     z-index: 9;
     bottom: 0;
     left: 0;
+}
+
+.chat-starting-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  color: #fff;
+  background: rgba(12, 14, 18, 0.78);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: progress;
+}
+
+.chat-starting-spinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: chat-starting-spin 0.75s linear infinite;
+}
+
+@keyframes chat-starting-spin {
+  to { transform: rotate(360deg); }
 }
 
 .lock-box {

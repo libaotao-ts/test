@@ -90,7 +90,7 @@
         <!-- 角色图片 -->
         <div class="create-title">
           <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
+          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
           {{ $t('create.photoFormatTips') }}
@@ -240,7 +240,7 @@
         <!-- 背景故事 -->
         <div class="create-title">
           <div class="create-text">{{ $t('create.background') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
+          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
         </div>
 
         <div class="create-aiwrite" @click.stop="focusTextarea($event)">
@@ -1799,7 +1799,7 @@ const submit = async() => {
   //
   // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
   // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
-  if (!avatar.value && !cover.value) {
+  if (!isPersona.value && !avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackground'),
@@ -1829,7 +1829,7 @@ const submit = async() => {
     return
   }
 
-  if (!background.value.trim()) {
+  if (!isPersona.value && !background.value.trim()) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackstory'),

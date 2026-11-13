@@ -91,7 +91,7 @@
         v-if="currentCharaterArrary.length || hasCurrentCategoryCache"
       >
         <div
-          @click="enterCharacterChatPage(item, chatArr as any)"
+          @click="handleCharacterClick(item)"
           @mouseenter="handleCardEnter(index)"
           @mouseleave="handleCardLeave"
           class="item pointer"
@@ -103,6 +103,8 @@
             :item="item"
             :skuList="skuList"
             :eager="index < EAGER_CARD_COUNT"
+            :is-starting="enteringCharacterId === item.uuid"
+            :starting-text="t('common.loading')"
           />
         </div>
       </div>
@@ -248,6 +250,17 @@ const { chatArr } = storeToRefs(characterStore)
 const { user, skuList } = storeToRefs(mainStore)
 const settingStore = useSettingStore()
 const { t } = useI18n()
+const enteringCharacterId = ref('')
+
+const handleCharacterClick = async(character) => {
+  if (!character?.uuid || enteringCharacterId.value) return
+  enteringCharacterId.value = character.uuid
+  try {
+    await enterCharacterChatPage(character, chatArr as any, { showLoading: false })
+  } finally {
+    enteringCharacterId.value = ''
+  }
+}
 
 const route = useRoute()
 const router = useRouter()

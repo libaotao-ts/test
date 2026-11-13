@@ -59,6 +59,8 @@
     "personaTitle": "Créez votre propre persona"
   },
   "persona": {
+    "choiceTitle": "Comment souhaitez-vous commencer à discuter ?",
+    "profileTitle": "Profil de chat",
     "createTitle": "Créez votre persona",
     "createDesc": "Créez votre premier persona pour commencer à discuter",
     "goCreate": "Créer",

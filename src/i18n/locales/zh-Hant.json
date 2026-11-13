@@ -59,6 +59,8 @@
     "personaTitle": "創建你的專屬人設"
   },
   "persona": {
+    "choiceTitle": "你想如何開始聊天？",
+    "profileTitle": "聊天資料",
     "createTitle": "創建你的人設",
     "createDesc": "創建你的第一個人設，開始聊天吧",
     "goCreate": "去創建",
