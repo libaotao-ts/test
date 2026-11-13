@@ -131,22 +131,64 @@
         @upload="emit('upload', $event)"
         @restore="emit('restore')"
       />
+      <section class="story-sidebar-actions" aria-label="Story actions">
+        <button type="button" class="story-sidebar-action pointer" @click="openReportDialog">
+          <span class="story-sidebar-action-icon" aria-hidden="true">!</span>
+          <span>{{ $t('chat.report.button') }}</span>
+        </button>
+        <button type="button" class="story-sidebar-action pointer" @click="shareStory">
+          <span class="story-sidebar-action-icon" aria-hidden="true">↗</span>
+          <span>{{ $t('role.shareCharacter') }}</span>
+        </button>
+        <button type="button" class="story-sidebar-action pointer" :disabled="busy || recreating" @click="emit('recreate')">
+          <span class="story-sidebar-action-icon" aria-hidden="true">↻</span>
+          <span>{{ recreating ? $t('story.preparing') : $t('chat.restart') }}</span>
+        </button>
+      </section>
     </div>
+    <Teleport to="body">
+      <div v-if="showReportDialog" class="story-report-dialog-mask" @click.self="closeReportDialog">
+        <section class="story-report-dialog" role="dialog" aria-modal="true" :aria-label="$t('chat.report.button')">
+          <header class="story-report-dialog-header">
+            <button type="button" class="story-report-dialog-back pointer" :aria-label="$t('common.back')" @click="closeReportDialog">‹</button>
+            <h2>{{ $t('chat.report.button') }}</h2>
+          </header>
+          <div class="story-report-dialog-body">
+            <div class="story-report-title">{{ $t('chat.report.contentLabel') }} *</div>
+            <div class="story-report-tags">
+              <button v-for="tag in reportTags" :key="tag" type="button" class="story-report-tag pointer" :class="{ active: selectedReportTags.includes(tag) }" @click="toggleReportTag(tag)">
+                {{ $t(`chat.report.tags.${tag}`) }}
+              </button>
+            </div>
+            <div class="story-report-title">{{ $t('chat.report.descriptionLabel') }} *</div>
+            <textarea v-model="reportDescription" class="story-report-description" :placeholder="$t('chat.report.descriptionPlaceholder')"></textarea>
+            <div class="story-report-title">{{ $t('chat.report.emailLabel') }}</div>
+            <input v-model="reportEmail" class="story-report-email" type="email" :placeholder="$t('chat.report.emailPlaceholder')" />
+          </div>
+          <button type="button" class="story-report-submit pointer" :disabled="reportSubmitting" @click="submitReportForm">
+            {{ reportSubmitting ? $t('chat.report.submitting') : $t('chat.report.button') }}
+          </button>
+        </section>
+      </div>
+    </Teleport>
   </aside>
 </template>
 
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
+import { ElMessage } from 'element-plus'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { submitReport } from '@/utils/api'
 import StorySettingsPanel from './StorySettingsPanel.vue'
 import { fetchOtherStoriesPage, getCachedOtherStories, loadOtherStories } from './storyOtherStories'
 
 const props = defineProps({
   character: { type: Object, default: () => ({}) },
   userId: { type: String, default: '' },
+  storySessionId: { type: String, default: '' },
   personas: { type: Array, default: () => [] },
   selectedPersonaId: { type: String, default: '' },
   models: { type: Array, default: () => [] },
@@ -160,10 +202,11 @@ const props = defineProps({
   uploading: { type: Boolean, default: false },
   personaError: { type: String, default: '' },
   modelError: { type: String, default: '' },
-  uploadError: { type: String, default: '' }
+  uploadError: { type: String, default: '' },
+  recreating: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore', 'open-story'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore', 'open-story', 'recreate'])
 const { t } = useI18n()
 const router = useRouter()
 const tabs = [
@@ -201,6 +244,7 @@ const openCharacterProfile = () => {
     // 导致本地生成图片要切一次 tab 后才显示。
     query: {
       returnTo: router.currentRoute.value.fullPath,
+      storySessionId: props.storySessionId,
       tab: 'my-image'
     }
   })
@@ -209,6 +253,122 @@ const personality = computed(() => {
   const value = props.character?.personality
   return Array.isArray(value) ? value.filter(Boolean) : []
 })
+
+const reportTags = [
+  'politicallySensitive',
+  'obscenityPornography',
+  'harmfulMinors',
+  'vulgarTasteless',
+  'violenceGore',
+  'fraudulentAdvertising',
+  'personalAttacks',
+  'maliciousMarketing',
+  'plagiarismInfringement',
+  'copyrightInfringement',
+  'privacyViolation',
+  'otherViolations'
+]
+const showReportDialog = ref(false)
+const selectedReportTags = ref([])
+const reportDescription = ref('')
+const reportEmail = ref('')
+const reportSubmitting = ref(false)
+const REPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const openReportDialog = () => {
+  selectedReportTags.value = []
+  reportDescription.value = ''
+  reportEmail.value = ''
+  showReportDialog.value = true
+}
+const closeReportDialog = () => {
+  showReportDialog.value = false
+  reportSubmitting.value = false
+}
+const toggleReportTag = (tag) => {
+  if (selectedReportTags.value.includes(tag)) {
+    selectedReportTags.value = selectedReportTags.value.filter(item => item !== tag)
+    return
+  }
+  if (selectedReportTags.value.length >= 3) {
+    ElMessage.warning(t('chat.report.maxTags'))
+    return
+  }
+  selectedReportTags.value = [...selectedReportTags.value, tag]
+}
+const submitReportForm = async() => {
+  if (reportSubmitting.value) return
+  if (!selectedReportTags.value.length) {
+    ElMessage.warning(t('chat.report.selectAtLeastOne'))
+    return
+  }
+  const content = reportDescription.value.trim()
+  if (!content) {
+    ElMessage.warning(t('chat.report.enterDescription'))
+    return
+  }
+  const email = reportEmail.value.trim()
+  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+
+  reportSubmitting.value = true
+  try {
+    const res = await submitReport({
+      userId: props.userId,
+      title: selectedReportTags.value.map(tag => t(`chat.report.tags.${tag}`)).join(', '),
+      content,
+      contact: email
+    })
+    if (res?.success === false) throw new Error(res?.message || 'report failed')
+    closeReportDialog()
+    ElMessage.success(t('chat.report.sendSuccess'))
+  } catch (error) {
+    console.error('故事举报发送失败:', error)
+    closeReportDialog()
+    ElMessage.error(t('chat.report.sendFailed'))
+  }
+}
+
+const shareStory = async() => {
+  const characterId = String(props.character?.uuid || '').trim()
+  if (!characterId) return
+  const shareUrl = new URL(router.resolve({
+    name: 'character',
+    params: { characterId }
+  }).href, window.location.origin).href
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: props.character?.name || props.character?.theme || t('role.shareCharacter'),
+        text: props.character?.bio || '',
+        url: shareUrl
+      })
+      return
+    }
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.left = '-9999px'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      if (!copied) throw new Error('copy failed')
+    }
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      console.error('分享故事失败:', error)
+      ElMessage.error(t('common.unexpectedErrorTryLater'))
+    }
+  }
+}
 
 watch(() => props.character, (value) => {
   avatarSrc.value = value?.avatar || value?.cover || IMG_DEFAULT
@@ -246,8 +406,9 @@ const openStory = (item) => {
     personalityDragMoved = false
     return
   }
-  if (!item?.uuid) return
-  emit('open-story', item)
+  const characterId = String(item?.uuid || item?._id || '').trim()
+  if (!characterId) return
+  emit('open-story', { ...item, uuid: characterId })
 }
 
 const appendResources = (list, hasMore) => {
@@ -404,6 +565,27 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-close svg { width: 70%; height: 70%; }
 .story-sidebar-profile-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.35rem 1rem 0.8rem; }
 .story-sidebar-tag { padding: 0.25rem 0.55rem; border: 1px solid rgba(195,160,255,.35); border-radius: 999px; background: rgba(195,160,255,.1); color: rgba(255,255,255,.78); font-size: 0.72rem; line-height: 1.2; }
+.story-sidebar-actions { display: grid; gap: 0.55rem; padding: 0.4rem 1rem 0.9rem; }
+.story-sidebar-action { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; padding: 0.55rem 0.75rem; border: 1px solid rgba(255,255,255,.12); border-radius: 0.65rem; background: rgba(255,255,255,.06); color: rgba(255,255,255,.86); font: inherit; text-align: left; }
+.story-sidebar-action:hover { border-color: rgba(255,239,99,.65); color: #ffef63; }
+.story-sidebar-action:disabled { cursor: default; opacity: .5; }
+.story-sidebar-action-icon { display: grid; flex: 0 0 auto; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid currentColor; border-radius: 50%; font-size: .85rem; line-height: 1; }
+.story-report-dialog-mask { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,.68); }
+.story-report-dialog { display: flex; flex-direction: column; width: min(100%, 31rem); max-height: min(90dvh, 44rem); overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 1rem; background: #242021; color: #fff; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.5); }
+.story-report-dialog-header { display: flex; align-items: center; gap: .65rem; padding: 1rem 1.1rem .8rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+.story-report-dialog-header h2 { margin: 0; font-size: 1.1rem; }
+.story-report-dialog-back { width: 2rem; height: 2rem; padding: 0; border: 0; background: transparent; color: #fff; font-size: 1.8rem; line-height: 1; }
+.story-report-dialog-body { overflow-y: auto; padding: 1rem 1.1rem; }
+.story-report-title { margin: .75rem 0 .5rem; font-size: .85rem; font-weight: 600; }
+.story-report-title:first-child { margin-top: 0; }
+.story-report-tags { display: flex; flex-wrap: wrap; gap: .45rem; }
+.story-report-tag { padding: .4rem .6rem; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: transparent; color: rgba(255,255,255,.78); font: inherit; font-size: .75rem; }
+.story-report-tag.active { border-color: #ffef63; background: rgba(255,239,99,.12); color: #ffef63; }
+.story-report-description, .story-report-email { box-sizing: border-box; width: 100%; border: 1px solid rgba(255,255,255,.16); border-radius: .55rem; background: rgba(0,0,0,.2); color: #fff; font: inherit; }
+.story-report-description { min-height: 7rem; padding: .65rem; resize: vertical; }
+.story-report-email { height: 2.5rem; padding: 0 .65rem; }
+.story-report-submit { margin: 0 1.1rem 1rem; min-height: 2.7rem; border: 0; border-radius: .6rem; background: #ffef63; color: #242021; font: inherit; font-weight: 700; }
+.story-report-submit:disabled { cursor: default; opacity: .55; }
 .story-sidebar-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 0 0 auto; min-height: 4.1rem; border-top: 1px solid rgba(255,255,255,.12); border-bottom: 1px solid rgba(255,255,255,.12); background: #242021; }
 .story-sidebar-tab {
   position: relative;
@@ -500,9 +682,10 @@ onBeforeUnmount(stopResourceObserver)
 @keyframes story-sidebar-loading-spin { to { transform: rotate(360deg); } }
 .story-sidebar-end { margin: 0.8rem 0 0; text-align: center; }
 .story-sidebar-retry { padding: 0.35rem 0.7rem; border: 1px solid rgba(195,160,255,.55); border-radius: 0.5rem; background: transparent; color: #c3a0ff; }
-.story-sidebar-settings-pane :deep(.story-settings) { height: 100%; }
-.story-sidebar-settings-pane :deep(.story-settings-panel) { border-left: 0; }
-.story-sidebar-settings-pane :deep(.story-settings-header) { padding-top: 1rem; }
+.story-sidebar-settings-pane { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow: hidden; }
+.story-sidebar-settings-pane :deep(.story-settings) { flex: 1 1 auto; min-height: 0; height: auto; }
+.story-sidebar-settings-pane :deep(.story-settings-panel) { height: 100%; }
+.story-sidebar-settings-pane :deep(.story-settings-body) { min-height: 0; }
 .story-sidebar-settings-pane :deep(.story-settings-close) { display: none; }
 
 @media (max-width: 767px) {

@@ -34,7 +34,7 @@
       loop
       playsinline
       webkit-playsinline
-      :preload="active ? 'auto' : 'metadata'"
+      :preload="active || preloadVideo ? 'auto' : 'metadata'"
       @loadeddata="onLoadedData"
       @loadedmetadata="updateMediaBackdrop"
       @canplay="onMediaReady"
@@ -63,6 +63,11 @@
     </div>
 
     <div class="story-cta-layer">
+      <!-- 提示和按钮放在同一个纵向布局里：始终贴着按钮上方，
+           不再依赖视口高度百分比，iOS Safari 底部工具栏伸缩也不会错位 -->
+      <div v-if="showSwipeHint" class="story-feed-swipe-hint" aria-hidden="true">
+        {{ $t('story.swipeExploreHint') }}
+      </div>
       <button class="story-cta" type="button" @click="emit('start', character)">
         <span class="story-cta-spark" aria-hidden="true">✦</span>
         <span class="story-cta-text">{{ $t('story.startYourStory') }}</span>
@@ -84,6 +89,8 @@ const props = defineProps({
   mountVideo: { type: Boolean, default: false },
   // 是否挂封面图片；只给距离当前最近的图片卡片挂载，远处只保留占位
   mountImage: { type: Boolean, default: false },
+  // 仅第一张 Story 卡片显示探索提示
+  showSwipeHint: { type: Boolean, default: false },
   // 保留父组件传入的预加载标记，实际优先级以 active 为准
   preloadVideo: { type: Boolean, default: false },
   // 只有当前真正播放的卡片主动预加载视频正文；相邻卡片只取元数据
@@ -350,6 +357,31 @@ onBeforeUnmount(teardownVideo)
     to { transform: rotate(360deg); }
   }
 
+  // 放在按钮层里、按钮上方（见 .story-cta-layer 的 column 布局），
+  // 不再用 bottom 百分比定位：iOS Safari 底部工具栏出现/收起时
+  // 视口高度会变，用百分比会把提示和按钮拉开或叠住。
+  .story-feed-swipe-hint {
+    width: max-content;
+    max-width: 78vw;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.9rem;
+    background: rgba(12, 10, 18, 0.72);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-align: center;
+    pointer-events: none;
+    animation: story-feed-swipe-hint-float 1.4s ease-in-out infinite;
+  }
+
+  @keyframes story-feed-swipe-hint-float {
+    0%, 100% { transform: translateY(0); opacity: 0.78; }
+    50% { transform: translateY(-0.35rem); opacity: 1; }
+  }
+
   // 按钮层铺满整屏但本身不吃手势（否则拖拽/点击都会被它拦掉），
   // 只有里面的按钮自己 pointer-events: auto。
   // 位置对齐参考图：胶囊落在画面偏下约三成处，不是贴底。
@@ -359,8 +391,10 @@ onBeforeUnmount(teardownVideo)
     right: 0;
     bottom: 20%;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.75rem;
     pointer-events: none;
     z-index: 2;
   }
@@ -458,8 +492,9 @@ onBeforeUnmount(teardownVideo)
         border-radius: 0;
       }
 
-      // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮。
-      .story-cta-layer {
+      // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮；
+      // 提示层保留，让「向上滑动」提示在 PC 上也能显示。
+      .story-cta {
         display: none;
       }
     }

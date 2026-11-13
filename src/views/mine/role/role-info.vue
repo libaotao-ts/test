@@ -685,7 +685,7 @@ const roleMediaSource = task => {
   return task?.source || snapshot.source || (
     snapshot.storySessionId
       ? 'story'
-      : (snapshot.conversation ? 'chat' : 'character')
+      : (task?.conversationId || snapshot.conversation ? 'chat' : 'character')
   )
 }
 
@@ -847,7 +847,56 @@ const normalizeRoutePath = (value) => {
   return path.length > 1 ? path.replace(/\/+$/, '') : path
 }
 
+// 返回导航进行中：连续点击时忽略后续点击。
+// 手机上第一次返回可能还没渲染完（路由切换是异步的），用户会下意识再点一次；
+// 若每次都执行一次历史回退，就会把后面的历史记录连着退掉，
+// 表现为「聊天页和角色主页来回跳几下」，最后才停在某一页。
+const backNavigating = ref(false)
+let backFallbackTimer = null
+
+const resetBackNavigating = () => {
+  backNavigating.value = false
+  if (backFallbackTimer) {
+    clearTimeout(backFallbackTimer)
+    backFallbackTimer = null
+  }
+}
+
+// 按历史回退到来源页。
+// - back() 是异步的：导航确认前用户再点一次会被 backNavigating 挡住，避免一次退多条历史。
+// - 历史里可能压着重复的角色页（同一角色被 push 过两次）：一次 back() 仍停在角色页上，
+//   看起来像「没反应」。这时继续退，直到真正离开角色页。
+// - 历史里没有可回退的站内记录时 back() 不产生任何导航：兜底 replace 到目标页，
+//   避免按钮看起来「没反应」，让用户反复点击。
+const MAX_BACK_ATTEMPTS = 3
+const navigateBackToOrigin = (fallbackPath) => {
+  backNavigating.value = true
+  const startCharacterId = String(route.params.characterId || '')
+  let attempts = 0
+
+  const step = () => {
+    // 已经离开角色页（或组件已卸载、定时器被清掉）：返回完成
+    if (route.name !== 'character') return
+    // 用户在这期间自己切到了别的角色页：不要继续替用户回退
+    if (String(route.params.characterId || '') !== startCharacterId) {
+      backNavigating.value = false
+      return
+    }
+    if (attempts >= MAX_BACK_ATTEMPTS) {
+      backNavigating.value = false
+      router.replace(fallbackPath)
+      return
+    }
+    attempts += 1
+    router.back()
+    backFallbackTimer = setTimeout(step, 400)
+  }
+
+  step()
+}
+
 const goBackToChat = () => {
+  if (backNavigating.value) return
   const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
   const isInternalReturnPath = Boolean(
     returnTo
@@ -862,14 +911,22 @@ const goBackToChat = () => {
   const previousRoutePath = previousResolved?.matched?.length
     ? normalizeRoutePath(previousResolved.path)
     : ''
+  // 上一页是不是聊天页：从聊天进角色页时它才是真正的返回目标，
+  // 即使 returnTo 上的 query 和上一页不完全一致（故事会话清理等），也应该退回去。
+  const previousIsChat = previousResolved?.name === 'chat' || previousResolved?.name === 'chat-sidebar'
 
   if (isInternalReturnPath) {
     const returnPath = normalizeRoutePath(router.resolve(returnTo).path)
     // 上一页就是 returnTo 指向的页面：走真正的历史回退，不能 replace。
     // replace 会把当前角色页覆盖成聊天页，历史里留下两条相同的聊天记录，
     // 之后每次点击返回都像「没反应」，甚至被守卫重定向回角色页形成循环。
-    if (previousRoutePath && previousRoutePath !== currentPath && previousRoutePath === returnPath) {
-      router.back()
+    // 上一页仍是同一个角色页（历史里有重复项）时也一样：先把它退掉，
+    // 否则 replace 后角色页就压在聊天页后面，聊天页再点返回又会回到角色页。
+    const previousIsSameCharacter = Boolean(previousRoutePath && previousRoutePath === currentPath)
+    if (previousIsSameCharacter
+      || (previousRoutePath && previousRoutePath !== currentPath
+        && (previousRoutePath === returnPath || previousIsChat))) {
+      navigateBackToOrigin(returnTo)
       return
     }
     router.replace(returnTo)
@@ -877,15 +934,21 @@ const goBackToChat = () => {
   }
   // 从聊天页进来时直接回退，不能 push —— 否则历史里变成 chat → role → chat，
   // 两边的返回按钮会在这两个页面之间来回跳。
-  const isChatRoute = previousResolved?.name === 'chat' || previousResolved?.name === 'chat-sidebar'
-  if (isChatRoute && previousRoutePath !== currentPath) {
-    router.back()
+  if (previousIsChat && previousRoutePath !== currentPath) {
+    navigateBackToOrigin(`/${resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()}/chat`)
     return
   }
   // 直接打开角色页等没有聊天历史的情况，用 replace 落回聊天页，不新增历史。
   const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
   router.replace(`/${lang}/chat`)
 }
+
+// 已经离开角色页（返回成功 / 又进了别的页面）后解除锁和兜底定时器，下一次返回可以正常使用。
+// 仍停在角色页时不要清掉定时器：历史里可能有重复的角色页，需要继续退。
+watch(() => route.name, (name) => {
+  if (name !== 'character') resetBackNavigating()
+})
+onUnmounted(resetBackNavigating)
 
 // 点击创作者：官方创作者（user_info 只有 name）不跳转；
 // 有名字和头像时进入该创作者的创作者主页。
@@ -997,13 +1060,17 @@ onMounted(async() => {
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
   document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
 
+  // 记下进入时的角色：请求还没回来用户就可能已经返回聊天页了。
+  // 这时不能再按失败结果把已经离开的页面跳去首页，否则会覆盖用户刚做的返回，
+  // 造成聊天页 / 角色页来回跳。
+  const mountedCharacterId = String(route.params.characterId || '')
   const loaded = await fetchRoleCharacter()
   // 角色信息（含最新签名封面）就绪后再续一次，避免用过期封面当视频缩略图
   void refreshStaleMediaUrls()
 
   isLoadingRole.value = false
 
-  if (!loaded) {
+  if (!loaded && route.name === 'character' && String(route.params.characterId || '') === mountedCharacterId) {
     router.push('/')
   }
 })
@@ -1487,7 +1554,15 @@ const genderImg = (data) => {
 }
 
 const clickChat = () => {
-  enterCharacterChatPage(roleCharacter.value, chatArr.value)
+  // 从角色主页进聊天时，不要把角色主页留在聊天页后面：
+  // 上一页本来就是聊天页（角色主页是从聊天点开的）→ 直接退回去；
+  // 其他来源（探索页 / 外链打开）→ replace，否则聊天页点返回又会回到角色主页。
+  const previousPath = window.history.state?.back
+  const previousName = typeof previousPath === 'string' && previousPath.startsWith('/')
+    ? router.resolve(previousPath).name
+    : ''
+  const navigation = previousName === 'chat' || previousName === 'chat-sidebar' ? 'back' : 'replace'
+  enterCharacterChatPage(roleCharacter.value, chatArr.value, { navigation })
 }
 
 // make it move：带上当前图片跳到 AI Creation 的生视频工作区，建任务与扣费都由那边统一处理

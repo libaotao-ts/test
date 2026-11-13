@@ -73,7 +73,7 @@ const eventToChatMessage = (event, openingTs) => {
 }
 
 // events → 聊天页 session。返回的对象带 isStorySession 标记，
-// 聊天页用它识别剧场会话（发送时带 storymode、回复写回 events）。
+// 聊天页用它识别剧场会话（按普通聊天发请求，回复写回 events）。
 export const buildStoryChat = (record) => {
   if (!record) return null
 
@@ -127,6 +127,11 @@ const enqueueSync = (sessionId, task) => {
   return next
 }
 
+// 重新创建故事 / 离开剧场前等待聊天模式的事件写回完成。
+// StoryScene 自己有一条保存队列，聊天模式又有这条队列；如果只等前者，
+// 旧的 sessionRecord 快照会在聊天事件写回后再次保存，把刚追加的聊天记录覆盖掉。
+export const flushStoryChatSync = (sessionId) => syncQueues.get(sessionId) || Promise.resolve()
+
 const loadRecord = (sessionId, userId) =>
   getStorySession(resolveStoryScope(userId), sessionId)
 
@@ -159,12 +164,12 @@ export const editStoryChatEvent = ({ sessionId, userId, eventId, content, syncCa
 // 聊天模式里改的模型/记忆必须写回故事记录：再次进入聊天模式时
 // buildStoryChat 是用 record.model 重建会话的，只改聊天页的临时会话对象，
 // 回剧场再进来就会变回保存前的模型（记忆上限同理）。
-export const updateStoryChatModelSettings = ({ sessionId, userId, modelId, memoryLimit }) =>
+export const updateStoryChatModelSettings = ({ sessionId, userId, modelId, memoryLimit, globalEnabled }) =>
   enqueueSync(sessionId, async() => {
     if (!sessionId) return false
     const normalizedModelId = String(modelId || '').trim()
+    if (!normalizedModelId) return false
     const normalizedMemoryLimit = Number(memoryLimit)
-    if (!normalizedModelId || !Number.isFinite(normalizedMemoryLimit) || normalizedMemoryLimit <= 0) return false
     const record = await loadRecord(sessionId, userId)
     if (!record) return false
     const next = updateStoryRecordSnapshot(record, {
@@ -172,8 +177,14 @@ export const updateStoryChatModelSettings = ({ sessionId, userId, modelId, memor
       // 与剧场设置面板保存时的口径一致：同时记为这个故事自己的基础模型/记忆，
       // 之后关闭「套用所有角色」时恢复的就是这次保存的值。
       baseModel: normalizedModelId,
-      memoryLimit: normalizedMemoryLimit,
-      baseMemoryLimit: normalizedMemoryLimit
+      // 只修正模型时（记忆上限拿不到有效值）不覆盖原有记忆设置
+      ...(Number.isFinite(normalizedMemoryLimit) && normalizedMemoryLimit > 0
+        ? { memoryLimit: normalizedMemoryLimit, baseMemoryLimit: normalizedMemoryLimit }
+        : {}),
+      // 记录本次保存是否套用全局，进入故事时据此恢复
+      ...(typeof globalEnabled === 'boolean'
+        ? { settings: { storyModelAppliesGlobal: globalEnabled } }
+        : {})
     })
     await saveStorySession(record.scope, next, { touchUpdatedAt: false })
     return true

@@ -199,6 +199,7 @@ watch(
     if (route.name === 'story-scene') {
       const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
       if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
+      else mainStore.clearStorySceneReturnTo()
       if (route.query.sessionId) mainStore.touchStorySceneSession(String(route.query.sessionId))
       return
     }

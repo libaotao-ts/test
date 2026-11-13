@@ -599,19 +599,6 @@ onBeforeUnmount(() => {
 
       .logo-col {
         margin-bottom: 8px;
-
-        .logo-brand .logo-text {
-          font-size: 18px;
-        }
-
-        .discord-link,
-        .social-more-button {
-          width: 26px;
-        }
-
-        .social-more-button {
-          width: 30px;
-        }
       }
     }
 
@@ -730,10 +717,6 @@ onBeforeUnmount(() => {
 
         span:nth-child(1) {
           color: #ffb800;
-        }
-
-        span:nth-child(2) {
-          color: #fff;
         }
       }
 

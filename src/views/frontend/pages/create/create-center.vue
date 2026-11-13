@@ -237,23 +237,25 @@
           </div>
         </div>
 
-        <!-- 背景故事 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.background') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="background"
-            type="textarea"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.backgroundPlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
-            <span>{{ $t('create.aiWriter') }}</span>
+        <!-- 背景故事（人设模式下隐藏：人设不需要背景故事） -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.background') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
           </div>
-        </div>
+
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="background"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.backgroundPlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div>
+          </div>
+        </template>
 
         <!-- 对话风格（人设模式下隐藏） -->
         <template v-if="!isPersona">
@@ -1829,7 +1831,9 @@ const submit = async() => {
     return
   }
 
-  if (!background.value.trim()) {
+  // 人设模式下「背景故事」输入框是隐藏的（见模板 v-if="!isPersona"），
+  // 再要求必填会让人设永远提交不了 —— 跳过该校验
+  if (!isPersona.value && !background.value.trim()) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackstory'),

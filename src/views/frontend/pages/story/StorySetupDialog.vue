@@ -204,7 +204,7 @@ const onEnter = async() => {
 
     // 进弹窗后、真正建会话前再查一次：从 feed 点进来时已经查过，但用户可能在弹窗停留期间
     // 另一个标签页/入口已经为该角色建过会话，这里挡住「重复建会话」。
-    const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid)
+    const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid, props.character._id)
     if (token !== requestToken) return
     if (existing?.sessionId) {
       // 先把目标记录交给新剧场实例，让它不用等 IndexedDB 再渲染。
@@ -264,6 +264,8 @@ const onEnter = async() => {
       baseMemoryLimit: followsGlobal ? globalMemoryLimit : 0,
       memoryLimit: followsGlobal ? globalMemoryLimit : 0,
       topic: Array.isArray(res?.topic) ? res.topic : [],
+      // 新故事是否一开始就套用全局模型；进入故事时据此恢复套用状态
+      settings: { storyModelAppliesGlobal: followsGlobal },
       opening: openingMessage ? { ...openingMessage, image: openingImage } : { content: '', image: openingImage }
     })
     await saveStorySession(scope, sessionRecord)

@@ -503,9 +503,11 @@ import {
 } from '@/utils/chatRightSidebarTab'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 
 
 const isPersonaLoaded = ref(false)
+const isMobel = useMediaQuery('(max-width: 767px)')
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -1108,7 +1110,7 @@ const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
   const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
-    applyAutoGemToAll.value = true
+    applyAutoGemToAll.value = Boolean(store.autoGenGlobalEnabled)
     // 弹窗 Teleport 到 body，标记其为侧栏内的确认流程，避免点击复选框 / 按钮时收起侧栏。
     setStore.sidebarDialogOpen = true
     showAutoGemDialog.value = true
@@ -1266,13 +1268,18 @@ const clickGalleryImage = (item, index) => {
 }
 
 const gotoRole = () => {
+  const characterId = String(displayCharacter.value?.uuid || '').trim()
+  if (!characterId) return
+  // 手机端右侧栏是整屏浮层：进角色页前先收起，返回聊天时才能直接看到聊天内容，
+  // 不会停在「看起来还像角色资料」的侧栏上。
+  if (isMobel.value) setStore.showChatRight = false
   // 必须显式带语言前缀：无前缀路径会被路由守卫补一次前缀并多记一条历史，
   // 角色页返回时就会在聊天页和角色页之间来回弹。
   const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
   // 带上 returnTo：角色主页的左上角显示「返回」而不是「首页」，点返回回到当前聊天。
   router.push({
     name: 'character',
-    params: { lang, characterId: displayCharacter.value.uuid },
+    params: { lang, characterId },
     query: { returnTo: route.fullPath }
   })
 }

@@ -20,6 +20,7 @@
         :mount-image="!setupCharacter && (mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index))"
         :preload-video="!setupCharacter && index === windowIndex"
         :muted="isMuted"
+        :show-swipe-hint="showSwipeHint && index === 0"
         @media-ready="openMediaWindow"
         @start="onStart"
       />
@@ -204,6 +205,23 @@ const {
 } = useStoryFeed()
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
+// 只有「进入 Story 流并重新获取首批数据」才显示提示；向下翻页加载更多不重新显示。
+const shouldShowSwipeHintAfterLoad = ref(true)
+const showSwipeHint = ref(false)
+
+// 首批数据加载完成（loading → ready）时才把提示放出来：
+// 初始化、从其他页面重新进入并刷新都会走这里，而下滑翻页不会改 status。
+watch(status, (next, previous) => {
+  if (next !== 'ready' || previous === 'ready' || !shouldShowSwipeHintAfterLoad.value) return
+  shouldShowSwipeHintAfterLoad.value = false
+  showSwipeHint.value = characters.value.length > 0
+})
+
+// 从第一张滑到下一张就不再提示；回到第一张也不重新出现。
+watch(windowIndex, (index, previousIndex) => {
+  if (previousIndex === 0 && index > 0) showSwipeHint.value = false
+})
+
 const activeCharacter = computed(() => characters.value[playIndex.value] || null)
 const isInitialMediaIndex = (index) => index === windowIndex.value || index === windowIndex.value + 1
 const isNormalMediaIndex = (index) => Math.abs(index - windowIndex.value) <= 2
@@ -233,10 +251,11 @@ const resetMediaWindow = () => {
 const refreshFeedOnActivate = ref(false)
 
 // Story 流由 KeepAlive 缓存：从探索页等外部页面回来时刷新，
-// 但从剧场返回时保留原列表和滚动位置。
+// 但从剧场返回时保留原列表、当前位置和当前提示状态。
 watch(() => route.name, (name, previousName) => {
   if (name !== 'story' || !previousName || previousName === 'story' || previousName === 'story-scene') return
   refreshFeedOnActivate.value = true
+  shouldShowSwipeHintAfterLoad.value = true
 })
 
 const pauseFeedVideos = () => {
@@ -295,6 +314,8 @@ const preloadStoryMedia = (character) => {
 //（有历史会话也由简介页那一步去恢复，不再直接跳过简介）。
 const onStart = async(character) => {
   if (!character?.uuid || startingUuid.value) return
+  // 点了「开始你的故事」就等于已经会操作这一屏了，提示不再出现
+  showSwipeHint.value = false
   pendingReturnCharacterId.value = String(character.uuid || character._id || '')
   preloadStoryMedia(character)
   logEvent('click_story_start', { character: character.uuid })
@@ -307,7 +328,7 @@ const onStart = async(character) => {
   startingUuid.value = character.uuid
   try {
     const scope = resolveStoryScope(user.value?.user_id)
-    const latest = await findLatestStorySessionByCharacter(scope, character.uuid)
+    const latest = await findLatestStorySessionByCharacter(scope, character.uuid, character._id)
     if (latest?.sessionId) {
       logEvent('story_resume_from_feed', { character: character.uuid, conversation: latest.conversationId || '' })
       goToScene(latest.sessionId)

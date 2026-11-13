@@ -305,6 +305,7 @@
         :inert="!settingsOpen"
         :character="character"
         :user-id="user?.user_id || ''"
+        :story-session-id="ownSessionId"
         :personas="personas"
         :selected-persona-id="selectedPersonaId"
         :models="models"
@@ -319,6 +320,7 @@
         :persona-error="personaError"
         :model-error="modelError"
         :upload-error="uploadError"
+        :recreating="recreating"
         @close="settingsOpen = false"
         @open-model="openStoryModelPanel"
         @select-persona="selectPersona"
@@ -327,6 +329,7 @@
         @upload="uploadBackground"
         @restore="restoreBackground"
         @open-story="openOtherStory"
+        @recreate="recreateStory"
       />
     </div>
 
@@ -421,7 +424,8 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import VueEasyLightbox from 'vue-easy-lightbox'
-import { buildStoryChat } from '@/utils/story/storyChatAdapter'
+import { buildStoryChat, flushStoryChatSync } from '@/utils/story/storyChatAdapter'
+import { waitForStoryChatRequests } from '@/utils/story/storyChatRequests'
 import { rememberStoryChatHandoff } from '@/utils/story/storyChatHandoff'
 import { appendCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
@@ -435,6 +439,8 @@ import ModelPanel from '@/views/frontend/pages/chat/ModelPanel.vue'
 import {
   deleteStorySession,
   findLatestStorySessionByCharacter,
+  createStorySessionId,
+  createStorySessionRecord,
   getStorySession,
   listStorySessions,
   resolveStoryScope,
@@ -935,13 +941,24 @@ const models = ref([])
 const personaLoading = ref(false)
 const modelLoading = ref(false)
 const settingsBusy = ref(false)
+const recreating = ref(false)
 const uploading = ref(false)
 const personaError = ref('')
 const modelError = ref('')
 const uploadError = ref('')
 
+// 共享的 storyScene 快照可能还停在别的故事上（keep-alive 缓存实例、刚切换过来时）。
+// 只有快照属于本实例时，才能拿它的 conversation 去读/写模型设置，
+// 否则会把上一个故事的会话当成自己的，模型面板会显示成别人的/全局的模型。
+const sceneBelongsToInstance = computed(() => (
+  Boolean(ownSessionId) && String(scene.value.sessionId || '') === ownSessionId
+))
+
 // 模型/记忆和聊天页同一套解析：跟随全局 > 会话已保存的值 > 滑块下限（兜底 4k）
-const storyConversationId = computed(() => scene.value.conversation || '')
+const storyConversationId = computed(() => (
+  String(sessionRecord.value?.conversationId || '')
+  || (sceneBelongsToInstance.value ? String(scene.value.conversation || '') : '')
+))
 const storyGlobalModel = computed(() => resolveGlobalModelState(characterStore, storyConversationId.value))
 // 默认模型：优先「精髓 / essence」，其次 id=1，最后列表第一个。
 // id=1 在这套模型目录里是「神諭」，不能直接当默认；
@@ -971,6 +988,28 @@ const resolveStoryBaseModelId = (record) => {
   return explicitBase || findDefaultStoryModelId()
 }
 const storyBaseModelId = computed(() => resolveStoryBaseModelId(sessionRecord.value))
+// 这条故事自己保存过的模型（不套用全局时用）。
+// 判定依据：记录里明确标记「不套用全局」，或按会话显式保存的模型与当前全局模型不同。
+// 返回空串表示没有自己的设置，应该跟随全局。
+// 这样即使 store 里的「已退出全局」标记丢了（例如别处保存套用全局时被清空），
+// 也不会把用户自己设的模型退回成全局（套用）模型。
+const resolveSavedOwnStoryModel = () => {
+  const conversationId = storyConversationId.value || String(sessionRecord.value?.conversationId || '')
+  if (!conversationId) return ''
+  const record = sessionRecord.value || {}
+  const explicitModel = characterStore.isConversationModelExplicit(conversationId)
+    ? String(characterStore.conversationModelSnapshots?.[conversationId] || '')
+    : ''
+  const globalModelId = String(characterStore.allCharactersModelId || '')
+  const flag = record?.settings?.storyModelAppliesGlobal
+  // 新记录以标记为准；老记录没有标记时，用「显式保存的模型 ≠ 当前全局模型」推断
+  const flaggedOwn = flag === false
+  const inferredOwn = typeof flag !== 'boolean'
+    && Boolean(explicitModel)
+    && explicitModel !== globalModelId
+  if (!flaggedOwn && !inferredOwn) return ''
+  return String(record.baseModel || explicitModel || record.model || '')
+}
 // 关闭全局后要恢复的「会话自己的记忆上限」，和普通聊天一致：
 // 优先记录里保存的 base，其次本地快照，最后才是记录里的有效值。
 const storyBaseMemoryLimit = computed(() => (
@@ -1007,7 +1046,16 @@ const avatarSrcRaw = computed(() => {
 // 兜底图只走安全字段：photos[] 每项带 paid/price，退到 ultra_hd 会把付费锁图放出来
 watch(displayedBackgroundSrc, (v) => { imageSrc.value = v || IMG_DEFAULT }, { immediate: true })
 watch(avatarSrcRaw, (v) => { avatarSrc.value = v || IMG_DEFAULT }, { immediate: true })
-watch([autoSceneImage, customBackgroundSrc], () => { persistSession() })
+// 激活恢复期间（还没从仓库读回最新记录）不能落库：
+// 共享的 storyScene 快照一变，autoSceneImage 就会跟着变并触发下面的 watcher，
+// 此时 sessionRecord 还停在离开剧场那一刻，会把聊天模式刚写回的新模型/记忆
+// 用旧值覆盖掉（表现为「回来后又变回改之前的模型」）。
+let sceneHydrating = false
+
+watch([autoSceneImage, customBackgroundSrc], () => {
+  if (sceneHydrating) return
+  persistSession()
+})
 watch(() => route.query.sessionId, async(value) => {
   const sessionId = String(value || '')
   // 被 keep-alive 缓存的非当前实例也会收到全局路由变化。它们不能去加载别的故事：
@@ -1323,6 +1371,48 @@ const checkStoryNickname = async() => {
 
 const applySessionRecord = (record) => {
   autoSceneImageLocal.value = null
+  // 故事自己保存的「是否套用全局模型」：story 记录里没有这个标记的是老记录，
+  // 保持原有行为；有标记时按记录恢复会话的套用状态，
+  // 否则 store 里的标记丢失后会退回全局（套用）模型，看起来像改的模型没保存。
+  const storyAppliesGlobal = record?.settings?.storyModelAppliesGlobal
+  if (record?.conversationId && typeof storyAppliesGlobal === 'boolean') {
+    if (storyAppliesGlobal) characterStore.clearConversationGlobalModelDisabled(record.conversationId)
+    else characterStore.setConversationGlobalModelDisabled(record.conversationId, true)
+  } else if (record?.conversationId) {
+    // 老记录没有标记：用「按会话显式保存的模型 ≠ 当前全局模型」推断为不套用
+    const explicitSavedModel = characterStore.isConversationModelExplicit(record.conversationId)
+      ? String(characterStore.conversationModelSnapshots?.[record.conversationId] || '')
+      : ''
+    const globalModelId = String(characterStore.allCharactersModelId || '')
+    if (explicitSavedModel && explicitSavedModel !== globalModelId) {
+      characterStore.setConversationGlobalModelDisabled(record.conversationId, true)
+    }
+  }
+  // 用户显式保存过的模型/记忆是权威值：故事记录可能被别的入口
+  // （聊天模式 / 旧快照落库）覆盖成修改前的值。
+  // 这里以 store 里的显式保存为准修正记录，并回写一次，
+  // 避免「切换故事回来后又变回改之前的模型」。
+  let needsModelRepair = false
+  if (record?.conversationId) {
+    const conversationId = record.conversationId
+    if (record.model && characterStore.isConversationModelExplicit(conversationId)) {
+      // 直接读按会话保存的快照，不用 getConversationBaseModel：
+      // 后者会优先读 chatArr 里那份旧的故事会话 item，反而拿不到用户最后一次保存的值。
+      const savedModel = String(characterStore.conversationModelSnapshots?.[conversationId] || '')
+      if (savedModel && savedModel !== String(record.model)) {
+        record = { ...record, model: savedModel, baseModel: savedModel }
+        needsModelRepair = true
+      }
+    }
+    if (characterStore.isConversationMemoryExplicit(conversationId)) {
+      const savedMemory = Number(characterStore.getConversationBaseMemoryLimit(conversationId) || 0)
+      if (isValidMemoryLimit(savedMemory)
+        && Number(record.baseMemoryLimit || record.memoryLimit || 0) !== savedMemory) {
+        record = { ...record, memoryLimit: savedMemory, baseMemoryLimit: savedMemory }
+        needsModelRepair = true
+      }
+    }
+  }
   sessionRecord.value = record
   if (record.conversationId) {
     if (record.model) characterStore.setConversationModel(record.model, record.conversationId, false)
@@ -1380,6 +1470,17 @@ const applySessionRecord = (record) => {
   void scrollStoryToBottom(true)
   // 故事记录就绪后再检查昵称/人设，新用户不会漏掉创建引导
   void checkStoryNickname()
+  // 用 store 里的显式设置修正过记录时，回写一次，后续从聊天模式重建才不会拿到旧模型
+  if (needsModelRepair) {
+    void persistSession({
+      model: record.model || '',
+      baseModel: record.model || '',
+      memoryLimit: Number(record.baseMemoryLimit || record.memoryLimit || 0),
+      baseMemoryLimit: Number(record.baseMemoryLimit || record.memoryLimit || 0)
+    }, { touchUpdatedAt: false })
+  }
+  // 全新会话只有开场白：进场后自动调用一次 chat 推进第一拍
+  void maybeAutoStartNewStory(record)
 }
 
 const goToScene = (sessionId) => router.replace({
@@ -1397,6 +1498,140 @@ const pushOtherStoryScene = (sessionId, record = null) => {
     params: route.params.lang ? { lang: route.params.lang } : {},
     query: { sessionId }
   })
+}
+
+// 聊天模式的临时会话（chatArr 里的 isStorySession）曾经是最后一份可见数据。
+// 如果 Story 仓库里的 events 因为旧版本的快照覆盖丢了，进入聊天模式前先把临时会话里
+// 多出来的消息补回仓库，避免又被 buildStoryChat 用缺事件的记录覆盖掉。
+const recoverStoryEventsFromChatCache = (record) => {
+  if (!record?.sessionId) return record
+  const cached = characterStore.chatArr.find((item) => item?.isStorySession
+    && String(item.storySessionId || '') === String(record.sessionId))
+  const messages = Array.isArray(cached?.messages) ? cached.messages : []
+  if (!messages.length) return record
+
+  const events = Array.isArray(record.events) ? record.events : []
+  const knownIds = new Set(events.map((event) => event?.id).filter(Boolean))
+  const knownTexts = new Set(events
+    .filter((event) => event?.content)
+    .map((event) => `${event.role || 'assistant'}:${String(event.content).trim()}`))
+  const eventMediaKeys = (event) => [
+    ...(Array.isArray(event?.images) ? event.images : []),
+    event?.image,
+    event?.taskImg,
+    event?.taskVideo,
+    event?.video
+  ].filter(Boolean).map(String)
+  const knownMedia = new Set(events.flatMap(eventMediaKeys))
+  const recovered = []
+
+  messages.forEach((message, index) => {
+    const role = message?.type ? 'user' : 'assistant'
+    const content = String(message?.content || message?.message?.content || '').trim()
+    const image = String(message?.image || message?.message?.image || '')
+    const taskImg = String(message?.taskImg || '')
+    const taskVideo = String(message?.taskVideo || '')
+    const video = String(message?.video || '')
+    const mediaKeys = [
+      ...(Array.isArray(message?.images) ? message.images : []),
+      image,
+      taskImg,
+      taskVideo,
+      video
+    ].filter(Boolean).map(String)
+    if (!content && !mediaKeys.length) return
+    const id = String(message?.storyEventId || message?.id || message?.message?.id || '')
+    const recoveredId = id || `recovered:${record.sessionId}:${index}:${Date.now()}`
+    const textKey = `${role}:${content}`
+    if ((id && knownIds.has(id))
+      || (content && knownTexts.has(textKey))
+      || mediaKeys.some((key) => knownMedia.has(key))) return
+    knownIds.add(recoveredId)
+    if (content) knownTexts.add(textKey)
+    mediaKeys.forEach((key) => knownMedia.add(key))
+    recovered.push({
+      id: recoveredId,
+      ts: Number(message?.ts) || Date.now(),
+      type: role === 'user' ? 'user-custom' : 'assistant-beat',
+      role,
+      source: 'chat-mode-recovered',
+      content,
+      image,
+      images: Array.isArray(message?.images) ? message.images.filter(Boolean) : (image ? [image] : []),
+      taskImg,
+      taskVideo,
+      video,
+      choices: []
+    })
+  })
+
+  if (!recovered.length) return record
+  const merged = [...events, ...recovered].sort((a, b) => (Number(a?.ts) || 0) - (Number(b?.ts) || 0))
+  return { ...record, events: merged }
+}
+
+const recreateStory = async() => {
+  if (recreating.value || !character.value?.uuid || !user.value?.user_id) return
+  recreating.value = true
+  stopAuto()
+  try {
+    const previousSessionId = String(sessionRecord.value?.sessionId || ownSessionId || '')
+    // 先等待聊天模式的事件写回，再从仓库重新读取旧 Story。
+    // 返回剧场后旧实例可能还握着进入聊天前的旧快照，必须先 hydrate 最新事件，
+    // 否则下面的 flushSessionPersistence 会用旧快照覆盖刚刚聊的几句话。
+    await waitForStoryChatRequests(previousSessionId)
+    await flushStoryChatSync(previousSessionId)
+    await syncSessionFromRepository({ force: true })
+    const recoveredRecord = recoverStoryEventsFromChatCache(sessionRecord.value)
+    if (recoveredRecord !== sessionRecord.value) {
+      await persistSession({ events: recoveredRecord.events }, { replaceEvents: true })
+    }
+    await flushSessionPersistence()
+    const response = await userChat({
+      storymode: true,
+      userId: user.value.user_id,
+      character: character.value.uuid,
+      model: storyModel.value || sessionRecord.value?.model || '',
+      auto_gen: autoSceneImage.value
+    }, { silent: true, forceNonStream: true })
+    if (parseActionParams(response?.action).type === 'store') {
+      goToStoreFromAction()
+      return
+    }
+    const sessionId = createStorySessionId()
+    const opening = response?.message || null
+    const record = createStorySessionRecord({
+      scope: historyScope.value || resolveStoryScope(user.value.user_id),
+      userId: user.value.user_id,
+      sessionId,
+      character: character.value,
+      conversationId: response?.conversation || '',
+      model: storyModel.value || sessionRecord.value?.model || '',
+      baseModel: storyModel.value || sessionRecord.value?.baseModel || '',
+      baseMemoryLimit: storyMemoryLimit.value || sessionRecord.value?.baseMemoryLimit || 0,
+      memoryLimit: storyMemoryLimit.value || sessionRecord.value?.memoryLimit || 0,
+      persona: sessionRecord.value?.persona || null,
+      topic: Array.isArray(response?.topic) ? response.topic : [],
+      settings: {
+        autoSceneImage: autoSceneImage.value,
+        // 新会话默认跟随当前的全局设置
+        storyModelAppliesGlobal: resolveGlobalModelState(characterStore, response?.conversation || '').applies
+      },
+      opening: opening ? { ...opening, image: response?.image || opening.image || '' } : {
+        content: '',
+        image: response?.image || ''
+      }
+    })
+    await saveStorySession(record.scope, record)
+    setStore.storyScenePendingRecord = record
+    rememberStoryChatHandoff(sessionId)
+    goToScene(sessionId)
+  } catch (error) {
+    console.error('重新创建故事失败:', error)
+    ElMessage.error(t('story.createFailed'))
+  } finally {
+    recreating.value = false
+  }
 }
 
 // 只查看：读取完整记录给面板展示逐条消息，不动当前剧场、不改路由
@@ -1488,7 +1723,7 @@ const resumeHistorySession = async(item) => {
 // 右侧栏「其他故事」点击：和故事流里点「開始你的故事」走同一条路径 ——
 // 这个角色有历史会话就直接回到那条会话，没有就先打开「进入剧场」页。
 const openOtherStory = async(character) => {
-  const uuid = character?.uuid
+  const uuid = character?.uuid || character?._id
   if (!uuid) return
   // 自动播放会推进服务端剧情，点开别的故事前必须先停
   stopAuto()
@@ -1496,7 +1731,7 @@ const openOtherStory = async(character) => {
   try {
     // 切走之前先把当前会话落盘，避免最后几拍丢掉
     await flushSessionPersistence()
-    const latest = await findLatestStorySessionByCharacter(scope, uuid)
+    const latest = await findLatestStorySessionByCharacter(scope, uuid, character?._id)
     if (latest?.sessionId) {
       pushOtherStoryScene(latest.sessionId, latest)
       return
@@ -1505,7 +1740,7 @@ const openOtherStory = async(character) => {
     // 读历史失败不能当成「没有历史」直接建会话，退回到让用户自己确认的进场页
     console.error('查询角色故事会话失败:', err)
   }
-  setupCharacter.value = character
+  setupCharacter.value = character?.uuid ? character : { ...character, uuid }
 }
 
 const goToStoreFromAction = () => {
@@ -1538,9 +1773,32 @@ let saveChain = Promise.resolve()
 // 保存任务保留一份未吞异常的 Promise，供离开页面前的 flush 感知最后一次保存失败。
 let lastSave = Promise.resolve()
 
-const persistSession = (patch = {}, { touchUpdatedAt = true } = {}) => {
+// 剧场和聊天模式各有一条保存队列，且都按「整条记录」写入。
+// 剧场实例手里的 events 可能停在进入聊天模式之前；如果直接整条覆盖，
+// 聊天模式刚追加的几句话就会被旧快照抹掉。这里把仓库里多出来的事件并回来，
+// 只有明确的删除（撤回失败消息等）才允许整体替换。
+const mergeStoryEvents = (draftEvents, storedEvents) => {
+  const draft = Array.isArray(draftEvents) ? draftEvents : []
+  const draftIds = new Set(draft.map((event) => event?.id).filter(Boolean))
+  const extras = (Array.isArray(storedEvents) ? storedEvents : [])
+    .filter((event) => event?.id && !draftIds.has(event.id))
+  if (!extras.length) return draft
+  return [...draft, ...extras].sort((a, b) => (Number(a?.ts) || 0) - (Number(b?.ts) || 0))
+}
+
+const persistSession = (patch = {}, { touchUpdatedAt = true, replaceEvents = false } = {}) => {
   const current = sessionRecord.value
   if (!current || !historyScope.value) return Promise.resolve()
+  // 被 keep-alive 缓存的非当前实例只能读，不能再把自己的旧快照写回仓库：
+  // 它的 sessionRecord 可能停在离开剧场那一刻，写入会把之后在别处产生的事件覆盖掉。
+  if (!isCurrentScene()) return Promise.resolve()
+  // 这次保存是否显式改了模型/记忆。没有显式改时，落库前用仓库里的最新值兜底：
+  // 聊天模式改完模型后，本实例的内存快照可能还是旧的（还没重新读到仓库），
+  // 一次普通的事件保存就会把旧模型写回去。
+  const patchHasModel = Object.prototype.hasOwnProperty.call(patch, 'model')
+  const patchHasBaseModel = Object.prototype.hasOwnProperty.call(patch, 'baseModel')
+  const patchHasMemory = Object.prototype.hasOwnProperty.call(patch, 'memoryLimit')
+    || Object.prototype.hasOwnProperty.call(patch, 'baseMemoryLimit')
   // 和普通聊天一致：记录里保存会话自己的记忆上限（base），而不是全局套用后的
   // 有效值。关闭「套用」时恢复的就是这里存的值。
   const baseMemoryLimit = Number(patch.baseMemoryLimit || current.baseMemoryLimit || current.memoryLimit || 0)
@@ -1555,6 +1813,7 @@ const persistSession = (patch = {}, { touchUpdatedAt = true } = {}) => {
     baseMemoryLimit,
     settings: {
       ...(current.settings || {}),
+      ...(patch.settings || {}),
       autoSceneImage: autoSceneImage.value,
       customBackgroundSrc: customBackgroundSrc.value
     },
@@ -1575,7 +1834,28 @@ const persistSession = (patch = {}, { touchUpdatedAt = true } = {}) => {
   // raw 保留失败信息给当前调用方；saveChain 只保留已处理的尾部，保证后续保存和
   // 未 await 的调用不会被一次失败打断。这个结构与 storySessionRepository 的队列语义一致。
   const raw = saveChain.then(async() => {
-    const saved = await saveStorySession(historyScope.value, next, { touchUpdatedAt })
+    let toSave = next
+    if (!replaceEvents) {
+      // 读取仓库最新记录，把聊天模式等其它入口追加的事件并回来
+      const stored = await getStorySession(historyScope.value, next.sessionId)
+      const mergedEvents = mergeStoryEvents(next.events, stored?.events)
+      if (mergedEvents !== next.events) {
+        toSave = { ...next, events: mergedEvents }
+      }
+      // 没有显式改模型/记忆时，以仓库里的最新值为准：
+      // 本实例内存里的这份可能已经落后于聊天模式的写回，
+      // 直接用它会把人刚改好的模型/记忆覆盖回旧值。
+      if (stored) {
+        toSave = {
+          ...toSave,
+          model: patchHasModel ? toSave.model : (stored.model || toSave.model),
+          baseModel: patchHasBaseModel ? toSave.baseModel : (stored.baseModel || toSave.baseModel),
+          memoryLimit: patchHasMemory ? toSave.memoryLimit : (stored.memoryLimit || toSave.memoryLimit),
+          baseMemoryLimit: patchHasMemory ? toSave.baseMemoryLimit : (stored.baseMemoryLimit || toSave.baseMemoryLimit)
+        }
+      }
+    }
+    const saved = await saveStorySession(historyScope.value, toSave, { touchUpdatedAt })
     // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
     if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
     return saved
@@ -1618,7 +1898,7 @@ const removeSessionEvent = (eventId) => {
   const events = current.events || []
   const remaining = events.filter((item) => item?.id !== eventId)
   if (remaining.length === events.length) return Promise.resolve()
-  return persistSession({ events: remaining }).catch((err) => {
+  return persistSession({ events: remaining }, { replaceEvents: true }).catch((err) => {
     console.error('回滚用户事件失败:', err)
     return undefined
   })
@@ -1649,11 +1929,18 @@ const uploadBackground = async(file) => {
 
 const loadModels = async({ force = false, initialize = false } = {}) => {
   if ((!force && models.value.length) || modelLoading.value) return
+  // 快照还没切到本实例（刚进场、共享 scene 仍是上一个故事）时不能读模型：
+  // 否则会话 ID 对不上，面板会把全局/上一个故事的模型当成这条故事的。
+  if (!sceneBelongsToInstance.value) return
   const conversationId = scene.value.conversation || ''
   if (!conversationId) return
   modelLoading.value = true
   modelError.value = ''
   try {
+    // 这条故事自己保存过的模型优先：它是用户明确选过的，不能被全局套用覆盖。
+    // 先于 globalState 计算，这样 globalState.applies 也会是 false（不再按全局模型展示）。
+    const savedOwnModel = resolveSavedOwnStoryModel()
+    if (savedOwnModel) characterStore.setConversationGlobalModelDisabled(conversationId, true)
     // 记忆上限和聊天页同一套优先级：跟随全局 > 会话已保存 > 默认值
     const savedMemoryLimit = characterStore.getConversationBaseMemoryLimit(conversationId)
     const globalState = resolveGlobalModelState(characterStore, conversationId)
@@ -1686,7 +1973,8 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
     const defaultModelId = findDefaultStoryModelId(models.value)
     // 跟随全局时用全局模型，否则沿用会话自己的 / 后端默认
     const globalModelId = globalState.applies && validIds.has(globalState.modelId) ? globalState.modelId : ''
-    const nextModelId = globalModelId
+    const nextModelId = (validIds.has(savedOwnModel) ? savedOwnModel : '')
+      || globalModelId
       || (validIds.has(localModelId) ? localModelId : '')
       || (validIds.has(String(serverModelId ?? '')) ? serverModelId : '')
       || defaultModelId
@@ -1697,8 +1985,9 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
       storyModel.value = nextModelId
       if (sessionRecord.value) await persistSession({ model: nextModelId }, { touchUpdatedAt: false })
     }
-    // 跟随全局时必须显示/使用全局模型，否则面板显示和实际请求对不上
-    if (globalModelId) storyModel.value = globalModelId
+    // 有自己的保存值时始终显示自己的模型；只有完全跟随全局时才显示全局模型
+    if (savedOwnModel && validIds.has(savedOwnModel)) storyModel.value = savedOwnModel
+    else if (globalModelId) storyModel.value = globalModelId
 
     storyMemoryLimit.value = characterStore.getConversationMemoryLimit(conversationId)
     // 记录里存的是「会话自己的」记忆上限，不是全局套用后的值：
@@ -1740,6 +2029,7 @@ const loadPersonas = async() => {
 }
 
 const loadSettingsData = async() => {
+  if (!sceneBelongsToInstance.value) return
   if (!storyModel.value) {
     await loadModels({ initialize: true })
   }
@@ -1758,15 +2048,18 @@ watch(
 )
 
 // 进入剧场后右侧栏默认展开（仅宽屏）。用户手动关掉后不再自动弹回。
+// 必须以「共享快照已经切到本实例」为前提：缓存实例也会收到 ready 的变化，
+// 提前展开会拿上一个故事的会话去加载模型。
 let sidePanelAutoOpened = false
-watch([ready, isWideScreen], ([isReady, wide]) => {
-  if (!isReady || !wide || sidePanelAutoOpened) return
+watch([ready, isWideScreen, sceneBelongsToInstance], ([isReady, wide, isOwn]) => {
+  if (!isReady || !wide || sidePanelAutoOpened || !isOwn) return
   sidePanelAutoOpened = true
   settingsOpen.value = true
   loadSettingsData()
 }, { immediate: true })
 
 const openStoryModelPanel = async() => {
+  if (!sceneBelongsToInstance.value) return
   await loadModels({ force: true })
   storyModelPanelOpen.value = true
 }
@@ -1805,7 +2098,7 @@ const setStoryAutoGenState = (enabled) => {
 
 const onToggleAutoSceneImage = (enabled) => {
   if (enabled) {
-    applyAutoImageToAll.value = true
+    applyAutoImageToAll.value = Boolean(characterStore.autoGenGlobalEnabled)
     showAutoImageDialog.value = true
     return
   }
@@ -1824,8 +2117,9 @@ const confirmAutoImageDialog = () => {
 }
 
 const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
-  const conversationId = scene.value.conversation || ''
-  if (!conversationId || storyModelSaving.value) return
+  // 用本实例自己的会话 ID，不能直接读共享快照（可能还停在上一个故事上）
+  const conversationId = storyConversationId.value
+  if (!conversationId || !sceneBelongsToInstance.value || storyModelSaving.value) return
   storyModelSaving.value = true
   modelError.value = ''
   try {
@@ -1848,7 +2142,10 @@ const saveStoryModelPanel = async({ modelId, memoryLimit, globalEnabled }) => {
       // 下次进入这个故事、或之后关闭「套用全局」，面板显示的就是这次保存的值，
       // 而不是套用之前那份旧设置。
       baseModel: storyModel.value,
-      baseMemoryLimit: storyMemoryLimit.value
+      baseMemoryLimit: storyMemoryLimit.value,
+      // 记住这次保存是否套用全局：下次进入这个故事时据此恢复套用状态，
+      // 避免 store 里的按会话标记丢失后退回全局模型。
+      settings: { storyModelAppliesGlobal: Boolean(globalEnabled) }
     })
     storyModelPanelOpen.value = false
   } catch (err) {
@@ -1972,7 +2269,7 @@ const goToStoryFeed = () => router.replace({
   params: route.params.lang ? { lang: route.params.lang } : {}
 })
 
-const syncSessionFromRepository = async() => {
+const syncSessionFromRepository = async({ force = false } = {}) => {
   const scope = historyScope.value
   // 实例自己的 sessionId 才是权威：缓存实例的 sessionRecord 可能是别的会话
   // （从历史恢复时被写进来的），拿它查记录会同步错故事。
@@ -1980,29 +2277,40 @@ const syncSessionFromRepository = async() => {
   if (!scope || !sessionId) return
   const latest = await getStorySession(scope, sessionId)
   if (!latest) return
-  // revision 只在同一条会话内可比。跨会话时直接换成自己的记录，
-  // 否则返回被缓存的会话会一直显示上一个故事，返回键看起来没反应。
+  // 仓库是唯一数据源：剧场回到前台、进入聊天模式前都直接按 sessionId 重新读，
+  // 不再用 revision 判断“看起来一样就跳过”。revision 相同不代表 events 相同：
+  // 两条保存队列并发时，旧快照可能刚好把 revision 推到同一个值。
   const current = sessionRecord.value
-  if (current?.sessionId === sessionId && latest.revision <= (current.revision || 0)) return
+  if (!force && current?.sessionId === sessionId && latest.revision <= (current.revision || 0)) return
   applySessionRecord(latest)
 }
 
 // 界面 2 被 keep-alive 缓存：从普通聊天编辑 / 继续生成 / 生成图片后回来，
 // 重新读一次 Story session，和聊天页共用同一份数据。
-onActivated(() => {
-  autoSceneImageLocal.value = null
-  // 只把自己这条会话写回共享快照：从会话 A 恢复历史 B 时旧实例的
-  // sessionRecord 可能已经是 B，再写回去会让返回 A 后还显示 B。
-  if (sessionRecord.value?.sessionId === ownSessionId) writeSceneSnapshot(sessionRecord.value)
-  // 共享的 storyScene 可能还停在上一个被访问的故事上，先把本实例的会话写回去，
-  // 再按 revision 从仓库同步（有更新时才会覆盖并重建消息）。
-  void syncSessionFromRepository()
-  // 进入 Story 会话时才同步全局模型；保存全局设置不再提前遍历所有 Story。
-  void syncStoryModelSettings()
-  // 期间可能建过别的故事，重新确认一次是否还是「首次使用」
-  void checkStoryHistoryPresence()
-  // 首次挂载时用户信息可能还没就绪，回到剧场时补一次昵称/人设检查
-  void checkStoryNickname()
+onActivated(async() => {
+  sceneHydrating = true
+  try {
+    autoSceneImageLocal.value = null
+    // 只把自己这条会话写回共享快照：从会话 A 恢复历史 B 时旧实例的
+    // sessionRecord 可能已经是 B，再写回去会让返回 A 后还显示 B。
+    if (sessionRecord.value?.sessionId === ownSessionId) writeSceneSnapshot(sessionRecord.value)
+    // 共享的 storyScene 可能还停在上一个被访问的故事上，先把本实例的会话写回去，
+    // 再按 sessionId 从仓库重新读取（仓库是唯一数据源，不再用 revision 判断跳过）。
+    await syncSessionFromRepository({ force: true })
+    // 旧版本被快照覆盖丢过 events 时，从聊天模式的临时会话里补回还能看到的那些消息。
+    const recoveredRecord = recoverStoryEventsFromChatCache(sessionRecord.value)
+    if (recoveredRecord !== sessionRecord.value) {
+      await persistSession({ events: recoveredRecord.events }, { replaceEvents: true })
+    }
+    // 进入 Story 会话时才同步全局模型；保存全局设置不再提前遍历所有 Story。
+    void syncStoryModelSettings()
+    // 期间可能建过别的故事，重新确认一次是否还是「首次使用」
+    void checkStoryHistoryPresence()
+    // 首次挂载时用户信息可能还没就绪，回到剧场时补一次昵称/人设检查
+    void checkStoryNickname()
+  } finally {
+    sceneHydrating = false
+  }
 })
 
 // route 上的 sessionId 是唯一权威：刷新/深链都从这里恢复
@@ -2076,7 +2384,11 @@ const onBack = () => {
 
   // 没有上一个剧场会话时，才离开界面 2。
   // 从聊天入口进入的场景仍回原聊天；从 Story 流进入的场景回 Story 流。
-  const returnTo = mainStore.storySceneReturnTo
+  // 从路由优先读取入口：keep-alive / 异步切换期间共享 store 可能还没来得及同步，
+  // 但 route.query.returnTo 仍是这次进入剧场的准确来源。
+  const returnTo = typeof route.query.returnTo === 'string'
+    ? route.query.returnTo
+    : mainStore.storySceneReturnTo
   mainStore.clearStorySceneReturnTo()
   const isInternalReturnPath = Boolean(
     returnTo
@@ -2210,7 +2522,8 @@ const applyBeat = async(res) => {
     return false
   }
   const { taskVideo, video } = getStoryResponseVideo(res)
-  if (res?.message?.content || getStoryResponseImages(res).length || res?.greeting_blocks?.length
+  const responseText = getStoryResponseText(res)
+  if (responseText || getStoryResponseImages(res).length || res?.greeting_blocks?.length
     || getStoryResponseTaskImage(res) || taskVideo || video) {
     await appendStoryResponse(res)
     // 最终消息已经入列，再收起流式气泡，避免中间出现一帧空列表
@@ -2220,6 +2533,35 @@ const applyBeat = async(res) => {
   clearStreamingText()
   choicesError.value = t('story.choicesFailed')
   return false
+}
+
+// --- 新故事进场自动推进第一拍 ---
+// 从故事流进入的全新会话只有开场白，这里自动调用一次 userChat(continue)，
+// 让剧情直接往前推进一段，而不是停在静态开场白上等用户点击。
+// 每条会话只自动触发一次；失败后仍可点空白区域手动重试。
+const autoStartedStorySessions = new Set()
+const maybeAutoStartNewStory = async(record) => {
+  const sessionId = String(record?.sessionId || '')
+  if (!sessionId || autoStartedStorySessions.has(sessionId)) return
+  // 被缓存的后台实例不能替别的会话发请求
+  if (!isCurrentScene() || !record?.conversationId) return
+  const events = Array.isArray(record.events) ? record.events : []
+  // 已经有剧情进度的会话（包括停在选项上的）不能自动推进，否则会白白多走一拍。
+  const hasProgress = events.some((event) => event?.type === 'user-choice'
+    || event?.type === 'user-custom'
+    || event?.type === 'assistant-beat'
+    || event?.type === 'choices')
+  if (hasProgress) return
+  autoStartedStorySessions.add(sessionId)
+  // 等开场白先渲染出来，再进入「撰寫中」，避免进场瞬间闪一下空白
+  await nextTick()
+  // 复用 onMounted 里那次 loadModels：它还在路上时直接发请求会带上空模型。
+  for (let i = 0; i < 40 && modelLoading.value; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  if (busy.value || panelOpen.value) return
+  const res = await fetchNextBeat()
+  if (res) await applyBeat(res)
 }
 
 // 点底部文字 → 手动推进一拍
@@ -2563,6 +2905,15 @@ const onChatModeTap = async() => {
   settingsOpen.value = false
   // 先把排队中的剧场状态落库，聊天模式读到的是最新剧情
   await flushSessionPersistence()
+  // 聊天模式此前追加的事件也可能还在队列里；等它写完再从仓库重新读，
+  // 这样「剧场 → 聊天」两个界面用的是同一份数据，而不是剧场实例手里的旧快照。
+  await waitForStoryChatRequests(ownSessionId)
+  await flushStoryChatSync(ownSessionId)
+  await syncSessionFromRepository({ force: true })
+  const recoveredRecord = recoverStoryEventsFromChatCache(sessionRecord.value)
+  if (recoveredRecord !== sessionRecord.value) {
+    await persistSession({ events: recoveredRecord.events }, { replaceEvents: true })
+  }
   const record = sessionRecord.value
   seedStoryAutoImage(record)
   const storyChat = buildStoryChat(record)
@@ -2578,11 +2929,17 @@ const onChatModeTap = async() => {
     conversation: storyChat.init.conversation,
     session: record?.sessionId || ''
   })
-  // 进入聊天模式时由聊天页临时挂载当前会话
+  // 进入聊天模式时由聊天页临时挂载当前会话。
+  // 如果当前剧场是从手机聊天列表进入的，要把原入口带给聊天模式；
+  // 否则普通聊天返回剧场后，剧场第二次返回会误落到 Story 流。
+  const storySceneReturnTo = String(mainStore.storySceneReturnTo || '')
   router.push({
     name: 'chat',
     params: route.params.lang ? { lang: route.params.lang } : {},
-    query: { storySessionId: record.sessionId }
+    query: {
+      storySessionId: record.sessionId,
+      ...(storySceneReturnTo ? { returnTo: storySceneReturnTo } : {})
+    }
   })
 }
 

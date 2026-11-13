@@ -11,6 +11,7 @@ import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
 import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
 import { clearStoryChatHandoff, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 const preConversationIsSameCharacter = (preChatCharacter: Character, curChatCharacter: Character | MiniCharacter) => {
   return preChatCharacter.uuid === curChatCharacter.uuid
@@ -34,8 +35,40 @@ export const needsCompleteCharacterInfo = (character?: any) => {
   return CHARACTER_RENDER_FIELDS.some((key) => character[key] === undefined)
 }
 
+// 进入聊天页的导航方式：
+// - push（默认）：从首页 / 搜索 / 创作中心等进入，返回时回到原页面。
+// - replace：从角色主页这类「不该留在聊天页后面」的页面进入。
+//   否则历史里会变成 角色主页 → 聊天页，聊天页再点返回又回到角色主页，
+//   用户看到的就是「聊天页和角色主页来回跳」。
+// - back：上一页本来就是聊天页（角色主页是从聊天页打开的），直接退回去，
+//   既不新增历史，也不把角色主页留在聊天页后面。
+type ChatEntryNavigation = 'push' | 'replace' | 'back'
+
+// 必须带语言前缀：不带前缀的路径会被路由守卫用 next({ ..., replace: false }) 补前缀，
+// replace 会被它变成一次 push，历史里就多出一条，聊天页返回又回到来源页。
+const chatRoutePath = () => {
+  const lang = resolveSupportedLanguage(router.currentRoute.value.params.lang) || getPreferredLanguage()
+  return `/${lang}/chat`
+}
+
+const navigateToChat = (navigation: ChatEntryNavigation = 'push') => {
+  if (navigation === 'back') {
+    router.back()
+    return
+  }
+  if (navigation === 'replace') {
+    router.replace(chatRoutePath())
+    return
+  }
+  router.push(chatRoutePath())
+}
+
 // 创建角色聊天
-export const createNewChatData = async(character: Character | MiniCharacter, loading: any) => {
+export const createNewChatData = async(
+  character: Character | MiniCharacter,
+  loading: any,
+  navigation: ChatEntryNavigation = 'push'
+) => {
   const characterStore: CharacterInfoStore = useCharacterInfo()
   const mainStore = useMainStore()
 
@@ -69,7 +102,7 @@ export const createNewChatData = async(character: Character | MiniCharacter, loa
     characterStore.changeChat(newChat.init.conversation, false)
     // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
     bindDefaultPersonaToConversation(newChat.init.conversation)
-    router.push('/chat')
+    navigateToChat(navigation)
   } catch (error) {
     console.error('init chat 请求失败:', error)
   } finally {
@@ -123,7 +156,10 @@ export const resolveCharacterPaid = (skuRes: any, paySku: string, skuList: any):
  *    接口说不清时回落到 skuList，仍无结论则放行（详见 resolveCharacterPaid）。
  *    这一步曾经在「统一进入聊天逻辑」那次改动里被整体删掉，导致付费角色可以免解锁直接进聊天。
  */
-const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
+const enterNewCharacterChat = async(
+  character: Character | MiniCharacter,
+  navigation: ChatEntryNavigation = 'push'
+) => {
   const mainStore = useMainStore()
   const settingStore = useSettingStore()
 
@@ -174,7 +210,7 @@ const enterNewCharacterChat = async(character: Character | MiniCharacter) => {
       if (paid === null) {
         console.warn('付费状态无法判定，按免费放行:', { sku: paySku, skuRes })
       }
-      await createNewChatData(completeCharacter, loading)
+      await createNewChatData(completeCharacter, loading, navigation)
       return
     }
 
@@ -213,12 +249,22 @@ const repairConversationInfo = (
   store.updateChatCharacterInfo(incoming, stored.uuid)
 }
 
-// 首页进入聊天
-export const enterCharacterChatPage = (character: Character | MiniCharacter, chatArr: Ref<Chat[]>) => {
+// 进入聊天
+// navigation 见 navigateToChat：从角色主页进入时传 'replace' / 'back'，
+// 避免角色主页留在聊天页后面（否则聊天页的返回又会回到角色主页）。
+export const enterCharacterChatPage = (
+  character: Character | MiniCharacter,
+  chatArr: Ref<Chat[]>,
+  { navigation }: { navigation?: ChatEntryNavigation } = {}
+) => {
   if (!character || !Array.isArray(chatArr)) {
     console.error("enterCharacterChatPage: character or chatArr is not defined")
     return
   }
+  // 已经在聊天页（右侧栏换角色等）时用 replace：同一个 /chat 地址没必要再压一条历史。
+  const currentName = router.currentRoute.value.name
+  const resolvedNavigation = navigation
+    || (currentName === 'chat' || currentName === 'chat-sidebar' ? 'replace' : 'push')
   // 进入的是普通角色聊天：清掉 Story 聊天的恢复标记，并压制切换瞬间的恢复 watcher，
   // 避免旧的 storySessionId 把页面又抢回 Story。
   suppressStoryChatRestore()
@@ -239,9 +285,9 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
     if (existingIndex > -1) {
       repairConversationInfo(characterStore, chatArr[existingIndex], character)
       characterStore.changeChat(chatArr[existingIndex].init.conversation)
-      router.push('/chat')
+      navigateToChat(resolvedNavigation)
     } else {
-      enterNewCharacterChat(character)
+      enterNewCharacterChat(character, resolvedNavigation)
     }
     return
   }
@@ -250,16 +296,16 @@ export const enterCharacterChatPage = (character: Character | MiniCharacter, cha
   const preChatCharacter = chatArr[preChatCharacterIx].info
   if (preConversationIsSameCharacter(preChatCharacter, character)) {
     repairConversationInfo(characterStore, chatArr[preChatCharacterIx], character)
-    router.push('/chat')
+    navigateToChat(resolvedNavigation)
   } else {
     // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
     const index = chatArr.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
     if (index > -1) {
       repairConversationInfo(characterStore, chatArr[index], character)
       characterStore.changeChat(chatArr[index].init.conversation)
-      router.push('/chat')
+      navigateToChat(resolvedNavigation)
     } else {
-      enterNewCharacterChat(character)
+      enterNewCharacterChat(character, resolvedNavigation)
     }
   }
 }

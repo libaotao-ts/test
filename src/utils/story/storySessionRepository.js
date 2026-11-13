@@ -46,7 +46,7 @@ const normalizeRecord = (record, scope) => {
     sessionId,
     scope: String(record?.scope || scope),
     userId: String(record?.userId || '').trim(),
-    characterUuid: String(record?.characterUuid || character.uuid || '').trim(),
+    characterUuid: String(record?.characterUuid || character.uuid || character._id || '').trim(),
     character: clone(character),
     conversationId: String(record?.conversationId || '').trim(),
     model: String(record?.model || '').trim(),
@@ -60,7 +60,12 @@ const normalizeRecord = (record, scope) => {
     events: clone(events),
     settings: {
       autoSceneImage: Boolean(settings.autoSceneImage),
-      customBackgroundSrc: String(settings.customBackgroundSrc || '')
+      customBackgroundSrc: String(settings.customBackgroundSrc || ''),
+      // 这个故事保存模型时是否勾选「套用全局」；老记录没有这个字段。
+      // normalizeRecord 是白名单，不加在这里会被保存时丢掉。
+      ...(typeof settings.storyModelAppliesGlobal === 'boolean'
+        ? { storyModelAppliesGlobal: settings.storyModelAppliesGlobal }
+        : {})
     },
     ui: {
       captionText: String(ui.captionText || ''),
@@ -225,10 +230,23 @@ export const updateStorySessionCharacter = (scope, sessionId, character) => {
  * 找该角色最近一次有效剧场会话，返回完整记录（不是索引行）。
  * 索引行指向的完整记录可能因写入中断、手动清除而缺失 —— 这种失效行直接剔除，
  * 继续往更早的会话找；找不到返回 null（表示「确实没有历史」）。
+ *
+ * 角色身份按多个字段匹配：不同入口拿到的角色对象可能只有 uuid 或只有 _id，
+ * 老记录里也可能存的是其中一个。只要任意一个标识对得上，都算同一个角色，
+ * 避免「聊天列表里明明有这条 Story，从故事流进来却又新建一条」。
  */
-export const findLatestStorySessionByCharacter = async(scope, characterUuid) => {
-  if (!scope || !characterUuid) return null
-  const entries = (await listStorySessions(scope)).filter((entry) => entry.characterUuid === characterUuid)
+export const findLatestStorySessionByCharacter = async(scope, characterUuid, characterId = '') => {
+  if (!scope) return null
+  const wanted = new Set([characterUuid, characterId]
+    .map((id) => String(id || '').trim())
+    .filter(Boolean))
+  if (!wanted.size) return null
+  const entries = (await listStorySessions(scope)).filter((entry) => {
+    const ids = [entry.characterUuid, entry.character?.uuid, entry.character?._id]
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+    return ids.some((id) => wanted.has(id))
+  })
   const stale = []
   for (const entry of entries) {
     const record = await getStorySession(scope, entry.sessionId)
@@ -268,7 +286,7 @@ export const createStorySessionRecord = ({
     scope,
     userId,
     sessionId,
-    characterUuid: character?.uuid,
+    characterUuid: character?.uuid || character?._id,
     character,
     conversationId,
     model,

@@ -83,7 +83,12 @@ export const createAiGenerationTasks = ({
       return
     }
     const runtime = pollers.get(task.taskId)
-    if (!runtime || runtime.stopped || isDocumentHidden()) return
+    if (!runtime || runtime.stopped) return
+    if (isDocumentHidden()) {
+      // 计时器触发与 visibilitychange 可能竞态；移除运行记录，让恢复逻辑重新注册轮询。
+      stopPolling(task.taskId)
+      return
+    }
 
     try {
       // silent：轮询失败由下面的 catch 分类兜底，不要再弹全局错误弹窗

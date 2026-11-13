@@ -99,11 +99,11 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
 import { logEvent } from '@/utils/logger'
-import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
+import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, subscribeStorySessions, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
 import { clearStoryChatHandoff, clearStoryChatRestoreSuppression, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, onActivated, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
@@ -246,16 +246,13 @@ const chatGroupArr = computed(() => {
 const storySessions = ref([])
 const storyScope = computed(() => resolveStoryScope(user.value?.user_id))
 
+const setStorySessions = (sessions) => {
+  storySessions.value = Array.isArray(sessions) ? [...sessions] : []
+}
+
 const loadStorySessions = async() => {
   try {
-    const sessions = await listStorySessions(storyScope.value)
-    // 同一角色可能存了多条剧场会话，列表里只显示「最近一次」
-    const latestByCharacter = new Map()
-    sessions.forEach((session) => {
-      const key = session.characterUuid || session.sessionId
-      if (!latestByCharacter.has(key)) latestByCharacter.set(key, session)
-    })
-    storySessions.value = [...latestByCharacter.values()]
+    setStorySessions(await listStorySessions(storyScope.value))
   } catch (error) {
     console.error('加载故事会话失败:', error)
     storySessions.value = []
@@ -318,17 +315,20 @@ const itemDate = (item) => (item.kind === 'chat'
 
 const isActiveItem = (item) => item.kind === 'chat' && item.conversation === characterStore.curConversationId
 
-// 点故事会话＝直接进入该角色最近一次剧场（和故事流里点「開始你的故事」同一条路径）。
-// 注意：列表可能是缓存过的（/chat 是 keepAlive，侧栏不会每次重建），
-// 所以这里再按「该角色最近的有效会话」解析一次，保证和剧场里点进去的是同一条。
+// 点故事会话＝进入列表里这一条具体的 Story。
+// 列表现在按 sessionId 展示所有故事，不能再按角色解析成「最近一次」：
+// 否则点旧 Story 会被静默带到现在的新 Story，看起来就像旧聊天记录没了。
 const openStorySession = async(item) => {
-  let sessionId = item.sessionId
-  try {
-    const latest = await findLatestStorySessionByCharacter(storyScope.value, item.raw.characterUuid)
-    if (latest?.sessionId) sessionId = latest.sessionId
-  } catch (error) {
-    console.error('解析最近故事会话失败:', error)
+  let sessionId = String(item.sessionId || '')
+  if (!sessionId) {
+    try {
+      const latest = await findLatestStorySessionByCharacter(storyScope.value, item.raw.characterUuid, item.raw.character?._id)
+      sessionId = latest?.sessionId || ''
+    } catch (error) {
+      console.error('解析最近故事会话失败:', error)
+    }
   }
+  if (!sessionId) return
   // 从聊天列表进入剧场时重新开始一条界面 2 返回链，最后回到当前聊天入口。
   mainStore.resetStorySceneSessions()
   logEvent('chat_open_story_session', { session_id: sessionId })
@@ -466,6 +466,7 @@ const clickItemDelete = async(item) => {
     }
     // 没有下一条 Story：退出已被删除的 Story 聊天，回到普通聊天。
     await clearStoryChatRoute()
+    clearStoryChatRestoreSuppression()
     characterStore.deactivateStoryChat()
     return
   }
@@ -502,15 +503,26 @@ const clickClear = async() => {
   }
 }
 
-onMounted(loadStorySessions)
+let stopStoryHistorySubscription = () => undefined
+onMounted(() => {
+  loadStorySessions()
+  stopStoryHistorySubscription = subscribeStorySessions(storyScope.value, setStorySessions)
+})
 // 切账号后历史 scope 会变，重新读一次，避免展示上一个账号的剧场会话
-watch(() => user.value?.user_id, loadStorySessions)
+watch(() => user.value?.user_id, (value, previous) => {
+  if (value === previous) return
+  stopStoryHistorySubscription()
+  stopStoryHistorySubscription = subscribeStorySessions(storyScope.value, setStorySessions)
+  loadStorySessions()
+})
 // /chat 是 keepAlive 的：从剧场回来时组件不会重建，必须在这里重新读，
 // 否则列表里还是旧会话，点进去就和剧场里点的是两回事。
 onActivated(loadStorySessions)
 // 侧栏每次展开也刷新一次（桌面端开关 / 移动端浮层）
 watch(() => setStore.showChatGroup, (open) => { if (open) loadStorySessions() })
 watch(() => setStore.mobileChatGroupOpen, (open) => { if (open) loadStorySessions() })
+
+onBeforeUnmount(() => stopStoryHistorySubscription())
 </script>
 
 <style lang="scss" scoped>

@@ -414,7 +414,9 @@ const selectLegacyModel = (item) => {
   draftModelId.value = item.client_id
   emit('save', {
     modelId: draftModelId.value,
-    globalEnabled: props.globalEnabled,
+    // 用草稿里的开关状态：用户可能刚把「套用全局」关掉再选模型，
+    // 用 props 会把这次保存又当成全局套用（并清掉所有会话的单独设置）。
+    globalEnabled: draftGlobalEnabled.value,
     memoryLimit: toNumber(memoryLimit.value)
   })
 }
