@@ -59,6 +59,8 @@
     "personaTitle": "あなただけのペルソナを作成"
   },
   "persona": {
+    "choiceTitle": "どちらの方法でチャットを始めますか？",
+    "profileTitle": "チャットプロフィール",
     "createTitle": "あなたのペルソナを作成",
     "createDesc": "チャットを始めるために最初のペルソナを作成しましょう",
     "goCreate": "作成する",

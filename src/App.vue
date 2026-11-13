@@ -1,5 +1,6 @@
 <script setup>
 import { defineAsyncComponent, onBeforeMount, onMounted, computed, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits.ts'
 import { consumeGemsInsufficientStoreEntry } from '@/views/NewUserOffers/useNewUserOffers.ts'
@@ -35,13 +36,14 @@ const GemRewardPopup = defineAsyncComponent(() => import('@/views/NewUserOffers/
 const GetGemsDialog = defineAsyncComponent(() => import('./components/mine/get-gems-dialog.vue'))
 
 const route = useRoute()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
 const isShellReady = ref(false)
+const personaSubmitting = ref(false)
 
 // 聊天页按故事 session 拆分组件实例：故事 A/B/C 各自保留滚动位置、流式文本和消息状态。
 const viewKey = computed(() => {
@@ -92,7 +94,7 @@ watch(
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
 const handlePersonaClose = () => {
-  if (setStore.personaDialogSource === 'chat') {
+  if (setStore.personaDialogSource === 'chat' || setStore.personaDialogSource === 'chat-profile') {
     setStore.showPersonaCreate = false
   } else {
     setStore.personaDialogMode = 'nickname'
@@ -101,14 +103,21 @@ const handlePersonaClose = () => {
 
 // 去创建人设 → 跳转 OC 创建页
 const handlePersonaCreate = () => {
+  setStore.pendingChatCharacterId = ''
   setStore.showPersonaCreate = false
   router.push({ path: '/create-center', query: { action: 'persona' } })
 }
 
+const handleNicknameSelect = () => {
+  setStore.personaDialogMode = 'nickname'
+}
+
 // 提交昵称 → 调接口 + 存本地
-const handleNicknameSubmit = async(name) => {
+const handleNicknameSubmit = async({ name }) => {
+  if (personaSubmitting.value) return
   const userId = user.value?.user_id
   if (!userId || !name?.trim()) return
+  personaSubmitting.value = true
   try {
     const res = await setUserNickname({
       userId,
@@ -118,8 +127,23 @@ const handleNicknameSubmit = async(name) => {
     localStorage.setItem('nikeName', res?.name || name.trim())
     localStorage.setItem('currentUserId', String(userId))
     setStore.showPersonaCreate = false
+    const pendingCharacterId = setStore.pendingChatCharacterId
+    setStore.pendingChatCharacterId = ''
+    if (pendingCharacterId) {
+      const characterStore = useCharacterInfo()
+      const { chatArr } = storeToRefs(characterStore)
+      const { enterCharacterChatPage } = await import('@/shared/char.ts')
+      await enterCharacterChatPage({
+        uuid: pendingCharacterId,
+        sku: pendingCharacterId,
+        isMini: true
+      }, chatArr)
+    }
   } catch (error) {
     console.error('设置昵称失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  } finally {
+    personaSubmitting.value = false
   }
 }
 
@@ -266,6 +290,7 @@ const handleCheckInClaim = async() => {
   if (!claimed || !setStore.showCheckIn) return
   if (String(user.value?.user_id ?? '').trim() !== userId) return
   claimedCheckInUserId.value = userId
+  handleCheckInClose()
 }
 
 const handleCheckInClose = () => {
@@ -279,6 +304,7 @@ const handleCheckInClose = () => {
 
 // 每日首次进首页自动弹一次：已展示过/今日已领取/状态未知均不弹；不打扰其他进行中的弹窗。
 const maybeShowCheckIn = async(userId) => {
+  if (setStore.showAgeGate || !localStorage.getItem('ageConfirmed')) return
   const today = new Date().toISOString().slice(0, 10)
   const shownKey = `checkin_popup_shown_${userId}_${today}`
   if (localStorage.getItem(shownKey) === 'true') return
@@ -293,6 +319,7 @@ const maybeShowCheckIn = async(userId) => {
   if (!stateReady) return
   // 等待接口期间换号时，旧账号流程不能给新账号挂载弹窗。
   if (user.value?.user_id !== userId) return
+  if (setStore.showAgeGate || !localStorage.getItem('ageConfirmed')) return
   if (checkIn.checkinState.value.isReceive) return
   claimedCheckInUserId.value = ''
   setStore.showCheckIn = true
@@ -301,9 +328,9 @@ const maybeShowCheckIn = async(userId) => {
 }
 
 watch(
-  () => [route.name, user.value?.user_id],
-  ([name, userId]) => {
-    if (name === 'home' && userId) void maybeShowCheckIn(userId)
+  () => [route.name, user.value?.user_id, setStore.showAgeGate],
+  ([name, userId, ageGateVisible]) => {
+    if (name === 'home' && userId && !ageGateVisible) void maybeShowCheckIn(userId)
   },
   { immediate: true }
 )
@@ -341,6 +368,9 @@ watch(
     if (fullPath !== origin) return
     checkInStoreOrigin.value = ''
     if (
+      setStore.showAgeGate
+      || !localStorage.getItem('ageConfirmed')
+      ||
       setStore.showLogin
       || setStore.showGemsDialog
       || setStore.showBenefits
@@ -487,8 +517,11 @@ const getSkus = async() => {
     <PersonaCreateDialog
       :visible="setStore.showPersonaCreate"
       :mode="setStore.personaDialogMode"
+      :initial-name="setStore.personaDialogName"
+      :submitting="personaSubmitting"
       @close="handlePersonaClose"
       @create="handlePersonaCreate"
+      @nickname="handleNicknameSelect"
       @submit="handleNicknameSubmit"
     />
   </div>

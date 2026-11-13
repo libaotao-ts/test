@@ -12,7 +12,7 @@
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
 
-      <!-- 小屏返回：右侧栏展开时隐藏，避免和侧栏面板叠在一起 -->
+      <!-- 小屏返回：右侧栏展开时隐藏，避免和聊天上方按钮重叠 -->
       <div v-if="isMobel && !setStore.showChatRight" class="back-btn">
         <img src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       </div>
@@ -26,7 +26,6 @@
       </div> -->
 
       <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
-      <!-- 显示右边栏中角色信息按钮 -->
       <div
         class="left-btn pointer"
         @click="openChatRightSidebar"
@@ -36,10 +35,7 @@
       </div>
 
       <!-- 聊天主要内容区域 -->
-      <!-- <div class="chat-content-main"  :style="{backgroundImage: character.cover ? `url(${character.cover})` : 'none'}" ref="mainScroll"></div> -->
-      <!-- 临时去掉聊天页的角色封面背景：不再往下面的 div 注入 --chat-cover 变量，
-           CSS 里的 var(--chat-cover, none) 会自动退化成 none（只剩深色底 #1a1a2e）。
-           恢复：给这个 div 加回 :style="{ '--chat-cover': character.cover ? url(字符封面) : 'none' }" -->
+      <!-- <div class="chat-content-main" :style="{ backgroundImage: character.cover ? `url(${character.cover})` : 'none' }" ref="mainScroll"></div> -->
       <div
         class="chat-content-main"
         :class="{ 'is-restoring-scroll': isChatScrollRestoring }"
@@ -84,11 +80,10 @@
           {{ character.bio }}
         </div>
 
-        <!-- 初始消息时间戳 -->
         <div class="chat-message-ts">{{ dateFormate(chat.ts) }}</div>
 
         <!-- 初始接收消息 -->
-        <div class="chat-receive-message">
+        <div class="chat-receive-message chat-message-row">
           <div class="chat-message-avatar">
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
@@ -144,13 +139,20 @@
         <!-- 聊天消息列表 -->
         <template v-for="(item, index) in chat.messages" :key="index">
           <!-- 消息时间戳 -->
-          <div class="chat-message-ts" v-if="item.ts && item.type">
+          <div class="chat-message-ts" v-if="item.ts && item.type && dateFormate(item.ts)">
             {{ dateFormate(item.ts) }}
           </div>
           <!-- 系统提示（切换人设等） -->
           <div class="chat-system-notice" v-if="item.notice">{{ item.content }}</div>
           <!-- 发送的消息 -->
-          <div class="user_msg" v-if="item.type&&!item.giftImg">
+          <div class="user_msg chat-message-row" v-if="item.type&&!item.giftImg">
+            <div class="chat-message-avatar user-message-avatar">
+              <img
+                :src="user?.avatar || userAvatar"
+                :alt="$t('chat.avatarAlt')"
+                @error="handleUserAvatarError"
+              />
+            </div>
             <!--
               消息左边的红色感叹号：发送失败（消息没发出去）或回复中断（刷新页面 / 关掉页面 /
               切换网络导致 AI 回复丢失）都会显示，点一下即可重试 —— 两种情况的处理不同，
@@ -169,7 +171,7 @@
               <img :src="item.giftImg" />
           </div>
           <!-- 接收的消息 -->
-          <div class="chat-receive-message" v-if="!item.type && !item.notice">
+          <div class="chat-receive-message chat-message-row" v-if="!item.type && !item.notice">
             <div class="chat-message-avatar">
               <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
             </div>
@@ -349,46 +351,40 @@
           </div>
         </Teleport>
 
-        <div
-          class="chat-receive-message streaming-ai-message"
-          v-if="hasStreamingReply"
-        >
+        <div class="chat-receive-message chat-message-row streaming-ai-message" v-if="hasStreamingReply">
           <div class="chat-message-avatar">
             <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
           </div>
-          <div class="chat-message-box">
-            <div
-              class="chat-message-text"
-              :class="{ 'is-masked-text': streamingMasked }"
-              @click.stop="streamingMasked && router.push(getStorePath())"
-            >
-              <p
-                v-for="(i, textIndex) in splitStreamingText(streamingReply)"
-                :key="`stream-${textIndex}`"
-                :class="{ 'text2': i.type === 3, 'text-bold': i.type === 1, 'text-emphasis': i.type === 6 }"
+          <div class="chat-message-column">
+            <div class="chat-message-box">
+              <div
+                class="chat-message-text"
+                :class="{ 'is-masked-text': streamingMasked }"
+                @click.stop="streamingMasked && router.push(getStorePath())"
               >
-                {{ i.text }}
-              </p>
-              <div v-if="streamingMasked" class="masked pointer">
-                <div class="get_pro">{{ $t('chat.getPro') }}</div>
+                <p
+                  v-for="(i, textIndex) in splitStreamingText(streamingReply)"
+                  :key="`stream-${textIndex}`"
+                  :class="{ 'text2': i.type === 3, 'text-bold': i.type === 1, 'text-emphasis': i.type === 6 }"
+                >
+                  {{ i.text }}
+                </p>
+                <div v-if="streamingMasked" class="masked pointer">
+                  <div class="get_pro">{{ $t('chat.getPro') }}</div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="chat-message-loading-box" v-if="messageLoading && !hasStreamingReply">
-          <!-- 取图和消息头像（下面的 .chat-message-avatar）保持一致：avatar 优先、cover 兜底。
-               原来这里是 cover 优先，等待回复时显示的是另一张图（封面），跟消息头像对不上。
-               顺带补上和消息头像一样的 @error：签名图过期时也走刷新逻辑。 -->
-          <img
-            class="character-avatar"
-            :src="character.avatar || character.cover"
-            :alt="$t('chat.avatarAlt')"
-            @error="handleAvatarError"
-          />
-          <!-- 消息加载中动画 -->
-          <div class="chat-message-loading">
-            <img src="@/assets/pic/loading2.svg" :alt="$t('chat.loadingIconAlt')" />
+        <div class="chat-receive-message chat-message-row chat-pending-message" v-if="messageLoading && !hasStreamingReply">
+          <div class="chat-message-avatar">
+            <img :src="character.avatar || character.cover" :alt="$t('chat.avatarAlt')" @error="handleAvatarError" />
+          </div>
+          <div class="chat-message-column">
+            <div class="chat-message-box chat-message-loading">
+              <img src="@/assets/pic/loading2.svg" :alt="$t('chat.loadingIconAlt')" />
+            </div>
           </div>
         </div>
 
@@ -846,6 +842,7 @@
 <script setup>
 // 导入状态管理
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
+import userAvatar from '@/assets/pic/user_avatar.png'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
@@ -967,6 +964,13 @@ const setStore = settingStore()
 const route = useRoute()
 const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
+
+const handleUserAvatarError = (event) => {
+  const image = event?.target
+  if (!image || image.dataset.fallbackApplied) return
+  image.dataset.fallbackApplied = 'true'
+  image.src = userAvatar
+}
 const attrs = useAttrs()
 const { t, locale } = useI18n()
 
@@ -2033,7 +2037,7 @@ const streamingReply = computed(
 const streamingMasked = computed(
   () => Boolean(streamingMaskedByConversation.value[streamingViewConversationId.value])
 )
-const hasStreamingReply = computed(() => Boolean(streamingReply.value))
+const hasStreamingReply = computed(() => Boolean(streamingReply.value.trim()))
 
 // 运行时状态（字符队列、定时器、drain promise）按会话隔离，不能放在组件级单例里，
 // 否则 A 还没敲完的字会混进切过去之后的 B。
@@ -3299,6 +3303,7 @@ const chatMessage = async(message, {
         storySessionId: requestStorySessionId
       })
     }
+    resetStreamingReply(curConversationId)
     characterStore.addMessage(nextAiMessage, curConversationId)
 
     // 更新这个会话的"最后一条消息"预览（比如聊天列表页显示的最后一句），
@@ -3438,6 +3443,7 @@ const chatAction = async(flag) => {
       sessionId: requestStorySessionId,
       userId: requestUserId
     })
+    resetStreamingReply(curConversationId)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -4909,6 +4915,7 @@ const sendGift = async(giftid) => {
       sessionId: requestStorySessionId,
       userId: requestUserId
     })
+    resetStreamingReply(curConversationId)
     characterStore.addMessage({
       type: CONVERSATION_MESSAGE_TYPE.AI,
       ts: new Date().getTime(),
@@ -5435,15 +5442,57 @@ const PhotoClick = (img, Index) => {
           }
         }
 
-        .chat-receive-message {
+        .chat-message-row {
           width: 95%;
-          height: auto;
           display: flex;
-          margin-bottom: 30px;
+          align-items: flex-start;
+          margin: 0 auto 30px;
+        }
 
-          // 限制 AI 气泡宽度，避免长回复横向占满整个聊天区域。
-          // streaming-ai-message 和普通消息的 DOM 结构不同，因此这里需要直接约束
-          // .chat-message-box，不能只依赖下面 .chat-message-column 的 max-width。
+        .chat-receive-message .chat-message-loading {
+          flex: 0 0 120px;
+          width: 120px;
+          height: 40px;
+          padding: 0;
+          background-color: rgba(255, 255, 255, 0.2);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          img {
+            width: 32px;
+            height: 32px;
+            max-width: 100%;
+            max-height: 100%;
+            filter: brightness(0) invert(1);
+            animation: chat-message-loading-pulse 1.1s ease-in-out infinite;
+          }
+        }
+
+        .chat-message-avatar {
+          width: 50px;
+          height: 50px;
+          flex: 0 0 50px;
+          margin-right: 10px;
+
+          &:dir(rtl) {
+            margin-right: 0;
+            margin-left: 10px;
+          }
+
+          img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center top;
+          }
+        }
+
+        .chat-receive-message {
+          height: auto;
+
           .chat-message-box {
             min-width: 0;
             // 不要把 flex-basis 设为 70%，否则短消息也会被撑成固定宽度。
@@ -5456,26 +5505,6 @@ const PhotoClick = (img, Index) => {
             border-radius: 8px;
             background-color: #665096;
             overflow: hidden;
-          }
-
-          .chat-message-avatar {
-            width: 50px;
-            height: 50px;
-            flex-shrink: 0;
-            margin-right: 10px;
-
-            &:dir(rtl) {
-              margin-right: 0;
-              margin-left: 10px;
-            }
-
-            img {
-              width: 100%;
-              height: 100%;
-              border-radius: 50%;
-              object-fit: cover;
-              object-position: center top;
-            }
           }
 
           .chat-message-column {
@@ -5877,24 +5906,17 @@ const PhotoClick = (img, Index) => {
         }
 
         .user_msg {
-          display: flex;
-          align-items: center;
           position: relative;
-          margin-left: auto;
-          margin-right: 3%;
-          width: auto;
           height: auto;
-          margin-bottom: 50px;
-          max-width: 80%;
-          &:dir(rtl) {
-            margin-left: 3%;
-            margin-right: auto;
-          }
           .chat-send-message {
+            min-width: 0;
+            max-width: 70%;
             padding: 10px;
             background-color: rgba(255, 255, 255, 0.2);
             border-radius: 8px;
             cursor: pointer;
+            overflow-wrap: anywhere;
+            box-sizing: border-box;
           }
           .recall-box {
             position: absolute;
@@ -5989,9 +6011,32 @@ const PhotoClick = (img, Index) => {
             justify-content: center;
 
             img {
+              width: 32px;
+              height: 32px;
               max-width: 100%;
               max-height: 100%;
+              filter: brightness(0) invert(1);
+              animation: chat-message-loading-pulse 1.1s ease-in-out infinite;
             }
+          }
+        }
+
+        @keyframes chat-message-loading-pulse {
+          0%,
+          100% {
+            opacity: 0.65;
+            transform: scale(0.9);
+          }
+
+          50% {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .chat-message-loading img {
+            animation: none;
           }
         }
 
@@ -6232,7 +6277,7 @@ const PhotoClick = (img, Index) => {
               justify-content: center;
               padding: 5px 7px;
               height: 34px;
-              border: 1px solid #fff;
+              border: 0;
               border-radius: 17px;
               margin-right: 15px;
               background-color: #141427;
@@ -6253,6 +6298,7 @@ const PhotoClick = (img, Index) => {
                 img {
                   max-width: 100%;
                   max-height: 100%;
+                  clip-path: inset(5%);
                 }
               }
 

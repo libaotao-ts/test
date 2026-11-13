@@ -59,6 +59,8 @@
     "personaTitle": "Crea la tua persona"
   },
   "persona": {
+    "choiceTitle": "Come vuoi iniziare a chattare?",
+    "profileTitle": "Profilo chat",
     "createTitle": "Crea la tua persona",
     "createDesc": "Crea la tua prima persona per iniziare a chattare",
     "goCreate": "Crea",

@@ -279,6 +279,22 @@ const cancelEditName = () => {
   editingName.value = false
 }
 
+const openChatProfile = () => {
+  const userId = String(user.value?.user_id || '')
+  if (!userId) {
+    setStore.showLogin = true
+    return
+  }
+  const hasCurrentUserProfile = localStorage.getItem('currentUserId') === userId
+  setStore.personaDialogName = hasCurrentUserProfile
+    ? localStorage.getItem('nikeName') || user.value?.name || ''
+    : user.value?.name || ''
+  setStore.personaDialogSource = 'chat-profile'
+  setStore.personaDialogMode = 'profile'
+  setStore.showPersonaCreate = true
+  profileMenuOpen.value = false
+}
+
 // 输入法组合期间（如中文选词）按 Enter 不触发保存
 const saveNameOnEnter = (e) => {
   if (e.isComposing || e.keyCode === 229) return
@@ -476,6 +492,25 @@ const avatarConfirm = async(data) => {
               <template v-else>{{ productPlanKey ? t(productPlanKey) : productPlanFallback }} {{ t('menu.plan') }}</template>
             </div>
           </div>
+        </div>
+        <div class="user-item pointer" @click="openChatProfile">
+          <div class="user-item-icon app-user-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="feather-icon"
+            >
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 21v-2a7 7 0 0 1 14 0v2z"></path>
+            </svg>
+          </div>
+          <div class="user-item-title">{{ t('persona.profileTitle') }}</div>
         </div>
         <div class="user-item pointer" @click="goStore">
           <div class="user-item-icon app-pro"><img src="@/assets/pic/pro-icon.png" alt="" /></div>

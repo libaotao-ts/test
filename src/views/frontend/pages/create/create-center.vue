@@ -90,7 +90,7 @@
         <!-- 角色图片 -->
         <div class="create-title">
           <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
+          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
           {{ $t('create.photoFormatTips') }}
@@ -237,25 +237,23 @@
           </div>
         </div>
 
-        <!-- 背景故事（人设模式下隐藏：人设不需要背景故事） -->
-        <template v-if="!isPersona">
-          <div class="create-title">
-            <div class="create-text">{{ $t('create.background') }}</div>
-            <img src="@/assets/pic/star.png" alt="" />
-          </div>
+        <!-- 背景故事 -->
+        <div class="create-title">
+          <div class="create-text">{{ $t('create.background') }}</div>
+          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
+        </div>
 
-          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-            <el-input
-              v-model="background"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 8 }"
-              :placeholder="$t('create.backgroundPlaceholder')"
-            />
-            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
-              <span>{{ $t('create.aiWriter') }}</span>
-            </div>
+        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+          <el-input
+            v-model="background"
+            type="textarea"
+            :autosize="{ minRows: 3, maxRows: 8 }"
+            :placeholder="$t('create.backgroundPlaceholder')"
+          />
+          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
+            <span>{{ $t('create.aiWriter') }}</span>
           </div>
-        </template>
+        </div>
 
         <!-- 对话风格（人设模式下隐藏） -->
         <template v-if="!isPersona">
@@ -1801,7 +1799,7 @@ const submit = async() => {
   //
   // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
   // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
-  if (!avatar.value && !cover.value) {
+  if (!isPersona.value && !avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
       message: t('create.needCharacterBackground'),
@@ -1831,8 +1829,6 @@ const submit = async() => {
     return
   }
 
-  // 人设模式下「背景故事」输入框是隐藏的（见模板 v-if="!isPersona"），
-  // 再要求必填会让人设永远提交不了 —— 跳过该校验
   if (!isPersona.value && !background.value.trim()) {
     action({
       title: t('common.warning'),

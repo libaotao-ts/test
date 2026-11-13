@@ -1,14 +1,27 @@
 <template>
   <transition name="fade">
-    <div v-if="visible" class="persona-dialog-mask" @click.self="$emit('close')">
+    <div v-if="visible" class="persona-dialog-mask" @click.self="handleClose">
       <div class="persona-dialog">
         <!-- 关闭按钮（仅创建人设态可关闭） -->
-        <div v-if="mode === 'persona'" class="dialog-close pointer" @click="$emit('close')">
+        <div v-if="mode === 'persona' || mode === 'choice' || mode === 'profile'" class="dialog-close pointer" @click="handleClose">
           <img src="@/assets/pic/action-close.png" alt="" />
         </div>
 
+        <!-- 首次聊天方式选择态 -->
+        <template v-if="mode === 'choice'">
+          <div class="dialog-title">{{ t('persona.choiceTitle') }}</div>
+          <div class="choice-actions">
+            <button type="button" class="dialog-btn" @click="$emit('nickname')">
+              {{ t('persona.nicknameTitle') }}
+            </button>
+            <button type="button" class="dialog-btn secondary" @click="$emit('create')">
+              {{ t('persona.goCreate') }}
+            </button>
+          </div>
+        </template>
+
         <!-- 创建人设态 -->
-        <template v-if="mode === 'persona'">
+        <template v-else-if="mode === 'persona'">
           <div class="dialog-title">{{ t('persona.createTitle') }}</div>
           <div class="dialog-desc">{{ t('persona.createDesc') }}</div>
           <div class="dialog-btn pointer" @click="$emit('create')">
@@ -16,18 +29,26 @@
           </div>
         </template>
 
-        <!-- 填写昵称态 -->
+        <!-- 填写或修改聊天资料态 -->
         <template v-else>
-          <div class="dialog-title">{{ t('persona.nicknameTitle') }}</div>
+          <div class="dialog-title">{{ mode === 'profile' ? t('persona.profileTitle') : t('persona.nicknameTitle') }}</div>
           <input
             v-model.trim="name"
             class="dialog-input"
             :placeholder="t('persona.nicknamePlaceholder')"
             maxlength="18"
           />
-          <div class="dialog-btn pointer" :class="{ disabled: !name }" @click="submit">
-            {{ t('common.confirm') }}
-          </div>
+          <button
+            type="button"
+            class="dialog-btn"
+            :class="{ disabled: !name || submitting }"
+            :disabled="!name || submitting"
+            :aria-busy="submitting"
+            @click="submit"
+          >
+            <img v-if="submitting" class="submit-spinner" src="@/assets/pic/loading2.svg" alt="" />
+            {{ submitting ? t('common.loading') : t('common.confirm') }}
+          </button>
         </template>
       </div>
     </div>
@@ -40,26 +61,37 @@ import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  initialName: { type: String, default: '' },
+  submitting: { type: Boolean, default: false },
   // 'persona'：创建人设；'nickname'：填写昵称
   mode: { type: String, default: 'persona' }
 })
 
-const emit = defineEmits(['close', 'create', 'submit'])
+const emit = defineEmits(['close', 'create', 'nickname', 'submit'])
 const { t } = useI18n()
 
 const name = ref('')
 
-// 切换到填写昵称态时清空输入
+const handleClose = () => {
+  if (props.submitting) return
+  emit('close')
+}
+
 watch(
-  () => props.mode,
-  (mode) => {
-    if (mode === 'nickname') name.value = ''
+  [() => props.visible, () => props.mode],
+  ([visible, mode]) => {
+    if (!visible) return
+    if (mode === 'profile') {
+      name.value = props.initialName
+    } else if (mode === 'nickname') {
+      name.value = ''
+    }
   }
 )
 
 const submit = () => {
-  if (!name.value) return
-  emit('submit', name.value)
+  if (!name.value || props.submitting) return
+  emit('submit', { name: name.value })
 }
 </script>
 
@@ -123,6 +155,7 @@ const submit = () => {
       height: 42px;
       margin-top: 18px;
       padding: 0 14px;
+      box-sizing: border-box;
       border-radius: 21px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: #2c2938;
@@ -148,10 +181,37 @@ const submit = () => {
       color: #fff;
       font-size: 15px;
       font-weight: 600;
+      font-family: inherit;
+      border: 0;
+      cursor: pointer;
 
       &.disabled {
         opacity: 0.5;
         cursor: not-allowed;
+      }
+
+      &.secondary {
+        background: #2c2938;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .submit-spinner {
+        width: 18px;
+        height: 18px;
+        margin-right: 8px;
+        filter: brightness(0) invert(1);
+      }
+    }
+
+    .choice-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      margin-top: 20px;
+
+      .dialog-btn {
+        margin-top: 0;
       }
     }
   }

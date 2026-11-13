@@ -1,6 +1,16 @@
 import { getCharacterCollection } from '@/utils/api'
 import { settingStore } from '@/store/notPresist'
 
+export const getSavedChatNickname = (userId) => {
+  if (!userId || typeof localStorage === 'undefined') return ''
+  try {
+    if (localStorage.getItem('currentUserId') !== String(userId)) return ''
+    return String(localStorage.getItem('nikeName') || '').trim()
+  } catch {
+    return ''
+  }
+}
+
 // 检查是否有人设；没有则弹出创建人设弹窗并返回 false
 // @param {string} userId
 // @param {'first-open'|'chat'} source - 弹窗触发来源（chat 来源时关闭弹窗=取消跳转）

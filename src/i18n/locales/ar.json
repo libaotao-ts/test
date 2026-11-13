@@ -59,6 +59,8 @@
     "personaTitle": "أنشئ شخصيتك الخاصة"
   },
   "persona": {
+    "choiceTitle": "كيف تريد بدء الدردشة؟",
+    "profileTitle": "ملف الدردشة",
     "createTitle": "أنشئ شخصيتك",
     "createDesc": "أنشئ شخصيتك الأولى لبدء الدردشة",
     "goCreate": "إنشاء",
