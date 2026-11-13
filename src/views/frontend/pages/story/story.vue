@@ -167,7 +167,9 @@ import StoryFeedItem from './StoryFeedItem.vue'
 import StorySetupDialog from './StorySetupDialog.vue'
 import { useStoryFeed } from './useStoryFeed'
 import { useMainStore } from '@/store/main'
+import { settingStore } from '@/store/notPresist'
 import { findLatestStorySessionByCharacter, resolveStoryScope } from '@/utils/story/storySessionRepository'
+import { ensurePersonaBeforeStory } from '@/utils/persona'
 
 useSetFontSize()
 
@@ -175,6 +177,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const mainStore = useMainStore()
+const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 
 const isShowSide = ref(false)
@@ -314,19 +317,29 @@ const preloadStoryMedia = (character) => {
 //（有历史会话也由简介页那一步去恢复，不再直接跳过简介）。
 const onStart = async(character) => {
   if (!character?.uuid || startingUuid.value) return
-  // 点了「开始你的故事」就等于已经会操作这一屏了，提示不再出现
-  showSwipeHint.value = false
-  pendingReturnCharacterId.value = String(character.uuid || character._id || '')
-  preloadStoryMedia(character)
-  logEvent('click_story_start', { character: character.uuid })
-  // 从界面 1 开启新一轮故事链，不能沿用上一轮 A/B/C/D 的返回栈
-  mainStore.resetStorySceneSessions()
-  if (!isDesktop.value) {
-    setupCharacter.value = character
-    return
-  }
   startingUuid.value = character.uuid
   try {
+    // 点了「开始你的故事」就等于已经会操作这一屏了，提示不再出现
+    showSwipeHint.value = false
+    pendingReturnCharacterId.value = String(character.uuid || character._id || '')
+    preloadStoryMedia(character)
+    logEvent('click_story_start', { character: character.uuid })
+
+    // 进场前先确认昵称/人设：没有就弹「填昵称 / 创建人设」，设置完成后再继续。
+    // 必须放在建会话之前 —— 否则会先白调一次 chat 再补资料。
+    const canEnter = await ensurePersonaBeforeStory({
+      userId: user.value?.user_id,
+      character,
+      owner: 'feed'
+    })
+    if (!canEnter) return
+
+    // 从界面 1 开启新一轮故事链，不能沿用上一轮 A/B/C/D 的返回栈
+    mainStore.resetStorySceneSessions()
+    if (!isDesktop.value) {
+      setupCharacter.value = character
+      return
+    }
     const scope = resolveStoryScope(user.value?.user_id)
     const latest = await findLatestStorySessionByCharacter(scope, character.uuid, character._id)
     if (latest?.sessionId) {
@@ -343,6 +356,21 @@ const onStart = async(character) => {
     startingUuid.value = ''
   }
 }
+
+// 补完昵称/人设后，继续刚才被拦下的进入流程
+watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
+  if (!value || value === oldValue) return
+  if (setStore.pendingStoryEntryOwner !== 'feed') return
+  const pending = setStore.pendingStoryCharacter
+  if (!pending) return
+  if (String(setStore.pendingStoryCharacterId) !== String(pending.uuid || pending._id || '')) return
+  setStore.pendingStoryCharacter = null
+  setStore.pendingStoryCharacterId = ''
+  setStore.pendingStoryEntryOwner = ''
+  // 用户已经离开故事流：不续跳（keep-alive 下这个 watcher 仍然活着）
+  if (route.name !== 'story') return
+  void onStart(pending)
+})
 </script>
 
 <style lang="scss" scoped>

@@ -9,6 +9,12 @@ const isValidMemoryLimit = (value: unknown) => {
   return Number.isFinite(limit) && limit > 0
 }
 
+// 进入剧场聊天模式前正在看的普通会话。
+// 剧场会话是临时挂进 chatArr 的，离开聊天页 / 剧场时会整体移除；
+// 移除后必须回到用户进入剧场前的那个普通会话，而不是 chatArr 里的第一条，
+// 否则用户以为还在原来的聊天里，之后的礼物等消息会写进临时剧场会话，随后丢失。
+let lastNormalConversationBeforeStory = ''
+
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 所有聊天会话历史数组
@@ -123,6 +129,12 @@ const characterInfoHook = defineStore('info', {
     // moveToFirst 只在剧场有明确的聊天返回入口时开启；从 Story 流直接进入聊天
     // 没有聊天返回目标，临时会话不应抢到聊天列表顶部。
     activateStoryChat(newChat: Chat, { moveToFirst = true }: { moveToFirst?: boolean } = {}) {
+      // 记下进入剧场聊天前正在看的普通会话，退出剧场会话时回到这里。
+      const previousConversationId = String(this.curConversationId || '')
+      const previousIsNormal = this.chatArr.some(
+        (item: any) => !item.isStorySession && item.init?.conversation === previousConversationId
+      )
+      if (previousIsNormal) lastNormalConversationBeforeStory = previousConversationId
       const storyChats = this.chatArr
         .filter((item: any) => item.isStorySession && item.storySessionId !== newChat.storySessionId)
         .slice(0, 2)
@@ -141,8 +153,15 @@ const characterInfoHook = defineStore('info', {
       if (remaining.length === this.chatArr.length) return
       this.chatArr = remaining
       if (hadActive) {
-        this.curConversationId = remaining[0]?.init.conversation ?? ''
+        const remembered = remaining.find(
+          (item: any) => item.init?.conversation === lastNormalConversationBeforeStory
+        )
+        this.curConversationId = remembered?.init.conversation
+          ?? remaining[0]?.init.conversation
+          ?? ''
+        this.markConversationRead(this.curConversationId)
       }
+      lastNormalConversationBeforeStory = ''
     },
     addChat(newChat: Chat) {
       // 新会话在全局开启时，先把当时的全局值写成本会话原本值。

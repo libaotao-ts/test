@@ -153,8 +153,9 @@
                 @error="handleUserAvatarError"
               />
             </div>
+            <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event, 'user')"></div>
             <!--
-              消息左边的红色感叹号：发送失败（消息没发出去）或回复中断（刷新页面 / 关掉页面 /
+              紧贴文字右侧的红色感叹号：发送失败（消息没发出去）或回复中断（刷新页面 / 关掉页面 /
               切换网络导致 AI 回复丢失）都会显示，点一下即可重试 —— 两种情况的处理不同，
               见 retrySend：前者重发这条消息，后者只补 AI 回复。
             -->
@@ -164,7 +165,6 @@
               :title="$t('chat.retry')"
               @click="retrySend(item, index)"
             ><WarningFilled /></el-icon>
-            <div class="chat-send-message pointer" v-html="formatText(item.content)" @click="openMsgAction(index, $event, 'user')"></div>
           </div>
           <div class="user_gift" v-if="item.type&&item.giftImg">
               <p>{{ $t('chat.sendGift') }} {{ item.giftName }} x {{ item.giftCount }}</p>
@@ -749,10 +749,10 @@
         runtimeCharacterSwitching ? 'right-sidebar-switching' : ''
       ]"
     >
-      <!-- 手机/平板全屏侧栏的返回按钮 -->
+      <!-- 手机全屏侧栏的返回按钮：平板/桌面侧栏是布局里的一列，用点击侧栏外部关闭 -->
       <button
         class="right-sidebar-mobile-back"
-        v-if="isMobel || isMiddleMobel"
+        v-if="isMobel"
         type="button"
         :aria-label="$t('common.back')"
         @click.stop="setStore.showChatRight = false"
@@ -1092,7 +1092,15 @@ const hydrateStoryChatFromRoute = async({ retry = 0 } = {}) => {
   // 并切到普通聊天时，旧的 storySessionId 可能还留在地址栏，不能据此再次激活 Story。
   const sessionId = resolveRouteStorySessionId()
   if (!sessionId) {
-    if (chat.value && !chat.value.isStorySession) {
+    if (chat.value?.isStorySession) {
+      // 地址上已经没有 storySessionId（从剧场返回普通聊天 / 从聊天模式退回剧场），
+      // 但聊天页还挂着临时的 Story 会话：切回进入剧场前的普通会话。
+      // 否则用户会在「普通聊天」里继续往临时 Story 会话里写消息，
+      // 之后临时会话被移除时，这段消息（包括礼物记录）就丢了。
+      clearStoryChatHandoff()
+      characterStore.deactivateStoryChat()
+      storyHydratedSessionId = ''
+    } else if (chat.value) {
       clearStoryChatHandoff()
       if (route.query.storySessionId) {
         const query = { ...route.query }
@@ -1446,7 +1454,9 @@ const handleChatImageUnlocked = async(image) => {
 }
 
 const openChatRightSidebar = () => {
-  console.log('openChatRightSidebar called')
+  // 平板/窄桌面（768–1024）：右侧栏参与布局，空间不够，
+  // 打开时先把左侧会话列表收起来，避免把聊天内容挤没。
+  if (isMiddleMobel.value) setStore.showChatGroup = false
   // 直接打开，使用已预请求的 runtime 角色信息
   setStore.showChatRight = true
 }
@@ -4956,7 +4966,11 @@ onClickOutside(target3, () => {closeInspiration()})
 
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
-onClickOutside(rightSidebarRef, () => {
+onClickOutside(rightSidebarRef, (event) => {
+  // 左侧会话列表 / 侧边菜单 / 打开会话列表的按钮是页面自己的控件：
+  // 在里面收起列表、切换会话、重新打开列表时，不应该顺带把右侧人物栏也关掉。
+  const target = event?.target
+  if (target instanceof Element && target.closest('.chat-group-container, .sidebar-menu, .right-btn')) return
   // 模型面板是 teleport 到 body 的独立浮层，点它不算「点右侧栏外部」
   if (modelShow.value) return
   // 图片预览 / 解锁照片等弹窗打开时不关闭侧边栏
@@ -5550,15 +5564,17 @@ const PhotoClick = (img, Index) => {
           position: relative;
           display: flex;
           align-items: center;
-          // 独立于 .chat-message-box，固定自身宽度，不影响打招呼气泡。
-          width: 420px;
-          min-width: 420px;
-          max-width: 420px;
+          // 不再写死 420px：各语言文案长度差别很大，固定宽度 + 右侧箭头
+          // 会把最后几个字压到边缘甚至盖住；这里按内容自适应并限制最大宽度。
+          width: auto;
+          min-width: 0;
+          max-width: min(460px, 100%);
           box-sizing: border-box;
           min-height: 34px;
           // 头像宽 50px + 头像与消息气泡间距 10px。
           margin: 8px 0 0;
-          padding: 3px 26px 3px 30px;
+          // 左边留给图标（图标占 2~36px），右边留给 ★ 箭头，避免压字
+          padding: 6px 36px 6px 40px;
           overflow: hidden;
           border: 1px solid rgba(219, 167, 255, 0.5);
           border-radius: 9px;
@@ -5596,10 +5612,11 @@ const PhotoClick = (img, Index) => {
             position: relative;
             z-index: 1;
             flex: 1;
+            min-width: 0;
             font-size: 12px;
-            line-height: 1.25;
+            line-height: 1.35;
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-            padding-left: 5px;
+            white-space: normal;
             overflow-wrap: anywhere;
           }
 
@@ -5631,7 +5648,8 @@ const PhotoClick = (img, Index) => {
             width: 100%;
             min-width: 0;
             max-width: 100%;
-            padding-right: 24px;
+            // 手机屏幕窄，右边只留箭头需要的空间，避免文字被压得太短
+            padding-right: 32px;
           }
         }
 
@@ -5946,11 +5964,12 @@ const PhotoClick = (img, Index) => {
           }
           .msg_err {
             color: red;
-            margin-right: 10px;
+            margin-left: 10px;
             font-size: 18px;
+            flex-shrink: 0;
             &:dir(rtl) {
-              margin-right: 0;
-              margin-left: 10px;
+              margin-left: 0;
+              margin-right: 10px;
             }
           }
 
@@ -6826,11 +6845,10 @@ const PhotoClick = (img, Index) => {
     }
   }
 
-  // 移动端/平板：人物侧栏一律全屏覆盖，避免左侧聊天列表或聊天内容露出。
-  // 767 以下用 right-sidebar-mobel，768–1024 用 right-sidebar-middle-mobel。
-  @media (max-width: 1024px) {
-    .right-sidebar.right-sidebar-mobel,
-    .right-sidebar.right-sidebar-middle-mobel {
+  // 手机（<768）人物侧栏全屏覆盖，避免左侧聊天内容和上方按钮露出。
+  // 平板/窄桌面（768–1024）仍作为右侧栏参与布局，打开时由 JS 收起左侧会话列表腾出空间。
+  @media (max-width: 767px) {
+    .right-sidebar.right-sidebar-mobel {
       position: fixed !important;
       inset: 0 !important;
       z-index: 9999 !important;
@@ -7155,8 +7173,8 @@ const PhotoClick = (img, Index) => {
       }
     }
 
-    .right-sidebar.right-sidebar-mobel,
-    .right-sidebar.right-sidebar-middle-mobel {
+    // 只有手机（<768）的人物侧栏全屏覆盖；平板/窄桌面（768–1024）仍作为右侧栏参与布局。
+    .right-sidebar.right-sidebar-mobel {
       position: fixed !important;
       inset: 0 !important;
       z-index: 9999 !important;
@@ -7181,7 +7199,64 @@ const PhotoClick = (img, Index) => {
         height: 100% !important;
       }
     }
+
+    // 手机：和剧场右侧栏一致的弹层动效，整块面板从右侧滑入/滑出，同时淡入淡出。
+    // 基础规则是 transform: none !important，所以这里的位移也要 !important，
+    // 并用多个 class 提高优先级（规则写在基础规则之后，同级时后写生效）。
+    .right-sidebar.right-sidebar-mobel.drawer-enter-active,
+    .right-sidebar.right-sidebar-mobel.drawer-leave-active {
+      transition:
+        transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 200ms ease;
+    }
+
+    .right-sidebar.right-sidebar-mobel.drawer-enter-from,
+    .right-sidebar.right-sidebar-mobel.drawer-leave-to {
+      opacity: 0;
+      transform: translateX(100%) !important;
+    }
+
+    .right-sidebar.right-sidebar-mobel.drawer-enter-from:dir(rtl),
+    .right-sidebar.right-sidebar-mobel.drawer-leave-to:dir(rtl) {
+      transform: translateX(-100%) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .right-sidebar.drawer-enter-active,
+      .right-sidebar.drawer-leave-active {
+        transition: none;
+      }
+    }
   }
+
+  // 平板/桌面：侧栏是布局里的一列，用宽度展开/收起（和剧场宽屏侧栏一致）。
+  // 不能整块位移 —— 否则会把聊天内容一起挤出屏幕。
+  // 手机（<768）在上面单独用滑入/滑出，这里的规则不能影响它。
+  @media (min-width: 768px) {
+    .right-sidebar.drawer-enter-active,
+    .right-sidebar.drawer-leave-active {
+      overflow: hidden;
+      transition:
+        width 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        flex-basis 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 200ms ease;
+    }
+
+    .right-sidebar.drawer-enter-from,
+    .right-sidebar.drawer-leave-to {
+      width: 0 !important;
+      flex-basis: 0 !important;
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .right-sidebar.drawer-enter-active,
+      .right-sidebar.drawer-leave-active {
+        transition: none;
+      }
+    }
+  }
+
 </style>
 
 <style lang="scss">

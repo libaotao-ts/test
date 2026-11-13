@@ -53,6 +53,16 @@
             </div>
             <p v-else-if="personaLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
             <p v-else class="story-settings-muted">{{ $t('story.settingsNoPersona') }}</p>
+            <!-- 创建人设入口：没有人设时也要能进来；已经有人设时保留，方便继续添加 -->
+            <button
+              class="story-settings-create-persona pointer"
+              type="button"
+              :disabled="busy || personaLoading"
+              @click="emit('create-persona')"
+            >
+              <span class="story-settings-create-persona-plus" aria-hidden="true">＋</span>
+              <span>{{ $t('persona.createTitle') }}</span>
+            </button>
           </section>
 
           <section class="story-settings-section">
@@ -116,6 +126,8 @@
             <p v-if="uploadError" class="story-settings-error">{{ uploadError }}</p>
             <p class="story-settings-note">{{ $t('story.settingsSessionOnly') }}</p>
           </section> -->
+          <!-- 额外操作（Report / Share / Restart）跟随内容一起滚动，不固定底栏 -->
+          <slot name="actions"></slot>
         </div>
       </section>
     </div>
@@ -145,7 +157,7 @@ const props = defineProps({
   uploadError: { type: String, default: '' }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
 
 const personaCreatedAt = (persona) => {
@@ -257,6 +269,40 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-persona-list {
   display: grid;
   gap: 0.75rem;
+}
+
+// 人设列表下方的「创建人设」入口：没有人设时提供入口，已经有人设时也一直保留
+.story-settings-create-persona {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed rgba(255, 239, 99, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(255, 239, 99, 0.06);
+  color: #ffef63;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 239, 99, 0.12);
+    border-color: rgba(255, 239, 99, 0.8);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .story-settings-create-persona-plus {
+    font-size: 0.95rem;
+    line-height: 1;
+  }
 }
 
 .story-settings-persona-options {

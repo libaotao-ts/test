@@ -1503,7 +1503,7 @@ const handleClick = myClickHandler
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 0 16px 12px;
+    margin: 10px 16px 12px;
     padding: 14px 16px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.06);

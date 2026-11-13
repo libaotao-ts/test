@@ -111,6 +111,7 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getStorePath } from '@/utils/storeEntry'
+import { ensurePersonaBeforeStory } from '@/utils/persona'
 import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
@@ -196,10 +197,19 @@ const onEnter = async() => {
   if (loading.value || !props.character?.uuid) return
 
   loading.value = true
-  error.value = ''
   const token = ++requestToken
 
   try {
+    // 建会话会调用一次 userChat；先确认昵称/人设，没设置完就不要把这次 chat 打出去。
+    const canEnter = await ensurePersonaBeforeStory({
+      userId: user.value?.user_id,
+      character: props.character,
+      owner: 'setup'
+    })
+    if (token !== requestToken) return
+    if (!canEnter) return
+    error.value = ''
+
     const scope = resolveStoryScope(user.value?.user_id)
 
     // 进弹窗后、真正建会话前再查一次：从 feed 点进来时已经查过，但用户可能在弹窗停留期间
@@ -291,6 +301,19 @@ const onEnter = async() => {
     if (token === requestToken) loading.value = false
   }
 }
+
+// 补完昵称/人设后，自动继续刚才被拦下的进场请求
+watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
+  if (!value || value === oldValue) return
+  if (setStore.pendingStoryEntryOwner !== 'setup') return
+  if (String(setStore.pendingStoryCharacterId) !== String(props.character?.uuid || '')) return
+  setStore.pendingStoryCharacter = null
+  setStore.pendingStoryCharacterId = ''
+  setStore.pendingStoryEntryOwner = ''
+  // 已经离开故事流/剧场：不续跳（keep-alive 下这个 watcher 仍然活着）
+  if (route.name !== 'story' && route.name !== 'story-scene') return
+  void onEnter()
+})
 
 onMounted(() => {
   if (props.autoEnter) onEnter()

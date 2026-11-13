@@ -237,23 +237,25 @@
           </div>
         </div>
 
-        <!-- 背景故事 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.background') }}</div>
-          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="background"
-            type="textarea"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.backgroundPlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
-            <span>{{ $t('create.aiWriter') }}</span>
+        <!-- 背景故事（人设模式下隐藏：人设不需要背景故事） -->
+        <template v-if="!isPersona">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.background') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
           </div>
-        </div>
+
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="background"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.backgroundPlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div>
+          </div>
+        </template>
 
         <!-- 对话风格（人设模式下隐藏） -->
         <template v-if="!isPersona">
@@ -833,8 +835,8 @@ const openAiCreation = async() => {
     intro: intro.value,
     bio: intro.value,
     greeting: greeting.value,
-    backstory: background.value,
-    background: background.value,
+    // 人设不需要背景故事：生图请求里也不带
+    ...(isPersona.value ? {} : { backstory: background.value, background: background.value }),
     dialogueStyle: dialogue.value,
     voice_description: dialogue.value,
     tags: tags.value,
@@ -1890,7 +1892,8 @@ const submit = async() => {
     cover: coverUrl.value,
     intro: intro.value,
     personality: personality.value,
-    background: background.value,
+    // 人设不填背景故事：提交时不带这个字段，避免把旧值/空值写回后端
+    ...(isPersona.value ? {} : { background: background.value }),
     voice_description: dialogue.value,
     greeting: greeting.value,
     tags: tags.value,
@@ -1993,7 +1996,8 @@ const submit = async() => {
       const backToChat = returnRoute?.name === 'chat'
 
       // 3. 保留你的白名单和参数缺失兜底逻辑（用户按返回键回不到表单的防御）
-      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
+      // story-scene：从剧场设置里点「创建人设」进来，创建完要回到原来的剧场会话。
+      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character', 'story-scene']
       const canReturnToOrigin =
         Boolean(returnRoute?.matched?.length) &&
         RETURNABLE_ROUTE_NAMES.includes(String(returnRoute?.name || '')) &&

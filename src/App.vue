@@ -104,6 +104,9 @@ const handlePersonaClose = () => {
 // 去创建人设 → 跳转 OC 创建页
 const handlePersonaCreate = () => {
   setStore.pendingChatCharacterId = ''
+  setStore.pendingStoryCharacter = null
+  setStore.pendingStoryCharacterId = ''
+  setStore.pendingStoryEntryOwner = ''
   setStore.showPersonaCreate = false
   router.push({ path: '/create-center', query: { action: 'persona' } })
 }
@@ -127,6 +130,8 @@ const handleNicknameSubmit = async({ name }) => {
     localStorage.setItem('nikeName', res?.name || name.trim())
     localStorage.setItem('currentUserId', String(userId))
     setStore.showPersonaCreate = false
+    // 通知被拦下的剧场入口：昵称已设置，可以继续进场了
+    setStore.personaNicknameSavedAt = Date.now()
     const pendingCharacterId = setStore.pendingChatCharacterId
     setStore.pendingChatCharacterId = ''
     if (pendingCharacterId) {

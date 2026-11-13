@@ -20,6 +20,13 @@ const settingStoreHook = defineStore('not-persist', {
     personaDialogSource: 'first-open', // 'first-open' | 'chat' | 'chat-profile'
     personaDialogName: '',
     pendingChatCharacterId: '',
+    // 剧场入口前置校验：没昵称时记下要进入的角色，设置完昵称后自动续跳
+    pendingStoryCharacter: null,
+    pendingStoryCharacterId: '',
+    pendingStoryEntryOwner: '', // 'feed' | 'setup'
+    personaNicknameSavedAt: 0, // 昵称提交成功的时间戳，剧场入口监听它续跳
+    // 从剧场设置页去创建人设：记住会话 id，返回时重新打开设置页（停在 Settings）
+    storySettingsResumeSessionId: '',
     sidebarDialogOpen: false, // 侧边栏内弹出的确认框是否打开（打开时不自动收起侧边栏）
     rewardGemsCount: 0,
     appDev: '', // app1: PC  app2: 手机, app3: 平板，

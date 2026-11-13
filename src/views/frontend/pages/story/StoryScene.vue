@@ -303,6 +303,7 @@
       <StorySceneSidebar
         v-if="sidebarMounted"
         :inert="!settingsOpen"
+        :initial-tab="pendingSidebarTab"
         :character="character"
         :user-id="user?.user_id || ''"
         :story-session-id="ownSessionId"
@@ -325,6 +326,7 @@
         @open-model="openStoryModelPanel"
         @select-persona="selectPersona"
         @select-model="selectModel"
+        @create-persona="onCreatePersona"
         @update:auto-scene-image="onToggleAutoSceneImage"
         @upload="uploadBackground"
         @restore="restoreBackground"
@@ -858,12 +860,38 @@ const imageSrc = ref(IMG_DEFAULT)
 const avatarSrc = ref(IMG_DEFAULT)
 const customBackgroundSrc = ref('')
 const settingsOpen = ref(false)
+// 打开侧栏时默认停在哪个 tab；从「创建人设」返回时设为 settings
+const pendingSidebarTab = ref('resources')
 // 侧栏第一次打开后常驻（收起时宽 0 + inert）：这样开合只改宽度，
 // 宽度能参与过渡，也不会每次打开都重建、重新拉「其他故事」。
 const sidebarMounted = ref(false)
 watch(settingsOpen, (open) => {
   if (open) sidebarMounted.value = true
 }, { immediate: true })
+
+// 窄屏侧栏是全屏浮层，收起时用位移/透明度藏起来（不再 display:none，display 不参与过渡）。
+// 第一次打开时先让它在「收起」状态渲染一帧，下一帧再加 has-settings，滑入动画才有起点；
+// 否则首开仍会突然出现。
+const setSettingsOpen = (open) => {
+  if (!open) {
+    settingsOpen.value = false
+    return
+  }
+  if (sidebarMounted.value) {
+    settingsOpen.value = true
+    return
+  }
+  sidebarMounted.value = true
+  // 双 rAF：先让侧栏以收起态真正绘制一帧，再切到展开态。
+  // 只等一个 rAF 时浏览器会把两次样式变更合并到同一次绘制里，过渡不会触发。
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        settingsOpen.value = true
+      })
+    })
+  })
+}
 // 从右侧栏「其他故事」点进来、还没有历史会话的角色：先显示「进入剧场」页
 const setupCharacter = ref(null)
 // 右侧栏（「其他故事」+ 设置）是宽屏功能：>1024px 进剧场自动展开，
@@ -1236,8 +1264,9 @@ const unbindKeyboardViewport = () => {
 const onSettingsTap = () => {
   inputOpen.value = false
   if (autoSpeed.value) stopAuto()
-  settingsOpen.value = !settingsOpen.value
-  if (settingsOpen.value) loadSettingsData()
+  const open = !settingsOpen.value
+  setSettingsOpen(open)
+  if (open) loadSettingsData()
 }
 
 // 历史图标：直接展示「当前这个会话」的对话记录（不是先给列表）。
@@ -1346,28 +1375,8 @@ const writeSceneSnapshot = (record) => {
   }
 }
 
-// 新用户第一次进剧场时，和普通聊天一样先补昵称/人设。
-// 用 queryCharacter 返回的 user_role.name 判断：为空就弹创建人设，
-// 关闭后由 App.vue 接着切到昵称输入；同一实例只检查一次，避免每次切回都弹。
-let storyNicknameChecked = false
-const checkStoryNickname = async() => {
-  if (storyNicknameChecked) return
-  const userId = user.value?.user_id
-  const characterId = sessionRecord.value?.character?.uuid || character.value?.uuid
-  if (!userId || !characterId) return
-  storyNicknameChecked = true
-  try {
-    const res = await queryCharacter({ userId, characterId: [characterId] })
-    const info = Array.isArray(res) ? res[0] : null
-    if (!info?.user_role?.name) {
-      setStore.personaDialogSource = 'first-open'
-      setStore.personaDialogMode = 'persona'
-      setStore.showPersonaCreate = true
-    }
-  } catch (error) {
-    console.error('检查昵称失败:', error)
-  }
-}
+// 昵称/人设校验已经前移到剧场入口（story.vue / StorySetupDialog），
+// 进场后不再弹窗，避免「先建会话、自动调一次 chat」之后才补资料。
 
 const applySessionRecord = (record) => {
   autoSceneImageLocal.value = null
@@ -1468,8 +1477,6 @@ const applySessionRecord = (record) => {
   // 中间不会出现「先画空消息区、再被内容撑开」的那一帧。
   sessionRestored.value = true
   void scrollStoryToBottom(true)
-  // 故事记录就绪后再检查昵称/人设，新用户不会漏掉创建引导
-  void checkStoryNickname()
   // 用 store 里的显式设置修正过记录时，回写一次，后续从聊天模式重建才不会拿到旧模型
   if (needsModelRepair) {
     void persistSession({
@@ -2004,8 +2011,8 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
   }
 }
 
-const loadPersonas = async() => {
-  if (personas.value.length || personaLoading.value) return
+const loadPersonas = async({ force = false } = {}) => {
+  if (!force && (personas.value.length || personaLoading.value)) return
   const userId = user.value?.user_id
   const conversation = scene.value.conversation
   if (!userId || !conversation) return
@@ -2015,7 +2022,9 @@ const loadPersonas = async() => {
     const result = await getCharacterCollection({ userId, type: 3, page: 1 })
     personas.value = Array.isArray(result?.data) ? result.data : []
     const saved = readPersonaMap()[conversation]
-    const current = personas.value.find((item) => item.uuid === saved)
+    // 刷新时优先保留当前选中的；没有（例如第一次创建人设）再按保存的 / 默认 / 第一个选
+    const current = personas.value.find((item) => item.uuid === selectedPersonaId.value)
+      || personas.value.find((item) => item.uuid === saved)
       || personas.value.find((item) => item.is_default)
       || personas.value[0]
     selectedPersonaId.value = current?.uuid || ''
@@ -2026,6 +2035,19 @@ const loadPersonas = async() => {
   } finally {
     personaLoading.value = false
   }
+}
+
+// 从剧场设置里「创建人设」：跳创建页，创建完回到当前剧场，
+// 回来时强制刷新一次人设列表（否则还会显示旧的缓存）。
+// 从剧场设置里「创建人设」：跳创建页，创建完回到当前剧场，
+// 回来时重新打开设置页并强制刷新一次人设列表（否则还会显示旧的缓存）。
+const onCreatePersona = () => {
+  // 跳走时这个实例会被 StorySceneCache 卸载，不能用组件内变量记状态
+  setStore.storySettingsResumeSessionId = ownSessionId
+  router.push({
+    path: '/create-center',
+    query: { action: 'persona', returnTo: route.fullPath }
+  })
 }
 
 const loadSettingsData = async() => {
@@ -2054,7 +2076,7 @@ let sidePanelAutoOpened = false
 watch([ready, isWideScreen, sceneBelongsToInstance], ([isReady, wide, isOwn]) => {
   if (!isReady || !wide || sidePanelAutoOpened || !isOwn) return
   sidePanelAutoOpened = true
-  settingsOpen.value = true
+  setSettingsOpen(true)
   loadSettingsData()
 }, { immediate: true })
 
@@ -2233,6 +2255,9 @@ const statusText = computed(() => {
 // 新故事只有开场白时，进入剧场提示一次「点击空白区域继续回复」。
 // 只给第一次用 story 的用户看：仓库里除当前会话外还有其他故事就不再提示。
 const advanceHintDismissed = ref(false)
+// 新故事进场后会先自动推进第一拍；提示要等这次 chat 结束（成功或失败）后再显示，
+// 避免刚进场闪一下就被 busy / 进度条件藏掉。
+const firstAutoBeatDone = ref(false)
 const storyHistoryChecked = ref(false)
 const hasOtherStorySessions = ref(true)
 const checkStoryHistoryPresence = async() => {
@@ -2248,17 +2273,11 @@ const checkStoryHistoryPresence = async() => {
     storyHistoryChecked.value = true
   }
 }
-const hasStoryProgress = computed(() => {
-  const events = Array.isArray(sessionRecord.value?.events) ? sessionRecord.value.events : []
-  return events.some((event) => event?.type === 'user-choice'
-    || event?.type === 'user-custom'
-    || event?.type === 'assistant-beat')
-})
 const showAdvanceHint = computed(() => storyHistoryChecked.value
   && !hasOtherStorySessions.value
   && Boolean(sessionRecord.value)
   && !advanceHintDismissed.value
-  && !hasStoryProgress.value
+  && firstAutoBeatDone.value
   && !busy.value
   && !panelOpen.value
   && !inputOpen.value
@@ -2306,8 +2325,15 @@ onActivated(async() => {
     void syncStoryModelSettings()
     // 期间可能建过别的故事，重新确认一次是否还是「首次使用」
     void checkStoryHistoryPresence()
-    // 首次挂载时用户信息可能还没就绪，回到剧场时补一次昵称/人设检查
-    void checkStoryNickname()
+    // 从「创建人设」页回来：回到设置页的 Settings tab，并强制刷新人设列表
+    const resumeSettingsSessionId = String(setStore.storySettingsResumeSessionId || '')
+    if (resumeSettingsSessionId && resumeSettingsSessionId === ownSessionId) {
+      setStore.storySettingsResumeSessionId = ''
+      pendingSidebarTab.value = 'settings'
+      setSettingsOpen(true)
+      loadSettingsData()
+      void loadPersonas({ force: true })
+    }
   } finally {
     sceneHydrating = false
   }
@@ -2560,8 +2586,15 @@ const maybeAutoStartNewStory = async(record) => {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   if (busy.value || panelOpen.value) return
-  const res = await fetchNextBeat()
-  if (res) await applyBeat(res)
+  try {
+    const res = await fetchNextBeat()
+    if (res) await applyBeat(res)
+  } catch (error) {
+    console.error('自动推进首拍失败:', error)
+  } finally {
+    // 首拍结束（成功或失败）后再允许显示「点空白继续」提示
+    firstAutoBeatDone.value = true
+  }
 }
 
 // 点底部文字 → 手动推进一拍
@@ -2997,13 +3030,10 @@ const TOOL_PATHS = {
   // 窄屏不是三列布局：侧栏收起时直接不占位
   //（宽屏下收起只是宽度 0，宽度要参与开合过渡）
   @media (max-width: 767px) {
-    .story-scene-frame:not(.has-settings) > .story-scene-sidebar {
-      display: none;
-    }
-
-    // 窄屏打开侧栏（其他故事 / 设定）：铺满全屏盖住剧场，
-    // 而不是和正文挤成上下两半
-    .story-scene-frame.has-settings > .story-scene-sidebar {
+    // 窄屏侧栏是全屏浮层：铺满全屏盖住剧场，而不是和正文挤成上下两半。
+    // 不要用 display:none 切换：display 不参与过渡，开合会「突然闪出来 / 消失」。
+    // 收起态用位移 + 透明度藏到屏幕外，和打开态之间做平滑过渡。
+    .story-scene-frame > .story-scene-sidebar {
       position: fixed;
       top: 0;
       left: 0;
@@ -3013,6 +3043,34 @@ const TOOL_PATHS = {
       width: 100%;
       height: 100vh;
       height: 100dvh;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(100%);
+      transition:
+        transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 200ms ease,
+        visibility 0s linear 300ms;
+    }
+
+    .story-scene-frame.has-settings > .story-scene-sidebar {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+      transition:
+        transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 180ms ease,
+        visibility 0s;
+    }
+
+    // RTL 从左侧滑入
+    .story-scene-frame:dir(rtl) > .story-scene-sidebar {
+      transform: translateX(-100%);
+    }
+
+    .story-scene-frame.has-settings:dir(rtl) > .story-scene-sidebar {
+      transform: translateX(0);
     }
   }
 

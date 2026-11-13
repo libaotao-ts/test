@@ -127,24 +127,28 @@
         @open-model="emit('open-model')"
         @select-persona="emit('select-persona', $event)"
         @select-model="emit('select-model', $event)"
+        @create-persona="emit('create-persona')"
         @update:auto-scene-image="emit('update:auto-scene-image', $event)"
         @upload="emit('upload', $event)"
         @restore="emit('restore')"
-      />
-      <section class="story-sidebar-actions" aria-label="Story actions">
-        <button type="button" class="story-sidebar-action pointer" @click="openReportDialog">
-          <span class="story-sidebar-action-icon" aria-hidden="true">!</span>
-          <span>{{ $t('chat.report.button') }}</span>
-        </button>
-        <button type="button" class="story-sidebar-action pointer" @click="shareStory">
-          <span class="story-sidebar-action-icon" aria-hidden="true">↗</span>
-          <span>{{ $t('role.shareCharacter') }}</span>
-        </button>
-        <button type="button" class="story-sidebar-action pointer" :disabled="busy || recreating" @click="emit('recreate')">
-          <span class="story-sidebar-action-icon" aria-hidden="true">↻</span>
-          <span>{{ recreating ? $t('story.preparing') : $t('chat.restart') }}</span>
-        </button>
-      </section>
+      >
+        <template #actions>
+          <section class="story-sidebar-actions" aria-label="Story actions">
+            <button type="button" class="story-sidebar-action pointer" @click="openReportDialog">
+              <span class="story-sidebar-action-icon" aria-hidden="true">!</span>
+              <span>{{ $t('chat.report.button') }}</span>
+            </button>
+            <button type="button" class="story-sidebar-action pointer" @click="shareStory">
+              <span class="story-sidebar-action-icon" aria-hidden="true">↗</span>
+              <span>{{ $t('role.shareCharacter') }}</span>
+            </button>
+            <button type="button" class="story-sidebar-action pointer" :disabled="busy || recreating" @click="emit('recreate')">
+              <span class="story-sidebar-action-icon" aria-hidden="true">↻</span>
+              <span>{{ recreating ? $t('story.preparing') : $t('chat.restart') }}</span>
+            </button>
+          </section>
+        </template>
+      </StorySettingsPanel>
     </div>
     <Teleport to="body">
       <div v-if="showReportDialog" class="story-report-dialog-mask" @click.self="closeReportDialog">
@@ -203,17 +207,19 @@ const props = defineProps({
   personaError: { type: String, default: '' },
   modelError: { type: String, default: '' },
   uploadError: { type: String, default: '' },
-  recreating: { type: Boolean, default: false }
+  recreating: { type: Boolean, default: false },
+  // 侧栏首次挂载时停在哪个 tab（'resources' | 'settings'）
+  initialTab: { type: String, default: 'resources' }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore', 'open-story', 'recreate'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore', 'open-story', 'recreate'])
 const { t } = useI18n()
 const router = useRouter()
 const tabs = [
   { id: 'resources', label: 'story.other' },
   { id: 'settings', label: 'story.settings' }
 ]
-const activeTab = ref('resources')
+const activeTab = ref(props.initialTab === 'settings' ? 'settings' : 'resources')
 const resourcePaneRef = ref(null)
 const resourceSentinelRef = ref(null)
 const resources = ref([])
@@ -491,6 +497,10 @@ watch(() => [props.character, props.userId], () => {
 })
 
 // 切回「其他」时重新挂观察器（面板是 v-if 渲染的，DOM 会重建）
+watch(() => props.initialTab, (tab) => {
+  if (tab === 'settings' || tab === 'resources') activeTab.value = tab
+})
+
 watch(activeTab, (id) => {
   if (id === 'resources') startResourceObserver()
   else stopResourceObserver()
@@ -565,7 +575,7 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-close svg { width: 70%; height: 70%; }
 .story-sidebar-profile-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.35rem 1rem 0.8rem; }
 .story-sidebar-tag { padding: 0.25rem 0.55rem; border: 1px solid rgba(195,160,255,.35); border-radius: 999px; background: rgba(195,160,255,.1); color: rgba(255,255,255,.78); font-size: 0.72rem; line-height: 1.2; }
-.story-sidebar-actions { display: grid; gap: 0.55rem; padding: 0.4rem 1rem 0.9rem; }
+.story-sidebar-actions { display: grid; gap: 0.55rem; padding: 0.9rem 0 0; }
 .story-sidebar-action { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; padding: 0.55rem 0.75rem; border: 1px solid rgba(255,255,255,.12); border-radius: 0.65rem; background: rgba(255,255,255,.06); color: rgba(255,255,255,.86); font: inherit; text-align: left; }
 .story-sidebar-action:hover { border-color: rgba(255,239,99,.65); color: #ffef63; }
 .story-sidebar-action:disabled { cursor: default; opacity: .5; }
