@@ -483,7 +483,7 @@ import {
   purgeGeneratedMediaCaches
 } from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
-import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, currentPersona, personaDisplayState, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 import { parseActionParams } from '@/utils/global'
 import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
@@ -787,52 +787,43 @@ const isUnlockAllBtn = ref(false)
 const rightNav1 = ref()
 const activeTab = ref('gallary')
 
-// 我的人设列表
-const personaList = ref([])
-const hasPersona = computed(() => personaList.value.length > 0)
+// 我的人设列表（与 chat-content 共享同一份，见 utils/chatPersona.js 的 personaDisplayState）
+const personaList = personaDisplayState.list
+const hasPersona = computed(() => personaList.length > 0)
 // 当前会话 id
 const currentConversationId = computed(() => store.chat?.init?.conversation || '')
-// 当前使用的人设 id（按会话存本地，切换人设时更新）
-const currentPersonaId = ref('')
 // 会话 → 人设 的本地映射读写抽到了 utils/chatPersona.js：
 // 建会话的入口也要写同一份映射，放两份会不同步
-
+// 当前使用的人设 id 与列表统一放进共享状态 personaDisplayState（见 utils/chatPersona.js），
+// 让 chat-content 的消息气泡也能读到同一份数据。
 
 // 读取当前会话的人设 id
 const restorePersonaByConversation = () => {
   const conversationId = currentConversationId.value
   if (!conversationId) {
-    currentPersonaId.value = ''
+    personaDisplayState.currentId = ''
     return
   }
   const map = readPersonaMap()
   const saved = map[conversationId]
   // 该会话已经绑定过人设：用它（只有该人设仍在列表里才采用）
-  if (saved && personaList.value.some(p => p.uuid === saved)) {
-    currentPersonaId.value = saved
+  if (saved && personaList.some(p => p.uuid === saved)) {
+    personaDisplayState.currentId = saved
     return
   }
   // 还没绑定过：按「当前的默认人设」把它固定下来并落盘。
   // 默认人设只对「此后新建的会话」生效 —— 一个已经在用人设 B 的会话，
   // 不该因为默认改成 A 就跟着变成 A（原来这里是每次现取 is_default，
   // 所以改默认会连带影响所有历史会话）。
-  const effective = personaList.value.find((p) => p.is_default)
-  currentPersonaId.value = effective ? effective.uuid : ''
+  const effective = personaList.find((p) => p.is_default)
+  personaDisplayState.currentId = effective ? effective.uuid : ''
   if (effective) writePersonaByConversation(conversationId, effective.uuid)
 }
 
-// 当前使用的人设：会话记录优先，其次 is_default，否则第一个
-const currentPersona = computed(() => {
-  const list = personaList.value
-  if (!list.length) return null
-  return list.find((p) => p.uuid === currentPersonaId.value)
-    || list.find((p) => p.is_default)
-    || list[0]
-})
 // 其他可切换的人设
 const otherPersonas = computed(() => {
   const cur = currentPersona.value
-  return personaList.value.filter((p) => p.uuid !== cur?.uuid)
+  return personaList.filter((p) => p.uuid !== cur?.uuid)
 })
 // 是否展开全部人设（过多时下拉展示）
 const showAllPersonas = ref(false)
@@ -848,17 +839,17 @@ const fetchPersonaList = async() => {
   isPersonaLoaded.value = false
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
-    personaList.value = res?.data || []
+    personaList.splice(0, personaList.length, ...(res?.data || []))
     // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
     // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
-    cacheDefaultPersonaId(personaList.value.find((p) => p.is_default)?.uuid || '')
+    cacheDefaultPersonaId(personaList.find((p) => p.is_default)?.uuid || '')
     // 加载列表后，按当前会话恢复该会话使用的人设
     restorePersonaByConversation()
   } catch (error) {
     console.error('获取人设列表失败:', error)
 
     // 1. 兜底空数组，防止模板报错
-    personaList.value = []
+    personaList.splice(0, personaList.length)
 
     // 2. 用户提示
     if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
@@ -878,7 +869,15 @@ const fetchPersonaList = async() => {
 // 去创建人设
 const goCreatePersona = () => {
   // returnTo：创建页的返回按钮回到聊天页，而不是被历史兜底逻辑带到别处
-  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
+  // conversationId：创建成功后把新创建的人设切换为当前会话使用的人设
+  router.push({
+    path: '/create-center',
+    query: {
+      action: 'persona',
+      returnTo: route.fullPath,
+      conversationId: currentConversationId.value || ''
+    }
+  })
 }
 
 // 编辑当前人设
@@ -917,7 +916,7 @@ const switchPersona = async(persona) => {
     if (res?.success) {
       const notice = t('persona.switchedTo', { name: persona.name })
       // 切换后立即更新当前人设（详细展示），并按会话持久化
-      currentPersonaId.value = persona.uuid
+      personaDisplayState.currentId = persona.uuid
       writePersonaByConversation(conversationId, persona.uuid)
       // 在聊天对话中插入系统提示
       store.addMessage({

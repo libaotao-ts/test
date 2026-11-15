@@ -140,7 +140,7 @@
           <div class="user_msg chat-message-row" v-if="item.type&&!item.giftImg">
             <div class="chat-message-avatar user-message-avatar">
               <img
-                :src="user?.avatar || userAvatar"
+                :src="userMessageAvatar"
                 :alt="$t('chat.avatarAlt')"
                 @error="handleUserAvatarError"
               />
@@ -828,6 +828,7 @@ import {
 } from '@/utils/story/storyChatAdapter'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { currentPersona } from '@/utils/chatPersona'
 
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
@@ -885,6 +886,13 @@ const mainStore = useMainStore()
 const setStore = settingStore()
 const { character, chat, model, inspirationAutoReply, chatArr } = storeToRefs(characterStore)
 const { user } = storeToRefs(mainStore)
+
+// 用户消息气泡的头像：优先用人设头像（persona.avatar || persona.cover），
+// 没有绑定人设时回落到账号头像，最后才是本地默认头像。
+const userMessageAvatar = computed(() => {
+  const persona = currentPersona.value
+  return persona?.avatar || persona?.cover || user.value?.avatar || userAvatar
+})
 
 const handleUserAvatarError = (event) => {
   const image = event?.target

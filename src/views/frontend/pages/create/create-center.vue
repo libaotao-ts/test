@@ -410,10 +410,11 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
-import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, switchChatProfile, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { getStorePath } from '@/utils/storeEntry'
+import { writePersonaByConversation } from '@/utils/chatPersona'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
@@ -1961,6 +1962,19 @@ const submit = async() => {
           localStorage.setItem('currentUserId', String(user.value.user_id))
         } catch (error) {
           console.error('设置昵称失败:', error)
+        }
+      }
+
+      // 从聊天页右侧栏「去创建人设」进来（带 conversationId）时：
+      // 创建成功后把新创建的人设切换为当前会话使用的人设（后端 + 本地映射），
+      // 这样聊天里 AI 用的是这个人设、消息气泡头像也立即用上它的头像。
+      const personaConversationId = String(route.query.conversationId || '')
+      if (isPersona.value && !editingId && personaConversationId && res?.uuid) {
+        try {
+          await switchChatProfile({ profileId: res.uuid, conversationId: personaConversationId })
+          writePersonaByConversation(personaConversationId, res.uuid)
+        } catch (error) {
+          console.error('新创建人设切换为当前会话失败:', error)
         }
       }
 

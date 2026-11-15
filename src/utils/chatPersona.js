@@ -1,3 +1,4 @@
+import { reactive, computed } from 'vue'
 import { switchChatProfile } from '@/utils/api'
 
 /**
@@ -14,6 +15,25 @@ import { switchChatProfile } from '@/utils/api'
 
 export const PERSONA_MAP_KEY = 'personaCurrentIdMap'
 const DEFAULT_PERSONA_KEY = 'personaDefaultId'
+
+/**
+ * 共享的「当前人设」显示状态。
+ * 人设列表 / 当前会话使用的人设由 chat-right-sidebar 负责写入（拉列表、切会话、切换人设时更新），
+ * chat-content 读取它来渲染用户消息气泡的头像，保证两侧用同一份数据。
+ */
+export const personaDisplayState = reactive({
+  list: [],
+  currentId: ''
+})
+
+// 当前使用的人设：会话记录优先，其次 is_default，否则第一个
+export const currentPersona = computed(() => {
+  const list = personaDisplayState.list
+  if (!list.length) return null
+  return list.find((p) => p.uuid === personaDisplayState.currentId)
+    || list.find((p) => p.is_default)
+    || list[0]
+})
 
 export const readPersonaMap = () => {
   try {
