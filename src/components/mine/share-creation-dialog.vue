@@ -262,7 +262,7 @@ const platforms = [
     iconSrc: socialXIcon,
     iconStyle: { color: '#ffffff' },
     url: 'https://x.com/emarachat',
-    action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
+    action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat'
 
   },
   {

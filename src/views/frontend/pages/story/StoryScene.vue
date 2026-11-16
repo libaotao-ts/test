@@ -85,69 +85,72 @@
 
       <div class="story-scene-scroll" ref="storyScrollRef" @scroll.passive="handleStoryScroll">
         <div class="story-scene-spacer"></div>
+        <div v-if="initialAutoGenerating" class="story-scene-generating" role="status" aria-live="polite">
+          <span>{{ $t('aiCreation.generating') }}</span><span class="story-scene-generating-dots" aria-hidden="true">...</span>
+        </div>
 
       <!-- 点这块文字 → 拉分支选项；拿到后换成下面的选择面板 -->
       <div class="story-scene-caption" ref="storyCaptionRef">
         <div class="story-scene-message-list">
           <!-- 剧场只展示当前这一拍的叙事，不堆叠最近 10 条聊天记录 -->
-          <TransitionGroup @leave="onMessageLeave">
-            <article
-              v-for="event in displayedStoryMessages"
-              :key="event.id"
-              :data-message-id="event.id"
-              class="story-scene-message"
-              :class="{ 'is-user': event.role === 'user' }"
-            >
-              <p class="story-scene-text">
-                <template v-for="(part, textIndex) in splitStoryText(event.content)" :key="`${event.id}-text-${textIndex}`">
-                  <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
-                </template>
-              </p>
-              <img
-                v-for="(image, imageIndex) in (event.images || (event.image ? [event.image] : []))"
-                :key="`${event.id}-image-${imageIndex}`"
-                class="story-scene-image pointer"
-                :src="image"
-                alt=""
-                @click.stop="openImagePreview(event, image)"
-                @error="onBeatImageError"
-              />
-              <img
-                v-if="event.taskImg && event.taskImg !== event.image && !(event.images || []).includes(event.taskImg)"
-                class="story-scene-image story-scene-task-image pointer"
-                :src="event.taskImg"
-                alt=""
-                @click.stop="openImagePreview(event, event.taskImg)"
-                @error="onBeatImageError"
-              />
-              <!-- 一次生成只会是图片或视频：有图就只显示图，别在下面再挂一个空播放器 -->
-              <video
-                v-if="(event.taskVideo || event.video) && !messageImages(event).length"
-                class="story-scene-video"
-                :src="event.taskVideo || event.video"
-                controls
-                playsinline
-                preload="metadata"
-                @click.stop
-              ></video>
-            </article>
-            <article v-if="streamingText" key="__streaming__" class="story-scene-message is-streaming">
-              <p class="story-scene-text">
-                <template v-for="(part, textIndex) in splitStoryText(streamingText)" :key="`stream-text-${textIndex}`">
-                  <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
-                </template>
-              </p>
-              <img
-                v-for="(image, imageIndex) in streamingImages"
-                :key="`stream-image-${imageIndex}`"
-                class="story-scene-image"
-                :src="image"
-                alt=""
-                @click.stop
-                @error="onBeatImageError"
-              />
-            </article>
-          </TransitionGroup>
+            <TransitionGroup v-if="!initialAutoGenerating" @leave="onMessageLeave">
+              <article
+                v-for="event in displayedStoryMessages"
+                :key="event.id"
+                :data-message-id="event.id"
+                class="story-scene-message"
+                :class="{ 'is-user': event.role === 'user' }"
+              >
+                <p class="story-scene-text">
+                  <template v-for="(part, textIndex) in splitStoryText(event.content)" :key="`${event.id}-text-${textIndex}`">
+                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                  </template>
+                </p>
+                <img
+                  v-for="(image, imageIndex) in (event.images || (event.image ? [event.image] : []))"
+                  :key="`${event.id}-image-${imageIndex}`"
+                  class="story-scene-image pointer"
+                  :src="image"
+                  alt=""
+                  @click.stop="openImagePreview(event, image)"
+                  @error="onBeatImageError"
+                />
+                <img
+                  v-if="event.taskImg && event.taskImg !== event.image && !(event.images || []).includes(event.taskImg)"
+                  class="story-scene-image story-scene-task-image pointer"
+                  :src="event.taskImg"
+                  alt=""
+                  @click.stop="openImagePreview(event, event.taskImg)"
+                  @error="onBeatImageError"
+                />
+                <!-- 一次生成只会是图片或视频：有图就只显示图，别在下面再挂一个空播放器 -->
+                <video
+                  v-if="(event.taskVideo || event.video) && !messageImages(event).length"
+                  class="story-scene-video"
+                  :src="event.taskVideo || event.video"
+                  controls
+                  playsinline
+                  preload="metadata"
+                  @click.stop
+                ></video>
+              </article>
+              <article v-if="streamingText" key="__streaming__" class="story-scene-message is-streaming">
+                <p class="story-scene-text">
+                  <template v-for="(part, textIndex) in splitStoryText(streamingText)" :key="`stream-text-${textIndex}`">
+                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                  </template>
+                </p>
+                <img
+                  v-for="(image, imageIndex) in streamingImages"
+                  :key="`stream-image-${imageIndex}`"
+                  class="story-scene-image"
+                  :src="image"
+                  alt=""
+                  @click.stop
+                  @error="onBeatImageError"
+                />
+              </article>
+            </TransitionGroup>
         </div>
         <p v-if="choicesError" class="story-scene-hint is-error">{{ choicesError }}</p>
       </div>
@@ -307,6 +310,7 @@
         :character="character"
         :user-id="user?.user_id || ''"
         :story-session-id="ownSessionId"
+        :conversation-id="storyConversationId"
         :personas="personas"
         :selected-persona-id="selectedPersonaId"
         :models="models"
@@ -446,10 +450,13 @@ import {
   getStorySession,
   listStorySessions,
   resolveStoryScope,
-  saveStorySession,
   subscribeStorySessions,
   updateStoryRecordSnapshot
 } from '@/utils/story/storySessionRepository'
+import {
+  createStorySession,
+  updateStorySessionRecord
+} from '@/utils/story/storySessionService'
 import { readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
 
 useSetFontSize()
@@ -1379,6 +1386,9 @@ const writeSceneSnapshot = (record) => {
 // 进场后不再弹窗，避免「先建会话、自动调一次 chat」之后才补资料。
 
 const applySessionRecord = (record) => {
+  // onActivated 可能会在首次自动请求期间重新 hydrate 同一条会话；
+  // 不能因此把生成中的遮罩提前关掉，否则开场白会重新露出来。
+  if (sessionRecord.value?.sessionId !== record?.sessionId) initialAutoGenerating.value = false
   autoSceneImageLocal.value = null
   // 故事自己保存的「是否套用全局模型」：story 记录里没有这个标记的是老记录，
   // 保持原有行为；有标记时按记录恢复会话的套用状态，
@@ -1539,12 +1549,14 @@ const recoverStoryEventsFromChatCache = (record) => {
     const taskImg = String(message?.taskImg || '')
     const taskVideo = String(message?.taskVideo || '')
     const video = String(message?.video || '')
+    const giftImg = String(message?.giftImg || '')
     const mediaKeys = [
       ...(Array.isArray(message?.images) ? message.images : []),
       image,
       taskImg,
       taskVideo,
-      video
+      video,
+      giftImg
     ].filter(Boolean).map(String)
     if (!content && !mediaKeys.length) return
     const id = String(message?.storyEventId || message?.id || message?.message?.id || '')
@@ -1568,6 +1580,10 @@ const recoverStoryEventsFromChatCache = (record) => {
       taskImg,
       taskVideo,
       video,
+      giftImg,
+      giftName: String(message?.giftName || ''),
+      giftCount: Number(message?.giftCount) || 1,
+      giftId: message?.giftId || '',
       choices: []
     })
   })
@@ -1587,7 +1603,7 @@ const recreateStory = async() => {
     // 返回剧场后旧实例可能还握着进入聊天前的旧快照，必须先 hydrate 最新事件，
     // 否则下面的 flushSessionPersistence 会用旧快照覆盖刚刚聊的几句话。
     await waitForStoryChatRequests(previousSessionId)
-    await flushStoryChatSync(previousSessionId)
+    await flushStoryChatSync(previousSessionId, user.value?.user_id)
     await syncSessionFromRepository({ force: true })
     const recoveredRecord = recoverStoryEventsFromChatCache(sessionRecord.value)
     if (recoveredRecord !== sessionRecord.value) {
@@ -1629,7 +1645,7 @@ const recreateStory = async() => {
         image: response?.image || ''
       }
     })
-    await saveStorySession(record.scope, record)
+    await createStorySession(record.scope, record)
     setStore.storyScenePendingRecord = record
     rememberStoryChatHandoff(sessionId)
     goToScene(sessionId)
@@ -1862,7 +1878,26 @@ const persistSession = (patch = {}, { touchUpdatedAt = true, replaceEvents = fal
         }
       }
     }
-    const saved = await saveStorySession(historyScope.value, toSave, { touchUpdatedAt })
+    const saved = await updateStorySessionRecord({
+      scope: historyScope.value,
+      sessionId: savedSessionId,
+      touchUpdatedAt,
+      update: (stored) => {
+        const mergedEvents = replaceEvents
+          ? toSave.events
+          : mergeStoryEvents(toSave.events, stored?.events)
+        return updateStoryRecordSnapshot(stored, {
+          ...toSave,
+          events: mergedEvents,
+          // 没有显式修改模型/记忆时，以统一服务层读到的最新值为准，
+          // 避免缓存中的旧 StoryScene 快照覆盖聊天页刚保存的设置。
+          model: patchHasModel ? toSave.model : (stored.model || toSave.model),
+          baseModel: patchHasBaseModel ? toSave.baseModel : (stored.baseModel || toSave.baseModel),
+          memoryLimit: patchHasMemory ? toSave.memoryLimit : (stored.memoryLimit || toSave.memoryLimit),
+          baseMemoryLimit: patchHasMemory ? toSave.baseMemoryLimit : (stored.baseMemoryLimit || toSave.baseMemoryLimit)
+        })
+      }
+    })
     // 只有仍指向当前会话时才把服务端返回的 revision 写回，避免旧保存覆盖新会话
     if (sessionRecord.value?.sessionId === savedSessionId) sessionRecord.value = saved
     return saved
@@ -2120,7 +2155,8 @@ const setStoryAutoGenState = (enabled) => {
 
 const onToggleAutoSceneImage = (enabled) => {
   if (enabled) {
-    applyAutoImageToAll.value = Boolean(characterStore.autoGenGlobalEnabled)
+    // 默认勾选「套用至所有角色」，用户可取消
+    applyAutoImageToAll.value = true
     showAutoImageDialog.value = true
     return
   }
@@ -2226,18 +2262,9 @@ const inputOpen = ref(false)
 // 拉选项和发选项都算在生成，顶栏都显示「撰寫中」
 const busy = computed(() => loadingChoices.value || sending.value)
 
-// 故事聊天的钻石由后端在 userChat 里直接扣（一次回复 2 颗、自动生图 50 颗），
-// 本页又没有余额入口，不刷新 mainStore.user 的话，回到首页/商店看到的还是旧余额
-// （首页被 keep-alive 缓存，setup 里的 updateUser 不会再跑）。
-// 自动播放会连续推进多拍，这里做 1.5s 节流，避免每一拍都打一次 userinfo。
-let refreshUserTimer = null
-const refreshUserBalance = () => {
-  if (refreshUserTimer) return
-  refreshUserTimer = setTimeout(() => {
-    refreshUserTimer = null
-    void mainStore.updateUser()
-  }, 1500)
-}
+// 故事里的钻石由后端在 userChat 里直接扣（一次回复 2 颗、自动生图 50 颗），
+// 前端不再每拍刷 userinfo：余额统一在进入探索页时同步，
+// 钻石不足时后端会返回 action 引导购买 / 订阅。
 
 // 工具条第 4 个（变出为聊天模式）：生成中先禁用，避免半途切走丢掉这一拍
 const canEnterChatMode = computed(() => Boolean(sessionRecord.value?.conversationId) && !busy.value)
@@ -2258,6 +2285,10 @@ const advanceHintDismissed = ref(false)
 // 新故事进场后会先自动推进第一拍；提示要等这次 chat 结束（成功或失败）后再显示，
 // 避免刚进场闪一下就被 busy / 进度条件藏掉。
 const firstAutoBeatDone = ref(false)
+// 只有「新故事进场自动推进第一拍」期间才把开场白换成生成中提示。
+// 其它情况（手动继续、选分支、重新生成）都保持当前剧情可见，按原来的 loading / 流式样式展示，
+// 不要用生成中提示把已有剧情盖掉。
+const initialAutoGenerating = ref(false)
 const storyHistoryChecked = ref(false)
 const hasOtherStorySessions = ref(true)
 const checkStoryHistoryPresence = async() => {
@@ -2514,8 +2545,6 @@ const fetchNextBeat = async() => {
       // 「旧气泡消失、新气泡还没入列」的一帧，列表高度先缩后涨，看起来在抖。
       loadingChoices.value = false
       beatInflight = null
-      // 每一拍同样会扣钻石（chat_consume / 自动生图），余额跟着刷新
-      refreshUserBalance()
     }
   })()
 
@@ -2579,13 +2608,20 @@ const maybeAutoStartNewStory = async(record) => {
     || event?.type === 'choices')
   if (hasProgress) return
   autoStartedStorySessions.add(sessionId)
+  // 首次自动调用期间隐藏开场白，改为显示统一的生成中提示框。
+  initialAutoGenerating.value = true
   // 等开场白先渲染出来，再进入「撰寫中」，避免进场瞬间闪一下空白
   await nextTick()
   // 复用 onMounted 里那次 loadModels：它还在路上时直接发请求会带上空模型。
   for (let i = 0; i < 40 && modelLoading.value; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
-  if (busy.value || panelOpen.value) return
+  if (busy.value || panelOpen.value) {
+    // 已经有别的生成 / 面板在进行：不抢这一拍，但必须把提示收起，否则生成中会一直挂着
+    initialAutoGenerating.value = false
+    firstAutoBeatDone.value = true
+    return
+  }
   try {
     const res = await fetchNextBeat()
     if (res) await applyBeat(res)
@@ -2593,6 +2629,7 @@ const maybeAutoStartNewStory = async(record) => {
     console.error('自动推进首拍失败:', error)
   } finally {
     // 首拍结束（成功或失败）后再允许显示「点空白继续」提示
+    initialAutoGenerating.value = false
     firstAutoBeatDone.value = true
   }
 }
@@ -2853,7 +2890,6 @@ const sendChoice = async(raw, { source = 'choice', choiceId = '' } = {}) => {
     choicesError.value = t('story.sendFailed')
   } finally {
     sending.value = false
-    refreshUserBalance()
   }
 }
 
@@ -2941,7 +2977,7 @@ const onChatModeTap = async() => {
   // 聊天模式此前追加的事件也可能还在队列里；等它写完再从仓库重新读，
   // 这样「剧场 → 聊天」两个界面用的是同一份数据，而不是剧场实例手里的旧快照。
   await waitForStoryChatRequests(ownSessionId)
-  await flushStoryChatSync(ownSessionId)
+  await flushStoryChatSync(ownSessionId, user.value?.user_id)
   await syncSessionFromRepository({ force: true })
   const recoveredRecord = recoverStoryEventsFromChatCache(sessionRecord.value)
   if (recoveredRecord !== sessionRecord.value) {
@@ -3095,6 +3131,7 @@ const TOOL_PATHS = {
   // 长高时由 flex 自然压缩消息区，不需要再手动位移。
 
   .story-scene-scroll {
+    position: relative;
     // flex-basis 必须是 0：iOS Safari 用 auto 时会把元素撑到内容高度而不是在内部滚动
     flex: 1 1 0;
     min-height: 0;
@@ -3166,7 +3203,7 @@ const TOOL_PATHS = {
     .story-scene-visual-back {
       position: absolute;
       top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
-      left: 1.5rem;
+      inset-inline-start: 1.5rem;
       z-index: 3;
       display: flex;
       width: 2.5rem;
@@ -3199,7 +3236,7 @@ const TOOL_PATHS = {
       overflow-anchor: none;
       // 半透明：让背后模糊的角色图透出来，和聊天页一样不是一块死黑
       background: rgba(10, 9, 15, 0.65);
-      border-left: 1px solid rgba(255, 255, 255, 0.01);
+      border-inline-start: 1px solid rgba(255, 255, 255, 0.01);
     }
 
     .story-scene-content .story-scene-top {
@@ -3400,6 +3437,36 @@ const TOOL_PATHS = {
     min-height: 0;
   }
 
+  .story-scene-generating {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    color: #fff;
+    font-size: calc(16 / 16 * 1rem);
+    font-weight: 400;
+    pointer-events: none;
+  }
+
+  .story-scene-generating-dots {
+    width: 1.5em;
+    overflow: hidden;
+    text-align: left;
+    animation: story-scene-generating-dots 1.2s steps(4, end) infinite;
+  }
+
+  @keyframes story-scene-generating-dots {
+    0%, 25% { width: 0; }
+    50% { width: 0.5em; }
+    75% { width: 1em; }
+    100% { width: 1.5em; }
+  }
+
   .story-scene-caption {
     bottom: 0;
     position: relative;
@@ -3502,32 +3569,34 @@ const TOOL_PATHS = {
 
     .story-scene-generating {
       position: absolute;
-      inset: 0;
+      top: 50%;
+      right: 0;
+      left: 0;
       z-index: 3;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.6rem;
-      background: rgba(8, 7, 12, 0.58);
-      backdrop-filter: blur(3px);
+      transform: translateY(-50%);
+      gap: 0;
+      background: transparent;
       color: #fff;
-      font-size: calc(14 / 16 * 1rem);
-      font-weight: 600;
-      cursor: wait;
-      pointer-events: auto;
+      font-size: calc(16 / 16 * 1rem);
+      font-weight: 400;
+      pointer-events: none;
     }
 
-    .story-scene-generating-spinner {
-      width: 1.25rem;
-      height: 1.25rem;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #ffef63;
-      border-radius: 50%;
-      animation: story-scene-generating-spin 0.8s linear infinite;
+    .story-scene-generating-dots {
+      width: 1.5em;
+      overflow: hidden;
+      text-align: left;
+      animation: story-scene-generating-dots 1.2s steps(4, end) infinite;
     }
 
-    @keyframes story-scene-generating-spin {
-      to { transform: rotate(360deg); }
+    @keyframes story-scene-generating-dots {
+      0%, 25% { width: 0; }
+      50% { width: 0.5em; }
+      75% { width: 1em; }
+      100% { width: 1.5em; }
     }
   }
 

@@ -44,8 +44,8 @@ const validateMessage = () => {
 // 当前登录用户 id：store 里的 user_id 优先（/v3/ai/userinfo 返回，游客模式也会有一个游客 id），
 // 拿不到时用 localStorage.currentUserId —— 它也是 http.js 组装 x-user-id 的那份数据。
 const currentUserId = computed(() => {
-	if (typeof window === 'undefined') return ''
-	return String(mainStore.user?.user_id || localStorage.getItem('currentUserId') || '')
+  if (typeof window === 'undefined') return ''
+  return String(mainStore.user?.user_id || localStorage.getItem('currentUserId') || '')
 })
 
 /**
@@ -59,31 +59,31 @@ const currentUserId = computed(() => {
  * 三态：true 一致；false 明确不一致（要拦）；null 还判不了（两边有一边为空），不拦。
  */
 const isOwnFeedback = computed(() => {
-	if (!userId.value || !currentUserId.value) return null
-	return userId.value === currentUserId.value
+  if (!userId.value || !currentUserId.value) return null
+  return userId.value === currentUserId.value
 })
 
 let notOwnFeedbackWarned = false
 // 确认不是本人时拦住请求并提示一次（只提示一次，避免每次交互都弹）
 const blockedByNotOwnFeedback = () => {
-	if (isOwnFeedback.value !== false) return false
-	if (!notOwnFeedbackWarned) {
-		notOwnFeedbackWarned = true
-		console.warn('[feedback] URL 上的 userId 不是当前登录用户，已拦截请求:', {
-			urlUserId: userId.value,
-			currentUserId: currentUserId.value
-		})
-		ElMessage.error(t('feedback.notYours'))
-	}
-	return true
+  if (isOwnFeedback.value !== false) return false
+  if (!notOwnFeedbackWarned) {
+    notOwnFeedbackWarned = true
+    console.warn('[feedback] URL 上的 userId 不是当前登录用户，已拦截请求:', {
+      urlUserId: userId.value,
+      currentUserId: currentUserId.value
+    })
+    ElMessage.error(t('feedback.notYours'))
+  }
+  return true
 }
 
 // 用户信息是异步的：进页面时如果还判不出来（store 里没有 user、localStorage 也没有），
 // 等它到位后再判一次；确认不是本人时，把可能已经按 URL 上那个 id 拉回来的列表清掉。
 watch(isOwnFeedback, (value) => {
-	if (value !== false) return
-	blockedByNotOwnFeedback()
-	historyMessages.value = []
+  if (value !== false) return
+  blockedByNotOwnFeedback()
+  historyMessages.value = []
 }, { immediate: true })
 
 // 返回体是一条反馈记录，也可能是记录数组，每条记录内部才是消息列表
@@ -129,27 +129,27 @@ const buildHistory = (res) => pickMessageList(res)
   .reverse()
 
 // 进页面和打开弹框都走这个：一次请求同时拿到 isReply 和历史上报记录
-const fetchFeedbackHistory = async () => {
-	if (!userId.value) return
-	// URL 上的 id 不是当前登录用户：不请求，避免越权把别人的反馈记录拉回来
-	if (blockedByNotOwnFeedback()) return
-	isHistoryLoading.value = true
-	try {
-		const res = await getFeedbackMessageList({ name: userId.value })
-		isReply.value = pickIsReply(res)
-		historyMessages.value = buildHistory(res)
-	} catch (error) {
-		console.error('getFeedbackMessageList error:', error)
-	} finally {
-		isHistoryLoading.value = false
-	}
+const fetchFeedbackHistory = async() => {
+  if (!userId.value) return
+  // URL 上的 id 不是当前登录用户：不请求，避免越权把别人的反馈记录拉回来
+  if (blockedByNotOwnFeedback()) return
+  isHistoryLoading.value = true
+  try {
+    const res = await getFeedbackMessageList({ name: userId.value })
+    isReply.value = pickIsReply(res)
+    historyMessages.value = buildHistory(res)
+  } catch (error) {
+    console.error('getFeedbackMessageList error:', error)
+  } finally {
+    isHistoryLoading.value = false
+  }
 }
 
 const openMailbox = () => {
-	// 同上：不是本人的 id 就不打开信箱（里面只会是别人的记录 / 空列表）
-	if (blockedByNotOwnFeedback()) return
-	isMailboxOpen.value = true
-	fetchFeedbackHistory()
+  // 同上：不是本人的 id 就不打开信箱（里面只会是别人的记录 / 空列表）
+  if (blockedByNotOwnFeedback()) return
+  isMailboxOpen.value = true
+  fetchFeedbackHistory()
 }
 
 const closeMailbox = () => {
@@ -159,38 +159,38 @@ const closeMailbox = () => {
 // 左上角返回：走项目统一的安全回退。历史里没有站内上一页时回落到首页，
 // 直接 router.back() 在带 redirect 的链路上会跳到错的页面（见 utils/navigation-back.js）
 const goBack = () => {
-	safeBackNavigate({
-		router,
-		route,
-		defaultBasePath: 'home'
-	})
+  safeBackNavigate({
+    router,
+    route,
+    defaultBasePath: 'home'
+  })
 }
 
-const handleSubmit = async () => {
-	validateMessage()
-	if (!isMessageValid.value || isSending.value) return
-	// 兜底：URL 上没拿到 userId 就没有提交对象，避免以空 name 发一条无效数据
-	// （正常进不来：路由上 userId 是必填段，空 id 连页面都匹配不上，这里只是防御）
-	if (!userId.value) return
-	// 兜底：不是本人的 id 时不允许冒名提交（按钮本身也会是禁用态）
-	if (blockedByNotOwnFeedback()) return
-	isSending.value = true
-	try {
-		await sendFeedbackMessage({
-			name: userId.value,
-			message: { role: 'user', msg: message.value.trim() },
-			isReply: isReply.value
-		})
-		ElMessage({ message: t('feedback.sendSuccess'), type: 'success' })
-		// 发送成功后清空输入框，并复位校验状态，避免空内容立刻报错
-		message.value = ''
-		messageTouched.value = false
-	} catch (error) {
-		console.error('sendFeedbackMessage error:', error)
-		ElMessage({ message: t('feedback.sendFailed'), type: 'error' })
-	} finally {
-		isSending.value = false
-	}
+const handleSubmit = async() => {
+  validateMessage()
+  if (!isMessageValid.value || isSending.value) return
+  // 兜底：URL 上没拿到 userId 就没有提交对象，避免以空 name 发一条无效数据
+  // （正常进不来：路由上 userId 是必填段，空 id 连页面都匹配不上，这里只是防御）
+  if (!userId.value) return
+  // 兜底：不是本人的 id 时不允许冒名提交（按钮本身也会是禁用态）
+  if (blockedByNotOwnFeedback()) return
+  isSending.value = true
+  try {
+    await sendFeedbackMessage({
+      name: userId.value,
+      message: { role: 'user', msg: message.value.trim() },
+      isReply: isReply.value
+    })
+    ElMessage({ message: t('feedback.sendSuccess'), type: 'success' })
+    // 发送成功后清空输入框，并复位校验状态，避免空内容立刻报错
+    message.value = ''
+    messageTouched.value = false
+  } catch (error) {
+    console.error('sendFeedbackMessage error:', error)
+    ElMessage({ message: t('feedback.sendFailed'), type: 'error' })
+  } finally {
+    isSending.value = false
+  }
 }
 
 onMounted(fetchFeedbackHistory)

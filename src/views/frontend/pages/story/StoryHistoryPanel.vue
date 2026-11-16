@@ -64,6 +64,16 @@
                   <ul v-if="event.choices?.length" class="story-history-choices">
                     <li v-for="choice in event.choices" :key="choice.id || choice.text">{{ choice.text }}</li>
                   </ul>
+                  <div v-if="event.giftImg" class="story-history-gift">
+                    <p class="story-history-gift-label">{{ $t('chat.sendGift') }} {{ event.giftName }} x{{ event.giftCount || 1 }}</p>
+                    <img
+                      class="story-history-message-image story-history-gift-image"
+                      :src="event.giftImg"
+                      alt=""
+                      @click.stop="previewImageUrl = event.giftImg"
+                      @error="onImageError(event)"
+                    />
+                  </div>
                 </template>
                 <video
                   v-if="eventVideoUrl(event)"
@@ -254,7 +264,7 @@ const eventImageUrls = (event) => [...new Set([
 const eventVideoUrl = (event) => eventImageUrls(event).length
   ? ''
   : String(event?.taskVideo || event?.video || '')
-const hasEventMedia = (event) => Boolean(eventVideoUrl(event) || eventImageUrls(event).length)
+const hasEventMedia = (event) => Boolean(eventVideoUrl(event) || eventImageUrls(event).length || event?.giftImg)
 
 // 只渲染「消息」：opening / assistant-beat 显示为 AI 回复，user-choice / user-custom 显示为用户回复。
 // assistant-media 是生成任务写入的媒体事件（没有正文），也要显示成一条消息。
@@ -267,6 +277,7 @@ const detailMessages = computed(() => {
     if (brokenImages.value.includes(event.id) && !hasText && !eventVideoUrl(event)) return false
     if (event.type === 'choices') return false
     if (event.type === 'user-choice' || event.type === 'user-custom') return hasText
+    if (event.type === 'user-gift' || event.giftImg) return Boolean(event.giftImg)
     return hasText || hasEventMedia(event)
   })
 })
@@ -329,13 +340,16 @@ const formatDate = (value) => {
 .story-history-quill { flex: 0 0 auto; padding: 0 0.2rem; border: 0; background: transparent; color: rgba(255, 255, 255, 0.7); font-size: 0.95rem; line-height: 1; }
 .story-history-quill:hover { color: #ffef63; }
 .story-history-edit-input { box-sizing: border-box; display: block; width: 100%; min-height: 4.8rem; margin-top: 0.45rem; padding: 0.55rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0.5rem; outline: none; background: rgba(0, 0, 0, 0.25); color: #fff; font-size: 0.9rem; line-height: 1.7; resize: vertical; }
-.story-history-edit-input:focus { border-color: rgba(255, 239, 99, 0.65); }
+.story-history-edit-input:focus { border-color: #81758f; }
 .story-history-edit-input:disabled { opacity: 0.6; }
 .story-history-edit-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
 .story-history-edit-btn { height: 2rem; padding: 0 0.9rem; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 0.5rem; background: transparent; color: rgba(255, 255, 255, 0.82); font-size: 0.8rem; }
 .story-history-edit-btn.is-primary { border: 0; background: #ffef63; color: #1b1a20; font-weight: 700; }
 .story-history-edit-btn:disabled { opacity: 0.55; }
 .story-history-message-text { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.story-history-gift { margin-top: 0.45rem; }
+.story-history-gift-label { margin: 0 0 0.35rem; color: rgba(255, 255, 255, 0.78); font-size: 0.82rem; }
+.story-history-gift-image { max-width: 12rem; margin-top: 0; }
 .story-history-choices { margin: 0.45rem 0 0; padding-left: 1rem; color: rgba(255, 255, 255, 0.7); font-size: 0.8rem; }
 .story-history-message-image { display: block; width: 100%; margin-top: 0.55rem; border-radius: 0.6rem; object-fit: contain; cursor: zoom-in; }
 .story-history-message-video { display: block; width: 100%; margin-top: 0.55rem; border-radius: 0.6rem; background: #000; }

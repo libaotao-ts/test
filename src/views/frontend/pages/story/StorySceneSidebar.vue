@@ -67,7 +67,7 @@
 
     <div v-if="activeTab === 'resources'" ref="resourcePaneRef" class="story-sidebar-resource-pane" @scroll.passive="onResourceScroll">
       <h3>{{ $t('story.otherStories') }}</h3>
-      <p v-if="resourceLoading" class="story-sidebar-muted">{{ $t('story.settingsLoading') }}</p>
+      <p v-if="resourceLoading && !resources.length" class="story-sidebar-muted">{{ $t('story.settingsLoading') }}</p>
       <div v-else-if="resourceError" class="story-sidebar-resource-state">
         <p>{{ resourceError }}</p>
         <button type="button" class="story-sidebar-retry pointer" @click="loadResources">{{ $t('story.retry') }}</button>
@@ -135,15 +135,19 @@
         <template #actions>
           <section class="story-sidebar-actions" aria-label="Story actions">
             <button type="button" class="story-sidebar-action pointer" @click="openReportDialog">
-              <span class="story-sidebar-action-icon" aria-hidden="true">!</span>
+              <svg class="story-sidebar-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
+                <path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor" />
+              </svg>
               <span>{{ $t('chat.report.button') }}</span>
             </button>
             <button type="button" class="story-sidebar-action pointer" @click="shareStory">
-              <span class="story-sidebar-action-icon" aria-hidden="true">↗</span>
+              <svg class="story-sidebar-action-icon" viewBox="0 0 1233 1024" aria-hidden="true" focusable="false">
+                <path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor" />
+              </svg>
               <span>{{ $t('role.shareCharacter') }}</span>
             </button>
             <button type="button" class="story-sidebar-action pointer" :disabled="busy || recreating" @click="emit('recreate')">
-              <span class="story-sidebar-action-icon" aria-hidden="true">↻</span>
+              <img class="story-sidebar-action-icon" src="@/assets/pic/restart.png" alt="" aria-hidden="true" />
               <span>{{ recreating ? $t('story.preparing') : $t('chat.restart') }}</span>
             </button>
           </section>
@@ -193,6 +197,7 @@ const props = defineProps({
   character: { type: Object, default: () => ({}) },
   userId: { type: String, default: '' },
   storySessionId: { type: String, default: '' },
+  conversationId: { type: String, default: '' },
   personas: { type: Array, default: () => [] },
   selectedPersonaId: { type: String, default: '' },
   models: { type: Array, default: () => [] },
@@ -323,6 +328,8 @@ const submitReportForm = async() => {
   try {
     const res = await submitReport({
       userId: props.userId,
+      character_uuid: props.character?.uuid || '',
+      conversation_id: props.conversationId || '',
       title: selectedReportTags.value.map(tag => t(`chat.report.tags.${tag}`)).join(', '),
       content,
       contact: email
@@ -564,7 +571,7 @@ onBeforeUnmount(stopResourceObserver)
   justify-content: center;
   width: 2.2rem;
   height: 2.2rem;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 50%;
@@ -579,7 +586,8 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-action { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; padding: 0.55rem 0.75rem; border: 1px solid rgba(255,255,255,.12); border-radius: 0.65rem; background: rgba(255,255,255,.06); color: rgba(255,255,255,.86); font: inherit; text-align: left; }
 .story-sidebar-action:hover { border-color: rgba(255,239,99,.65); color: #ffef63; }
 .story-sidebar-action:disabled { cursor: default; opacity: .5; }
-.story-sidebar-action-icon { display: grid; flex: 0 0 auto; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid currentColor; border-radius: 50%; font-size: .85rem; line-height: 1; }
+.story-sidebar-action-icon { flex: 0 0 auto; width: 1.35rem; height: 1.35rem; }
+.story-sidebar-action img.story-sidebar-action-icon { object-fit: contain; }
 .story-report-dialog-mask { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,.68); }
 .story-report-dialog { display: flex; flex-direction: column; width: min(100%, 31rem); max-height: min(90dvh, 44rem); overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 1rem; background: #242021; color: #fff; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.5); }
 .story-report-dialog-header { display: flex; align-items: center; gap: .65rem; padding: 1rem 1.1rem .8rem; border-bottom: 1px solid rgba(255,255,255,.1); }
@@ -707,6 +715,16 @@ onBeforeUnmount(stopResourceObserver)
 
   .story-sidebar-close { display: flex; }
 
-  .story-sidebar-resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-sidebar-resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  // 手机端使用三列，卡片按角色图常见的竖版比例展示，避免两列宽卡片里出现大面积留白。
+  .story-sidebar-resource-card {
+    min-height: 0;
+    aspect-ratio: 0.72;
+  }
+  .story-sidebar-resource-card img {
+    object-fit: contain;
+    background: #343236;
+  }
 }
 </style>

@@ -23,7 +23,9 @@ export const readCharacterMediaEntries = (userId, characterId, options = {}) => 
       if (sources.length && !sources.includes(entrySource)
         && !(entrySource === 'legacy' && sources.includes('chat'))) return false
       if (storySessionId && String(entry?.storySessionId || '') !== String(storySessionId)) return false
-      if (conversationId && String(entry?.conversationId || '') !== String(conversationId)) return false
+      // 仅兼容升级前的 legacy 聊天媒体；新记录缺少会话 ID 时仍应隔离，避免跨会话串图。
+      if (conversationId && entrySource !== 'legacy'
+        && String(entry?.conversationId || '') !== String(conversationId)) return false
       return true
     })
   } catch {

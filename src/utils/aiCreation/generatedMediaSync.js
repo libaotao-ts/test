@@ -81,7 +81,8 @@ const readDeletedMediaRecords = (userId) => {
 // 任一入口删除后其余入口也会过滤掉；普通聊天、Story 聊天和 Story 历史不读它，仍正常展示。
 export const markGeneratedMediaDeleted = (taskId, userId) => {
   const id = String(taskId || '')
-  if (!id || !hasStorage()) return
+  if (!id) return false
+  if (!hasStorage()) throw new Error('localStorage is unavailable')
   try {
     const now = Date.now()
     const next = [
@@ -91,8 +92,11 @@ export const markGeneratedMediaDeleted = (taskId, userId) => {
       )
     ].slice(0, DELETED_MEDIA_LIMIT)
     localStorage.setItem(deletedMediaStorageKey(userId), JSON.stringify(next))
-  } catch {
-    // 无痕模式等写不进去时忽略：本次会话内已删除的数据也已经从缓存里摘掉了
+    return true
+  } catch (error) {
+    // 让调用方感知写入失败，避免 UI 显示删除成功但刷新后媒体复现。
+    console.warn('[AI创作] 写入媒体删除标记失败:', error)
+    throw error
   }
 }
 

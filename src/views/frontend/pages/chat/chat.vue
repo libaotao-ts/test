@@ -69,7 +69,6 @@ const restoreChatRightSidebar = () => {
 
 onActivated(() => {
   restoreChatRightSidebar()
-  checkNickname()
 })
 
 // 手机端会话列表以浮层形式展示在聊天页内，桌面端仍是常驻侧栏

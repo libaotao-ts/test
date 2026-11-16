@@ -10,8 +10,8 @@
         @showSideMenu="isShowSide = true"
       ></TopMessage>
 
-      <!-- 头部 创建角色的区域位于页面顶部-->
-      <div class="header" @click="goCreateCenter">
+      <!-- 头部：图生文 / 自定义两个创建入口 -->
+      <div class="header">
         <div class="create-bg">
           <div class="banner-copy">
             <h2 class="banner-title">
@@ -21,8 +21,37 @@
               {{ $t('create.bannerSubtitle') }}
             </p>
           </div>
-          <div class="create-btn pointer">
-            <img src="@/assets/pic/add.png" alt="" />
+
+          <div class="create-entries">
+            <!-- 图生文：选一张图，后端解析出角色信息后进入创建表单并回填 -->
+            <button type="button" class="entry-card entry-card-image pointer" @click="startImageToText">
+              <span class="entry-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="M21 15.5 16 10.5 7 19.5" />
+                </svg>
+              </span>
+              <span class="entry-copy">
+                <strong class="entry-title">{{ $t('create.entryImageToText') }}</strong>
+                <small class="entry-desc">{{ $t('create.entryImageToTextDesc') }}</small>
+              </span>
+            </button>
+
+            <!-- 自定义：进入创建角色表单手动填写 -->
+            <button type="button" class="entry-card entry-card-custom pointer" @click="goCreateCenter">
+              <span class="entry-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M4 8h5M15 8h5M4 16h9M19 16h1" />
+                  <circle cx="12" cy="8" r="2.2" />
+                  <circle cx="16" cy="16" r="2.2" />
+                </svg>
+              </span>
+              <span class="entry-copy">
+                <strong class="entry-title">{{ $t('create.entryCustom') }}</strong>
+                <small class="entry-desc">{{ $t('create.entryCustomDesc') }}</small>
+              </span>
+            </button>
           </div>
         </div>
       </div>
@@ -37,7 +66,14 @@
 import TopMessage from '@/components/mine/top-message.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
-import { ref } from 'vue'
+import { useMainStore } from '@/store/main'
+import { uploadImageGenerateText } from '@/utils/api'
+import { saveImageToTextPrefill } from '@/utils/createImageToTextPrefill'
+import { useFileDialog } from '@vueuse/core'
+import { ElLoading } from 'element-plus'
+import { storeToRefs } from 'pinia'
+import { inject, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Creation from './creation.vue'
 
@@ -46,7 +82,23 @@ useSetFontSize()
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
+const mainStore = useMainStore()
+const { user } = storeToRefs(mainStore)
+const action = inject('actionDialog') // action弹窗
+const { t } = useI18n()
 const isShowSide = ref(false)
+
+// 创作中心整页滚动：隐藏右侧滚动条（规则见 global.css）。
+// 本页被 keep-alive 缓存，离开时是 deactivated 而不是 unmounted，
+// 所以 activated/deactivated 上也要挂/摘，避免把样式留给别的页面。
+const HIDE_PAGE_SCROLLBAR_CLASS = 'create-page-scrollbar-hidden'
+const hidePageScrollbar = () => document.documentElement.classList.add(HIDE_PAGE_SCROLLBAR_CLASS)
+const restorePageScrollbar = () => document.documentElement.classList.remove(HIDE_PAGE_SCROLLBAR_CLASS)
+
+onMounted(hidePageScrollbar)
+onActivated(hidePageScrollbar)
+onDeactivated(restorePageScrollbar)
+onUnmounted(restorePageScrollbar)
 
 // 进入创建页时带上来源，保证返回按钮能回到当前页面
 const goCreateCenter = () => {
@@ -62,6 +114,87 @@ const clickClone = (data, arr) => {
     query: { returnTo: route.fullPath }
   })
 }
+
+// ---------- 图生文入口 ----------
+// 与创建角色表单里的「图片生成文字」同一套后端解析逻辑：
+// 选图 → 解析出角色字段 → 进入创建表单并回填。文件选择器必须由用户点击直接触发。
+const { open: openImageFile, files: imageFiles, reset: resetImageFiles } = useFileDialog({
+  multiple: false,
+  accept: 'image/png, image/jpeg'
+})
+
+const startImageToText = () => {
+  openImageFile()
+}
+
+const generateTextFromImage = async(file) => {
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
+  })
+
+  try {
+    const formData = new FormData()
+    formData.append('image', file)
+    formData.append('userId', user.value?.user_id || '')
+    formData.append('detect', 'true')
+    formData.append('generate_character_card', 'true')
+
+    const res = await uploadImageGenerateText(formData)
+    if (!res) {
+      action({
+        title: t('common.error'),
+        message: t('create.imageToTextFailed'),
+        type: 'fail',
+        confirmText: t('common.ok')
+      })
+      return
+    }
+
+    // 解析结果通过 sessionStorage 带到创建表单，表单页读取后回填（见 takeImageToTextPrefill）
+    saveImageToTextPrefill(res, user.value?.user_id || '')
+    goCreateCenter()
+  } catch (error) {
+    console.log('图片生成文字 错误:', error)
+    action({
+      title: t('common.error'),
+      message: t('create.imageToTextFailed'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  } finally {
+    loading.close()
+    resetImageFiles()
+  }
+}
+
+watch(imageFiles, (value) => {
+  if (!value || !value.length) return
+  const file = value[0]
+  if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageFormatInvalid'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetImageFiles()
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    action({
+      title: t('common.warning'),
+      message: t('create.imageSizeTooLarge'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    resetImageFiles()
+    return
+  }
+  generateTextFromImage(file)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -139,16 +272,106 @@ const clickClone = (data, arr) => {
           }
         }
 
-        .create-btn {
-          width: 3rem;
+        .create-entries {
           position: absolute;
-          left: 50px;
-          bottom: 50px;
+          left: 56px;
+          bottom: 40px;
+          z-index: 2;
+          display: flex;
+          align-items: stretch;
+          gap: 14px;
+        }
 
-          img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+        .entry-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          width: 280px;
+          padding: 14px 16px;
+          border: 0;
+          border-radius: 18px;
+          font: inherit;
+          text-align: start;
+          color: #fff;
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+
+          @media (hover: hover) {
+            &:hover {
+              transform: translateY(-2px);
+            }
+          }
+
+          .entry-icon {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            svg {
+              width: 24px;
+              height: 24px;
+            }
+          }
+
+          .entry-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+          }
+
+          .entry-title {
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.2;
+          }
+
+          .entry-desc {
+            font-size: 12px;
+            line-height: 1.35;
+            font-weight: 400;
+          }
+        }
+
+        // 图生文：主入口，用站内主色渐变
+        .entry-card-image {
+          background: linear-gradient(135deg, #a78bfa 0%, #814fff 100%);
+          box-shadow: 0 10px 24px rgba(129, 79, 255, 0.35);
+
+          .entry-icon {
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+          }
+
+          .entry-desc {
+            color: rgba(255, 255, 255, 0.86);
+          }
+        }
+
+        // 自定义：次级入口，深色半透明
+        .entry-card-custom {
+          background: rgba(43, 37, 56, 0.8);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          backdrop-filter: blur(6px);
+
+          .entry-icon {
+            background: rgba(139, 92, 246, 0.24);
+            color: #c9b8ff;
+          }
+
+          .entry-desc {
+            color: #b9b2c6;
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+              filter: brightness(1.08);
+            }
           }
         }
       }
@@ -185,11 +408,40 @@ const clickClone = (data, arr) => {
             }
           }
 
-          .create-btn {
-            left: 20px;
+          .create-entries {
+            left: 16px;
+            right: 16px;
             bottom: 16px;
-            width: 2.75rem;
-            z-index: 3;
+            gap: 10px;
+          }
+
+          .entry-card {
+            flex: 1;
+            width: auto;
+            min-width: 0;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 14px;
+
+            .entry-icon {
+              width: 34px;
+              height: 34px;
+              border-radius: 9px;
+
+              svg {
+                width: 18px;
+                height: 18px;
+              }
+            }
+
+            .entry-title {
+              font-size: 13px;
+            }
+
+            // 小屏卡片太窄，描述会挤成很多行，只保留标题
+            .entry-desc {
+              display: none;
+            }
           }
         }
       }

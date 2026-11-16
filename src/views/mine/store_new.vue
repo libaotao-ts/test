@@ -1085,20 +1085,20 @@ const makeSetmealHasPowerItems = () => {
   font-size: 28px;
   font-style: italic;
   letter-spacing: 2px;
-  
+
   /* 1. 设置文字的线性渐变背景 (从蓝到紫到白) */
   background: linear-gradient(90deg, #FFFFFF, #B1C3FF, #D7C7ED,#D7C7ED);
-  
+
   /* 2. 将背景裁剪到文字区域 */
   -webkit-background-clip: text;
   background-clip: text;
-  
+
   /* 3. 将文字本身颜色设为透明，让渐变背景透出来 */
   -webkit-text-fill-color: transparent;
   color: transparent;
-  
+
   /* 4. 叠加多层文字阴影实现霓虹发光效果 */
-  // filter: 
+  // filter:
   // drop-shadow(0 0 4px rgba(177, 195, 255, 0.8))
   //         drop-shadow(0 0 10px rgba(215, 199, 237, 0.5));
         }

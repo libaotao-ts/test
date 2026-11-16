@@ -208,8 +208,23 @@ const {
 } = useStoryFeed()
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
+// 探索提示只给每个用户第一次进入 Story 流时看一次，跨页面/刷新保留已提示状态。
+const STORY_SWIPE_HINT_SEEN_KEY = 'story-swipe-hint-seen'
+const getSwipeHintStorageKey = () => {
+  let userId = String(user.value?.user_id || '').trim()
+  if (!userId) {
+    try { userId = String(localStorage.getItem('currentUserId') || '').trim() } catch {}
+  }
+  return `${STORY_SWIPE_HINT_SEEN_KEY}:${userId || 'anonymous'}`
+}
+const hasSeenSwipeHint = () => {
+  try { return localStorage.getItem(getSwipeHintStorageKey()) === '1' } catch { return false }
+}
+const markSwipeHintSeen = () => {
+  try { localStorage.setItem(getSwipeHintStorageKey(), '1') } catch {}
+}
 // 只有「进入 Story 流并重新获取首批数据」才显示提示；向下翻页加载更多不重新显示。
-const shouldShowSwipeHintAfterLoad = ref(true)
+const shouldShowSwipeHintAfterLoad = ref(!hasSeenSwipeHint())
 const showSwipeHint = ref(false)
 
 // 首批数据加载完成（loading → ready）时才把提示放出来：
@@ -218,6 +233,7 @@ watch(status, (next, previous) => {
   if (next !== 'ready' || previous === 'ready' || !shouldShowSwipeHintAfterLoad.value) return
   shouldShowSwipeHintAfterLoad.value = false
   showSwipeHint.value = characters.value.length > 0
+  if (showSwipeHint.value) markSwipeHintSeen()
 })
 
 // 从第一张滑到下一张就不再提示；回到第一张也不重新出现。
@@ -258,7 +274,7 @@ const refreshFeedOnActivate = ref(false)
 watch(() => route.name, (name, previousName) => {
   if (name !== 'story' || !previousName || previousName === 'story' || previousName === 'story-scene') return
   refreshFeedOnActivate.value = true
-  shouldShowSwipeHintAfterLoad.value = true
+  shouldShowSwipeHintAfterLoad.value = !hasSeenSwipeHint()
 })
 
 const pauseFeedVideos = () => {

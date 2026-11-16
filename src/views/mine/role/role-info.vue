@@ -853,12 +853,17 @@ const normalizeRoutePath = (value) => {
 // 表现为「聊天页和角色主页来回跳几下」，最后才停在某一页。
 const backNavigating = ref(false)
 let backFallbackTimer = null
+let removeBackNavigationHook = null
 
 const resetBackNavigating = () => {
   backNavigating.value = false
   if (backFallbackTimer) {
     clearTimeout(backFallbackTimer)
     backFallbackTimer = null
+  }
+  if (removeBackNavigationHook) {
+    removeBackNavigationHook()
+    removeBackNavigationHook = null
   }
 }
 
@@ -869,28 +874,72 @@ const resetBackNavigating = () => {
 // - 历史里没有可回退的站内记录时 back() 不产生任何导航：兜底 replace 到目标页，
 //   避免按钮看起来「没反应」，让用户反复点击。
 const MAX_BACK_ATTEMPTS = 3
+// 回退后等待导航确认的兜底时间。全局守卫里有登录 / 历史接口等异步等待，
+// 原来固定 400ms 盲退可能在导航完成前再退一次，连退多条历史。
+const BACK_NAVIGATION_TIMEOUT = 1200
 const navigateBackToOrigin = (fallbackPath) => {
+  resetBackNavigating()
   backNavigating.value = true
   const startCharacterId = String(route.params.characterId || '')
   let attempts = 0
+  let waitingForNavigation = false
+  let finished = false
+
+  const finish = () => {
+    if (finished) return
+    finished = true
+    resetBackNavigating()
+  }
+
+  const clearFallbackTimer = () => {
+    if (backFallbackTimer) {
+      clearTimeout(backFallbackTimer)
+      backFallbackTimer = null
+    }
+  }
 
   const step = () => {
+    if (finished) return
     // 已经离开角色页（或组件已卸载、定时器被清掉）：返回完成
-    if (route.name !== 'character') return
+    if (route.name !== 'character') {
+      finish()
+      return
+    }
     // 用户在这期间自己切到了别的角色页：不要继续替用户回退
     if (String(route.params.characterId || '') !== startCharacterId) {
-      backNavigating.value = false
+      finish()
       return
     }
     if (attempts >= MAX_BACK_ATTEMPTS) {
-      backNavigating.value = false
+      finish()
       router.replace(fallbackPath)
       return
     }
     attempts += 1
+    waitingForNavigation = true
     router.back()
-    backFallbackTimer = setTimeout(step, 400)
+    clearFallbackTimer()
+    // back() 没有返回 Promise：正常情况由 afterEach 在导航确认后接着退；
+    // 只有历史里没有可退记录、根本不会产生导航时才走这个兜底。
+    backFallbackTimer = setTimeout(() => {
+      backFallbackTimer = null
+      if (finished || !waitingForNavigation) return
+      waitingForNavigation = false
+      step()
+    }, BACK_NAVIGATION_TIMEOUT)
   }
+
+  removeBackNavigationHook = router.afterEach(() => {
+    if (finished || !waitingForNavigation) return
+    waitingForNavigation = false
+    clearFallbackTimer()
+    if (route.name !== 'character') {
+      finish()
+      return
+    }
+    // 仍在角色页：历史里可能压着重复的角色页，确认这次回退完成后再退下一次
+    Promise.resolve().then(step)
+  })
 
   step()
 }

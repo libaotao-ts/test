@@ -108,7 +108,7 @@ const routes = [
 
           const refreshPurchaseState = () => Promise.allSettled([
             mainStore.user ? mainStore.updateUser() : mainStore.initUser(),
-            refreshNewUserOfferBenefits(userId)
+            refreshNewUserOfferBenefits(userId, { force: true })
           ])
           void refreshPurchaseState()
 
@@ -374,7 +374,7 @@ const routes = [
       if (to.query.character) {
         const characterStore = useCharacterInfo()
         const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
-        enterCharacterChatPage(tempCharacter, characterStore.chatArr)
+        await enterCharacterChatPage(tempCharacter, characterStore.chatArr)
       }
       next()
     }
@@ -390,7 +390,7 @@ const routes = [
       if (to.query.character) {
         const characterStore = useCharacterInfo()
         const tempCharacter = createCharacterFormQuerySearch(to.query.character, to.query.character)
-        enterCharacterChatPage(tempCharacter, characterStore.chatArr)
+        await enterCharacterChatPage(tempCharacter, characterStore.chatArr)
       }
       next()
     }

@@ -122,10 +122,28 @@ export const getRandomCharacters = (params, config = {}) => {
 
 
 // 查询角色数据
-export const queryCharacter = (params) => {
-  return http.post('/v3/ai/characterGroups', {
-    ...params
+const characterQueryInflight = new Map()
+export const queryCharacter = (params = {}) => {
+  const characterIds = Array.isArray(params.characterId)
+    ? params.characterId.map((id) => String(id || ''))
+    : [String(params.characterId || '')]
+  const key = JSON.stringify({
+    ...params,
+    userId: String(params.userId || ''),
+    characterId: characterIds
   })
+  if (characterQueryInflight.has(key)) return characterQueryInflight.get(key)
+
+  const request = http.post('/v3/ai/characterGroups', {
+    ...params,
+    characterId: characterIds
+  })
+  characterQueryInflight.set(key, request)
+  request.then(
+    () => characterQueryInflight.delete(key),
+    () => characterQueryInflight.delete(key)
+  )
+  return request
 }
 
 // 获取人设列表（type=3 为人设）
@@ -356,7 +374,7 @@ export const searchCharacter = (params) => {
   })
 }
 
-// 创建OC界面数据
+// 创建OC界面数据：role_templates 是角色模版，character_edit 是创建表单的标签分组
 export const createOc = (params) => {
   return http.get('/v3/ai/created-image-templates', {
     ...params
@@ -368,11 +386,6 @@ export const userCreateOc = (params) => {
   return http.get('/v3/ai/created-user-character', {
     ...params
   })
-}
-
-// tags列表
-export const getTags = () => {
-  return http.get('/v3/ai/cteated-tags')
 }
 
 // AI获取greeting、intro、description

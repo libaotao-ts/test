@@ -357,6 +357,11 @@ onBeforeUnmount(teardownVideo)
     to { transform: rotate(360deg); }
   }
 
+  @keyframes story-cta-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
   // 放在按钮层里、按钮上方（见 .story-cta-layer 的 column 布局），
   // 不再用 bottom 百分比定位：iOS Safari 底部工具栏出现/收起时
   // 视口高度会变，用百分比会把提示和按钮拉开或叠住。
@@ -412,6 +417,12 @@ onBeforeUnmount(teardownVideo)
     backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    // 首次出现时轻轻浮上来，而不是硬切；story 列表换批时新卡片也走同一条动画
+    animation: story-cta-in 0.28s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
 
     .story-cta-text {
       font-size: calc(16 / 16 * 1rem);

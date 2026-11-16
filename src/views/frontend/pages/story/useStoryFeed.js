@@ -2,7 +2,7 @@ import { getRandomCharacters } from '@/utils/api'
 import { consumePrefetchedStoryFeed, resolveStoryUserId } from './storyFeedPrefetch'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 // 滚动停止多久之后才换播放的视频。快速甩动时 scroll 事件会连着来，
 // 立即跟随会导致一路启停三四个 video（又卡又费流量），停稳再切。
@@ -48,6 +48,8 @@ export const useStoryFeed = () => {
   let rafId = 0
   let settleTimer = 0
   const seenIds = new Set()
+  // 重新进入 Story 时用：新一批数据到达后整体替换列表，而不是在旧列表上追加。
+  let replaceOnNextFetch = false
 
   const fetchNext = async() => {
     if (fetching || !hasMore.value) return
@@ -93,7 +95,20 @@ export const useStoryFeed = () => {
         fresh.unshift(returnCharacter)
       }
       fresh.forEach((item) => seenIds.add(item?._id || item?.uuid))
-      characters.value.push(...fresh)
+      if (replaceOnNextFetch) {
+        // 重新进入 Story 换一批：旧列表一直保留到这一刻再整体替换，
+        // 卡片和「開始你的故事」按钮就不会先消失、再出现（看起来像闪一下）。
+        replaceOnNextFetch = false
+        characters.value = fresh
+        windowIndex.value = 0
+        playIndex.value = 0
+        savedFeedIndex.value = 0
+        savedFeedScrollTop.value = 0
+        await nextTick()
+        if (feedRef.value) feedRef.value.scrollTop = 0
+      } else {
+        characters.value.push(...fresh)
+      }
 
       page = nextPage
       hasMore.value = Boolean(res?.has_more)
@@ -128,18 +143,26 @@ export const useStoryFeed = () => {
   // 这样可以继续保留进入剧场前的列表、当前位置和返回角色。
   const refresh = async() => {
     if (fetching) return
+    const hadContent = characters.value.length > 0
     page = 0
     hasMore.value = true
     tailError.value = false
-    status.value = 'loading'
     emptyStreak = 0
     seenIds.clear()
-    characters.value = []
-    windowIndex.value = 0
-    playIndex.value = 0
-    savedFeedIndex.value = 0
-    savedFeedScrollTop.value = 0
-    if (feedRef.value) feedRef.value.scrollTop = 0
+    if (hadContent) {
+      // 已经有内容：先让旧列表继续显示，新数据到了再整体替换并归零位置。
+      // 立刻清空的话，重新进入 Story 会黑一下/闪一下（卡片和开始按钮都消失约一秒）。
+      replaceOnNextFetch = true
+    } else {
+      replaceOnNextFetch = false
+      status.value = 'loading'
+      characters.value = []
+      windowIndex.value = 0
+      playIndex.value = 0
+      savedFeedIndex.value = 0
+      savedFeedScrollTop.value = 0
+      if (feedRef.value) feedRef.value.scrollTop = 0
+    }
     await fetchNext()
   }
 

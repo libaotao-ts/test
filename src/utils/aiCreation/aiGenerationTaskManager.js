@@ -196,7 +196,7 @@ export const createAiGenerationTasks = ({
         templateId,
         trigger
       })
-      void refreshUser()
+      // 余额不在这里刷新：统一在进入探索页时同步；钻石不足由后端 403 + action 引导。
       startPolling(aiStore.tasks.find(task => task.clientId === clientId))
     } catch (error) {
       aiStore.patchTask(clientId, { status: TASK_STATUS.FAILED, errorKind: 'submit_error' })

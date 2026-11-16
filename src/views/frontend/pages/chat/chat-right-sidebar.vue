@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-right-sidebar-wrapper" :class="{ 'is-switching': switching }">
+  <div class="chat-right-sidebar-wrapper">
     <!-- Right sidebar -->
     <div class="sidebar-body">
     <div class="mt-0 right_sidebar_logo">
@@ -1006,6 +1006,8 @@ const submitReportForm = async() => {
   try {
     const res = await submitReport({
       userId: user.value?.user_id,
+      character_uuid: displayCharacter.value?.uuid || '',
+      conversation_id: currentConversationId.value,
       title: selectedReportTags.value
         .map(tag => t(`chat.report.tags.${tag}`))
         .join(', '),
@@ -1110,7 +1112,8 @@ const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
   const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
-    applyAutoGemToAll.value = Boolean(store.autoGenGlobalEnabled)
+    // 默认勾选「套用至所有角色」，用户可取消
+    applyAutoGemToAll.value = true
     // 弹窗 Teleport 到 body，标记其为侧栏内的确认流程，避免点击复选框 / 按钮时收起侧栏。
     setStore.sidebarDialogOpen = true
     showAutoGemDialog.value = true

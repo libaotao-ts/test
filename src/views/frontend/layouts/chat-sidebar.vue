@@ -122,6 +122,10 @@ const { t } = useI18n()
 // 列表头像报错时重新请求角色信息换一套新地址；同一角色只请求一次，
 // 聊天条目和故事条目共用同一份请求结果。
 const characterMediaRequests = new Map()
+// 请求失败或换回来的地址仍然加载失败时，头像会反复触发 @error。
+// 同一角色在冷却期内不再重复请求，避免持续失败场景下无限打接口。
+const CHARACTER_MEDIA_REFRESH_COOLDOWN_MS = 30 * 1000
+const characterMediaRefreshAt = new Map()
 
 const itemCharacterUuid = (item) => (item.kind === 'chat'
   ? (item.raw.info?.uuid || '')
@@ -129,6 +133,8 @@ const itemCharacterUuid = (item) => (item.kind === 'chat'
 
 const fetchFreshCharacterMedia = (characterUuid) => {
   if (!characterUuid || !user.value?.user_id) return null
+  const lastRefreshAt = characterMediaRefreshAt.get(characterUuid) || 0
+  if (Date.now() - lastRefreshAt < CHARACTER_MEDIA_REFRESH_COOLDOWN_MS) return null
   if (!characterMediaRequests.has(characterUuid)) {
     const request = queryCharacter({
       userId: user.value.user_id,
@@ -144,6 +150,8 @@ const fetchFreshCharacterMedia = (characterUuid) => {
         if (characterMediaRequests.get(characterUuid) === request) {
           characterMediaRequests.delete(characterUuid)
         }
+        // 无论成功失败都进入冷却：成功但新地址仍加载失败时，避免 error 事件反复打接口。
+        characterMediaRefreshAt.set(characterUuid, Date.now())
       })
     characterMediaRequests.set(characterUuid, request)
   }
@@ -417,16 +425,23 @@ const deleteStoryItem = async(sessionId) => {
   await loadStorySessions()
 }
 
-// 删除某条 Story 后要跳到的「下一条 Story」：按当前列表的视觉顺序找它下面最近的一条。
-const findNextStorySessionId = (sessionId) => {
+// 删除某条 Story 后要跳到的「下一条 Story」：删除前先记下它当前所在位置，
+// 删完列表已重算（被删项不在了），从同一位置向后找最近的一条，找不到再向前找。
+const findStorySessionIdNear = (index) => {
   const list = mergedChats.value
-  const index = list.findIndex(item => item.kind === 'story' && item.sessionId === sessionId)
   if (index < 0) return ''
-  for (let i = index + 1; i < list.length; i += 1) {
+  for (let i = index; i < list.length; i += 1) {
+    if (list[i].kind === 'story') return list[i].sessionId
+  }
+  for (let i = Math.min(index, list.length) - 1; i >= 0; i -= 1) {
     if (list[i].kind === 'story') return list[i].sessionId
   }
   return ''
 }
+
+// 删除 Story 是异步的，期间列表和路由都可能变化；
+// 用锁挡住并发删除，避免两条删除流程互相覆盖或跳到已被删掉的会话。
+const deletingStorySessionIds = new Set()
 
 // 直接打开某条 Story 的聊天界面（不是剧场），由聊天页按 query 从故事仓库恢复。
 const openStoryChatMode = async(sessionId) => {
@@ -442,33 +457,44 @@ const openStoryChatMode = async(sessionId) => {
 
 const clickItemDelete = async(item) => {
   if (item.kind === 'story') {
-    const confirmed = await action({
-      title: t('common.warning'),
-      message: t('story.historyDeleteConfirm'),
-      type: 'warn',
-      visible: true,
-      confirmText: t('common.delete')
-    })
-    if (!confirmed) return
+    const sessionId = String(item.sessionId || '')
+    if (!sessionId || deletingStorySessionIds.size) return
+    deletingStorySessionIds.add(sessionId)
+    try {
+      const confirmed = await action({
+        title: t('common.warning'),
+        message: t('story.historyDeleteConfirm'),
+        type: 'warn',
+        visible: true,
+        confirmText: t('common.delete')
+      })
+      if (!confirmed) return
 
-    // 删的是当前正在看的 Story 时，不能停留在已被删除的聊天界面：
-    // 先记下下一条 Story，删完直接切到它的聊天界面。
-    const wasActiveStory = String(characterStore.chat?.storySessionId || '') === String(item.sessionId)
-      || String(route.query.storySessionId || '') === String(item.sessionId)
-    const nextStorySessionId = wasActiveStory ? findNextStorySessionId(item.sessionId) : ''
+      // 删的是当前正在看的 Story 时，不能停留在已被删除的聊天界面。
+      const wasActiveStory = String(characterStore.chat?.storySessionId || '') === sessionId
+        || String(route.query.storySessionId || '') === sessionId
+      // 删除前先记下位置：await 期间列表会重算，不能用当时的会话对象再去匹配。
+      const storyIndex = mergedChats.value.findIndex(
+        entry => entry.kind === 'story' && entry.sessionId === sessionId
+      )
 
-    await deleteStoryItem(item.sessionId)
+      await deleteStoryItem(sessionId)
 
-    if (!wasActiveStory) return
-    if (nextStorySessionId) {
-      await openStoryChatMode(nextStorySessionId)
+      if (!wasActiveStory) return
+      // 删除完成后从当前列表重新取「同一位置的下一条」，避免并发时跳到已不存在的会话。
+      const nextStorySessionId = findStorySessionIdNear(storyIndex)
+      if (nextStorySessionId) {
+        await openStoryChatMode(nextStorySessionId)
+        return
+      }
+      // 没有下一条 Story：退出已被删除的 Story 聊天，回到普通聊天。
+      await clearStoryChatRoute()
+      clearStoryChatRestoreSuppression()
+      characterStore.deactivateStoryChat()
       return
+    } finally {
+      deletingStorySessionIds.delete(sessionId)
     }
-    // 没有下一条 Story：退出已被删除的 Story 聊天，回到普通聊天。
-    await clearStoryChatRoute()
-    clearStoryChatRestoreSuppression()
-    characterStore.deactivateStoryChat()
-    return
   }
   const confirmed = await action({
     title: t('common.warning'),
@@ -481,6 +507,8 @@ const clickItemDelete = async(item) => {
 }
 
 const clickClear = async() => {
+  // Story 删除期间列表和路由都在变化，此时清空会和删除流程互相覆盖。
+  if (deletingStorySessionIds.size) return
   const confirm = await action({
     title: t('common.delete'),
     message: t('chat.deleteAllConfirm'),

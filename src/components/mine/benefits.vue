@@ -199,42 +199,42 @@ const socialTaskGroup = reactive({
     },
     {
       "task_id": "2d9a7f34-c106-4b85-9e62-8f3c1a5d704b",
-			"icon": "social_tiktok",
-			"title": "TikTok",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.tiktok.com/@emarachat",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.tiktok.com%2F%40emarachat",
-			"state": 0
+      "icon": "social_tiktok",
+      "title": "TikTok",
+      "subtitle": "",
+      "reward": 10,
+      "url": "https://www.tiktok.com/@emarachat",
+      "action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.tiktok.com%2F%40emarachat",
+      "state": 0
     },
     {
       "task_id": "c83e1a57-9b42-4f06-a8d3-5e7c2b1f9046",
-			"icon": "social_instagram",
-			"title": "Instagram",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.instagram.com/emarachat",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.instagram.com%2Femarachat%2F&app_link=instagram%3A%2F%2Fuser%3Fusername%3Demarachat",
-			"state": 0
+      "icon": "social_instagram",
+      "title": "Instagram",
+      "subtitle": "",
+      "reward": 10,
+      "url": "https://www.instagram.com/emarachat",
+      "action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.instagram.com%2Femarachat%2F&app_link=instagram%3A%2F%2Fuser%3Fusername%3Demarachat",
+      "state": 0
     },
     {
       "task_id": "a14f6c83-2d7b-4e90-8a35-c1f2b6d9e047",
-			"icon": "social_youtube",
-			"title": "YouTube",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.youtube.com/@EmaraChatOfficial",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial&app_link=youtube%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial",
-			"state": 0
+      "icon": "social_youtube",
+      "title": "YouTube",
+      "subtitle": "",
+      "reward": 10,
+      "url": "https://www.youtube.com/@EmaraChatOfficial",
+      "action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial&app_link=youtube%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial",
+      "state": 0
     },
     {
       "task_id": "e56b3c19-8a74-4d20-bf61-3c9e7a2d5084",
-			"icon": "social_discord",
-			"title": "Discord",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://discord.gg/bNRHzxC7z",
-			"state": 0
+      "icon": "social_discord",
+      "title": "Discord",
+      "subtitle": "",
+      "reward": 10,
+      "url": "https://discord.gg/bNRHzxC7z",
+      "state": 0
     }
   ]
 })

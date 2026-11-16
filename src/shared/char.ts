@@ -54,14 +54,12 @@ const chatRoutePath = () => {
 
 const navigateToChat = (navigation: ChatEntryNavigation = 'push') => {
   if (navigation === 'back') {
-    router.back()
-    return
+    return router.back()
   }
   if (navigation === 'replace') {
-    router.replace(chatRoutePath())
-    return
+    return router.replace(chatRoutePath())
   }
-  router.push(chatRoutePath())
+  return router.push(chatRoutePath())
 }
 
 // 创建角色聊天
@@ -103,7 +101,7 @@ export const createNewChatData = async(
     characterStore.changeChat(newChat.init.conversation, false)
     // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
     bindDefaultPersonaToConversation(newChat.init.conversation)
-    navigateToChat(navigation)
+    await navigateToChat(navigation)
   } catch (error) {
     console.error('init chat 请求失败:', error)
   } finally {
@@ -298,7 +296,7 @@ export const enterCharacterChatPage = async(
     if (existingIndex > -1) {
       repairConversationInfo(characterStore, chats[existingIndex], character)
       characterStore.changeChat(chats[existingIndex].init.conversation)
-      navigateToChat(resolvedNavigation)
+      await navigateToChat(resolvedNavigation)
     } else {
       await enterNewCharacterChat(character, { navigation: resolvedNavigation, showLoading })
     }
@@ -309,14 +307,14 @@ export const enterCharacterChatPage = async(
   const preChatCharacter = chats[preChatCharacterIx].info
   if (preConversationIsSameCharacter(preChatCharacter, character)) {
     repairConversationInfo(characterStore, chats[preChatCharacterIx], character)
-    navigateToChat(resolvedNavigation)
+    await navigateToChat(resolvedNavigation)
   } else {
     // 上一次聊天的角色和当前角色不一致，查找可能的聊天记录
     const index = chats.findIndex(item => isNormalChat(item) && item.info.uuid === character.uuid)
     if (index > -1) {
       repairConversationInfo(characterStore, chats[index], character)
       characterStore.changeChat(chats[index].init.conversation)
-      navigateToChat(resolvedNavigation)
+      await navigateToChat(resolvedNavigation)
     } else {
       await enterNewCharacterChat(character, { navigation: resolvedNavigation, showLoading })
     }
