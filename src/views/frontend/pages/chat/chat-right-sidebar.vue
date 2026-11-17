@@ -2,94 +2,42 @@
   <div class="chat-right-sidebar-wrapper">
     <!-- Right sidebar -->
     <div class="sidebar-body">
-    <div class="mt-0 right_sidebar_logo">
-      <!-- 顶部大图 -->
-      <figure class="avatar avatar-xl">
-        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" @error="handleMediaError" />
-      </figure>
-
-      <!-- 具体信息 -->
-      <div class="chat-member-details">
-        <!-- 角色信息 -->
-        <div class="member-details">
-          <ul>
-            <li class="info-name">
-              <div class="left">
-                {{ displayCharacter.name || displayCharacter.theme }}
-                <img :src="genderImg(displayCharacter.gender)" alt="" />
-              </div>
-              <div class="pointer" @click="gotoRole">{{ $t('chat.profile') }} ></div>
-            </li>
-            <li class="intro text-ellipsis">
-              <span>{{ $t('chat.intro') }}</span>
-              {{ displayCharacter.bio }}
-            </li>
-            <li class="tags">
-              <div class="item" v-for="(item, index) in (displayCharacter.personality || [])" :key="index">
-                {{ item }}
-              </div>
-            </li>
-          </ul>
+    <section class="sidebar-character-header">
+      <div class="character-summary">
+        <figure class="avatar avatar-xl character-avatar">
+          <img :src="displayCharacter.avatar || displayCharacter.cover" :alt="t('chat.imageAlt')" @error="handleMediaError" />
+        </figure>
+        <div class="character-summary-copy">
+          <div class="character-name-row">
+            <h1>
+              <span ref="characterNameRef" class="character-name-text"><span ref="characterNameTextRef">{{ characterNameText }}</span><img class="character-gender-icon" :src="genderImg(displayCharacter.gender)" alt="" /></span>
+            </h1>
+            <button type="button" class="profile-link" @click="gotoRole">
+              {{ $t('chat.profile') }} <span aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div v-if="characterMetaText" class="character-meta">{{ characterMetaText }}</div>
         </div>
       </div>
-    </div>
-    <div class="auto-gem-toggle-row">
-      <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
-      <button
-        type="button"
-        class="auto-gem-toggle"
-        :class="{ active: autoGemEnabled }"
-        :aria-pressed="autoGemEnabled"
-        :aria-label="$t('chat.sceneToImageAuto')"
-        @click="toggleAutoGem"
+
+      <p
+        ref="characterIntroRef"
+        class="character-intro"
+        :class="{ expanded: characterIntroExpanded, 'is-collapsible': characterIntroOverflow }"
+        :role="characterIntroOverflow ? 'button' : undefined"
+        :tabindex="characterIntroOverflow ? 0 : undefined"
+        :aria-expanded="characterIntroOverflow ? characterIntroExpanded : undefined"
+        @click="toggleCharacterIntro"
+        @keydown.enter.prevent="toggleCharacterIntro"
       >
-        <span class="auto-gem-toggle-thumb"></span>
-      </button>
-    </div>
-    <button
-      type="button"
-      class="character-sidebar-action character-report-btn"
-      :aria-label="$t('chat.report.button')"
-      @click="openReportDialog"
-    >
-      <svg
-        t="1792397242643"
-        class="character-sidebar-action-icon"
-        viewBox="0 0 1024 1024"
-        version="1.1"
-        xmlns="http://www.w3.org/2000/svg"
-        p-id="6744"
-        width="20"
-        height="20"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor" p-id="6745"></path>
-      </svg>
-      <span>{{ $t('chat.report.button') }}</span>
-    </button>
-    <button
-      type="button"
-      class="character-sidebar-action character-share-btn"
-      :aria-label="$t('role.shareCharacter')"
-      @click="shareCharacter"
-    >
-      <svg
-        t="1792396568603"
-        class="character-sidebar-action-icon"
-        viewBox="0 0 1233 1024"
-        version="1.1"
-        xmlns="http://www.w3.org/2000/svg"
-        p-id="5744"
-        width="20"
-        height="20"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor" p-id="5745"></path>
-      </svg>
-      <span>{{ $t('role.shareCharacter') }}</span>
-    </button>
+        <span class="character-intro-label">{{ $t('chat.intro') }}：</span>{{ displayCharacter.bio }}
+      </p>
+      <div v-if="displayCharacter.personality?.length" class="character-tags">
+        <span v-for="(item, index) in displayCharacter.personality" :key="index" class="character-tag">
+          {{ item }}
+        </span>
+      </div>
+    </section>
     <!-- 自动生成图片弹框 -->
     <Teleport to="body">
       <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
@@ -188,269 +136,254 @@
         </section>
       </div>
     </Teleport>
-  </div>
-  <!-- 栏目 -->
-  <div class="right-sidebar-head share-media">
-    <div class="about-media-tabs" style="border: none">
-      <!-- 选择标签 -->
-      <nav class="functional-tabs">
-        <div class="nav nav-tabs" id="nav-tab">
-           <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'persona' }"
-            @click.prevent="selectTab('persona')"
-            id="nav-profile-tab3"
-            href="#your-persona"
-          >
-            {{ $t('chat.chatPersona') }}
-          </a>
+    <div class="right-sidebar-head share-media">
+      <div class="about-media-tabs">
+        <nav class="functional-tabs" aria-label="Chat sidebar sections">
+          <div class="nav nav-tabs" id="nav-tab">
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'persona' }"
+              @click.prevent="selectTab('persona')"
+              href="#your-persona"
+            >
+              {{ $t('chat.chatPersona') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'official' }"
+              @click.prevent="selectTab('official')"
+              href="#official-tab"
+            >
+              {{ $t('chat.official') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'gallary' }"
+              @click.prevent="selectTab('gallary')"
+              href="#gallary-image"
+            >
+              {{ $t('chat.gallery') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'video' }"
+              @click.prevent="selectTab('video')"
+              href="#video-tab"
+            >
+              {{ $t('chat.video') }}
+            </a>
+          </div>
+        </nav>
 
-          <a
-            class="nav-item nav-link"
+        <div class="tab-content" id="nav-tabContent">
+          <div
+            class="tab-pane fade show"
             :class="{ active: activeTab === 'official' }"
-            @click.prevent="selectTab('official')"
-            id="nav-official-tab"
-            href="#official-tab"
+            id="official-tab"
           >
-            {{ $t('chat.official') }}
-          </a>
-
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'gallary' }"
-            @click.prevent="selectTab('gallary')"
-            id="nav-home-tab"
-            href="#gallary-image"
-            ref="rightNav1"
-          >
-            {{ $t('chat.gallery') }}
-          </a>
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'video' }"
-            @click.prevent="selectTab('video')"
-            id="nav-video-tab"
-            href="#video-tab"
-          >
-            {{ $t('chat.video') }}
-          </a>
-          <!-- <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'role' }"
-            @click.prevent="activeTab = 'role'"
-            id="nav-profile-tab2"
-            href="#role-play"
-            v-if="displayCharacter.role_play"
-          >
-            {{ $t('chat.rolePlay') }}
-          </a> -->
-
-        </div>
-      </nav>
-      <!-- 标签内容 -->
-      <div class="tab-content pt-0" id="nav-tabContent">
-        <!-- 官方 -->
-        <div
-          class="tab-pane fade show"
-          :class="{ active: activeTab === 'official' }"
-          id="official-tab"
-        >
-          <div class="gallary-image">
-            <!-- 一键解锁横幅：原来用 unlock.png（英文文案烧在图里），改成文案 + 样式，跟着语言切换 -->
-            <div
-              class="unlock pointer"
-              @click="clickUnlockAll"
-              v-if="isUnlockAllBtn"
-              role="button"
-              :aria-label="$t('unlock.unlockPhotos')"
-            >
-              <span class="unlock-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
-                  <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
-                </svg>
-              </span>
-              <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
-              <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
+            <div v-if="officialDescriptionText" class="official-description">
+              {{ officialDescriptionText }}
             </div>
-            <div class="gallary-container">
+            <div v-if="officialPhotos.length" class="gallary-image official-photo-grid">
               <div
-                @click="clickPhoto(i, true, index)"
-                class="item pointer"
-                v-for="(i, index) in officialPhotos"
-                :key="i.sku"
+                v-if="isUnlockAllBtn"
+                class="unlock pointer"
+                @click="clickUnlockAll"
+                role="button"
+                :aria-label="$t('unlock.unlockPhotos')"
               >
-                <div class="mask" v-if="!i.large">
-                  <UnlockBadge class="unlock-badge-box" />
-                </div>
-                <!-- .noreload：错误交给 handleMediaError 走接口换新签名地址，
-                     不让 v-lazyload 内部的整页刷新把刚拿到的新地址丢掉 -->
-                <img v-lazyload.noreload="i.large" alt="" v-if="i.large" @error="handleMediaError" />
-                <img v-lazyload.noreload="i.blur" alt="" v-else @error="handleMediaError" />
-                <!-- 下载按钮（官方只能下载） -->
-                <!-- <div class="download-btn pointer" style="right:10px" @click.stop="downloadMedia(i.large || i.blur)">↓</div> -->
-                <!-- Make it Move button - only on unlocked photos -->
-                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
-                  <img src="@/assets/pic/move_img.png" alt="">
-                  <span>{{ $t('chat.makeItMove') }}</span>
-                </div>
+                <span class="unlock-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                    <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                  </svg>
+                </span>
+                <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
+                <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 相簿（聊天生成的图片） -->
-        <div
-          class="tab-pane fade show"
-          :class="{ active: activeTab === 'gallary' }"
-          id="gallary-image"
-        >
-          <div class="gallary-image">
-            <div class="gallary-container">
-              <div
-                @click="clickGalleryImage(i, index)"
-                class="item pointer"
-                v-for="(i, index) in galleryImages"
-                :key="i.task_id || ('gallery-' + index)"
-              >
-                <!-- 下载 / 删除按钮 -->
-                <!-- <div class="download-btn pointer" @click.stop="downloadMedia(i.large)">↓</div> -->
-                <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
-                <!-- .noreload：同「官方图片」区，错误统一交给 handleMediaError 处理 -->
-                <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
-                <div v-if="i.paid === false" class="gallery-paid-overlay pointer" @click.stop="router.push(getStorePath())">
-                  <UnlockBadge class="gallery-paid-unlock-badge" />
-                  <span>{{ $t('chat.getPro') }}</span>
-                </div>
-                <div class="make-it-move pointer" @click.stop="makeItMove(i)">
-                  <img src="@/assets/pic/move_img.png" alt="">
-                  <span>{{ $t('chat.makeItMove') }}</span>
-                </div>
-              </div>
-            </div>
-            <!-- 加载中不显示「没有图片」，避免把 loading 误报成空 -->
-            <div class="video-empty" v-if="!galleryImages.length && !isMediaLoading">
-              {{ $t('chat.noImage') }}
-            </div>
-          </div>
-        </div>
-
-        <!-- 影片（聊天生成的视频） -->
-        <div class="tab-pane fade show" :class="{ active: activeTab === 'video' }" id="video-tab">
-          <div class="video-container">
-            <div
-              class="item"
-              v-for="(v, index) in galleryVideos"
-              :key="v.task_id || ('video-' + index)"
-            >
-              <!-- 下载 / 删除视频 -->
-              <!-- <div class="download-btn pointer" @click.stop="downloadMedia(v.video)">↓</div> -->
-              <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
-              <video :src="v.video" controls></video>
-            </div>
-            <!-- 加载中不显示「没有视频」，同上 -->
-            <div class="video-empty" v-if="!galleryVideos.length && !isMediaLoading">
-              {{ $t('chat.noVideo') }}
-            </div>
-          </div>
-        </div>
-
-        <!-- roleplay  -->
-        <div class="tab-pane fade" :class="{ active: activeTab === 'role' }" id="role-play">
-          <div class="role-play-item" v-for="i in (displayCharacter.role_play || [])" :key="i.uuid || i.name">
-            <div class="role-play-item-box">
-              <!-- 左侧图片 -->
-              <div class="item-box-left">
-                <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
-              </div>
-              <!-- 右侧内容 -->
-              <div class="item-box-right">
-                <!-- 角色名 -->
-                <div class="role-play-item-name">
-                  {{ i.name || i.theme }}
-                  <img :src="genderImg(i.gender)" alt="" />
-                </div>
-                <!-- 角色标签 -->
-                <div class="role-play-item-tags">
-                  <div class="item" v-for="(item, index) in i.personality" :key="index">
-                    {{ item }}
+              <div class="gallary-container">
+                <div
+                  v-for="(i, index) in officialPhotos"
+                  :key="i.sku"
+                  class="item pointer"
+                  @click="clickPhoto(i, true, index)"
+                >
+                  <div v-if="!i.large" class="mask"><UnlockBadge class="unlock-badge-box" /></div>
+                  <img v-if="i.large" v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
+                  <img v-else v-lazyload.noreload="i.blur" alt="" @error="handleMediaError" />
+                  <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                    <img src="@/assets/pic/move_img.png" alt="">
+                    <span>{{ $t('chat.makeItMove') }}</span>
                   </div>
                 </div>
-                <!-- 角色介绍 -->
-                <div class="role-play-item-intro">
-                  {{ i.bio }}
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="tab-pane fade show"
+            :class="{ active: activeTab === 'gallary' }"
+            id="gallary-image"
+          >
+            <div class="gallary-image">
+              <div class="gallary-container">
+                <div
+                  v-for="(i, index) in galleryImages"
+                  :key="i.task_id || ('gallery-' + index)"
+                  class="item pointer"
+                  @click="clickGalleryImage(i, index)"
+                >
+                  <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
+                  <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
+                  <div v-if="i.paid === false" class="gallery-paid-overlay pointer" @click.stop="router.push(getStorePath())">
+                    <UnlockBadge class="gallery-paid-unlock-badge" />
+                    <span>{{ $t('chat.getPro') }}</span>
+                  </div>
+                  <div class="make-it-move pointer" @click.stop="makeItMove(i)">
+                    <img src="@/assets/pic/move_img.png" alt="">
+                    <span>{{ $t('chat.makeItMove') }}</span>
+                  </div>
                 </div>
-                <!-- 按钮 -->
-                <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
-                  {{ $t('chat.startChat') }}
+                <div v-if="!galleryImages.length && !isMediaLoading" class="video-empty">
+                  {{ $t('chat.noImage') }}
                 </div>
               </div>
             </div>
-
           </div>
-        </div>
-        <div class="tab-pane fade show" :class="{ active: activeTab === 'persona' }" id="your-persona">
-          <!-- 加载中：什么都不显示或显示骨架屏/loading -->
+
+          <div
+            class="tab-pane fade show"
+            :class="{ active: activeTab === 'video' }"
+            id="video-tab"
+          >
+            <div class="video-container">
+              <div v-for="(v, index) in galleryVideos" :key="v.task_id || ('video-' + index)" class="item">
+                <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
+                <video :src="v.video" controls></video>
+              </div>
+              <div v-if="!galleryVideos.length && !isMediaLoading" class="video-empty">{{ $t('chat.noVideo') }}</div>
+            </div>
+          </div>
+
+          <div class="tab-pane fade show" :class="{ active: activeTab === 'persona' }" id="your-persona">
             <div v-if="!isPersonaLoaded" class="persona-loading">
               <el-icon class="generating-spin"><Loading /></el-icon>
               <span>{{ $t('common.loading') }}</span>
             </div>
-
-          <!-- 没有人设：创建人设 -->
-          <div v-else-if="!hasPersona" class="persona-empty">
-            <div class="empty-icon">✦</div>
-            <div class="empty-text">{{ $t('persona.noPersona') }}</div>
-            <div class="create-persona-btn pointer" @click="goCreatePersona">
-              {{ $t('persona.goCreate') }}
+            <div v-else-if="!hasPersona" class="persona-empty">
+              <div class="empty-icon">✦</div>
+              <div class="empty-text">{{ $t('persona.noPersona') }}</div>
+              <div class="create-persona-btn pointer" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
             </div>
-          </div>
-
-          <!-- 有人设：显示当前使用的人设 + 其他人设 -->
-          <div v-else-if="currentPersona" class="persona-current">
-            <div class="persona-avatar">
-              <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
-            </div>
-            <div class="persona-name">{{ currentPersona.name }}</div>
-            <div class="persona-bio" v-if="currentPersona.bio">{{ currentPersona.bio }}</div>
-            <div
-              class="persona-tags"
-              v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
-            >
-              <div class="tag" v-for="(tag, idx) in currentPersona.personality" :key="idx">{{ tag }}</div>
-            </div>
-            <div class="edit-persona-btn pointer" @click="goEditPersona">{{ $t('persona.edit') }}</div>
-            <div class="edit-persona-btn pointer" :title="$t('persona.goCreate')" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
-            <!-- 其他人设（点击切换） -->
-            <div class="persona-others" v-if="otherPersonas.length">
-              <div class="others-title">{{ $t('persona.switchTitle') }}</div>
-              <div class="others-list">
-                <div
-                  class="other-item pointer"
-                  v-for="p in visibleOtherPersonas"
-                  :key="p.uuid"
-                  @click="switchPersona(p)"
-                  :title="p.name"
-                >
-                  <img :src="p.avatar || p.cover" alt="" />
+            <div v-else-if="currentPersona" class="persona-current">
+              <div class="persona-current-card">
+                <div class="persona-card-main">
+                  <div class="persona-avatar">
+                    <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
+                  </div>
+                  <span class="persona-content-divider" aria-hidden="true"></span>
+                  <div class="persona-card-copy">
+                    <div class="persona-name-row">
+                      <div class="persona-name">{{ currentPersona.name }}</div>
+                      <button type="button" class="persona-edit-button" :aria-label="$t('persona.edit')" @click="goEditPersona">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div
+                      v-if="currentPersona.bio"
+                      ref="personaBioRef"
+                      class="persona-bio"
+                      :class="{ expanded: personaBioExpanded }"
+                    >
+                      {{ currentPersona.bio }}
+                    </div>
+                    <button
+                      v-if="currentPersona.bio && personaBioOverflow"
+                      type="button"
+                      class="persona-expand-button"
+                      :aria-expanded="personaBioExpanded"
+                      @click="personaBioExpanded = !personaBioExpanded"
+                    >
+                      <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
+                      <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div
-                class="others-toggle pointer"
-                v-if="otherPersonas.length > 6"
-                @click="showAllPersonas = !showAllPersonas"
-              >
-                {{ showAllPersonas ? $t('persona.showLess') : $t('persona.showMore') }}
+                <div
+                  v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
+                  class="persona-tags"
+                >
+                  <div v-for="(tag, idx) in currentPersona.personality" :key="idx" class="tag">{{ tag }}</div>
+                </div>
+                <div class="persona-divider"></div>
+                <div class="persona-others">
+                  <div class="others-title">{{ $t('persona.switchTitle') }}</div>
+                  <div class="persona-switch-row">
+                    <button type="button" class="other-item create-other-item pointer" @click="goCreatePersona">
+                      <span aria-hidden="true">＋</span>
+                      <small>{{ $t('persona.goCreate') }}</small>
+                    </button>
+                    <div class="others-list">
+                      <button
+                        v-for="p in personaSwitcherList"
+                        :key="p.uuid"
+                        type="button"
+                        class="other-item pointer"
+                        :class="{ active: p.uuid === currentPersona?.uuid }"
+                        @click="switchPersona(p)"
+                        :title="p.name"
+                      >
+                        <img :src="p.avatar || p.cover" alt="" />
+                        <small>{{ p.name }}</small>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Right sidebar -->
+    <!-- 偏好设置 / 通用操作只属于聊天人设栏，图片分类栏下不展示 -->
+    <template v-if="activeTab === 'persona'">
+      <section class="sidebar-preferences">
+        <h2>{{ $t('chat.preferences') }}</h2>
+        <div class="auto-gem-toggle-row">
+          <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
+          <button
+            type="button"
+            class="auto-gem-toggle"
+            :class="{ active: autoGemEnabled }"
+            :aria-pressed="autoGemEnabled"
+            :aria-label="$t('chat.sceneToImageAuto')"
+            @click="toggleAutoGem"
+          >
+            <span class="auto-gem-toggle-thumb"></span>
+          </button>
+        </div>
+      </section>
 
-  <!-- Image -->
+      <section class="sidebar-actions">
+        <h2>{{ $t('chat.generalActions') }}</h2>
+        <div class="sidebar-action-grid">
+          <button type="button" class="character-sidebar-action" :aria-label="$t('chat.report.button')" @click="openReportDialog">
+            <svg class="character-sidebar-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor"></path></svg>
+            <span>{{ $t('chat.report.button') }}</span>
+          </button>
+          <button type="button" class="character-sidebar-action" :aria-label="$t('role.shareCharacter')" @click="shareCharacter">
+            <svg class="character-sidebar-action-icon" viewBox="0 0 1233 1024" aria-hidden="true" focusable="false"><path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor"></path></svg>
+            <span>{{ $t('role.shareCharacter') }}</span>
+          </button>
+        </div>
+      </section>
+    </template>
+
+    <!-- Image -->
   <!-- <vue-easy-lightbox
     :visible="visible"
     :index="photoIndex"
@@ -461,13 +394,12 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox> -->
 
-  <!-- message-box -->
   <UnlockPhoto />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
@@ -529,6 +461,18 @@ const props = defineProps({
   }
 })
 const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
+const characterMetaText = computed(() => {
+  const source = displayCharacter.value || {}
+  const height = String(source.height ?? '').trim()
+  const occupation = String(source.occupation || source.job || source.profession || '').trim()
+  // 接口里的身高是纯数字，展示时补上 cm（年龄不再展示）
+  const heightText = height ? (/[a-zA-Z一-鿿]/.test(height) ? height : `${height}cm`) : ''
+  return [heightText, occupation].filter(Boolean).join(' · ')
+})
+// 官方简介为空时不再回退显示「官方」两个字
+const officialDescriptionText = computed(() =>
+  String(displayCharacter.value?.officialDescription || displayCharacter.value?.official || '').trim()
+)
 
 // 官方照片 / 聊天生成图片 / 聊天生成视频（来自 characterGroups 接口）
 const officialPhotos = ref([])
@@ -835,11 +779,143 @@ const otherPersonas = computed(() => {
 })
 // 是否展开全部人设（过多时下拉展示）
 const showAllPersonas = ref(false)
+// 简介/人设简介折叠：按实际渲染高度判断是否被截断（中英文行宽不同，不能按字数猜）
+const characterIntroRef = ref(null)
+const characterIntroExpanded = ref(false)
+const characterIntroOverflow = ref(false)
+const personaBioRef = ref(null)
+const personaBioExpanded = ref(false)
+const personaBioOverflow = ref(false)
+const isClampedOverflow = (el) => Boolean(el) && el.scrollHeight > el.clientHeight + 1
+const measureCharacterIntro = () => {
+  if (characterIntroExpanded.value) return
+  characterIntroOverflow.value = isClampedOverflow(characterIntroRef.value)
+}
+const measurePersonaBio = () => {
+  if (personaBioExpanded.value) return
+  personaBioOverflow.value = isClampedOverflow(personaBioRef.value)
+}
+const toggleCharacterIntro = () => {
+  if (!characterIntroOverflow.value) return
+  characterIntroExpanded.value = !characterIntroExpanded.value
+}
+// 元素隐藏/切换角色/改窗口宽度时 display 与行数都会变，用 ResizeObserver 兜住这些情况
+const clampedBoxObservers = []
+const observeClampedBox = (elRef, measure) => {
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(measure)
+  watch(
+    elRef,
+    (el, previousEl) => {
+      if (previousEl) observer.unobserve(previousEl)
+      if (!el) return
+      observer.observe(el)
+      measure()
+    },
+    { immediate: true, flush: 'post' }
+  )
+  clampedBoxObservers.push(observer)
+}
+observeClampedBox(characterIntroRef, measureCharacterIntro)
+observeClampedBox(personaBioRef, measurePersonaBio)
+
+// 角色名 + 性别图标：纯 CSS 的 line-clamp 会把跟在文字后面的图标一起裁掉，
+// 而把图标放在 clamp 容器外又会跑到整块最右边，名字换行后离最后一个字很远。
+// 这里按实际渲染高度同步二分截断：量「截断后的名字 + 图标」能否放进两行，
+// 自己补省略号，图标就永远紧跟名字最后一个字。
+const characterNameRef = ref(null)
+const characterNameTextRef = ref(null)
+const characterFullName = computed(() => displayCharacter.value?.name || displayCharacter.value?.theme || '')
+const characterNameText = ref(characterFullName.value)
+// 名字容器里混着性别图标的 inline box，即使只有一行，scrollHeight 也会比 clientHeight
+// 大 1~2px；用半个行高做容差，避免把「刚好放得下」误判成溢出。
+const isCharacterNameOverflowing = (el) => {
+  if (!el) return false
+  const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 0
+  return el.scrollHeight > el.clientHeight + lineHeight / 2
+}
+let isFittingCharacterName = false
+const fitCharacterName = () => {
+  const box = characterNameRef.value
+  const textEl = characterNameTextRef.value
+  const full = characterFullName.value
+  if (!box || !textEl) {
+    characterNameText.value = full
+    return
+  }
+  if (isFittingCharacterName) return
+  isFittingCharacterName = true
+  try {
+    // 改已有文本节点的 nodeValue（而不是 textContent），保留 Vue 对该节点的引用，
+    // 二分过程中同步测高度，不让异步渲染插进来
+    const setMeasureText = (value) => {
+      const node = textEl.firstChild
+      if (node && node.nodeType === 3) node.nodeValue = value
+      else textEl.textContent = value
+    }
+    setMeasureText(full)
+    if (!isCharacterNameOverflowing(box)) {
+      characterNameText.value = full
+      return
+    }
+
+    const chars = Array.from(full)
+    let low = 0
+    let high = chars.length
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2)
+      setMeasureText(chars.slice(0, mid).join('') + '…')
+      if (isCharacterNameOverflowing(box)) high = mid - 1
+      else low = mid
+    }
+    characterNameText.value = chars.slice(0, low).join('') + '…'
+  } finally {
+    isFittingCharacterName = false
+  }
+}
+const nameObserver = typeof ResizeObserver !== 'undefined'
+  ? new ResizeObserver(() => fitCharacterName())
+  : null
+// 复用 intro 的卸载清理
+if (nameObserver) clampedBoxObservers.push(nameObserver)
+watch(characterNameRef, (el, previousEl) => {
+  if (previousEl && nameObserver) nameObserver.unobserve(previousEl)
+  if (!el) return
+  if (nameObserver) nameObserver.observe(el)
+  fitCharacterName()
+}, { flush: 'post' })
+watch(characterFullName, (name) => {
+  characterNameText.value = name
+  fitCharacterName()
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  clampedBoxObservers.forEach((observer) => observer.disconnect())
+})
+watch(
+  () => [displayCharacter.value?.uuid, currentPersona.value?.uuid],
+  async() => {
+    characterIntroExpanded.value = false
+    personaBioExpanded.value = false
+    await nextTick()
+    measureCharacterIntro()
+    measurePersonaBio()
+  }
+)
+watch(isMobel, async() => {
+  await nextTick()
+  measureCharacterIntro()
+  measurePersonaBio()
+})
 // 展示的其他人设（超过 6 个时收起）
 const visibleOtherPersonas = computed(() => {
   const others = otherPersonas.value
   if (showAllPersonas.value || others.length <= 6) return others
   return others.slice(0, 6)
+})
+const personaSwitcherList = computed(() => {
+  const current = currentPersona.value
+  const others = visibleOtherPersonas.value
+  return current ? [current, ...others] : others
 })
 
 const fetchPersonaList = async() => {
@@ -1578,6 +1654,8 @@ const handleClick = myClickHandler
 
   .character-sidebar-action-icon {
     flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
   }
 
   .report-dialog-mask {
@@ -2289,6 +2367,15 @@ const handleClick = myClickHandler
         }
       }
 
+      /* 相簿空态：和影片 tab 的「還沒有影片」保持一致 */
+      #gallary-image .gallary-container > .video-empty {
+        grid-column: 1 / -1;
+        padding: 40px 0;
+        color: #88898f;
+        font-size: 13px;
+        text-align: center;
+      }
+
       #video-tab {
         .video-container {
           display: grid;
@@ -2445,7 +2532,7 @@ const handleClick = myClickHandler
       }
 
       #your-persona {
-        padding-bottom: 60px;
+        padding-bottom: 20px;
 
         .persona-empty {
           width: 100%;
@@ -2602,6 +2689,1118 @@ const handleClick = myClickHandler
           }
         }
       }
+    }
+  }
+  /* Screenshot-aligned chat profile panel */
+  .chat-right-sidebar-wrapper {
+    --sidebar-bg: #21152a;
+    --sidebar-surface: #24192f;
+    --sidebar-text: #f5edf9;
+    --sidebar-muted: #b9a9c8;
+    --sidebar-border: rgba(215, 190, 232, 0.22);
+    --sidebar-accent: #a958ff;
+    min-height: 100%;
+    overflow: visible;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+  }
+
+  .sidebar-body {
+    background: var(--sidebar-bg);
+  }
+
+  .sidebar-character-header {
+    padding: 24px 22px 0;
+  }
+
+  .character-summary {
+    min-height: 64px;
+    gap: 16px;
+  }
+
+  .character-avatar {
+    flex: 0 0 64px;
+    width: 64px !important;
+    height: 64px;
+    border: 2px solid var(--sidebar-accent);
+  }
+
+  /* 名字和「个人资料」同一行：按钮固定在右侧，相对名字块垂直居中 */
+  .character-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .character-name-row h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  /* 名字最多两行，超出用省略号截断；性别图标在名字文字末尾，跟着最后一个字 */
+  .character-name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .character-gender-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 6px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+
+  .character-meta {
+    margin-top: 5px;
+    color: var(--sidebar-muted);
+    font-size: 13px;
+  }
+
+  .profile-link {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 1px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .profile-link:hover {
+    color: var(--sidebar-text);
+  }
+
+  .profile-link span {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .character-intro {
+    display: -webkit-box;
+    width: 100%;
+    margin: 22px 0 14px;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.7;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .character-intro.expanded {
+    display: block;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset;
+  }
+
+  .character-intro.is-collapsible {
+    cursor: pointer;
+  }
+
+  .character-tags {
+    --character-tag-row-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px 8px;
+    width: 100%;
+    max-height: calc(var(--character-tag-row-height) * 2 + 6px);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .character-tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 4px 12px;
+    overflow: hidden;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .right-sidebar-head.share-media {
+    border-top: 1px solid var(--sidebar-border);
+    background: var(--sidebar-bg);
+  }
+
+  .right-sidebar-head.share-media .about-media-tabs {
+    border: 0 !important;
+  }
+
+  .right-sidebar-head nav.functional-tabs {
+    padding: 0 22px;
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav.nav-tabs {
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav-item {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav-item.active::after {
+    height: 2px;
+  }
+
+  .right-sidebar-head .tab-content {
+    padding: 0 22px 22px;
+  }
+
+
+  .right-sidebar-head .tab-pane {
+    display: none;
+    width: 100%;
+  }
+
+  .right-sidebar-head .tab-pane.active {
+    display: block;
+  }
+
+  .official-description {
+    min-height: 70px;
+    padding: 24px 0 12px;
+    border-bottom: 1px solid var(--sidebar-border);
+    color: var(--sidebar-muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .persona-current {
+    display: block !important;
+    padding: 22px 0 0 !important;
+  }
+
+  .persona-current-card {
+    padding: 0;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-lg, 20px);
+    background: var(--sidebar-surface);
+  }
+
+  .persona-card-main {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-height: 62px;
+  }
+
+  .persona-avatar {
+    flex: 0 0 62px;
+    width: 62px !important;
+    height: 62px !important;
+    border: 2px solid var(--sidebar-accent) !important;
+  }
+
+  .persona-name {
+    margin: 0 !important;
+    color: var(--sidebar-text) !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: left !important;
+  }
+
+  .persona-card-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  .persona-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .persona-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .persona-bio {
+    display: -webkit-box !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    color: var(--sidebar-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    text-align: left !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .persona-bio.expanded {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+  }
+
+  .persona-expand-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .persona-expand-chevron {
+    font-size: 16px;
+    line-height: 0.7;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px) ;
+  }
+
+  .persona-expand-button[aria-expanded='true'] .persona-expand-chevron {
+    transform: translateY(4.5px) rotate(180deg);
+  }
+
+
+  .persona-edit-button {
+    position: static;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 9px;
+    background: var(--sidebar-surface);
+    color: var(--sidebar-muted);
+    cursor: pointer;
+  }
+
+  .persona-edit-button svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+
+  .persona-tags {
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    margin-top: 14px !important;
+  }
+
+  .persona-tags .tag {
+    padding: 6px 12px !important;
+    border: 1px solid rgba(168, 100, 255, 0.35);
+    border-radius: 999px !important;
+    background: var(--sidebar-accent-soft, rgba(168, 100, 255, 0.18)) !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    line-height: 1.4;
+  }
+
+
+  .persona-divider {
+    height: 1px;
+    margin: 0 16px;
+    background: var(--sidebar-border);
+  }
+
+
+  .persona-others {
+    margin-top: 0 !important;
+    padding: 16px;
+  }
+
+  .others-title {
+    margin-bottom: 10px !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    letter-spacing: 1px;
+    text-align: left !important;
+  }
+
+  .others-list {
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+
+  .other-item {
+    flex: 0 0 auto;
+    width: 72px !important;
+    min-height: 76px;
+    border: 0 !important;
+    overflow: visible !important;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .other-item img,
+  .create-other-item > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px !important;
+    height: 50px !important;
+    margin: 0 auto;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-muted);
+    font-size: 22px;
+  }
+
+  .other-item.active img {
+    border-color: var(--sidebar-accent);
+  }
+
+  .create-other-item > span {
+    border: 1.5px dashed var(--sidebar-muted);
+  }
+
+  .other-item small {
+    display: block;
+    max-width: 72px;
+    margin-top: 7px;
+    overflow: hidden;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+
+  .sidebar-preferences,
+  .sidebar-actions {
+    margin: 0;
+    padding: 22px;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  .sidebar-preferences h2,
+  .sidebar-actions h2 {
+    margin: 0 0 12px;
+    color: var(--sidebar-muted);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+
+  .sidebar-preferences .auto-gem-toggle-row {
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: var(--sidebar-surface);
+  }
+
+  .sidebar-preferences .auto-gem-toggle-label {
+    color: var(--sidebar-text);
+    font-size: 15px;
+  }
+
+  .sidebar-preferences .auto-gem-toggle {
+    flex-basis: 46px;
+    width: 46px;
+    height: 26px;
+    background: var(--sidebar-surface);
+  }
+
+  .sidebar-preferences .auto-gem-toggle.active {
+    background: var(--sidebar-accent);
+  }
+
+  .sidebar-preferences .auto-gem-toggle-thumb {
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(20px);
+  }
+
+  .sidebar-actions {
+    padding-bottom: 30px;
+  }
+
+  .sidebar-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .sidebar-action-grid .character-sidebar-action {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: transparent;
+    color: var(--sidebar-muted);
+    font-size: 15px;
+  }
+
+  @media (max-width: 767px) {
+    // 手机全屏侧栏左上角有悬浮返回按钮（chat-content 的 .right-sidebar-mobile-back，
+    // top 12px、高 40px），内容整体往下让出这段，避免头像和返回按钮重叠。
+    .sidebar-character-header {
+      padding: calc(env(safe-area-inset-top, 0px) + 60px) 16px 0;
+    }
+
+    .character-summary {
+      gap: 12px;
+    }
+
+    .character-name-row h1 {
+      max-width: 100%;
+      font-size: 18px;
+    }
+
+    .profile-link {
+      font-size: 12px;
+    }
+
+    .character-intro {
+      margin-top: 18px;
+      font-size: 13px;
+    }
+
+    .character-tag {
+      padding: 4px 10px;
+      font-size: 11px;
+      line-height: 17px;
+    }
+
+    .right-sidebar-head nav.functional-tabs,
+    .right-sidebar-head .tab-content {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+
+    .sidebar-preferences,
+    .sidebar-actions {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+
+    .persona-current {
+      padding-top: 16px !important;
+    }
+
+    .persona-avatar {
+      flex-basis: 52px;
+      width: 52px !important;
+      height: 52px !important;
+    }
+
+    .persona-content-divider {
+      height: 78px;
+    }
+  }
+  /* Keep the sidebar compact at every drawer width. The drawer can be rendered in
+     a high-DPI viewport where viewport media queries do not reflect its width. */
+  .chat-right-sidebar-wrapper .sidebar-character-header {
+    padding: 24px 22px 0 !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    gap: 16px;
+  }
+
+  .chat-right-sidebar-wrapper .character-avatar {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    height: 64px !important;
+    padding-top: 0 !important;
+    border-width: 2px !important;
+    border-radius: 50% !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-avatar img {
+    position: static !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover;
+    object-position: center top !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-summary-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-row h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: 20px !important;
+    line-height: 1.2;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .chat-right-sidebar-wrapper .character-gender-icon {
+    display: inline-block;
+    width: 1em !important;
+    height: 1em !important;
+    margin-left: 6px;
+    padding: 0 !important;
+    border-radius: 4px !important;
+    vertical-align: middle;
+  }
+
+  .chat-right-sidebar-wrapper .character-meta {
+    margin-top: 5px;
+    color: var(--sidebar-muted);
+    font-size: 13px !important;
+    line-height: 1.25;
+  }
+
+  .chat-right-sidebar-wrapper .profile-link {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 1px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    font-size: 13px !important;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .chat-right-sidebar-wrapper .profile-link:hover {
+    color: var(--sidebar-text);
+  }
+
+  .chat-right-sidebar-wrapper .profile-link span {
+    font-size: 16px !important;
+    line-height: 1;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro {
+    display: -webkit-box;
+    width: 100%;
+    margin: 22px 0 14px;
+    overflow: hidden;
+    font-size: 14px !important;
+    line-height: 1.7;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.expanded {
+    display: block;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.is-collapsible {
+    cursor: pointer;
+  }
+
+  .chat-right-sidebar-wrapper .character-tags {
+    --character-tag-row-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px 8px;
+    width: 100%;
+    max-height: calc(var(--character-tag-row-height) * 2 + 6px);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper .character-tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 4px 12px;
+    overflow: hidden;
+    border-width: 1px;
+    border-radius: 999px;
+    font-size: 12px !important;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs {
+    padding: 0 22px;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav.nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    width: 100% !important;
+    border-bottom: 1px solid var(--sidebar-border);
+    background: transparent;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px !important;
+    margin: 0;
+    padding: 12px 4px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 14px !important;
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item:hover {
+    background: transparent !important;
+    color: var(--sidebar-text) !important;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item.active {
+    color: var(--sidebar-text) !important;
+    font-weight: 700;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 56px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--sidebar-accent);
+    transform: translateX(-50%);
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content {
+    display: block;
+    padding: 0 22px 22px;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-pane {
+    display: none;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-pane.active {
+    display: block;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-current {
+    display: block !important;
+    padding: 22px 0 0 !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-current-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0 !important;
+    border: 1px solid var(--sidebar-border) !important;
+    border-radius: var(--radius-lg, 20px) !important;
+    background: var(--sidebar-surface) !important;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-height: 62px;
+    padding: 18px 16px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-avatar {
+    flex: 0 0 62px !important;
+    width: 62px !important;
+    height: 62px !important;
+    border: 2px solid var(--sidebar-accent) !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-content-divider {
+    flex: none;
+    width: 1px;
+    height: 82px;
+    margin-top: 4px;
+    background: var(--sidebar-border);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-card-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-name {
+    margin: 0 !important;
+    color: var(--sidebar-text) !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio {
+    display: -webkit-box !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    color: var(--sidebar-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    text-align: left !important;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio.expanded {
+    display: block !important;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-edit-button {
+    position: static;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 9px;
+    background: var(--panel-2, #2b1c38);
+    color: var(--sidebar-muted);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-edit-button svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-accent);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    max-height: calc(2 * (17px + 12px + 2px) + 8px);
+    margin: 0 0 18px !important;
+    padding: 0 16px;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-tags .tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 6px 12px !important;
+    overflow: hidden;
+    border: 1px solid rgba(168, 100, 255, 0.35);
+    border-radius: 999px !important;
+    background: rgba(168, 100, 255, 0.18) !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    line-height: 17px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-divider {
+    height: 1px;
+    margin: 0 16px;
+    background: var(--sidebar-border);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-others {
+    margin: 0 !important;
+    padding: 16px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-title {
+    margin: 0 0 10px !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    letter-spacing: 1px;
+    text-align: left !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-switch-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(169, 88, 255, 0.55) transparent;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar {
+    height: 4px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(169, 88, 255, 0.55);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-thumb:hover {
+    background: var(--sidebar-accent);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item {
+    flex: 0 0 72px;
+    width: 72px !important;
+    min-height: 76px;
+    border: 0 !important;
+    overflow: visible !important;
+    background: transparent;
+    color: var(--sidebar-muted);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item img,
+  .chat-right-sidebar-wrapper #your-persona .create-other-item > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px !important;
+    height: 50px !important;
+    margin: 0 auto;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-muted);
+    font-size: 22px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item.active img {
+    border-color: var(--sidebar-accent);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .create-other-item > span {
+    border: 1.5px dashed var(--sidebar-muted);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item small {
+    display: block;
+    max-width: 72px;
+    margin-top: 7px;
+    overflow: hidden;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences,
+  .chat-right-sidebar-wrapper .sidebar-actions {
+    margin: 0;
+    padding: 22px;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences h2,
+  .chat-right-sidebar-wrapper .sidebar-actions h2 {
+    margin: 0 0 12px;
+    color: var(--sidebar-muted);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-row {
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: var(--sidebar-surface);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-label {
+    color: var(--sidebar-text);
+    font-size: 15px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 26px;
+    background: var(--sidebar-surface);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active {
+    background: var(--sidebar-accent);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-thumb {
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(20px);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-actions {
+    padding-bottom: 30px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-action-grid .character-sidebar-action {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: transparent;
+    color: var(--sidebar-muted);
+    font-size: 15px;
+  }
+
+  @media (max-width: 767px) {
+    // 覆盖块里的 padding 是 !important，这里必须同样用 !important 才能把内容压到返回按钮下方
+    .chat-right-sidebar-wrapper .sidebar-character-header {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
+    }
+
+    .chat-right-sidebar-wrapper .character-intro {
+      margin-top: 18px;
+      font-size: 13px !important;
+    }
+
+    .chat-right-sidebar-wrapper .character-tags {
+      --character-tag-row-height: 27px;
+    }
+
+    .chat-right-sidebar-wrapper .character-tag {
+      padding: 4px 10px;
+      font-size: 11px !important;
+      line-height: 17px;
     }
   }
 </style>

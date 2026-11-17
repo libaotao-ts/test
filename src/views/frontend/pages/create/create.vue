@@ -68,6 +68,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { uploadImageGenerateText } from '@/utils/api'
+import { preloadImageStyles } from '@/utils/imageStyleCache'
 import { saveImageToTextPrefill } from '@/utils/createImageToTextPrefill'
 import { useFileDialog } from '@vueuse/core'
 import { ElLoading } from 'element-plus'
@@ -88,6 +89,16 @@ const action = inject('actionDialog') // action弹窗
 const { t } = useI18n()
 const isShowSide = ref(false)
 
+// 进入创作中心时预加载图片风格，创建表单直接复用缓存。
+const preloadStyles = () => preloadImageStyles({
+  type: 'oc_image',
+  character: '',
+  userId: user.value?.user_id || '',
+  language: route.params.lang || 'en'
+}).catch((error) => {
+  console.log('图片风格预加载失败:', error)
+})
+
 // 创作中心整页滚动：隐藏右侧滚动条（规则见 global.css）。
 // 本页被 keep-alive 缓存，离开时是 deactivated 而不是 unmounted，
 // 所以 activated/deactivated 上也要挂/摘，避免把样式留给别的页面。
@@ -95,7 +106,14 @@ const HIDE_PAGE_SCROLLBAR_CLASS = 'create-page-scrollbar-hidden'
 const hidePageScrollbar = () => document.documentElement.classList.add(HIDE_PAGE_SCROLLBAR_CLASS)
 const restorePageScrollbar = () => document.documentElement.classList.remove(HIDE_PAGE_SCROLLBAR_CLASS)
 
-onMounted(hidePageScrollbar)
+watch(user, (value) => {
+  if (value) preloadStyles()
+}, { immediate: true })
+
+onMounted(() => {
+  preloadStyles()
+  hidePageScrollbar()
+})
 onActivated(hidePageScrollbar)
 onDeactivated(restorePageScrollbar)
 onUnmounted(restorePageScrollbar)
@@ -337,22 +355,8 @@ watch(imageFiles, (value) => {
           }
         }
 
-        // 图生文：主入口，用站内主色渐变
-        .entry-card-image {
-          background: linear-gradient(135deg, #a78bfa 0%, #814fff 100%);
-          box-shadow: 0 10px 24px rgba(129, 79, 255, 0.35);
-
-          .entry-icon {
-            background: rgba(255, 255, 255, 0.22);
-            color: #fff;
-          }
-
-          .entry-desc {
-            color: rgba(255, 255, 255, 0.86);
-          }
-        }
-
-        // 自定义：次级入口，深色半透明
+        // 图生文 / 自定义：两个入口共用同一套深色半透明样式（原自定义卡片的样式）
+        .entry-card-image,
         .entry-card-custom {
           background: rgba(43, 37, 56, 0.8);
           border: 1px solid rgba(255, 255, 255, 0.08);

@@ -2,7 +2,7 @@
   <div class="chat-group-container" :class="[isMobel ? 'chat-group-mobile' : '']">
     <!-- 顶部栏 -->
     <div class="chat-group-title">
-      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="goHome()" />
+      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       <div class="chat-clear pointer">
         <span>{{ $t('chat.chats') }}</span>
         <img src="@/assets/pic/chat-clear.png" alt="" @click="clickClear" />
@@ -93,11 +93,11 @@
 </template>
 
 <script setup>
-import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
 import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, subscribeStorySessions, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
 import { clearStoryChatHandoff, clearStoryChatRestoreSuppression, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
@@ -190,15 +190,15 @@ const handleItemAvatarError = async(item) => {
   if (session) applyStoryCharacterMedia(session, info)
 }
 
-const goHome = () => {
+const goBack = () => {
   // 手机端浮层模式下，返回箭头只收起列表，不离开聊天页
   if (isMobel.value && setStore.mobileChatGroupOpen) {
     setStore.mobileChatGroupOpen = false
     return
   }
-  const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
-  const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
-  router.replace(`/${normalizedLang}/home`)
+  // 回到进入聊天页之前的页面（搜索页 / 探索页 / 角色页等）；
+  // 没有站内历史时兜底到首页。
+  safeBackNavigate({ router, route, defaultBasePath: 'home' })
 }
 
 const conversationIdOf = (item) => item?.conversation ?? item?.init?.conversation

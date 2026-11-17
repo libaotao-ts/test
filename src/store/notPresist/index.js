@@ -11,7 +11,7 @@ const settingStoreHook = defineStore('not-persist', {
     showChatGroup: true,
     // 手机端会话列表以浮层形式打开的状态（桌面端不使用）
     mobileChatGroupOpen: false,
-    showChatRight: true,
+    showChatRight: false,
     showLogin: false,
     showGemsDialog: false,
     showGetGems: false,

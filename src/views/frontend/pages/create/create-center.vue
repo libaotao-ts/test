@@ -16,8 +16,8 @@
       </div>
       <!-- 创造盒子 -->
       <div class="create-center-box">
-        <!-- 图片风格（人设没有这一项）：与 App 建立角色页一致，按性别展示可选风格 -->
-        <template v-if="!isPersona && availableStyles.length">
+        <!-- 图片风格：角色和人设创建时可选，编辑时不显示 -->
+        <template v-if="!isEditMode && !isEdit && availableStyles.length">
           <div class="create-title">
             <div class="create-text">{{ $t('aiCreation.style') }}<span class="required-mark" aria-hidden="true">*</span></div>
             <img src="@/assets/pic/star.png" alt="" />
@@ -121,8 +121,8 @@
 
         <!-- 角色图片 -->
         <div class="create-title">
-          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}<span v-if="!isPersona" class="required-mark" aria-hidden="true">*</span></div>
-          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
+          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}<span class="required-mark" aria-hidden="true">*</span></div>
+          <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-info">
           {{ $t('create.photoFormatTips') }}
@@ -207,7 +207,6 @@
               {{ i }}
             </div>
           </div>
-          <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
           <div class="create-tags-input">
             <input
               v-model="manualTag"
@@ -219,7 +218,7 @@
             />
             <div class="tags-manual-add pointer" @click="addManualTag">{{ $t('create.addTag') }}</div>
           </div>
-          <div class="create-tags-container" v-if="showTags && tagGroups.length">
+          <div class="create-tags-container" v-if="tagGroups.length">
             <!-- 分组标签页：种族 / 身份 / 关系 / 性格 / 故事 / 主题（数据来自创建模板接口） -->
             <div v-if="tagGroups.length" class="tag-category-tabs" role="tablist">
               <button
@@ -235,25 +234,36 @@
                 {{ group.type }}
               </button>
             </div>
-            <div v-if="activeGroupTags.length" class="tag-chip-grid">
+              <div v-if="activeGroupTags.length" class="tag-chip-grid tag-chip-grid-measure" ref="tagMeasureRef" aria-hidden="true">
+                <button
+                  v-for="tag in activeGroupTags"
+                  :key="tag"
+                  type="button"
+                  class="tag-chip"
+                  tabindex="-1"
+                >
+                  {{ tag }}
+                </button>
+              </div>
+              <div v-if="activeGroupTags.length" class="tag-chip-grid">
+                <button
+                  v-for="tag in visibleActiveGroupTags"
+                  :key="tag"
+                  type="button"
+                  class="tag-chip pointer"
+                  :class="{ active: tags.includes(tag) }"
+                  :aria-pressed="tags.includes(tag)"
+                  @click="clickTags(tag)"
+                >
+                  {{ tag }}
+                </button>
+              </div>
               <button
-                v-for="tag in visibleActiveGroupTags"
-                :key="tag"
+                v-if="activeGroupTags.length > collapsedTagCount"
                 type="button"
-                class="tag-chip pointer"
-                :class="{ active: tags.includes(tag) }"
-                :aria-pressed="tags.includes(tag)"
-                @click="clickTags(tag)"
+                class="tag-group-more pointer"
+                @click="toggleActiveGroupExpanded"
               >
-                {{ tag }}
-              </button>
-            </div>
-            <button
-              v-if="activeGroupTags.length > TAG_GROUP_COLLAPSED_COUNT"
-              type="button"
-              class="tag-group-more pointer"
-              @click="toggleActiveGroupExpanded"
-            >
               <span class="tag-group-more-line" aria-hidden="true"></span>
               <span class="tag-group-more-text">
                 {{ activeTagGroupExpanded ? $t('create.showLess') : $t('create.showMore') }}
@@ -455,7 +465,9 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
-import { addOcCharacter, createOc, createRawImageTask, getAiImageCreationConfig, getAiText, getCharacterCollection, getRawTaskStatus, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { getCachedImageStyles, getImageStyles } from '@/utils/imageStyleCache'
+import fakeTagGroups from './fake-tags'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { takeImageToTextPrefill } from '@/utils/createImageToTextPrefill'
 import { safeBackNavigate } from '@/utils/navigation-back'
@@ -465,7 +477,7 @@ import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
@@ -514,13 +526,38 @@ const activeTagGroupIndex = ref(0)
 // 单个分组默认只展示前 N 个标签，点「更多」再展开
 const TAG_GROUP_COLLAPSED_COUNT = 10
 const activeTagGroupExpanded = ref(false)
-const showTags = ref(false)
+const tagMeasureRef = ref(null)
+const collapsedTagCount = ref(TAG_GROUP_COLLAPSED_COUNT)
 const activeGroupTags = computed(() => tagGroups.value[activeTagGroupIndex.value]?.data || [])
 const visibleActiveGroupTags = computed(() =>
   activeTagGroupExpanded.value
     ? activeGroupTags.value
-    : activeGroupTags.value.slice(0, TAG_GROUP_COLLAPSED_COUNT)
+    : activeGroupTags.value.slice(0, collapsedTagCount.value)
 )
+
+let tagResizeObserver
+const updateCollapsedTagCount = async() => {
+  await nextTick()
+  const measureElement = tagMeasureRef.value
+  if (!measureElement) return
+
+  const availableWidth = measureElement.clientWidth
+  const tagElements = Array.from(measureElement.children)
+  let usedWidth = 0
+  let count = 0
+  const gap = Number.parseFloat(getComputedStyle(measureElement).columnGap) || 0
+
+  for (const tagElement of tagElements) {
+    const tagWidth = tagElement.getBoundingClientRect().width
+    const nextWidth = count ? usedWidth + gap + tagWidth : tagWidth
+    if (nextWidth > availableWidth) break
+    usedWidth = nextWidth
+    count += 1
+  }
+
+  // 容器极窄时至少保留一个标签，避免「更多」入口无法出现。
+  collapsedTagCount.value = Math.max(1, count)
+}
 // 图片风格：数据来自 /v3/ai/userGeneratedImages（与 AI 创作页同一套配置）
 const styleOptions = ref([])
 const selectedStyleId = ref('')
@@ -609,6 +646,7 @@ const photoProgress = ref(0)
 let isUnmounted = false
 onUnmounted(() => {
   isUnmounted = true
+  tagResizeObserver?.disconnect()
 })
 // 是否设为默认人设：创建时默认打开；编辑时按被编辑人设当前的状态初始化
 // （在 setup 里就定好，避免首帧先按「默认打开」渲染、随后再闪一下）
@@ -810,10 +848,14 @@ const formSignature = () => JSON.stringify([
 // 兼容旧调用名：表单回填统一走 fillFromCharacter
 const fillFormFromCharacter = (character) => fillFromCharacter(character)
 
+// 标签面板常驻展示：分组切换或数据更新后重新测量一行能放几个标签
+watch(activeGroupTags, () => observeTagMeasureElement(), { flush: 'post' })
+
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
   getTagsList()
   getStyleList()
+  observeTagMeasureElement()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
@@ -1642,21 +1684,28 @@ const focusTextarea = (event) => {
   }
 }
 
-// 点击add tags：展开下方的标签选择面板
-const clickAddTags = () => {
-  showTags.value = true
-}
-
 // 切换标签分组（种族/身份/关系…）
-const selectTagGroup = (index) => {
+const selectTagGroup = async(index) => {
   if (index === activeTagGroupIndex.value) return
   activeTagGroupIndex.value = index
   activeTagGroupExpanded.value = false
+  await updateCollapsedTagCount()
 }
 
 // 展开/收起当前分组里剩余的标签
 const toggleActiveGroupExpanded = () => {
   activeTagGroupExpanded.value = !activeTagGroupExpanded.value
+}
+
+// 监听标签容器尺寸，窗口变化或字体布局变化时重新计算一行能容纳的标签数。
+const observeTagMeasureElement = async() => {
+  await nextTick()
+  if (!tagMeasureRef.value) return
+
+  tagResizeObserver?.disconnect()
+  tagResizeObserver = new ResizeObserver(updateCollapsedTagCount)
+  tagResizeObserver.observe(tagMeasureRef.value)
+  updateCollapsedTagCount()
 }
 
 // 手动输入添加标签
@@ -1680,48 +1729,34 @@ const addManualTag = () => {
   manualTag.value = ''
 }
 
-// 获取标签分组：来自创建模板接口的 character_edit（按 type 分组）
-// 性别/年龄在表单里已有独立字段，character_edit 里对应的 Gender/Old 分组不作为标签展示。
+// 获取标签分组：接口标签返回结构暂未稳定，当前使用本地 fake-tags.js 数据。
 const getTagsList = async() => {
-  try {
-    const res = await createOc({
-      userId: user.value?.user_id,
-      page: 1,
-      // App 建立角色页的标签数据用的就是 entity_type=profile
-      entity_type: 'profile'
-    })
-    const groups = Array.isArray(res?.character_edit) ? res.character_edit : []
-    tagGroups.value = groups
-      .filter((group) => (
-        group
-        && typeof group.type === 'string'
-        && group.type !== 'Gender'
-        && Array.isArray(group.data)
-      ))
-      .map((group) => ({
-        type: group.type,
-        // Old 分组的 data 是年龄段对象，这里只保留纯字符串标签
-        data: group.data
-          .filter((tag) => typeof tag === 'string' && tag.trim())
-          .map((tag) => tag.trim())
-      }))
-      .filter((group) => group.data.length)
-    activeTagGroupIndex.value = 0
-  } catch (error) {
-    console.log('get 错误:', error)
-  }
+  tagGroups.value = fakeTagGroups.map((group) => ({
+    type: group.type,
+    data: group.data.filter((tag) => typeof tag === 'string' && tag.trim()).map((tag) => tag.trim())
+  })).filter((group) => group.data.length)
+  activeTagGroupIndex.value = 0
+  activeTagGroupExpanded.value = false
+  await updateCollapsedTagCount()
 }
 
-// 获取图片风格列表（与 AI 创作页同一个配置接口）
+// 获取图片风格列表：优先使用创作中心预加载的缓存，未命中时才请求一次。
 const getStyleList = async() => {
+  const params = {
+    type: 'oc_image',
+    character: '',
+    userId: user.value?.user_id || '',
+    language: route.params.lang || 'en'
+  }
+  const cached = getCachedImageStyles(params)
+  if (cached) {
+    styleOptions.value = normalizeStyleList(cached)
+    return
+  }
+
   try {
-    const res = await getAiImageCreationConfig({
-      type: 'oc_image',
-      character: '',
-      userId: user.value?.user_id || '',
-      language: route.params.lang || 'en'
-    })
-    styleOptions.value = normalizeStyleList(res)
+    const payload = await getImageStyles(params)
+    styleOptions.value = normalizeStyleList(payload)
   } catch (error) {
     console.log('风格列表加载失败:', error)
   }
@@ -1969,12 +2004,16 @@ const submit = async() => {
   // 所以正常路径下二者是同一张图；只有两者都为空时才拦（无图的角色会在创作中心卡片、
   // 聊天列表头像、探索页封面上都显示成空白）。
   //
-  // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
+  // 人设也必须有图：以前这里豁免了 isPersona，缺图直接发请求，后端报错后落到 HTTP
+  // 拦截器弹出「网络错误」，用户看不出真正原因是没传图。现在改为本地拦截。
+  //
+  // ⚠️ 角色复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
   // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
-  if (!isPersona.value && !avatar.value && !cover.value) {
+  // 人设用 needCharacterPhoto，避免「角色背景」这个措辞和人设模式对不上。
+  if (!avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
-      message: t('create.needCharacterBackground'),
+      message: isPersona.value ? t('create.needCharacterPhoto') : t('create.needCharacterBackground'),
       type: 'warn',
       confirmText: t('common.ok')
     })
@@ -2263,7 +2302,7 @@ const cancle = async() => {
 
   .create-center {
     display: flex;
-    height: 100vh;
+    min-height: 100vh;
     background-color: #20182e;
 
     .top-message {
@@ -2804,30 +2843,6 @@ const cancle = async() => {
             }
           }
 
-          .create-add-tags {
-            width: 100%;
-            background-color: #362d42;
-            border-radius: 10px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            margin-top: 20px;
-            margin-bottom: 10px;
-            border: 1px solid transparent;
-            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-
-            // 悬浮：边框变紫、文字变浅紫
-            @media (hover: hover) {
-              &:hover {
-                border-color: rgba(157, 116, 254, 0.75);
-                background-color: #453a55;
-                color: #c9b8ff;
-              }
-            }
-          }
-
           .create-tags-input {
             width: 100%;
             height: 50px;
@@ -2934,6 +2949,14 @@ const cancle = async() => {
               display: flex;
               flex-wrap: wrap;
               gap: 10px;
+
+              &.tag-chip-grid-measure {
+                width: 100%;
+                height: 0;
+                visibility: hidden;
+                pointer-events: none;
+                overflow: hidden;
+              }
 
               .tag-chip {
                 padding: 10px 16px;
@@ -3202,7 +3225,9 @@ const cancle = async() => {
           align-items: center;
           justify-content: space-between;
           // 操作栏本身透明，只保留按钮自己的背景（表单从下面滚过时随页面背景透出）
-          background-color: transparent;
+          // background-color: transparent;
+          background-color: #141427;
+          // border-radius: 20px 20px 20px 20px;
 
           &:dir(rtl) {
             left: 0;

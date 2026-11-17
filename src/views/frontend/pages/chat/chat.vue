@@ -19,15 +19,12 @@ import { queryCharacter } from '@/utils/api'
 import { getSavedChatNickname } from '@/utils/persona'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { onActivated, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { watch } from 'vue'
 
 const setStore = settingStore()
 const isMobel = useMediaQuery('(max-width: 767px)')
-const isWideDesktop = useMediaQuery('(min-width: 1025px)')
 const mainStore = useMainStore()
 const characterStore = useCharacterInfo()
-const route = useRoute()
 const { user } = storeToRefs(mainStore)
 const { character } = storeToRefs(characterStore)
 
@@ -61,20 +58,12 @@ watch(
   { immediate: true }
 )
 
-// 进入聊天页时恢复宽桌面的右侧角色栏；中等宽度和手机端仍沿用上次的关闭状态。
-// 这样从「探索」再次进入聊天时，宽度 ≥ 1025px 不会继承之前隐藏的状态。
-const restoreChatRightSidebar = () => {
-  if (isWideDesktop.value) setStore.showChatRight = true
-}
-
-onActivated(() => {
-  restoreChatRightSidebar()
-})
-
 // 手机端会话列表以浮层形式展示在聊天页内，桌面端仍是常驻侧栏
 const showChatSidebar = computed(() =>
   isMobel.value ? setStore.mobileChatGroupOpen : setStore.showChatGroup
 )
+
+// 进入聊天页不再自动展开右侧角色栏：由用户点左侧按钮手动打开。
 
 // 离开聊天页时收起手机端浮层。
 // 临时挂进 chatArr 的剧场会话不在这里清理：去剧场是聊天页的正常分支，用户会返回；

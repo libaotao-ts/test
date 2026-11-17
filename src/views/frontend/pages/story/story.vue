@@ -170,9 +170,7 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { findLatestStorySessionByCharacter, resolveStoryScope } from '@/utils/story/storySessionRepository'
 import { ensurePersonaBeforeStory } from '@/utils/persona'
-
-useSetFontSize()
-
+useSetFontSize({ min: 16, rem: 0, vw: 0, max: 16 })
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -393,6 +391,9 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
   .story-page {
     // 刻意不用 inset: 0：top 和 bottom 同时存在时 fixed 元素按 layout 视口（≈100vh）
     // 解析，移动端地址栏会盖住每屏底部一截。height: 100dvh 才跟着动态视口走。
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
     position: fixed;
     top: 0;
     left: 0;
@@ -550,16 +551,22 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
 
   @media (min-width: 768px) {
     .story-feed {
-      width: 50%;
-      flex: 0 0 50%;
+      width: 33.3333%;
+      flex: 0 0 33.3333%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
     }
 
     .story-page .story-overview {
       position: relative;
       display: flex;
-      flex: 0 0 50%;
-      width: 50%;
+      flex: 0 0 66.6667%;
+      width: 66.6667%;
+      min-width: 0;
+      min-height: 0;
       height: 100%;
+      box-sizing: border-box;
       flex-direction: column;
       overflow: hidden;
       background: #0b0b11;
@@ -568,6 +575,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
 
     .story-overview-header {
       flex: 0 0 auto;
+      min-width: 0;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       gap: calc(12 / 16 * 1rem);
@@ -634,7 +643,9 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
 
     .story-overview-body {
       flex: 1 1 auto;
+      min-width: 0;
       min-height: 0;
+      box-sizing: border-box;
       overflow-y: auto;
       padding: 0 calc(28 / 16 * 1rem) calc(18 / 16 * 1rem);
       scrollbar-width: none;
@@ -656,7 +667,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       h2 {
         margin: 0 0 1rem;
         color: #fff;
-        font-size: clamp(1.8rem, 3vw, 2.8rem);
+        font-size: clamp(22px, 1.8vw, 32px);
+        overflow-wrap: anywhere;
       }
     }
 
@@ -677,7 +689,9 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
 
     .story-overview-enter {
       flex: 0 0 auto;
-      width: calc(100% - 56 / 16 * 1rem);
+      box-sizing: border-box;
+      max-width: 100%;
+      width: calc(100% - 56px);
       min-height: calc(52 / 16 * 1rem);
       margin: 0 calc(28 / 16 * 1rem) calc(20 / 16 * 1rem);
       border: 1.5px solid rgba(232, 196, 122, 0.75);

@@ -115,14 +115,34 @@
                   @click.stop="openImagePreview(event, image)"
                   @error="onBeatImageError"
                 />
-                <img
+                <div
                   v-if="event.taskImg && event.taskImg !== event.image && !(event.images || []).includes(event.taskImg)"
-                  class="story-scene-image story-scene-task-image pointer"
-                  :src="event.taskImg"
-                  alt=""
-                  @click.stop="openImagePreview(event, event.taskImg)"
-                  @error="onBeatImageError"
-                />
+                  class="story-scene-media"
+                  :class="{ 'is-generating': isPendingStoryMedia(event) }"
+                >
+                  <img
+                    class="story-scene-image story-scene-task-image pointer"
+                    :src="event.taskImg"
+                    alt=""
+                    @click.stop="openImagePreview(event, event.taskImg)"
+                    @error="onBeatImageError"
+                  />
+                  <!-- 进度放在图片下方，避免遮住生成中的图片 -->
+                  <div
+                    v-if="isPendingStoryMedia(event)"
+                    class="story-scene-media-progress"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <div class="story-scene-media-progress-text">{{ storyMediaProgress(event) }}%</div>
+                    <div class="story-scene-media-progress-bar">
+                      <div
+                        class="story-scene-media-progress-fill"
+                        :style="{ width: `${storyMediaProgress(event)}%` }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
                 <!-- 一次生成只会是图片或视频：有图就只显示图，别在下面再挂一个空播放器 -->
                 <video
                   v-if="(event.taskVideo || event.video) && !messageImages(event).length"
@@ -455,6 +475,7 @@ import {
 } from '@/utils/story/storySessionRepository'
 import {
   createStorySession,
+  STORY_MEDIA_TASK_UPDATED_EVENT,
   updateStorySessionRecord
 } from '@/utils/story/storySessionService'
 import { readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
@@ -587,16 +608,19 @@ const appendStoryMessage = (event) => {
   const images = Array.isArray(event?.images)
     ? event.images.filter(Boolean)
     : (event?.image ? [event.image] : [])
-  if (!event?.content && !images.length && !event?.taskImg && !event?.taskVideo && !event?.video) return
+  if (!event?.content && !images.length && !event?.taskImg && !event?.taskVideo && !event?.video && !event?.taskId) return
   storyMessages.value.push({
     id: event.id || `${Date.now()}-${storyMessages.value.length}`,
+    taskId: event.taskId || '',
     role: event.role || 'assistant',
     content: event.content || '',
     image: images[0] || '',
     images,
     taskImg: event.taskImg || '',
     taskVideo: event.taskVideo || '',
-    video: event.video || ''
+    video: event.video || '',
+    progress: Number.isFinite(Number(event.progress)) ? Number(event.progress) : null,
+    error: Boolean(event.error)
   })
   // 画面只显示最新一拍，不需要把旧消息标记为离场；完整记录仍保存在 storyMessages/session。
   if (storyMessages.value.length > MESSAGE_WINDOW_SIZE) {
@@ -1159,6 +1183,45 @@ const messageImages = (event) => {
     : (event?.image ? [event.image] : [])
   return [...new Set([...images, event?.taskImg].filter(Boolean))]
 }
+
+// 图片 / 视频还在生成（聊天页的 taskId 轮询还没拿到结果）：显示进度。
+// 只有「媒体卡片」才显示：带有生成中占位图（taskImg），或这一拍本身就是纯媒体事件。
+// 纯文本回复（哪怕后端同时返回了 task_id）不显示，避免文字气泡下面挂一个 0%。
+const storyMediaProgress = (event) => Math.max(0, Math.min(99, Number(event?.progress) || 0))
+const isPendingStoryMedia = (event) => {
+  const progress = Number(event?.progress)
+  return Boolean(
+    event?.taskId
+    && (event?.taskImg || !String(event?.content || '').trim())
+    && !event?.error
+    && !event?.taskVideo
+    && !event?.video
+    && Number.isFinite(progress)
+    && progress < 100
+  )
+}
+
+// 聊天页轮询到新进度 / 完成结果时，就地把剧场里对应那一拍更新掉，
+// 不用整条会话重新渲染（否则会重置滚动和自动播放状态）。
+const applyStoryMediaTaskPatch = (detail) => {
+  const sessionId = String(detail?.sessionId || '')
+  const taskId = String(detail?.taskId || '')
+  if (!sessionId || sessionId !== ownSessionId || !taskId) return
+  const patch = detail?.patch || {}
+  const target = storyMessages.value.find(message => String(message?.taskId || '') === taskId)
+  if (!target) return
+  if (Object.prototype.hasOwnProperty.call(patch, 'taskImg')) target.taskImg = patch.taskImg || ''
+  if (Object.prototype.hasOwnProperty.call(patch, 'taskVideo')) target.taskVideo = patch.taskVideo || ''
+  if (Object.prototype.hasOwnProperty.call(patch, 'progress')) target.progress = Number(patch.progress)
+  if (Object.prototype.hasOwnProperty.call(patch, 'error')) target.error = Boolean(patch.error)
+  // 完成时把新图同步到「当前正在显示的」这一拍的配图，
+  // 避免出现「进度消失但配图还是旧的」。后台旧拍不碰，免得覆盖当前画面。
+  const visible = visibleStoryMessages.value[0]
+  if (visible && String(visible?.taskId || '') === taskId && target.taskImg && !target.error) {
+    beatImage.value = target.taskImg
+  }
+}
+const handleStoryMediaTaskUpdated = (event) => applyStoryMediaTaskPatch(event?.detail)
 const openImagePreview = (event, url) => {
   const images = messageImages(event)
   if (!images.length) return
@@ -1449,6 +1512,7 @@ const applySessionRecord = (record) => {
     ))
     .map(event => ({
       id: event.id,
+      taskId: event.taskId || '',
       role: event.role || 'assistant',
       content: event.content || '',
       image: event.image || '',
@@ -1457,7 +1521,9 @@ const applySessionRecord = (record) => {
         : (event.image ? [event.image] : []),
       taskImg: event.taskImg || '',
       taskVideo: event.taskVideo || '',
-      video: event.video || ''
+      video: event.video || '',
+      progress: Number.isFinite(Number(event.progress)) ? Number(event.progress) : null,
+      error: Boolean(event.error)
     }))
   // ready 在没有 opening 事件时会退回 ui.captionText；消息列表也要做同样的兜底，
   // 否则旧记录会出现「场景已就绪、消息区却是空的」。
@@ -2372,6 +2438,7 @@ onActivated(async() => {
 
 // route 上的 sessionId 是唯一权威：刷新/深链都从这里恢复
 onMounted(async() => {
+  window.addEventListener(STORY_MEDIA_TASK_UPDATED_EVENT, handleStoryMediaTaskUpdated)
   bindKeyboardViewport()
   historyScope.value = resolveStoryScope(user.value?.user_id)
   watchStoryHistory()
@@ -2774,6 +2841,7 @@ const onPlayTap = () => {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener(STORY_MEDIA_TASK_UPDATED_EVENT, handleStoryMediaTaskUpdated)
   unbindKeyboardViewport()
   storyCaptionObserver?.disconnect()
   storyCaptionObserver = null
@@ -3170,13 +3238,13 @@ const TOOL_PATHS = {
       position: relative;
       inset: auto;
       z-index: auto;
-      flex: 0 0 50%;
+      flex: 0 0 33.3333%;
       width: auto;
       transition: flex-basis 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
     .story-scene-frame.has-settings .story-scene-visual {
-      flex-basis: 40%;
+      flex-basis: 30%;
     }
 
     // 右侧栏收起时宽度为 0（不用 display:none，宽度才能参与过渡）
@@ -3189,7 +3257,7 @@ const TOOL_PATHS = {
     }
 
     .story-scene-frame.has-settings > .story-scene-sidebar {
-      width: max(17rem, 25%);
+      width: max(17rem, 20%);
     }
 
     .story-scene-visual,
@@ -3543,6 +3611,82 @@ const TOOL_PATHS = {
       border-radius: calc(12 / 16 * 1rem);
       object-fit: contain;
       cursor: default;
+    }
+
+    // 生成中的图片卡片：和普通聊天一致，进度透明浮层盖在图片上
+    .story-scene-media {
+      position: relative;
+      display: inline-block;
+      margin-top: calc(12 / 16 * 1rem);
+      max-width: 46%;
+      border-radius: calc(12 / 16 * 1rem);
+      overflow: hidden;
+      vertical-align: top;
+    }
+
+    // 生成完成后按普通图片显示，不再套 9:16 黑底卡片
+    .story-scene-media .story-scene-task-image {
+      margin: 0;
+      max-width: 100%;
+    }
+
+    // 生成中才切到固定比例的图片卡片，与 chat-content 的 .ai_task 一致
+    .story-scene-media.is-generating {
+      width: 46%;
+      aspect-ratio: 176 / 256;
+      background: #000;
+    }
+
+    .story-scene-media.is-generating .story-scene-task-image {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .story-scene-media.is-generating .story-scene-media-progress {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(10 / 16 * 1rem);
+      border-radius: inherit;
+      background: transparent;
+      line-height: 1.2;
+    }
+
+    .story-scene-media-progress {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .story-scene-media-progress-text {
+      margin-top: calc(40 / 16 * 1rem);
+      margin-bottom: calc(8 / 16 * 1rem);
+      color: #fff;
+      font-size: calc(22 / 16 * 1rem);
+      font-weight: 700;
+    }
+
+    .story-scene-media-progress-bar {
+      width: 80%;
+      height: calc(8 / 16 * 1rem);
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .story-scene-media-progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: #9d74fe;
+      transition: width 0.3s ease;
     }
 
     @keyframes story-advance-hint-in {

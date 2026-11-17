@@ -15,6 +15,18 @@ const makeEventId = (sessionId, kind = 'event') =>
 const getScope = (scope, userId) => scope || resolveStoryScope(userId)
 const queueKey = (scope, sessionId) => `${scope}:${sessionId}`
 
+// 图片 / 视频任务的轮询进度写在聊天页，剧场需要实时看到。
+// 这里只在媒体事件被更新时广播一条轻量通知（sessionId + taskId + patch），
+// 剧场按 taskId 就地更新自己那一拍，不需要整条记录重新渲染。
+export const STORY_MEDIA_TASK_UPDATED_EVENT = 'story-media-task-updated'
+
+const notifyStoryMediaTaskUpdated = ({ sessionId, taskId, patch }) => {
+  if (typeof window === 'undefined' || !sessionId || !taskId) return
+  window.dispatchEvent(new CustomEvent(STORY_MEDIA_TASK_UPDATED_EVENT, {
+    detail: { sessionId, taskId, patch }
+  }))
+}
+
 // StorySession 的媒体字段统一由数据服务层维护。旧调用方可能传 video / resultUrl，
 // 但持久化后的新事件只以 taskImg / taskVideo 作为可渲染媒体字段。
 const normalizeStoryMediaPatch = (patch = {}) => {
@@ -315,6 +327,7 @@ export const upsertStoryMediaEvent = ({
     const index = events.findIndex((event) => event?.taskId === taskId)
     if (index >= 0) {
       events[index] = { ...events[index], ...patchWithMedia, taskId }
+      notifyStoryMediaTaskUpdated({ sessionId, taskId, patch: patchWithMedia })
       return updateStoryRecordSnapshot(record, { events })
     }
 

@@ -1007,8 +1007,11 @@ useEventListener(window, MESSAGE_REWARD_STATE_UPDATED_EVENT, () => {
   }
 })
 
-// 页面活跃状态
+// 页面活跃状态仅用于页面自身的 UI 生命周期；图片 / 视频任务轮询不能依赖它，
+// 切到 Story 等其它页面时仍要在后台继续查询任务状态。
 const isPageActive = ref(true)
+// 组件真正销毁时才结束轮询；普通路由切换通常只是 KeepAlive deactivated。
+let isChatComponentUnmounted = false
 const runtimeCharacterInfo = ref(null)
 const runtimeCharacterSwitching = ref(false)
 const runtimeCharacterRequestSeq = ref(0)
@@ -1800,13 +1803,12 @@ const runPollingLoop = async(taskId, isImage) => {
   console.log("[Polling] Start polling for taskId:", taskId)
   // 记下任务所属的会话：轮询期间用户可能切到别的会话，之后的进度/结果都要写回这条会话
   const ownerConversation = chat.value?.init?.conversation || ''
-  let currentProgress = 0
-  // 查找对应的消息项
   const msgItem = findTaskMessage(taskId, ownerConversation)
   if (!msgItem) return
 
-  // 初始化进度
-  updatePreviewItemProgress(taskId, 0, ownerConversation)
+  // 进度来自会话消息本身，不能在重新激活页面时无条件归零。
+  // 否则用户离开后再回来，界面会先从 54% 闪回 0%，甚至把旧进度覆盖掉。
+  let currentProgress = Math.max(0, Math.min(99, Number(msgItem.progress) || 0))
 
   // 记录开始时间
   const startTime = Date.now()
@@ -1840,9 +1842,10 @@ const runPollingLoop = async(taskId, isImage) => {
   await wait(POLLING_CONFIG.INITIAL_INTERVAL)
 
   while (true) {
-    // 0. 检查页面是否活跃
-    if (!isPageActive.value) {
-      console.log("[Polling] Page inactive, stopping polling for:", taskId)
+    // 0. 任务所属会话的消息数据保存在 Pinia 中，不依赖当前页面是否可见。
+    // 切换到 Story 等页面时继续轮询，回来后直接看到最新进度/结果。
+    if (isChatComponentUnmounted) {
+      console.log("[Polling] Chat component destroyed, stopping polling for:", taskId)
       break
     }
 
@@ -1866,8 +1869,9 @@ const runPollingLoop = async(taskId, isImage) => {
           updatePreviewItemError(taskId, ownerConversation)
           return
         }
-        // 也要检查页面是否退出
-        if (!isPageActive.value) return
+        // 等待网络恢复期间，切换页面不应中断图片 / 视频任务轮询；
+        // 只有组件真正销毁时才退出。
+        if (isChatComponentUnmounted) return
 
         await wait(1000)
       }
@@ -1877,22 +1881,23 @@ const runPollingLoop = async(taskId, isImage) => {
     try {
       const statusRes = await fetchStatusWithRetry()
 
-      // const status = statusRes.status
-      const code = statusRes.code
-      const progress = statusRes.progress || 0
-      const resultUrl = statusRes.video || statusRes.image || statusRes.url
+      const code = Number(statusRes?.code)
+      const resultUrl = statusRes?.video || statusRes?.image || statusRes?.url
 
-      if (progress > currentProgress) {
+      // 轮询结果可能在页面切换期间返回，仍然写回所属会话；
+      // 页面重新激活时直接使用这个已保存的最新进度。
+      const progress = Number(statusRes?.progress)
+      if (Number.isFinite(progress) && progress > currentProgress) {
         currentProgress = Math.min(progress, 99)
         updatePreviewItemProgress(taskId, currentProgress, ownerConversation)
       }
 
-      if (code == 200) {
+      if (code === 200) {
         currentProgress = 100
         updatePreviewItemProgress(taskId, 100, ownerConversation)
         renderCompletedState(taskId, resultUrl, isImage, ownerConversation)
         break
-      } else if (code == 500 || code == 404) {
+      } else if (code === 500 || code === 404) {
         updatePreviewItemError(taskId, ownerConversation)
         break
       } else {
@@ -2001,7 +2006,6 @@ const isLocked = ref(false) // 滚动条锁定状态
 const isBelow = useMediaQuery('(max-width: 1620px)') // 中等屏幕断点
 const isMobel = useMediaQuery('(max-width: 767px)') // 移动端断点
 const isMiddleMobel = useMediaQuery('(min-width: 768px) and (max-width: 1024px)') // 中等移动端断点
-const isWideDesktop = useMediaQuery('(min-width: 1025px)') // 宽桌面默认显示角色侧栏
 const message = ref('') // 输入消息内容
 const draftMessages = {} // 每个对话的草稿文本，key 为 conversationId
 const mainScroll = ref(null) // 主滚动区域引用
@@ -2652,12 +2656,16 @@ onActivated(() => {
 })
 
 onDeactivated(() => {
+  // KeepAlive 切换页面只暂停聊天 UI，不停止图片 / 视频任务轮询。
+  // isPageActive 保留给其它页面交互逻辑，不再作为任务轮询的退出条件。
   isPageActive.value = false
   chatScrollRestoreVersion += 1
   isChatScrollRestoring.value = true
 })
 
 onUnmounted(() => {
+  // 仅在组件真正销毁时结束轮询；普通路由切换通常只触发 onDeactivated。
+  isChatComponentUnmounted = true
   isPageActive.value = false
   document.removeEventListener('click', closeRecallMenu)
   // 键盘收起监听必须成对注销：只注册不注销会在组件重建时往 document.body 上叠加
@@ -2695,9 +2703,10 @@ const handleBodyFocusOut = () => {
   window.scrollTo(0, window.scrollY)
 }
 
-// 屏幕尺寸变化处理
+// 屏幕尺寸变化处理：不再按宽度自动展开右侧栏，只在缩到手机端时收起，
+// 避免手机全屏抽屉突然铺满聊天内容。用户点按钮打开后保持打开。
 const handleWidthChange = () => {
-  setStore.showChatRight = isWideDesktop.value
+  if (isMobel.value) setStore.showChatRight = false
 }
 const hotCharactersFn = async(item) => {
   // 和探索页卡片走同一套入口：补全角色资料、检查昵称/人设（未设置时先弹
@@ -2709,14 +2718,13 @@ const hotCharactersFn = async(item) => {
 }
 
 handleWidthChange()
-watch(isWideDesktop, handleWidthChange)
+watch(isMobel, handleWidthChange)
 
 // 监听角色切换。只依赖 uuid：character 对象的其他字段（图片、资料补全）变化
 // 不应该重置右侧栏或触发整页滚动。
 watch(() => character.value?.uuid, () => {
   scrollToBottom()
   aiGenerate.value = false
-  setStore.showChatRight = isWideDesktop.value
 })
 
 // 切换对话时保存/恢复输入框草稿
@@ -6991,6 +6999,19 @@ const PhotoClick = (img, Index) => {
       height: 100%;
       overscroll-behavior: contain;
     }
+
+    // 竖向滚动条固定在侧栏右边缘（左到右语言下不应出现在左边）
+    &:dir(ltr) {
+      :deep(.ps__rail-y) {
+        right: 0 !important;
+        left: auto !important;
+      }
+
+      :deep(.ps__thumb-y) {
+        right: 2px;
+        left: auto;
+      }
+    }
   }
 
   // 手机（<768）人物侧栏全屏覆盖，避免左侧聊天内容和上方按钮露出。
@@ -7485,6 +7506,9 @@ const PhotoClick = (img, Index) => {
     color: #fff;
     font: inherit;
     resize: vertical;
+  }
+  .message-edit-textarea:focus {
+    border-color: #9d74fe;
   }
 
   .message-edit-actions {

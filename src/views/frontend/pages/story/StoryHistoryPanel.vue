@@ -329,7 +329,7 @@ const formatDate = (value) => {
 .story-history-state { display: grid; place-items: center; min-height: 8rem; padding: 1.5rem; color: rgba(255, 255, 255, 0.6); text-align: center; }
 .story-history-state.is-error { color: #ff9b9b; }
 .story-history-retry { margin-top: 0.75rem; padding: 0.55rem 1rem; border: 1px solid rgba(255, 239, 99, 0.55); border-radius: 0.5rem; background: transparent; color: #ffef63; }
-.story-history-transcript { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0.85rem 0.9rem; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 239, 99, 0.55) transparent; }
+.story-history-transcript { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0.85rem 0.9rem; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(195, 160, 255, 0.55) transparent; }
 .story-history-transcript::-webkit-scrollbar { width: 0.45rem; }
 .story-history-transcript::-webkit-scrollbar-track { background: transparent; }
 .story-history-transcript::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 239, 99, 0.55); }
@@ -339,12 +339,12 @@ const formatDate = (value) => {
 .story-history-message-head { display: flex; align-items: center; justify-content: space-between; color: rgba(255, 255, 255, 0.65); font-size: 0.74rem; }
 .story-history-quill { flex: 0 0 auto; padding: 0 0.2rem; border: 0; background: transparent; color: rgba(255, 255, 255, 0.7); font-size: 0.95rem; line-height: 1; }
 .story-history-quill:hover { color: #ffef63; }
-.story-history-edit-input { box-sizing: border-box; display: block; width: 100%; min-height: 4.8rem; margin-top: 0.45rem; padding: 0.55rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0.5rem; outline: none; background: rgba(0, 0, 0, 0.25); color: #fff; font-size: 0.9rem; line-height: 1.7; resize: vertical; }
-.story-history-edit-input:focus { border-color: #81758f; }
+.story-history-edit-input { box-sizing: border-box; display: block; width: 100%; min-height: 4.8rem; margin-top: 0.45rem; padding: 0.55rem 0.6rem; border: 1px solid #81758f; border-radius: 0.5rem; outline: none; background: rgba(0, 0, 0, 0.25); color: #fff; font-size: 0.9rem; line-height: 1.7; resize: vertical; }
+.story-history-edit-input:focus { border-color: #9d74fe; }
 .story-history-edit-input:disabled { opacity: 0.6; }
 .story-history-edit-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
 .story-history-edit-btn { height: 2rem; padding: 0 0.9rem; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 0.5rem; background: transparent; color: rgba(255, 255, 255, 0.82); font-size: 0.8rem; }
-.story-history-edit-btn.is-primary { border: 0; background: #ffef63; color: #1b1a20; font-weight: 700; }
+.story-history-edit-btn.is-primary { border: 0; background: #8c63df; color: #1b1a20; font-weight: 700; }
 .story-history-edit-btn:disabled { opacity: 0.55; }
 .story-history-message-text { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
 .story-history-gift { margin-top: 0.45rem; }
@@ -357,7 +357,7 @@ const formatDate = (value) => {
 .story-history-image-preview img { display: block; max-width: min(100%, 90rem); max-height: calc(100dvh - 3rem); object-fit: contain; }
 .story-history-image-preview-close { position: absolute; top: max(1rem, env(safe-area-inset-top, 0px)); right: max(1rem, env(safe-area-inset-right, 0px)); z-index: 1; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 1.8rem; line-height: 1; }
 .story-history-footer { flex: 0 0 auto; padding: 0.8rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.9rem); border-top: 1px solid rgba(255, 255, 255, 0.1); }
-.story-history-resume { width: 100%; height: 2.9rem; border: 0; border-radius: 0.7rem; background: #ffef63; color: #1b1a20; font-size: 0.95rem; font-weight: 700; }
+.story-history-resume { width: 100%; height: 2.9rem; border: 0; border-radius: 0.7rem; background: #8c63df; color: #1b1a20; font-size: 0.95rem; font-weight: 700; }
 .story-history-resume:disabled { opacity: 0.55; }
 // iOS Safari 不把 flex 容器的 max-height 当成确定高度，flex:1 的滚动区会撑开而不滚动，
 // 这里给面板一个明确高度，滚动区才能拿到剩余高度。

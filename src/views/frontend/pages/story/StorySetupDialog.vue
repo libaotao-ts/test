@@ -41,8 +41,8 @@
 
         <div class="story-setup-body">
           <div class="story-setup-card">
-            <div class="story-setup-tag">{{ $t('story.setupTitle') }}</div>
-            <h2 v-if="name" class="story-setup-title">{{ name }}</h2>
+            <!-- <div class="story-setup-tag">{{ $t('story.setupTitle') }}</div>
+            <h2 v-if="name" class="story-setup-title">{{ name }}</h2> -->
 
             <div v-if="personality.length" class="story-setup-chips">
               <span v-for="tag in personality" :key="tag" class="story-setup-chip">{{ tag }}</span>
@@ -102,7 +102,6 @@ import {
   resolveStoryScope,
   saveStorySession
 } from '@/utils/story/storySessionRepository'
-import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { useCharacterInfo } from '@/store/info/index.ts'
@@ -123,7 +122,6 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-useSetFontSize()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -397,10 +395,10 @@ const onClose = () => {
     flex-direction: column;
 
     @media (min-width: 768px) {
-      width: 50%;
+      width: 66.6667%;
       max-width: none;
       // 逻辑方向：LTR 时面板在右、RTL 时面板在左（图片镜像到右侧）
-      margin-inline-start: 50%;
+      margin-inline-start: 33.3333%;
       background: rgba(10, 9, 15, 0.96);
     }
   }
@@ -409,7 +407,7 @@ const onClose = () => {
     position: absolute;
     top: 0;
     inset-inline-start: 0;
-    width: 50%;
+    width: 33.3333%;
     height: 100%;
     object-fit: cover;
     // 和剧场左侧大图（StoryScene 的 .story-scene-bg）用同一个取景：
@@ -437,7 +435,7 @@ const onClose = () => {
     );
 
     @media (min-width: 768px) {
-      inset-inline-start: 50%;
+      inset-inline-start: 33.3333%;
       background: linear-gradient(to right, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
     }
 
