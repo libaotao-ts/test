@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-right-sidebar-wrapper">
+  <div ref="sidebarRootRef" class="chat-right-sidebar-wrapper">
     <!-- Right sidebar -->
     <div class="sidebar-body">
     <section class="sidebar-character-header">
@@ -281,7 +281,6 @@
                   <div class="persona-avatar">
                     <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
                   </div>
-                  <span class="persona-content-divider" aria-hidden="true"></span>
                   <div class="persona-card-copy">
                     <div class="persona-name-row">
                       <div class="persona-name">{{ currentPersona.name }}</div>
@@ -299,17 +298,17 @@
                       :class="{ expanded: personaBioExpanded }"
                     >
                       {{ currentPersona.bio }}
+                      <button
+                        v-if="personaBioOverflow"
+                        type="button"
+                        class="persona-expand-button"
+                        :aria-expanded="personaBioExpanded"
+                        @click="personaBioExpanded = !personaBioExpanded"
+                      >
+                        <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
+                        <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
+                      </button>
                     </div>
-                    <button
-                      v-if="currentPersona.bio && personaBioOverflow"
-                      type="button"
-                      class="persona-expand-button"
-                      :aria-expanded="personaBioExpanded"
-                      @click="personaBioExpanded = !personaBioExpanded"
-                    >
-                      <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
-                      <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
-                    </button>
                   </div>
                 </div>
                 <div
@@ -1008,7 +1007,7 @@ const switchPersona = async(persona) => {
   }
 }
 
-const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change'])
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change', 'content-resize'])
 const autoGemEnabled = ref(false)
 const showAutoGemDialog = ref(false)
 const applyAutoGemToAll = ref(false)
@@ -1224,6 +1223,11 @@ const syncGalleryTab = async() => {
   activeTab.value = getChatSidebarTab()
 }
 
+// 组件内部（展开/收起简介、切换人设等）改高度时，外层 PerfectScrollbar 不会自动感知，
+// 收起后会残留展开时的滚动范围，底部露出空白。这里观察根节点高度并通知外层重新测量。
+const sidebarRootRef = ref(null)
+let contentResizeObserver
+
 onMounted(() => {
   fetchPersonaList()
   fetchCharacterMedia()
@@ -1232,7 +1236,14 @@ onMounted(() => {
   }
   // 默认显示聊天人设；用户本次手动点过其它 tab 时恢复那个选择。
   activeTab.value = getChatSidebarTab()
+
+  if (typeof ResizeObserver !== 'undefined' && sidebarRootRef.value) {
+    contentResizeObserver = new ResizeObserver(() => emit('content-resize'))
+    contentResizeObserver.observe(sidebarRootRef.value)
+  }
 })
+
+onBeforeUnmount(() => contentResizeObserver?.disconnect())
 
 onActivated(async() => {
   fetchPersonaList()
@@ -1656,6 +1667,14 @@ const handleClick = myClickHandler
     flex: 0 0 auto;
     width: 20px;
     height: 20px;
+  }
+
+  // 俄语等长单词语言：允许文字在按钮内换行（并尽量按语言规则断词），避免撑出按钮边界
+  .character-sidebar-action span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    line-height: 1.3;
   }
 
   .report-dialog-mask {
@@ -2908,16 +2927,17 @@ const handleClick = myClickHandler
   .persona-card-main {
     position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     min-height: 62px;
   }
 
   .persona-avatar {
-    flex: 0 0 62px;
+    flex: none;
     width: 62px !important;
     height: 62px !important;
-    border: 2px solid var(--sidebar-accent) !important;
+    border: 0 !important;
   }
 
   .persona-name {
@@ -2926,20 +2946,24 @@ const handleClick = myClickHandler
     font-size: 16px !important;
     font-weight: 800;
     line-height: 1.25;
-    text-align: left !important;
+    text-align: center !important;
   }
 
   .persona-card-copy {
     flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
     padding-top: 0;
   }
 
+  // 名字居中；编辑按钮绝对定位到右侧，不占名字宽度
   .persona-name-row {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 10px;
+    padding: 0 36px;
   }
 
   .persona-name {
@@ -2950,6 +2974,7 @@ const handleClick = myClickHandler
   }
 
   .persona-bio {
+    position: relative;
     display: -webkit-box !important;
     margin-top: 9px !important;
     padding: 0 !important;
@@ -2968,17 +2993,29 @@ const handleClick = myClickHandler
   }
 
   .persona-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-top: 4px;
-    padding: 0;
+    margin: 0;
+    padding: 0 0 0 10px;
     border: 0;
-    background: transparent;
+    background: var(--sidebar-surface);
     color: var(--sidebar-accent);
     font: inherit;
     font-size: 12px;
+    line-height: inherit;
     cursor: pointer;
+  }
+
+  // 展开后按钮回到正文末尾，不再压在最后一行上
+  .persona-bio.expanded .persona-expand-button {
+    position: static;
+    margin-left: 4px;
+    padding-left: 0;
+    background: transparent;
   }
 
   .persona-expand-chevron {
@@ -2994,15 +3031,25 @@ const handleClick = myClickHandler
 
 
   .persona-edit-button {
-    position: static;
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
     width: 30px;
     height: 30px;
-    border: 1px solid var(--sidebar-border);
-    border-radius: 9px;
-    background: var(--sidebar-surface);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--sidebar-muted);
     cursor: pointer;
+    transform: translateY(-50%);
+  }
+
+  .persona-edit-button:hover {
+    color: var(--sidebar-text);
   }
 
   .persona-edit-button svg {
@@ -3042,11 +3089,11 @@ const handleClick = myClickHandler
 
   .persona-others {
     margin-top: 0 !important;
-    padding: 16px;
+    padding: 12px 16px 14px;
   }
 
   .others-title {
-    margin-bottom: 10px !important;
+    margin-bottom: 8px !important;
     color: var(--sidebar-muted) !important;
     font-size: 12px !important;
     letter-spacing: 1px;
@@ -3055,7 +3102,7 @@ const handleClick = myClickHandler
 
   .others-list {
     justify-content: flex-start !important;
-    gap: 16px !important;
+    gap: 10px !important;
     flex-wrap: nowrap !important;
     overflow-x: auto;
     padding-bottom: 2px;
@@ -3101,7 +3148,7 @@ const handleClick = myClickHandler
   .other-item small {
     display: block;
     max-width: 72px;
-    margin-top: 7px;
+    margin-top: 5px;
     overflow: hidden;
     color: inherit;
     font-size: 12px;
@@ -3145,7 +3192,9 @@ const handleClick = myClickHandler
     flex-basis: 46px;
     width: 46px;
     height: 26px;
-    background: var(--sidebar-surface);
+    // 关闭态要能看出是开关轨道：之前用了和卡片相同的 surface 色，只剩一个白点
+    background: rgba(185, 169, 200, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(215, 190, 232, 0.28);
   }
 
   .sidebar-preferences .auto-gem-toggle.active {
@@ -3153,10 +3202,12 @@ const handleClick = myClickHandler
   }
 
   .sidebar-preferences .auto-gem-toggle-thumb {
-    top: 2px;
-    left: 2px;
+    // 轨道 26px、圆钮 20px：上下各留 3px 才能竖直居中
+    top: 3px;
+    left: 3px;
     width: 20px;
     height: 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
   .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
@@ -3177,12 +3228,19 @@ const handleClick = myClickHandler
     width: 100%;
     min-height: 52px;
     margin: 0;
-    padding: 14px 16px;
+    // 两列布局下按钮本来就窄，长语言会溢出，缩小内边距/字号并允许换行
+    padding: 10px 12px;
+    gap: 6px;
     border: 1px solid var(--sidebar-border);
     border-radius: var(--radius-md, 14px);
     background: transparent;
     color: var(--sidebar-muted);
-    font-size: 15px;
+    font-size: 13px;
+  }
+
+  .sidebar-action-grid .character-sidebar-action-icon {
+    width: 18px;
+    height: 18px;
   }
 
   @media (max-width: 767px) {
@@ -3236,10 +3294,6 @@ const handleClick = myClickHandler
       flex-basis: 52px;
       width: 52px !important;
       height: 52px !important;
-    }
-
-    .persona-content-divider {
-      height: 78px;
     }
   }
   /* Keep the sidebar compact at every drawer width. The drawer can be rendered in
@@ -3482,38 +3536,34 @@ const handleClick = myClickHandler
 
   .chat-right-sidebar-wrapper #your-persona .persona-card-main {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     min-height: 62px;
     padding: 18px 16px;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-avatar {
-    flex: 0 0 62px !important;
+    flex: none;
     width: 62px !important;
     height: 62px !important;
-    border: 2px solid var(--sidebar-accent) !important;
-  }
-
-  .chat-right-sidebar-wrapper #your-persona .persona-content-divider {
-    flex: none;
-    width: 1px;
-    height: 82px;
-    margin-top: 4px;
-    background: var(--sidebar-border);
+    border: 0 !important;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-card-copy {
     flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
     padding: 0;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-name-row {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 10px;
+    padding: 0 36px;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-name {
@@ -3522,9 +3572,11 @@ const handleClick = myClickHandler
     font-size: 16px !important;
     font-weight: 800;
     line-height: 1.25;
+    text-align: center;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-bio {
+    position: relative;
     display: -webkit-box !important;
     margin-top: 9px !important;
     padding: 0 !important;
@@ -3546,14 +3598,24 @@ const handleClick = myClickHandler
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-edit-button {
-    position: static;
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
     width: 30px;
     height: 30px;
-    border: 1px solid var(--sidebar-border);
-    border-radius: 9px;
-    background: var(--panel-2, #2b1c38);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--sidebar-muted);
+    transform: translateY(-50%);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-edit-button:hover {
+    color: var(--sidebar-text);
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-edit-button svg {
@@ -3567,16 +3629,27 @@ const handleClick = myClickHandler
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-top: 4px;
-    padding: 0;
+    margin: 0;
+    padding: 0 0 0 10px;
     border: 0;
-    background: transparent;
+    background: var(--sidebar-surface);
     color: var(--sidebar-accent);
     font: inherit;
     font-size: 12px;
+    line-height: inherit;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio.expanded .persona-expand-button {
+    position: static;
+    margin-left: 4px;
+    padding-left: 0;
+    background: transparent;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-tags {
@@ -3614,11 +3687,11 @@ const handleClick = myClickHandler
 
   .chat-right-sidebar-wrapper #your-persona .persona-others {
     margin: 0 !important;
-    padding: 16px;
+    padding: 12px 16px 14px;
   }
 
   .chat-right-sidebar-wrapper #your-persona .others-title {
-    margin: 0 0 10px !important;
+    margin: 0 0 8px !important;
     color: var(--sidebar-muted) !important;
     font-size: 12px !important;
     letter-spacing: 1px;
@@ -3628,7 +3701,7 @@ const handleClick = myClickHandler
   .chat-right-sidebar-wrapper #your-persona .persona-switch-row {
     display: flex;
     align-items: flex-start;
-    gap: 16px;
+    gap: 0px;
     min-width: 0;
   }
 
@@ -3637,7 +3710,7 @@ const handleClick = myClickHandler
     flex: 1 1 auto;
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
-    gap: 16px !important;
+    gap: 0px !important;
     min-width: 0;
     overflow-x: auto;
     padding-bottom: 2px;
@@ -3699,7 +3772,7 @@ const handleClick = myClickHandler
   .chat-right-sidebar-wrapper #your-persona .other-item small {
     display: block;
     max-width: 72px;
-    margin-top: 7px;
+    margin-top: 5px;
     overflow: hidden;
     color: inherit;
     font-size: 12px;
@@ -3742,7 +3815,9 @@ const handleClick = myClickHandler
     flex: 0 0 46px;
     width: 46px;
     height: 26px;
-    background: var(--sidebar-surface);
+    // 与普通样式块保持一致：关闭态也要有可见的轨道
+    background: rgba(185, 169, 200, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(215, 190, 232, 0.28);
   }
 
   .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active {
@@ -3750,10 +3825,12 @@ const handleClick = myClickHandler
   }
 
   .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-thumb {
-    top: 2px;
-    left: 2px;
+    // 轨道 26px、圆钮 20px：上下各留 3px 才能竖直居中
+    top: 3px;
+    left: 3px;
     width: 20px;
     height: 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
   .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
@@ -3774,12 +3851,13 @@ const handleClick = myClickHandler
     width: 100%;
     min-height: 52px;
     margin: 0;
-    padding: 14px 16px;
+    padding: 10px 12px;
+    gap: 6px;
     border: 1px solid var(--sidebar-border);
     border-radius: var(--radius-md, 14px);
     background: transparent;
     color: var(--sidebar-muted);
-    font-size: 15px;
+    font-size: 13px;
   }
 
   @media (max-width: 767px) {

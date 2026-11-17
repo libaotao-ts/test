@@ -763,7 +763,7 @@
       </button>
       <div class="right-sidebar-wrap active">
         <div class="slimscroll">
-            <perfect-scrollbar :settings="settings">
+            <perfect-scrollbar ref="rightSidebarScrollRef" :settings="settings">
               <chat-right-sidebar
                 :runtimeCharacter="runtimeCharacterInfo || {}"
                 :switching="runtimeCharacterSwitching"
@@ -771,6 +771,7 @@
                 @PhotoClick="PhotoClick"
                 @startPolling="startPolling"
                 @auto-gem-change="autoGemEnabled = $event"
+                @content-resize="refreshRightSidebarScroll"
               >
               </chat-right-sidebar>
             </perfect-scrollbar>
@@ -1479,6 +1480,13 @@ const openChatRightSidebar = () => {
   if (isMiddleMobel.value) setStore.showChatGroup = false
   // 直接打开，使用已预请求的 runtime 角色信息
   setStore.showChatRight = true
+}
+
+const rightSidebarScrollRef = ref(null)
+// 侧栏内部高度变化（展开/收起简介、切换人设等）后重新测量滚动范围，
+// 否则收起时会残留展开时的高度，底部露出空白。
+const refreshRightSidebarScroll = () => {
+  nextTick(() => rightSidebarScrollRef.value?.update())
 }
 
 // 打开会话列表：桌面端展开常驻侧栏，手机端以浮层形式打开（不离开聊天页）
