@@ -885,6 +885,8 @@
     "backgroundPlaceholder": "Опишите предысторию персонажа",
     "dialogue": "Стиль общения",
     "dialoguePlaceholder": "Опишите стиль общения персонажа",
+    "advancedSettings": "Расширенные настройки",
+    "writeFromSettings": "Написать по указанным выше настройкам",
     "opening": "Начало диалога",
     "openingGuide": "Первое сообщение персонажа",
     "openingPlaceholder": "например: Привет {'{{user}}'}!",

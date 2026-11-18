@@ -885,6 +885,8 @@
     "backgroundPlaceholder": "صف قصة خلفية شخصيتك",
     "dialogue": "أسلوب الحوار",
     "dialoguePlaceholder": "صف أسلوب حوار شخصيتك",
+    "advancedSettings": "الإعدادات المتقدمة",
+    "writeFromSettings": "الكتابة وفقًا للإعدادات أعلاه",
     "opening": "الرسالة الافتتاحية",
     "openingGuide": "أول رسالة يرسلها شخصيتك",
     "openingPlaceholder": "مثال: مرحبًا {'{{user}}'}. كيف حالك اليوم؟",

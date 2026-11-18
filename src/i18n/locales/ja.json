@@ -885,6 +885,8 @@
     "backgroundPlaceholder": "キャラクターの背景ストーリーを説明してください",
     "dialogue": "会話スタイル",
     "dialoguePlaceholder": "キャラクターの会話スタイルを説明してください",
+    "advancedSettings": "詳細設定",
+    "writeFromSettings": "上記の設定に基づいて作成",
     "opening": "オープニング",
     "openingGuide": "キャラクターが最初に送るメッセージ",
     "openingPlaceholder": "例：こんにちは {'{{user}}'}。今日はどうですか？",

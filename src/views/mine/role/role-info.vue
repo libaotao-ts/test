@@ -2148,7 +2148,9 @@ const clickCreateCharacter = () => {
                   width: 100%;
 
                   .unlock {
-                    width: min(calc(100% - 40px), 640px);
+                    // width: min(calc(100% - 40px), 640px);
+                    width: fit-content;
+                    min-width:600px;
                     height: 70px;
                     margin: 20px auto 0 auto;
                     display: flex;

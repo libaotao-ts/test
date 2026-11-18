@@ -1470,7 +1470,7 @@ window.addEventListener('scroll', handlePageScroll, { passive: true })
 
           // 悬浮分类标签时字体变色（浅紫，与站内高亮色一致）
           &:hover {
-            color: #c9b8ff;
+            color: #977cf1;
           }
         }
 

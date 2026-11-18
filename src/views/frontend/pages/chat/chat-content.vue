@@ -531,7 +531,7 @@
         <!-- 礼物弹窗 -->
         <div class="giftPop" v-if="GiftShow" ref="giftRef">
           <Gift
-            :avatar="character.cover || character.avatar"
+            :avatar="character.avatar || character.cover"
             :gender="characterGender"
             @close="GiftClose()"
             @has-sent-gift="hasSentGift"
@@ -738,7 +738,7 @@
       class="right-sidebar right_sidebar_profile right-side-contact"
       id="middle1"
       ref="rightSidebarRef"
-      v-if="character.uuid && setStore.showChatRight"
+      v-show="setStore.showChatRight"
       :class="[
         {
           'show-right-sidebar': showSidebar,
@@ -854,6 +854,7 @@ import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, g
   quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
+import { getResponseQuotePair, stripOuterResponseQuotes } from '@/utils/stripOuterResponseQuotes'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { getStorePath, usesLegacySubscription } from '@/utils/storeEntry'
 import { ensureModelConfig, clearModelConfigCache } from '@/utils/modelConfigCache'
@@ -1571,6 +1572,7 @@ const appendRoleMediaEntry = ({ taskId, isImage, resultUrl, posterUrl, prompt, o
     taskId,
     resultUrl,
     posterUrl: isImage ? String(targetCharacter?.cover || posterUrl || '') : String(posterUrl || ''),
+    mediaType: isImage ? MEDIA_TYPE.IMAGE : MEDIA_TYPE.VIDEO,
     prompt,
     paid,
     source: source || (isStoryChat.value ? 'story' : 'chat'),
@@ -2204,24 +2206,24 @@ const getFinalReplyText = (res, fallbackText = '') => {
   // 先取 message.content：聊天页渲染的就是这个字段。
   // 顶层 content 在部分响应里是别的含义（甚至只有一个标点），
   // 之前优先读它会把 Story 里的正文写成单个字符。
-  if (typeof res?.message?.content === 'string' && res.message.content) return res.message.content
+  if (typeof res?.message?.content === 'string' && res.message.content) return stripOuterResponseQuotes(res.message.content)
   if (Array.isArray(res?.greeting_blocks)) {
     const text = res.greeting_blocks
       .filter(block => block?.type === 'text' && typeof block.text === 'string')
       .map(block => block.text)
       .join('\n')
-    if (text) return text
+    if (text) return stripOuterResponseQuotes(text)
   }
-  if (typeof res?.greeting_blocks === 'string') return res.greeting_blocks
+  if (typeof res?.greeting_blocks === 'string') return stripOuterResponseQuotes(res.greeting_blocks)
   if (Array.isArray(res?.message?.greeting_blocks)) {
     const text = res.message.greeting_blocks
       .filter(block => block?.type === 'text' && typeof block.text === 'string')
       .map(block => block.text)
       .join('\n')
-    if (text) return text
+    if (text) return stripOuterResponseQuotes(text)
   }
-  if (typeof res?.content === 'string' && res.content) return res.content
-  return String(fallbackText || '')
+  if (typeof res?.content === 'string' && res.content) return stripOuterResponseQuotes(res.content)
+  return stripOuterResponseQuotes(fallbackText || '')
 }
 
 const getReplyImages = (res) => {
@@ -2525,6 +2527,14 @@ const shouldShowMessageRewardPrompt = computed(() => {
     && !localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
 })
 
+const safeRemoveLocalStorageItem = (key) => {
+  try {
+    localStorage.removeItem(key)
+  } catch (error) {
+    console.warn('清理首条消息奖励请求标记失败:', error)
+  }
+}
+
 const claimFirstMessageReward = async() => {
   const userId = String(user.value?.user_id || '').trim()
   const rawTaskId = localStorage.getItem(
@@ -2538,8 +2548,8 @@ const claimFirstMessageReward = async() => {
 
   // 防止并发重复请求；只有领取成功才记录已领取，失败时释放锁供后续重试。
   messageRewardRequestsInFlight.add(userId)
-  localStorage.setItem(requestKey, '1')
   try {
+    localStorage.setItem(requestKey, '1')
     const reward = await claimMessageReward({ userId, taskId })
     if (reward?.isReceive === true) {
       localStorage.setItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId), '1')
@@ -2550,9 +2560,9 @@ const claimFirstMessageReward = async() => {
       void mainStore.updateUser()
       return reward
     }
-    localStorage.removeItem(requestKey)
+    safeRemoveLocalStorageItem(requestKey)
   } catch (error) {
-    localStorage.removeItem(requestKey)
+    safeRemoveLocalStorageItem(requestKey)
     console.error('领取首条消息奖励失败:', error)
   } finally {
     messageRewardRequestsInFlight.delete(userId)
@@ -3145,75 +3155,80 @@ const getMessageLayoutClasses = (item) => {
 
 /**
  * 解析聊天文本里的格式标记。
- * 单星号包住的动作/旁白不渲染星号本身，内容直接使用强调色；
- * 双星号包住的内容继续使用粗体。流式响应尚未闭合时也沿用当前格式，
- * 这样不会先把「*」显示出来，等响应结束后才消失。
+ * 单星号和双星号都表示动作/旁白：不渲染星号本身，内容使用橙色。
+ * 流式响应尚未闭合时也沿用当前格式，等响应结束后再完成解析。
  */
 const splitFormattedText = (text) => {
   const value = String(text || '')
   const result = []
   let cursor = 0
   let segmentStart = 0
-  let mode = 0 // 0: 普通文本，1: 粗体，2: 单星号强调文本
+  let mode = 0 // 0: 普通文本，2: 星号强调文本
 
-  const pushSegment = (end, type = mode === 1 ? 1 : mode === 2 ? 6 : 3) => {
+  const pushSegment = (end, type = mode === 2 ? 6 : 3) => {
     if (end <= segmentStart) return
     result.push({ type, text: value.slice(segmentStart, end) })
   }
 
   while (cursor < value.length) {
-    if (mode === 1 && value.startsWith('**', cursor)) {
-      pushSegment(cursor, 1)
-      cursor += 2
-      segmentStart = cursor
-      mode = 0
-      continue
-    }
-
-    if (mode === 2 && value[cursor] === '*' && value[cursor + 1] !== '*') {
-      pushSegment(cursor, 6)
-      cursor += 1
-      segmentStart = cursor
-      mode = 0
-      continue
-    }
-
-    if (mode === 0 && value.startsWith('**', cursor)) {
-      pushSegment(cursor, 3)
-      cursor += 2
-      segmentStart = cursor
-      mode = 1
-      continue
-    }
-
-    if (mode === 0 && value[cursor] === '*' && value[cursor + 1] !== '*') {
-      pushSegment(cursor, 3)
-      cursor += 1
-      segmentStart = cursor
-      mode = 2
-      continue
-    }
-
-    // 引号样式沿用原来的聊天展示；格式文本内部的引号不单独拆分。
-    if (mode === 0 && value[cursor] === '"') {
-      const closingQuote = value.indexOf('"', cursor + 1)
-      if (closingQuote < 0) {
-        pushSegment(cursor, 3)
-        result.push({ type: 2, text: value.slice(cursor) })
-        segmentStart = value.length
-        break
+    if (mode === 2) {
+      // 双星号作为一组结束标记，和单星号一样结束橙色旁白。
+      if (value.startsWith('**', cursor)) {
+        pushSegment(cursor, 6)
+        cursor += 2
+        segmentStart = cursor
+        mode = 0
+        continue
       }
-      pushSegment(cursor, 3)
-      result.push({ type: 2, text: value.slice(cursor, closingQuote + 1) })
-      cursor = closingQuote + 1
-      segmentStart = cursor
-      continue
+      if (value[cursor] === '*') {
+        pushSegment(cursor, 6)
+        cursor += 1
+        segmentStart = cursor
+        mode = 0
+        continue
+      }
+    }
+
+    if (mode === 0) {
+      // 双星号和单星号都开启橙色旁白，不再生成粗体片段。
+      if (value.startsWith('**', cursor)) {
+        pushSegment(cursor, 3)
+        cursor += 2
+        segmentStart = cursor
+        mode = 2
+        continue
+      }
+      if (value[cursor] === '*') {
+        pushSegment(cursor, 3)
+        cursor += 1
+        segmentStart = cursor
+        mode = 2
+        continue
+      }
+
+      // 引号本身不显示，但包裹的对白保持白色；支持英文双引号和中文引号。
+      const openingQuote = value[cursor]
+      const closingQuote = getResponseQuotePair(openingQuote)
+      if (closingQuote) {
+        const closingIndex = value.indexOf(closingQuote, cursor + 1)
+        pushSegment(cursor, 3)
+        if (closingIndex < 0) {
+          // 流式回复还没收到闭合引号：先把后面的内容按对白显示。
+          result.push({ type: 2, text: value.slice(cursor + 1) })
+          segmentStart = value.length
+          break
+        }
+        result.push({ type: 2, text: value.slice(cursor + 1, closingIndex) })
+        cursor = closingIndex + closingQuote.length
+        segmentStart = cursor
+        continue
+      }
     }
 
     cursor += 1
   }
 
-  // 未闭合的单/双星号也不输出标记，内容先按当前格式显示。
+  // 未闭合的星号也不输出标记，内容先按当前格式显示。
   if (segmentStart < value.length) pushSegment(value.length)
   return result
 }
@@ -7311,6 +7326,7 @@ const PhotoClick = (img, Index) => {
     height: 100dvh;
     position: relative;
     box-sizing: border-box;
+    background: #21152a;
 
     .right-sidebar-wrap,
     .slimscroll,

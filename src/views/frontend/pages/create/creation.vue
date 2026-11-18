@@ -132,7 +132,7 @@ import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } fro
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations, clearPersonaListCache, refreshPersonaListCache } from '@/utils/chatPersona'
 import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
@@ -170,6 +170,8 @@ const isUserMore = ref(false)
 const isMore = ref(false)
 // 用户加载
 const userLoading = ref(false)
+// 「我的创作」翻页请求进行中：和 userLoading 分开，避免首屏/后台刷新挡住翻页判断
+const userLoadingMore = ref(false)
 // 模版加载
 const isLoadingMore = ref(false)
 const loading = ref(true)
@@ -259,6 +261,17 @@ onActivated(() => {
   checkPersonaShowMore()
 })
 
+// 追加分页数据时按 uuid 去重：服务端分页在并发或数据变动时可能把同一张卡
+// 放进相邻页，刷新请求也可能夹在两次翻页之间返回，直接 concat 会出现重复卡片。
+const appendUniqueByUuid = (list, additions) => {
+  const seen = new Set(list.map((item) => String(item?.uuid || '')).filter(Boolean))
+  const next = additions.filter((item) => {
+    const uuid = String(item?.uuid || '')
+    return !uuid || !seen.has(uuid)
+  })
+  return list.concat(next)
+}
+
 // 获取OC数据
 const queryOC = async(page = 1) => {
   try {
@@ -273,11 +286,12 @@ const queryOC = async(page = 1) => {
       if (page === 1) {
         ocArr.value = characters
       } else {
-        ocArr.value = ocArr.value.concat(characters)
+        ocArr.value = appendUniqueByUuid(ocArr.value, characters)
       }
 
       isMore.value = res.role_templates.has_more
-      morePage.value = res.role_templates.page
+      // 后端没带 page 时退回本次请求的页码，避免下一次拼出 NaN
+      morePage.value = Number(res.role_templates.page) || page
     } else {
       if (page === 1) {
         ocArr.value = []
@@ -326,7 +340,7 @@ const queryOCUser = async(page = 1) => {
       if (page === 1) {
         ocUserArr.value = characters
       } else {
-        ocUserArr.value = ocUserArr.value.concat(characters)
+        ocUserArr.value = appendUniqueByUuid(ocUserArr.value, characters)
       }
 
       isUserMore.value = Boolean(res?.has_more ?? res?.hasMore)
@@ -342,6 +356,7 @@ const queryOCUser = async(page = 1) => {
     console.error(error)
   } finally {
     userLoading.value = false
+    userLoadingMore.value = false
     loading.value = false
   }
 }
@@ -394,15 +409,17 @@ const deleteOC = async(uuid) => {
 }
 
 // 加载更多数据的函数
+// 底部哨兵在滚动、图片懒加载、加载圈插入时都会反复触发回调；
+// 必须用「翻页请求进行中」的标记挡住重复请求，否则弱网下上一页还没回来，
+// 同一个 page 会被并发请求多次（列表里出现重复卡片）。
 const loadMoreData = async() => {
-  if (isUserMore.value) {
-    if (isLoading.value) return
+  if (isUserMore.value && !userLoadingMore.value) {
+    userLoadingMore.value = true
     userLoading.value = true
     queryOCUser(userMorePage.value + 1)
   }
 
-  if (isMore.value) {
-    if (isLoading.value) return
+  if (isMore.value && !isLoadingMore.value) {
     isLoadingMore.value = true
     queryOC(morePage.value + 1)
   }
@@ -451,6 +468,8 @@ const setDefaultPersona = async(item) => {
       ...p,
       is_default: p.uuid === item.uuid
     }))
+    clearPersonaListCache(user.value?.user_id)
+    await refreshPersonaListCache(user.value?.user_id)
     ElMessage.success(t('persona.setDefaultSuccess'))
   } catch (error) {
     console.error('设为默认人设失败:', error)
@@ -489,6 +508,10 @@ const clickDelete = async(data, isPersona = false) => {
     })
     if (result) {
       await deleteOC(data.uuid)
+      if (isPersona) {
+        clearPersonaListCache(user.value?.user_id)
+        await refreshPersonaListCache(user.value?.user_id)
+      }
       // 删除后清理各会话的记录，使这些会话回落到默认人设
       clearPersonaFromConversations(data.uuid)
       personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)

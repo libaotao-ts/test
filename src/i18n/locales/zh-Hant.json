@@ -884,6 +884,8 @@
     "backgroundPlaceholder": "描述你的角色背景故事",
     "dialogue": "對話風格",
     "dialoguePlaceholder": "描述你的角色對話風格",
+    "advancedSettings": "進階設定",
+    "writeFromSettings": "依照以上設定撰寫",
     "opening": "開場白",
     "openingGuide": "角色的第一句話",
     "openingPlaceholder": "例如：你好 {'{{user}}'}，今天過得如何？",

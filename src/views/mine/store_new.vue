@@ -92,9 +92,9 @@
                 v-for="card in periodCards"
                 :key="card.key"
                 class="period-card"
-                :class="{ 'is-disabled': card.disabled }"
+                :class="{ selected: selectedPeriod === card.key, 'is-disabled': card.disabled }"
                 :style="{ '--tier-color': card.highlightColor || activeHighlightColor }"
-                @click="buyPeriod(card.key)"
+                @click="selectPeriod(card.key)"
               >
                 <span v-if="card.badge" class="period-badge">{{ card.badge }}</span>
                 <div class="period-name">{{ card.name }}</div>
@@ -111,7 +111,7 @@
                   type="button"
                   class="period-btn"
                   :disabled="card.disabled"
-                  @click.stop="buyPeriod(card.key)"
+                  @click.stop="purchasePeriod(card.key)"
                 >
                   {{ card.cta }}
                 </button>
@@ -546,7 +546,7 @@ const activeHighlightColor = computed(() =>
 const periodColumnCount = computed(() => Math.max(periodCards.value.length, 1))
 
 // 切换档位后，当前选中的周期可能不在该档的返回列表里（各档周期不一定一致），
-// 统一回落到该档的第一张卡。
+// 统一回落到该档的第一张卡；初始加载则优先保留后端指定的精英年缴默认值。
 watch(periodCards, (cards) => {
   if (!cards.length) return
   if (!cards.some((card) => card.key === selectedPeriod.value)) {
@@ -644,10 +644,16 @@ const handleEnjoyNowClick = async() => {
   }
 }
 
-// 计划卡上的下单按钮：先把选中周期切到这张卡，再走原来的下单流程。
-// handleEnjoyNowClick 是同步读 selectedPeriod 的，所以先赋值再调用即可，中间不需要 await。
-const buyPeriod = async(periodKey) => {
+// 计划卡片只负责切换周期；真正购买由卡片内的「立即畅享」按钮触发。
+const selectPeriod = (periodKey) => {
+  if (!periodKey) return
+  const card = periodCards.value.find((item) => item.key === periodKey)
+  if (card?.disabled) return
   selectedPeriod.value = periodKey
+}
+
+const purchasePeriod = async(periodKey) => {
+  selectPeriod(periodKey)
   await handleEnjoyNowClick()
 }
 
@@ -932,7 +938,7 @@ const storeSetting = async() => {
   }
 }
 // 初始选中项取远程的 default_product（形如 elite.yearly）；周期是否可买
-// 以后端当前返回的套餐为准，不再在前端写死周期白名单。
+// 以后端当前返回的套餐为准，不再在前端写死默认方案。
 const applyDefaultSelection = () => {
   const preset = readField(subscriptionsConfig.value?.subscription_ui_config, 'default_product')
   if (typeof preset === 'string' && preset.includes('.')) {

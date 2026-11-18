@@ -26,5 +26,39 @@ const fakeTagGroups = [
     data: ['現代', '奇幻風', '科幻', '歷史', '賽博龐克', '蒸汽龐克', '後末日', '浪漫', '恐怖', '童話', '超自然', '日常', '武俠', '仙俠', '黑色電影']
   }
 ]
+export const names = [
+    "Oliver",
+    "Emma",
+    "Liam",
+    "Ava",
+    "Noah",
+    "Sophia",
+    "Elijah",
+    "Isabella",
+    "James",
+    "Mia",
+    "Benjamin",
+    "Charlotte",
+    "Lucas",
+    "Amelia",
+    "Mason",
+    "Harper",
+    "Ethan",
+    "Evelyn",
+    "Logan",
+    "Abigail",
+    "Alexander",
+    "Ella",
+    "Jackson",
+    "Scarlett",
+    "Henry",
+    "Grace",
+    "Sebastian",
+    "Chloe",
+    "Jack",
+    "Penelope",
+    "Samuel",
+    "Layla",
+  ];
 
 export default fakeTagGroups

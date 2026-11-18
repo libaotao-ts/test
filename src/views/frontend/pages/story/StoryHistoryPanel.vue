@@ -332,8 +332,8 @@ const formatDate = (value) => {
 .story-history-transcript { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0.85rem 0.9rem; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(195, 160, 255, 0.55) transparent; }
 .story-history-transcript::-webkit-scrollbar { width: 0.45rem; }
 .story-history-transcript::-webkit-scrollbar-track { background: transparent; }
-.story-history-transcript::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 239, 99, 0.55); }
-.story-history-transcript::-webkit-scrollbar-thumb:hover { background: rgba(255, 239, 99, 0.8); }
+.story-history-transcript::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(195, 160, 255, 0.55); }
+.story-history-transcript::-webkit-scrollbar-thumb:hover { background: rgba(195, 160, 255, 0.8); }
 .story-history-message { margin-bottom: 0.75rem; padding: 0.7rem 0.8rem; border-radius: 0.75rem; background: rgba(255, 255, 255, 0.06); }
 .story-history-message.is-user { background: rgba(120, 106, 200, 0.18); }
 .story-history-message-head { display: flex; align-items: center; justify-content: space-between; color: rgba(255, 255, 255, 0.65); font-size: 0.74rem; }

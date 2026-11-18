@@ -103,7 +103,7 @@
               >
                 <p class="story-scene-text">
                   <template v-for="(part, textIndex) in splitStoryText(event.content)" :key="`${event.id}-text-${textIndex}`">
-                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold', 'is-dialogue': part.type === 'dialogue' }">{{ part.text }}</span>
                   </template>
                 </p>
                 <img
@@ -157,7 +157,7 @@
               <article v-if="streamingText" key="__streaming__" class="story-scene-message is-streaming">
                 <p class="story-scene-text">
                   <template v-for="(part, textIndex) in splitStoryText(streamingText)" :key="`stream-text-${textIndex}`">
-                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold' }">{{ part.text }}</span>
+                    <span :class="{ 'is-emphasis': part.type === 'emphasis', 'is-bold': part.type === 'bold', 'is-dialogue': part.type === 'dialogue' }">{{ part.text }}</span>
                   </template>
                 </p>
                 <img
@@ -430,6 +430,7 @@ import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { parseActionParams } from '@/utils/global'
+import { stripOuterResponseQuotes, getResponseQuotePair } from '@/utils/stripOuterResponseQuotes'
 import { getCharacterCollection, getModel, queryCharacter, switchChatProfile, uploadImage, userChat } from '@/utils/api'
 import { createMediaRefreshGuard, getFailedImageUrl } from '@/utils/mediaUrl'
 import {
@@ -659,9 +660,9 @@ const getStoryResponseVideo = (response) => ({
 })
 
 const getStoryResponseText = (response) => {
-  if (typeof response?.message?.content === 'string') return response.message.content
-  if (typeof response?.content === 'string') return response.content
-  return blocksToText(response?.greeting_blocks || response?.message?.greeting_blocks)
+  if (typeof response?.message?.content === 'string') return stripOuterResponseQuotes(response.message.content)
+  if (typeof response?.content === 'string') return stripOuterResponseQuotes(response.content)
+  return stripOuterResponseQuotes(blocksToText(response?.greeting_blocks || response?.message?.greeting_blocks))
 }
 
 const blocksToText = (blocks) => Array.isArray(blocks)
@@ -759,32 +760,64 @@ const splitStoryText = (text) => {
   }
 
   while (cursor < value.length) {
+    // 双星号和单星号都表示橙色动作/旁白，不再切换到粗体。
     if (value.startsWith('**', cursor)) {
-      pushSegment(cursor)
-      type = type === 'bold' ? 'normal' : 'bold'
-      cursor += 2
-      segmentStart = cursor
+      if (type === 'emphasis') {
+        pushSegment(cursor)
+        cursor += 2
+        segmentStart = cursor
+        type = 'normal'
+      } else {
+        pushSegment(cursor)
+        cursor += 2
+        segmentStart = cursor
+        type = 'emphasis'
+      }
       continue
     }
 
-    // 粗体中的单个 * 是正文，不再嵌套拆分动作样式。
-    if (type !== 'bold' && value[cursor] === '*') {
+    if (type === 'emphasis' && value[cursor] === '*') {
       pushSegment(cursor)
-      type = type === 'emphasis' ? 'normal' : 'emphasis'
       cursor += 1
       segmentStart = cursor
+      type = 'normal'
       continue
+    }
+
+    if (type === 'normal' && value[cursor] === '*') {
+      pushSegment(cursor)
+      cursor += 1
+      segmentStart = cursor
+      type = 'emphasis'
+      continue
+    }
+
+    // 引号本身不显示，但包裹内容保持对白样式。
+    if (type === 'normal') {
+      const openingQuote = value[cursor]
+      const closingQuote = getResponseQuotePair(openingQuote)
+      if (closingQuote) {
+        const closingIndex = value.indexOf(closingQuote, cursor + 1)
+        pushSegment(cursor)
+        const dialogueStart = cursor + 1
+        if (closingIndex < 0) {
+          parts.push({ type: 'dialogue', text: value.slice(dialogueStart) })
+          segmentStart = value.length
+          break
+        }
+        parts.push({ type: 'dialogue', text: value.slice(dialogueStart, closingIndex) })
+        cursor = closingIndex + closingQuote.length
+        segmentStart = cursor
+        continue
+      }
     }
 
     cursor += 1
   }
 
-  // 末尾只有一个 * 时先不显示它，等待下一段流式内容补成格式标记。
-  const hasPendingMarker = value.endsWith('*') && !value.endsWith('**')
-  const end = hasPendingMarker ? value.length - 1 : value.length
-  pushSegment(end)
-
-  return parts.length ? parts : (hasPendingMarker ? [] : [{ type: 'normal', text: value }])
+  // 未闭合的星号不输出标记，内容仍按当前格式显示。
+  pushSegment(value.length)
+  return parts.length ? parts : [{ type: 'normal', text: value }]
 }
 
 // 离场：当前叙事切换时默认直接移除。跟随底部时不播动画 —— 动画期间列表高度每帧都在变，
@@ -3594,6 +3627,10 @@ const TOOL_PATHS = {
       // *動作*：和會話聊天頁的動作文字一致使用橙黃色；星號作為格式標記不輸出
       .is-emphasis {
         color: #df8461;
+      }
+
+      .is-dialogue {
+        color: #fff;
       }
 
       .is-bold {

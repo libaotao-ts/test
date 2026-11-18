@@ -2,7 +2,7 @@
   <div ref="sidebarRootRef" class="chat-right-sidebar-wrapper">
     <!-- Right sidebar -->
     <div class="sidebar-body">
-    <section class="sidebar-character-header">
+    <section class="sidebar-character-header" v-if="displayCharacter.uuid">
       <div class="character-summary">
         <figure class="avatar avatar-xl character-avatar">
           <img :src="displayCharacter.avatar || displayCharacter.cover" :alt="t('chat.imageAlt')" @error="handleMediaError" />
@@ -31,6 +31,16 @@
         @keydown.enter.prevent="toggleCharacterIntro"
       >
         <span class="character-intro-label">{{ $t('chat.intro') }}：</span>{{ displayCharacter.bio }}
+        <button
+          v-if="characterIntroOverflow"
+          type="button"
+          class="character-intro-expand-button"
+          :aria-label="$t(characterIntroExpanded ? 'persona.showLess' : 'persona.showMore')"
+          :aria-expanded="characterIntroExpanded"
+          @click.stop="toggleCharacterIntro"
+        >
+          <span class="character-intro-expand-chevron" aria-hidden="true">⌄</span>
+        </button>
       </p>
       <div v-if="displayCharacter.personality?.length" class="character-tags">
         <span v-for="(item, index) in displayCharacter.personality" :key="index" class="character-tag">
@@ -136,7 +146,7 @@
         </section>
       </div>
     </Teleport>
-    <div class="right-sidebar-head share-media">
+    <div class="right-sidebar-head share-media" v-if="displayCharacter.uuid">
       <div class="about-media-tabs">
         <nav class="functional-tabs" aria-label="Chat sidebar sections">
           <div class="nav nav-tabs" id="nav-tab">
@@ -279,7 +289,7 @@
               <div class="persona-current-card">
                 <div class="persona-card-main">
                   <div class="persona-avatar">
-                    <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
+                    <img :src="currentPersona.avatar || currentPersona.cover" alt="" @error="handlePersonaMediaError" />
                   </div>
                   <div class="persona-card-copy">
                     <div class="persona-name-row">
@@ -302,8 +312,9 @@
                         v-if="personaBioOverflow"
                         type="button"
                         class="persona-expand-button"
+                        :aria-label="$t(personaBioExpanded ? 'persona.showLess' : 'persona.showMore')"
                         :aria-expanded="personaBioExpanded"
-                        @click="personaBioExpanded = !personaBioExpanded"
+                        @click="togglePersonaBio"
                       >
                         <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
                         <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
@@ -325,17 +336,22 @@
                       <span aria-hidden="true">＋</span>
                       <small>{{ $t('persona.goCreate') }}</small>
                     </button>
-                    <div class="others-list">
+                    <div
+                      ref="personaOthersListRef"
+                      class="others-list"
+                      :class="{ 'is-dragging': personaOthersDragging }"
+                      @pointerdown="startPersonaOthersDrag"
+                    >
                       <button
                         v-for="p in personaSwitcherList"
                         :key="p.uuid"
                         type="button"
                         class="other-item pointer"
                         :class="{ active: p.uuid === currentPersona?.uuid }"
-                        @click="switchPersona(p)"
+                        @click="handlePersonaClick(p, $event)"
                         :title="p.name"
                       >
-                        <img :src="p.avatar || p.cover" alt="" />
+                        <img :src="p.avatar || p.cover" alt="" draggable="false" @error="handlePersonaMediaError" />
                         <small>{{ p.name }}</small>
                       </button>
                     </div>
@@ -412,7 +428,15 @@ import {
 } from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
-import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
+import {
+  bindDefaultPersonaToConversation,
+  cacheDefaultPersonaId,
+  isPersonaListCacheStale,
+  readPersonaListCache,
+  readPersonaMap,
+  writePersonaByConversation,
+  writePersonaListCache
+} from '@/utils/chatPersona'
 import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { getStorePath } from '@/utils/storeEntry'
@@ -778,7 +802,65 @@ const otherPersonas = computed(() => {
 })
 // 是否展开全部人设（过多时下拉展示）
 const showAllPersonas = ref(false)
-// 简介/人设简介折叠：按实际渲染高度判断是否被截断（中英文行宽不同，不能按字数猜）
+const personaOthersListRef = ref(null)
+const personaOthersDragging = ref(false)
+const personaOthersDragStartX = ref(0)
+const personaOthersDragStartScrollLeft = ref(0)
+const personaOthersDragMoved = ref(false)
+const personaOthersSuppressClick = ref(false)
+let stopPersonaOthersDrag = null
+// 鼠标按住横向拖动：不显示滚动条，靠拖拽滑动人设列表。
+// 拖动超过 4px 才算拖拽，避免把普通点击（切换人设）误判成拖动。
+const startPersonaOthersDrag = (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  const list = event.currentTarget
+  const pointerId = event.pointerId
+  stopPersonaOthersDrag?.()
+  personaOthersDragging.value = true
+  personaOthersDragMoved.value = false
+  personaOthersSuppressClick.value = false
+  personaOthersDragStartX.value = event.clientX
+  personaOthersDragStartScrollLeft.value = list.scrollLeft
+
+  const onMove = (moveEvent) => {
+    if (moveEvent.pointerId !== pointerId) return
+    const distance = moveEvent.clientX - personaOthersDragStartX.value
+    if (!personaOthersDragMoved.value) {
+      if (Math.abs(distance) <= 4) return
+      personaOthersDragMoved.value = true
+    }
+    list.scrollLeft = personaOthersDragStartScrollLeft.value - distance
+  }
+  const onEnd = (endEvent) => {
+    if (endEvent.pointerId !== pointerId) return
+    stopPersonaOthersDrag?.()
+    personaOthersDragging.value = false
+    if (personaOthersDragMoved.value) {
+      // 拖动结束后浏览器可能还会补发一次 click，先吞掉它
+      personaOthersSuppressClick.value = true
+      window.setTimeout(() => {
+        personaOthersSuppressClick.value = false
+      }, 0)
+    }
+  }
+  stopPersonaOthersDrag = () => {
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onEnd)
+    window.removeEventListener('pointercancel', onEnd)
+    stopPersonaOthersDrag = null
+  }
+  window.addEventListener('pointermove', onMove, { passive: true })
+  window.addEventListener('pointerup', onEnd)
+  window.addEventListener('pointercancel', onEnd)
+}
+const handlePersonaClick = (persona, event) => {
+  if (personaOthersSuppressClick.value) {
+    event.preventDefault()
+    return
+  }
+  switchPersona(persona)
+}
+
 const characterIntroRef = ref(null)
 const characterIntroExpanded = ref(false)
 const characterIntroOverflow = ref(false)
@@ -794,11 +876,21 @@ const measurePersonaBio = () => {
   if (personaBioExpanded.value) return
   personaBioOverflow.value = isClampedOverflow(personaBioRef.value)
 }
+const emitContentResize = async() => {
+  await nextTick()
+  emit('content-resize')
+  requestAnimationFrame(() => emit('content-resize'))
+}
 const toggleCharacterIntro = () => {
   if (!characterIntroOverflow.value) return
   characterIntroExpanded.value = !characterIntroExpanded.value
+  emitContentResize()
 }
-// 元素隐藏/切换角色/改窗口宽度时 display 与行数都会变，用 ResizeObserver 兜住这些情况
+const togglePersonaBio = () => {
+  if (!personaBioOverflow.value) return
+  personaBioExpanded.value = !personaBioExpanded.value
+  emitContentResize()
+}
 const clampedBoxObservers = []
 const observeClampedBox = (elRef, measure) => {
   if (typeof ResizeObserver === 'undefined') return
@@ -867,7 +959,10 @@ const fitCharacterName = () => {
       if (isCharacterNameOverflowing(box)) high = mid - 1
       else low = mid
     }
-    characterNameText.value = chars.slice(0, low).join('') + '…'
+    // 即使容器窄到连「一个字 + 省略号」都放不下，也至少保留一个字，
+    // 避免短名字最终只显示一个没有信息量的省略号。
+    const visibleCount = Math.max(1, low)
+    characterNameText.value = chars.slice(0, visibleCount).join('') + '…'
   } finally {
     isFittingCharacterName = false
   }
@@ -917,36 +1012,61 @@ const personaSwitcherList = computed(() => {
   return current ? [current, ...others] : others
 })
 
-const fetchPersonaList = async() => {
+let personaListRequest = null
+
+const fetchPersonaList = async({ background = false, force = false } = {}) => {
   if (!user.value?.user_id) return
-  isPersonaLoaded.value = false
-  try {
-    const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
-    personaList.value = res?.data || []
-    // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
-    // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
-    cacheDefaultPersonaId(personaList.value.find((p) => p.is_default)?.uuid || '')
-    // 加载列表后，按当前会话恢复该会话使用的人设
-    restorePersonaByConversation()
-  } catch (error) {
-    console.error('获取人设列表失败:', error)
+  if (personaListRequest) return personaListRequest
 
-    // 1. 兜底空数组，防止模板报错
-    personaList.value = []
-
-    // 2. 用户提示
-    if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-      ElMessage.error('网络连接异常，请检查网络后重试')
-    } else if (error.response) {
-      // 有响应但状态码异常
-      ElMessage.error(error.response.data?.message || '获取人设列表失败')
-    } else {
-      ElMessage.error('获取人设列表失败，请稍后重试')
-    }
-
-  } finally {
+  const userId = String(user.value.user_id)
+  const cached = readPersonaListCache(userId)
+  if (!force && (cached?.data?.length || cached?.data)) {
+    personaList.value = cached.data
     isPersonaLoaded.value = true
+    restorePersonaByConversation()
+    if (!isPersonaListCacheStale(cached)) return
+  } else if (!cached && !background) {
+    isPersonaLoaded.value = false
   }
+
+  personaListRequest = (async() => {
+    try {
+      const res = await getCharacterCollection({ userId, type: 3, page: 1 })
+      const nextList = Array.isArray(res?.data) ? res.data : []
+      personaList.value = nextList
+      writePersonaListCache(userId, nextList)
+      // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
+      // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
+      cacheDefaultPersonaId(nextList.find((p) => p.is_default)?.uuid || '')
+      restorePersonaByConversation()
+    } catch (error) {
+      console.error('获取人设列表失败:', error)
+
+      // 有缓存时保留旧数据，后台刷新失败不打断当前界面。
+      if (!cached) {
+        personaList.value = []
+        if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+          ElMessage.error('网络连接异常，请检查网络后重试')
+        } else if (error.response) {
+          ElMessage.error(error.response.data?.message || '获取人设列表失败')
+        } else {
+          ElMessage.error('获取人设列表失败，请稍后重试')
+        }
+      }
+    } finally {
+      isPersonaLoaded.value = true
+      personaListRequest = null
+    }
+  })()
+
+  return personaListRequest
+}
+
+const refreshPersonaListInBackground = ({ force = false } = {}) =>
+  fetchPersonaList({ background: true, force })
+
+const handlePersonaMediaError = () => {
+  refreshPersonaListInBackground({ force: true })
 }
 
 // 去创建人设
@@ -990,7 +1110,7 @@ const switchPersona = async(persona) => {
     })
     if (res?.success) {
       const notice = t('persona.switchedTo', { name: persona.name })
-      // 切换后立即更新当前人设（详细展示），并按会话持久化
+      // 切换只更新当前会话绑定，不重新拉取用户级人设列表。
       currentPersonaId.value = persona.uuid
       writePersonaByConversation(conversationId, persona.uuid)
       // 在聊天对话中插入系统提示
@@ -1000,7 +1120,6 @@ const switchPersona = async(persona) => {
         notice: true
       }, conversationId)
       ElMessage.success(notice)
-      await fetchPersonaList()
     }
   } catch (error) {
     console.error('切换人设失败:', error)
@@ -1243,12 +1362,15 @@ onMounted(() => {
   }
 })
 
-onBeforeUnmount(() => contentResizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  contentResizeObserver?.disconnect()
+  stopPersonaOthersDrag?.()
+})
 
 onActivated(async() => {
-  fetchPersonaList()
   await fetchCharacterMedia()
-  // 只在右侧栏重新激活后同步 tab 状态；首次挂载由 onMounted 初始化。
+  // 重新激活时先读取缓存：缓存新鲜时只同步内存列表，不发请求；缓存过期时后台刷新。
+  fetchPersonaList()
   await syncGalleryTab()
 })
 
@@ -2156,6 +2278,7 @@ const handleClick = myClickHandler
           line-height: 1.2;
           white-space: normal;
           overflow-wrap: anywhere;
+
         }
 
         .active {
@@ -2816,6 +2939,7 @@ const handleClick = myClickHandler
   }
 
   .character-intro {
+    position: relative;
     display: -webkit-box;
     width: 100%;
     margin: 22px 0 14px;
@@ -2992,6 +3116,47 @@ const handleClick = myClickHandler
     -webkit-line-clamp: unset !important;
   }
 
+  .character-intro-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-accent);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .character-intro-expand-chevron {
+    display: block;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px);
+  }
+
+  .character-intro-expand-button[aria-expanded='true'] .character-intro-expand-chevron {
+    transform: translateY(4.5px) rotate(180deg);
+  }
+
+  .character-intro.expanded .character-intro-expand-button {
+    position: static;
+    margin-left: 4px;
+    background: transparent;
+    vertical-align: middle;
+  }
+
+  .character-intro.expanded .character-intro-expand-chevron {
+    transform: translateY(1px) rotate(180deg);
+  }
+
   .persona-expand-button {
     position: absolute;
     inset-inline-end: 0;
@@ -2999,6 +3164,8 @@ const handleClick = myClickHandler
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    width: auto;
+    height: 22px;
     margin: 0;
     padding: 0 0 0 10px;
     border: 0;
@@ -3006,27 +3173,32 @@ const handleClick = myClickHandler
     color: var(--sidebar-accent);
     font: inherit;
     font-size: 12px;
-    line-height: inherit;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  // 展开后按钮回到正文末尾，不再压在最后一行上
+  // 展开后保留原本的「展开更多」文字按钮，跟在简介末尾
   .persona-bio.expanded .persona-expand-button {
     position: static;
+    width: auto;
+    height: auto;
     margin-left: 4px;
-    padding-left: 0;
+    padding: 0;
     background: transparent;
+    vertical-align: middle;
   }
 
   .persona-expand-chevron {
+    display: block;
     font-size: 16px;
-    line-height: 0.7;
+    line-height: 1;
     transition: transform 0.18s ease;
-    transform: translateY(-4.5px) ;
+    transform: translateY(-4.5px);
   }
 
   .persona-expand-button[aria-expanded='true'] .persona-expand-chevron {
-    transform: translateY(4.5px) rotate(180deg);
+    transform: translateY(1px) rotate(180deg);
   }
 
 
@@ -3406,6 +3578,7 @@ const handleClick = myClickHandler
   }
 
   .chat-right-sidebar-wrapper .character-intro {
+    position: relative;
     display: -webkit-box;
     width: 100%;
     margin: 22px 0 14px;
@@ -3482,6 +3655,7 @@ const handleClick = myClickHandler
     font-weight: 400;
     line-height: 1.2;
     text-align: center;
+    margin-bottom: -1.355px;
   }
 
   .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item:hover {
@@ -3509,6 +3683,25 @@ const handleClick = myClickHandler
   .chat-right-sidebar-wrapper .right-sidebar-head .tab-content {
     display: block;
     padding: 0 22px 22px;
+  }
+
+  // 手机端图片/视频卡片有 max-width，必须在各自的网格列内居中，
+  // 否则卡片会贴在列的左侧；解锁横幅也要在内容区域内居中。
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .gallary-container,
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .video-container {
+    justify-items: center;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .unlock {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  @media (max-width: 767px) {
+    .chat-right-sidebar-wrapper .right-sidebar-head .tab-content {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
   }
 
   .chat-right-sidebar-wrapper .right-sidebar-head .tab-pane {
@@ -3628,6 +3821,19 @@ const handleClick = myClickHandler
     stroke-width: 1.8;
   }
 
+  .chat-right-sidebar-wrapper .character-intro-expand-button {
+    background: var(--sidebar-bg);
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.expanded .character-intro-expand-button {
+    background: transparent;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro-expand-button[aria-expanded='true'] .character-intro-expand-chevron,
+  .chat-right-sidebar-wrapper .character-intro.expanded .character-intro-expand-chevron {
+    transform: translateY(1px) rotate(180deg);
+  }
+
   .chat-right-sidebar-wrapper #your-persona .persona-expand-button {
     position: absolute;
     inset-inline-end: 0;
@@ -3635,6 +3841,8 @@ const handleClick = myClickHandler
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    width: auto;
+    height: 22px;
     margin: 0;
     padding: 0 0 0 10px;
     border: 0;
@@ -3642,14 +3850,30 @@ const handleClick = myClickHandler
     color: var(--sidebar-accent);
     font: inherit;
     font-size: 12px;
-    line-height: inherit;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-bio.expanded .persona-expand-button {
     position: static;
+    width: auto;
+    height: auto;
     margin-left: 4px;
-    padding-left: 0;
+    padding: 0;
     background: transparent;
+    vertical-align: middle;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-chevron {
+    display: block;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-button[aria-expanded='true'] .persona-expand-chevron {
+    transform: translateY(4.5px) rotate(180deg);
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-tags {
@@ -3701,42 +3925,53 @@ const handleClick = myClickHandler
   .chat-right-sidebar-wrapper #your-persona .persona-switch-row {
     display: flex;
     align-items: flex-start;
-    gap: 0px;
+    // gap: 10px;
+    width: 100%;
     min-width: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-switch-row > .create-other-item {
+    flex: 0 0 72px;
   }
 
   .chat-right-sidebar-wrapper #your-persona .others-list {
-    display: flex;
-    flex: 1 1 auto;
+    display: flex !important;
+    flex: 1 1 0%;
+    max-width: 100%;
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
-    gap: 0px !important;
+    gap: 10px !important;
     min-width: 0;
     overflow-x: auto;
     padding-bottom: 2px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(169, 88, 255, 0.55) transparent;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-color: transparent transparent;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list img {
+    -webkit-user-drag: none;
   }
 
   .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar {
-    height: 4px;
+    display: none;
+    width: 0;
+    height: 0;
   }
 
-  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-track {
-    background: transparent;
+  .chat-right-sidebar-wrapper #your-persona .others-list.is-dragging {
+    cursor: grabbing;
   }
 
-  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: rgba(169, 88, 255, 0.55);
-  }
-
-  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar-thumb:hover {
-    background: var(--sidebar-accent);
+  .chat-right-sidebar-wrapper #your-persona .others-list .other-item {
+    pointer-events: auto;
   }
 
   .chat-right-sidebar-wrapper #your-persona .other-item {
-    flex: 0 0 72px;
+    flex: 0 0 60px;
     width: 72px !important;
     min-height: 76px;
     border: 0 !important;

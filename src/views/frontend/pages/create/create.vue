@@ -394,6 +394,8 @@ watch(imageFiles, (value) => {
           height: 220px;
 
           .create-bg {
+            background-position: 50% center;
+
             .banner-copy {
               top: 24px;
               left: 20px;
@@ -406,6 +408,7 @@ watch(imageFiles, (value) => {
             }
 
             .banner-subtitle {
+              max-width: 75%;
               margin-top: 10px;
               font-size: 10px;
               line-height: 1.2;
@@ -413,38 +416,48 @@ watch(imageFiles, (value) => {
           }
 
           .create-entries {
-            left: 16px;
-            right: 16px;
-            bottom: 16px;
-            gap: 10px;
+            left: 24px;
+            right: 24px;
+            bottom: 14px;
+            gap: 8px;
           }
 
           .entry-card {
             flex: 1;
             width: auto;
             min-width: 0;
-            gap: 8px;
-            padding: 10px;
-            border-radius: 14px;
+            gap: 6px;
+            padding: 8px;
+            border-radius: 12px;
 
             .entry-icon {
-              width: 34px;
-              height: 34px;
-              border-radius: 9px;
+              width: 28px;
+              height: 28px;
+              border-radius: 8px;
 
               svg {
-                width: 18px;
-                height: 18px;
+                width: 16px;
+                height: 16px;
               }
             }
 
-            .entry-title {
-              font-size: 13px;
+            .entry-copy {
+              gap: 2px;
             }
 
-            // 小屏卡片太窄，描述会挤成很多行，只保留标题
+            .entry-title {
+              font-size: 11px;
+              line-height: 1.2;
+            }
+
+            // 移动端保留副标题，放在入口标题下方；缩小字号避免挤高按钮
             .entry-desc {
-              display: none;
+              display: block;
+              font-size: 8px;
+              line-height: 1.2;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
             }
           }
         }

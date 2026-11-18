@@ -885,6 +885,8 @@
     "backgroundPlaceholder": "Descrivi la storia di sfondo del tuo personaggio",
     "dialogue": "Stile di dialogo",
     "dialoguePlaceholder": "Descrivi lo stile di dialogo del tuo personaggio",
+    "advancedSettings": "Impostazioni avanzate",
+    "writeFromSettings": "Scrivi in base alle impostazioni sopra",
     "opening": "Messaggio iniziale",
     "openingGuide": "Il primo messaggio inviato dal tuo personaggio",
     "openingPlaceholder": "es. Ciao {'{{user}}'}. Come stai oggi?",

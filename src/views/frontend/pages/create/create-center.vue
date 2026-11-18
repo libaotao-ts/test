@@ -61,7 +61,16 @@
             maxlength="50"
             v-model="name"
           />
+          <div style="position: relative; display: flex; align-items: center; gap:8px;">
+          <button
+            type="button"
+            class="random-name-btn pointer"
+            @click="randomizeName"
+          >
+            <img src="@/assets/images/create/dice.png" alt="" />
+          </button>
           <div class="input-count">{{ name ? name.length : 0 }}/50</div>
+        </div>
         </div>
 
         <!-- 角色性别 -->
@@ -70,17 +79,17 @@
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-gender">
-          <div class="create-gender-item pointer" @click="gender = 'male'">
-            <div class="doat" :class="gender === 'male' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'male'"><Select /></el-icon>
-            </div>
-            <div class="gender-item-name">{{ $t('create.male') }}</div>
-          </div>
           <div class="create-gender-item pointer" @click="gender = 'female'">
             <div class="doat" :class="gender === 'female' ? 'active' : ''">
               <el-icon size="10" color="#000" v-if="gender === 'female'"><Select /></el-icon>
             </div>
             <div class="gender-item-name">{{ $t('create.female') }}</div>
+          </div>
+          <div class="create-gender-item pointer" @click="gender = 'male'">
+            <div class="doat" :class="gender === 'male' ? 'active' : ''">
+              <el-icon size="10" color="#000" v-if="gender === 'male'"><Select /></el-icon>
+            </div>
+            <div class="gender-item-name">{{ $t('create.male') }}</div>
           </div>
           <div class="create-gender-item pointer" @click="gender = 'non-binary'">
             <div class="doat" :class="gender === 'non-binary' ? 'active' : ''">
@@ -277,6 +286,15 @@
         </div>
 
         <!-- 角色介绍 -->
+        <button
+          v-if="!isPersona"
+          type="button"
+          class="write-from-settings-btn pointer"
+          @click="writeIntroAndGreeting"
+        >
+          <span class="write-from-settings-icon" aria-hidden="true">✦</span>
+          <strong>{{ $t('create.writeFromSettings') }}</strong>
+        </button>
         <div class="create-title">
           <div class="create-text">{{ $t('create.intro') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -288,9 +306,9 @@
             :autosize="{ minRows: 5 }"
             :placeholder="$t('create.introPlaceholder')"
           />
-          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
+          <!-- <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
             <span>{{ $t('create.aiWriter') }}</span>
-          </div>
+          </div> -->
         </div>
 
         <!-- 开场白 / 背景故事 / 对话风格（人设模式下隐藏：人设不需要这三项） -->
@@ -310,12 +328,28 @@
               :autosize="{ minRows: 3 }"
               :placeholder="$t('create.openingPlaceholder')"
             />
-            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
+            <!-- <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
               <span>{{ $t('create.aiWriter') }}</span>
-            </div>
+            </div> -->
           </div>
 
-          <!-- 背景故事 -->
+          <!-- 背景故事 / 对话风格：非必填项收进可折叠的进阶设定 -->
+          <button
+            type="button"
+            class="advanced-settings-toggle pointer"
+            :aria-expanded="advancedSettingsExpanded"
+            @click="advancedSettingsExpanded = !advancedSettingsExpanded"
+          >
+            <span class="advanced-settings-line" aria-hidden="true"></span>
+            <span class="advanced-settings-label">{{ $t('create.advancedSettings') }}</span>
+            <el-icon class="advanced-settings-icon" :class="{ expanded: advancedSettingsExpanded }">
+              <ArrowRightBold />
+            </el-icon>
+            <span class="advanced-settings-line" aria-hidden="true"></span>
+          </button>
+
+          <template v-if="advancedSettingsExpanded">
+            <!-- 背景故事 -->
           <div class="create-title">
             <div class="create-text">{{ $t('create.background') }}</div>
             <img src="@/assets/pic/star.png" alt="" />
@@ -348,6 +382,7 @@
               <span>{{ $t('create.aiWriter') }}</span>
             </div>
           </div>
+          </template>
         </template>
 
         <!-- 角色可见性：人设没有这一项 -->
@@ -357,11 +392,13 @@
             <img src="@/assets/pic/star.png" alt="" />
           </div>
           <div class="create-visibility">
-            <div class="create-visibility-item">
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = true"
+            >
               <div
-                class="visibility-doat pointer"
+                class="visibility-doat"
                 :class="isPublic ? 'active' : ''"
-                @click="isPublic = true"
               >
                 <el-icon color="#000" v-if="isPublic">
                   <Check />
@@ -369,11 +406,13 @@
               </div>
               <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
             </div>
-            <div class="create-visibility-item">
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = false"
+            >
               <div
-                class="visibility-doat pointer"
+                class="visibility-doat"
                 :class="isPublic ? '' : 'active'"
-                @click="isPublic = false"
               >
                 <el-icon color="#000" v-if="!isPublic">
                   <Check />
@@ -467,9 +506,10 @@ import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
 import { getCachedImageStyles, getImageStyles } from '@/utils/imageStyleCache'
-import fakeTagGroups from './fake-tags'
+import fakeTagGroups, { names } from './fake-tags'
 import { base64ToFile, parseActionParams } from '@/utils/global'
 import { takeImageToTextPrefill } from '@/utils/createImageToTextPrefill'
+import { clearPersonaListCache, refreshPersonaListCache } from '@/utils/chatPersona'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { getStorePath } from '@/utils/storeEntry'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
@@ -505,18 +545,22 @@ const safeBack = () => {
 }
 
 const name = ref('')
-const gender = ref('')
+const randomizeName = () => {
+  if (!names.length) return
+  name.value = names[Math.floor(Math.random() * names.length)]
+}
+const gender = ref('female')
 const age = ref('')
 const imgUrl = ref('')
 //用来存图片地址
 const avatar = ref('')
 const cover = ref('')
-
 const intro = ref('')
 const personality = ref('')
 const background = ref('')
 const dialogue = ref('')
 const greeting = ref('')
+const advancedSettingsExpanded = ref(false)
 const tags = ref([])
 const manualTag = ref('')
 const isPublic = ref(true)
@@ -888,13 +932,10 @@ onMounted(() => {
   if (!returnContext?.draft && !isEdit.value && !route.query.action) {
     const prefill = takeImageToTextPrefill(user.value?.user_id || '')
     if (prefill) {
+      // 从创作中心外部「图生文」进入：回填后自动展开进阶设定，
+      // 让用户能直接看到背景故事和对话风格字段。
+      advancedSettingsExpanded.value = true
       fillFromGeneratedText(prefill)
-      action({
-        title: t('common.success'),
-        message: t('create.imageToTextSuccess'),
-        type: 'success',
-        confirmText: t('common.ok')
-      })
     }
   }
 
@@ -1500,6 +1541,9 @@ const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileD
 })
 
 const openImageToText = () => {
+  // 创建页内部点击「图生文」后也展开进阶设定，
+  // 接口回填完成时用户可以直接看到背景故事和对话风格。
+  advancedSettingsExpanded.value = true
   // 清掉上一次 AI 生图失败留下的「重试」覆盖层：用户已经改走「图片生成文字」这条路，
   // 那个失败的生成任务不会再被重试，留着它既白占着图片框，也让人以为还在等它。
   // 顺带这也解除了 onPhotoClick 里「待重试时屏蔽点图」的限制，用户可以改为自己上传。
@@ -1793,6 +1837,7 @@ const removeTag = (data) => {
 const AI_WRITE_FIELD_TYPE = {
   intro: '3',
   greeting: '3',
+  introAndGreeting: '3',
   background: '5',
   dialogue: '6'
 }
@@ -1802,21 +1847,23 @@ const AI_WRITE_FIELD_TYPE = {
 // 放宽到 90s（仍低于 http.js 里 100s 的全局上限），让慢不再等于失败。
 const AI_WRITE_TIMEOUT_MS = 90000
 
+const buildAiWriteCharacter = () => ({
+  name: name.value || '',
+  gender: gender.value || '',
+  // type="number" 的 v-model 出来是数字，这里转成字符串：下面 hasAnyDetail 会对
+  // character.age 调 trim()，直接放数字会抛 TypeError（顺带修掉 0 被当成空值的问题）
+  age: String(age.value ?? ''),
+  bio: intro.value || '',
+  greeting: greeting.value || '',
+  personality: Array.isArray(tags.value) ? tags.value : [],
+  background: background.value || '',
+  voice_description: dialogue.value || ''
+})
+
 // 点击AI生成文字
 const clickAiWrite = (field) => {
   // 组装 character 参数，后端统一用 create-text 接口接收
-  const character = {
-    name: name.value || '',
-    gender: gender.value || '',
-    // type="number" 的 v-model 出来是数字，这里转成字符串：下面 hasAnyDetail 会对
-    // character.age 调 trim()，直接放数字会抛 TypeError（顺带修掉 0 被当成空值的问题）
-    age: String(age.value ?? ''),
-    bio: intro.value || '',
-    greeting: greeting.value || '',
-    personality: Array.isArray(tags.value) ? tags.value : [],
-    background: background.value || '',
-    voice_description: dialogue.value || ''
-  }
+  const character = buildAiWriteCharacter()
 
   // 只有当所有参数都为空时才弹出警告
   const hasAnyDetail = Boolean(
@@ -1844,6 +1891,52 @@ const clickAiWrite = (field) => {
     type: AI_WRITE_FIELD_TYPE[field] || '',
     character
   })
+}
+
+const writeIntroAndGreeting = () => {
+  const character = buildAiWriteCharacter()
+  const hasAnyDetail = Boolean(
+    character.name.trim() ||
+    character.gender.trim() ||
+    character.age.trim() ||
+    character.bio.trim() ||
+    character.greeting.trim() ||
+    character.background.trim() ||
+    character.voice_description.trim() ||
+    character.personality.length
+  )
+  if (!hasAnyDetail) {
+    action({
+      title: t('common.warning'),
+      message: t('create.aiWriteNeedDetails'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  aiWrite({
+    field: 'introAndGreeting',
+    type: '3',
+    character
+  })
+}
+
+const extractGeneratedFields = (res) => {
+  const candidates = [res]
+  if (res && typeof res === 'object') {
+    for (const key of ['data', 'result', 'content']) {
+      if (res[key] && typeof res[key] === 'object') candidates.push(res[key])
+    }
+  }
+
+  const fields = {}
+  for (const candidate of candidates) {
+    if (typeof candidate?.bio === 'string' && candidate.bio.trim()) fields.bio = candidate.bio
+    if (typeof candidate?.intro === 'string' && candidate.intro.trim()) fields.bio = candidate.intro
+    if (typeof candidate?.greeting === 'string' && candidate.greeting.trim()) fields.greeting = candidate.greeting
+  }
+  return fields
 }
 
 // 从后端返回中提取生成文本：可能是纯字符串，也可能是 { code, data, text, ... } 之类的对象
@@ -1932,7 +2025,12 @@ const aiWrite = async(data) => {
       return
     }
 
-    const text = extractAiText(res, data.field)
+    const generatedFields = data.field === 'introAndGreeting'
+      ? extractGeneratedFields(res)
+      : null
+    const text = data.field === 'introAndGreeting'
+      ? (generatedFields.bio || generatedFields.greeting || '')
+      : extractAiText(res, data.field)
     if (!text) {
       loading.close()
       action({
@@ -1944,7 +2042,10 @@ const aiWrite = async(data) => {
       return
     }
 
-    if (data.field === 'intro') {
+    if (data.field === 'introAndGreeting') {
+      if (generatedFields.bio) intro.value = generatedFields.bio
+      if (generatedFields.greeting) greeting.value = generatedFields.greeting
+    } else if (data.field === 'intro') {
       intro.value = text
     } else if (data.field === 'greeting') {
       greeting.value = text
@@ -2128,6 +2229,10 @@ const submit = async() => {
       draftStore.clearDraft(user.value?.user_id || '')
       // 标记已提交：下面的跳转会走同一个路由守卫，靠这个放行而不是再弹一次确认
       formSubmitted = true
+      if (isPersona.value) {
+        clearPersonaListCache(user.value?.user_id)
+        await refreshPersonaListCache(user.value?.user_id)
+      }
 
       // 复制角色（source_type=clone）会扣 100 钻石：成功后同步一次用户信息，
       // 顶栏/首页的钻石数跟着一起更新，不用再手动刷新页面
@@ -2496,6 +2601,37 @@ const cancle = async() => {
           &:hover input::placeholder,
           &:focus-within input::placeholder {
             color: #c9b8ff;
+          }
+
+          .random-name-btn {
+            flex: none;
+            width: 32px;
+            height: 32px;
+            padding: 5px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+
+            img {
+              width: 22px;
+              height: 22px;
+              object-fit: contain;
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                background-color: rgba(130, 110, 254, 0.2);
+                // transform: rotate(18deg);
+              }
+            }
+
+            &:active {
+              transform: scale(0.92);
+            }
           }
 
           .input-count {
@@ -3019,6 +3155,100 @@ const cancle = async() => {
           }
         }
 
+        .advanced-settings-toggle {
+          width: 100%;
+          margin: 28px 0 8px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #b3a6bf;
+          font: inherit;
+          font-size: 18px;
+          cursor: pointer;
+
+          .advanced-settings-line {
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.28);
+          }
+
+          .advanced-settings-label {
+            color: #c9b8ff;
+            white-space: nowrap;
+            transition: color 0.2s ease;
+          }
+
+          .advanced-settings-icon {
+            flex: none;
+            transition: transform 0.2s ease;
+            transform: rotate(90deg);
+
+            &.expanded {
+              transform: rotate(-90deg);
+            }
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              .advanced-settings-label {
+                color: #ffef63;
+              }
+
+              .advanced-settings-line {
+                background: rgba(201, 184, 255, 0.65);
+              }
+            }
+          }
+        }
+
+        .write-from-settings-btn {
+          width: 100%;
+          min-height: 72px;
+          margin: 20px 0;
+          padding: 14px 20px;
+          border: 1px solid rgba(244, 198, 128, 0.85);
+          border-radius: 16px;
+          background:
+            radial-gradient(circle at 25% 20%, rgba(244, 198, 128, 0.2), transparent 44%),
+            linear-gradient(145deg, #4f337b, #291d48 72%);
+          color: #fff;
+          font: inherit;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+          .write-from-settings-icon {
+            color: #f4c680;
+            font-size: 28px;
+            line-height: 1;
+          }
+
+          strong {
+            font-size: 17px;
+            transition: color 0.2s ease;
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              transform: translateY(-2px);
+              box-shadow: 0 8px 22px rgba(129, 79, 255, 0.35);
+
+              strong {
+                color: #ffef63;
+              }
+            }
+          }
+
+          &:active {
+            transform: translateY(0);
+          }
+        }
+
         .create-visibility {
           width: 100%;
           height: auto;
@@ -3030,6 +3260,16 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             margin-bottom: 12px;
+
+            @media (hover: hover) {
+              &:hover .visibility-name {
+                color: #c9b8ff;
+              }
+            }
+
+            .visibility-name {
+              transition: color 0.2s ease;
+            }
 
             .visibility-doat {
               width: 16px;

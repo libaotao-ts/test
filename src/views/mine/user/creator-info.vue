@@ -606,7 +606,7 @@ import { getStorePath } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { base64ToFile } from '@/utils/global'
-import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { clearPersonaFromAllConversations, refreshPersonaListCache } from '@/utils/chatPersona'
 import { localizeInternalPath, resolveSupportedLanguage } from '@/i18n'
 import {
   MEDIA_TYPE,
@@ -882,6 +882,7 @@ const removePersona = async(item) => {
       if (!res?.success) {
         throw new Error(res?.message || `delete persona failed: ${personaId}`)
       }
+      refreshPersonaListCache(user.value?.user_id)
       // 删掉后清理各会话记录的人设，让这些会话回落到默认人设（同创作中心）
       clearPersonaFromAllConversations(personaId)
       personaList.value = personaList.value.filter((p) => personaIdOf(p) !== personaId)

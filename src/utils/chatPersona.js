@@ -1,4 +1,4 @@
-import { switchChatProfile } from '@/utils/api'
+import { getCharacterCollection, switchChatProfile } from '@/utils/api'
 
 /**
  * 会话 ↔ 人设 的绑定。
@@ -14,6 +14,66 @@ import { switchChatProfile } from '@/utils/api'
 
 export const PERSONA_MAP_KEY = 'personaCurrentIdMap'
 const DEFAULT_PERSONA_KEY = 'personaDefaultId'
+const PERSONA_LIST_CACHE_PREFIX = 'personaListCache:'
+const PERSONA_LIST_CACHE_VERSION = 2
+const PERSONA_LIST_CACHE_TTL = 10 * 60 * 1000
+
+const personaListCacheKey = (userId) => `${PERSONA_LIST_CACHE_PREFIX}${String(userId || '')}`
+
+export const readPersonaListCache = (userId) => {
+  if (!userId) return null
+  try {
+    const cached = JSON.parse(localStorage.getItem(personaListCacheKey(userId)) || 'null')
+    if (!cached || cached.version !== PERSONA_LIST_CACHE_VERSION || !Array.isArray(cached.data)) return null
+    return {
+      data: cached.data,
+      updatedAt: Number(cached.updatedAt) || 0,
+      version: cached.version
+    }
+  } catch {
+    return null
+  }
+}
+
+export const writePersonaListCache = (userId, data) => {
+  if (!userId || !Array.isArray(data)) return
+  try {
+    localStorage.setItem(personaListCacheKey(userId), JSON.stringify({
+      version: PERSONA_LIST_CACHE_VERSION,
+      updatedAt: Date.now(),
+      data
+    }))
+  } catch (error) {
+    console.error('缓存人设列表失败:', error)
+  }
+}
+
+export const clearPersonaListCache = (userId) => {
+  if (!userId) return
+  try {
+    localStorage.removeItem(personaListCacheKey(userId))
+  } catch (error) {
+    console.error('清除人设列表缓存失败:', error)
+  }
+}
+
+export const isPersonaListCacheStale = (cache) =>
+  !cache || !cache.updatedAt || Date.now() - cache.updatedAt >= PERSONA_LIST_CACHE_TTL
+
+export const refreshPersonaListCache = async(userId) => {
+  if (!userId) return []
+  clearPersonaListCache(userId)
+  try {
+    const res = await getCharacterCollection({ userId, type: 3, page: 1 })
+    const data = Array.isArray(res?.data) ? res.data : []
+    writePersonaListCache(userId, data)
+    cacheDefaultPersonaId(data.find((item) => item.is_default)?.uuid || '')
+    return data
+  } catch (error) {
+    console.error('刷新人设列表缓存失败:', error)
+    return []
+  }
+}
 
 export const readPersonaMap = () => {
   try {

@@ -885,6 +885,8 @@
     "backgroundPlaceholder": "अपने पात्र की पृष्ठभूमि कहानी का वर्णन करें",
     "dialogue": "संवाद शैली",
     "dialoguePlaceholder": "अपने पात्र की संवाद शैली का वर्णन करें",
+    "advancedSettings": "उन्नत सेटिंग्स",
+    "writeFromSettings": "ऊपर दी गई सेटिंग्स के अनुसार लिखें",
     "opening": "प्रारंभिक संदेश",
     "openingGuide": "पहला संदेश जो आपका पात्र भेजता है",
     "openingPlaceholder": "उदा. नमस्ते {'{{user}}'}। आज आप कैसे हैं?",
