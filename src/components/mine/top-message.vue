@@ -13,6 +13,7 @@ import type { CharacterInfoStore } from "@/store/info/index.ts"
 import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
+import { getCachedTaskList, getSocialTasks, preloadTaskList } from '@/utils/taskListCache'
 import { base64ToFile } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
@@ -57,13 +58,15 @@ const profileMenuOpen = ref(false)
 // 社媒链接（导航栏搜索按钮左侧）
 const socialMenuRef = ref(null)
 const socialMenuOpen = ref(false)
-const socialLinks = [
-  { name: 'x', label: 'X', url: 'https://x.com/emarachat' },
-  { name: 'youtube', label: 'YouTube Shorts', url: 'https://www.youtube.com/@EmaraChatOfficial' },
-  { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emarachat/' },
-  { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@emarachat' },
-  { name: 'discord', label: 'Discord', url: 'https://discord.gg/bNRHzxC7z' }
-]
+const socialLinks = ref([])
+const applySocialTasks = (payload) => {
+  socialLinks.value = getSocialTasks(payload, user.value?.user_id, { includeCompleted: true }).map((task) => ({
+    name: String(task.icon || '').replace(/^social_/, ''),
+    label: task.title || '',
+    url: task.url || ''
+  })).filter((task) => task.url)
+}
+
 const toggleSocialMenu = () => {
   socialMenuOpen.value = !socialMenuOpen.value
 }
@@ -98,6 +101,14 @@ onClickOutside(socialMenuRef, () => { socialMenuOpen.value = false })
 
 onMounted(async() => {
   await mainStore.$hydrate()
+  const userId = user.value?.user_id
+  const cached = getCachedTaskList(userId)
+  if (cached) applySocialTasks(cached)
+  try {
+    applySocialTasks(await preloadTaskList(userId))
+  } catch (error) {
+    console.warn('加载社交任务链接失败:', error)
+  }
 })
 
 // 曾经这里挂着一个 watch(user)：每次 user 对象被换掉（生成后刷余额、登录等）就拉一次流水。

@@ -122,7 +122,8 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat } from '@/utils/api'
+import { deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat } from '@/utils/api'
+import { getCachedCreatedImageTemplates, preloadCreatedImageTemplates } from '@/utils/createTemplateCache'
 import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { EditPen } from '@element-plus/icons-vue'
@@ -212,15 +213,25 @@ watch(route.fullPath, () => {
   checkPersonaShowMore()
 })
 
+const preloadCreateTags = () => preloadCreatedImageTemplates({
+  userId: user.value?.user_id || '',
+  page: 1,
+  entity_type: 'profile'
+}).catch((error) => {
+  console.error('预加载创建标签失败:', error)
+})
+
 onMounted(async() => {
   await mainStore.$hydrate()
   if (user.value) {
+    preloadCreateTags()
     queryOCUser(1)
     queryOC(1)
     fetchPersonaList()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
+        preloadCreateTags()
         queryOCUser(1)
         queryOC(1)
         fetchPersonaList()
@@ -275,10 +286,12 @@ const appendUniqueByUuid = (list, additions) => {
 // 获取OC数据
 const queryOC = async(page = 1) => {
   try {
-    const res = await createOc({
+    const params = {
       userId: user.value?.user_id,
       page
-    })
+    }
+    const cached = page === 1 ? getCachedCreatedImageTemplates(params) : null
+    const res = cached || await preloadCreatedImageTemplates(params)
 
     const characters = res.role_templates?.characters || []
 

@@ -21,7 +21,7 @@
         <section class="form-card basic-card">
           <div class="form-section-heading">
             <span class="section-number">01</span>
-            <div><h2>{{ $t(isPersona ? 'create.personaName' : 'create.characterName') }}</h2><p>{{ $t('create.bannerSubtitle') }}</p></div>
+            <div><h2>{{ $t(isPersona ? 'create.personaBasicInfo' : 'create.characterBasicInfo') }}</h2><p>{{ $t('create.bannerSubtitle') }}</p></div>
           </div>
           <!-- 图片风格：角色和人设创建时可选，编辑时不显示 -->
           <template v-if="!isEditMode && !isEdit && availableStyles.length">
@@ -86,23 +86,16 @@
           <img src="@/assets/pic/star.png" alt="" />
         </div>
         <div class="create-gender">
-          <div class="create-gender-item pointer" @click="gender = 'female'">
-            <div class="doat" :class="gender === 'female' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'female'"><Select /></el-icon>
+          <div
+            v-for="option in genderOptions"
+            :key="option.value"
+            class="create-gender-item pointer"
+            @click="gender = option.value"
+          >
+            <div class="doat" :class="gender === option.value ? 'active' : ''">
+              <el-icon size="10" color="#000" v-if="gender === option.value"><Select /></el-icon>
             </div>
-            <div class="gender-item-name">{{ $t('create.female') }}</div>
-          </div>
-          <div class="create-gender-item pointer" @click="gender = 'male'">
-            <div class="doat" :class="gender === 'male' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'male'"><Select /></el-icon>
-            </div>
-            <div class="gender-item-name">{{ $t('create.male') }}</div>
-          </div>
-          <div class="create-gender-item pointer" @click="gender = 'non-binary'">
-            <div class="doat" :class="gender === 'non-binary' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'non-binary'"><Select /></el-icon>
-            </div>
-            <div class="gender-item-name">{{ $t('create.nonBinary') }}</div>
+            <div class="gender-item-name">{{ option.label }}</div>
           </div>
         </div>
 
@@ -128,20 +121,8 @@
         <section class="form-card visual-card">
           <div class="form-section-heading">
             <span class="section-number">02</span>
-            <div><h2>{{ $t(isPersona ? 'create.personaPhoto' : 'create.characterPhoto') }}</h2><p>{{ $t('create.photoFormatTips') }}</p></div>
+            <div><h2>{{ $t(isPersona ? 'create.personaPhotoFeature' : 'create.characterPhotoFeature') }}</h2><p>{{ $t('create.photoFormatTips') }}</p></div>
           </div>
-          <!-- 图片生成文字 -->
-          <button
-            v-if="!isEdit"
-            type="button"
-            class="image-to-text-btn pointer"
-            data-testid="image-to-text"
-            @click="openImageToText"
-          >
-            <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
-            <strong>{{ t('create.imageToText') }}</strong>
-            <small>{{ t('create.imageToTextHint') }}</small>
-          </button>
         <div class="create-title">
           <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -211,13 +192,21 @@
           </button>
           </div>
         </div>
+        <div class="image-to-text-panel" v-if="!isEdit">
+          <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+          <span class="image-to-text-copy">
+            <strong>{{ t('create.imageToText') }}</strong>
+            <small>{{ t('create.imageToTextHint') }}</small>
+          </span>
+          <button type="button" class="image-to-text-action" @click="openImageToText">✦ {{ t('create.imageToTextAction') }}</button>
+        </div>
         </section>
 
         <!-- 角色标签 -->
         <section class="form-card settings-card">
           <div class="form-section-heading">
             <span class="section-number">03</span>
-            <div><h2>{{ $t(isPersona ? 'create.personaTags' : 'create.characterTags') }}</h2><p>{{ $t('create.tagsPrompt') }}</p></div>
+            <div><h2>{{ $t(isPersona ? 'create.personaSettings' : 'create.characterSettings') }}</h2><p>{{ $t('create.tagsPrompt') }}</p></div>
           </div>
         <div class="create-tags">
           <div class="create-tags-title">
@@ -400,47 +389,6 @@
           </template>
         </template>
 
-        <!-- 角色可见性：人设没有这一项 -->
-        <template v-if="!isPersona">
-          <div class="create-title">
-            <div class="create-text">{{ $t('create.visibility') }}</div>
-            <img src="@/assets/pic/star.png" alt="" />
-          </div>
-          <div class="create-visibility">
-            <div
-              class="create-visibility-item pointer"
-              @click="isPublic = true"
-            >
-              <div
-                class="visibility-doat"
-                :class="isPublic ? 'active' : ''"
-              >
-                <el-icon color="#000" v-if="isPublic">
-                  <Check />
-                </el-icon>
-              </div>
-              <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
-            </div>
-            <div
-              class="create-visibility-item pointer"
-              @click="isPublic = false"
-            >
-              <div
-                class="visibility-doat"
-                :class="isPublic ? '' : 'active'"
-              >
-                <el-icon color="#000" v-if="!isPublic">
-                  <Check />
-                </el-icon>
-              </div>
-              <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
-            </div>
-            <div class="create-visibility-info">
-              {{ $t('create.visibilityGuide') }}
-            </div>
-          </div>
-        </template>
-
         <!-- 设为默认人设：新建时显示；编辑时只有「这个人设本身不是默认」才显示
              （已经是默认的没什么可设的，整块隐藏）。
              注意这里判断的是被编辑人设原本的状态，不是开关状态 —— 否则一打开开关，
@@ -471,10 +419,35 @@
 
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">
-            {{ isEditMode ? $t('create.update') : isPersona ? $t('common.save') : $t('create.create') }}
+          <!-- <div class="create-bottom-hint">
+            {{ $t(isPersona ? 'create.personaBeforeSubmitHint' : 'create.characterBeforeSubmitHint') }}
+          </div> -->
+          <div v-if="!isPersona" class="create-bottom-visibility">
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = true"
+            >
+              <div class="visibility-doat" :class="isPublic ? 'active' : ''">
+                <el-icon color="#000" v-if="isPublic"><Check /></el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
+            </div>
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = false"
+            >
+              <div class="visibility-doat" :class="isPublic ? '' : 'active'">
+                <el-icon color="#000" v-if="!isPublic"><Check /></el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
+            </div>
           </div>
-          <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
+          <div class="create-bottom-actions">
+            <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
+            <div class="create-submit-btn pointer" @click="submit">
+              {{ isEditMode ? $t('create.update') : isPersona ? $t('common.save') : $t('create.create') }} <span aria-hidden="true">→</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -521,6 +494,7 @@ import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { getCachedCreatedImageTemplates, getCreatedImageTemplates } from '@/utils/createTemplateCache'
 import { getCachedImageStyles, getImageStyles } from '@/utils/imageStyleCache'
 import fakeTagGroups, { names } from './fake-tags'
 import { base64ToFile, parseActionParams } from '@/utils/global'
@@ -566,6 +540,11 @@ const randomizeName = () => {
   name.value = names[Math.floor(Math.random() * names.length)]
 }
 const gender = ref('female')
+const genderOptions = computed(() => [
+  { value: 'female', label: t('create.female') },
+  { value: 'male', label: t('create.male') },
+  { value: 'non-binary', label: t('create.nonBinary') }
+])
 const age = ref('')
 const imgUrl = ref('')
 //用来存图片地址
@@ -1789,15 +1768,60 @@ const addManualTag = () => {
   manualTag.value = ''
 }
 
-// 获取标签分组：接口标签返回结构暂未稳定，当前使用本地 fake-tags.js 数据。
-const getTagsList = async() => {
+// 规范化创建模板接口返回的标签分组，兼容 data 包裹和 character_edit 直接返回两种结构。
+const normalizeTagGroups = (payload) => {
+  const root = payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+    ? payload.data
+    : payload
+  const groups = Array.isArray(root?.character_edit) ? root.character_edit : []
+  return groups.map((group) => ({
+    type: String(group?.type || '').trim(),
+    data: Array.isArray(group?.data)
+      ? group.data.map((tag) => String(tag || '').trim()).filter(Boolean)
+      : []
+  })).filter((group) => {
+    const type = group.type.toLowerCase()
+    return group.type && group.data.length && type !== 'gender' && type !== 'old'
+  })
+}
+
+const applyFallbackTags = () => {
   tagGroups.value = fakeTagGroups.map((group) => ({
     type: group.type,
     data: group.data.filter((tag) => typeof tag === 'string' && tag.trim()).map((tag) => tag.trim())
   })).filter((group) => group.data.length)
   activeTagGroupIndex.value = 0
   activeTagGroupExpanded.value = false
-  await updateCollapsedTagCount()
+  updateCollapsedTagCount()
+}
+
+// 获取标签分组：优先使用创作中心预加载的模板缓存，直接打开时再请求一次并缓存。
+const getTagsList = async() => {
+  if (!user.value?.user_id) await mainStore.$hydrate()
+  const params = {
+    userId: user.value?.user_id || '',
+    page: 1,
+    entity_type: 'profile'
+  }
+  const applyTags = (payload) => {
+    const groups = normalizeTagGroups(payload)
+    if (!groups.length) return false
+    tagGroups.value = groups
+    activeTagGroupIndex.value = 0
+    activeTagGroupExpanded.value = false
+    updateCollapsedTagCount()
+    return true
+  }
+
+  const cached = getCachedCreatedImageTemplates(params)
+  if (applyTags(cached)) return
+
+  try {
+    if (!applyTags(await getCreatedImageTemplates(params))) applyFallbackTags()
+  } catch (error) {
+    console.error('获取创建标签失败:', error)
+    applyFallbackTags()
+  }
 }
 
 // 获取图片风格列表：优先使用创作中心预加载的缓存，未命中时才请求一次。
@@ -2534,7 +2558,7 @@ const cancle = async() => {
           .create-text {
             color: #fff;
             margin-right: 10px;
-            font-size: 18px;
+            font-size: 1.3vw;
           }
 
           // 必填项标记：与 iOS「建立角色」页一致，红色 * 紧贴标题
@@ -3451,36 +3475,104 @@ const cancle = async() => {
           right: 0;
           bottom: 0;
           z-index: 20;
-          height: auto;
+          min-height: 96px;
           margin-top: 0;
-          padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+          padding: 16px 1.5% calc(16px + env(safe-area-inset-bottom));
           display: flex;
           align-items: center;
           justify-content: space-between;
-          // 操作栏本身透明，只保留按钮自己的背景（表单从下面滚过时随页面背景透出）
-          // background-color: transparent;
-          background-color: #141427;
-          // border-radius: 20px 20px 20px 20px;
+          gap: 24px;
+          background: #141427;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
 
           &:dir(rtl) {
             left: 0;
             right: 200px;
           }
 
-          .create-submit-btn {
-            width: 40%;
-            height: 56px;
-            color: #fff;
-            background: linear-gradient(to right, #9d74fe, #814fff);
+          .create-bottom-hint {
+            flex: 0 1 auto;
+            min-width: 0;
+            color: #9e93ac;
+            font-size: 14px;
+            line-height: 1.5;
+          }
+
+          .create-bottom-visibility {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex: 1;
+            min-width: 0;
+
+            .create-visibility-item {
+              display: flex;
+              align-items: center;
+              color: #d8d0e0;
+              font-size: 13px;
+              white-space: nowrap;
+
+              .visibility-doat {
+                width: 16px;
+                height: 16px;
+                margin-right: 8px;
+                border: 1px solid #d9d9d9;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+                &.active {
+                  border: none;
+                  background-color: #9367fe;
+                }
+              }
+
+              @media (hover: hover) {
+                &:hover {
+                  color: #c9b8ff;
+
+                  .visibility-doat {
+                    border-color: #9d74fe;
+                    box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+                  }
+                }
+              }
+            }
+          }
+          .create-bottom-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex: none;
+          }
+
+          .create-submit-btn,
+          .create-cancle-btn {
+            width: 142px;
+            height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
+            border-radius: 12px;
+            font-size: 16px;
             font-weight: bold;
-            font-size: 18px;
-            border-radius: 28px;
+            box-sizing: border-box;
+          }
+
+          .create-submit-btn {
+            order: 2;
+            color: #fff;
+            background: linear-gradient(to right, #9d74fe, #814fff);
             transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 
-            // 悬浮：上浮 + 发光 + 变亮
+            span {
+              margin-left: 8px;
+              font-size: 22px;
+              line-height: 1;
+            }
+
             @media (hover: hover) {
               &:hover {
                 transform: translateY(-2px);
@@ -3495,25 +3587,17 @@ const cancle = async() => {
           }
 
           .create-cancle-btn {
-            width: 40%;
-            height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 28px;
-            background: #6c6464;
-            color: #fff;
-            font-size: 18px;
-            font-weight: bold;
-            border: 1px solid transparent;
+            order: 1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #2b2635;
+            color: #e8e1ef;
             transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
-            // 悬浮：边框变紫、文字变浅紫
             @media (hover: hover) {
               &:hover {
                 border-color: rgba(157, 116, 254, 0.75);
-                background-color: #4c4360;
-                color: #c9b8ff;
+                background-color: #403650;
+                color: #fff;
               }
             }
           }
@@ -3535,13 +3619,37 @@ const cancle = async() => {
               padding-bottom: calc(120px + env(safe-area-inset-bottom));
 
               .create-bottom-btn {
-                left: 0;
-                right: 0;
+                min-height: 126px;
+                padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
 
-                &:dir(rtl) {
-                  left: 0;
-                  right: 0;
-                }
+              .create-bottom-hint {
+                font-size: 12px;
+              }
+
+              .create-bottom-visibility {
+                width: 100%;
+                flex: none;
+                gap: 12px;
+                order: 2;
+                overflow-x: auto;
+              }
+
+              .create-bottom-actions {
+                width: 100%;
+                order: 3;
+                gap: 10px;
+              }
+
+              .create-submit-btn,
+              .create-cancle-btn {
+                flex: 1;
+                width: auto;
+                height: 46px;
+                font-size: 15px;
+              }
               }
 
               .create-style-list {
@@ -3672,8 +3780,9 @@ const cancle = async() => {
 
     .create-center-container {
       width: 100%;
-      max-width: 1160px;
-      margin-left: calc(200px + max(0px, (100vw - 200px - 1160px) / 2));
+      // max-width: 1160px;
+      margin-left: calc(200px + max(0px, (100vw - 200px - 100vw) / 2));
+      max-width: 100vw;
       padding: 28px 34px 120px;
 
       .top-message {
@@ -3790,14 +3899,94 @@ const cancle = async() => {
             font-weight: 700;
           }
 
-          h2 { margin: 0; color: #f7f1ff; font-size: 16px; font-weight: 700; }
+          h2 { margin: 0; color: #f7f1ff; font-size: 1.5vw; font-weight: 700; }
           p { margin: 2px 0 0; color: #8e809a; font-size: 12px; }
         }
 
-        .visual-card .image-to-text-btn {
-          height: 58px;
-          margin: 0 0 18px;
+        .image-to-text-panel {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          min-height: 72px;
+          margin-top: 13px;
+          padding: 12px 14px;
+          border: 1px solid rgba(164, 122, 239, 0.2);
           border-radius: 12px;
+          background:
+            radial-gradient(circle at 25% 20%, rgba(244, 198, 128, 0.2), transparent 44%),
+            linear-gradient(145deg, #4f337b, #291d48 72%);
+
+          .generate-with-ai-icon {
+            color: #f4c680;
+            font-size: 18px;
+            line-height: 1;
+          }
+
+          .image-to-text-copy {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 2px;
+          }
+
+          strong { font-size: 12px; }
+          small { color: #b8aabd; font-size: 11px; }
+
+          .image-to-text-action {
+            flex: none;
+            padding: 8px 12px;
+            border: 1px solid rgba(164, 122, 239, 0.38);
+            border-radius: 9px;
+            background: transparent;
+            color: #d9c3ff;
+            font: inherit;
+            font-size: 11px;
+          }
+        }
+
+        .image-to-text-btn {
+          display: none;
+        }
+
+        .image-to-text-copy {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .image-to-text-action {
+          color: #d9c3ff;
+        }
+
+        .create-photo {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          flex-wrap: wrap;
+          gap: 24px;
+          margin-top: 0;
+
+          .create-photo-group {
+            flex: 0 0 auto;
+            min-width: 0;
+          }
+
+          .create-select-item {
+            width: 200px;
+            height: 200px;
+          }
+
+          .avatar-img,
+          .cover-img {
+            width: 100%;
+            height: 100%;
+
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
+          }
         }
       }
     }
@@ -3825,6 +4014,71 @@ const cancle = async() => {
         padding: 17px 15px;
         border-radius: 14px;
       }
+    }
+  }
+  // 流式字号：根据视口宽度平滑缩放，同时设置上下限避免大屏过大、小屏过小。
+  .create-center {
+    font-size: clamp(13px, 0.72vw, 16px);
+
+    .create-title .create-text {
+      font-size: clamp(15px, 0.95vw, 18px);
+    }
+
+    .create-info,
+    .create-tips,
+    .create-tags-title,
+    .create-visibility-info,
+    .switch-label {
+      font-size: clamp(11px, 0.68vw, 14px);
+    }
+
+    .create-input input,
+    .tags-manual-input,
+    .create-aiwrite textarea,
+    :deep(.el-textarea__inner) {
+      font-size: clamp(13px, 0.78vw, 16px);
+    }
+
+    .input-count,
+    .required-mark {
+      font-size: clamp(11px, 0.62vw, 13px);
+    }
+
+    .create-gender-item,
+    .gender-item-name,
+    .visibility-name {
+      font-size: clamp(12px, 0.72vw, 15px);
+    }
+
+    .create-style-name,
+    .tag-category-tab,
+    .tag-chip,
+    .tag-group-more,
+    .tags-manual-add {
+      font-size: clamp(11px, 0.68vw, 14px);
+    }
+
+    .default-photo-text,
+    .generate-with-ai small,
+    .image-to-text-panel small,
+    .image-to-text-action,
+    .ai-write-btn span {
+      font-size: clamp(10px, 0.6vw, 13px);
+    }
+
+    .generate-with-ai strong,
+    .write-from-settings-btn strong {
+      font-size: clamp(14px, 0.9vw, 17px);
+    }
+
+    .generate-with-ai-icon,
+    .write-from-settings-icon {
+      font-size: clamp(26px, 1.8vw, 42px);
+    }
+
+    .create-submit-btn,
+    .create-cancle-btn {
+      font-size: clamp(14px, 0.95vw, 18px);
     }
   }
 </style>
