@@ -478,16 +478,142 @@ export const onlypay = async(params, debug = true) => {
 
 // ai相关
 // 快速生成图片模板
-export const quickGenerateImageTemplates = (userId) => {
-  return http.get('/v3/ai/quickGenerateImageTemplates', {
-    userId
+const quickImageTemplatesCache = new Map()
+const quickImageTemplatesInflight = new Map()
+const quickImageTemplatesVersions = new Map()
+
+export const invalidateQuickGenerateImageTemplates = (userId = '') => {
+  const cacheKey = String(userId || '').trim()
+  if (!cacheKey) return
+  quickImageTemplatesCache.delete(cacheKey)
+  quickImageTemplatesVersions.set(
+    cacheKey,
+    (quickImageTemplatesVersions.get(cacheKey) || 0) + 1
+  )
+}
+
+export const refreshQuickGenerateImageTemplates = (userId = '') => {
+  const cacheKey = String(userId || '').trim()
+  if (!cacheKey) return Promise.resolve([])
+  return quickGenerateImageTemplates(cacheKey, { forceRefresh: true })
+}
+
+export const quickGenerateImageTemplates = (userId, { forceRefresh = false } = {}) => {
+  const cacheKey = String(userId || '').trim()
+  if (!cacheKey) return Promise.resolve([])
+
+  if (forceRefresh) {
+    invalidateQuickGenerateImageTemplates(cacheKey)
+    // 不复用正在进行的旧请求；旧响应通过版本号校验，不会覆盖新缓存。
+    quickImageTemplatesInflight.delete(cacheKey)
+  }
+  if (!forceRefresh && quickImageTemplatesCache.has(cacheKey)) {
+    return Promise.resolve(quickImageTemplatesCache.get(cacheKey))
+  }
+  if (!forceRefresh && quickImageTemplatesInflight.has(cacheKey)) {
+    return quickImageTemplatesInflight.get(cacheKey)
+  }
+
+  const requestVersion = quickImageTemplatesVersions.get(cacheKey) || 0
+  const request = http.get('/v3/ai/quickGenerateImageTemplates', {
+    userId: cacheKey
+  }).then((templates) => {
+    const normalizedTemplates = Array.isArray(templates) ? templates : []
+    if ((quickImageTemplatesVersions.get(cacheKey) || 0) === requestVersion) {
+      quickImageTemplatesCache.set(cacheKey, normalizedTemplates)
+    }
+    return normalizedTemplates
   })
+
+  quickImageTemplatesInflight.set(cacheKey, request)
+  request.then(
+    () => {
+      if (quickImageTemplatesInflight.get(cacheKey) === request) {
+        quickImageTemplatesInflight.delete(cacheKey)
+      }
+    },
+    () => {
+      if (quickImageTemplatesInflight.get(cacheKey) === request) {
+        quickImageTemplatesInflight.delete(cacheKey)
+      }
+    }
+  )
+  return request
 }
 // 快速生成视频模板
-export const quickGenerateVideoTemplates = (params) => {
-  return http.get('/v3/ai/createdTemplates', {
+const createdVideoTemplatesCache = new Map()
+const createdVideoTemplatesInflight = new Map()
+const createdVideoTemplatesVersions = new Map()
+
+const getVideoTemplatesCacheKey = (params = {}) => {
+  const userId = String(params.userId || '').trim()
+  const page = String(params.page || 1)
+  const type = String(params.type || 'video')
+  return userId ? `${userId}::${page}::${type}` : ''
+}
+
+export const invalidateQuickGenerateVideoTemplates = (userId = '') => {
+  const cacheKey = String(userId || '').trim()
+  if (!cacheKey) return
+  Array.from(createdVideoTemplatesCache.keys())
+    .filter(key => key.startsWith(`${cacheKey}::`))
+    .forEach(key => createdVideoTemplatesCache.delete(key))
+  Array.from(createdVideoTemplatesInflight.keys())
+    .filter(key => key.startsWith(`${cacheKey}::`))
+    .forEach(key => createdVideoTemplatesInflight.delete(key))
+  createdVideoTemplatesVersions.set(
+    cacheKey,
+    (createdVideoTemplatesVersions.get(cacheKey) || 0) + 1
+  )
+}
+
+export const quickGenerateVideoTemplates = (params = {}, { forceRefresh = false } = {}) => {
+  const cacheKey = getVideoTemplatesCacheKey(params)
+  if (!cacheKey) return http.get('/v3/ai/createdTemplates', { ...params })
+
+  const userId = String(params.userId).trim()
+  if (forceRefresh) invalidateQuickGenerateVideoTemplates(userId)
+  if (!forceRefresh && createdVideoTemplatesCache.has(cacheKey)) {
+    return Promise.resolve(createdVideoTemplatesCache.get(cacheKey))
+  }
+  if (!forceRefresh && createdVideoTemplatesInflight.has(cacheKey)) {
+    return createdVideoTemplatesInflight.get(cacheKey)
+  }
+
+  const requestVersion = createdVideoTemplatesVersions.get(userId) || 0
+  const request = http.get('/v3/ai/createdTemplates', {
     ...params
+  }).then((response) => {
+    if ((createdVideoTemplatesVersions.get(userId) || 0) === requestVersion) {
+      createdVideoTemplatesCache.set(cacheKey, response)
+    }
+    return response
   })
+
+  createdVideoTemplatesInflight.set(cacheKey, request)
+  request.then(
+    () => {
+      if (createdVideoTemplatesInflight.get(cacheKey) === request) {
+        createdVideoTemplatesInflight.delete(cacheKey)
+      }
+    },
+    () => {
+      if (createdVideoTemplatesInflight.get(cacheKey) === request) {
+        createdVideoTemplatesInflight.delete(cacheKey)
+      }
+    }
+  )
+  return request
+}
+
+export const refreshQuickGenerateVideoTemplates = (userId = '') => {
+  const cacheKey = String(userId || '').trim()
+  if (!cacheKey) return Promise.resolve(null)
+  return quickGenerateVideoTemplates({
+    userId: cacheKey,
+    page: 1,
+    type: 'video'
+  }, { forceRefresh: true })
 }
 // 创建生图任务
 export const createRawImageTask = (params) => {

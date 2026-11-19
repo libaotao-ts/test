@@ -488,9 +488,22 @@
             v-if="aiListReady"
           >
             <template v-if="aiType == 'photo'">
-              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, true)">
-                <div style="position: relative;">
-                  <img class="custom_img" :src="data.cover" alt="">
+              <li class="ai_item" v-for="(data, index) in dataList" :key="index" :data-photo-index="index" @click="aiCreate(data, true)">
+                <div class="ai-image-wrap">
+                  <div
+                    class="ai-image-skeleton"
+                    :class="{ 'is-hidden': getPhotoImageState(index).loaded }"
+                    aria-hidden="true"
+                  ></div>
+                  <img
+                    v-if="getPhotoImageState(index).requested"
+                    class="custom_img"
+                    :class="{ 'is-loaded': getPhotoImageState(index).loaded }"
+                    :src="data.cover"
+                    alt=""
+                    @load="handlePhotoImageLoad(index)"
+                    @error="handlePhotoImageError(index)"
+                  >
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
                     <span class="coins_span">{{ data.gems ? data.gems : $t('chat.free') }}</span>
@@ -502,16 +515,36 @@
               </li>
             </template>
             <template v-else>
-              <li class="ai_item" v-for="(data, index) in dataList" :key="index" @click="aiCreate(data, false)">
-                <div style="position: relative;">
-                  <!-- <div v-if="index == 0" style="position: relative;">
-                    <video class="custom_img" :src="data.cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
-                    <div class="try_video">
-                      <img src="@/assets/pic/ai-video.png" alt="">
-                      <span>{{ $t('chat.tryFree') }}</span>
-                    </div>
-                  </div> -->
-                  <video class="custom_img action-video" :src="data.cover" preload="metadata" :poster="data.static_cover" :playsinline="true" :muted="true" :loop="true" :autoplay="true" />
+              <li class="ai_item ai-video-template-item" v-for="(data, index) in dataList" :key="index" :data-video-index="index" @click="aiCreate(data, false)">
+                <div class="ai-image-wrap ai-video-wrap">
+                  <div
+                    class="ai-image-skeleton"
+                    :class="{ 'is-hidden': getVideoImageState(index).posterLoaded || getVideoImageState(index).videoLoaded }"
+                    aria-hidden="true"
+                  ></div>
+                  <img
+                    v-if="getVideoImageState(index).posterRequested"
+                    class="custom_img video-poster"
+                    :class="{ 'is-loaded': getVideoImageState(index).posterLoaded && !getVideoImageState(index).videoLoaded }"
+                    :src="data.static_cover"
+                    alt=""
+                    @load="handleVideoPosterLoad(index)"
+                    @error="handleVideoPosterError(index)"
+                  >
+                  <video
+                    v-if="getVideoImageState(index).videoRequested"
+                    class="custom_img action-video"
+                    :class="{ 'is-loaded': getVideoImageState(index).videoLoaded }"
+                    :src="data.cover"
+                    preload="metadata"
+                    :poster="data.static_cover"
+                    :playsinline="true"
+                    :muted="true"
+                    :loop="true"
+                    :autoplay="true"
+                    @canplay="handleVideoCanPlay(index)"
+                    @error="handleVideoError(index)"
+                  ></video>
                   <div class="coins_price">
                     <img src="@/assets/pic/coinsIcn.png" alt="" v-if="data.gems">
                     <span class="coins_span">{{ data.gems ? data.gems : $t('chat.free') }}</span>
@@ -551,7 +584,8 @@
             :userId="user?.user_id"
             :conversationId="chat.init?.conversation"
             :messageId="reviewMessageId"
-            @close="showReview = false"
+            @close="handleReviewClose"
+            @submitted="commitLikeState"
           />
         </div>
 
@@ -562,7 +596,8 @@
             :userId="user?.user_id"
             :conversationId="chat.init?.conversation"
             :messageId="reviewMessageId"
-            @close="showDislike = false"
+            @close="handleReviewClose"
+            @submitted="commitLikeState"
           />
         </div>
 
@@ -851,7 +886,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, getChatStreamEnabled, deleteMessages, editMessage,
-  quickGenerateImageTemplates, quickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
+  quickGenerateImageTemplates, invalidateQuickGenerateImageTemplates, refreshQuickGenerateImageTemplates, quickGenerateVideoTemplates, invalidateQuickGenerateVideoTemplates, refreshQuickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { getResponseQuotePair, stripOuterResponseQuotes } from '@/utils/stripOuterResponseQuotes'
@@ -2693,6 +2728,8 @@ onUnmounted(() => {
   // 使这些节点连同 observer 本身都无法被回收。
   videoObserver?.disconnect()
   videoObserver = null
+  clearPhotoImageLoading()
+  clearVideoImageLoading()
 })
 
 watch(
@@ -4464,6 +4501,17 @@ import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
 
 const aiGenerate = ref(false)
 const aiListReady = ref(false)
+const photoImageStates = ref([])
+const photoIdleTimer = ref(null)
+const photoIdleScheduled = ref(false)
+const photoImageObserver = ref(null)
+const photoImageIdleHandles = new Set()
+const VIDEO_PRELOAD_ROOT_MARGIN = '0px 240px 0px 0px'
+const videoImageStates = ref([])
+const videoImageObserver = ref(null)
+const videoIdleTimer = ref(null)
+const videoIdleScheduled = ref(false)
+const videoImageIdleHandles = new Set()
 const firstItem = ref({ id: 0, title: t('chat.custom'), cover: '', gems: 0, gender: 2, categorize: t('chat.custom') })
 const aiData = [
   { title: t('chat.sendPhoto'), icon: AIPhotoIcon, type: 'photo' },
@@ -4475,6 +4523,288 @@ const aiType = ref('photo')
 const dataList = computed(() => {
   return data.value ? [...data.value.list] : []
 })
+
+const preloadQuickImageTemplates = () => {
+  const userId = String(user.value?.user_id || '').trim()
+  if (!userId) return
+  // 只在内存缓存没有数据时发请求；正在请求时由 api 层合并成同一个 Promise。
+  void quickGenerateImageTemplates(userId).catch((error) => {
+    console.warn('[chat-content] 预加载生图模板失败:', error)
+  })
+}
+
+const preloadQuickVideoTemplates = () => {
+  const userId = String(user.value?.user_id || '').trim()
+  if (!userId) return
+  void quickGenerateVideoTemplates({ userId, page: 1, type: 'video' }).catch((error) => {
+    console.warn('[chat-content] 预加载视频模板失败:', error)
+  })
+}
+
+watch(
+  () => user.value?.user_id,
+  () => {
+    preloadQuickImageTemplates()
+    preloadQuickVideoTemplates()
+  },
+  { immediate: true }
+)
+
+const createPhotoImageStates = (list) => {
+  photoImageStates.value = list.map(() => ({ requested: false, loaded: false, failed: false }))
+}
+
+const getPhotoImageState = (index) => {
+  return photoImageStates.value[index] || { requested: false, loaded: false, failed: false }
+}
+
+const requestPhotoImage = (index) => {
+  const state = photoImageStates.value[index]
+  if (!state || state.requested) return
+  state.requested = true
+}
+
+const handlePhotoImageLoad = (index) => {
+  const state = photoImageStates.value[index]
+  if (!state) return
+  state.loaded = true
+}
+
+const handlePhotoImageError = (index) => {
+  const state = photoImageStates.value[index]
+  if (!state) return
+  state.loaded = true
+  state.failed = true
+}
+
+const requestVisiblePhotoImages = () => {
+  const container = scrollContainer.value
+  if (!container || aiType.value !== 'photo') return
+
+  const items = container.querySelectorAll('.ai_item')
+  const containerRect = container.getBoundingClientRect()
+  items.forEach((item, index) => {
+    const rect = item.getBoundingClientRect()
+    const isVisible = rect.right > containerRect.left && rect.left < containerRect.right
+    if (isVisible) requestPhotoImage(index)
+  })
+}
+
+const preloadRemainingPhotoImages = () => {
+  if (aiType.value !== 'photo') return
+  const nextIndex = photoImageStates.value.findIndex((state) => !state.requested)
+  if (nextIndex < 0) return
+
+  requestPhotoImage(nextIndex)
+  schedulePhotoIdlePreload()
+}
+
+const schedulePhotoIdlePreload = () => {
+  if (photoIdleScheduled.value) return
+  photoIdleScheduled.value = true
+  const callback = () => {
+    photoImageIdleHandles.delete(callback)
+    photoIdleScheduled.value = false
+    preloadRemainingPhotoImages()
+  }
+
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(callback, { timeout: 1500 })
+    photoImageIdleHandles.add(callback)
+    photoIdleTimer.value = handle
+    return
+  }
+
+  photoIdleTimer.value = window.setTimeout(callback, 300)
+}
+
+const initPhotoImageObserver = () => {
+  photoImageObserver.value?.disconnect()
+  photoImageObserver.value = null
+  const container = scrollContainer.value
+  if (!container || aiType.value !== 'photo') return
+
+  if (typeof IntersectionObserver === 'undefined') {
+    requestVisiblePhotoImages()
+    schedulePhotoIdlePreload()
+    return
+  }
+
+  photoImageObserver.value = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        const index = Number(entry.target.getAttribute('data-photo-index'))
+        if (Number.isInteger(index)) requestPhotoImage(index)
+      }
+    })
+    schedulePhotoIdlePreload()
+  }, {
+    root: container,
+    rootMargin: '0px 120px 0px 0px',
+    threshold: 0
+  })
+
+  container.querySelectorAll('.ai_item').forEach((item) => photoImageObserver.value.observe(item))
+  requestVisiblePhotoImages()
+  schedulePhotoIdlePreload()
+}
+
+const clearPhotoImageLoading = () => {
+  photoImageObserver.value?.disconnect()
+  photoImageObserver.value = null
+  if (photoIdleTimer.value !== null) {
+    if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(photoIdleTimer.value)
+    else window.clearTimeout(photoIdleTimer.value)
+    photoIdleTimer.value = null
+  }
+  photoIdleScheduled.value = false
+  photoImageIdleHandles.clear()
+}
+
+const createVideoImageStates = (list) => {
+  videoImageStates.value = list.map(() => ({
+    posterRequested: false,
+    posterLoaded: false,
+    videoRequested: false,
+    videoLoaded: false,
+    failed: false
+  }))
+}
+
+const getVideoImageState = (index) => {
+  return videoImageStates.value[index] || {
+    posterRequested: false,
+    posterLoaded: false,
+    videoRequested: false,
+    videoLoaded: false,
+    failed: false
+  }
+}
+
+const requestVideoPoster = (index) => {
+  const state = videoImageStates.value[index]
+  if (!state) return
+  state.posterRequested = true
+}
+
+const requestVideoResource = (index) => {
+  const state = videoImageStates.value[index]
+  if (!state || state.videoRequested) return
+  state.videoRequested = true
+}
+
+const handleVideoPosterLoad = (index) => {
+  const state = videoImageStates.value[index]
+  if (!state) return
+  state.posterLoaded = true
+  requestVideoResource(index)
+}
+
+const handleVideoPosterError = (index) => {
+  const state = videoImageStates.value[index]
+  if (!state) return
+  state.posterLoaded = true
+  // 静态封面失败时仍然允许视频资源作为兜底显示。
+  requestVideoResource(index)
+}
+
+const handleVideoCanPlay = (index) => {
+  const state = videoImageStates.value[index]
+  if (state) state.videoLoaded = true
+}
+
+const handleVideoError = (index) => {
+  const state = videoImageStates.value[index]
+  if (state) state.failed = true
+}
+
+const preloadRemainingVideoResources = () => {
+  if (aiType.value !== 'video') return
+  const nextIndex = videoImageStates.value.findIndex((state) => !state.posterRequested)
+  if (nextIndex < 0) return
+  requestVideoPoster(nextIndex)
+  scheduleVideoIdlePreload()
+}
+
+const scheduleVideoIdlePreload = () => {
+  if (videoIdleScheduled.value) return
+  videoIdleScheduled.value = true
+  const callback = () => {
+    videoImageIdleHandles.delete(callback)
+    videoIdleScheduled.value = false
+    preloadRemainingVideoResources()
+  }
+
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(callback, { timeout: 1500 })
+    videoImageIdleHandles.add(callback)
+    videoIdleTimer.value = handle
+    return
+  }
+  videoIdleTimer.value = window.setTimeout(callback, 300)
+}
+
+const initVideoImageObserver = () => {
+  videoImageObserver.value?.disconnect()
+  videoImageObserver.value = null
+  const container = scrollContainer.value
+  if (!container || aiType.value !== 'video') return
+
+  const requestVisibleAndNearbyVideos = () => {
+    const containerRect = container.getBoundingClientRect()
+    const items = Array.from(container.querySelectorAll('.ai-video-template-item'))
+    const visibleIndexes = items
+      .map((item, index) => ({ item, index, rect: item.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.right > containerRect.left && rect.left < containerRect.right)
+      .map(({ index }) => index)
+    const lastVisibleIndex = visibleIndexes[visibleIndexes.length - 1] ?? -1
+    const indexesToRequest = new Set([
+      ...visibleIndexes,
+      ...Array.from({ length: 2 }, (_, offset) => lastVisibleIndex + offset + 1)
+    ])
+
+    indexesToRequest.forEach((index) => {
+      if (index < 0 || index >= items.length) return
+      requestVideoPoster(index)
+    })
+  }
+
+  if (typeof IntersectionObserver === 'undefined') {
+    requestVisibleAndNearbyVideos()
+    scheduleVideoIdlePreload()
+    return
+  }
+
+  videoImageObserver.value = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return
+      const index = Number(entry.target.getAttribute('data-video-index'))
+      if (!Number.isInteger(index)) return
+      requestVideoPoster(index)
+    })
+    scheduleVideoIdlePreload()
+  }, {
+    root: container,
+    rootMargin: VIDEO_PRELOAD_ROOT_MARGIN,
+    threshold: 0
+  })
+
+  container.querySelectorAll('.ai-video-template-item').forEach((item) => videoImageObserver.value.observe(item))
+  requestVisibleAndNearbyVideos()
+  scheduleVideoIdlePreload()
+}
+
+const clearVideoImageLoading = () => {
+  videoImageObserver.value?.disconnect()
+  videoImageObserver.value = null
+  if (videoIdleTimer.value !== null) {
+    if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(videoIdleTimer.value)
+    else window.clearTimeout(videoIdleTimer.value)
+    videoIdleTimer.value = null
+  }
+  videoIdleScheduled.value = false
+  videoImageIdleHandles.clear()
+}
 
 // 分页请求
 const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = useInfiniteScroll(async(currentData) => {
@@ -4510,22 +4840,59 @@ const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = u
   isNoMore: (res) => !res.has_more,
   onSuccess: async(res) => {
     if (aiType.value == 'photo') {
+      createPhotoImageStates(Array.isArray(res?.list) ? res.list : [])
       const name = characterGender.value === 'male' ? 'ai-image-male.png' : 'ai-image.png'
       firstItem.value.cover = await importImage(name)
     } else {
+      createVideoImageStates(Array.isArray(res?.list) ? res.list : res?.data || [])
       nextTick(() => initIntersectionObserver())
       firstItem.value.cover = await importVideo('ai-generate-entry-img.mp4')
     }
   }
 })
-// 图片模版
+const isTemplateResourceError = (error) => {
+  const status = error?.response?.status
+  const code = String(error?.response?.data?.code || error?.response?.data?.error_code || '').toLowerCase()
+  const message = String(error?.response?.data?.message || error?.response?.data?.msg || '').toLowerCase()
+  return [400, 404, 409, 422].includes(status) && (
+    code.includes('template') ||
+    code.includes('resource') ||
+    message.includes('template') ||
+    message.includes('resource') ||
+    message.includes('not found') ||
+    message.includes('invalid')
+  )
+}
+
+const refreshImageTemplatesAfterResourceError = async() => {
+  const userId = String(user.value?.user_id || '').trim()
+  if (!userId) return
+  invalidateQuickGenerateImageTemplates(userId)
+  invalidateQuickGenerateVideoTemplates(userId)
+  try {
+    await Promise.all([
+      refreshQuickGenerateImageTemplates(userId),
+      refreshQuickGenerateVideoTemplates(userId)
+    ])
+  } catch (refreshError) {
+    console.warn('[chat-content] 刷新生图模板失败:', refreshError)
+  }
+}
+
+// 图片模板接口一次返回列表，正常打开优先使用内存缓存；
+// 只有创建任务明确提示模板资源失效时，才让下一次打开重新拉取。
 const getAITemp = async(type) => {
   data.value = []
   dataList.value = []
   if (aiGenerate.value && aiType.value == type) {
+    clearPhotoImageLoading()
     aiGenerate.value = false
     return
   }
+  clearPhotoImageLoading()
+  clearVideoImageLoading()
+  data.value = []
+  dataList.value = []
   aiListReady.value = false
   aiType.value = type
   aiGenerate.value = true
@@ -4533,6 +4900,9 @@ const getAITemp = async(type) => {
   try {
     await reloadAsync()
     aiListReady.value = true
+    await nextTick()
+    if (type === 'photo') initPhotoImageObserver()
+    else initVideoImageObserver()
   } catch (err) {
     ElMessage.error(err.message || t('chat.failedGetImageTemplates'))
     aiGenerate.value = false
@@ -4859,10 +5229,15 @@ const aiCreate = async(item, isImage = true) => {
     startPolling(res.taskId, isImage)
 
   } catch (err) {
-    const action = err.response.data.action
+    const action = err?.response?.data?.action
     if (action) {
       openGemsInsufficientPurchase()
       return
+    }
+    // 创建任务失败后重新拉取模板，覆盖后端已下线 / 替换的模板资源。
+    // 不设置定时刷新，只有真正使用旧模板失败时才使缓存失效。
+    if (isTemplateResourceError(err)) {
+      await refreshImageTemplatesAfterResourceError()
     }
     ElMessage.error(t('chat.failedStartGenerationTask'))
   } finally {
@@ -5142,23 +5517,35 @@ onClickOutside(rightSidebarRef, (event) => {
   if (setStore.showChatRight) setStore.showChatRight = false
 })
 
-// 点赞切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
-const toggleLike = () => {
+// 等评价接口提交成功后，才把外部按钮更新为已评价状态。
+// 点击按钮时只记录待提交方向，关闭弹窗或提交失败都不会改变外部图标。
+const pendingLikeState = ref('')
+
+const commitLikeState = () => {
+  if (!pendingLikeState.value) return
   const characterId = character.value?.uuid
-  const next = likeState.value === 'like' ? '' : 'like'
-  likeState.value = next
-  writeLikeState(characterId, next)
-  showDislike.value = false
-  showReview.value = next === 'like'
+  likeState.value = pendingLikeState.value
+  writeLikeState(characterId, pendingLikeState.value)
+  pendingLikeState.value = ''
 }
-// 点踩切换：互斥，本地持久化，同时打开/关闭对应评价弹窗（上传服务器）
-const toggleDislike = () => {
-  const characterId = character.value?.uuid
-  const next = likeState.value === 'dislike' ? '' : 'dislike'
-  likeState.value = next
-  writeLikeState(characterId, next)
+
+const handleReviewClose = () => {
   showReview.value = false
-  showDislike.value = next === 'dislike'
+  showDislike.value = false
+  pendingLikeState.value = ''
+}
+
+// 点赞：先打开评价面板，评价成功提交后才更新外部爱心样式。
+const toggleLike = () => {
+  pendingLikeState.value = 'like'
+  showDislike.value = false
+  showReview.value = true
+}
+// 点踩：先打开评价面板，评价成功提交后才更新外部心碎样式。
+const toggleDislike = () => {
+  pendingLikeState.value = 'dislike'
+  showReview.value = false
+  showDislike.value = true
 }
 
 // 根据当前回复生成一张图片（消耗 50 gems）
@@ -5232,8 +5619,8 @@ const reviewRef = useTemplateRef('reviewRef')
 const likeBtnRef = useTemplateRef('likeBtnRef')
 const dislikeReviewRef = useTemplateRef('dislikeReviewRef')
 const dislikeBtnRef = useTemplateRef('dislikeBtnRef')
-onClickOutside(reviewRef, () => { showReview.value = false }, { ignore: [likeBtnRef] })
-onClickOutside(dislikeReviewRef, () => { showDislike.value = false }, { ignore: [dislikeBtnRef] })
+onClickOutside(reviewRef, handleReviewClose, { ignore: [likeBtnRef] })
+onClickOutside(dislikeReviewRef, handleReviewClose, { ignore: [dislikeBtnRef] })
 
 // 切换聊天语言
 // 更换语言功能已注释
@@ -6693,17 +7080,58 @@ const PhotoClick = (img, Index) => {
               display: flex;
               flex-direction: column;
               align-items: center;
+              .ai-image-wrap {
+                position: relative;
+                width: 109px;
+                height: 162px;
+                border-radius: 10px;
+                overflow: hidden;
+                background: #292832;
+              }
+              .ai-image-skeleton {
+                position: absolute;
+                inset: 0;
+                z-index: 3;
+                background: linear-gradient(100deg, #292832 25%, #3a3945 40%, #292832 55%);
+                background-size: 200% 100%;
+                animation: ai-image-skeleton-shimmer 1.4s ease-in-out infinite;
+                opacity: 1;
+                transition: opacity 0.2s ease;
+                pointer-events: none;
+                &.is-hidden {
+                  opacity: 0;
+                }
+              }
               .custom_img {
+                position: absolute;
+                inset: 0;
+                z-index: 1;
+                width: 100%;
+                height: 100%;
                 object-fit: cover;
                 aspect-ratio: 109 / 162;
-                max-height: 162px;
                 pointer-events: auto;
                 -webkit-user-drag: none;
                 user-drag: none;
                 border-radius: 10px;
+                opacity: 0;
+                transition: opacity 0.2s ease;
+                &.is-loaded {
+                  opacity: 1;
+                }
                 &:hover {
                   border: 2px solid #9d74fe;
                 }
+              }
+              .video-poster {
+                z-index: 2;
+              }
+              .action-video {
+                z-index: 1;
+              }
+              @keyframes ai-image-skeleton-shimmer {
+                0% { background-position: 100% 0; }
+                100% { background-position: -100% 0; }
               }
               .coins_price {
                 position: absolute;

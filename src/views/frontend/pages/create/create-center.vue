@@ -5,19 +5,26 @@
     <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
-      <!-- 顶部栏 -->
       <div class="top-message">
-        <img
-          @click="safeBack()"
-          class="back-arrow pointer"
-          src="@/assets/pic/back-arrow.png"
-          alt=""
-        />
+        <button type="button" class="top-back pointer" @click="safeBack()">
+          <span aria-hidden="true">←</span>
+          <span>{{ $t('common.back') }}</span>
+        </button>
+      </div>
+      <div class="create-hero">
+        <h1>{{ $t(isPersona ? 'create.personaBannerTitle' : 'create.bannerTitle') }}</h1>
+        <p>{{ $t('create.bannerSubtitle') }}</p>
+        <div class="create-progress" aria-hidden="true"><span class="active"></span><span class="active"></span><span></span><span></span></div>
       </div>
       <!-- 创造盒子 -->
       <div class="create-center-box">
-        <!-- 图片风格：角色和人设创建时可选，编辑时不显示 -->
-        <template v-if="!isEditMode && !isEdit && availableStyles.length">
+        <section class="form-card basic-card">
+          <div class="form-section-heading">
+            <span class="section-number">01</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaName' : 'create.characterName') }}</h2><p>{{ $t('create.bannerSubtitle') }}</p></div>
+          </div>
+          <!-- 图片风格：角色和人设创建时可选，编辑时不显示 -->
+          <template v-if="!isEditMode && !isEdit && availableStyles.length">
           <div class="create-title">
             <div class="create-text">{{ $t('aiCreation.style') }}<span class="required-mark" aria-hidden="true">*</span></div>
             <img src="@/assets/pic/star.png" alt="" />
@@ -56,7 +63,7 @@
         <div class="create-input">
           <input
             type="text"
-            :placeholder="$t('create.characterNamePlaceholder')"
+            :placeholder="$t(isPersona ? 'create.personaNamePlaceholder' : 'create.characterNamePlaceholder')"
             class="form-control"
             maxlength="50"
             v-model="name"
@@ -115,20 +122,26 @@
           />
         </div>
 
-        <!-- 图片生成文字 -->
-        <button
-          v-if="!isEdit"
-          type="button"
-          class="image-to-text-btn pointer"
-          data-testid="image-to-text"
-          @click="openImageToText"
-        >
-          <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
-          <strong>{{ t('create.imageToText') }}</strong>
-          <small>{{ t('create.imageToTextHint') }}</small>
-        </button>
+        </section>
 
-        <!-- 角色图片 -->
+        <!-- 图片视觉与上传 -->
+        <section class="form-card visual-card">
+          <div class="form-section-heading">
+            <span class="section-number">02</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaPhoto' : 'create.characterPhoto') }}</h2><p>{{ $t('create.photoFormatTips') }}</p></div>
+          </div>
+          <!-- 图片生成文字 -->
+          <button
+            v-if="!isEdit"
+            type="button"
+            class="image-to-text-btn pointer"
+            data-testid="image-to-text"
+            @click="openImageToText"
+          >
+            <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+            <strong>{{ t('create.imageToText') }}</strong>
+            <small>{{ t('create.imageToTextHint') }}</small>
+          </button>
         <div class="create-title">
           <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
@@ -198,12 +211,14 @@
           </button>
           </div>
         </div>
+        </section>
 
         <!-- 角色标签 -->
-        <div class="create-title">
-          <div class="create-text">{{ isPersona ? $t('create.personaTags') : $t('create.characterTags') }}<span class="required-mark" aria-hidden="true">*</span></div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
+        <section class="form-card settings-card">
+          <div class="form-section-heading">
+            <span class="section-number">03</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaTags' : 'create.characterTags') }}</h2><p>{{ $t('create.tagsPrompt') }}</p></div>
+          </div>
         <div class="create-tags">
           <div class="create-tags-title">
             {{ $t('create.tagsPrompt') }}
@@ -452,6 +467,7 @@
             {{ isDefaultPersonaLocked ? $t('persona.setDefaultLockedGuide') : $t('persona.setDefaultGuide') }}
           </div>
         </template>
+        </section>
 
         <!-- 创建按钮 -->
         <div class="create-bottom-btn">
@@ -2438,29 +2454,6 @@ const cancle = async() => {
     }
 
     .create-center-container {
-      margin-left: 200px;
-      &:dir(rtl) {
-        margin-left: unset;
-        margin-right: 200px;
-      }
-      width: 100%;
-      padding: 0 20px;
-
-      .back-btn {
-        width: 20px;
-        height: 20px;
-        margin-top: 20px;
-        margin-left: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        img {
-          max-width: 100%;
-          max-height: 100%;
-        }
-      }
-
       .create-center-box {
         width: 100%;
         margin-top: px2rem(70);
@@ -3668,6 +3661,170 @@ const cancle = async() => {
     .el-icon {
       font-size: 20px;
       color: #826efe;
+    }
+  }
+
+  // 建立角色頁桌面版視覺：內容寬度、卡片分段與固定底部操作列對齊設計稿。
+  .create-center {
+    background:
+      radial-gradient(900px 500px at 85% -15%, rgba(137, 82, 202, 0.14), transparent 65%),
+      #1d1528;
+
+    .create-center-container {
+      width: 100%;
+      max-width: 1160px;
+      margin-left: calc(200px + max(0px, (100vw - 200px - 1160px) / 2));
+      padding: 28px 34px 120px;
+
+      .top-message {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin-bottom: 24px;
+        background: transparent;
+
+        .top-back {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 12px;
+          border: 1px solid rgba(220, 204, 239, 0.12);
+          border-radius: 11px;
+          background: rgba(255, 255, 255, 0.035);
+          color: #b8aabd;
+          font: inherit;
+          font-size: 13px;
+        }
+
+        .top-crumb {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          margin-left: 10px;
+          color: #b8aabd;
+          font-size: 13px;
+
+          strong { color: #f7f1ff; font-size: 15px; }
+        }
+
+        .draft-status {
+          float: right;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          margin-top: 9px;
+          color: #8e809a;
+          font-size: 12px;
+
+          .draft-dot { width: 6px; height: 6px; border-radius: 50%; background: #78d6b0; }
+        }
+      }
+
+      .top-message {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin-bottom: 24px;
+        background: transparent;
+
+        .top-back {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 12px;
+          border: 1px solid rgba(220, 204, 239, 0.12);
+          border-radius: 11px;
+          background: rgba(255, 255, 255, 0.035);
+          color: #b8aabd;
+          font: inherit;
+          font-size: 13px;
+        }
+      }
+
+      .create-hero {
+        margin-top: 0;
+        margin-bottom: 24px;
+
+        h1 { margin: 0 0 5px; color: #f7f1ff; font-size: 25px; font-weight: 750; letter-spacing: 0.02em; }
+        p { margin: 0; color: #b8aabd; font-size: 13px; }
+      }
+
+      .create-progress {
+        display: flex;
+        gap: 7px;
+        max-width: 640px;
+        margin-top: 19px;
+
+        span { flex: 1; height: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.09); }
+        span.active { background: linear-gradient(90deg, #8f5bea, #b18aff); }
+      }
+
+      .create-center-box {
+        width: 100%;
+        margin-top: 0;
+
+        .form-card {
+          margin-bottom: 17px;
+          padding: 22px 24px;
+          border: 1px solid rgba(220, 204, 239, 0.12);
+          border-radius: 17px;
+          background: linear-gradient(145deg, rgba(53, 41, 67, 0.93), rgba(42, 32, 55, 0.96));
+          box-shadow: 0 18px 50px rgba(8, 4, 15, 0.22);
+        }
+
+        .form-section-heading {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 18px;
+
+          .section-number {
+            width: 27px;
+            height: 27px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: rgba(149, 96, 246, 0.16);
+            color: #c9aaff;
+            font-size: 12px;
+            font-weight: 700;
+          }
+
+          h2 { margin: 0; color: #f7f1ff; font-size: 16px; font-weight: 700; }
+          p { margin: 2px 0 0; color: #8e809a; font-size: 12px; }
+        }
+
+        .visual-card .image-to-text-btn {
+          height: 58px;
+          margin: 0 0 18px;
+          border-radius: 12px;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 991px) {
+    .create-center .create-center-container {
+      margin-left: 65px;
+      padding: 22px 20px 110px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .create-center .create-center-container {
+      margin-left: 0;
+      padding: 16px 13px 110px;
+
+      .top-message {
+        .draft-status { display: none; }
+      }
+
+      .create-hero h1 { font-size: 21px; }
+
+      .create-center-box .form-card {
+        padding: 17px 15px;
+        border-radius: 14px;
+      }
     }
   }
 </style>
