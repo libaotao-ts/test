@@ -114,25 +114,6 @@
               </template>
             </div>
 
-            <!-- 首条消息奖励提示：显示在打招呼下方，并与消息气泡左侧对齐 -->
-            <div
-              v-if="shouldShowMessageRewardPrompt"
-              class="first-message-reward pointer"
-              role="button"
-              tabindex="0"
-              @click="clickIdea"
-              @keydown.enter="clickIdea"
-            >
-              <img
-                class="first-message-reward-icon"
-                src="@/assets/images/new-user-offers/gem-reward-envelope.webp"
-                :alt="$t('chat.firstMessageRewardIconAlt')"
-              />
-              <span class="first-message-reward-text">
-                {{ $t('chat.firstMessageReward') }}
-              </span>
-              <span class="first-message-reward-arrow" aria-hidden="true">✦</span>
-            </div>
           </div>
         </div>
 
@@ -892,7 +873,7 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { generateInspirationAutoReply, changeModels, queryCharacter, userChat, getChatStreamEnabled, deleteMessages, editMessage,
-  quickGenerateImageTemplates, invalidateQuickGenerateImageTemplates, refreshQuickGenerateImageTemplates, quickGenerateVideoTemplates, invalidateQuickGenerateVideoTemplates, refreshQuickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus, claimMessageReward } from '@/utils/api'
+  quickGenerateImageTemplates, invalidateQuickGenerateImageTemplates, refreshQuickGenerateImageTemplates, quickGenerateVideoTemplates, invalidateQuickGenerateVideoTemplates, refreshQuickGenerateVideoTemplates, createRawImageTask, getRawTaskStatus } from '@/utils/api'
 import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { getResponseQuotePair, stripOuterResponseQuotes } from '@/utils/stripOuterResponseQuotes'
@@ -1024,39 +1005,6 @@ const handleUserAvatarError = (event) => {
 }
 const attrs = useAttrs()
 const { t, locale } = useI18n()
-
-const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
-const MESSAGE_REWARD_CLAIMED_KEY = 'chat_first_message_reward_claimed'
-const MESSAGE_REWARD_IS_RECEIVE_KEY = 'chat_first_message_reward_is_receive'
-const MESSAGE_REWARD_NEXT_TASK_ID_KEY = 'chat_first_message_reward_next_task_id'
-const MESSAGE_REWARD_STATE_UPDATED_EVENT = 'chat-message-reward-state-updated'
-const messageRewardRequestsInFlight = new Set()
-const messageRewardClaimed = ref(false)
-const messageRewardServerState = ref('')
-
-const getMessageRewardStorageKey = (key, userId) => `${key}_${String(userId || '').trim()}`
-const syncMessageRewardState = () => {
-  const userId = String(user.value?.user_id || '').trim()
-  messageRewardServerState.value = userId
-    ? localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_IS_RECEIVE_KEY, userId)) || ''
-    : ''
-}
-
-watch(
-  () => user.value?.user_id,
-  () => {
-    messageRewardClaimed.value = false
-    syncMessageRewardState()
-  },
-  { immediate: true }
-)
-
-useEventListener(window, MESSAGE_REWARD_STATE_UPDATED_EVENT, () => {
-  syncMessageRewardState()
-  if (messageRewardServerState.value === 'false') {
-    messageRewardClaimed.value = false
-  }
-})
 
 // 页面活跃状态仅用于页面自身的 UI 生命周期；图片 / 视频任务轮询不能依赖它，
 // 切到 Story 等其它页面时仍要在后台继续查询任务状态。
@@ -2572,58 +2520,6 @@ const hasMessage = computed(() => {
   return  message.value.replaceAll('*', '').trim().length > 0
 })
 
-// 领取接口返回成功后隐藏奖励提示。
-const shouldShowMessageRewardPrompt = computed(() => {
-  const userId = String(user.value?.user_id || '').trim()
-  if (!userId) return false
-  return messageRewardServerState.value === 'false'
-    && !messageRewardClaimed.value
-    && !localStorage.getItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
-})
-
-const safeRemoveLocalStorageItem = (key) => {
-  try {
-    localStorage.removeItem(key)
-  } catch (error) {
-    console.warn('清理首条消息奖励请求标记失败:', error)
-  }
-}
-
-const claimFirstMessageReward = async() => {
-  const userId = String(user.value?.user_id || '').trim()
-  const rawTaskId = localStorage.getItem(
-    getMessageRewardStorageKey(MESSAGE_REWARD_NEXT_TASK_ID_KEY, userId)
-  )
-  const taskId = rawTaskId === null || rawTaskId.trim() === '' ? null : Number(rawTaskId)
-  if (!userId || taskId === null || Number.isNaN(taskId)) return null
-
-  const requestKey = getMessageRewardStorageKey(MESSAGE_REWARD_REQUESTED_KEY, userId)
-  if (localStorage.getItem(requestKey) || messageRewardRequestsInFlight.has(userId)) return null
-
-  // 防止并发重复请求；只有领取成功才记录已领取，失败时释放锁供后续重试。
-  messageRewardRequestsInFlight.add(userId)
-  try {
-    localStorage.setItem(requestKey, '1')
-    const reward = await claimMessageReward({ userId, taskId })
-    if (reward?.isReceive === true) {
-      localStorage.setItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId), '1')
-      messageRewardClaimed.value = true
-      // 接口的 gems 字段是领取后的账户余额，弹框展示本次奖励固定为 10。
-      setStore.rewardGemsCount = 10
-      setStore.showGetGems = true
-      void mainStore.updateUser()
-      return reward
-    }
-    safeRemoveLocalStorageItem(requestKey)
-  } catch (error) {
-    safeRemoveLocalStorageItem(requestKey)
-    console.error('领取首条消息奖励失败:', error)
-  } finally {
-    messageRewardRequestsInFlight.delete(userId)
-  }
-  return null
-}
-
 // 最后一条可评价的 AI 回复（有 message.id 的回复消息）
 const lastAiMessage = computed(() => {
   return [...chat.value.messages].reverse().find(
@@ -2988,13 +2884,11 @@ const sendMessage = async() => {
     // 剧场会话：记住这条消息对应的剧场事件 id，撤回时按它同步删除故事记录
     ...(storyEventId ? { storyEventId } : {})
   })
-  const shouldClaimMessageReward = shouldShowMessageRewardPrompt.value
   if (chat.value.messages.filter((item) => item.type === CONVERSATION_MESSAGE_TYPE.USER).length === 2) {
     tryShowDownloadBanner()
   }
   chatMessage(trimmedMessage, {
     countAsUserMessage: true,
-    shouldClaimMessageReward,
     storyEventId
   })
   message.value = ''
@@ -3339,8 +3233,7 @@ const dateFormate = (date) => {
    */
 const chatMessage = async(message, {
   countAsUserMessage = false,
-  storyEventId = '',
-  shouldClaimMessageReward = false
+  storyEventId = ''
 } = {}) => {
   const curConversationId = chat.value?.init?.conversation || ''
   if (isMessageLoading(curConversationId)) return
@@ -3414,12 +3307,6 @@ const chatMessage = async(message, {
       res,
       streamedReply || streamingReplyByConversation.value[curConversationId] || ''
     )
-    // 聊天激励与订阅、钻石不足等聊天 action 相互独立，接口返回后即可领取。
-    if (shouldClaimMessageReward && countAsUserMessage) {
-      void claimFirstMessageReward().catch(error => {
-        console.error('领取首条消息奖励异常:', error)
-      })
-    }
     // 聊天路由跳转
     if (res.action) {
       console.log('user chat action:', res.action)
@@ -6143,99 +6030,6 @@ const PhotoClick = (img, Index) => {
             .chat-message-text {
               max-width: var(--chat-mixed-text-max-width);
             }
-          }
-        }
-
-        .first-message-reward {
-          position: relative;
-          display: flex;
-          align-items: center;
-          // 不再写死 420px：各语言文案长度差别很大，固定宽度 + 右侧箭头
-          // 会把最后几个字压到边缘甚至盖住；这里按内容自适应并限制最大宽度。
-          width: auto;
-          min-width: 0;
-          max-width: min(460px, 100%);
-          box-sizing: border-box;
-          min-height: 34px;
-          // 头像宽 50px + 头像与消息气泡间距 10px。
-          margin: 8px 0 0;
-          // 左边留给图标（图标占 2~36px），右边留给 ★ 箭头，避免压字
-          padding: 6px 36px 6px 40px;
-          overflow: hidden;
-          border: 1px solid rgba(219, 167, 255, 0.5);
-          border-radius: 9px;
-          background: linear-gradient(100deg, #271a48 0%, #56327a 55%, #211738 100%);
-          box-shadow: 0 0 14px rgba(185, 91, 255, 0.3);
-          color: #fff;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-          &:hover,
-          &:focus-visible {
-            transform: translateY(-1px);
-            box-shadow: 0 0 20px rgba(207, 116, 255, 0.55);
-            outline: none;
-          }
-
-          .first-message-reward-glow {
-            position: absolute;
-            inset: -40px 0;
-            width: 100%;
-            height: 140px;
-            opacity: 0.28;
-            pointer-events: none;
-          }
-
-          .first-message-reward-icon {
-            position: absolute;
-            z-index: 1;
-            left: 2px;
-            width: 34px;
-            height: 34px;
-            object-fit: contain;
-          }
-
-          .first-message-reward-text {
-            position: relative;
-            z-index: 1;
-            flex: 1;
-            min-width: 0;
-            font-size: 12px;
-            line-height: 1.35;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-            white-space: normal;
-            overflow-wrap: anywhere;
-          }
-
-          .first-message-reward-action {
-            position: relative;
-            z-index: 1;
-            margin-left: 8px;
-            color: #f3caff;
-            font-size: 11px;
-            white-space: nowrap;
-          }
-
-          .first-message-reward-arrow {
-            position: absolute;
-            right: 8px;
-            color: #fff;
-            font-size: 16px;
-            text-shadow: 0 0 8px #fff;
-
-            &:dir(rtl) {
-              right: auto;
-              left: 8px;
-            }
-          }
-        }
-
-        @media (max-width: 767px) {
-          .first-message-reward {
-            width: 100%;
-            min-width: 0;
-            max-width: 100%;
-            // 手机屏幕窄，右边只留箭头需要的空间，避免文字被压得太短
-            padding-right: 32px;
           }
         }
 

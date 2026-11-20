@@ -38,51 +38,16 @@ import AgeGate from './AgeGate.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { getMessageReward } from '@/utils/api'
 
 useSetFontSize()
 
 const backTopBtn = ref(false)
 const isShowSide = ref(false)
 const setStore = settingStore()
-const MESSAGE_REWARD_IS_RECEIVE_KEY = 'chat_first_message_reward_is_receive'
-const MESSAGE_REWARD_NEXT_TASK_ID_KEY = 'chat_first_message_reward_next_task_id'
-const MESSAGE_REWARD_REQUESTED_KEY = 'chat_first_message_reward_requested'
-const MESSAGE_REWARD_CLAIMED_KEY = 'chat_first_message_reward_claimed'
-const MESSAGE_REWARD_STATE_UPDATED_EVENT = 'chat-message-reward-state-updated'
 
 const isBelow = useMediaQuery('(max-width: 767px)')
 const mainStore = useMainStore()
 mainStore.updateUser()
-
-const getMessageRewardStorageKey = (key, userId) => `${key}_${String(userId || '').trim()}`
-
-const fetchMessageRewardState = async() => {
-  const userId = String(
-    mainStore.user?.user_id || localStorage.getItem('currentUserId') || ''
-  ).trim()
-  if (!userId) return
-
-  try {
-    const { isReceive, next_task_id } = await getMessageReward({ userId })
-    const isReceived = isReceive === true
-    localStorage.setItem(
-      getMessageRewardStorageKey(MESSAGE_REWARD_IS_RECEIVE_KEY, userId),
-      String(isReceived)
-    )
-    localStorage.setItem(
-      getMessageRewardStorageKey(MESSAGE_REWARD_NEXT_TASK_ID_KEY, userId),
-      String(next_task_id ?? '')
-    )
-    if (!isReceived) {
-      localStorage.removeItem(getMessageRewardStorageKey(MESSAGE_REWARD_REQUESTED_KEY, userId))
-      localStorage.removeItem(getMessageRewardStorageKey(MESSAGE_REWARD_CLAIMED_KEY, userId))
-    }
-    window.dispatchEvent(new Event(MESSAGE_REWARD_STATE_UPDATED_EVENT))
-  } catch (error) {
-    console.error('获取聊天激励状态失败:', error)
-  }
-}
 
 function onAgeConfirm() {
   localStorage.setItem('ageConfirmed', 'true')
@@ -122,7 +87,6 @@ onMounted(() => {
 })
 
 onActivated(() => {
-  void fetchMessageRewardState()
   // 首页被 keep-alive 缓存，setup 里的 updateUser 只在首次进入时执行；
   // 从故事/聊天返回时余额可能已经被后端扣过，这里补一次，避免顶栏显示旧钻石数。
   void mainStore.updateUser()
