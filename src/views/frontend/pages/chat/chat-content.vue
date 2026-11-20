@@ -43,7 +43,7 @@
       >
         <!-- 角色头像和名称 -->
         <div class="chat-main-avatar">
-          <!-- 只有头像和名字本身可点：顶栏是整行吸顶的，整行绑定点击会误触 -->
+          <!-- 只有头像和名字本身可点，点击整行空白处不跳转角色主页。 -->
           <div
             class="chat-main-avatar-link pointer"
             role="link"
@@ -5866,11 +5866,7 @@ const PhotoClick = (img, Index) => {
           display: flex;
           flex-direction: column;
           align-items: center;
-          position: sticky;
-          top: 0;
-
-          // 顶栏是整行吸顶的：点击区域只包住头像和名字，不要绑在整个容器上，
-          // 否则点顶栏空白处也会跳角色主页。
+          // 点击区域只包住头像和名字，避免点到栏内空白处跳转角色主页。
           .chat-main-avatar-link {
             display: flex;
             flex-direction: column;
