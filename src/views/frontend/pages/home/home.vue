@@ -123,6 +123,9 @@ onMounted(() => {
 
 onActivated(() => {
   void fetchMessageRewardState()
+  // 首页被 keep-alive 缓存，setup 里的 updateUser 只在首次进入时执行；
+  // 从故事/聊天返回时余额可能已经被后端扣过，这里补一次，避免顶栏显示旧钻石数。
+  void mainStore.updateUser()
 })
 
 onUnmounted(() => {

@@ -132,11 +132,6 @@
     "ab_test_group": "A",
     "display": true,
     "sku": "009c0a9f-1006-48cb-8768-e1f6f9fe2ca6",
-    "user_role": {
-      "name": "Harper",
-      "gender": null,
-      "persona": null
-    },
     "chat_count": 38367
   },
   "Mai": {
@@ -240,11 +235,6 @@
     "ab_test_group": "B",
     "display": true,
     "sku": "04ea9b93-2417-4cc6-91b8-ff57329f2a9a",
-    "user_role": {
-      "name": "Harper",
-      "gender": null,
-      "persona": null
-    },
     "chat_count": 4151
   },
   "DemonMitsuri": {
@@ -448,11 +438,6 @@
     "original_name": "Mitsuri Kanroji",
     "display": true,
     "sku": "ae189071-1af3-434c-a15c-6b91fea3a294",
-    "user_role": {
-      "name": "Harper",
-      "gender": null,
-      "persona": null
-    },
     "chat_count": 5083
   },
   "MelissaBrandson": {
@@ -546,11 +531,6 @@
     "ab_test_group": "B",
     "display": true,
     "sku": "462173d4-f532-467b-b4ff-ef06b0b0cc00",
-    "user_role": {
-      "name": "Harper",
-      "gender": null,
-      "persona": null
-    },
     "chat_count": 13257
   }
 }

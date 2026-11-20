@@ -184,18 +184,35 @@ const itemCover = item => item?.static_cover || item?.cover || ''
 
 const GENDER_BY_VALUE = { female: 0, male: 1 }
 
-const matchesGender = item => {
-  const target = GENDER_BY_VALUE[String(props.gender || '').toLowerCase()]
-  // 其他性别（non-binary、空、未知）不过滤，全部展示
-  if (target === undefined) return true
-  const gender = item?.gender
-  if (gender === undefined || gender === null || gender === '') return false
-  return Number(gender) === target
+// 模板 gender 可能是数字（0 女 / 1 男 / 2 双人），也可能是 "female"/"male" 文本；
+// 统一归一化后再比较，避免 Number('female') -> NaN 被误判成不匹配。
+const normalizeTemplateGender = value => {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value === 'string') {
+    const key = value.trim().toLowerCase()
+    if (key in GENDER_BY_VALUE) return GENDER_BY_VALUE[key]
+  }
+  const num = Number(value)
+  return Number.isFinite(num) ? num : undefined
 }
 
-const currentList = computed(() =>
-  (activeType.value === 'video' ? videos.value : images.value).filter(matchesGender)
-)
+const matchesGender = item => {
+  const target = GENDER_BY_VALUE[String(props.gender || '').trim().toLowerCase()]
+  // 其他性别（non-binary、空、未知）不过滤，全部展示
+  if (target === undefined) return true
+  const gender = normalizeTemplateGender(item?.gender)
+  // 没有性别标记的是情绪 / 动作类通用模板（以及用户自己生成的模板），适用于所有角色，
+  // 不能隐藏：视频模板 48 条里有 20 条是这种，隐藏后列表和接口返回的差一大截。
+  if (gender === undefined) return true
+  return gender === target
+}
+
+const currentList = computed(() => {
+  const list = activeType.value === 'video' ? videos.value : images.value
+  // 视频模板与聊天页的视频列表保持同一口径：不分性别，接口返回的全部展示。
+  if (activeType.value === 'video') return list
+  return list.filter(matchesGender)
+})
 const selectedItem = computed(() => currentList.value[selectedIndex.value] || null)
 const selectedUrl = computed(() => itemCover(selectedItem.value))
 const selectedVideoUrl = computed(() =>

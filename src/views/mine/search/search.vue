@@ -217,6 +217,15 @@ const applyCachedHotWords = () => {
 const SEARCH_STATE_KEY = 'searchPageState'
 const SEARCH_SCROLL_KEY = 'searchPageScroll'
 
+const resetSearchScroll = () => {
+  try {
+    sessionStorage.removeItem(SEARCH_SCROLL_KEY)
+  } catch {
+    // 隐私模式等无法写入时，仍然重置当前页面位置
+  }
+  window.scrollTo({ top: 0, behavior: 'auto' })
+}
+
 const saveSearchState = () => {
   try {
     if (!isSearch.value) {
@@ -253,9 +262,10 @@ const restoreSearchState = () => {
     hasMore.value = Boolean(saved.hasMore)
     page.value = Number(saved.page) || 1
     isSearch.value = true
-    restoredScrollTop.value = Number(saved.scrollTop)
-      || Number(sessionStorage.getItem(SEARCH_SCROLL_KEY))
-      || 0
+    const savedScrollTop = Number(saved.scrollTop)
+    restoredScrollTop.value = Number.isFinite(savedScrollTop) && savedScrollTop >= 0
+      ? savedScrollTop
+      : Number(sessionStorage.getItem(SEARCH_SCROLL_KEY)) || 0
     return true
   } catch {
     return false
@@ -365,6 +375,7 @@ const refreshHotSearch = async() => {
 // 搜索角色数据
 const querySearchData = (data) => {
   console.log('搜索数据:', data)
+  resetSearchScroll()
   hasMore.value = data.has_more
   page.value = data.page
   dataArr.value = data.characters
@@ -374,6 +385,7 @@ const querySearchData = (data) => {
 
 // 清空搜索
 const clickClear = () => {
+  resetSearchScroll()
   searchText.value = ''
   dataArr.value = initDataArr.value
   isSearch.value = false

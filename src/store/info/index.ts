@@ -4,6 +4,17 @@ import { defineStore } from 'pinia'
 import type { Chat, MessageType1, MessageType2 } from '@/definition/chat'
 import { cloneDeep } from 'lodash-es'
 
+const isValidMemoryLimit = (value: unknown) => {
+  const limit = Number(value)
+  return Number.isFinite(limit) && limit > 0
+}
+
+// 进入剧场聊天模式前正在看的普通会话。
+// 剧场会话是临时挂进 chatArr 的，离开聊天页 / 剧场时会整体移除；
+// 移除后必须回到用户进入剧场前的那个普通会话，而不是 chatArr 里的第一条，
+// 否则用户以为还在原来的聊天里，之后的礼物等消息会写进临时剧场会话，随后丢失。
+let lastNormalConversationBeforeStory = ''
+
 const characterInfoHook = defineStore('info', {
   state: () => ({
     chatArr: [], // 所有聊天会话历史数组
@@ -33,11 +44,16 @@ const characterInfoHook = defineStore('info', {
     // 用户真正保存过模型/记忆的会话。系统自动补的默认值不算，
     // 用来判断开启全局时要不要把当前选择同时落到会话。
     explicitConversationModels: {} as Record<string, boolean>,
+    // 不在 chatArr 里的会话（例如故事会话）也需要保存自己的基础模型。
+    conversationModelSnapshots: {} as Record<string, string>,
     explicitConversationMemoryLimits: {} as Record<string, boolean>,
     // 某个会话是否退出全局模型/记忆套用；不存在或 false = 跟随全局。
     conversationGlobalModelDisabled: {} as Record<string, boolean>,
     // 自动生图全局默认值：一旦开启不会被单个会话关闭操作清除。
     autoGenGlobalEnabled: false,
+    // 不在会话列表里的会话（例如只在剧场里的故事会话）自己的自动生图开关。
+    // 会话在 chatArr 里时以 item.auto_gen 为准，这里只做兜底。
+    conversationAutoGenOverrides: {} as Record<string, boolean>,
     model: '',
     searchHistory: [], // 搜索历史
     cloneData: {}, // 创建oc数据
@@ -109,11 +125,23 @@ const characterInfoHook = defineStore('info', {
       this.unreadCounts[conversationId] = Number(this.unreadCounts[conversationId] || 0) + 1
     },
     // 剧场 → 聊天模式：把剧场会话临时挂进会话列表，聊天页就能按普通会话渲染气泡。
-    // 带 isStorySession 标记：左侧会话列表和「进入角色聊天」的查找都会跳过它；
-    // 离开聊天页时再移除，避免在本地会话列表里留下副本。
-    activateStoryChat(newChat: Chat) {
-      this.chatArr = this.chatArr.filter((item: any) => !item.isStorySession)
-      this.chatArr.unshift(newChat)
+    // 最多保留最近 3 个剧场会话，A/B/C 切换时各自的聊天实例可以继续复用。
+    // moveToFirst 只在剧场有明确的聊天返回入口时开启；从 Story 流直接进入聊天
+    // 没有聊天返回目标，临时会话不应抢到聊天列表顶部。
+    activateStoryChat(newChat: Chat, { moveToFirst = true }: { moveToFirst?: boolean } = {}) {
+      // 记下进入剧场聊天前正在看的普通会话，退出剧场会话时回到这里。
+      const previousConversationId = String(this.curConversationId || '')
+      const previousIsNormal = this.chatArr.some(
+        (item: any) => !item.isStorySession && item.init?.conversation === previousConversationId
+      )
+      if (previousIsNormal) lastNormalConversationBeforeStory = previousConversationId
+      const storyChats = this.chatArr
+        .filter((item: any) => item.isStorySession && item.storySessionId !== newChat.storySessionId)
+        .slice(0, 2)
+      const normalChats = this.chatArr.filter((item: any) => !item.isStorySession)
+      this.chatArr = moveToFirst
+        ? [newChat, ...storyChats, ...normalChats]
+        : [...normalChats, ...storyChats, newChat]
       this.curConversationId = newChat.init.conversation
       this.markConversationRead(newChat.init.conversation)
     },
@@ -125,8 +153,15 @@ const characterInfoHook = defineStore('info', {
       if (remaining.length === this.chatArr.length) return
       this.chatArr = remaining
       if (hadActive) {
-        this.curConversationId = remaining[0]?.init.conversation ?? ''
+        const remembered = remaining.find(
+          (item: any) => item.init?.conversation === lastNormalConversationBeforeStory
+        )
+        this.curConversationId = remembered?.init.conversation
+          ?? remaining[0]?.init.conversation
+          ?? ''
+        this.markConversationRead(this.curConversationId)
       }
+      lastNormalConversationBeforeStory = ''
     },
     addChat(newChat: Chat) {
       // 新会话在全局开启时，先把当时的全局值写成本会话原本值。
@@ -134,7 +169,7 @@ const characterInfoHook = defineStore('info', {
       // 复制顶层对象，避免为了写入本地快照而污染调用方持有的 newChat。
       const chat = { ...newChat } as any
       const conversationId = chat.init?.conversation
-      if (conversationId && this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+      if (conversationId && this.allCharactersModelId && isValidMemoryLimit(this.allCharactersMemoryLimit)) {
         chat.model = this.allCharactersModelId
         this.conversationMemoryLimits[conversationId] = Number(this.allCharactersMemoryLimit)
       }
@@ -149,20 +184,21 @@ const characterInfoHook = defineStore('info', {
     getConversationModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      const localModel = target?.model || ''
+      const localModel = target?.model || this.conversationModelSnapshots[id] || ''
       if (this.conversationGlobalModelDisabled[id]) return localModel
       return this.allCharactersModelId || localModel
     },
     getConversationBaseModel(conversationId = '') {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
-      return target?.model || ''
+      return target?.model || this.conversationModelSnapshots[id] || ''
     },
     setConversationModel(modelId: string, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
       if (!id || !modelId) return
       const target = this.chatArr.find((item) => item.init?.conversation === id) as any
       if (target) target.model = modelId
+      this.conversationModelSnapshots[id] = modelId
       this.model = modelId
       if (explicit) this.explicitConversationModels[id] = true
     },
@@ -172,6 +208,8 @@ const characterInfoHook = defineStore('info', {
     },
     setConversationAutoGen(conversationId = '', enabled = false) {
       const id = conversationId || this.curConversationId
+      if (!id) return
+      this.conversationAutoGenOverrides[id] = Boolean(enabled)
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target) {
         target.auto_gen = Boolean(enabled)
@@ -180,6 +218,8 @@ const characterInfoHook = defineStore('info', {
     },
     enableAutoGenForAll() {
       this.autoGenGlobalEnabled = true
+      // 「套用到所有角色」优先于单个会话之前的选择
+      this.conversationAutoGenOverrides = {}
       this.chatArr.forEach((item: any) => {
         // 重新选择「Apply to all characters」时要撤销此前的单会话关闭标记；
         // 否则该会话虽然重新确认开启全局，右侧栏再次打开仍会被旧的
@@ -192,10 +232,25 @@ const characterInfoHook = defineStore('info', {
       const id = conversationId || this.curConversationId
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target?.auto_gen !== undefined) return Boolean(target.auto_gen)
+      // 故事会话不在 chatArr 里，用按会话存的选择兜底。
+      // 必须用 `in` / 直接读取，不能 hasOwnProperty：Vue 的 computed 不会通过
+      // hasOwnProperty 追踪 key 的新增/删除，故事设置里的自动生图开关会不刷新。
+      if (id && id in this.conversationAutoGenOverrides) {
+        return Boolean(this.conversationAutoGenOverrides[id])
+      }
       return Boolean(this.autoGenGlobalEnabled)
+    },
+    hasConversationAutoGenState(conversationId = '') {
+      const id = conversationId || this.curConversationId
+      if (!id) return false
+      const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
+      if (target?.auto_gen !== undefined) return true
+      return id in this.conversationAutoGenOverrides
     },
     markConversationAutoGenDisabled(conversationId = '') {
       const id = conversationId || this.curConversationId
+      if (!id) return
+      this.conversationAutoGenOverrides[id] = false
       const target = this.chatArr.find((item: any) => item.init?.conversation === id) as any
       if (target) {
         target.auto_gen = false
@@ -210,9 +265,10 @@ const characterInfoHook = defineStore('info', {
       }
     },
     applyModelToAll(modelId: string | null, memoryLimit: number | null = null) {
+      const normalizedMemoryLimit = Number(memoryLimit)
       this.allCharactersModelId = modelId || null
-      this.allCharactersMemoryLimit = modelId && Number.isFinite(Number(memoryLimit))
-        ? Number(memoryLimit)
+      this.allCharactersMemoryLimit = modelId && isValidMemoryLimit(normalizedMemoryLimit)
+        ? normalizedMemoryLimit
         : null
     },
     clearModelForAll() {
@@ -241,14 +297,19 @@ const characterInfoHook = defineStore('info', {
     freezeExistingGlobalConversations(
       excludeConversationId = '',
       fallbackModelId: string | null = null,
-      fallbackMemoryLimit: number | null = null
+      fallbackMemoryLimit: number | null = null,
+      conversationIds: string[] | null = null
     ) {
       const excludedId = String(excludeConversationId || '')
+      // 只冻结真正参与过服务端恢复的会话；否则恢复列表里被过滤掉的会话
+      // 也会被本地打上 disabled 标记，本地和服务端状态就对不上了。
+      const allowedIds = Array.isArray(conversationIds) ? new Set(conversationIds) : null
       this.chatArr.forEach((item: any) => {
         const id = item?.init?.conversation
         if (!id || id === excludedId) return
+        if (allowedIds && !allowedIds.has(id)) return
         if (!item.model && fallbackModelId) item.model = fallbackModelId
-        if (!this.conversationMemoryLimits[id] && Number(fallbackMemoryLimit) > 0) {
+        if (!isValidMemoryLimit(this.conversationMemoryLimits[id]) && isValidMemoryLimit(fallbackMemoryLimit)) {
           this.conversationMemoryLimits[id] = Number(fallbackMemoryLimit)
         }
         this.conversationGlobalModelDisabled[id] = true
@@ -258,7 +319,7 @@ const characterInfoHook = defineStore('info', {
     getConversationMemoryLimit(conversationId = '') {
       const id = conversationId || this.curConversationId
       if (this.conversationGlobalModelDisabled[id]) return Number(this.conversationMemoryLimits[id] || 0)
-      if (this.allCharactersModelId && this.allCharactersMemoryLimit !== null) {
+      if (this.allCharactersModelId && isValidMemoryLimit(this.allCharactersMemoryLimit)) {
         return Number(this.allCharactersMemoryLimit)
       }
       return Number(this.conversationMemoryLimits[id] || 0)
@@ -269,7 +330,7 @@ const characterInfoHook = defineStore('info', {
     },
     setConversationMemoryLimit(limit: number, conversationId = '', explicit = true) {
       const id = conversationId || this.curConversationId
-      if (!id || !Number.isFinite(Number(limit))) return
+      if (!id || !isValidMemoryLimit(limit)) return
       this.conversationMemoryLimits[id] = Number(limit)
       if (explicit) this.explicitConversationMemoryLimits[id] = true
     },
@@ -385,6 +446,7 @@ const characterInfoHook = defineStore('info', {
       this.curConversationId = ''
       this.unreadCounts = {}
       this.conversationMemoryLimits = {}
+      this.conversationModelSnapshots = {}
       this.explicitConversationModels = {}
       this.explicitConversationMemoryLimits = {}
       this.conversationGlobalModelDisabled = {}
@@ -590,7 +652,16 @@ const characterInfoHook = defineStore('info', {
         this.conversationMemoryLimits = {};
         this.explicitConversationModels = {};
         this.explicitConversationMemoryLimits = {};
+        this.conversationModelSnapshots = {};
         this.conversationGlobalModelDisabled = {};
+        this.autoGenGlobalEnabled = false;
+        this.conversationAutoGenOverrides = {};
+        // 清理旧版本曾使用的全局自动生图 localStorage 状态；全局状态现在只由本 store 持久化。
+        try {
+          localStorage.removeItem('chat-auto-gem-all-characters');
+        } catch {
+          // 隐私模式等场景无法访问 localStorage 时忽略
+        }
         this.searchHistory = [];
         this.cloneData = {};
       }catch(err){

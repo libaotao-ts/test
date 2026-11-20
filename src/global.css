@@ -29,6 +29,21 @@ html.stable-scrollbar::-webkit-scrollbar {
 }
 
 /**
+ * 创作中心：隐藏整页滚动条（class 由 create.vue 在停留本页期间挂载/卸载）。
+ *
+ * 和探索页的 .stable-scrollbar 效果相同，但用独立类名：两页都通过 keep-alive
+ * 缓存，各自在 deactivate 时摘自己的类，共用一个类名会互相把对方的样式摘掉。
+ * 只隐藏滚动条本身，页面仍可正常滚动。
+ */
+html.create-page-scrollbar-hidden {
+  scrollbar-width: none; /* Firefox */
+}
+
+html.create-page-scrollbar-hidden::-webkit-scrollbar {
+  display: none; /* Chrome / Edge / Safari */
+}
+
+/**
  * 页面级（document）滚动条的深色细条样式。
  *
  * 用途：给「整页滚动」的页面挂上，替换浏览器原生的浅色粗滚动条 —— 在深色主题下

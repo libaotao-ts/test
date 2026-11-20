@@ -162,21 +162,103 @@ const clickBack = () => {
 // })
 const curClone = ref(null)
 const ocArr = ref([])
-const initData = async() => {
-  // 等待 store 从 IndexedDB 恢复持久化数据
-  await store.$hydrate()
-  // 优先从 store 读取（避免 URL 查询参数过长导致 HTTP 431）
-  if (store.curClone) {
-    curClone.value = store.curClone
-  } else if (route.query.curClone) {
-    // 兼容旧方式：直接从 URL 访问时的回退
-    curClone.value = JSON.parse(route.query.curClone)
+
+const readClonePreview = () => {
+  try {
+    const raw = sessionStorage.getItem('create-clone-preview')
+    if (!raw) return null
+    const preview = JSON.parse(raw)
+    const characterId = String(route.query.characterId || '')
+    if (characterId && String(preview.characterId || preview.character?.uuid || preview.character?.character_id || preview.character?.id || '') !== characterId) return null
+    return preview
+  } catch (error) {
+    console.warn('读取复制预览数据失败:', error)
+    return null
   }
-  if (store.ocArr?.length) {
-    ocArr.value = store.ocArr
-  } else if (route.query.ocArr) {
-    // 兼容旧方式：直接从 URL 访问时的回退
-    ocArr.value = JSON.parse(route.query.ocArr)
+}
+
+const normalizeCloneCharacter = (data) => {
+  if (!data || typeof data !== 'object') return null
+  return {
+    ...data,
+    uuid: String(data.uuid || data.character_id || data.id || ''),
+    name: data.name || data.theme || '',
+    theme: data.theme || data.name || '',
+    avatar: data.avatar || data.cover || '',
+    cover: data.cover || data.avatar || '',
+    gender: String(data.gender || 'female').toLowerCase(),
+    greeting: data.greeting || '',
+    bio: data.bio || data.intro || '',
+    description: data.description || '',
+    personality: Array.isArray(data.personality)
+      ? data.personality
+      : (data.personality ? [data.personality] : [])
+  }
+}
+
+const applyCloneCharacter = (data) => {
+  const normalized = normalizeCloneCharacter(data)
+  if (normalized) curClone.value = normalized
+}
+
+const applyCloneList = (list) => {
+  ocArr.value = (Array.isArray(list) ? list : [])
+    .map(normalizeCloneCharacter)
+    .filter(Boolean)
+}
+
+const initData = async() => {
+  const characterId = String(route.query.characterId || '')
+  const preview = readClonePreview()
+  // 首帧优先读 sessionStorage，保证点击后立即进入预览页，不被 store 恢复阻塞。
+  if (preview?.character) applyCloneCharacter(preview.character)
+  if (preview?.characters?.length) applyCloneList(preview.characters)
+
+  if (!curClone.value && store.curClone && (!characterId || String(store.curClone.uuid || store.curClone.character_id || store.curClone.id || '') === characterId)) {
+    applyCloneCharacter(store.curClone)
+  }
+  if (!ocArr.value.length && store.ocArr?.length) applyCloneList(store.ocArr)
+
+  // 后台恢复 store，仅在页面仍没有数据时补充。
+  await store.$hydrate()
+  await mainStore.$hydrate?.()
+  if (!curClone.value) {
+    if (store.curClone && (!characterId || String(store.curClone.uuid || store.curClone.character_id || store.curClone.id || '') === characterId)) {
+      applyCloneCharacter(store.curClone)
+    } else if (route.query.curClone) {
+      try {
+        applyCloneCharacter(JSON.parse(route.query.curClone))
+      } catch (error) {
+        console.warn('解析复制模板参数失败:', error)
+      }
+    }
+  }
+  if (!ocArr.value.length) {
+    if (store.ocArr?.length) {
+      applyCloneList(store.ocArr)
+    } else if (route.query.ocArr) {
+      try {
+        applyCloneList(JSON.parse(route.query.ocArr))
+      } catch (error) {
+        console.warn('解析复制模板列表参数失败:', error)
+      }
+    }
+  }
+
+  if (!curClone.value && characterId && user.value?.user_id) {
+    try {
+      const res = await queryCharacter({
+        userId: user.value.user_id,
+        characterId: [characterId]
+      })
+      const info = Array.isArray(res) ? res[0] : null
+      if (info?.uuid) {
+        applyCloneCharacter(info)
+        store.curClone = info
+      }
+    } catch (error) {
+      console.error('获取复制模板详情失败:', error)
+    }
   }
 }
 watch(
@@ -228,7 +310,7 @@ const clickCreate = async() => {
     customClass: 'el-custom-loading'
   })
   try {
-    // 重新拉取模板最新数据，拿到新的签名 URL（旧的签名 URL 可能已过期）
+  // 重新拉取模板最新数据，拿到新的签名 URL（旧的签名 URL 可能已过期）
     let freshData = curClone.value
     try {
       const res = await queryCharacter({
@@ -237,13 +319,18 @@ const clickCreate = async() => {
       })
       const info = Array.isArray(res) ? res[0] : null
       if (info?.uuid) {
-        freshData = { ...curClone.value, ...info }
+        freshData = normalizeCloneCharacter({ ...curClone.value, ...info })
       }
     } catch (error) {
       console.warn('重新拉取模板数据失败，使用原数据:', error)
     }
 
     store.setCloneData(freshData)
+    try {
+      sessionStorage.removeItem('create-clone-preview')
+    } catch {
+      // ignore storage cleanup errors
+    }
     // 透传来源页，保证创建页的返回按钮回到最初进入的位置
     const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : route.fullPath
     router.push({

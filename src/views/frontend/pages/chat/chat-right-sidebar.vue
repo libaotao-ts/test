@@ -1,109 +1,69 @@
 <template>
-  <div class="chat-right-sidebar-wrapper">
+  <div ref="sidebarRootRef" class="chat-right-sidebar-wrapper">
     <!-- Right sidebar -->
     <div class="sidebar-body">
-    <div class="mt-0 right_sidebar_logo">
-      <!-- 顶部大图 -->
-      <figure class="avatar avatar-xl">
-        <img :src="displayCharacter.cover || displayCharacter.avatar" :alt="t('chat.imageAlt')" @error="handleMediaError" />
-      </figure>
-
-      <!-- 具体信息 -->
-      <div class="chat-member-details">
-        <!-- 角色信息 -->
-        <div class="member-details">
-          <ul>
-            <li class="info-name">
-              <div class="left">
-                {{ displayCharacter.name || displayCharacter.theme }}
-                <img :src="genderImg(displayCharacter.gender)" alt="" />
-              </div>
-              <div class="pointer" @click="gotoRole">{{ $t('chat.profile') }} ></div>
-            </li>
-            <li class="intro text-ellipsis">
-              <span>{{ $t('chat.intro') }}</span>
-              {{ displayCharacter.bio }}
-            </li>
-            <li class="tags">
-              <div class="item" v-for="(item, index) in (displayCharacter.personality || [])" :key="index">
-                {{ item }}
-              </div>
-            </li>
-          </ul>
+    <section class="sidebar-character-header" v-if="displayCharacter.uuid">
+      <div class="character-summary">
+        <figure class="avatar avatar-xl character-avatar">
+          <img :src="displayCharacter.avatar || displayCharacter.cover" :alt="t('chat.imageAlt')" @error="handleMediaError" />
+        </figure>
+        <div class="character-summary-copy">
+          <div class="character-name-row">
+            <h1>
+              <span ref="characterNameRef" class="character-name-text"><span ref="characterNameTextRef">{{ characterNameText }}</span><img class="character-gender-icon" :src="genderImg(displayCharacter.gender)" alt="" /></span>
+            </h1>
+            <button type="button" class="profile-link" @click="gotoRole">
+              {{ $t('chat.profile') }} <span aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div v-if="characterMetaText" class="character-meta">{{ characterMetaText }}</div>
         </div>
       </div>
-    </div>
-    <div class="auto-gem-toggle-row">
-      <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
-      <button
-        type="button"
-        class="auto-gem-toggle"
-        :class="{ active: autoGemEnabled }"
-        :aria-pressed="autoGemEnabled"
-        :aria-label="$t('chat.sceneToImageAuto')"
-        @click="toggleAutoGem"
+
+      <p
+        ref="characterIntroRef"
+        class="character-intro"
+        :class="{ expanded: characterIntroExpanded, 'is-collapsible': characterIntroOverflow }"
+        :role="characterIntroOverflow ? 'button' : undefined"
+        :tabindex="characterIntroOverflow ? 0 : undefined"
+        :aria-expanded="characterIntroOverflow ? characterIntroExpanded : undefined"
+        @click="toggleCharacterIntro"
+        @keydown.enter.prevent="toggleCharacterIntro"
       >
-        <span class="auto-gem-toggle-thumb"></span>
-      </button>
-    </div>
-    <button
-      type="button"
-      class="character-sidebar-action character-report-btn"
-      :aria-label="$t('chat.report.button')"
-      @click="openReportDialog"
-    >
-      <svg
-        t="1792397242643"
-        class="character-sidebar-action-icon"
-        viewBox="0 0 1024 1024"
-        version="1.1"
-        xmlns="http://www.w3.org/2000/svg"
-        p-id="6744"
-        width="20"
-        height="20"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor" p-id="6745"></path>
-      </svg>
-      <span>{{ $t('chat.report.button') }}</span>
-    </button>
-    <button
-      type="button"
-      class="character-sidebar-action character-share-btn"
-      :aria-label="$t('role.shareCharacter')"
-      @click="shareCharacter"
-    >
-      <svg
-        t="1792396568603"
-        class="character-sidebar-action-icon"
-        viewBox="0 0 1233 1024"
-        version="1.1"
-        xmlns="http://www.w3.org/2000/svg"
-        p-id="5744"
-        width="20"
-        height="20"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor" p-id="5745"></path>
-      </svg>
-      <span>{{ $t('role.shareCharacter') }}</span>
-    </button>
-    <!-- 自动生成图片弹框 -->
-    <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
-      <div class="auto-gem-dialog" role="dialog" aria-modal="true">
-        <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
-        <label class="auto-gem-all-characters">
-          <input v-model="applyAutoGemToAll" type="checkbox" />
-          <span>{{ $t('chat.applyToAllCharacters') }}</span>
-        </label>
-        <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
-          {{ $t('chat.enableAutoImage') }}
+        <span class="character-intro-label">{{ $t('chat.intro') }}：</span>{{ displayCharacter.bio }}
+        <button
+          v-if="characterIntroOverflow"
+          type="button"
+          class="character-intro-expand-button"
+          :aria-label="$t(characterIntroExpanded ? 'persona.showLess' : 'persona.showMore')"
+          :aria-expanded="characterIntroExpanded"
+          @click.stop="toggleCharacterIntro"
+        >
+          <span class="character-intro-expand-chevron" aria-hidden="true">⌄</span>
         </button>
+      </p>
+      <div v-if="displayCharacter.personality?.length" class="character-tags">
+        <span v-for="(item, index) in displayCharacter.personality" :key="index" class="character-tag">
+          {{ item }}
+        </span>
       </div>
-      <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
-    </div>
+    </section>
+    <!-- 自动生成图片弹框 -->
+    <Teleport to="body">
+      <div v-if="showAutoGemDialog" class="auto-gem-dialog-mask" @click.self="cancelAutoGemDialog">
+        <div class="auto-gem-dialog" role="dialog" aria-modal="true">
+          <p class="auto-gem-dialog-text">{{ $t('chat.sceneToImageDescription') }}</p>
+          <label class="auto-gem-all-characters">
+            <input v-model="applyAutoGemToAll" type="checkbox" />
+            <span>{{ $t('chat.applyToAllCharacters') }}</span>
+          </label>
+          <button type="button" class="auto-gem-confirm" @click="confirmAutoGemDialog">
+            {{ $t('chat.enableAutoImage') }}
+          </button>
+        </div>
+        <button type="button" class="auto-gem-dialog-close" :aria-label="$t('common.close')" @click="cancelAutoGemDialog">×</button>
+      </div>
+    </Teleport>
     <Teleport to="body">
       <div v-if="showReportDialog" class="report-dialog-mask" @click.self="closeReportDialog">
         <section
@@ -186,274 +146,276 @@
         </section>
       </div>
     </Teleport>
-  </div>
-  <!-- 栏目 -->
-  <div class="right-sidebar-head share-media">
-    <div class="about-media-tabs" style="border: none">
-      <!-- 选择标签 -->
-      <nav class="functional-tabs">
-        <div class="nav nav-tabs" id="nav-tab">
-           <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'persona' }"
-            @click="activeTab = 'persona'"
-            id="nav-profile-tab3"
-            data-bs-toggle="tab"
-            href="#your-persona"
-          >
-            {{ $t('chat.chatPersona') }}
-          </a>
+    <div class="right-sidebar-head share-media" v-if="displayCharacter.uuid">
+      <div class="about-media-tabs">
+        <nav class="functional-tabs" aria-label="Chat sidebar sections">
+          <div class="nav nav-tabs" id="nav-tab">
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'persona' }"
+              @click.prevent="selectTab('persona')"
+              href="#your-persona"
+            >
+              {{ $t('chat.chatPersona') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'official' }"
+              @click.prevent="selectTab('official')"
+              href="#official-tab"
+            >
+              {{ $t('chat.official') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'gallary' }"
+              @click.prevent="selectTab('gallary')"
+              href="#gallary-image"
+            >
+              {{ $t('chat.gallery') }}
+            </a>
+            <a
+              class="nav-item nav-link"
+              :class="{ active: activeTab === 'video' }"
+              @click.prevent="selectTab('video')"
+              href="#video-tab"
+            >
+              {{ $t('chat.video') }}
+            </a>
+          </div>
+        </nav>
 
-          <a
-            class="nav-item nav-link"
+        <div class="tab-content" id="nav-tabContent">
+          <div
+            class="tab-pane fade show"
             :class="{ active: activeTab === 'official' }"
-            @click="activeTab = 'official'"
-            id="nav-official-tab"
-            data-bs-toggle="tab"
-            href="#official-tab"
+            id="official-tab"
           >
-            {{ $t('chat.official') }}
-          </a>
-
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'gallary' }"
-            @click="activeTab = 'gallary'"
-            id="nav-home-tab"
-            data-bs-toggle="tab"
-            href="#gallary-image"
-            ref="rightNav1"
-          >
-            {{ $t('chat.gallery') }}
-          </a>
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'video' }"
-            @click="activeTab = 'video'"
-            id="nav-video-tab"
-            data-bs-toggle="tab"
-            href="#video-tab"
-          >
-            {{ $t('chat.video') }}
-          </a>
-          <a
-            class="nav-item nav-link"
-            :class="{ active: activeTab === 'role' }"
-            @click="activeTab = 'role'"
-            id="nav-profile-tab2"
-            data-bs-toggle="tab"
-            href="#role-play"
-            v-if="displayCharacter.role_play"
-          >
-            {{ $t('chat.rolePlay') }}
-          </a>
-
-        </div>
-      </nav>
-      <!-- 标签内容 -->
-      <div class="tab-content pt-0" id="nav-tabContent">
-        <!-- 官方 -->
-        <div
-          class="tab-pane fade show"
-          :class="{ active: activeTab === 'official' }"
-          id="official-tab"
-        >
-          <div class="gallary-image">
-            <!-- 一键解锁横幅：原来用 unlock.png（英文文案烧在图里），改成文案 + 样式，跟着语言切换 -->
-            <div
-              class="unlock pointer"
-              @click="clickUnlockAll"
-              v-if="isUnlockAllBtn"
-              role="button"
-              :aria-label="$t('unlock.unlockPhotos')"
-            >
-              <span class="unlock-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
-                  <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
-                </svg>
-              </span>
-              <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
-              <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
+            <div v-if="officialDescriptionText" class="official-description">
+              {{ officialDescriptionText }}
             </div>
-            <div class="gallary-container">
+            <div v-if="officialPhotos.length" class="gallary-image official-photo-grid">
               <div
-                @click="clickPhoto(i, true, index)"
-                class="item pointer"
-                v-for="(i, index) in officialPhotos"
-                :key="i.sku"
+                v-if="isUnlockAllBtn"
+                class="unlock pointer"
+                @click="clickUnlockAll"
+                role="button"
+                :aria-label="$t('unlock.unlockPhotos')"
               >
-                <div class="mask" v-if="!i.large">
-                  <UnlockBadge class="unlock-badge-box" />
-                </div>
-                <!-- .noreload：错误交给 handleMediaError 走接口换新签名地址，
-                     不让 v-lazyload 内部的整页刷新把刚拿到的新地址丢掉 -->
-                <img v-lazyload.noreload="i.large" alt="" v-if="i.large" @error="handleMediaError" />
-                <img v-lazyload.noreload="i.blur" alt="" v-else @error="handleMediaError" />
-                <!-- 下载按钮（官方只能下载） -->
-                <!-- <div class="download-btn pointer" style="right:10px" @click.stop="downloadMedia(i.large || i.blur)">↓</div> -->
-                <!-- Make it Move button - only on unlocked photos -->
-                <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
-                  <img src="@/assets/pic/move_img.png" alt="">
-                  <span>{{ $t('chat.makeItMove') }}</span>
-                </div>
+                <span class="unlock-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+                    <path d="M8 10.5V7.8A4 4 0 0 1 16 7.8v2.7"></path>
+                  </svg>
+                </span>
+                <span class="unlock-text">{{ $t('unlock.unlockPhotos') }}</span>
+                <span class="unlock-action">{{ $t('unlock.unlockAllButton') }}</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 相簿（聊天生成的图片） -->
-        <div
-          class="tab-pane fade"
-          :class="{ active: activeTab === 'gallary' }"
-          id="gallary-image"
-        >
-          <div class="gallary-image">
-            <div class="gallary-container">
-              <div
-                @click="clickGalleryImage(i, index)"
-                class="item pointer"
-                v-for="(i, index) in galleryImages"
-                :key="i.task_id || ('gallery-' + index)"
-              >
-                <!-- 下载 / 删除按钮 -->
-                <!-- <div class="download-btn pointer" @click.stop="downloadMedia(i.large)">↓</div> -->
-                <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
-                <!-- .noreload：同「官方图片」区，错误统一交给 handleMediaError 处理 -->
-                <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
-                <div v-if="i.paid === false" class="gallery-paid-overlay pointer" @click.stop="router.push(getStorePath())">
-                  <UnlockBadge class="gallery-paid-unlock-badge" />
-                  <span>{{ $t('chat.getPro') }}</span>
-                </div>
-                <div class="make-it-move pointer" @click.stop="makeItMove(i)">
-                  <img src="@/assets/pic/move_img.png" alt="">
-                  <span>{{ $t('chat.makeItMove') }}</span>
-                </div>
-              </div>
-            </div>
-            <!-- 加载中不显示「没有图片」，避免把 loading 误报成空 -->
-            <div class="video-empty" v-if="!galleryImages.length && !isMediaLoading">
-              {{ $t('chat.noImage') }}
-            </div>
-          </div>
-        </div>
-
-        <!-- 影片（聊天生成的视频） -->
-        <div class="tab-pane fade" :class="{ active: activeTab === 'video' }" id="video-tab">
-          <div class="video-container">
-            <div
-              class="item"
-              v-for="(v, index) in galleryVideos"
-              :key="v.task_id || ('video-' + index)"
-            >
-              <!-- 下载 / 删除视频 -->
-              <!-- <div class="download-btn pointer" @click.stop="downloadMedia(v.video)">↓</div> -->
-              <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
-              <video :src="v.video" controls></video>
-            </div>
-            <!-- 加载中不显示「没有视频」，同上 -->
-            <div class="video-empty" v-if="!galleryVideos.length && !isMediaLoading">
-              {{ $t('chat.noVideo') }}
-            </div>
-          </div>
-        </div>
-
-        <!-- roleplay  -->
-        <div class="tab-pane fade" :class="{ active: activeTab === 'role' }" id="role-play">
-          <div class="role-play-item" v-for="i in (displayCharacter.role_play || [])" :key="i.uuid || i.name">
-            <div class="role-play-item-box">
-              <!-- 左侧图片 -->
-              <div class="item-box-left">
-                <div class="left-img-box"><img v-lazyload="i.cover" alt="" /></div>
-              </div>
-              <!-- 右侧内容 -->
-              <div class="item-box-right">
-                <!-- 角色名 -->
-                <div class="role-play-item-name">
-                  {{ i.name || i.theme }}
-                  <img :src="genderImg(i.gender)" alt="" />
-                </div>
-                <!-- 角色标签 -->
-                <div class="role-play-item-tags">
-                  <div class="item" v-for="(item, index) in i.personality" :key="index">
-                    {{ item }}
+              <div class="gallary-container">
+                <div
+                  v-for="(i, index) in officialPhotos"
+                  :key="i.sku"
+                  class="item pointer"
+                  @click="clickPhoto(i, true, index)"
+                >
+                  <div v-if="!i.large" class="mask"><UnlockBadge class="unlock-badge-box" /></div>
+                  <img v-if="i.large" v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
+                  <img v-else v-lazyload.noreload="i.blur" alt="" @error="handleMediaError" />
+                  <div v-if="i.large" class="make-it-move pointer" @click.stop="makeItMove(i)">
+                    <img src="@/assets/pic/move_img.png" alt="">
+                    <span>{{ $t('chat.makeItMove') }}</span>
                   </div>
                 </div>
-                <!-- 角色介绍 -->
-                <div class="role-play-item-intro">
-                  {{ i.bio }}
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="tab-pane fade show"
+            :class="{ active: activeTab === 'gallary' }"
+            id="gallary-image"
+          >
+            <div class="gallary-image">
+              <div class="gallary-container">
+                <div
+                  v-for="(i, index) in galleryImages"
+                  :key="i.task_id || ('gallery-' + index)"
+                  class="item pointer"
+                  @click="clickGalleryImage(i, index)"
+                >
+                  <div class="delete-btn pointer" @click.stop="deletePhoto(i)">×</div>
+                  <img v-lazyload.noreload="i.large" alt="" @error="handleMediaError" />
+                  <div v-if="i.paid === false" class="gallery-paid-overlay pointer" @click.stop="router.push(getStorePath())">
+                    <UnlockBadge class="gallery-paid-unlock-badge" />
+                    <span>{{ $t('chat.getPro') }}</span>
+                  </div>
+                  <div class="make-it-move pointer" @click.stop="makeItMove(i)">
+                    <img src="@/assets/pic/move_img.png" alt="">
+                    <span>{{ $t('chat.makeItMove') }}</span>
+                  </div>
                 </div>
-                <!-- 按钮 -->
-                <div class="role-play-item-btn pointer" @click="enterCharacterChatPage(i, chatArr)">
-                  {{ $t('chat.startChat') }}
+                <div v-if="!galleryImages.length && !isMediaLoading" class="video-empty">
+                  {{ $t('chat.noImage') }}
                 </div>
               </div>
             </div>
-
           </div>
-        </div>
-        <div class="tab-pane fade" :class="{ active: activeTab === 'persona' }" id="your-persona">
-          <!-- 加载中：什么都不显示或显示骨架屏/loading -->
+
+          <div
+            class="tab-pane fade show"
+            :class="{ active: activeTab === 'video' }"
+            id="video-tab"
+          >
+            <div class="video-container">
+              <div
+                v-for="(v, index) in galleryVideos"
+                :key="v.task_id || ('video-' + index)"
+                class="item pointer"
+                @click="openVideoPreview(v)"
+              >
+                <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
+                <!-- 卡片只做预览：不再用额外封面，直接展示视频自身的第一帧 -->
+                <video
+                  :src="v.video"
+                  muted
+                  playsinline
+                  preload="metadata"
+                  @loadedmetadata="seekVideoCoverFrame($event.currentTarget, false)"
+                ></video>
+                <span class="video-play-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"></path>
+                  </svg>
+                </span>
+              </div>
+              <div v-if="!galleryVideos.length && !isMediaLoading" class="video-empty">{{ $t('chat.noVideo') }}</div>
+            </div>
+          </div>
+
+          <div class="tab-pane fade show" :class="{ active: activeTab === 'persona' }" id="your-persona">
             <div v-if="!isPersonaLoaded" class="persona-loading">
               <el-icon class="generating-spin"><Loading /></el-icon>
               <span>{{ $t('common.loading') }}</span>
             </div>
-
-          <!-- 没有人设：创建人设 -->
-          <div v-else-if="!hasPersona" class="persona-empty">
-            <div class="empty-icon">✦</div>
-            <div class="empty-text">{{ $t('persona.noPersona') }}</div>
-            <div class="create-persona-btn pointer" @click="goCreatePersona">
-              {{ $t('persona.goCreate') }}
+            <div v-else-if="!hasPersona" class="persona-empty">
+              <div class="empty-icon">✦</div>
+              <div class="empty-text">{{ $t('persona.noPersona') }}</div>
+              <div class="create-persona-btn pointer" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
             </div>
-          </div>
-
-          <!-- 有人设：显示当前使用的人设 + 其他人设 -->
-          <div v-else-if="currentPersona" class="persona-current">
-            <div class="persona-avatar">
-              <img :src="currentPersona.avatar || currentPersona.cover" alt="" />
-            </div>
-            <div class="persona-name">{{ currentPersona.name }}</div>
-            <div class="persona-bio" v-if="currentPersona.bio">{{ currentPersona.bio }}</div>
-            <div
-              class="persona-tags"
-              v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
-            >
-              <div class="tag" v-for="(tag, idx) in currentPersona.personality" :key="idx">{{ tag }}</div>
-            </div>
-            <div class="edit-persona-btn pointer" @click="goEditPersona">{{ $t('persona.edit') }}</div>
-            <div class="edit-persona-btn pointer" :title="$t('persona.goCreate')" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
-            <!-- 其他人设（点击切换） -->
-            <div class="persona-others" v-if="otherPersonas.length">
-              <div class="others-title">{{ $t('persona.switchTitle') }}</div>
-              <div class="others-list">
-                <div
-                  class="other-item pointer"
-                  v-for="p in visibleOtherPersonas"
-                  :key="p.uuid"
-                  @click="switchPersona(p)"
-                  :title="p.name"
-                >
-                  <img :src="p.avatar || p.cover" alt="" />
+            <div v-else-if="currentPersona" class="persona-current">
+              <div class="persona-current-card">
+                <div class="persona-card-main">
+                  <div class="persona-avatar">
+                    <img :src="currentPersona.avatar || currentPersona.cover" alt="" @error="handlePersonaMediaError" />
+                  </div>
+                  <div class="persona-card-copy">
+                    <div class="persona-name-row">
+                      <div class="persona-name">{{ currentPersona.name }}</div>
+                      <button type="button" class="persona-edit-button" :aria-label="$t('persona.edit')" @click="goEditPersona">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div
+                      v-if="currentPersona.bio"
+                      ref="personaBioRef"
+                      class="persona-bio"
+                      :class="{ expanded: personaBioExpanded }"
+                    >
+                      {{ currentPersona.bio }}
+                      <button
+                        v-if="personaBioOverflow"
+                        type="button"
+                        class="persona-expand-button"
+                        :aria-label="$t(personaBioExpanded ? 'persona.showLess' : 'persona.showMore')"
+                        :aria-expanded="personaBioExpanded"
+                        @click="togglePersonaBio"
+                      >
+                        <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
+                        <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div
-                class="others-toggle pointer"
-                v-if="otherPersonas.length > 6"
-                @click="showAllPersonas = !showAllPersonas"
-              >
-                {{ showAllPersonas ? $t('persona.showLess') : $t('persona.showMore') }}
+                <div
+                  v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
+                  class="persona-tags"
+                >
+                  <div v-for="(tag, idx) in currentPersona.personality" :key="idx" class="tag">{{ tag }}</div>
+                </div>
+                <div class="persona-divider"></div>
+                <div class="persona-others">
+                  <div class="others-title">{{ $t('persona.switchTitle') }}</div>
+                  <div class="persona-switch-row">
+                    <button type="button" class="other-item create-other-item pointer" @click="goCreatePersona">
+                      <span aria-hidden="true">＋</span>
+                      <small>{{ $t('persona.goCreate') }}</small>
+                    </button>
+                    <div
+                      ref="personaOthersListRef"
+                      class="others-list"
+                      :class="{ 'is-dragging': personaOthersDragging }"
+                      @pointerdown="startPersonaOthersDrag"
+                    >
+                      <button
+                        v-for="p in personaSwitcherList"
+                        :key="p.uuid"
+                        type="button"
+                        class="other-item pointer"
+                        :class="{ active: p.uuid === currentPersona?.uuid }"
+                        @click="handlePersonaClick(p, $event)"
+                        :title="p.name"
+                      >
+                        <img :src="p.avatar || p.cover" alt="" draggable="false" @error="handlePersonaMediaError" />
+                        <small>{{ p.name }}</small>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Right sidebar -->
+    <!-- 偏好设置 / 通用操作只属于聊天人设栏，图片分类栏下不展示 -->
+    <template v-if="activeTab === 'persona'">
+      <section class="sidebar-preferences">
+        <h2>{{ $t('chat.preferences') }}</h2>
+        <div class="auto-gem-toggle-row">
+          <span class="auto-gem-toggle-label">{{ $t('chat.sceneToImageAuto') }}</span>
+          <button
+            type="button"
+            class="auto-gem-toggle"
+            :class="{ active: autoGemEnabled }"
+            :aria-pressed="autoGemEnabled"
+            :aria-label="$t('chat.sceneToImageAuto')"
+            @click="toggleAutoGem"
+          >
+            <span class="auto-gem-toggle-thumb"></span>
+          </button>
+        </div>
+      </section>
 
-  <!-- Image -->
+      <section class="sidebar-actions">
+        <h2>{{ $t('chat.generalActions') }}</h2>
+        <div class="sidebar-action-grid">
+          <button type="button" class="character-sidebar-action" :aria-label="$t('chat.report.button')" @click="openReportDialog">
+            <svg class="character-sidebar-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-10.483 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" fill="currentColor"></path></svg>
+            <span>{{ $t('chat.report.button') }}</span>
+          </button>
+          <button type="button" class="character-sidebar-action" :aria-label="$t('role.shareCharacter')" @click="shareCharacter">
+            <svg class="character-sidebar-action-icon" viewBox="0 0 1233 1024" aria-hidden="true" focusable="false"><path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" fill="currentColor"></path></svg>
+            <span>{{ $t('role.shareCharacter') }}</span>
+          </button>
+        </div>
+      </section>
+    </template>
+
+    <!-- Image -->
   <!-- <vue-easy-lightbox
     :visible="visible"
     :index="photoIndex"
@@ -464,46 +426,68 @@
     style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
   ></vue-easy-lightbox> -->
 
-  <!-- message-box -->
   <UnlockPhoto />
+  <!-- 影片全屏预览：原生 dialog 在顶层（top layer），不会被手机全屏侧栏盖住 -->
+  <GenerationPreview
+    :task="videoPreviewTask"
+    :open="Boolean(videoPreviewTask)"
+    @close="videoPreviewCard = null"
+  />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { enterCharacterChatPage } from '@/shared/char.ts'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { deleteAIGenMedia, getCharacterCollection, queryCharacter, unlockAllPhoto, updateCharacter, createRawImageTask, switchChatProfile, userChat, submitReport } from '@/utils/api'
+import { getCharacterCollection, queryCharacter, unlockAllPhoto, createRawImageTask, switchChatProfile, userChat, submitReport } from '@/utils/api'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import {
   filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches
+  markGeneratedMediaDeleted
 } from '@/utils/aiCreation/generatedMediaSync'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
-import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, currentPersona, personaDisplayState, readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
-import { parseActionParams } from '@/utils/global'
+import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
+import {
+  bindDefaultPersonaToConversation,
+  cacheDefaultPersonaId,
+  isPersonaListCacheStale,
+  readPersonaListCache,
+  readPersonaMap,
+  writePersonaByConversation,
+  writePersonaListCache
+} from '@/utils/chatPersona'
+import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
+import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
-import { myClickHandler } from '@/views/frontend/pages/group/myFunctions.js'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 import defaultGenderIcon from '@/assets/pic/default.png'
 import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
-import * as bootstrap from 'bootstrap'
 import { ElLoading, ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { logEvent } from '@/utils/logger'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import {
+  getChatSidebarTab,
+  resetChatSidebarTab,
+  setChatSidebarTab
+} from '@/utils/chatRightSidebarTab'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 
 
 const isPersonaLoaded = ref(false)
+const isMobel = useMediaQuery('(max-width: 767px)')
 const router = useRouter()
 const route = useRoute()
 const store = useCharacterInfo()
@@ -518,9 +502,25 @@ const props = defineProps({
   runtimeCharacter: {
     type: Object,
     default: () => ({})
+  },
+  switching: {
+    type: Boolean,
+    default: false
   }
 })
 const displayCharacter = computed(() => props.runtimeCharacter?.uuid ? props.runtimeCharacter : character.value)
+const characterMetaText = computed(() => {
+  const source = displayCharacter.value || {}
+  const height = String(source.height ?? '').trim()
+  const occupation = String(source.occupation || source.job || source.profession || '').trim()
+  // 接口里的身高是纯数字，展示时补上 cm（年龄不再展示）
+  const heightText = height ? (/[a-zA-Z一-鿿]/.test(height) ? height : `${height}cm`) : ''
+  return [heightText, occupation].filter(Boolean).join(' · ')
+})
+// 官方简介为空时不再回退显示「官方」两个字
+const officialDescriptionText = computed(() =>
+  String(displayCharacter.value?.officialDescription || displayCharacter.value?.official || '').trim()
+)
 
 // 官方照片 / 聊天生成图片 / 聊天生成视频（来自 characterGroups 接口）
 const officialPhotos = ref([])
@@ -532,15 +532,25 @@ const isMediaLoading = ref(false)
 
 // 角色主页（role-info）的 Gallery / Videos 读的是本机记录
 // char-media:<userId>:<characterId>（聊天页生成完成时写入）。
-// 这里用同一份数据补齐接口没返回的部分，让「聊天页角色详情」和「角色主页」
-// 三个 tab 的图片、视频保持一致（官方面板仍走接口 photos）。
-const localMediaStorageKey = () =>
-  `char-media:${user.value?.user_id || 'guest'}:${displayCharacter.value?.uuid || ''}`
+// 这里通过共享 helper 读取，并过滤掉 Story 会话媒体。
+
+// 侧栏删除与角色主页 / 个人中心相册共用同一份「已删除」标记；
+// 任一入口删除后这三个位置都不再展示，普通聊天、Story 聊天和 Story 历史仍可正常查看。
+const hideSidebarMedia = taskId => {
+  markGeneratedMediaDeleted(taskId, user.value?.user_id)
+}
 
 const readLocalMediaEntries = () => {
   try {
-    const raw = JSON.parse(localStorage.getItem(localMediaStorageKey()) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const storySessionId = String(store.chat?.storySessionId || '')
+    const options = storySessionId
+      ? { source: 'story', storySessionId }
+      : { source: 'chat', conversationId: currentConversationId.value }
+    return readCharacterMediaEntries(
+      user.value?.user_id,
+      displayCharacter.value?.uuid,
+      options
+    )
   } catch {
     return []
   }
@@ -638,24 +648,9 @@ const mergeLocalMediaCards = () => {
 //   }
 // }
 
-// 同步删除聊天记录中对应的图片/视频消息（优先按 taskId 匹配，其次按图片/视频地址匹配）
-const removeChatMedia = (item) => {
-  if (!item) return
-  const chat = chatArr.value.find(c => c.info?.uuid === displayCharacter.value.uuid)
-  if (!chat) return
-  const taskId = item.task_id
-  const mediaUrl = item.large || item.video
-  const idx = chat.messages.findIndex(m =>
-    (taskId && m.taskId === taskId) ||
-    (mediaUrl && (m.taskImg === mediaUrl || m.taskVideo === mediaUrl))
-  )
-  if (idx !== -1) {
-    store.removeMessageByIndex(idx, chat.init.conversation)
-  }
-}
-
-// 删除 AI 生成的图片/视频（带确认框 + 调接口 + 本地移除）
-// @param {'image'|'video'} type
+// 删除仅影响当前聊天侧栏的媒体卡片；普通聊天消息、Story 事件、AI 创作历史都必须保留。
+// 不能调用 removeChatMedia / deleteAIGenMedia / purgeGeneratedMediaCaches：
+// 前两者会破坏历史消息或服务端资源，后者会写全局删除标记，导致其他入口也看不到。
 const deleteMedia = async(item, type) => {
   // 标记确认框已打开，避免 chat-content 的点击外部逻辑把侧边栏收起
   setStore.sidebarDialogOpen = true
@@ -690,27 +685,14 @@ const deleteMedia = async(item, type) => {
   } else {
     galleryImages.value = galleryImages.value.filter(g => g.task_id !== item.task_id)
   }
-  // 同步删除聊天页面中对应的图片/视频消息
-  removeChatMedia(item)
 
-  // 调用后端删除接口
+  // 写入三个位置共用的「已删除」标记：角色主页 / 个人中心相册也不再展示；
+  // 普通聊天消息、Story 事件和 Story 历史不读这份标记，仍然保留。
   try {
-    const res = await deleteAIGenMedia({
-      task_id: item.task_id,
-      user_id: user.value?.user_id
-    })
-    if (res?.success) {
-      // 这条媒体在角色主页 / 个人中心相册读的是本地记录、AI 创作历史读的是本地任务，
-      // 只删接口不动本地缓存的话，换个入口又会显示回来，这里统一清掉并留下删除标记
-      purgeGeneratedMediaCaches({ taskId: item?.task_id, userId: user.value?.user_id })
-      ElMessage.success(t('chat.deleteSuccess'))
-    } else {
-      ElMessage.error(t('chat.deleteFailed'))
-      // 接口失败则重新拉取列表，恢复正常数据
-      fetchCharacterMedia()
-    }
+    hideSidebarMedia(item?.task_id)
+    ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
-    console.error('删除媒体失败:', error)
+    console.error('隐藏侧栏媒体展示失败:', error)
     ElMessage.error(t('chat.deleteFailed'))
     fetchCharacterMedia()
   }
@@ -752,8 +734,11 @@ const fetchCharacterMedia = async() => {
     console.log('fetchCharacterMedia111', characterId, info, res)
     if (info) {
       officialPhotos.value = Array.isArray(info.photos) ? info.photos : []
-      galleryImages.value = Array.isArray(info.gallery) ? info.gallery : []
-      galleryVideos.value = Array.isArray(info.videos) ? info.videos : []
+      // gallery/videos 没有 conversation/session 归属，不能直接使用角色级接口结果：
+      // 它会把 Story 和普通聊天的资源重新混在当前会话里。当前会话媒体统一从
+      // 带 source + conversationId/storySessionId 的本地记录读取。
+      galleryImages.value = []
+      galleryVideos.value = []
       checkUnlock()
     }
   } catch (error) {
@@ -784,106 +769,343 @@ const visible = ref(false)
 const photoIndex = ref(0)
 const lightImg = ref(null)
 const isUnlockAllBtn = ref(false)
-const rightNav1 = ref()
-const activeTab = ref('gallary')
+const activeTab = ref(getChatSidebarTab())
 
-// 我的人设列表（与 chat-content 共享同一份，见 utils/chatPersona.js 的 personaDisplayState）
-const personaList = personaDisplayState.list
-const hasPersona = computed(() => personaList.length > 0)
+// 用户手动选择 tab：记到模块级变量里，右侧栏重新挂载（切换会话）时还能保留；
+// 默认值仍然是「聊天人设」，只有用户主动点过相簿才会停在相簿。
+const selectTab = (tab) => {
+  setChatSidebarTab(tab)
+  activeTab.value = tab
+}
+
+// 我的人设列表
+const personaList = ref([])
+const hasPersona = computed(() => personaList.value.length > 0)
 // 当前会话 id
 const currentConversationId = computed(() => store.chat?.init?.conversation || '')
+// 当前使用的人设 id（按会话存本地，切换人设时更新）
+const currentPersonaId = ref('')
 // 会话 → 人设 的本地映射读写抽到了 utils/chatPersona.js：
 // 建会话的入口也要写同一份映射，放两份会不同步
-// 当前使用的人设 id 与列表统一放进共享状态 personaDisplayState（见 utils/chatPersona.js），
-// 让 chat-content 的消息气泡也能读到同一份数据。
+
 
 // 读取当前会话的人设 id
 const restorePersonaByConversation = () => {
   const conversationId = currentConversationId.value
   if (!conversationId) {
-    personaDisplayState.currentId = ''
+    currentPersonaId.value = ''
     return
   }
   const map = readPersonaMap()
   const saved = map[conversationId]
   // 该会话已经绑定过人设：用它（只有该人设仍在列表里才采用）
-  if (saved && personaList.some(p => p.uuid === saved)) {
-    personaDisplayState.currentId = saved
+  if (saved && personaList.value.some(p => p.uuid === saved)) {
+    currentPersonaId.value = saved
     return
   }
   // 还没绑定过：按「当前的默认人设」把它固定下来并落盘。
   // 默认人设只对「此后新建的会话」生效 —— 一个已经在用人设 B 的会话，
   // 不该因为默认改成 A 就跟着变成 A（原来这里是每次现取 is_default，
   // 所以改默认会连带影响所有历史会话）。
-  const effective = personaList.find((p) => p.is_default)
-  personaDisplayState.currentId = effective ? effective.uuid : ''
+  const effective = personaList.value.find((p) => p.is_default)
+  currentPersonaId.value = effective ? effective.uuid : ''
   if (effective) writePersonaByConversation(conversationId, effective.uuid)
 }
 
+// 当前使用的人设：会话记录优先，其次 is_default，否则第一个
+const currentPersona = computed(() => {
+  const list = personaList.value
+  if (!list.length) return null
+  return list.find((p) => p.uuid === currentPersonaId.value)
+    || list.find((p) => p.is_default)
+    || list[0]
+})
 // 其他可切换的人设
 const otherPersonas = computed(() => {
   const cur = currentPersona.value
-  return personaList.filter((p) => p.uuid !== cur?.uuid)
+  return personaList.value.filter((p) => p.uuid !== cur?.uuid)
 })
 // 是否展开全部人设（过多时下拉展示）
 const showAllPersonas = ref(false)
+const personaOthersListRef = ref(null)
+const personaOthersDragging = ref(false)
+const personaOthersDragStartX = ref(0)
+const personaOthersDragStartScrollLeft = ref(0)
+const personaOthersDragMoved = ref(false)
+const personaOthersSuppressClick = ref(false)
+let stopPersonaOthersDrag = null
+// 鼠标按住横向拖动：不显示滚动条，靠拖拽滑动人设列表。
+// 拖动超过 4px 才算拖拽，避免把普通点击（切换人设）误判成拖动。
+const startPersonaOthersDrag = (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  const list = event.currentTarget
+  const pointerId = event.pointerId
+  stopPersonaOthersDrag?.()
+  personaOthersDragging.value = true
+  personaOthersDragMoved.value = false
+  personaOthersSuppressClick.value = false
+  personaOthersDragStartX.value = event.clientX
+  personaOthersDragStartScrollLeft.value = list.scrollLeft
+
+  const onMove = (moveEvent) => {
+    if (moveEvent.pointerId !== pointerId) return
+    const distance = moveEvent.clientX - personaOthersDragStartX.value
+    if (!personaOthersDragMoved.value) {
+      if (Math.abs(distance) <= 4) return
+      personaOthersDragMoved.value = true
+    }
+    list.scrollLeft = personaOthersDragStartScrollLeft.value - distance
+  }
+  const onEnd = (endEvent) => {
+    if (endEvent.pointerId !== pointerId) return
+    stopPersonaOthersDrag?.()
+    personaOthersDragging.value = false
+    if (personaOthersDragMoved.value) {
+      // 拖动结束后浏览器可能还会补发一次 click，先吞掉它
+      personaOthersSuppressClick.value = true
+      window.setTimeout(() => {
+        personaOthersSuppressClick.value = false
+      }, 0)
+    }
+  }
+  stopPersonaOthersDrag = () => {
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onEnd)
+    window.removeEventListener('pointercancel', onEnd)
+    stopPersonaOthersDrag = null
+  }
+  window.addEventListener('pointermove', onMove, { passive: true })
+  window.addEventListener('pointerup', onEnd)
+  window.addEventListener('pointercancel', onEnd)
+}
+const handlePersonaClick = (persona, event) => {
+  if (personaOthersSuppressClick.value) {
+    event.preventDefault()
+    return
+  }
+  switchPersona(persona)
+}
+
+const characterIntroRef = ref(null)
+const characterIntroExpanded = ref(false)
+const characterIntroOverflow = ref(false)
+const personaBioRef = ref(null)
+const personaBioExpanded = ref(false)
+const personaBioOverflow = ref(false)
+const isClampedOverflow = (el) => Boolean(el) && el.scrollHeight > el.clientHeight + 1
+const measureCharacterIntro = () => {
+  if (characterIntroExpanded.value) return
+  characterIntroOverflow.value = isClampedOverflow(characterIntroRef.value)
+}
+const measurePersonaBio = () => {
+  if (personaBioExpanded.value) return
+  personaBioOverflow.value = isClampedOverflow(personaBioRef.value)
+}
+const emitContentResize = async() => {
+  await nextTick()
+  emit('content-resize')
+  requestAnimationFrame(() => emit('content-resize'))
+}
+const toggleCharacterIntro = () => {
+  if (!characterIntroOverflow.value) return
+  characterIntroExpanded.value = !characterIntroExpanded.value
+  emitContentResize()
+}
+const togglePersonaBio = () => {
+  if (!personaBioOverflow.value) return
+  personaBioExpanded.value = !personaBioExpanded.value
+  emitContentResize()
+}
+const clampedBoxObservers = []
+const observeClampedBox = (elRef, measure) => {
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(measure)
+  watch(
+    elRef,
+    (el, previousEl) => {
+      if (previousEl) observer.unobserve(previousEl)
+      if (!el) return
+      observer.observe(el)
+      measure()
+    },
+    { immediate: true, flush: 'post' }
+  )
+  clampedBoxObservers.push(observer)
+}
+observeClampedBox(characterIntroRef, measureCharacterIntro)
+observeClampedBox(personaBioRef, measurePersonaBio)
+
+// 角色名 + 性别图标：纯 CSS 的 line-clamp 会把跟在文字后面的图标一起裁掉，
+// 而把图标放在 clamp 容器外又会跑到整块最右边，名字换行后离最后一个字很远。
+// 这里按实际渲染高度同步二分截断：量「截断后的名字 + 图标」能否放进两行，
+// 自己补省略号，图标就永远紧跟名字最后一个字。
+const characterNameRef = ref(null)
+const characterNameTextRef = ref(null)
+const characterFullName = computed(() => displayCharacter.value?.name || displayCharacter.value?.theme || '')
+const characterNameText = ref(characterFullName.value)
+// 名字容器里混着性别图标的 inline box，即使只有一行，scrollHeight 也会比 clientHeight
+// 大 1~2px；用半个行高做容差，避免把「刚好放得下」误判成溢出。
+const isCharacterNameOverflowing = (el) => {
+  if (!el) return false
+  const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 0
+  return el.scrollHeight > el.clientHeight + lineHeight / 2
+}
+let isFittingCharacterName = false
+const fitCharacterName = () => {
+  const box = characterNameRef.value
+  const textEl = characterNameTextRef.value
+  const full = characterFullName.value
+  if (!box || !textEl) {
+    characterNameText.value = full
+    return
+  }
+  if (isFittingCharacterName) return
+  isFittingCharacterName = true
+  try {
+    // 改已有文本节点的 nodeValue（而不是 textContent），保留 Vue 对该节点的引用，
+    // 二分过程中同步测高度，不让异步渲染插进来
+    const setMeasureText = (value) => {
+      const node = textEl.firstChild
+      if (node && node.nodeType === 3) node.nodeValue = value
+      else textEl.textContent = value
+    }
+    setMeasureText(full)
+    if (!isCharacterNameOverflowing(box)) {
+      characterNameText.value = full
+      return
+    }
+
+    const chars = Array.from(full)
+    let low = 0
+    let high = chars.length
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2)
+      setMeasureText(chars.slice(0, mid).join('') + '…')
+      if (isCharacterNameOverflowing(box)) high = mid - 1
+      else low = mid
+    }
+    // 即使容器窄到连「一个字 + 省略号」都放不下，也至少保留一个字，
+    // 避免短名字最终只显示一个没有信息量的省略号。
+    const visibleCount = Math.max(1, low)
+    characterNameText.value = chars.slice(0, visibleCount).join('') + '…'
+  } finally {
+    isFittingCharacterName = false
+  }
+}
+const nameObserver = typeof ResizeObserver !== 'undefined'
+  ? new ResizeObserver(() => fitCharacterName())
+  : null
+// 复用 intro 的卸载清理
+if (nameObserver) clampedBoxObservers.push(nameObserver)
+watch(characterNameRef, (el, previousEl) => {
+  if (previousEl && nameObserver) nameObserver.unobserve(previousEl)
+  if (!el) return
+  if (nameObserver) nameObserver.observe(el)
+  fitCharacterName()
+}, { flush: 'post' })
+watch(characterFullName, (name) => {
+  characterNameText.value = name
+  fitCharacterName()
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  clampedBoxObservers.forEach((observer) => observer.disconnect())
+})
+watch(
+  () => [displayCharacter.value?.uuid, currentPersona.value?.uuid],
+  async() => {
+    characterIntroExpanded.value = false
+    personaBioExpanded.value = false
+    await nextTick()
+    measureCharacterIntro()
+    measurePersonaBio()
+  }
+)
+watch(isMobel, async() => {
+  await nextTick()
+  measureCharacterIntro()
+  measurePersonaBio()
+})
 // 展示的其他人设（超过 6 个时收起）
 const visibleOtherPersonas = computed(() => {
   const others = otherPersonas.value
   if (showAllPersonas.value || others.length <= 6) return others
   return others.slice(0, 6)
 })
+const personaSwitcherList = computed(() => {
+  const current = currentPersona.value
+  const others = visibleOtherPersonas.value
+  return current ? [current, ...others] : others
+})
 
-const fetchPersonaList = async() => {
+let personaListRequest = null
+
+const fetchPersonaList = async({ background = false, force = false } = {}) => {
   if (!user.value?.user_id) return
-  isPersonaLoaded.value = false
-  try {
-    const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
-    personaList.splice(0, personaList.length, ...(res?.data || []))
-    // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
-    // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
-    cacheDefaultPersonaId(personaList.find((p) => p.is_default)?.uuid || '')
-    // 加载列表后，按当前会话恢复该会话使用的人设
-    restorePersonaByConversation()
-  } catch (error) {
-    console.error('获取人设列表失败:', error)
+  if (personaListRequest) return personaListRequest
 
-    // 1. 兜底空数组，防止模板报错
-    personaList.splice(0, personaList.length)
-
-    // 2. 用户提示
-    if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
-      ElMessage.error('网络连接异常，请检查网络后重试')
-    } else if (error.response) {
-      // 有响应但状态码异常
-      ElMessage.error(error.response.data?.message || '获取人设列表失败')
-    } else {
-      ElMessage.error('获取人设列表失败，请稍后重试')
-    }
-
-  } finally {
+  const userId = String(user.value.user_id)
+  const cached = readPersonaListCache(userId)
+  if (!force && (cached?.data?.length || cached?.data)) {
+    personaList.value = cached.data
     isPersonaLoaded.value = true
+    restorePersonaByConversation()
+    if (!isPersonaListCacheStale(cached)) return
+  } else if (!cached && !background) {
+    isPersonaLoaded.value = false
   }
+
+  personaListRequest = (async() => {
+    try {
+      const res = await getCharacterCollection({ userId, type: 3, page: 1 })
+      const nextList = Array.isArray(res?.data) ? res.data : []
+      personaList.value = nextList
+      writePersonaListCache(userId, nextList)
+      // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
+      // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
+      cacheDefaultPersonaId(nextList.find((p) => p.is_default)?.uuid || '')
+      restorePersonaByConversation()
+    } catch (error) {
+      console.error('获取人设列表失败:', error)
+
+      // 有缓存时保留旧数据，后台刷新失败不打断当前界面。
+      if (!cached) {
+        personaList.value = []
+        if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+          ElMessage.error('网络连接异常，请检查网络后重试')
+        } else if (error.response) {
+          ElMessage.error(error.response.data?.message || '获取人设列表失败')
+        } else {
+          ElMessage.error('获取人设列表失败，请稍后重试')
+        }
+      }
+    } finally {
+      isPersonaLoaded.value = true
+      personaListRequest = null
+    }
+  })()
+
+  return personaListRequest
+}
+
+const refreshPersonaListInBackground = ({ force = false } = {}) =>
+  fetchPersonaList({ background: true, force })
+
+const handlePersonaMediaError = () => {
+  refreshPersonaListInBackground({ force: true })
 }
 
 // 去创建人设
 const goCreatePersona = () => {
   // returnTo：创建页的返回按钮回到聊天页，而不是被历史兜底逻辑带到别处
-  // conversationId：创建成功后把新创建的人设切换为当前会话使用的人设
-  router.push({
-    path: '/create-center',
-    query: {
-      action: 'persona',
-      returnTo: route.fullPath,
-      conversationId: currentConversationId.value || ''
-    }
-  })
+  router.push({ path: '/create-center', query: { action: 'persona', returnTo: route.fullPath } })
 }
 
 // 编辑当前人设
 const goEditPersona = () => {
   if (!currentPersona.value) return
-  store.curClone = currentPersona.value
+  // 显式带上人设标记：编辑页靠 entity_type 区分人设 / 普通角色，
+  // 缺了会在编辑人设时重新露出开场白等 OC 专属字段
+  store.curClone = { ...currentPersona.value, entity_type: 'profile' }
   router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
 }
 
@@ -915,8 +1137,8 @@ const switchPersona = async(persona) => {
     })
     if (res?.success) {
       const notice = t('persona.switchedTo', { name: persona.name })
-      // 切换后立即更新当前人设（详细展示），并按会话持久化
-      personaDisplayState.currentId = persona.uuid
+      // 切换只更新当前会话绑定，不重新拉取用户级人设列表。
+      currentPersonaId.value = persona.uuid
       writePersonaByConversation(conversationId, persona.uuid)
       // 在聊天对话中插入系统提示
       store.addMessage({
@@ -925,14 +1147,13 @@ const switchPersona = async(persona) => {
         notice: true
       }, conversationId)
       ElMessage.success(notice)
-      await fetchPersonaList()
     }
   } catch (error) {
     console.error('切换人设失败:', error)
   }
 }
 
-const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change'])
+const emit = defineEmits(['lockFn', 'PhotoClick', 'startPolling', 'auto-gem-change', 'content-resize'])
 const autoGemEnabled = ref(false)
 const showAutoGemDialog = ref(false)
 const applyAutoGemToAll = ref(false)
@@ -956,7 +1177,6 @@ const reportTags = [
   'privacyViolation',
   'otherViolations'
 ]
-const AUTO_GEM_ALL_KEY = 'chat-auto-gem-all-characters'
 const AUTO_GEM_CHARACTER_KEY = 'chat-auto-gem-by-character'
 
 const openReportDialog = () => {
@@ -1007,6 +1227,8 @@ const submitReportForm = async() => {
   try {
     const res = await submitReport({
       userId: user.value?.user_id,
+      character_uuid: displayCharacter.value?.uuid || '',
+      conversation_id: currentConversationId.value,
       title: selectedReportTags.value
         .map(tag => t(`chat.report.tags.${tag}`))
         .join(', '),
@@ -1035,22 +1257,6 @@ const resetReportDialog = () => {
 
 onDeactivated(resetReportDialog)
 onBeforeUnmount(resetReportDialog)
-
-const readAutoGemAllPreference = () => {
-  try {
-    return localStorage.getItem(AUTO_GEM_ALL_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-const writeAutoGemAllPreference = (enabled) => {
-  try {
-    localStorage.setItem(AUTO_GEM_ALL_KEY, String(enabled))
-  } catch {
-    // 隐私模式等场景无法写入时，仅保留当前会话状态。
-  }
-}
 
 const readAutoGemCharacterPreferences = () => {
   try {
@@ -1095,7 +1301,7 @@ const syncAutoGemForCharacter = () => {
   const hasCharacterPreference = Object.prototype.hasOwnProperty.call(preferences, characterId)
   autoGemEnabled.value = hasCharacterPreference
     ? Boolean(preferences[characterId])
-    : readAutoGemAllPreference()
+    : Boolean(store.autoGenGlobalEnabled)
   emit('auto-gem-change', autoGemEnabled.value)
 }
 
@@ -1103,12 +1309,13 @@ const confirmAutoGemDialog = () => {
   const conversationId = store.chat?.init?.conversation || ''
   if (applyAutoGemToAll.value) {
     store.enableAutoGenForAll()
-    writeAutoGemAllPreference(true)
     clearAutoGemCharacterPreferences()
   } else if (conversationId) {
     store.setConversationAutoGen(conversationId, true)
   }
   showAutoGemDialog.value = false
+  // 弹窗关闭后恢复右侧栏的正常点击外部行为。
+  setStore.sidebarDialogOpen = false
 }
 
 const cancelAutoGemDialog = () => {
@@ -1117,6 +1324,8 @@ const cancelAutoGemDialog = () => {
   if (conversationId) store.markConversationAutoGenDisabled(conversationId)
   else writeAutoGemCharacterPreference(displayCharacter.value?.uuid, false)
   showAutoGemDialog.value = false
+  // 取消只关闭确认弹窗，不应因 Teleport 到 body 被判断为点击了侧栏外部。
+  setStore.sidebarDialogOpen = false
   emit('auto-gem-change', false)
 }
 
@@ -1124,7 +1333,10 @@ const toggleAutoGem = () => {
   autoGemEnabled.value = !autoGemEnabled.value
   const conversationId = store.chat?.init?.conversation || ''
   if (autoGemEnabled.value) {
-    applyAutoGemToAll.value = readAutoGemAllPreference()
+    // 默认勾选「套用至所有角色」，用户可取消
+    applyAutoGemToAll.value = true
+    // 弹窗 Teleport 到 body，标记其为侧栏内的确认流程，避免点击复选框 / 按钮时收起侧栏。
+    setStore.sidebarDialogOpen = true
     showAutoGemDialog.value = true
   } else if (conversationId) {
     store.markConversationAutoGenDisabled(conversationId)
@@ -1145,36 +1357,62 @@ watch(
     console.log('路由变化:', oldPath, '→', newPath)
     visible.value = false
     emit('lockFn', false)
-    activeTab.value = 'gallary' // 重置为默认选项卡
+    // 页面导航后回到默认的聊天人设；用户本次在右侧栏手动选过的 tab 不再沿用。
+    resetChatSidebarTab()
+    activeTab.value = getChatSidebarTab()
     lightImg.value = null // 清空图片
   }
 )
+// 重新激活时把当前记录的选择同步到 DOM（User 手动选过相簿时保持相簿）。
+const syncGalleryTab = async() => {
+  await nextTick()
+  activeTab.value = getChatSidebarTab()
+}
+
+// 组件内部（展开/收起简介、切换人设等）改高度时，外层 PerfectScrollbar 不会自动感知，
+// 收起后会残留展开时的滚动范围，底部露出空白。这里观察根节点高度并通知外层重新测量。
+const sidebarRootRef = ref(null)
+let contentResizeObserver
+
 onMounted(() => {
-  console.log('displayCharacter.value', displayCharacter.value)
   fetchPersonaList()
   fetchCharacterMedia()
   if (!displayCharacter.value.uuid) {
     handleClick()
   }
-  // 获取第一个选项卡的 DOM 元素
-  const firstTabEl = document.querySelector('#nav-tab a:first-child')
-  if (firstTabEl) {
-    const firstTab = new bootstrap.Tab(firstTabEl)
-    firstTab.show()
+  // 默认显示聊天人设；用户本次手动点过其它 tab 时恢复那个选择。
+  activeTab.value = getChatSidebarTab()
+
+  if (typeof ResizeObserver !== 'undefined' && sidebarRootRef.value) {
+    contentResizeObserver = new ResizeObserver(() => emit('content-resize'))
+    contentResizeObserver.observe(sidebarRootRef.value)
   }
 })
 
-onActivated(() => {
+onBeforeUnmount(() => {
+  contentResizeObserver?.disconnect()
+  stopPersonaOthersDrag?.()
+})
+
+onActivated(async() => {
+  await fetchCharacterMedia()
+  // 重新激活时先读取缓存：缓存新鲜时只同步内存列表，不发请求；缓存过期时后台刷新。
   fetchPersonaList()
-  fetchCharacterMedia()
+  await syncGalleryTab()
 })
 
 // 切换会话时，显示该会话对应的人设
 watch(
   () => currentConversationId.value,
-  () => {
+  async() => {
+    galleryImages.value = []
+    galleryVideos.value = []
+    await fetchCharacterMedia()
     restorePersonaByConversation()
     showAllPersonas.value = false
+    await nextTick()
+    // 切换会话不覆盖用户手动选过的 tab；默认仍然是聊天人设。
+    activeTab.value = getChatSidebarTab()
   }
 )
 
@@ -1268,8 +1506,37 @@ const clickGalleryImage = (item, index) => {
   emit('PhotoClick', lightImg.value, photoIndex.value)
 }
 
+// 影片全屏预览：侧栏卡片结构与 GenerationPreview 的 task 结构不同，在这里做一次映射
+const videoPreviewCard = ref(null)
+const videoPreviewTask = computed(() => {
+  const card = videoPreviewCard.value
+  if (!card?.video) return null
+  return {
+    clientId: String(card.task_id || ''),
+    mediaType: MEDIA_TYPE.VIDEO,
+    resultUrl: String(card.video || ''),
+    posterUrl: String(card.cover || ''),
+    prompt: card.prompt || ''
+  }
+})
+const openVideoPreview = (card) => {
+  if (!card?.video) return
+  videoPreviewCard.value = card
+}
+
 const gotoRole = () => {
-  router.push('/character/' + displayCharacter.value.uuid)
+  const characterId = String(displayCharacter.value?.uuid || '').trim()
+  if (!characterId) return
+  // 不主动收起右侧栏：聊天页会把开合状态原样保留，从角色主页返回时还是打开的样子。
+  // 必须显式带语言前缀：无前缀路径会被路由守卫补一次前缀并多记一条历史，
+  // 角色页返回时就会在聊天页和角色页之间来回弹。
+  const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
+  // 带上 returnTo：角色主页的左上角显示「返回」而不是「首页」，点返回回到当前聊天。
+  router.push({
+    name: 'character',
+    params: { lang, characterId },
+    query: { returnTo: route.fullPath }
+  })
 }
 
 const shareCharacter = async() => {
@@ -1491,7 +1758,7 @@ const handleClick = myClickHandler
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 0 16px 12px;
+    margin: 10px 16px 12px;
     padding: 14px 16px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.06);
@@ -1554,21 +1821,39 @@ const handleClick = myClickHandler
     color: #fff;
     font-size: 16px;
     cursor: pointer;
+    // 去掉移动端点击的 300ms 判定，避免第一次点击被当成双击/悬停预备
+    touch-action: manipulation;
     transition: background-color 0.2s ease;
   }
 
-  .character-sidebar-action:hover {
-    background: rgba(255, 255, 255, 0.12);
+  // iOS Safari 会把带 :hover 的元素第一次点击当作「先悬停」，不派发 click，
+  // 表现为同一个按钮有时要点两下（hover 已生效时一下就行）。把悬停样式限制在
+  // 真有鼠标的设备上，触屏就不会进入这套悬停模拟。
+  @media (hover: hover) {
+    .character-sidebar-action:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
   }
 
   .character-sidebar-action-icon {
     flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+  }
+
+  // 俄语等长单词语言：允许文字在按钮内换行（并尽量按语言规则断词），避免撑出按钮边界
+  .character-sidebar-action span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    line-height: 1.3;
   }
 
   .report-dialog-mask {
     position: fixed;
     inset: 0;
-    z-index: 2000;
+    // 弹框 Teleport 到 body，手机上要盖住全屏右侧人设栏（z-index: 9999）
+    z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1708,8 +1993,10 @@ const handleClick = myClickHandler
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  .report-tag:hover {
-    background: #373742;
+  @media (hover: hover) {
+    .report-tag:hover {
+      background: #373742;
+    }
   }
 
   .report-tag.active {
@@ -1820,7 +2107,8 @@ const handleClick = myClickHandler
   .auto-gem-dialog-mask {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    // Teleport 到 body，手机上要盖住全屏右侧人设栏（z-index: 9999）
+    z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1911,6 +2199,14 @@ const handleClick = myClickHandler
     width: 100%;
     min-width: 0;
     overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 180ms ease, transform 180ms ease;
+
+    &.is-switching {
+      opacity: 0.55;
+      transform: translateY(4px);
+    }
   }
 
   .sidebar-body {
@@ -2016,22 +2312,37 @@ const handleClick = myClickHandler
 
     nav {
       padding: 0 8px;
+      min-width: 0;
       .nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
         width: 100% !important;
+        min-width: 0;
 
         .nav-item {
-          margin-right: 5px;
-          padding: 5px 10px;
-          flex-grow: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 0;
+          min-height: 56px;
+          margin-right: 0;
+          padding: 5px 4px;
           text-align: center;
+          line-height: 1.2;
+          white-space: normal;
+          overflow-wrap: anywhere;
+
         }
 
         .active {
           border-radius: 10px;
         }
 
-        .nav-item:hover {
-          border-radius: 10px;
+        @media (hover: hover) {
+          .nav-item:hover {
+            border-radius: 10px;
+          }
         }
 
         .nav-create-role {
@@ -2059,13 +2370,14 @@ const handleClick = myClickHandler
 
       .unlock {
         width: min(100%, 322px);
-        height: 70px;
+        min-height: 70px;
+        height: auto;
         border-radius: 12px;
         margin: 20px 0;
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 0 12px;
+        padding: 10px 12px;
         box-sizing: border-box;
         color: #fff;
         // 取色自原图 unlock.png：左粉 → 中暗 → 右紫，右侧紫色按钮
@@ -2101,9 +2413,10 @@ const handleClick = myClickHandler
           font-size: 15px;
           font-weight: 600;
           line-height: 1.25;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          overflow: visible;
+          text-overflow: clip;
+          white-space: normal;
+          overflow-wrap: anywhere;
         }
 
         .unlock-action {
@@ -2252,6 +2565,15 @@ const handleClick = myClickHandler
         }
       }
 
+      /* 相簿空态：和影片 tab 的「還沒有影片」保持一致 */
+      #gallary-image .gallary-container > .video-empty {
+        grid-column: 1 / -1;
+        padding: 40px 0;
+        color: #88898f;
+        font-size: 13px;
+        text-align: center;
+      }
+
       #video-tab {
         .video-container {
           display: grid;
@@ -2276,6 +2598,28 @@ const handleClick = myClickHandler
               height: 100%;
               object-fit: cover;
               background: #000;
+            }
+
+            // 点击整块打开全屏预览，这里的播放标识只是提示，不拦截点击
+            .video-play-badge {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              width: 40px;
+              height: 40px;
+              transform: translate(-50%, -50%);
+              display: grid;
+              place-items: center;
+              border-radius: 50%;
+              background: rgba(0, 0, 0, 0.5);
+              color: #fff;
+              pointer-events: none;
+
+              svg {
+                width: 22px;
+                height: 22px;
+                margin-left: 2px;
+              }
             }
           }
 
@@ -2408,7 +2752,7 @@ const handleClick = myClickHandler
       }
 
       #your-persona {
-        padding-bottom: 60px;
+        padding-bottom: 20px;
 
         .persona-empty {
           width: 100%;
@@ -2542,8 +2886,10 @@ const handleClick = myClickHandler
                 border: 2px solid rgba(255, 255, 255, 0.15);
                 transition: border-color 0.2s;
 
-                &:hover {
-                  border-color: #826efe;
+                @media (hover: hover) {
+                  &:hover {
+                    border-color: #826efe;
+                  }
                 }
 
                 img {
@@ -2565,6 +2911,1299 @@ const handleClick = myClickHandler
           }
         }
       }
+    }
+  }
+  /* Screenshot-aligned chat profile panel */
+  .chat-right-sidebar-wrapper {
+    --sidebar-bg: #21152a;
+    --sidebar-surface: #24192f;
+    --sidebar-text: #f5edf9;
+    --sidebar-muted: #b9a9c8;
+    --sidebar-border: rgba(215, 190, 232, 0.22);
+    --sidebar-accent: #a958ff;
+    min-height: 100%;
+    overflow: visible;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+  }
+
+  .sidebar-body {
+    background: var(--sidebar-bg);
+  }
+
+  .sidebar-character-header {
+    padding: 24px 22px 0;
+  }
+
+  .character-summary {
+    min-height: 64px;
+    gap: 16px;
+  }
+
+  .character-avatar {
+    flex: 0 0 64px;
+    width: 64px !important;
+    height: 64px;
+    border: 2px solid var(--sidebar-accent);
+  }
+
+  /* 名字和「个人资料」同一行：按钮固定在右侧，相对名字块垂直居中 */
+  .character-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .character-name-row h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  /* 名字最多两行，超出用省略号截断；性别图标在名字文字末尾，跟着最后一个字 */
+  .character-name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .character-gender-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-left: 6px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+
+  .character-meta {
+    margin-top: 5px;
+    color: var(--sidebar-muted);
+    font-size: 13px;
+  }
+
+  .profile-link {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 1px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .profile-link:hover {
+      color: var(--sidebar-text);
+    }
+  }
+
+  .profile-link span {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .character-intro {
+    position: relative;
+    display: -webkit-box;
+    width: 100%;
+    margin: 22px 0 14px;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.7;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .character-intro.expanded {
+    display: block;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset;
+  }
+
+  .character-intro.is-collapsible {
+    cursor: pointer;
+  }
+
+  .character-tags {
+    --character-tag-row-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px 8px;
+    width: 100%;
+    max-height: calc(var(--character-tag-row-height) * 2 + 6px);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .character-tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 4px 12px;
+    overflow: hidden;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .right-sidebar-head.share-media {
+    border-top: 1px solid var(--sidebar-border);
+    background: var(--sidebar-bg);
+  }
+
+  .right-sidebar-head.share-media .about-media-tabs {
+    border: 0 !important;
+  }
+
+  .right-sidebar-head nav.functional-tabs {
+    padding: 0 22px;
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav.nav-tabs {
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav-item {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .right-sidebar-head nav.functional-tabs .nav-item.active::after {
+    height: 2px;
+  }
+
+  .right-sidebar-head .tab-content {
+    padding: 0 22px 22px;
+  }
+
+
+  .right-sidebar-head .tab-pane {
+    display: none;
+    width: 100%;
+  }
+
+  .right-sidebar-head .tab-pane.active {
+    display: block;
+  }
+
+  .official-description {
+    min-height: 70px;
+    padding: 24px 0 12px;
+    border-bottom: 1px solid var(--sidebar-border);
+    color: var(--sidebar-muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .persona-current {
+    display: block !important;
+    padding: 22px 0 0 !important;
+  }
+
+  .persona-current-card {
+    padding: 0;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-lg, 20px);
+    background: var(--sidebar-surface);
+  }
+
+  .persona-card-main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+  }
+
+  .persona-avatar {
+    flex: none;
+    width: 62px !important;
+    height: 62px !important;
+    border: 0 !important;
+  }
+
+  .persona-name {
+    margin: 0 !important;
+    color: var(--sidebar-text) !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center !important;
+  }
+
+  .persona-card-copy {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  // 名字居中；编辑按钮绝对定位到右侧，不占名字宽度
+  .persona-name-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 36px;
+  }
+
+  .persona-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .persona-bio {
+    position: relative;
+    display: -webkit-box !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    color: var(--sidebar-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    text-align: left !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .persona-bio.expanded {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+  }
+
+  .character-intro-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-accent);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .character-intro-expand-chevron {
+    display: block;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px);
+  }
+
+  .character-intro-expand-button[aria-expanded='true'] .character-intro-expand-chevron {
+    transform: translateY(4.5px) rotate(180deg);
+  }
+
+  .character-intro.expanded .character-intro-expand-button {
+    position: static;
+    margin-left: 4px;
+    background: transparent;
+    vertical-align: middle;
+  }
+
+  .character-intro.expanded .character-intro-expand-chevron {
+    transform: translateY(1px) rotate(180deg);
+  }
+
+  .persona-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    height: 22px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border: 0;
+    background: var(--sidebar-surface);
+    color: var(--sidebar-accent);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  // 展开后保留原本的「展开更多」文字按钮，跟在简介末尾
+  .persona-bio.expanded .persona-expand-button {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-left: 4px;
+    padding: 0;
+    background: transparent;
+    vertical-align: middle;
+  }
+
+  .persona-expand-chevron {
+    display: block;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px);
+  }
+
+  .persona-expand-button[aria-expanded='true'] .persona-expand-chevron {
+    transform: translateY(1px) rotate(180deg);
+  }
+
+
+  .persona-edit-button {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+
+  @media (hover: hover) {
+    .persona-edit-button:hover {
+      color: var(--sidebar-text);
+    }
+  }
+
+  .persona-edit-button svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+
+  .persona-tags {
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    margin-top: 14px !important;
+  }
+
+  .persona-tags .tag {
+    padding: 6px 12px !important;
+    border: 1px solid rgba(168, 100, 255, 0.35);
+    border-radius: 999px !important;
+    background: var(--sidebar-accent-soft, rgba(168, 100, 255, 0.18)) !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    line-height: 1.4;
+  }
+
+
+  .persona-divider {
+    height: 1px;
+    margin: 0 16px;
+    background: var(--sidebar-border);
+  }
+
+
+  .persona-others {
+    margin-top: 0 !important;
+    padding: 12px 16px 14px;
+  }
+
+  .others-title {
+    margin-bottom: 8px !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    letter-spacing: 1px;
+    text-align: left !important;
+  }
+
+  .others-list {
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+
+  .other-item {
+    flex: 0 0 auto;
+    width: 72px !important;
+    min-height: 76px;
+    border: 0 !important;
+    overflow: visible !important;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .other-item img,
+  .create-other-item > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px !important;
+    height: 50px !important;
+    margin: 0 auto;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-muted);
+    font-size: 22px;
+  }
+
+  .other-item.active img {
+    border-color: var(--sidebar-accent);
+  }
+
+  .create-other-item > span {
+    border: 1.5px dashed var(--sidebar-muted);
+  }
+
+  .other-item small {
+    display: block;
+    max-width: 72px;
+    margin-top: 5px;
+    overflow: hidden;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+
+  .sidebar-preferences,
+  .sidebar-actions {
+    margin: 0;
+    padding: 22px;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  .sidebar-preferences h2,
+  .sidebar-actions h2 {
+    margin: 0 0 12px;
+    color: var(--sidebar-muted);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+
+  .sidebar-preferences .auto-gem-toggle-row {
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: var(--sidebar-surface);
+  }
+
+  .sidebar-preferences .auto-gem-toggle-label {
+    color: var(--sidebar-text);
+    font-size: 15px;
+  }
+
+  .sidebar-preferences .auto-gem-toggle {
+    flex-basis: 46px;
+    width: 46px;
+    height: 26px;
+    // 关闭态要能看出是开关轨道：之前用了和卡片相同的 surface 色，只剩一个白点
+    background: rgba(185, 169, 200, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(215, 190, 232, 0.28);
+  }
+
+  .sidebar-preferences .auto-gem-toggle.active {
+    background: var(--sidebar-accent);
+  }
+
+  .sidebar-preferences .auto-gem-toggle-thumb {
+    // 轨道 26px、圆钮 20px：上下各留 3px 才能竖直居中
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(20px);
+  }
+
+  .sidebar-actions {
+    padding-bottom: 30px;
+  }
+
+  .sidebar-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .sidebar-action-grid .character-sidebar-action {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    // 两列布局下按钮本来就窄，长语言会溢出，缩小内边距/字号并允许换行
+    padding: 10px 12px;
+    gap: 6px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: transparent;
+    color: var(--sidebar-muted);
+    font-size: 13px;
+  }
+
+  .sidebar-action-grid .character-sidebar-action-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (max-width: 767px) {
+    // 手机全屏侧栏左上角有悬浮返回按钮（chat-content 的 .right-sidebar-mobile-back，
+    // top 12px、高 40px），内容整体往下让出这段，避免头像和返回按钮重叠。
+    .sidebar-character-header {
+      padding: calc(env(safe-area-inset-top, 0px) + 60px) 16px 0;
+    }
+
+    .character-summary {
+      gap: 12px;
+    }
+
+    .character-name-row h1 {
+      max-width: 100%;
+      font-size: 18px;
+    }
+
+    .profile-link {
+      font-size: 12px;
+    }
+
+    .character-intro {
+      margin-top: 18px;
+      font-size: 13px;
+    }
+
+    .character-tag {
+      padding: 4px 10px;
+      font-size: 11px;
+      line-height: 17px;
+    }
+
+    .right-sidebar-head nav.functional-tabs,
+    .right-sidebar-head .tab-content {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+
+    .sidebar-preferences,
+    .sidebar-actions {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+
+    .persona-current {
+      padding-top: 16px !important;
+    }
+
+    .persona-avatar {
+      flex-basis: 52px;
+      width: 52px !important;
+      height: 52px !important;
+    }
+  }
+  /* Keep the sidebar compact at every drawer width. The drawer can be rendered in
+     a high-DPI viewport where viewport media queries do not reflect its width. */
+  .chat-right-sidebar-wrapper .sidebar-character-header {
+    padding: 24px 22px 0 !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    gap: 16px;
+  }
+
+  .chat-right-sidebar-wrapper .character-avatar {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    height: 64px !important;
+    padding-top: 0 !important;
+    border-width: 2px !important;
+    border-radius: 50% !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-avatar img {
+    position: static !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover;
+    object-position: center top !important;
+  }
+
+  .chat-right-sidebar-wrapper .character-summary-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-row h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: 20px !important;
+    line-height: 1.2;
+  }
+
+  .chat-right-sidebar-wrapper .character-name-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .chat-right-sidebar-wrapper .character-gender-icon {
+    display: inline-block;
+    width: 1em !important;
+    height: 1em !important;
+    margin-left: 6px;
+    padding: 0 !important;
+    border-radius: 4px !important;
+    vertical-align: middle;
+  }
+
+  .chat-right-sidebar-wrapper .character-meta {
+    margin-top: 5px;
+    color: var(--sidebar-muted);
+    font-size: 13px !important;
+    line-height: 1.25;
+  }
+
+  .chat-right-sidebar-wrapper .profile-link {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 1px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    font-size: 13px !important;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper .profile-link:hover {
+      color: var(--sidebar-text);
+    }
+  }
+
+  .chat-right-sidebar-wrapper .profile-link span {
+    font-size: 16px !important;
+    line-height: 1;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro {
+    position: relative;
+    display: -webkit-box;
+    width: 100%;
+    margin: 22px 0 14px;
+    overflow: hidden;
+    font-size: 14px !important;
+    line-height: 1.7;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.expanded {
+    display: block;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.is-collapsible {
+    cursor: pointer;
+  }
+
+  .chat-right-sidebar-wrapper .character-tags {
+    --character-tag-row-height: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px 8px;
+    width: 100%;
+    max-height: calc(var(--character-tag-row-height) * 2 + 6px);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper .character-tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 4px 12px;
+    overflow: hidden;
+    border-width: 1px;
+    border-radius: 999px;
+    font-size: 12px !important;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs {
+    padding: 0 22px;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav.nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    width: 100% !important;
+    border-bottom: 1px solid var(--sidebar-border);
+    background: transparent;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px !important;
+    margin: 0;
+    padding: 12px 4px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 14px !important;
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: center;
+    margin-bottom: -1.355px;
+  }
+
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item:hover {
+      background: transparent !important;
+      color: var(--sidebar-text) !important;
+    }
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item.active {
+    color: var(--sidebar-text) !important;
+    font-weight: 700;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 56px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--sidebar-accent);
+    transform: translateX(-50%);
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content {
+    display: block;
+    padding: 0 22px 22px;
+  }
+
+  // 手机端图片/视频卡片有 max-width，必须在各自的网格列内居中，
+  // 否则卡片会贴在列的左侧；解锁横幅也要在内容区域内居中。
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .gallary-container,
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .video-container {
+    justify-items: center;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-content .unlock {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  @media (max-width: 767px) {
+    .chat-right-sidebar-wrapper .right-sidebar-head .tab-content {
+      padding-right: 16px;
+      padding-left: 16px;
+    }
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-pane {
+    display: none;
+  }
+
+  .chat-right-sidebar-wrapper .right-sidebar-head .tab-pane.active {
+    display: block;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-current {
+    display: block !important;
+    padding: 22px 0 0 !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-current-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0 !important;
+    border: 1px solid var(--sidebar-border) !important;
+    border-radius: var(--radius-lg, 20px) !important;
+    background: var(--sidebar-surface) !important;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-card-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 18px 16px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-avatar {
+    flex: none;
+    width: 62px !important;
+    height: 62px !important;
+    border: 0 !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-card-copy {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-name-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 36px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-name {
+    margin: 0 !important;
+    color: var(--sidebar-text) !important;
+    font-size: 16px !important;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio {
+    position: relative;
+    display: -webkit-box !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    color: var(--sidebar-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    text-align: left !important;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio.expanded {
+    display: block !important;
+    overflow: visible;
+    line-clamp: none;
+    -webkit-line-clamp: unset !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-edit-button {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--sidebar-muted);
+    transform: translateY(-50%);
+  }
+
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper #your-persona .persona-edit-button:hover {
+      color: var(--sidebar-text);
+    }
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-edit-button svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro-expand-button {
+    background: var(--sidebar-bg);
+  }
+
+  .chat-right-sidebar-wrapper .character-intro.expanded .character-intro-expand-button {
+    background: transparent;
+  }
+
+  .chat-right-sidebar-wrapper .character-intro-expand-button[aria-expanded='true'] .character-intro-expand-chevron,
+  .chat-right-sidebar-wrapper .character-intro.expanded .character-intro-expand-chevron {
+    transform: translateY(1px) rotate(180deg);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-button {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    height: 22px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border: 0;
+    background: var(--sidebar-surface);
+    color: var(--sidebar-accent);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-bio.expanded .persona-expand-button {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-left: 4px;
+    padding: 0;
+    background: transparent;
+    vertical-align: middle;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-chevron {
+    display: block;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.18s ease;
+    transform: translateY(-4.5px);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-expand-button[aria-expanded='true'] .persona-expand-chevron {
+    transform: translateY(4.5px) rotate(180deg);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    max-height: calc(2 * (17px + 12px + 2px) + 8px);
+    margin: 0 0 18px !important;
+    padding: 0 16px;
+    overflow: hidden;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-tags .tag {
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 6px 12px !important;
+    overflow: hidden;
+    border: 1px solid rgba(168, 100, 255, 0.35);
+    border-radius: 999px !important;
+    background: rgba(168, 100, 255, 0.18) !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    line-height: 17px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-divider {
+    height: 1px;
+    margin: 0 16px;
+    background: var(--sidebar-border);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-others {
+    margin: 0 !important;
+    padding: 12px 16px 14px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-title {
+    margin: 0 0 8px !important;
+    color: var(--sidebar-muted) !important;
+    font-size: 12px !important;
+    letter-spacing: 1px;
+    text-align: left !important;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-switch-row {
+    display: flex;
+    align-items: flex-start;
+    // gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .persona-switch-row > .create-other-item {
+    flex: 0 0 72px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list {
+    display: flex !important;
+    flex: 1 1 0%;
+    max-width: 100%;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    cursor: grab;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-color: transparent transparent;
+    user-select: none;
+    touch-action: pan-y;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list img {
+    -webkit-user-drag: none;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list.is-dragging {
+    cursor: grabbing;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .others-list .other-item {
+    pointer-events: auto;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item {
+    flex: 0 0 60px;
+    width: 72px !important;
+    min-height: 76px;
+    border: 0 !important;
+    overflow: visible !important;
+    background: transparent;
+    color: var(--sidebar-muted);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item img,
+  .chat-right-sidebar-wrapper #your-persona .create-other-item > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px !important;
+    height: 50px !important;
+    margin: 0 auto;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-muted);
+    font-size: 22px;
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item.active img {
+    border-color: var(--sidebar-accent);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .create-other-item > span {
+    border: 1.5px dashed var(--sidebar-muted);
+  }
+
+  .chat-right-sidebar-wrapper #your-persona .other-item small {
+    display: block;
+    max-width: 72px;
+    margin-top: 5px;
+    overflow: hidden;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences,
+  .chat-right-sidebar-wrapper .sidebar-actions {
+    margin: 0;
+    padding: 22px;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences h2,
+  .chat-right-sidebar-wrapper .sidebar-actions h2 {
+    margin: 0 0 12px;
+    color: var(--sidebar-muted);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-row {
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: var(--sidebar-surface);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-label {
+    color: var(--sidebar-text);
+    font-size: 15px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 26px;
+    // 与普通样式块保持一致：关闭态也要有可见的轨道
+    background: rgba(185, 169, 200, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(215, 190, 232, 0.28);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active {
+    background: var(--sidebar-accent);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle-thumb {
+    // 轨道 26px、圆钮 20px：上下各留 3px 才能竖直居中
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-preferences .auto-gem-toggle.active .auto-gem-toggle-thumb {
+    transform: translateX(20px);
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-actions {
+    padding-bottom: 30px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .chat-right-sidebar-wrapper .sidebar-action-grid .character-sidebar-action {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 10px 12px;
+    gap: 6px;
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-md, 14px);
+    background: transparent;
+    color: var(--sidebar-muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 767px) {
+    // 覆盖块里的 padding 是 !important，这里必须同样用 !important 才能把内容压到返回按钮下方
+    .chat-right-sidebar-wrapper .sidebar-character-header {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
+    }
+
+    .chat-right-sidebar-wrapper .character-intro {
+      margin-top: 18px;
+      font-size: 13px !important;
+    }
+
+    .chat-right-sidebar-wrapper .character-tags {
+      --character-tag-row-height: 27px;
+    }
+
+    .chat-right-sidebar-wrapper .character-tag {
+      padding: 4px 10px;
+      font-size: 11px !important;
+      line-height: 17px;
     }
   }
 </style>

@@ -36,14 +36,14 @@
       <img :src="roleCharacter.cover" alt="" />
     </div>
     <div class="role-info-bg">
-      <perfect-scrollbar class="scroll-area">
+      <div class="scroll-area">
         <div class="content main_content">
           <main>
             <div class="banxin">
               <div
                 @click="goBackToChat"
                 class="back pointer"
-                v-if="route.params.characterId === character.uuid"
+                v-if="route.query.returnTo || route.params.characterId === character.uuid"
               >
                 <img src="@/assets/pic/back-arrow.png" alt="" />
               </div>
@@ -106,7 +106,7 @@
                 <div
                   class="create-btn pointer"
                   @click="openCreateDialog"
-                  v-if="route.params.characterId === character.uuid"
+                  v-if="route.query.returnTo || route.params.characterId === character.uuid"
                 >
                   {{ t('create.create') }}
                 </div>
@@ -158,7 +158,7 @@
                       >
                         {{ $t('chat.myVideos') }}
                       </a>
-                      <a
+                      <!-- <a
                         class="nav-item nav-link"
                         :class="{ active: activeTab === 'role-play' }"
                         id="nav-profile-tab2"
@@ -167,7 +167,7 @@
                         @click.prevent="switchTab('role-play')"
                       >
                         {{ $t('chat.rolePlay') }}
-                      </a>
+                      </a> -->
                     </div>
                   </nav>
                   <div class="tab-content pt-0" id="nav-tabContent">
@@ -407,7 +407,7 @@
             </div>
           </main>
         </div>
-      </perfect-scrollbar>
+      </div>
     </div>
     <!-- </perfect-scrollbar> -->
   </div>
@@ -477,7 +477,6 @@
 </template>
 
 <script setup>
-import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 // import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import { useCharacterInfo } from '@/store/info/index.ts'
@@ -486,8 +485,6 @@ import { settingStore } from '@/store/notPresist'
 import {
   queryCharacter,
   unlockAllPhoto,
-  getCharacterCollection,
-  deleteGenerateMedia,
   getRawTaskStatus
 } from '@/utils/api'
 import { useAiCreationStore } from '@/store/aiCreation'
@@ -501,11 +498,12 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import { useAiGenerationTasks } from '@/utils/aiCreation/useAiGenerationTasks'
 import { buildCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
+import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
 import { useCharacterMediaSync } from '@/utils/aiCreation/useCharacterMediaSync'
 import {
   filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches
+  markGeneratedMediaDeleted
 } from '@/utils/aiCreation/generatedMediaSync'
 import { readLocalizedDataLanguage } from '@/utils/localizedData'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
@@ -559,6 +557,11 @@ const photoIndex = ref(0)
 const isUnlockAllBtn = ref(false)
 
 const activeTab = ref('gallary')
+
+const initialTab = String(route.query.tab || '')
+if (['gallary', 'my-image', 'my-video'].includes(initialTab)) {
+  activeTab.value = initialTab
+}
 
 const myVideoPreviewTask = ref(null)
 
@@ -676,12 +679,35 @@ const generatedMediaEntries = ref([])
 // 它们是用户级历史，不能被角色主页的「结算」逻辑摘掉，否则一进角色页历史卡片就消失。
 const isExternalHistoryTask = task => String(task?.clientId || '').startsWith('external-')
 
+const roleMediaSource = task => {
+  const snapshot = task?.requestSnapshot || {}
+  return task?.source || snapshot.source || (
+    snapshot.storySessionId
+      ? 'story'
+      : (task?.conversationId || snapshot.conversation ? 'chat' : 'character')
+  )
+}
+
+const storySessionIdFromRoute = computed(() => String(route.query.storySessionId || ''))
+const isTaskInRoleMediaScope = task => {
+  const source = roleMediaSource(task)
+  if (storySessionIdFromRoute.value) {
+    return source === 'story'
+      && String(task?.storySessionId || task?.requestSnapshot?.storySessionId || '') === storySessionIdFromRoute.value
+  }
+  return source !== 'story'
+}
+
+// AI 创作任务按角色筛选还不够：从 Story 进入角色页时，只允许当前 Story session 的任务进入相册，
+// 否则同角色的普通聊天任务会在任务结算 watcher 中再次写回 Story 角色页。
 // 生成任务统一交给共享任务管理器：任务按用户持久化，离开页面或刷新后都能恢复
 const roleMediaTasks = computed(() => {
   const uuid = roleCharacter.value?.uuid
   if (!uuid) return []
   return aiStore.tasks.filter(task =>
-    !isExternalHistoryTask(task) && task.requestSnapshot?.character === uuid
+    !isExternalHistoryTask(task)
+    && task.requestSnapshot?.character === uuid
+    && isTaskInRoleMediaScope(task)
   )
 })
 const activeMediaTasks = computed(() =>
@@ -815,18 +841,162 @@ const setFontSize = () => {
   document.documentElement.style.fontSize = 'clamp(12px, 0.5rem + 0.6vw, 24px)'
 }
 
+const normalizeRoutePath = (value) => {
+  const path = String(value || '').split('?')[0].split('#')[0]
+  return path.length > 1 ? path.replace(/\/+$/, '') : path
+}
+
+// 返回导航进行中：连续点击时忽略后续点击。
+// 手机上第一次返回可能还没渲染完（路由切换是异步的），用户会下意识再点一次；
+// 若每次都执行一次历史回退，就会把后面的历史记录连着退掉，
+// 表现为「聊天页和角色主页来回跳几下」，最后才停在某一页。
+const backNavigating = ref(false)
+let backFallbackTimer = null
+let removeBackNavigationHook = null
+
+const resetBackNavigating = () => {
+  backNavigating.value = false
+  if (backFallbackTimer) {
+    clearTimeout(backFallbackTimer)
+    backFallbackTimer = null
+  }
+  if (removeBackNavigationHook) {
+    removeBackNavigationHook()
+    removeBackNavigationHook = null
+  }
+}
+
+// 按历史回退到来源页。
+// - back() 是异步的：导航确认前用户再点一次会被 backNavigating 挡住，避免一次退多条历史。
+// - 历史里可能压着重复的角色页（同一角色被 push 过两次）：一次 back() 仍停在角色页上，
+//   看起来像「没反应」。这时继续退，直到真正离开角色页。
+// - 历史里没有可回退的站内记录时 back() 不产生任何导航：兜底 replace 到目标页，
+//   避免按钮看起来「没反应」，让用户反复点击。
+const MAX_BACK_ATTEMPTS = 3
+// 回退后等待导航确认的兜底时间。全局守卫里有登录 / 历史接口等异步等待，
+// 原来固定 400ms 盲退可能在导航完成前再退一次，连退多条历史。
+const BACK_NAVIGATION_TIMEOUT = 1200
+const navigateBackToOrigin = (fallbackPath) => {
+  resetBackNavigating()
+  backNavigating.value = true
+  const startCharacterId = String(route.params.characterId || '')
+  let attempts = 0
+  let waitingForNavigation = false
+  let finished = false
+
+  const finish = () => {
+    if (finished) return
+    finished = true
+    resetBackNavigating()
+  }
+
+  const clearFallbackTimer = () => {
+    if (backFallbackTimer) {
+      clearTimeout(backFallbackTimer)
+      backFallbackTimer = null
+    }
+  }
+
+  const step = () => {
+    if (finished) return
+    // 已经离开角色页（或组件已卸载、定时器被清掉）：返回完成
+    if (route.name !== 'character') {
+      finish()
+      return
+    }
+    // 用户在这期间自己切到了别的角色页：不要继续替用户回退
+    if (String(route.params.characterId || '') !== startCharacterId) {
+      finish()
+      return
+    }
+    if (attempts >= MAX_BACK_ATTEMPTS) {
+      finish()
+      router.replace(fallbackPath)
+      return
+    }
+    attempts += 1
+    waitingForNavigation = true
+    router.back()
+    clearFallbackTimer()
+    // back() 没有返回 Promise：正常情况由 afterEach 在导航确认后接着退；
+    // 只有历史里没有可退记录、根本不会产生导航时才走这个兜底。
+    backFallbackTimer = setTimeout(() => {
+      backFallbackTimer = null
+      if (finished || !waitingForNavigation) return
+      waitingForNavigation = false
+      step()
+    }, BACK_NAVIGATION_TIMEOUT)
+  }
+
+  removeBackNavigationHook = router.afterEach(() => {
+    if (finished || !waitingForNavigation) return
+    waitingForNavigation = false
+    clearFallbackTimer()
+    if (route.name !== 'character') {
+      finish()
+      return
+    }
+    // 仍在角色页：历史里可能压着重复的角色页，确认这次回退完成后再退下一次
+    Promise.resolve().then(step)
+  })
+
+  step()
+}
+
 const goBackToChat = () => {
+  if (backNavigating.value) return
+  const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+  const isInternalReturnPath = Boolean(
+    returnTo
+      && returnTo.startsWith('/')
+      && !returnTo.startsWith('//')
+      && router.resolve(returnTo).matched.length
+  )
   const previousPath = window.history.state?.back
+  const hasPrevious = typeof previousPath === 'string' && previousPath.startsWith('/')
+  const currentPath = normalizeRoutePath(route.fullPath)
+  const previousResolved = hasPrevious ? router.resolve(previousPath) : null
+  const previousRoutePath = previousResolved?.matched?.length
+    ? normalizeRoutePath(previousResolved.path)
+    : ''
+  // 上一页是不是聊天页：从聊天进角色页时它才是真正的返回目标，
+  // 即使 returnTo 上的 query 和上一页不完全一致（故事会话清理等），也应该退回去。
+  const previousIsChat = previousResolved?.name === 'chat' || previousResolved?.name === 'chat-sidebar'
+
+  if (isInternalReturnPath) {
+    const returnPath = normalizeRoutePath(router.resolve(returnTo).path)
+    // 上一页就是 returnTo 指向的页面：走真正的历史回退，不能 replace。
+    // replace 会把当前角色页覆盖成聊天页，历史里留下两条相同的聊天记录，
+    // 之后每次点击返回都像「没反应」，甚至被守卫重定向回角色页形成循环。
+    // 上一页仍是同一个角色页（历史里有重复项）时也一样：先把它退掉，
+    // 否则 replace 后角色页就压在聊天页后面，聊天页再点返回又会回到角色页。
+    const previousIsSameCharacter = Boolean(previousRoutePath && previousRoutePath === currentPath)
+    if (previousIsSameCharacter
+      || (previousRoutePath && previousRoutePath !== currentPath
+        && (previousRoutePath === returnPath || previousIsChat))) {
+      navigateBackToOrigin(returnTo)
+      return
+    }
+    router.replace(returnTo)
+    return
+  }
   // 从聊天页进来时直接回退，不能 push —— 否则历史里变成 chat → role → chat，
   // 两边的返回按钮会在这两个页面之间来回跳。
-  if (typeof previousPath === 'string' && previousPath.includes('/chat')) {
-    router.back()
+  if (previousIsChat && previousRoutePath !== currentPath) {
+    navigateBackToOrigin(`/${resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()}/chat`)
     return
   }
   // 直接打开角色页等没有聊天历史的情况，用 replace 落回聊天页，不新增历史。
   const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
   router.replace(`/${lang}/chat`)
 }
+
+// 已经离开角色页（返回成功 / 又进了别的页面）后解除锁和兜底定时器，下一次返回可以正常使用。
+// 仍停在角色页时不要清掉定时器：历史里可能有重复的角色页，需要继续退。
+watch(() => route.name, (name) => {
+  if (name !== 'character') resetBackNavigating()
+})
+onUnmounted(resetBackNavigating)
 
 // 点击创作者：官方创作者（user_info 只有 name）不跳转；
 // 有名字和头像时进入该创作者的创作者主页。
@@ -887,6 +1057,9 @@ const applyLocalInteractionIntent = (character) => {
 }
 
 const fetchRoleCharacter = async() => {
+  // 从 Story 剧场进入时，个人相簿需要本地生成媒体；先读本地缓存，
+  // 不依赖用户再点一次其它 tab 才触发相簿重挂载。
+  if (activeTab.value === 'my-image' || activeTab.value === 'my-video') loadMediaEntries()
   // 优先使用聊天页传递的预请求角色信息。
   // 但语言切换后（整页重载）这份缓存里仍是旧语言的角色内容（名字/简介/标签），
   // 这时必须丢掉缓存、按当前语言重新拉一次接口。
@@ -935,13 +1108,17 @@ onMounted(async() => {
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
   document.addEventListener('visibilitychange', handleMediaUrlVisibilityChange)
 
+  // 记下进入时的角色：请求还没回来用户就可能已经返回聊天页了。
+  // 这时不能再按失败结果把已经离开的页面跳去首页，否则会覆盖用户刚做的返回，
+  // 造成聊天页 / 角色页来回跳。
+  const mountedCharacterId = String(route.params.characterId || '')
   const loaded = await fetchRoleCharacter()
   // 角色信息（含最新签名封面）就绪后再续一次，避免用过期封面当视频缩略图
   void refreshStaleMediaUrls()
 
   isLoadingRole.value = false
 
-  if (!loaded) {
+  if (!loaded && route.name === 'character' && String(route.params.characterId || '') === mountedCharacterId) {
     router.push('/')
   }
 })
@@ -952,8 +1129,14 @@ const mediaStorageKey = () =>
 
 const readMediaEntries = () => {
   try {
-    const raw = JSON.parse(localStorage.getItem(mediaStorageKey()) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const storySessionId = String(route.query.storySessionId || '')
+    return readCharacterMediaEntries(
+      user.value?.user_id,
+      route.params.characterId,
+      storySessionId
+        ? { source: 'story', storySessionId }
+        : { source: ['chat', 'character'] }
+    )
   } catch {
     return []
   }
@@ -1210,7 +1393,8 @@ onBeforeUnmount(() => {
   stopAllCardVideos()
 })
 
-// 删除生成的图片 / 视频：接口成功后同步摘掉本地记录，失败的卡片保持原样
+// 角色主页删除与个人中心相册 / 聊天右侧栏共用同一份「已删除」标记：
+// 任一入口删除后这三个位置都不再展示；普通聊天、Story 聊天和 Story 历史仍保留。
 const deletingMediaTaskIds = ref([])
 
 const isDeletingMedia = card => {
@@ -1235,27 +1419,21 @@ const deleteMyMedia = async(card) => {
 
   deletingMediaTaskIds.value = [...deletingMediaTaskIds.value, taskId]
   try {
-    await deleteGenerateMedia({
-      task_id: taskId,
-      user_id: user.value?.user_id
-    })
-
+    // 只处理展示层：从本地记录移除并写入三处共用的「已删除」标记，
+    // 不调用 deleteGenerateMedia / purgeGeneratedMediaCaches 清理全部缓存，
+    // 这样普通聊天、Story 聊天和 Story 历史仍然保留这条媒体。
     generatedMediaEntries.value = generatedMediaEntries.value.filter(
       entry => String(entry.taskId || '') !== taskId
     )
     persistMediaEntries(generatedMediaEntries.value)
+    markGeneratedMediaDeleted(taskId, user.value?.user_id)
 
-    // 同一条媒体还可能在其它角色的本地记录、AI 创作历史的本地任务里各有一份
-    //（本页补录的历史记录就是 external-* 任务），统一清掉并留下删除标记，
-    // 否则换个入口（个人中心相册 / 聊天侧栏 / AI 创作历史）又会看到它。
-    purgeGeneratedMediaCaches({ taskId, userId: user.value?.user_id })
-
-    // 正在全屏预览的就是这条时，一并关掉，避免留下已删除的视频
+    // 正在全屏预览的就是这条时，一并关掉当前页面的预览
     if (String(myVideoPreviewTask.value?.taskId || '') === taskId) {
       myVideoPreviewTask.value = null
     }
   } catch (error) {
-    console.error('[role-info] 删除生成记录失败:', error)
+    console.error('[role-info] 删除本地媒体展示失败:', error)
     ElMessage.error(t('chat.deleteMediaFailed'))
   } finally {
     deletingMediaTaskIds.value = deletingMediaTaskIds.value.filter(id => id !== taskId)
@@ -1424,7 +1602,15 @@ const genderImg = (data) => {
 }
 
 const clickChat = () => {
-  enterCharacterChatPage(roleCharacter.value, chatArr.value)
+  // 从角色主页进聊天时，不要把角色主页留在聊天页后面：
+  // 上一页本来就是聊天页（角色主页是从聊天点开的）→ 直接退回去；
+  // 其他来源（探索页 / 外链打开）→ replace，否则聊天页点返回又会回到角色主页。
+  const previousPath = window.history.state?.back
+  const previousName = typeof previousPath === 'string' && previousPath.startsWith('/')
+    ? router.resolve(previousPath).name
+    : ''
+  const navigation = previousName === 'chat' || previousName === 'chat-sidebar' ? 'back' : 'replace'
+  enterCharacterChatPage(roleCharacter.value, chatArr.value, { navigation })
 }
 
 // make it move：带上当前图片跳到 AI Creation 的生视频工作区，建任务与扣费都由那边统一处理
@@ -1961,7 +2147,10 @@ const clickCreateCharacter = () => {
                   width: 100%;
 
                   .unlock {
-                    width: min(calc(100% - 40px), 640px);
+                    // 固定 min-width 会在手机窄屏下撑出容器，改为跟随容器宽度自适应
+                    width: min(100%, 640px);
+                    max-width: 100%;
+                    min-width: 0;
                     height: 70px;
                     margin: 20px auto 0 auto;
                     display: flex;
@@ -2019,6 +2208,34 @@ const clickCreateCharacter = () => {
                       font-weight: 700;
                       line-height: 1.25;
                       white-space: nowrap;
+                    }
+
+                    // 手机窄屏：整体缩小，保证一行放得下不溢出
+                    @media (max-width: 767px) {
+                      height: 52px;
+                      gap: 8px;
+                      padding: 0 10px;
+
+                      .unlock-badge {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 8px;
+
+                        svg {
+                          width: 16px;
+                          height: 16px;
+                        }
+                      }
+
+                      .unlock-text {
+                        font-size: 14px;
+                      }
+
+                      .unlock-action {
+                        padding: 6px 12px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                      }
                     }
                   }
 

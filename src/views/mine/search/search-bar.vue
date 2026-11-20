@@ -276,10 +276,17 @@ const clickSearchInfo = async(item) => {
         height: 100%;
 
         input {
-          background: transparent;
-          border: none;
           width: 100%;
           height: 100%;
+          border: none;
+          outline: none;
+          background: transparent;
+          color: #ffef63;
+          caret-color: #ffef63;
+
+          &::placeholder {
+            color: rgba(255, 255, 255, 0.52);
+          }
         }
       }
     }

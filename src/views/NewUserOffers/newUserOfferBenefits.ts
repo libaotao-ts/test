@@ -1,6 +1,10 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import { useMainStore } from '@/store/main'
-import { getNewUserEntitlements, getStoreSetting } from '@/utils/api'
+import {
+  clearSubscriptionEntitlement,
+  ensureStoreSetting,
+  ensureSubscriptionEntitlement
+} from '@/utils/subscriptionPlans'
 import {
   findNewUserOfferConfig,
   getHabitCardDailyGemReward,
@@ -39,7 +43,10 @@ export const clearNewUserOfferBenefits = () => {
   habitCardConfig.value = null
 }
 
-export const refreshNewUserOfferBenefits = async(userId = getCurrentUserId()): Promise<void> => {
+export const refreshNewUserOfferBenefits = async(
+  userId = getCurrentUserId(),
+  { force = false }: { force?: boolean } = {}
+): Promise<void> => {
   const normalizedUserId = String(userId || '').trim()
   const sequence = ++requestSequence
   if (!normalizedUserId) {
@@ -53,9 +60,15 @@ export const refreshNewUserOfferBenefits = async(userId = getCurrentUserId()): P
     habitCardConfig.value = null
   }
 
+  // 启动时 App.vue 已经预加载了远程配置和首购资格，这里复用同一份缓存：
+  // 否则首屏会把 /v3/ai/remoteconfig 和 /v3/ai/entitlements 各请求两次
+  // （App.vue 预加载一次 + 签到权益刷新一次）。
+  // 支付成功等需要新资格的调用传 force：先清掉按 userId 的资格缓存再拉。
+  if (force) clearSubscriptionEntitlement(normalizedUserId)
+
   const [configResult, entitlementResult] = await Promise.allSettled([
-    getStoreSetting(),
-    getNewUserEntitlements({ userId: normalizedUserId })
+    ensureStoreSetting(),
+    ensureSubscriptionEntitlement(normalizedUserId)
   ])
   if (sequence !== requestSequence || getCurrentUserId() !== normalizedUserId) return
 

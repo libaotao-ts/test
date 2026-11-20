@@ -13,6 +13,16 @@ import { applyPendingSubscription } from '@/utils/pendingSubscription'
 let userRequestPromise = null
 let userHistoryRequestPromise = null
 
+// 余额来自后端，充值加赠/加成后偶尔会带浮点尾数（实测出现过 220.000000000000003）。
+// gems 本身是整数单位，入 store 前统一取整：顶栏、商店读的都是这份 user，
+// 这样不用在各处模板里各写一遍格式化；顺带也避免「0.0000001 颗宝石 > 0」这种边界判断。
+const normalizeUserGems = (userData) => {
+  if (!userData || typeof userData !== 'object') return userData
+  const gems = Number(userData.gems)
+  if (Number.isFinite(gems)) userData.gems = Math.round(gems)
+  return userData
+}
+
 const userMainStoreHook = defineStore('main', {
   state: () => ({
     user: null, // 用户信息
@@ -24,9 +34,55 @@ const userMainStoreHook = defineStore('main', {
     purchase: [], // 购买项
     skuList: [], // 商品是否付费列表
     gemHistory: [], // 消费记录
-    cachedViews: [] // 缓存的路由
+    cachedViews: [], // 缓存的路由
+    storySceneSessionStack: [],
+    storySceneReturnTo: '',
+    storyReturnCharacter: null,
+    storyReturnExcludedCharacterId: ''
   }),
   actions: {
+    setStorySceneReturnTo(path) {
+      this.storySceneReturnTo = String(path || '')
+    },
+    clearStorySceneReturnTo() {
+      this.storySceneReturnTo = ''
+    },
+    setStoryReturnCharacter(character) {
+      this.storyReturnCharacter = character ? { ...character } : null
+    },
+    consumeStoryReturnCharacter() {
+      const character = this.storyReturnCharacter
+      this.storyReturnCharacter = null
+      return character
+    },
+    setStoryReturnExcludedCharacter(characterId) {
+      this.storyReturnExcludedCharacterId = String(characterId || '')
+    },
+    consumeStoryReturnExcludedCharacter() {
+      const characterId = this.storyReturnExcludedCharacterId
+      this.storyReturnExcludedCharacterId = ''
+      return characterId
+    },
+    // 进入界面 2 时记录最近 3 个故事，A → B → C → D 后为 B/C/D。
+    touchStorySceneSession(sessionId) {
+      if (!sessionId) return
+      this.storySceneSessionStack = [
+        ...this.storySceneSessionStack.filter(item => item !== sessionId),
+        sessionId
+      ].slice(-3)
+    },
+    // 当前故事返回时从链尾移除，并返回剩余链尾；没有剩余就回界面 1。
+    popStorySceneSession(sessionId) {
+      const stack = this.storySceneSessionStack.filter(item => item !== sessionId)
+      this.storySceneSessionStack = stack
+      return stack[stack.length - 1] || ''
+    },
+    resetStorySceneSessions() {
+      this.storySceneSessionStack = []
+      this.storySceneReturnTo = ''
+      this.storyReturnCharacter = null
+      this.storyReturnExcludedCharacterId = ''
+    },
     // updateSubscription(data) {
 
     // },
@@ -58,7 +114,7 @@ const userMainStoreHook = defineStore('main', {
       userRequestPromise = getUserInfo(data)
         .then((res) => {
           // 支付成功后 userinfo.product 可能还没落库：用本地待确认订阅先顶一会儿
-          this.user = applyPendingSubscription(res)
+          this.user = normalizeUserGems(applyPendingSubscription(res))
           return this.user
         })
         .finally(() => {
@@ -116,12 +172,13 @@ const userMainStoreHook = defineStore('main', {
         if (!normalizedUserId) {
           return
         }
+        this.resetStorySceneSessions()
         localStorage.setItem('currentUserId', normalizedUserId) // 登录回跳后立即落库 userId
 
         const res = await getUserInfo({
           userId: normalizedUserId
         })
-        this.user = res
+        this.user = normalizeUserGems(res)
         console.log('loginUser getUser res:', res)
       } catch (error) {
         console.error('loginUser getUser error :', error)
@@ -133,6 +190,7 @@ const userMainStoreHook = defineStore('main', {
         this.user = null
         localStorage.removeItem('currentUserId') // 移除存储的 userId
         this.gemHistory = []
+        this.resetStorySceneSessions()
 
         // 退出后跳到站点根路径；在 history 模式下由前端路由再重定向到 /home。
         // 这样在本地静态服务器未配置 SPA fallback 时也不会直接命中 /home 404。

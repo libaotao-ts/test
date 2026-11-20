@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { computed, onDeactivated } from 'vue'
+import { computed, onActivated, onDeactivated } from 'vue'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { useCharacterInfo } from '@/store/info/index.ts'
@@ -19,7 +19,7 @@ import { queryCharacter } from '@/utils/api'
 import { getSavedChatNickname } from '@/utils/persona'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { onActivated, watch } from 'vue'
+import { watch } from 'vue'
 
 const setStore = settingStore()
 const isMobel = useMediaQuery('(max-width: 767px)')
@@ -58,20 +58,27 @@ watch(
   { immediate: true }
 )
 
-onActivated(() => {
-  checkNickname()
-})
-
 // 手机端会话列表以浮层形式展示在聊天页内，桌面端仍是常驻侧栏
 const showChatSidebar = computed(() =>
   isMobel.value ? setStore.mobileChatGroupOpen : setStore.showChatGroup
 )
 
-// 离开聊天页时收起手机端浮层，避免下次进入时列表还盖在聊天上
+// 进入聊天页时手机端收起会话列表浮层；右侧人设栏的开合状态跨路由原样保留 ——
+// 离开时是打开的，回来就还是打开的；离开时是收起的，回来自然也还是收起。
+// 只在聊天页重新激活时处理，聊天页内部切换角色不会触发路由切换。
+const resetMobileChatPanels = () => {
+  if (!isMobel.value) return
+  setStore.mobileChatGroupOpen = false
+}
+
+onActivated(resetMobileChatPanels)
+
+// 离开聊天页时只收起手机端会话列表浮层。
+// 右侧人设栏刻意不动：去角色主页 / 创作页再返回时，用户希望看到和离开前一样的界面。
+// 临时挂进 chatArr 的剧场会话不在这里清理：去剧场是聊天页的正常分支，用户会返回；
+// 清理统一放在 App.vue 的路由监听里（离开「聊天 ↔ 剧场」链路后才移除）。
 onDeactivated(() => {
   setStore.mobileChatGroupOpen = false
-  // 剧场会话只是聊天模式的临时副本：离开聊天页就撤掉，别混进本地会话列表
-  characterStore.deactivateStoryChat()
 })
 
 // 全局注册的组件直接使用，无需导入

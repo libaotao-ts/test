@@ -67,9 +67,12 @@
       </div>
       <button
         v-if="isBelow"
+        ref="mobileFilterTrigger"
         type="button"
         class="nav-mobile-filter-btn"
         :aria-label="t('home.openFilter')"
+        :aria-expanded="isMobileFilterOpen"
+        aria-controls="mobile-filter-panel"
         @click="isMobileFilterOpen = true"
       >
         <el-icon>
@@ -103,6 +106,7 @@
             :item="item"
             :skuList="skuList"
             :eager="index < EAGER_CARD_COUNT"
+            @images-refreshed="handleCharacterImagesRefreshed"
             :is-starting="enteringCharacterId === item.uuid"
             :starting-text="t('common.loading')"
           />
@@ -111,38 +115,49 @@
 
       <!-- 骨架屏列表 -->
       <div class="list" v-else :class="[isMin ? 'minlist' : '', isBelow ? 'list-isbelow' : '']">
-        <el-skeleton
-          style="
-            width: 100%;
-            height: 290px;
-            background-color: #3b3b3b;
-            border-radius: 16px;
-            border: 1px solid var(--, #3b3148);
-          "
-          v-for="item in 14"
-          :key="item"
-          animated
-        >
-          <template #template>
-            <el-skeleton-item
-              variant="image"
-              style="
-                width: calc(100% - 14px);
-                margin-left: 7px;
-                height: 210px;
-                margin-top: 10px;
-                border-radius: 16px;
-              "
-            />
-            <div style="padding: 14px">
-              <el-skeleton-item variant="p" style="width: 50%" />
-              <div style="display: flex; align-items: center; justify-items: space-between">
-                <el-skeleton-item variant="text" style="margin-right: 16px" />
-                <el-skeleton-item variant="text" style="width: 30%" />
+        <!-- 自动重试用尽后展示失败态，避免页面永远停在骨架屏 -->
+        <template v-if="currentCategoryLoadError">
+          <div class="load-error" role="alert">
+            <p>{{ t('story.loadFailed') }}</p>
+            <button type="button" class="load-error-retry pointer" @click="retryCurrentCategory">
+              {{ t('story.retry') }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <el-skeleton
+            style="
+              width: 100%;
+              height: 290px;
+              background-color: #3b3b3b;
+              border-radius: 16px;
+              border: 1px solid var(--, #3b3148);
+            "
+            v-for="item in 14"
+            :key="item"
+            animated
+          >
+            <template #template>
+              <el-skeleton-item
+                variant="image"
+                style="
+                  width: calc(100% - 14px);
+                  margin-left: 7px;
+                  height: 210px;
+                  margin-top: 10px;
+                  border-radius: 16px;
+                "
+              />
+              <div style="padding: 14px">
+                <el-skeleton-item variant="p" style="width: 50%" />
+                <div style="display: flex; align-items: center; justify-items: space-between">
+                  <el-skeleton-item variant="text" style="margin-right: 16px" />
+                  <el-skeleton-item variant="text" style="width: 30%" />
+                </div>
               </div>
-            </div>
-          </template>
-        </el-skeleton>
+            </template>
+          </el-skeleton>
+        </template>
       </div>
 
       <Sentinel
@@ -168,10 +183,14 @@
       @click.self="isMobileFilterOpen = false"
     >
       <section
+        id="mobile-filter-panel"
+        ref="mobileFilterPanel"
         class="mobile-filter-panel"
         role="dialog"
         aria-modal="true"
         :aria-label="t('home.filterDialog')"
+        tabindex="-1"
+        @keydown="handleMobileFilterKeydown"
         @touchstart.passive="handleMobilePanelTouchStart"
         @touchmove="preventMobilePanelScrollChain"
         @wheel="preventMobilePanelWheelChain"
@@ -189,12 +208,13 @@
             {{ option.label }}
           </button>
         </div>
-        <div class="mobile-category-list" aria-label="角色分类">
+        <div class="mobile-category-list" :aria-label="t('home.category')" role="group">
           <button
             v-for="item in categoryArray"
             :key="item.name"
             type="button"
             :class="{ active: activeCategory === item.name }"
+            :aria-pressed="activeCategory === item.name"
             @click="selectMobileCategory(item.name)"
           >
             {{ item.localized_name || item.name }}
@@ -222,11 +242,12 @@ import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import {
   computed,
+  nextTick,
   onActivated,
   onBeforeMount,
   onBeforeUnmount,
+  onDeactivated,
   onMounted,
-  onUnmounted,
   ref,
   watch
 } from 'vue'
@@ -272,8 +293,34 @@ const characterCache = ref({})
 const getCharacterCacheKey = (categoryName: string, gender = genderFilter.value) => {
   return `${categoryName}::gender:${gender || 'all'}`
 }
+// 只有响应仍然属于「当前正在显示的分类」时才允许改列表索引。
+// 首页接口可能比用户切分类返回得晚，旧代码会无条件把索引改成首页分类（或 findIndex 得到 -1），
+// 结果要么串成别的分类的数据，要么一直停在骨架屏。
+const syncVisibleCategoryIndex = (name) => {
+  if (!name) return
+  if (activeCategory.value && activeCategory.value !== name) return
+  const index = categoryArray.value.findIndex((item) => item.name === name)
+  if (index >= 0) currentCharaterArraryIx.value = index
+}
 const getCharacterIdentity = (character) => {
   return character?.uuid || character?.sku || character?._id || ''
+}
+const CHARACTER_IMAGE_FIELDS = ['cover', 'webp_cover', 'thumbnail_cover', 'avatar']
+const handleCharacterImagesRefreshed = (payload) => {
+  const characterId = String(payload?.uuid || '').trim()
+  if (!characterId) return
+
+  // 图片续签成功后同步更新已加载的列表缓存，切换分类或重新挂载时不再使用旧签名地址。
+  Object.values(characterCache.value).forEach((cache: any) => {
+    if (!Array.isArray(cache?.arr)) return
+    cache.arr.forEach((character) => {
+      if (getCharacterIdentity(character) !== characterId) return
+      CHARACTER_IMAGE_FIELDS.forEach((field) => {
+        const value = String(payload?.[field] || '').trim()
+        if (value) character[field] = value
+      })
+    })
+  })
 }
 const getCharacterCardIdentity = (character) => {
   const name = String(character?.name || '').trim().toLowerCase()
@@ -343,8 +390,44 @@ const homeInflightCount = ref(0)
 const isHomeLoading = computed(() => homeInflightCount.value > 0)
 const pendingHomeRequests = new Map()
 const pendingCategoryRequests = new Map()
+// 每个分类最新的请求令牌：只有最新请求可以复位该分类的 isLoading，
+// 避免旧请求晚返回时把新请求的加载状态提前关掉。
+const latestCategoryRequestTokens = new Map()
+let categoryRequestTokenSeed = 0
 // 组件是否已卸载：卸载后在途请求的异步回调不应再写组件状态
 let isUnmounted = false
+// keep-alive 缓存下来的首页实例在离开后 watcher 仍然存活：
+// 不拦住的话，每次切分类它都会跟着发一份完全重复的请求（白耗流量，也容易触发服务端限流），
+// 响应又只写到自己这份不显示的状态里。
+const isPageActive = ref(true)
+// 分类加载失败自愈：请求失败（网络错误 / 后端异常 / 响应结构异常）之后，
+// 分类、性别、索引、缓存都不会再变化，只在状态变化时补拉的逻辑就再也触发不了，
+// 页面会一直停在骨架屏。这里在每次请求结束后重新核对当前分类是否已有数据，
+// 没有就按固定间隔重试；重试次数用尽后展示失败态，由用户手动重试，避免后台无限重发。
+const CATEGORY_RETRY_DELAYS = [1000, 2500]
+const categoryRetryCounts = new Map<string, number>()
+const categoryRetryTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const categoryLoadErrors = ref<Record<string, boolean>>({})
+const categoryRequestSettledSeq = ref(0)
+// 首页数据失败重试：首屏请求失败时分类栏也会一直停在骨架屏，这里同样补两次
+const HOME_RETRY_DELAYS = [1000, 2500]
+let homeRetryCount = 0
+let homeRetryTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearCategoryRetryTimer = (cacheKey: string) => {
+  const timer = categoryRetryTimers.get(cacheKey)
+  if (timer) {
+    clearTimeout(timer)
+    categoryRetryTimers.delete(cacheKey)
+  }
+}
+
+const clearCategoryLoadError = (cacheKey: string) => {
+  if (!categoryLoadErrors.value[cacheKey]) return
+  const next = { ...categoryLoadErrors.value }
+  delete next[cacheKey]
+  categoryLoadErrors.value = next
+}
 const navScroll = ref(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
@@ -401,6 +484,11 @@ const hasCurrentCategoryCache = computed(() => {
   const category = categoryArray.value[currentCharaterArraryIx.value]
   return Boolean(category && getCharacterCacheKey(category.name) in characterCache.value)
 })
+// 当前分类自动重试也用尽后仍没有数据：模板展示失败态 + 手动重试入口，不再一直转骨架屏
+const currentCategoryLoadError = computed(() => {
+  const category = categoryArray.value[currentCharaterArraryIx.value]
+  return Boolean(category && categoryLoadErrors.value[getCharacterCacheKey(category.name)])
+})
 const genderOptions = computed(() => [
   { label: t('home.female'), value: '1' },
   { label: t('home.male'), value: '2' },
@@ -437,6 +525,112 @@ const preventMobilePanelWheelChain = (event: WheelEvent) => {
     event.preventDefault()
   }
 }
+const mobileFilterTrigger = ref<HTMLElement | null>(null)
+const mobileFilterPanel = ref<HTMLElement | null>(null)
+let lastFocusedBeforeMobileFilter: HTMLElement | null = null
+
+const MOBILE_FILTER_FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])'
+].join(',')
+
+const getMobileFilterFocusable = () => {
+  const panel = mobileFilterPanel.value
+  if (!panel) return []
+  return Array.from(panel.querySelectorAll<HTMLElement>(MOBILE_FILTER_FOCUSABLE_SELECTOR))
+    .filter((element) => element.getClientRects().length > 0)
+}
+
+const handleMobileFilterKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    isMobileFilterOpen.value = false
+    return
+  }
+  if (event.key !== 'Tab') return
+
+  const panel = mobileFilterPanel.value
+  if (!panel) return
+
+  const focusable = getMobileFilterFocusable()
+  if (!focusable.length) {
+    event.preventDefault()
+    panel.focus()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement as HTMLElement | null
+  const activeInside = Boolean(active && panel.contains(active))
+
+  if (event.shiftKey) {
+    if (!activeInside || active === panel || active === first) {
+      event.preventDefault()
+      last.focus()
+    }
+    return
+  }
+
+  if (!activeInside || active === panel || active === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+watch(
+  () => isMobileFilterOpen.value && isBelow.value,
+  async(open) => {
+    if (open) {
+      lastFocusedBeforeMobileFilter =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      await nextTick()
+      mobileFilterPanel.value?.focus()
+      return
+    }
+
+    const target = lastFocusedBeforeMobileFilter || mobileFilterTrigger.value
+    lastFocusedBeforeMobileFilter = null
+    await nextTick()
+    if (target && document.contains(target)) target.focus()
+  }
+)
+let mobileFilterKeydownAttached = false
+const handleMobileFilterDocumentKeydown = (event: KeyboardEvent) => {
+  if (!isMobileFilterOpen.value || !isBelow.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    isMobileFilterOpen.value = false
+    return
+  }
+  if (event.key === 'Tab' && !mobileFilterPanel.value?.contains(document.activeElement)) {
+    handleMobileFilterKeydown(event)
+  }
+}
+const syncMobileFilterDocumentListener = (open) => {
+  if (open && !mobileFilterKeydownAttached) {
+    document.addEventListener('keydown', handleMobileFilterDocumentKeydown)
+    mobileFilterKeydownAttached = true
+  } else if (!open && mobileFilterKeydownAttached) {
+    document.removeEventListener('keydown', handleMobileFilterDocumentKeydown)
+    mobileFilterKeydownAttached = false
+  }
+}
+watch(
+  () => isMobileFilterOpen.value && isBelow.value,
+  (open) => syncMobileFilterDocumentListener(open)
+)
+// 窗口变宽后移动端面板会被 v-if 移除，但打开状态会留着；
+// 不主动复位的话，回到移动端时筛选面板会意外重新弹出。
+watch(isBelow, (below) => {
+  if (!below) isMobileFilterOpen.value = false
+})
 let genderRequestVersion = 0
 const changeGender = (gender: string) => {
   if (genderFilter.value === gender) return
@@ -446,6 +640,10 @@ const changeGender = (gender: string) => {
 
   const targetCategory = activeCategory.value || homeCategory.value
   const cacheKey = getCharacterCacheKey(targetCategory, gender)
+  // 用户主动切性别 = 重新给一次重试预算，并取消上一性别遗留的待重试请求
+  clearCategoryRetryTimer(cacheKey)
+  clearCategoryLoadError(cacheKey)
+  categoryRetryCounts.delete(cacheKey)
   if (targetCategory && cacheKey in characterCache.value) {
     currentCharaterArraryIx.value = categoryArray.value.findIndex(
       (item) => item.name === targetCategory
@@ -502,18 +700,31 @@ onBeforeUnmount(() => {
   endNavDrag()
   if (hoverLeaveTimer) clearTimeout(hoverLeaveTimer)
   isUnmounted = true
+  // 卸载后不再补发失败重试
+  categoryRetryTimers.forEach((timer) => clearTimeout(timer))
+  categoryRetryTimers.clear()
+  if (homeRetryTimer) {
+    clearTimeout(homeRetryTimer)
+    homeRetryTimer = null
+  }
   // 组件卸载后不再需要这些在途请求的引用，清空 Map，
   // 避免请求（网络慢/超时）未返回前 promise 闭包一直被组件持有
   pendingHomeRequests.clear()
   pendingCategoryRequests.clear()
+  latestCategoryRequestTokens.clear()
+  // 卸载后清理页面滚动监听，避免 keep-alive/路由切换后残留旧组件回调
+  window.removeEventListener('scroll', handlePageScroll)
+  syncMobileFilterDocumentListener(false)
 })
 
-onUnmounted(() => {
-  // const container = navScroll.value;
-  // container.removeEventListener('scroll', handleScroll);
+onDeactivated(() => {
+  // 首次挂载时 onActivated 可能先于 onMounted 触发，但这里只需要标记离开；
+  // 离开后不再响应路由变化（隐藏实例重复发请求的问题见 isPageActive 注释）
+  isPageActive.value = false
 })
 
 onActivated(() => {
+  isPageActive.value = true
   // 首页被 keep-alive 恢复时，以当前标签页保存的筛选值为准，避免按钮状态
   // 和返回后实际发起请求使用的性别不一致。
   const storedGender = readGenderFilter()
@@ -566,6 +777,27 @@ const changeUnlockFlag = async(flag: boolean, data: any) => {
   }
 }
 
+// 首屏数据失败后补拉：失败时不会有任何状态变化，不补拉的话分类栏会一直停在骨架屏。
+// 只在「还没有任何分类数据、也没有更新的性别版本在途」时重试，避免和正常请求重复。
+const scheduleHomeRetry = (targetPage: number, requestVersion: number) => {
+  if (isUnmounted || !isPageActive.value) return
+  if (targetPage !== 1) return
+  if (categoryArray.value.length) return
+  if (requestVersion !== genderRequestVersion) return
+  if (homeRetryCount >= HOME_RETRY_DELAYS.length) return
+
+  const delay = HOME_RETRY_DELAYS[homeRetryCount]
+  homeRetryCount += 1
+  if (homeRetryTimer) clearTimeout(homeRetryTimer)
+  homeRetryTimer = setTimeout(() => {
+    homeRetryTimer = null
+    if (isUnmounted || !isPageActive.value) return
+    if (requestVersion !== genderRequestVersion) return
+    if (categoryArray.value.length) return
+    void fetchHomeData(1)
+  }, delay)
+}
+
 // 获取首页popular数据
 const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVersion = genderRequestVersion) => {
   const requestGender = genderFilter.value
@@ -584,11 +816,7 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
   const request = (async() => {
     homeInflightCount.value += 1
     try {
-      if (homeCategory.value) {
-        currentCharaterArraryIx.value = categoryArray.value.findIndex(
-          (item) => item.name === homeCategory.value
-        )
-      }
+      syncVisibleCategoryIndex(homeCategory.value)
 
       const params = {
         page: targetPage,
@@ -599,6 +827,13 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
 
       // 组件已卸载则不再处理响应，避免对已销毁实例继续做状态写入
       if (isUnmounted || requestVersion !== genderRequestVersion) return
+
+      // 首屏数据到手，清掉失败重试状态
+      homeRetryCount = 0
+      if (homeRetryTimer) {
+        clearTimeout(homeRetryTimer)
+        homeRetryTimer = null
+      }
 
       // console.log('getHomeData 响应:', res)
 
@@ -614,11 +849,13 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
       if (!categoryArray.value.length && Array.isArray(res.category) && res.category.length) {
         categoryArray.value = firstCategoryName == res.name ? res.category : [{ name: res.name }, ...res.category]
         // categoryArray.value = [{name: res.name}, ...res.category]
-        res.category.forEach((item) => {
-          isLoadingArray.value.push({
-            name: item.name,
-            isLoading: false
-          })
+        categoryArray.value.forEach((item) => {
+          if (!isLoadingArray.value.some((loadingItem) => loadingItem.name === item.name)) {
+            isLoadingArray.value.push({
+              name: item.name,
+              isLoading: false
+            })
+          }
         })
 
         const container = navScroll.value
@@ -641,9 +878,7 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
             hasMore: res.has_more,
             page: res.page
           }
-          currentCharaterArraryIx.value = categoryArray.value.findIndex(
-            (item) => item.name === res.name
-          )
+          syncVisibleCategoryIndex(res.name)
         } else if (cacheKey in characterCache.value) {
           const currentCharaterCache = characterCache.value[cacheKey]
           if (targetPage <= currentCharaterCache.page) {
@@ -662,16 +897,15 @@ const fetchHomeData = async(targetPage: number, forceRefresh = false, requestVer
             hasMore: res.has_more,
             page: res.page
           }
-          currentCharaterArraryIx.value = categoryArray.value.findIndex(
-            (item) => item.name === res.name
-          )
+          syncVisibleCategoryIndex(res.name)
         }
       }
-      if (activeCategory.value != res.name) {
+      if (activeCategory.value != res.name && isPageActive.value) {
         await clickNav(activeCategory.value)
       }
     } catch (error) {
       console.error('get 请求失败:', error)
+      scheduleHomeRetry(targetPage, requestVersion)
     } finally {
       pendingHomeRequests.delete(requestKey)
       // 组件已卸载时不再改动响应式状态，避免对已销毁实例的更新
@@ -694,17 +928,29 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
     return pendingRequest
   }
 
-  const targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
+  // 正常情况首屏分类列表返回时已经写好了每一项的 isLoading 标记；
+  // 这里兜底：缺项时补一个，否则下面的 `if (!targetCategoryFlag) return` 会静默跳过，
+  // 表现为「切了分类没发请求、骨架屏一直停着」。
+  let targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
+  if (!targetCategoryFlag) {
+    isLoadingArray.value.push({ name: targetCategory, isLoading: false })
+    targetCategoryFlag = isLoadingArray.value.find((item) => item.name === targetCategory)
+  }
   let hasSendRequest = false
+  let requestToken = 0
 
   const request = (async() => {
     try {
-      if (!targetCategoryFlag || (targetCategoryFlag.isLoading && !forceRefresh)) {
+      // Sentinel 会在调用 loadMore 前先把分类标记为 loading，不能再用这个
+      // 标记拒绝请求；同一请求的并发去重由 pendingCategoryRequests 负责。
+      if (!targetCategoryFlag) {
         return
       }
       targetCategoryFlag.isLoading = true
       setIsLoading(true)
       hasSendRequest = true
+      requestToken = ++categoryRequestTokenSeed
+      latestCategoryRequestTokens.set(targetCategory, requestToken)
 
       currentCharaterArraryIx.value = categoryArray.value.findIndex(
         (item) => item.name === targetCategory
@@ -741,14 +987,35 @@ const fetchCategoryData = async(targetCategory: string, targetPage: number, forc
           currentCharaterCache.hasMore = res.has_more
           currentCharaterCache.page = res.page
         }
+
+        // 切换到未缓存的分类时，clickNav 会先将索引置为 -1 来显示加载状态。
+        // 请求返回后必须恢复当前分类索引，否则即使缓存已经写入，模板仍会一直渲染骨架屏。
+        if (activeCategory.value === targetCategory) {
+          currentCharaterArraryIx.value = categoryArray.value.findIndex(
+            (item) => item.name === targetCategory
+          )
+        }
+        clearCategoryLoadError(cacheKey)
+        categoryRetryCounts.delete(cacheKey)
+      } else {
+        // 响应结构不对（例如后端错误体）按失败处理：交给下面的自愈重试，不能静默跳过
+        console.warn('分类角色数据异常:', targetCategory, res)
       }
     } catch (error) {
       console.error('get 请求失败:', error)
     } finally {
       pendingCategoryRequests.delete(requestKey)
-      if (!isUnmounted && hasSendRequest) {
+      if (
+        !isUnmounted &&
+        hasSendRequest &&
+        latestCategoryRequestTokens.get(targetCategory) === requestToken
+      ) {
+        latestCategoryRequestTokens.delete(targetCategory)
         targetCategoryFlag.isLoading = false
       }
+      // 每次请求结束都通知一次自愈核对：失败时没有其它状态变化，
+      // 只有这个计数器能让「当前分类仍无数据」被重新检查并补发请求。
+      categoryRequestSettledSeq.value += 1
     }
   })()
 
@@ -764,17 +1031,103 @@ const loadMoreData = async() => {
   }
 
   if (activeCategory.value === homeCategory.value) {
-    fetchHomeData(targetCategoryArray.page + 1)
-  } else {
-    fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
+    return fetchHomeData(targetCategoryArray.page + 1)
   }
+  return fetchCategoryData(activeCategory.value, targetCategoryArray.page + 1)
+}
+
+// 兜底自愈：当前分类既没有缓存、也没有在途请求时补拉；
+// 数据其实已经缓存、只是索引被别的响应改走时，把索引同步回来。
+// 分类/性别的切换链路里只要有一处被静默跳过（比如缺 isLoading 标记、或点导航被拖拽拦截），
+// 页面就会一直停在骨架屏；这里在每次状态变化和请求结束后都核对一次。
+// 重点：请求「失败」时没有任何状态变化，所以除了上面的状态，还要监听
+// categoryRequestSettledSeq（每次请求结束 +1），否则失败后永远不会再补发请求。
+const reconcileCurrentCategory = () => {
+  if (!isPageActive.value) return
+  const category = activeCategory.value
+  // 首页分类（homeCategory）的数据由 fetchHomeData 负责，不走分类接口
+  if (!category || category === homeCategory.value) return
+  const targetIndex = categoryArray.value.findIndex((item) => item.name === category)
+  if (targetIndex < 0) return
+
+  const cacheKey = getCharacterCacheKey(category)
+  if (cacheKey in characterCache.value) {
+    if (currentCharaterArraryIx.value !== targetIndex) {
+      currentCharaterArraryIx.value = targetIndex
+    }
+    clearCategoryLoadError(cacheKey)
+    categoryRetryCounts.delete(cacheKey)
+    return
+  }
+  // 已经进入失败态：等用户点「重试」，不在后台无限重发
+  if (categoryLoadErrors.value[cacheKey]) return
+  // 同一分类/性别/页码的请求可能在途（强制刷新的 key 还带 :refresh:版本号），
+  // 两种形态都要认，否则这里会重复发一次同样的首屏请求。
+  const pendingPrefix = `${user.value?.user_id || 'guest'}:${category}:1:${genderFilter.value}`
+  const hasPendingRequest = [...pendingCategoryRequests.keys()]
+    .some((key) => key === pendingPrefix || key.startsWith(`${pendingPrefix}:refresh:`))
+  if (hasPendingRequest) return
+
+  // 已经排了一次重试：等它执行，不要在等待期间把次数耗光
+  if (categoryRetryTimers.has(cacheKey)) return
+
+  // 失败重试：每次失败按固定间隔补拉，次数用尽后展示失败态
+  const attempt = categoryRetryCounts.get(cacheKey) || 0
+  if (attempt >= CATEGORY_RETRY_DELAYS.length) {
+    categoryLoadErrors.value = { ...categoryLoadErrors.value, [cacheKey]: true }
+    return
+  }
+  categoryRetryCounts.set(cacheKey, attempt + 1)
+  clearCategoryRetryTimer(cacheKey)
+  const timer = setTimeout(() => {
+    categoryRetryTimers.delete(cacheKey)
+    if (isUnmounted || !isPageActive.value || activeCategory.value !== category) return
+    if (getCharacterCacheKey(category) in characterCache.value) return
+    currentCharaterArraryIx.value = categoryArray.value.findIndex((item) => item.name === category)
+    void fetchCategoryData(category, 1)
+  }, CATEGORY_RETRY_DELAYS[attempt])
+  categoryRetryTimers.set(cacheKey, timer)
+}
+
+watch(
+  () => [
+    activeCategory.value,
+    genderFilter.value,
+    currentCharaterArraryIx.value,
+    characterCache.value[getCharacterCacheKey(activeCategory.value)],
+    categoryRequestSettledSeq.value,
+    isPageActive.value
+  ],
+  reconcileCurrentCategory
+)
+
+// 自动重试也用尽后的手动重试入口
+const retryCurrentCategory = () => {
+  const category = activeCategory.value
+  if (!category) return
+  const cacheKey = getCharacterCacheKey(category)
+  clearCategoryRetryTimer(cacheKey)
+  clearCategoryLoadError(cacheKey)
+  categoryRetryCounts.delete(cacheKey)
+  currentCharaterArraryIx.value = categoryArray.value.findIndex((item) => item.name === category)
+
+  if (category === homeCategory.value) {
+    void fetchHomeData(1, true)
+    return
+  }
+  void fetchCategoryData(category, 1)
 }
 
 
 //切换分类
 const clickNav = async(targetCategory: string) => {
   activeCategory.value = targetCategory
-  const targetCategoryArray = characterCache.value[getCharacterCacheKey(targetCategory)]
+  const cacheKey = getCharacterCacheKey(targetCategory)
+  // 用户主动切分类 = 重新给一次重试预算，并清掉上一次的失败态
+  clearCategoryRetryTimer(cacheKey)
+  clearCategoryLoadError(cacheKey)
+  categoryRetryCounts.delete(cacheKey)
+  const targetCategoryArray = characterCache.value[cacheKey]
   // 有缓存使用缓存，否则加载分类数据
   if (targetCategoryArray) {
     currentCharaterArraryIx.value = categoryArray.value.findIndex(
@@ -814,6 +1167,8 @@ const getRouteCategory = (): string | undefined => {
 // 若分类列表尚未加载完成，则不在此处轮询，交由下方的 watch(categoryArray)
 // 在数据就绪时响应式地完成选中，避免 setTimeout 轮询带来的延迟与竞态。
 const syncFromRoute = async() => {
+  // keep-alive 里缓存但不在前台的实例不再响应路由变化，避免跟着发重复请求
+  if (!isPageActive.value) return
   const routeCategory = getRouteCategory()
   if (!routeCategory) return
   if (!categoryArray.value.length) return
@@ -955,9 +1310,9 @@ const clickNavScrool = (type) => {
 
 const setIsLoading = (isLoading: boolean) => {
   const targetCategory = isLoadingArray.value.find((item) => item.name === activeCategory.value)
-  if (targetCategory) {
-    targetCategory.isLoading = isLoading
-  }
+  if (!targetCategory) return
+  if (!isLoading && (isHomeLoading.value || latestCategoryRequestTokens.size)) return
+  targetCategory.isLoading = isLoading
 }
 
 //滑动切换分类
@@ -1006,16 +1361,13 @@ const TouchnavScroll = (index:number) => {
   }
 }
 
-// 优化滚动事件，减杀触发频率为60帧
-let isScrolling = false
-window.addEventListener('scroll', () => {
-  if (!isScrolling) {
-    window.requestAnimationFrame(() => {
-      isScrolling = false
-    })
-    isScrolling = true
-  }
-})
+// 页面滚动时鼠标位置可能仍停在原卡片上，浏览器不会可靠地触发 mouseleave；
+// 清掉悬浮态，避免分页插入新卡片时旧卡片继续放大并参与溢出计算。
+const handlePageScroll = () => {
+  if (hoveredIx.value >= 0) hoveredIx.value = -1
+}
+
+window.addEventListener('scroll', handlePageScroll, { passive: true })
 
 
 </script>
@@ -1118,7 +1470,7 @@ window.addEventListener('scroll', () => {
 
           // 悬浮分类标签时字体变色（浅紫，与站内高亮色一致）
           &:hover {
-            color: #c9b8ff;
+            color: #977cf1;
           }
         }
 
@@ -1344,14 +1696,18 @@ window.addEventListener('scroll', () => {
 
     .tab {
       margin-top: 80px;
-      // overflow: hidden;
+      // 卡片悬浮时由列表裁剪 transform 溢出，避免生成第二个纵向滚动区域。
+      overflow-x: clip;
+      overflow-y: visible;
       height: calc(100vh - 5px);
       > .list {
         width: 100%;
         display: grid;
         gap: calc(0.5rem + 1vw);
         grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-        overflow-y: auto;
+        // 页面纵向滚动由 document 负责，grid 不应成为第二个纵向滚动容器。
+        // 同时裁掉卡片 transform 的横向视觉溢出，避免出现内部滚动条。
+        overflow: clip;
         align-items: stretch;
         // flex-wrap: wrap;
         // justify-content: space-around;
@@ -1416,6 +1772,35 @@ window.addEventListener('scroll', () => {
       .list-isbelow {
         padding-bottom: 60px;
         padding-top: 10px;
+      }
+
+      // 分类数据加载失败：占满整行，给出重试入口
+      .load-error {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 220px;
+        color: #c7c3ce;
+        font-size: 16px;
+
+        p {
+          margin: 0;
+        }
+
+        .load-error-retry {
+          min-width: 120px;
+          height: 40px;
+          padding: 0 20px;
+          border: 1px solid var(--tab_select_color, #5f576b);
+          border-radius: 8px;
+          background: var(--tab_select_color, #5f576b);
+          color: #fff;
+          font-size: 15px;
+          cursor: pointer;
+        }
       }
 
       .minlist {

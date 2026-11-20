@@ -1,6 +1,14 @@
 <template>
-  <Teleport to="body">
-    <div v-if="visible" class="story-settings" role="dialog" aria-modal="true" :aria-label="$t('story.settings')" @click.self="emit('close')">
+  <Teleport to="body" :disabled="inline && visible">
+    <div
+      v-if="visible"
+      class="story-settings"
+      :class="{ 'is-inline': inline }"
+      role="dialog"
+      :aria-modal="inline ? undefined : 'true'"
+      :aria-label="$t('story.settings')"
+      @click.self="emit('close')"
+    >
       <section class="story-settings-panel">
         <header class="story-settings-header">
           <h2>{{ $t('story.settings') }}</h2>
@@ -18,19 +26,20 @@
             <div v-if="personas.length" class="story-settings-persona-list">
               <div class="story-settings-persona-options">
                 <button
-                  v-for="persona in personas"
+                  v-for="persona in orderedPersonas"
                   :key="persona.uuid"
                   class="story-settings-persona-card pointer"
-                  :class="{ 'is-selected': persona.uuid === selectedPersonaId }"
+                  :class="{ 'is-selected': persona.uuid === selectedPersonaId, 'has-default': persona.is_default }"
                   type="button"
                   :disabled="busy || personaLoading"
                   @click="emit('select-persona', persona)"
                 >
+                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
                   <span class="story-settings-option-avatar">
                     <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
                     <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
                   </span>
-                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
+                  <!-- <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small> -->
                   <span class="story-settings-option-copy">
                     <strong>{{ persona.name || persona.original_name || $t('story.settingsUnnamed') }}</strong>
                   </span>
@@ -44,6 +53,16 @@
             </div>
             <p v-else-if="personaLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
             <p v-else class="story-settings-muted">{{ $t('story.settingsNoPersona') }}</p>
+            <!-- 创建人设入口：没有人设时也要能进来；已经有人设时保留，方便继续添加 -->
+            <button
+              class="story-settings-create-persona pointer"
+              type="button"
+              :disabled="busy || personaLoading"
+              @click="emit('create-persona')"
+            >
+              <span class="story-settings-create-persona-plus" aria-hidden="true">＋</span>
+              <span>{{ $t('persona.createTitle') }}</span>
+            </button>
           </section>
 
           <section class="story-settings-section">
@@ -67,7 +86,10 @@
             <p v-else-if="modelLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
           </section>
 
-          <section class="story-settings-section story-settings-row-section">
+          <section
+            class="story-settings-section story-settings-row-section pointer"
+            @click="emit('update:auto-scene-image', !autoSceneImage)"
+          >
             <div class="story-settings-row-copy">
               <h3>{{ $t('story.settingsAutoImage') }}</h3>
               <p>{{ $t('story.settingsAutoImageHint') }}</p>
@@ -78,17 +100,16 @@
               type="button"
               role="switch"
               :aria-checked="autoSceneImage"
-              :disabled="busy"
-              @click="emit('update:auto-scene-image', !autoSceneImage)"
+              @click.stop="emit('update:auto-scene-image', !autoSceneImage)"
             >
               <span></span>
             </button>
           </section>
 
-          <section class="story-settings-section">
+          <!-- <section class="story-settings-section">
             <h3>{{ $t('story.settingsBackground') }}</h3>
             <p class="story-settings-muted">{{ customBackground ? $t('story.settingsCustomBackground') : $t('story.settingsOriginalBackground') }}</p>
-            <div class="story-settings-background-actions">       
+            <div class="story-settings-background-actions">
               <label class="story-settings-action story-settings-action-upload pointer" :class="{ 'is-disabled': uploading }">
                 <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" :disabled="busy || uploading" @change="onFileChange" />
                 <span>{{ uploading ? $t('story.settingsUploading') : $t('story.settingsUpload') }}</span>
@@ -104,7 +125,9 @@
             </div>
             <p v-if="uploadError" class="story-settings-error">{{ uploadError }}</p>
             <p class="story-settings-note">{{ $t('story.settingsSessionOnly') }}</p>
-          </section>
+          </section> -->
+          <!-- 额外操作（Report / Share / Restart）跟随内容一起滚动，不固定底栏 -->
+          <slot name="actions"></slot>
         </div>
       </section>
     </div>
@@ -117,6 +140,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  inline: { type: Boolean, default: false },
   personas: { type: Array, default: () => [] },
   selectedPersonaId: { type: String, default: '' },
   models: { type: Array, default: () => [] },
@@ -133,8 +157,34 @@ const props = defineProps({
   uploadError: { type: String, default: '' }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'update:auto-scene-image', 'upload', 'restore'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
+
+const personaCreatedAt = (persona) => {
+  const value = persona?.createdAt
+    ?? persona?.created_at
+    ?? persona?.createTime
+    ?? persona?.create_time
+    ?? persona?.ts
+  if (typeof value === 'number') return value
+  if (value === undefined || value === null || value === '') return 0
+  const numeric = Number(value)
+  if (Number.isFinite(numeric)) return numeric
+  const parsed = Date.parse(String(value))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+const orderedPersonas = computed(() => props.personas
+  .map((persona, index) => ({ persona, index }))
+  .sort((left, right) => {
+    // 预设人设永远排在自定义人设之前；同一组内保留接口顺序。
+    const defaultOrder = Number(Boolean(right.persona.is_default)) - Number(Boolean(left.persona.is_default))
+    if (defaultOrder) return defaultOrder
+    // 自定义人设按创建时间倒序，越新创建的越靠前。
+    const createdOrder = personaCreatedAt(right.persona) - personaCreatedAt(left.persona)
+    return createdOrder || left.index - right.index
+  })
+  .map(({ persona }) => persona))
 const fileInput = ref(null)
 
 const onFileChange = (event) => {
@@ -157,28 +207,30 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   inset: 0;
   z-index: 130;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0.75rem;
+  align-items: stretch;
+  justify-content: flex-end;
   background: rgba(0, 0, 0, 0.62);
 }
 
 .story-settings-panel {
-  width: min(100%, 34rem);
-  max-height: min(88dvh, 48rem);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 32rem);
+  height: 100dvh;
+  max-height: none;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 1.25rem 1.25rem 0.75rem 0.75rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
   background: #242021;
   color: #fff;
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.45);
+  box-shadow: -1rem 0 3rem rgba(0, 0, 0, 0.45);
 }
 
 .story-settings-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.1rem 0.8rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1.1rem 0.8rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
   h2 { margin: 0; font-size: 1.2rem; }
@@ -196,9 +248,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 }
 
 .story-settings-body {
-  max-height: calc(min(88dvh, 48rem) - 4.25rem);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0.25rem 1.1rem 1.25rem;
+  padding: 0.25rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
 
   &::-webkit-scrollbar {
     display: none;
@@ -218,11 +271,45 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   gap: 0.75rem;
 }
 
+// 人设列表下方的「创建人设」入口：没有人设时提供入口，已经有人设时也一直保留
+.story-settings-create-persona {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed rgba(255, 239, 99, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(255, 239, 99, 0.06);
+  color: #ffef63;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 239, 99, 0.12);
+    border-color: rgba(255, 239, 99, 0.8);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .story-settings-create-persona-plus {
+    font-size: 0.95rem;
+    line-height: 1;
+  }
+}
+
 .story-settings-persona-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
-  max-height: 11rem;
+  max-height: 9rem;
   overflow-y: auto;
   padding: 0.15rem 0.15rem 0.4rem;
   scrollbar-width: thin;
@@ -239,7 +326,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   justify-items: center;
   gap: 0.55rem;
   width: 100%;
-  height: 9.5rem;
+  height: 8rem;
   min-width: 0;
   padding: 0.65rem 0.4rem;
   border: 1px solid transparent;
@@ -249,12 +336,29 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   text-align: center;
 
   &.is-selected { border-color: rgba(255, 239, 99, 0.8); background: rgba(255, 239, 99, 0.1); }
+  &.has-default { padding-top: 1.85rem; }
   &:disabled { opacity: 0.55; cursor: default; }
 }
 
+// 「预设」角标绝对定位在右上角，不参与卡片内部的居中排版，
+// 这样有没有角标的卡片，头像和名字都能对齐
 .story-settings-persona-default {
-  color: rgba(255, 239, 99, 0.85);
-  font-size: 0.72rem;
+  position: absolute;
+  top: 0.2rem;
+  left: 50%;
+  max-width: calc(100% - 0.8rem);
+  padding: 0 0.35rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 239, 99, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 239, 99, 0.12);
+  color: rgba(255, 239, 99, 0.9);
+  font-size: 0.62rem;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .story-settings-persona-detail {
@@ -263,7 +367,30 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   background: rgba(255, 255, 255, 0.07);
 
   .story-settings-persona-detail-title { color: #fff; font-size: 0.95rem; font-weight: 700; }
-  p { max-height: 7rem; margin: 0.55rem 0 0; overflow-y: auto; color: rgba(255, 255, 255, 0.78); font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap; }
+  p {
+    max-height: 7rem;
+    margin: 0.55rem 0 0;
+    overflow-y: auto;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 239, 99, 0.5) transparent;
+
+    &::-webkit-scrollbar {
+      width: 0.35rem;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(255, 239, 99, 0.5);
+    }
+  }
 }
 
 .story-settings-model-heading {
@@ -340,10 +467,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-row-section { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .story-settings-row-copy { flex: 1; }
 .story-settings-row-copy p { margin: 0; color: rgba(255, 255, 255, 0.55); font-size: 0.76rem; }
-.story-settings-switch { flex: 0 0 auto; width: 3.3rem; height: 1.85rem; padding: 0.2rem; border: 0; border-radius: 999px; background: #777; }
-.story-settings-switch span { display: block; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
+.story-settings-switch { position: relative; flex: 0 0 auto; width: 3.3rem; height: 1.85rem; padding: 0.2rem; border: 0; border-radius: 999px; background: #777; }
+// 用 inset-inline-start 定位滑块：LTR 从左边起、RTL 自动从右边起，
+// 开态往 inline-end 移动，阿拉伯语下不会把滑块推出轨道。
+.story-settings-switch span { position: absolute; top: 0.2rem; inset-inline-start: 0.2rem; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #fff; transition: inset-inline-start 0.2s ease; }
 .story-settings-switch.is-on { background: #d7b83f; }
-.story-settings-switch.is-on span { transform: translateX(1.45rem); }
+.story-settings-switch.is-on span { inset-inline-start: calc(100% - 1.65rem); }
 .story-settings-switch:disabled { opacity: 0.5; }
 .story-settings-background-actions {
   display: grid;
@@ -396,8 +525,58 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 .story-settings-action input { display: none; }
 .story-settings-action:disabled, .story-settings-action.is-disabled { opacity: 0.42; cursor: default; }
 
+.story-settings.is-inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.story-settings.is-inline .story-settings-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.story-settings.is-inline .story-settings-header {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
+}
+
+.story-settings.is-inline .story-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.story-settings.is-inline .story-settings-close {
+  display: none;
+}
+
+
+@media (max-width: 767px) {
+  // 窄屏侧栏本身已经是全屏浮层，设定内容跟着铺满，不再做成底部小抽屉。
+  // 顶部安全区由侧栏的资料头承担，这里不重复留白。
+  .story-settings.is-inline .story-settings-header {
+    padding-top: 1rem;
+  }
+}
+
 @media (min-width: 768px) {
-  .story-settings { align-items: center; }
-  .story-settings-panel { border-radius: 1rem; }
+  .story-settings:not(.is-inline) .story-settings-panel {
+    width: min(32rem, 42vw);
+    border-radius: 1rem 0 0 1rem;
+  }
 }
 </style>

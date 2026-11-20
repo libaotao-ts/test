@@ -262,7 +262,7 @@ const platforms = [
     iconSrc: socialXIcon,
     iconStyle: { color: '#ffffff' },
     url: 'https://x.com/emarachat',
-    action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
+    action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat'
 
   },
   {
@@ -421,6 +421,10 @@ const submitCreation = async() => {
     )
 
     const submission = response?.submission
+    // 提交成功后，打开弹窗时发出的 status 请求可能还没回来；作废它，
+    // 避免旧列表覆盖刚插入的新提交。
+    statusRequestId += 1
+    statusLoading.value = false
     if (submission) {
       submissions.value = [
         submission,
