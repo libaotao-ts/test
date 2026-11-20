@@ -274,14 +274,13 @@
                 @click="openVideoPreview(v)"
               >
                 <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
-                <!-- 卡片只做封面：点击整块打开全屏预览，避免 150px 的小播放器在手机上没法看 -->
+                <!-- 卡片只做预览：不再用额外封面，直接展示视频自身的第一帧 -->
                 <video
                   :src="v.video"
-                  :poster="v.cover || ''"
                   muted
                   playsinline
                   preload="metadata"
-                  @loadedmetadata="seekVideoCoverFrame($event.currentTarget, Boolean(v.cover))"
+                  @loadedmetadata="seekVideoCoverFrame($event.currentTarget, false)"
                 ></video>
                 <span class="video-play-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="currentColor">

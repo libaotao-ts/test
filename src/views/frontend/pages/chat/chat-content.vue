@@ -220,7 +220,12 @@
                     <span>{{ $t('chat.makeItMove') }}</span>
                   </div>
                 </div>
-                <video v-if="item?.taskVideo && !hasMessageMediaImage(item)" :src="item.taskVideo" controls></video>
+                <video
+                  v-if="item?.taskVideo && !hasMessageMediaImage(item)"
+                  :src="item.taskVideo"
+                  preload="metadata"
+                  controls
+                ></video>
 
                 <!-- 进度遮罩 -->
                 <div class="progress-mask" v-if="item.progress !== undefined && item.progress < 100 && !item.error">
