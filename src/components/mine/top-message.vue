@@ -13,7 +13,7 @@ import type { CharacterInfoStore } from "@/store/info/index.ts"
 import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
-import { getCachedTaskList, getSocialTasks, preloadTaskList } from '@/utils/taskListCache'
+import { getCachedTaskList, getFixedSocialTasks, markSocialTaskVisited, preloadTaskList } from '@/utils/taskListCache'
 import { base64ToFile } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
@@ -58,13 +58,32 @@ const profileMenuOpen = ref(false)
 // 社媒链接（导航栏搜索按钮左侧）
 const socialMenuRef = ref(null)
 const socialMenuOpen = ref(false)
+
+// 顶部社交入口固定显示五个平台。taskList / IndexedDB 有最新链接时优先使用，
+// 某个平台没有缓存链接时回退到旧版默认地址，避免顶部入口因任务完成而消失。
+const DEFAULT_SOCIAL_LINKS = [
+  { name: 'x', label: 'X', url: 'https://x.com/emarachat' },
+  { name: 'youtube', label: 'YouTube Shorts', url: 'https://www.youtube.com/@EmaraChatOfficial' },
+  { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emarachat/' },
+  { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@emarachat' },
+  { name: 'discord', label: 'Discord', url: 'https://discord.gg/bNRHzxC7z' }
+]
 const socialLinks = ref([])
-const applySocialTasks = (payload) => {
-  socialLinks.value = getSocialTasks(payload, user.value?.user_id, { includeCompleted: true }).map((task) => ({
-    name: String(task.icon || '').replace(/^social_/, ''),
-    label: task.title || '',
-    url: task.url || ''
-  })).filter((task) => task.url)
+const applySocialTasks = async(payload) => {
+  const cachedTasks = await getFixedSocialTasks(payload, user.value?.user_id)
+  const linksByName = new Map(cachedTasks.map((task) => [
+    String(task.icon || '').replace(/^social_/, '').toLowerCase(),
+    {
+      name: String(task.icon || '').replace(/^social_/, '').toLowerCase(),
+      label: task.title || '',
+      url: task.url || ''
+    }
+  ]))
+
+  socialLinks.value = DEFAULT_SOCIAL_LINKS.map((fallback) => ({
+    ...fallback,
+    ...(linksByName.get(fallback.name)?.url ? linksByName.get(fallback.name) : {})
+  }))
 }
 
 const toggleSocialMenu = () => {
@@ -103,9 +122,9 @@ onMounted(async() => {
   await mainStore.$hydrate()
   const userId = user.value?.user_id
   const cached = getCachedTaskList(userId)
-  if (cached) applySocialTasks(cached)
+  if (cached) await applySocialTasks(cached)
   try {
-    applySocialTasks(await preloadTaskList(userId))
+    await applySocialTasks(await preloadTaskList(userId))
   } catch (error) {
     console.warn('加载社交任务链接失败:', error)
   }
@@ -370,6 +389,7 @@ const avatarConfirm = async(data) => {
           target="_blank"
           rel="noopener noreferrer"
           :title="social.label"
+          @click="markSocialTaskVisited(user?.user_id, social.name)"
         >
           <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <use :href="`#icon-${social.name}`" />
@@ -398,7 +418,7 @@ const avatarConfirm = async(data) => {
             target="_blank"
             rel="noopener noreferrer"
             role="menuitem"
-            @click="socialMenuOpen = false"
+            @click="markSocialTaskVisited(user?.user_id, social.name); socialMenuOpen = false"
           >
             <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <use :href="`#icon-${social.name}`" />
@@ -1063,6 +1083,59 @@ const avatarConfirm = async(data) => {
   @media(max-width: 767px) {
     .top-message {
       height: 100px;
+      padding-right: 10px;
+
+      // 手机端把图标和间距整体收小，否则宝石数量变成 4 位数后总宽度超出屏幕，
+      // flex-end 会把最左边的礼包 / 社媒图标挤到汉堡按钮上，看起来重叠。
+      .benefits-icon {
+        width: 28px;
+        height: 28px;
+        margin-right: 6px;
+      }
+
+      .social-links {
+        margin-right: 2px;
+      }
+
+      .search-icon {
+        width: 40px;
+        height: 40px;
+        margin-right: 4px;
+      }
+
+      .icon-search {
+        width: 40px;
+        height: 40px;
+      }
+
+      > .coins {
+        height: 34px;
+        margin-right: 6px;
+        padding: 0 8px;
+        font-size: 15px;
+
+        img {
+          width: 18px;
+          height: 18px;
+          margin-right: 5px;
+        }
+      }
+
+      // 手机端空间有限，隐藏装饰性分割线
+      > .line {
+        display: none;
+      }
+
+      > .info {
+        width: 40px;
+        height: 40px;
+      }
+
+      .profile {
+        width: 40px;
+        height: 40px;
+        margin-left: 8px;
+      }
     }
   }
 

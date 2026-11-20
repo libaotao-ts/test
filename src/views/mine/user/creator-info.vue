@@ -606,7 +606,7 @@ import { getStorePath } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { base64ToFile } from '@/utils/global'
-import { clearPersonaFromAllConversations, refreshPersonaListCache } from '@/utils/chatPersona'
+import { clearPersonaFromAllConversations, refreshPersonaListCache, sortPersonaList } from '@/utils/chatPersona'
 import { localizeInternalPath, resolveSupportedLanguage } from '@/i18n'
 import {
   MEDIA_TYPE,
@@ -714,15 +714,9 @@ const personaCoverOf = (item) =>
 // 顺序必须和创作中心「我的人设」一致：默认人设排在最前，其余维持接口返回的顺序。
 // 创作中心里「设为默认人设」会把那个人设顶到最前（见 creation.vue 的 sortedPersonaList），
 // 这里用同一条规则，进去个人中心时重新拉一次列表，顺序就跟着一起变，两处不会对不上。
-const sortedPersonaList = computed(() => {
-  const list = personaList.value
-  const defaultIndex = list.findIndex((item) => item.is_default)
-  if (defaultIndex <= 0) return list
-  const sorted = [...list]
-  const [defaultPersona] = sorted.splice(defaultIndex, 1)
-  sorted.unshift(defaultPersona)
-  return sorted
-})
+// 顺序必须和创作中心「我的人设」一致：默认人设排在最前，
+// 其余按最近修改时间从新到旧（刚编辑保存的人设紧跟预设人设）。
+const sortedPersonaList = computed(() => sortPersonaList(personaList.value))
 
 const fetchPersonaList = async() => {
   const targetUserId = String(user.value?.user_id || creatorId.value || '')
@@ -834,7 +828,9 @@ const goCreateCharacter = () => {
 // 点人设卡片：和创作中心点卡片一样，带着数据进编辑页
 const editPersona = (item) => {
   if (!item) return
-  characterStore.curClone = item
+  // 显式带上人设标记：编辑页靠 entity_type 区分人设 / 普通角色，
+  // 列表项缺这个字段时会被当成 OC，连「设为预设人设」开关都不会显示。
+  characterStore.curClone = { ...item, entity_type: 'profile' }
   router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
 }
 

@@ -226,7 +226,7 @@
       </div>
       <!-- 自己输入台词的输入条（羽毛笔唤起）：作为普通布局项占据高度，
            输入变多时把上方消息区一起顶上去，而不是压在消息上 -->
-      <Transition name="story-typing">
+      <Transition name="story-typing" @after-leave="onTypingPanelClosed">
         <div v-if="inputOpen" class="story-scene-typing" @click.stop>
           <textarea
             ref="inputRef"
@@ -1870,14 +1870,15 @@ const goToStoreFromAction = () => {
   router.push(`${lang}${getStorePath()}`)
 }
 
-const handleStoryChatAction = (action) => {
+const handleStoryChatAction = async(action) => {
   const parsed = parseActionParams(action)
   if (parsed.type !== 'store') return false
+  await mainStore.updateUser()
   goToStoreFromAction()
   return true
 }
 
-const applyChatResponseAction = (res) => {
+const applyChatResponseAction = async(res) => {
   if (!res?.action) return false
   return handleStoryChatAction(res.action)
 }
@@ -2629,7 +2630,7 @@ const fetchNextBeat = async() => {
         }
       )
       await waitForStreamingDrain()
-      if (applyChatResponseAction(response)) {
+      if (await applyChatResponseAction(response)) {
         stopAuto()
         clearStreamingText()
         return null
@@ -3026,11 +3027,22 @@ const onFeatherTap = () => {
   if (autoSpeed.value) stopAuto()
   inputOpen.value = !inputOpen.value
   if (inputOpen.value) {
+    // 输入条展开会让消息区可视高度变矮，如果之前已经贴底，这里仍要维持贴底，
+    // 否则后续发送时不会再自动滚动，文字会停在可视区下方。
+    storyStickToBottom = true
     nextTick(() => {
       inputRef.value?.focus()
       resizeTypingInput()
+      void scrollStoryToBottom(true)
     })
   }
+}
+
+// 输入条收起（淡出动画结束、真正让出高度）后重新贴底：
+// 否则消息区突然变高，最新一条会被顶到可视区下方，看起来像文字往下掉。
+const onTypingPanelClosed = () => {
+  storyStickToBottom = true
+  void scrollStoryToBottom(true)
 }
 
 // 输入条随内容增高；超过上限（约 5 行）后高度固定，内容在内部滚动
@@ -3054,7 +3066,8 @@ const handleTypingKeydown = (e) => {
 }
 
 const submitCustom = () => {
-  if (!customText.value.trim()) {
+  const text = customText.value.trim()
+  if (!text) {
     inputRef.value?.focus()
     return
   }
@@ -3062,9 +3075,17 @@ const submitCustom = () => {
     choice: 'toolbar_input',
     conversation: scene.value.conversation || ''
   })
-  inputOpen.value = false
+  // 发送后不收起输入条：收起会让消息区可视高度变大，刚出现的用户文字会整体往下挪。
+  // 这里只清空内容并保持焦点，消息区的布局在发送瞬间保持不变。
+  customText.value = ''
+  storyStickToBottom = true
+  void scrollStoryToBottom(true)
+  nextTick(() => {
+    inputRef.value?.focus()
+    resizeTypingInput()
+  })
   // 工具条输入之前没有记事件，历史详情里会缺这条用户消息
-  sendChoice(customText.value, { source: 'toolbar' })
+  sendChoice(text, { source: 'toolbar' })
 }
 
 // --- 工具条第四个图标（变出为聊天模式）：同一段剧情换成聊天页的气泡界面 ---

@@ -551,8 +551,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
 
   @media (min-width: 768px) {
     .story-feed {
-      width: 33.3333%;
-      flex: 0 0 33.3333%;
+      width: 30%;
+      flex: 0 0 30%;
       min-width: 0;
       min-height: 0;
       overflow: hidden;
@@ -561,8 +561,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     .story-page .story-overview {
       position: relative;
       display: flex;
-      flex: 0 0 66.6667%;
-      width: 66.6667%;
+      flex: 0 0 70%;
+      width: 70%;
       min-width: 0;
       min-height: 0;
       height: 100%;

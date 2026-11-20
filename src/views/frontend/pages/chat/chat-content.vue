@@ -773,7 +773,7 @@
       class="right-sidebar right_sidebar_profile right-side-contact"
       id="middle1"
       ref="rightSidebarRef"
-      v-show="setStore.showChatRight"
+      v-if="setStore.showChatRight"
       :class="[
         {
           'show-right-sidebar': showSidebar,
@@ -789,7 +789,7 @@
         v-if="isMobel"
         type="button"
         :aria-label="$t('common.back')"
-        @click.stop="setStore.showChatRight = false"
+        @click.stop.prevent="closeMobileRightSidebar"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
@@ -820,6 +820,7 @@
     :visible="visible"
     :index="index"
     :imgs="imgs"
+    teleport="body"
     @hide="handleHide"
     @on-prev="handlePrev"
     @on-next="handleNext"
@@ -1508,6 +1509,11 @@ const handleChatImageUnlocked = async(image) => {
     })
   }
   await fetchRuntimeCharacterInfo(character.value?.uuid, { force: true })
+}
+
+const closeMobileRightSidebar = () => {
+  if (!isMobel.value) return
+  setStore.showChatRight = false
 }
 
 const openChatRightSidebar = () => {
@@ -2698,10 +2704,15 @@ onMounted(async() => {
 // 组件激活时滚动到底部和预请求角色信息
 onActivated(() => {
   isPageActive.value = true
-  isChatScrollRestoring.value = true
+  // 从角色页等其它页面回来时不要再隐藏正文（见 restoreChatScroll 的说明）：
+  // KeepAlive 已经保留了 DOM，隐藏再显示只会让 iOS 侧滑预览出现空白和闪烁。
+  isChatScrollRestoring.value = false
   initChatMessageState()
   void syncCurrentModelSettings(characterStore.curConversationId || chat.value?.init?.conversation || '')
-  void restoreChatScroll()
+  // 直接在下一微任务里滚到底（不再等两帧）：DOM 重新插入后先显示顶部再跳到底，
+  // 在 iOS 侧滑返回时就是一帧明显的闪烁。这里只补一次 rAF，等布局稳定后校正。
+  void scrollToBottom()
+  requestAnimationFrame(() => { void scrollToBottom() })
   // 后台预请求当前语言的角色信息
   fetchRuntimeCharacterInfo(character.value.uuid)
   // 会话资料不完整（列表摘要数据建的会话）时补全一次，避免聊天页渲染报错
@@ -2713,7 +2724,6 @@ onDeactivated(() => {
   // isPageActive 保留给其它页面交互逻辑，不再作为任务轮询的退出条件。
   isPageActive.value = false
   chatScrollRestoreVersion += 1
-  isChatScrollRestoring.value = true
 })
 
 onUnmounted(() => {
@@ -2877,9 +2887,12 @@ const scrollToBottom = async() => {
   target.scrollTop = target.scrollHeight
 }
 
-const restoreChatScroll = async() => {
+const restoreChatScroll = async({ hide = true } = {}) => {
   const version = ++chatScrollRestoreVersion
-  isChatScrollRestoring.value = true
+  // 只有首次进入 / 切换会话时才需要先隐藏正文，避免先闪出第一条消息。
+  // KeepAlive 重新激活时不能隐藏：iOS 侧滑返回的预览会拍到隐藏状态，
+  // 表现为侧滑过程中露出空白背景、回到聊天页后闪烁一下。
+  if (hide) isChatScrollRestoring.value = true
   await nextTick()
 
   const scroll = () => {
@@ -5504,6 +5517,10 @@ onClickOutside(target3, () => {closeInspiration()})
 // 点击右侧边栏外部关闭右侧边栏
 const rightSidebarRef = useTemplateRef('rightSidebarRef')
 onClickOutside(rightSidebarRef, (event) => {
+  // KeepAlive 缓存后这个 document 级监听仍然存活：在角色主页等其它页面点击时，
+  // 会被误判成「点了右侧栏外部」，把用户离开聊天页前打开的侧栏关掉。
+  // 只有聊天页处于激活状态时才处理外部点击。
+  if (!isPageActive.value) return
   // 左侧会话列表 / 侧边菜单 / 打开会话列表的按钮是页面自己的控件：
   // 在里面收起列表、切换会话、重新打开列表时，不应该顺带把右侧人物栏也关掉。
   const target = event?.target
@@ -7770,7 +7787,7 @@ const PhotoClick = (img, Index) => {
       position: absolute;
       top: calc(env(safe-area-inset-top, 0px) + 12px);
       left: 12px;
-      z-index: 20;
+      z-index: 10001;
       width: 40px;
       height: 40px;
       padding: 8px;
@@ -7893,6 +7910,30 @@ const PhotoClick = (img, Index) => {
     .el-overlay-dialog {
       top: 0 !important;
     }
+  }
+
+  // 确认弹窗（ElMessageBox）teleport 到 body，默认 z-index 只有 2000 左右，
+  // 手机上会被全屏右侧人设栏（z-index: 9999）盖住，必须抬到其之上。
+  .el-overlay.is-message-box {
+    z-index: 10000 !important;
+  }
+
+  // 全屏 loading（侧栏里的解锁全部 / Make it Move）同样挂到 body，会被侧栏盖住。
+  .el-loading-mask.is-fullscreen {
+    z-index: 10000 !important;
+  }
+
+  // 轻提示（ElMessage）也 teleport 到 body，需高于全屏侧栏和上面的弹框，
+  // 否则侧栏里「复制成功」等提示会被盖住，看起来像点击没反应。
+  .el-message {
+    z-index: 10001 !important;
+  }
+
+  // 图片预览（vue-easy-lightbox）自带 z-index: 9998，手机上会被全屏右侧人设栏
+  // （z-index: 9999）压住，点了相簿图片看起来「没反应」。组件已 teleport 到 body，
+  // 这里再把它抬到侧栏之上。
+  .vel-modal {
+    z-index: 10000 !important;
   }
 
   // 用户消息操作弹窗（teleport 到 body，需全局样式）

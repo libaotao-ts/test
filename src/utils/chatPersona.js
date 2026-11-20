@@ -14,6 +14,9 @@ import { getCharacterCollection, switchChatProfile } from '@/utils/api'
 
 export const PERSONA_MAP_KEY = 'personaCurrentIdMap'
 const DEFAULT_PERSONA_KEY = 'personaDefaultId'
+// 人设最近一次「保存修改」的时间：列表接口不一定按修改时间排序，
+// 本地记一份，回到个人中心 / 创作中心时把刚改过的人设排到预设人设后面。
+const PERSONA_EDITED_AT_KEY = 'personaEditedAt'
 const PERSONA_LIST_CACHE_PREFIX = 'personaListCache:'
 const PERSONA_LIST_CACHE_VERSION = 2
 const PERSONA_LIST_CACHE_TTL = 10 * 60 * 1000
@@ -118,6 +121,85 @@ export const readCachedDefaultPersonaId = () => {
   } catch {
     return ''
   }
+}
+
+const readPersonaEditedAt = () => {
+  try {
+    const map = JSON.parse(localStorage.getItem(PERSONA_EDITED_AT_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+
+/** 人设保存成功后记录修改时间，列表排序用（最近修改的排在预设人设后面）。 */
+export const markPersonaEdited = (personaId) => {
+  const id = String(personaId || '').trim()
+  if (!id) return
+  try {
+    const map = readPersonaEditedAt()
+    map[id] = Date.now()
+    localStorage.setItem(PERSONA_EDITED_AT_KEY, JSON.stringify(map))
+  } catch {
+    // localStorage 不可用时只是排序回退到接口顺序，不影响功能
+  }
+}
+
+/**
+ * 人设列表排序：预设人设始终第一，其余按最近修改时间从新到旧，未修改过的保持接口顺序。
+ * 默认人设 id 优先取接口的 is_default，其次用本地缓存兜底（列表接口不一定返回该字段）。
+ */
+export const sortPersonaList = (list) => {
+  const source = Array.isArray(list) ? [...list] : []
+  const idOf = (item) => String(item?.uuid || item?.character_id || '')
+  const editedAt = readPersonaEditedAt()
+
+  const defaultId = idOf(source.find((item) => item.is_default)) || readCachedDefaultPersonaId()
+  const defaultIndex = defaultId ? source.findIndex((item) => idOf(item) === defaultId) : -1
+
+  const rest = source
+    .map((item, index) => ({ item, index, at: Number(editedAt[idOf(item)]) || 0 }))
+    .filter((entry) => entry.index !== defaultIndex)
+    .sort((a, b) => (b.at - a.at) || (a.index - b.index))
+    .map((entry) => entry.item)
+
+  return defaultIndex >= 0 ? [source[defaultIndex], ...rest] : rest
+}
+
+// ---- 我的创作（OC）最近修改排序 ----
+// 和人设分开存：创作中心「我的创作」点进来编辑保存后，这张卡要排到第一位。
+const CHARACTER_EDITED_AT_KEY = 'characterEditedAt'
+
+const readCharacterEditedAt = () => {
+  try {
+    const map = JSON.parse(localStorage.getItem(CHARACTER_EDITED_AT_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+
+export const markCharacterEdited = (characterId) => {
+  const id = String(characterId || '').trim()
+  if (!id) return
+  try {
+    const map = readCharacterEditedAt()
+    map[id] = Date.now()
+    localStorage.setItem(CHARACTER_EDITED_AT_KEY, JSON.stringify(map))
+  } catch {
+    // 存储不可用时保持接口顺序，不影响功能
+  }
+}
+
+/** 「我的创作」排序：刚编辑保存过的排最前，其余保持接口顺序。 */
+export const sortCharactersByRecentEdit = (list) => {
+  const source = Array.isArray(list) ? [...list] : []
+  const idOf = (item) => String(item?.uuid || item?.character_id || '')
+  const editedAt = readCharacterEditedAt()
+  return source
+    .map((item, index) => ({ item, index, at: Number(editedAt[idOf(item)]) || 0 }))
+    .sort((a, b) => (b.at - a.at) || (a.index - b.index))
+    .map((entry) => entry.item)
 }
 
 /**

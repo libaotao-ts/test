@@ -357,11 +357,6 @@ onBeforeUnmount(teardownVideo)
     to { transform: rotate(360deg); }
   }
 
-  @keyframes story-cta-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
   // 放在按钮层里、按钮上方（见 .story-cta-layer 的 column 布局），
   // 不再用 bottom 百分比定位：iOS Safari 底部工具栏出现/收起时
   // 视口高度会变，用百分比会把提示和按钮拉开或叠住。
@@ -417,12 +412,9 @@ onBeforeUnmount(teardownVideo)
     backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-    // 首次出现时轻轻浮上来，而不是硬切；story 列表换批时新卡片也走同一条动画
-    animation: story-cta-in 0.28s ease-out;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
+    // 刻意不做入场动画：从其它页面重新进入 Story 时会整体换一批角色，
+    // 卡片连同按钮一起重建，入场动画会在图片还没加载完时反复重播，
+    // 看起来就是「開始你的故事」按钮一直在闪。
 
     .story-cta-text {
       font-size: calc(16 / 16 * 1rem);
@@ -447,58 +439,18 @@ onBeforeUnmount(teardownVideo)
     }
   }
 
-  // 宽屏下使用 contain，保证左侧图片/视频完整显示；多出来的区域由模糊封面背景填充。
+  // 桌面端直接铺满左侧 Story 区域，按容器比例裁切图片，不再显示模糊留白。
   @media (min-width: 768px) {
     .story-feed-item {
-      // 主体图片使用 contain，保证完整显示；左右多出的区域使用当前图片
-      // 的模糊背景填充。上下区域保持黑色，不做上下模糊。
       .story-media-backdrop {
-        display: block;
-        position: absolute;
-        background: center / cover no-repeat var(--story-poster, none);
-        filter: blur(28px) brightness(0.8);
-        transform: scale(1.08);
-        opacity: 0.95;
-        pointer-events: none;
-      }
-
-      .story-media-backdrop-top {
-        top: 0;
-        right: 0;
-        left: 0;
-        height: var(--story-backdrop-height);
-        transform-origin: center bottom;
-      }
-
-      .story-media-backdrop-bottom {
-        right: 0;
-        bottom: 0;
-        left: 0;
-        height: var(--story-backdrop-height);
-        transform-origin: center top;
-      }
-
-      .story-media-backdrop-left {
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: var(--story-backdrop-width);
-        transform-origin: right center;
-      }
-
-      .story-media-backdrop-right {
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: var(--story-backdrop-width);
-        transform-origin: left center;
+        display: none;
       }
 
       .story-media {
         position: relative;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
         object-position: center;
         border-radius: 0;
       }

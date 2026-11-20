@@ -123,13 +123,26 @@ const goCreateCenter = () => {
   router.push({ path: '/create-center', query: { returnTo: route.fullPath } })
 }
 
-const clickClone = (data, arr) => {
+const clickClone = async(data, arr) => {
+  const characterId = String(data?.uuid || data?.character_id || data?.id || '')
+  // 先写入一次性会话数据，create-clone 首帧可同步读取，不依赖 IndexedDB hydration。
+  // 这是跨路由传递预览数据的兜底；接口详情仍会在预览页中刷新。
+  try {
+    sessionStorage.setItem('create-clone-preview', JSON.stringify({
+      character: data,
+      characters: arr,
+      characterId
+    }))
+  } catch (error) {
+    console.warn('保存复制预览数据失败:', error)
+  }
+
   store.curClone = data
   store.ocArr = arr
+  const clonePath = route.params.lang ? `/${route.params.lang}/create-clone` : '/create-clone'
   router.push({
-    path: '/create-clone',
-    // 带上来源，后续 create-clone → create-center 一路透传，返回时能回到本页
-    query: { returnTo: route.fullPath }
+    path: clonePath,
+    query: { returnTo: route.fullPath, characterId }
   })
 }
 
@@ -173,7 +186,7 @@ const generateTextFromImage = async(file) => {
 
     // 解析结果通过 sessionStorage 带到创建表单，表单页读取后回填（见 takeImageToTextPrefill）
     saveImageToTextPrefill(res, user.value?.user_id || '')
-    goCreateCenter()
+    router.push({ path: '/create-center', query: { returnTo: route.fullPath, mode: 'image-to-text' } })
   } catch (error) {
     console.log('图片生成文字 错误:', error)
     action({

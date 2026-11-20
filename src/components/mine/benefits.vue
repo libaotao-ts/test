@@ -88,7 +88,7 @@
       </div>
       <!-- 每日任务 -->
       <div class="benefits-item" v-for="item in dialyTask" :key="item.task_id">
-        <div class="benefits-item-icon"><img :src="resolveDailyTaskIcon(item)" alt="" /></div>
+        <div class="benefits-item-icon"><img :src="resolveTaskIcon(item.icon)" alt="" /></div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
           <div class="benefits-item-span">{{ item.subtitle }}</div>
@@ -146,9 +146,9 @@ import socialInstagramIcon from '@/assets/pic/social_instagram.png'
 import socialYoutubeIcon from '@/assets/pic/social_youtube.png'
 import socialDiscordIcon from '@/assets/pic/social_discord.png'
 import defaultTaskIcon from '@/assets/pic/sublogo.png'
-import dailyPeopleIcon from '@/assets/pic/people-icon.png'
-import dailyTimeIcon from '@/assets/pic/time.png'
-import dailyMessageIcon from '@/assets/pic/message.png'
+import characterTaskIcon from '@/assets/pic/character.png'
+import conversationTaskIcon from '@/assets/pic/conversation.png'
+import timeTaskIcon from '@/assets/pic/time.png'
 import dayIcon from '@/assets/images/subscribe/multi_gems7.png'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
@@ -198,7 +198,8 @@ const socialTaskGroup = reactive({
 })
 
 const applySocialTasks = (payload) => {
-  const tasks = getSocialTasks(payload, user.value?.user_id).map((task) => ({ ...task, state: Number(task.state) || 0 }))
+  const tasks = getSocialTasks(payload)
+    .map((task) => ({ ...task, state: Number(task.state) || 0 }))
   socialTaskGroup.tasks = tasks
   restoreSocialTaskStates()
 }
@@ -214,32 +215,7 @@ const fetchSocialTasks = async() => {
   }
 }
 
-const socialTaskStorageKey = (userId) => `benefits_completed_social_tasks_${userId}`
 const socialTaskStateStorageKey = (userId) => `benefits_social_task_states_${userId}`
-// localStorage 写入失败（隐私模式/配额满）时的会话内兜底：
-// 服务端已经发奖，本次会话里仍要保证任务不会因为存储失败重新出现。
-const completedSocialTasksInMemory = new Set()
-const socialTaskMemoryKey = (userId, taskId) => `${userId}:${taskId}`
-
-const getCompletedSocialTaskIds = () => {
-  if (!user.value?.user_id) return new Set()
-
-  let storedTaskIds = []
-  try {
-    const taskIds = JSON.parse(localStorage.getItem(socialTaskStorageKey(user.value.user_id)) || '[]')
-    storedTaskIds = Array.isArray(taskIds) ? taskIds : []
-  } catch {
-    storedTaskIds = []
-  }
-
-  const result = new Set(storedTaskIds)
-  const prefix = `${user.value.user_id}:`
-  completedSocialTasksInMemory.forEach((key) => {
-    if (key.startsWith(prefix)) result.add(key.slice(prefix.length))
-  })
-  return result
-}
-
 const getSocialTaskStates = () => {
   if (!user.value?.user_id) return {}
 
@@ -254,29 +230,19 @@ const getSocialTaskStates = () => {
 const restoreSocialTaskStates = () => {
   const states = getSocialTaskStates()
   socialTaskGroup.tasks.forEach((item) => {
-    if (states[item.task_id] === 1) item.state = 1
+    const platform = String(item.icon || '').replace(/^social_/, '').toLowerCase()
+    if (states[item.task_id] === 2) item.state = 2
+    else if (states[item.task_id] === 1 || states[platform] === 1) item.state = 1
   })
 }
 
 const removeCompletedSocialTasks = () => {
-  // 社群任务已领取后仍保留在列表中，显示「已领取」。
+  // 社群任务完成后由后端 taskList 决定是否继续显示。
 }
 
 const saveCompletedSocialTask = (taskId) => {
-  const userId = user.value?.user_id
-  if (userId) completedSocialTasksInMemory.add(socialTaskMemoryKey(userId, taskId))
-  try {
-    const completedTaskIds = getCompletedSocialTaskIds()
-    completedTaskIds.add(taskId)
-    localStorage.setItem(
-      socialTaskStorageKey(userId),
-      JSON.stringify([...completedTaskIds])
-    )
-    return true
-  } catch (error) {
-    console.error('保存已完成社群任务失败:', error)
-    return false
-  }
+  // 社群任务完成后由后端 taskList 决定是否继续显示，不在本地保留已完成任务。
+  return Boolean(taskId)
 }
 
 const saveSocialTaskState = (taskId, state) => {
@@ -291,6 +257,7 @@ const saveSocialTaskState = (taskId, state) => {
     console.error('保存社群任务状态失败:', error)
     return false
   }
+  return true
 }
 
 const SOCIAL_TASK_ICONS = {
@@ -305,9 +272,9 @@ const resolveSocialTaskIcon = (icon) => SOCIAL_TASK_ICONS[String(icon || '').toL
 
 const resolveTaskIcon = (icon) => {
   const key = String(icon || '').trim().toLowerCase()
-  if (key === 'message' || key === 'daily_message' || key === 'chat_message') return dailyMessageIcon
-  if (key === 'time' || key === 'daily_time' || key === 'clock') return dailyTimeIcon
-  if (key === 'people' || key === 'daily_chat' || key === 'chat') return dailyPeopleIcon
+  if (key === 'character') return characterTaskIcon
+  if (key === 'time') return timeTaskIcon
+  if (key === 'conversation') return conversationTaskIcon
   return defaultTaskIcon
 }
 
@@ -432,16 +399,12 @@ const rewardTask = async(data) => {
   setStore.rewardGemsCount = res?.task && res.task.reward ? res.task.reward : '+'
 
   try {
-    // 存储失败时保留会话内兜底并提示用户：本次任务仍会从列表移除，
-    // 但下次启动可能重新出现，需要让用户知道而不是静默失败。
-    if (!saveCompletedSocialTask(data.task_id)) {
-      ElMessage.warning(t('common.unexpectedErrorTryLater'))
-    }
-    socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => item.task_id !== data.task_id)
+    // 奖励接口成功后重新读取 taskList，以后端返回结果作为唯一显示依据。
+    // 社群任务完成后后端不再返回，所以刷新后会自动从列表消失。
     mainStore.updateUser()
     mainStore.queryUserHistory()
     await fetchTaskData()
-    await fetchSocialTasks()
+    applySocialTasks(getCachedTaskList(user.value?.user_id))
   } catch (error) {
     console.error('领奖后刷新任务失败:', error)
     ElMessage.warning(t('common.unexpectedErrorTryLater'))
@@ -458,25 +421,16 @@ const claimTask = async(data) => {
   try {
     const obj = parseActionParams(data.action)
     const isSocialTask = isSocialPlatformTask(data)
-    const isDiscordTask = data?.icon === 'social_discord'
 
     // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
-    // state: 0 待前往，1 待领取，2 已领取。
+    // state: 0 待前往，1 待领取，2 已领取（后端仍返回时不可再点击）。
     if (isSocialTask && data.state === 2) return
+
     if (isSocialTask && data.state === 1) {
       await rewardTask(data)
       return
     }
 
-    // Discord 直接使用 url 跳转，不依赖 action 参数。
-    if (isDiscordTask && data.state === 0) {
-      window.open(data.url, '_blank', 'noopener,noreferrer')
-      data.state = 1
-      saveSocialTaskState(data.task_id, 1)
-      return
-    }
-
-    // 社群任务统一使用后端返回的 url 跳转；action 仅作为没有 url 时的兼容兜底。
     if (isSocialTask && data.state === 0) {
       const url = data.url || obj.link
       if (url) {

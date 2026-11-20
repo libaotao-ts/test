@@ -59,7 +59,7 @@
           <span class="add-text">{{ $t('create.add') }}</span>
         </div>
       </div>
-      <div @click="clickEdit(item)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
+      <div @click="clickEdit(item, true)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
         <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
@@ -80,7 +80,7 @@
           </div>
         </div>
         <div class="card-btns">
-          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+          <div class="edit-box pointer" @click.stop="clickEdit(item, true)">
             <el-icon>
               <EditPen />
             </el-icon>
@@ -133,7 +133,7 @@ import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } fro
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations, clearPersonaListCache, refreshPersonaListCache } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, clearPersonaFromAllConversations, clearPersonaListCache, refreshPersonaListCache, sortCharactersByRecentEdit, sortPersonaList } from '@/utils/chatPersona'
 import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
@@ -148,18 +148,13 @@ const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
 const personaList = ref([]) // 我的人设（单独从 characterCollection 获取）
-// 默认人设排在最前（紧跟「新增」卡片之后）
-const sortedPersonaList = computed(() => {
-  const list = personaList.value
-  const defaultIx = list.findIndex((p) => p.is_default)
-  if (defaultIx <= 0) return list
-  const sorted = [...list]
-  const [defaultPersona] = sorted.splice(defaultIx, 1)
-  sorted.unshift(defaultPersona)
-  return sorted
-})
+// 默认人设排在最前（紧跟「新增」卡片之后），其余按最近修改时间从新到旧。
+const sortedPersonaList = computed(() => sortPersonaList(personaList.value))
 // 我的创作（仅 OC，过滤掉人设 entity_type === 'profile'）
-const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
+// 编辑保存过的角色排最前，其余保持接口顺序。
+const ocList = computed(() => sortCharactersByRecentEdit(
+  ocUserArr.value.filter((item) => item.entity_type !== 'profile')
+))
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -255,8 +250,19 @@ onMounted(async() => {
 onActivated(() => {
   fetchPersonaList()
   if (route.query.action === 'create') {
-    ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
+    // 只把 OC 插进「我的创作」；人设（entity_type === 'profile'）属于「我的人设」，
+    // 由上面的 fetchPersonaList 重新拉取展示。旧版本会把新建人设一并插进这里，
+    // 于是刷新后（服务端列表不含人设）卡片又消失。
+    let created = null
+    try {
+      created = JSON.parse(localStorage.getItem('character') || 'null')
+    } catch {
+      created = null
+    }
     localStorage.removeItem('character')
+    if (created && created.entity_type !== 'profile') {
+      ocUserArr.value.unshift(created)
+    }
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
   } else if (route.query.action === 'edit') {
@@ -481,6 +487,8 @@ const setDefaultPersona = async(item) => {
       ...p,
       is_default: p.uuid === item.uuid
     }))
+    // 记下新的默认人设：列表接口没回 is_default 时，各页面的排序靠它兜底
+    cacheDefaultPersonaId(item.uuid)
     clearPersonaListCache(user.value?.user_id)
     await refreshPersonaListCache(user.value?.user_id)
     ElMessage.success(t('persona.setDefaultSuccess'))
@@ -541,7 +549,9 @@ const clickDelete = async(data, isPersona = false) => {
 // 点击编辑：列表接口（characterCollection）只返回摘要字段，而编辑页要用完整资料
 // （简介 / 性格 / 背景 / 对话风格 / 可见性 …），所以先按 uuid 拉一次完整角色再进编辑页；
 // 拉取失败时回落到列表项，至少 uuid / 名字还在，不至于点不动。
-const clickEdit = async(data) => {
+// 人设列表进来时显式标记 entity_type：详情接口不一定返回这个字段，
+// 丢了它编辑页会把「人设」当成普通角色，重新露出开场白等 OC 专属字段。
+const clickEdit = async(data, isPersonaEdit = false) => {
   const uuid = String(data?.uuid || data?.character_id || '')
   if (!uuid) return
 
@@ -557,10 +567,15 @@ const clickEdit = async(data) => {
       characterId: [uuid]
     })
     const info = Array.isArray(res) ? res[0] : null
-    store.curClone = info?.uuid ? info : { ...data, uuid }
+    store.curClone = {
+      ...data,
+      ...(info?.uuid ? info : {}),
+      uuid,
+      ...(isPersonaEdit ? { entity_type: 'profile' } : {})
+    }
   } catch (error) {
     console.error('获取角色详情失败:', error)
-    store.curClone = { ...data, uuid }
+    store.curClone = { ...data, uuid, ...(isPersonaEdit ? { entity_type: 'profile' } : {}) }
   } finally {
     loading.close()
   }

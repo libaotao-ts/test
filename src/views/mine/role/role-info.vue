@@ -36,7 +36,7 @@
       <img :src="roleCharacter.cover" alt="" />
     </div>
     <div class="role-info-bg">
-      <perfect-scrollbar class="scroll-area">
+      <div class="scroll-area">
         <div class="content main_content">
           <main>
             <div class="banxin">
@@ -407,7 +407,7 @@
             </div>
           </main>
         </div>
-      </perfect-scrollbar>
+      </div>
     </div>
     <!-- </perfect-scrollbar> -->
   </div>
@@ -477,7 +477,6 @@
 </template>
 
 <script setup>
-import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.css'
 // import { myClickHandler } from "@/views/frontend/pages/group/myFunctions.js";
 import { useCharacterInfo } from '@/store/info/index.ts'
@@ -2148,9 +2147,10 @@ const clickCreateCharacter = () => {
                   width: 100%;
 
                   .unlock {
-                    // width: min(calc(100% - 40px), 640px);
-                    width: fit-content;
-                    min-width:600px;
+                    // 固定 min-width 会在手机窄屏下撑出容器，改为跟随容器宽度自适应
+                    width: min(100%, 640px);
+                    max-width: 100%;
+                    min-width: 0;
                     height: 70px;
                     margin: 20px auto 0 auto;
                     display: flex;
@@ -2208,6 +2208,34 @@ const clickCreateCharacter = () => {
                       font-weight: 700;
                       line-height: 1.25;
                       white-space: nowrap;
+                    }
+
+                    // 手机窄屏：整体缩小，保证一行放得下不溢出
+                    @media (max-width: 767px) {
+                      height: 52px;
+                      gap: 8px;
+                      padding: 0 10px;
+
+                      .unlock-badge {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 8px;
+
+                        svg {
+                          width: 16px;
+                          height: 16px;
+                        }
+                      }
+
+                      .unlock-text {
+                        font-size: 14px;
+                      }
+
+                      .unlock-action {
+                        padding: 6px 12px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                      }
                     }
                   }
 

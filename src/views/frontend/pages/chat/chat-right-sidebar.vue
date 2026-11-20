@@ -267,9 +267,27 @@
             id="video-tab"
           >
             <div class="video-container">
-              <div v-for="(v, index) in galleryVideos" :key="v.task_id || ('video-' + index)" class="item">
+              <div
+                v-for="(v, index) in galleryVideos"
+                :key="v.task_id || ('video-' + index)"
+                class="item pointer"
+                @click="openVideoPreview(v)"
+              >
                 <div class="delete-btn pointer" @click.stop="deleteGenerated(v)">×</div>
-                <video :src="v.video" controls></video>
+                <!-- 卡片只做封面：点击整块打开全屏预览，避免 150px 的小播放器在手机上没法看 -->
+                <video
+                  :src="v.video"
+                  :poster="v.cover || ''"
+                  muted
+                  playsinline
+                  preload="metadata"
+                  @loadedmetadata="seekVideoCoverFrame($event.currentTarget, Boolean(v.cover))"
+                ></video>
+                <span class="video-play-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"></path>
+                  </svg>
+                </span>
               </div>
               <div v-if="!galleryVideos.length && !isMediaLoading" class="video-empty">{{ $t('chat.noVideo') }}</div>
             </div>
@@ -410,6 +428,12 @@
   ></vue-easy-lightbox> -->
 
   <UnlockPhoto />
+  <!-- 影片全屏预览：原生 dialog 在顶层（top layer），不会被手机全屏侧栏盖住 -->
+  <GenerationPreview
+    :task="videoPreviewTask"
+    :open="Boolean(videoPreviewTask)"
+    @close="videoPreviewCard = null"
+  />
     </div>
   </div>
 </template>
@@ -442,6 +466,8 @@ import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
+import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 import defaultGenderIcon from '@/assets/pic/default.png'
 import maleIcon from '@/assets/pic/male.png'
 import femaleIcon from '@/assets/pic/female.png'
@@ -1078,7 +1104,9 @@ const goCreatePersona = () => {
 // 编辑当前人设
 const goEditPersona = () => {
   if (!currentPersona.value) return
-  store.curClone = currentPersona.value
+  // 显式带上人设标记：编辑页靠 entity_type 区分人设 / 普通角色，
+  // 缺了会在编辑人设时重新露出开场白等 OC 专属字段
+  store.curClone = { ...currentPersona.value, entity_type: 'profile' }
   router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
 }
 
@@ -1479,12 +1507,28 @@ const clickGalleryImage = (item, index) => {
   emit('PhotoClick', lightImg.value, photoIndex.value)
 }
 
+// 影片全屏预览：侧栏卡片结构与 GenerationPreview 的 task 结构不同，在这里做一次映射
+const videoPreviewCard = ref(null)
+const videoPreviewTask = computed(() => {
+  const card = videoPreviewCard.value
+  if (!card?.video) return null
+  return {
+    clientId: String(card.task_id || ''),
+    mediaType: MEDIA_TYPE.VIDEO,
+    resultUrl: String(card.video || ''),
+    posterUrl: String(card.cover || ''),
+    prompt: card.prompt || ''
+  }
+})
+const openVideoPreview = (card) => {
+  if (!card?.video) return
+  videoPreviewCard.value = card
+}
+
 const gotoRole = () => {
   const characterId = String(displayCharacter.value?.uuid || '').trim()
   if (!characterId) return
-  // 手机端右侧栏是整屏浮层：进角色页前先收起，返回聊天时才能直接看到聊天内容，
-  // 不会停在「看起来还像角色资料」的侧栏上。
-  if (isMobel.value) setStore.showChatRight = false
+  // 不主动收起右侧栏：聊天页会把开合状态原样保留，从角色主页返回时还是打开的样子。
   // 必须显式带语言前缀：无前缀路径会被路由守卫补一次前缀并多记一条历史，
   // 角色页返回时就会在聊天页和角色页之间来回弹。
   const lang = resolveSupportedLanguage(route.params.lang) || getPreferredLanguage()
@@ -1778,11 +1822,18 @@ const handleClick = myClickHandler
     color: #fff;
     font-size: 16px;
     cursor: pointer;
+    // 去掉移动端点击的 300ms 判定，避免第一次点击被当成双击/悬停预备
+    touch-action: manipulation;
     transition: background-color 0.2s ease;
   }
 
-  .character-sidebar-action:hover {
-    background: rgba(255, 255, 255, 0.12);
+  // iOS Safari 会把带 :hover 的元素第一次点击当作「先悬停」，不派发 click，
+  // 表现为同一个按钮有时要点两下（hover 已生效时一下就行）。把悬停样式限制在
+  // 真有鼠标的设备上，触屏就不会进入这套悬停模拟。
+  @media (hover: hover) {
+    .character-sidebar-action:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
   }
 
   .character-sidebar-action-icon {
@@ -1802,7 +1853,8 @@ const handleClick = myClickHandler
   .report-dialog-mask {
     position: fixed;
     inset: 0;
-    z-index: 2000;
+    // 弹框 Teleport 到 body，手机上要盖住全屏右侧人设栏（z-index: 9999）
+    z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1942,8 +1994,10 @@ const handleClick = myClickHandler
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  .report-tag:hover {
-    background: #373742;
+  @media (hover: hover) {
+    .report-tag:hover {
+      background: #373742;
+    }
   }
 
   .report-tag.active {
@@ -2054,7 +2108,8 @@ const handleClick = myClickHandler
   .auto-gem-dialog-mask {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    // Teleport 到 body，手机上要盖住全屏右侧人设栏（z-index: 9999）
+    z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2285,8 +2340,10 @@ const handleClick = myClickHandler
           border-radius: 10px;
         }
 
-        .nav-item:hover {
-          border-radius: 10px;
+        @media (hover: hover) {
+          .nav-item:hover {
+            border-radius: 10px;
+          }
         }
 
         .nav-create-role {
@@ -2542,6 +2599,28 @@ const handleClick = myClickHandler
               height: 100%;
               object-fit: cover;
               background: #000;
+            }
+
+            // 点击整块打开全屏预览，这里的播放标识只是提示，不拦截点击
+            .video-play-badge {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              width: 40px;
+              height: 40px;
+              transform: translate(-50%, -50%);
+              display: grid;
+              place-items: center;
+              border-radius: 50%;
+              background: rgba(0, 0, 0, 0.5);
+              color: #fff;
+              pointer-events: none;
+
+              svg {
+                width: 22px;
+                height: 22px;
+                margin-left: 2px;
+              }
             }
           }
 
@@ -2808,8 +2887,10 @@ const handleClick = myClickHandler
                 border: 2px solid rgba(255, 255, 255, 0.15);
                 transition: border-color 0.2s;
 
-                &:hover {
-                  border-color: #826efe;
+                @media (hover: hover) {
+                  &:hover {
+                    border-color: #826efe;
+                  }
                 }
 
                 img {
@@ -2929,8 +3010,10 @@ const handleClick = myClickHandler
     cursor: pointer;
   }
 
-  .profile-link:hover {
-    color: var(--sidebar-text);
+  @media (hover: hover) {
+    .profile-link:hover {
+      color: var(--sidebar-text);
+    }
   }
 
   .profile-link span {
@@ -3220,8 +3303,10 @@ const handleClick = myClickHandler
     transform: translateY(-50%);
   }
 
-  .persona-edit-button:hover {
-    color: var(--sidebar-text);
+  @media (hover: hover) {
+    .persona-edit-button:hover {
+      color: var(--sidebar-text);
+    }
   }
 
   .persona-edit-button svg {
@@ -3568,8 +3653,10 @@ const handleClick = myClickHandler
     cursor: pointer;
   }
 
-  .chat-right-sidebar-wrapper .profile-link:hover {
-    color: var(--sidebar-text);
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper .profile-link:hover {
+      color: var(--sidebar-text);
+    }
   }
 
   .chat-right-sidebar-wrapper .profile-link span {
@@ -3658,9 +3745,11 @@ const handleClick = myClickHandler
     margin-bottom: -1.355px;
   }
 
-  .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item:hover {
-    background: transparent !important;
-    color: var(--sidebar-text) !important;
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item:hover {
+      background: transparent !important;
+      color: var(--sidebar-text) !important;
+    }
   }
 
   .chat-right-sidebar-wrapper .right-sidebar-head nav.functional-tabs .nav-item.active {
@@ -3807,8 +3896,10 @@ const handleClick = myClickHandler
     transform: translateY(-50%);
   }
 
-  .chat-right-sidebar-wrapper #your-persona .persona-edit-button:hover {
-    color: var(--sidebar-text);
+  @media (hover: hover) {
+    .chat-right-sidebar-wrapper #your-persona .persona-edit-button:hover {
+      color: var(--sidebar-text);
+    }
   }
 
   .chat-right-sidebar-wrapper #your-persona .persona-edit-button svg {
