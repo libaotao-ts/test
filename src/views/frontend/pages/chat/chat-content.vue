@@ -2798,6 +2798,14 @@ const hotCharactersFn = async(item) => {
 handleWidthChange()
 watch(isMobel, handleWidthChange)
 
+watch(
+  [() => character.value?.uuid, () => isMobel.value],
+  ([characterId, isMobile]) => {
+    if (characterId && isMobile) tryShowDownloadBanner()
+  },
+  { immediate: true }
+)
+
 // 监听角色切换。只依赖 uuid：character 对象的其他字段（图片、资料补全）变化
 // 不应该重置右侧栏或触发整页滚动。
 watch(() => character.value?.uuid, () => {
