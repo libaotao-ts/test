@@ -2897,7 +2897,7 @@ const scrollToBottom = async() => {
   // 所以这里必须重新取一次再做空值判断（历史上这层保护是有的，后来被删掉了）。
   const target = mainScroll.value
   if (!target) return
-  target.scrollTop = target.scrollHeight
+  target.scrollTop = chat.value.messages?.length ? target.scrollHeight : 0
 }
 
 const restoreChatScroll = async({ hide = true } = {}) => {
@@ -2910,7 +2910,7 @@ const restoreChatScroll = async({ hide = true } = {}) => {
 
   const scroll = () => {
     const target = mainScroll.value
-    if (target) target.scrollTop = target.scrollHeight
+    if (target) target.scrollTop = chat.value.messages?.length ? target.scrollHeight : 0
   }
 
   // 等浏览器完成 keep-alive 页面布局和合成后再显示，避免先看到第一条消息。

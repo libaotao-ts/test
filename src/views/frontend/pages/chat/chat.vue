@@ -92,6 +92,21 @@ onDeactivated(() => {
     }
   }
 
+  @media (max-width: 767px) {
+    .main-wrapper {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .content {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+
   // @media (min-width: 768px) {
   //   .chat-sidebar {
   //     margin-left: 200px;

@@ -477,6 +477,11 @@ export const router = createRouter({
   linkActiveClass: 'active',
   routes,
   scrollBehavior(to, from, savedPosition) {
+    // 聊天页是全视口布局，不恢复文档滚动位置，否则 Safari 收起地址栏后可能裁掉顶部。
+    if (to.name === 'chat') {
+      return { top: 0, left: 0, behavior: 'auto' }
+    }
+
     if (savedPosition) {
       return savedPosition // 从缓存恢复滚动位置
     }
