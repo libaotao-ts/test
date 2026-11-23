@@ -349,6 +349,7 @@
         @close="settingsOpen = false"
         @open-model="openStoryModelPanel"
         @select-persona="selectPersona"
+        @edit-persona="editPersona"
         @select-model="selectModel"
         @create-persona="onCreatePersona"
         @update:auto-scene-image="onToggleAutoSceneImage"
@@ -1581,7 +1582,7 @@ const applySessionRecord = (record) => {
   storyModel.value = record.model || ''
   seedStoryAutoImage(record)
   customBackgroundSrc.value = record.settings?.customBackgroundSrc || ''
-  selectedPersonaId.value = record.persona?.id || ''
+  selectedPersonaId.value = readPersonaMap()[record.conversationId] || record.persona?.id || ''
   // 先让 frame 带着完整消息渲染出来，再在同一个微任务里贴底；
   // 中间不会出现「先画空消息区、再被内容撑开」的那一帧。
   sessionRestored.value = true
@@ -2149,7 +2150,7 @@ const loadModels = async({ force = false, initialize = false } = {}) => {
 const loadPersonas = async({ force = false } = {}) => {
   if (!force && (personas.value.length || personaLoading.value)) return
   const userId = user.value?.user_id
-  const conversation = scene.value.conversation
+  const conversation = storyConversationId.value
   if (!userId || !conversation) return
   personaLoading.value = true
   personaError.value = ''
@@ -2157,13 +2158,17 @@ const loadPersonas = async({ force = false } = {}) => {
     const result = await getCharacterCollection({ userId, type: 3, page: 1 })
     personas.value = Array.isArray(result?.data) ? result.data : []
     const saved = readPersonaMap()[conversation]
-    // 刷新时优先保留当前选中的；没有（例如第一次创建人设）再按保存的 / 默认 / 第一个选
-    const current = personas.value.find((item) => item.uuid === selectedPersonaId.value)
-      || personas.value.find((item) => item.uuid === saved)
+    // Story 和普通聊天使用同一个 conversation；本地会话映射是两边最新选择的共同来源。
+    // Story session 里的 persona 只是快照，不能覆盖普通聊天刚写入的选择。
+    const current = personas.value.find((item) => item.uuid === saved)
+      || personas.value.find((item) => item.uuid === selectedPersonaId.value)
       || personas.value.find((item) => item.is_default)
       || personas.value[0]
     selectedPersonaId.value = current?.uuid || ''
     if (current && !saved) writePersonaByConversation(conversation, current.uuid)
+    if (current && current.uuid !== sessionRecord.value?.persona?.id) {
+      void persistSession({ persona: { id: current.uuid, name: current.name || current.original_name || '' } }, { touchUpdatedAt: false })
+    }
   } catch (err) {
     console.error('获取故事人设失败:', err)
     personaError.value = t('story.settingsPersonaFailed')
@@ -2182,6 +2187,16 @@ const onCreatePersona = () => {
   router.push({
     path: '/create-center',
     query: { action: 'persona', returnTo: route.fullPath }
+  })
+}
+
+const editPersona = (persona) => {
+  if (!persona?.uuid) return
+  setStore.storySettingsResumeSessionId = ownSessionId
+  characterStore.curClone = { ...persona, entity_type: 'profile' }
+  router.push({
+    path: '/create-center',
+    query: { action: 'edit', returnTo: route.fullPath }
   })
 }
 
@@ -2322,7 +2337,7 @@ const selectModel = (model) => {
 }
 
 const selectPersona = async(persona) => {
-  const conversation = scene.value.conversation
+  const conversation = storyConversationId.value
   if (!persona?.uuid || !conversation || persona.uuid === selectedPersonaId.value || busy.value || settingsBusy.value) return
   settingsBusy.value = true
   personaError.value = ''

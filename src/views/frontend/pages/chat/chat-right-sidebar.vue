@@ -302,80 +302,16 @@
               <div class="empty-text">{{ $t('persona.noPersona') }}</div>
               <div class="create-persona-btn pointer" @click="goCreatePersona">{{ $t('persona.goCreate') }}</div>
             </div>
-            <div v-else-if="currentPersona" class="persona-current">
-              <div class="persona-current-card">
-                <div class="persona-card-main">
-                  <div class="persona-avatar">
-                    <img :src="currentPersona.avatar || currentPersona.cover" alt="" @error="handlePersonaMediaError" />
-                  </div>
-                  <div class="persona-card-copy">
-                    <div class="persona-name-row">
-                      <div class="persona-name">{{ currentPersona.name }}</div>
-                      <button type="button" class="persona-edit-button" :aria-label="$t('persona.edit')" @click="goEditPersona">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                        </svg>
-                      </button>
-                    </div>
-                    <div
-                      v-if="currentPersona.bio"
-                      ref="personaBioRef"
-                      class="persona-bio"
-                      :class="{ expanded: personaBioExpanded }"
-                    >
-                      {{ currentPersona.bio }}
-                      <button
-                        v-if="personaBioOverflow"
-                        type="button"
-                        class="persona-expand-button"
-                        :aria-label="$t(personaBioExpanded ? 'persona.showLess' : 'persona.showMore')"
-                        :aria-expanded="personaBioExpanded"
-                        @click="togglePersonaBio"
-                      >
-                        <span>{{ personaBioExpanded ? $t('persona.showLess') : $t('persona.showMore') }}</span>
-                        <span class="persona-expand-chevron" aria-hidden="true">⌄</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  v-if="Array.isArray(currentPersona.personality) && currentPersona.personality.length"
-                  class="persona-tags"
-                >
-                  <div v-for="(tag, idx) in currentPersona.personality" :key="idx" class="tag">{{ tag }}</div>
-                </div>
-                <div class="persona-divider"></div>
-                <div class="persona-others">
-                  <div class="others-title">{{ $t('persona.switchTitle') }}</div>
-                  <div class="persona-switch-row">
-                    <button type="button" class="other-item create-other-item pointer" @click="goCreatePersona">
-                      <span aria-hidden="true">＋</span>
-                      <small>{{ $t('persona.goCreate') }}</small>
-                    </button>
-                    <div
-                      ref="personaOthersListRef"
-                      class="others-list"
-                      :class="{ 'is-dragging': personaOthersDragging }"
-                      @pointerdown="startPersonaOthersDrag"
-                    >
-                      <button
-                        v-for="p in personaSwitcherList"
-                        :key="p.uuid"
-                        type="button"
-                        class="other-item pointer"
-                        :class="{ active: p.uuid === currentPersona?.uuid }"
-                        @click="handlePersonaClick(p, $event)"
-                        :title="p.name"
-                      >
-                        <img :src="p.avatar || p.cover" alt="" draggable="false" @error="handlePersonaMediaError" />
-                        <small>{{ p.name }}</small>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <PersonaCurrent
+              v-else-if="currentPersona"
+              :current-persona="currentPersona"
+              :personas="personaSwitcherList"
+              :disabled="switching || !isPersonaLoaded"
+              @select-persona="switchPersona"
+              @create-persona="goCreatePersona"
+              @edit-persona="goEditPersona"
+              @media-error="handlePersonaMediaError"
+            />
           </div>
         </div>
       </div>
@@ -466,6 +402,7 @@ import { getStorePath } from '@/utils/storeEntry'
 import { CONVERSATION_MESSAGE_TYPE } from '@/config/constant.ts'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
+import PersonaCurrent from '@/components/persona/PersonaCurrent.vue'
 import { seekVideoCoverFrame } from '@/utils/aiCreation/videoCoverFrame'
 import defaultGenderIcon from '@/assets/pic/default.png'
 import maleIcon from '@/assets/pic/male.png'
@@ -827,79 +764,14 @@ const otherPersonas = computed(() => {
 })
 // 是否展开全部人设（过多时下拉展示）
 const showAllPersonas = ref(false)
-const personaOthersListRef = ref(null)
-const personaOthersDragging = ref(false)
-const personaOthersDragStartX = ref(0)
-const personaOthersDragStartScrollLeft = ref(0)
-const personaOthersDragMoved = ref(false)
-const personaOthersSuppressClick = ref(false)
-let stopPersonaOthersDrag = null
-// 鼠标按住横向拖动：不显示滚动条，靠拖拽滑动人设列表。
-// 拖动超过 4px 才算拖拽，避免把普通点击（切换人设）误判成拖动。
-const startPersonaOthersDrag = (event) => {
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  const list = event.currentTarget
-  const pointerId = event.pointerId
-  stopPersonaOthersDrag?.()
-  personaOthersDragging.value = true
-  personaOthersDragMoved.value = false
-  personaOthersSuppressClick.value = false
-  personaOthersDragStartX.value = event.clientX
-  personaOthersDragStartScrollLeft.value = list.scrollLeft
-
-  const onMove = (moveEvent) => {
-    if (moveEvent.pointerId !== pointerId) return
-    const distance = moveEvent.clientX - personaOthersDragStartX.value
-    if (!personaOthersDragMoved.value) {
-      if (Math.abs(distance) <= 4) return
-      personaOthersDragMoved.value = true
-    }
-    list.scrollLeft = personaOthersDragStartScrollLeft.value - distance
-  }
-  const onEnd = (endEvent) => {
-    if (endEvent.pointerId !== pointerId) return
-    stopPersonaOthersDrag?.()
-    personaOthersDragging.value = false
-    if (personaOthersDragMoved.value) {
-      // 拖动结束后浏览器可能还会补发一次 click，先吞掉它
-      personaOthersSuppressClick.value = true
-      window.setTimeout(() => {
-        personaOthersSuppressClick.value = false
-      }, 0)
-    }
-  }
-  stopPersonaOthersDrag = () => {
-    window.removeEventListener('pointermove', onMove)
-    window.removeEventListener('pointerup', onEnd)
-    window.removeEventListener('pointercancel', onEnd)
-    stopPersonaOthersDrag = null
-  }
-  window.addEventListener('pointermove', onMove, { passive: true })
-  window.addEventListener('pointerup', onEnd)
-  window.addEventListener('pointercancel', onEnd)
-}
-const handlePersonaClick = (persona, event) => {
-  if (personaOthersSuppressClick.value) {
-    event.preventDefault()
-    return
-  }
-  switchPersona(persona)
-}
 
 const characterIntroRef = ref(null)
 const characterIntroExpanded = ref(false)
 const characterIntroOverflow = ref(false)
-const personaBioRef = ref(null)
-const personaBioExpanded = ref(false)
-const personaBioOverflow = ref(false)
 const isClampedOverflow = (el) => Boolean(el) && el.scrollHeight > el.clientHeight + 1
 const measureCharacterIntro = () => {
   if (characterIntroExpanded.value) return
   characterIntroOverflow.value = isClampedOverflow(characterIntroRef.value)
-}
-const measurePersonaBio = () => {
-  if (personaBioExpanded.value) return
-  personaBioOverflow.value = isClampedOverflow(personaBioRef.value)
 }
 const emitContentResize = async() => {
   await nextTick()
@@ -909,11 +781,6 @@ const emitContentResize = async() => {
 const toggleCharacterIntro = () => {
   if (!characterIntroOverflow.value) return
   characterIntroExpanded.value = !characterIntroExpanded.value
-  emitContentResize()
-}
-const togglePersonaBio = () => {
-  if (!personaBioOverflow.value) return
-  personaBioExpanded.value = !personaBioExpanded.value
   emitContentResize()
 }
 const clampedBoxObservers = []
@@ -933,7 +800,6 @@ const observeClampedBox = (elRef, measure) => {
   clampedBoxObservers.push(observer)
 }
 observeClampedBox(characterIntroRef, measureCharacterIntro)
-observeClampedBox(personaBioRef, measurePersonaBio)
 
 // 角色名 + 性别图标：纯 CSS 的 line-clamp 会把跟在文字后面的图标一起裁掉，
 // 而把图标放在 clamp 容器外又会跑到整块最右边，名字换行后离最后一个字很远。
@@ -1014,16 +880,13 @@ watch(
   () => [displayCharacter.value?.uuid, currentPersona.value?.uuid],
   async() => {
     characterIntroExpanded.value = false
-    personaBioExpanded.value = false
     await nextTick()
     measureCharacterIntro()
-    measurePersonaBio()
   }
 )
 watch(isMobel, async() => {
   await nextTick()
   measureCharacterIntro()
-  measurePersonaBio()
 })
 // 展示的其他人设（超过 6 个时收起）
 const visibleOtherPersonas = computed(() => {
@@ -1391,7 +1254,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   contentResizeObserver?.disconnect()
-  stopPersonaOthersDrag?.()
 })
 
 onActivated(async() => {
@@ -3080,6 +2942,7 @@ const handleClick = myClickHandler
 
   .right-sidebar-head nav.functional-tabs {
     padding: 0 22px;
+    margin-bottom: 10px;
   }
 
   .right-sidebar-head nav.functional-tabs .nav.nav-tabs {

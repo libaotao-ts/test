@@ -126,6 +126,7 @@
         @close="emit('close')"
         @open-model="emit('open-model')"
         @select-persona="emit('select-persona', $event)"
+        @edit-persona="emit('edit-persona', $event)"
         @select-model="emit('select-model', $event)"
         @create-persona="emit('create-persona')"
         @update:auto-scene-image="emit('update:auto-scene-image', $event)"
@@ -217,7 +218,7 @@ const props = defineProps({
   initialTab: { type: String, default: 'resources' }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore', 'open-story', 'recreate'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'edit-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore', 'open-story', 'recreate'])
 const { t } = useI18n()
 const router = useRouter()
 const tabs = [
@@ -700,10 +701,10 @@ onBeforeUnmount(stopResourceObserver)
 @keyframes story-sidebar-loading-spin { to { transform: rotate(360deg); } }
 .story-sidebar-end { margin: 0.8rem 0 0; text-align: center; }
 .story-sidebar-retry { padding: 0.35rem 0.7rem; border: 1px solid rgba(195,160,255,.55); border-radius: 0.5rem; background: transparent; color: #c3a0ff; }
-.story-sidebar-settings-pane { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow: hidden; }
+.story-sidebar-settings-pane { display: flex; width: 100%; min-width: 0; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow: hidden; }
 .story-sidebar-settings-pane :deep(.story-settings) { flex: 1 1 auto; min-height: 0; height: auto; }
 .story-sidebar-settings-pane :deep(.story-settings-panel) { height: 100%; }
-.story-sidebar-settings-pane :deep(.story-settings-body) { min-height: 0; }
+.story-sidebar-settings-pane :deep(.story-settings-body) { width: 100%; min-width: 0; min-height: 0; }
 .story-sidebar-settings-pane :deep(.story-settings-close) { display: none; }
 
 @media (max-width: 767px) {

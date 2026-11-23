@@ -20,49 +20,19 @@
         </header>
 
         <div class="story-settings-body">
-          <section class="story-settings-section">
+          <section class="story-settings-section story-settings-persona-section">
             <h3>{{ $t('story.settingsPersona') }}</h3>
             <p v-if="personaError" class="story-settings-error">{{ personaError }}</p>
-            <div v-if="personas.length" class="story-settings-persona-list">
-              <div class="story-settings-persona-options">
-                <button
-                  v-for="persona in orderedPersonas"
-                  :key="persona.uuid"
-                  class="story-settings-persona-card pointer"
-                  :class="{ 'is-selected': persona.uuid === selectedPersonaId, 'has-default': persona.is_default }"
-                  type="button"
-                  :disabled="busy || personaLoading"
-                  @click="emit('select-persona', persona)"
-                >
-                  <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small>
-                  <span class="story-settings-option-avatar">
-                    <img v-if="persona.avatar || persona.cover" :src="persona.avatar || persona.cover" alt="" />
-                    <span v-else>{{ String(persona.name || '?').slice(0, 1) }}</span>
-                  </span>
-                  <!-- <small v-if="persona.is_default" class="story-settings-persona-default">{{ $t('story.settingsDefault') }}</small> -->
-                  <span class="story-settings-option-copy">
-                    <strong>{{ persona.name || persona.original_name || $t('story.settingsUnnamed') }}</strong>
-                  </span>
-                  <!-- <span v-if="persona.uuid === selectedPersonaId" class="story-settings-check">✓</span> -->
-                </button>
-              </div>
-              <div v-if="selectedPersona" class="story-settings-persona-detail">
-                <div class="story-settings-persona-detail-title">✦ {{ $t('story.settingsIntro') }}</div>
-                <p>{{ selectedPersona.bio || selectedPersona.description || selectedPersona.persona || $t('story.settingsNoDescription') }}</p>
-              </div>
-            </div>
-            <p v-else-if="personaLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
-            <p v-else class="story-settings-muted">{{ $t('story.settingsNoPersona') }}</p>
-            <!-- 创建人设入口：没有人设时也要能进来；已经有人设时保留，方便继续添加 -->
-            <button
-              class="story-settings-create-persona pointer"
-              type="button"
+            <p v-if="personaLoading" class="story-settings-muted">{{ $t('story.settingsLoading') }}</p>
+            <PersonaCurrent
+              v-else
+              :current-persona="selectedPersona"
+              :personas="orderedPersonas"
               :disabled="busy || personaLoading"
-              @click="emit('create-persona')"
-            >
-              <span class="story-settings-create-persona-plus" aria-hidden="true">＋</span>
-              <span>{{ $t('persona.createTitle') }}</span>
-            </button>
+              @select-persona="emit('select-persona', $event)"
+              @create-persona="emit('create-persona')"
+              @edit-persona="emit('edit-persona', $event)"
+            />
           </section>
 
           <section class="story-settings-section">
@@ -135,7 +105,8 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import PersonaCurrent from '@/components/persona/PersonaCurrent.vue'
 
 
 const props = defineProps({
@@ -157,7 +128,7 @@ const props = defineProps({
   uploadError: { type: String, default: '' }
 })
 
-const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'update:auto-scene-image', 'upload', 'restore'])
+const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'edit-persona', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
 
 const personaCreatedAt = (persona) => {
@@ -185,14 +156,6 @@ const orderedPersonas = computed(() => props.personas
     return createdOrder || left.index - right.index
   })
   .map(({ persona }) => persona))
-const fileInput = ref(null)
-
-const onFileChange = (event) => {
-  const file = event.target.files?.[0]
-  event.target.value = ''
-  if (file) emit('upload', file)
-}
-
 const onKeydown = (event) => {
   if (props.visible && event.key === 'Escape') emit('close')
 }
@@ -216,6 +179,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   display: flex;
   flex-direction: column;
   width: min(100%, 32rem);
+  min-width: 0;
+  box-sizing: border-box;
   height: 100dvh;
   max-height: none;
   overflow: hidden;
@@ -249,7 +214,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 .story-settings-body {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
   overflow-y: auto;
   padding: 0.25rem 1.1rem calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
 
@@ -266,9 +233,240 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   h3 { margin: 0 0 0.65rem; font-size: 0.95rem; font-weight: 600; }
 }
 
+.story-settings-persona-section {
+  min-width: 0;
+}
+
 .story-settings-persona-list {
   display: grid;
+  min-width: 0;
   gap: 0.75rem;
+}
+
+.story-settings-current-persona {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 1rem;
+  border: 1px solid rgba(215, 190, 232, 0.22);
+  border-radius: 1.25rem;
+  background: #24192f;
+}
+
+.story-settings-current-persona-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.story-settings-current-avatar {
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.5rem;
+  font-weight: 700;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.story-settings-current-copy { width: 100%; min-width: 0; max-width: 100%; }
+
+.story-settings-current-name-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0 2.25rem;
+
+  strong {
+    max-width: 100%;
+    overflow: hidden;
+    color: #f5edf9;
+    font-size: 1.1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.story-settings-edit-persona {
+  position: absolute;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b9a9c8;
+
+  svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+  &:disabled { opacity: 0.55; }
+}
+
+.story-settings-current-bio {
+  position: relative;
+  margin-top: 0.55rem;
+  color: #b9a9c8;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  text-align: left;
+}
+
+.story-settings-current-bio-text {
+  display: -webkit-box;
+  max-height: 4.6rem;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.story-settings-current-bio.expanded .story-settings-current-bio-text {
+  display: inline;
+  max-height: none;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.story-settings-persona-expand {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.55em;
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  border: 0;
+  background: linear-gradient(90deg, rgba(36, 25, 47, 0), #24192f 24%);
+  color: #a958ff;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.story-settings-current-bio.expanded .story-settings-persona-expand {
+  position: static;
+  min-height: 0;
+  margin-inline-start: 0.35rem;
+  padding: 0;
+  background: transparent;
+  vertical-align: baseline;
+}
+
+.story-settings-persona-tags {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+
+  span {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid rgba(168, 100, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(168, 100, 255, 0.18);
+    color: #b9a9c8;
+    font-size: 0.76rem;
+  }
+}
+
+.story-settings-persona-divider {
+  height: 1px;
+  margin: 1rem 0 0;
+  background: rgba(215, 190, 232, 0.22);
+}
+
+.story-settings-persona-switcher { margin-top: 0.8rem; }
+.story-settings-switch-title {
+  margin-bottom: 0.55rem;
+  color: #b9a9c8;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.story-settings-persona-section .story-settings-persona-options {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 0.7rem;
+  padding: 0 0 0.2rem;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+
+.story-settings-persona-section .story-settings-persona-card {
+  flex: 0 0 4.5rem;
+  display: grid;
+  box-sizing: border-box;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  width: 4.5rem;
+  height: auto;
+  min-height: 5.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #b9a9c8;
+
+  &.is-selected { color: #f5edf9; background: transparent; }
+  &:disabled { opacity: 0.55; cursor: default; }
+
+  .story-settings-option-avatar,
+  .story-settings-create-persona-plus {
+    width: 3.15rem;
+    height: 3.15rem;
+    margin: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: #21152a;
+    font-size: 1.5rem;
+  }
+
+  &.is-selected .story-settings-option-avatar { border-color: #a958ff; }
+
+  .story-settings-option-copy {
+    display: block;
+    width: 100%;
+    text-align: center;
+    strong { display: block; overflow: hidden; font-size: 0.76rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
+  &.story-settings-create-persona {
+    margin-top: 0;
+    border: 0;
+    background: transparent;
+    color: #b9a9c8;
+    font-size: 0.76rem;
+    font-weight: 400;
+
+    .story-settings-create-persona-plus { border: 2px dashed #b9a9c8; color: #b9a9c8; }
+  }
+}
+
+.story-settings-persona-empty .story-settings-create-persona {
+  width: auto;
+  margin-top: 0.7rem;
 }
 
 // 人设列表下方的「创建人设」入口：没有人设时提供入口，已经有人设时也一直保留
@@ -541,6 +739,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   height: 100%;
   max-height: none;
   border: 0;
@@ -555,7 +755,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 .story-settings.is-inline .story-settings-body {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
   max-height: none;
   overflow-y: auto;
 }
