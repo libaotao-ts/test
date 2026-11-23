@@ -157,7 +157,7 @@
 <script setup>
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { ref, computed, watch, onActivated, onDeactivated } from 'vue'
+import { ref, computed, watch, nextTick, onActivated, onDeactivated } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
@@ -197,7 +197,6 @@ const {
   restoreCurrentPosition,
   restorePositionForCharacter,
   retry,
-  refresh,
   onScroll,
   onPointerDown,
   onPointerMove,
@@ -226,7 +225,7 @@ const shouldShowSwipeHintAfterLoad = ref(!hasSeenSwipeHint())
 const showSwipeHint = ref(false)
 
 // 首批数据加载完成（loading → ready）时才把提示放出来：
-// 初始化、从其他页面重新进入并刷新都会走这里，而下滑翻页不会改 status。
+// 仅初始化时走这里；向下翻页加载更多不会改 status。
 watch(status, (next, previous) => {
   if (next !== 'ready' || previous === 'ready' || !shouldShowSwipeHintAfterLoad.value) return
   shouldShowSwipeHintAfterLoad.value = false
@@ -261,22 +260,20 @@ const openMediaWindow = () => {
   mediaWindowOpen.value = true
 }
 
-const resetMediaWindow = () => {
-  mediaWindowOpen.value = false
+const rememberStoryPosition = () => {
+  rememberCurrentPosition()
+  const currentCharacter = characters.value[playIndex.value]
+  if (currentCharacter) mainStore.setStoryReturnCharacter(currentCharacter)
 }
 
-const refreshFeedOnActivate = ref(false)
-
-// Story 流由 KeepAlive 缓存：从探索页等外部页面回来时刷新，
-// 但从剧场返回时保留原列表、当前位置和当前提示状态。
+// 路由切换时组件可能还未进入 KeepAlive 的 deactivated 阶段；
+// 先在 Story 仍可见时记录一次，避免外部页面回来后丢失最后角色。
 watch(() => route.name, (name, previousName) => {
-  if (name !== 'story' || !previousName || previousName === 'story' || previousName === 'story-scene') return
-  refreshFeedOnActivate.value = true
-  shouldShowSwipeHintAfterLoad.value = !hasSeenSwipeHint()
+  if (previousName === 'story' && name !== 'story') rememberStoryPosition()
 })
 
 const pauseFeedVideos = () => {
-  rememberCurrentPosition()
+  rememberStoryPosition()
   feedRef.value?.querySelectorAll('video').forEach((video) => {
     video.pause()
   })
@@ -291,23 +288,41 @@ const resumeActiveVideo = () => {
   })
 }
 onDeactivated(pauseFeedVideos)
-onActivated(() => {
-  if (refreshFeedOnActivate.value) {
-    refreshFeedOnActivate.value = false
-    resetMediaWindow()
-    void refresh()
-    return
+onActivated(async() => {
+  // 激活时先等 KeepAlive 完成 DOM 恢复和布局，否则 clientHeight 可能还是 0，
+  // restoreCurrentPosition 会无法计算，下一次布局稳定后再恢复。
+  await nextTick()
+  const restore = (attempt = 0) => {
+    if (feedRef.value?.clientHeight) {
+      restoreStoryPosition()
+      return
+    }
+    if (attempt < 10) requestAnimationFrame(() => restore(attempt + 1))
   }
-  // 用进入剧场前记录的角色 ID 优先恢复，避免当前索引还没完成吸附时回到第一个 Story。
-  if (pendingReturnCharacterId.value) {
-    restorePositionForCharacter(pendingReturnCharacterId.value)
-    pendingReturnCharacterId.value = ''
-  } else {
-    restoreCurrentPosition()
-  }
+  requestAnimationFrame(() => restore())
+})
+
+watch(status, (next) => {
+  if (next === 'ready' && route.name === 'story') restoreStoryPosition()
+})
+
+const restoreStoryPosition = () => {
+  // 首批数据还没回来时不能消费返回角色；否则 fetchNext 无法把它插到列表首位。
+  const feed = feedRef.value
+  if (!characters.value.length || !feed?.clientHeight) return false
+
+  // 外部页面返回时优先按离开前记录的角色 ID 定位，数字索引可能因布局恢复或列表变化失效。
+  const pendingCharacterId = pendingReturnCharacterId.value
+  pendingReturnCharacterId.value = ''
+  const returnedCharacter = mainStore.consumeStoryReturnCharacter()
+  const returnedCharacterId = String(returnedCharacter?.uuid || returnedCharacter?._id || '')
+  const characterId = pendingCharacterId || returnedCharacterId
+  const restored = characterId ? restorePositionForCharacter(characterId) : false
+  if (!restored) restoreCurrentPosition()
   onScroll()
   requestAnimationFrame(resumeActiveVideo)
-})
+  return true
+}
 
 const goToScene = (sessionId) => router.push({
   name: 'story-scene',

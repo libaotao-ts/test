@@ -27,7 +27,7 @@
             <PersonaCurrent
               v-else
               :current-persona="selectedPersona"
-              :personas="orderedPersonas"
+              :personas="personaSwitcherList"
               :disabled="busy || personaLoading"
               @select-persona="emit('select-persona', $event)"
               @create-persona="emit('create-persona')"
@@ -156,6 +156,13 @@ const orderedPersonas = computed(() => props.personas
     return createdOrder || left.index - right.index
   })
   .map(({ persona }) => persona))
+
+const personaSwitcherList = computed(() => {
+  const current = orderedPersonas.value.find((persona) => persona.uuid === props.selectedPersonaId)
+  if (!current) return orderedPersonas.value
+  return [current, ...orderedPersonas.value.filter((persona) => persona.uuid !== current.uuid)]
+})
+
 const onKeydown = (event) => {
   if (props.visible && event.key === 'Escape') emit('close')
 }

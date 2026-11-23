@@ -383,6 +383,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   line-height: 1;
   transition: transform 0.18s ease;
+  transform:translateY(-3px);
 }
 .persona-current-shared-expand-chevron.is-expanded { transform: rotate(180deg); }
 .persona-current-shared-bio.expanded .persona-current-shared-expand {
@@ -392,6 +393,7 @@ onBeforeUnmount(() => {
   padding: 0;
   background: transparent;
   vertical-align: baseline;
+
 }
 
 .persona-current-shared-tags {

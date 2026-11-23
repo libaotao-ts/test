@@ -139,8 +139,7 @@ export const useStoryFeed = () => {
     fetchNext()
   }
 
-  // 从其他页面重新进入 Story 时刷新整组随机角色；剧场返回路径不调用这个方法，
-  // 这样可以继续保留进入剧场前的列表、当前位置和返回角色。
+  // 仅由用户主动刷新时调用；KeepAlive 返回 Story 时复用原列表和当前位置。
   const refresh = async() => {
     if (fetching) return
     const hadContent = characters.value.length > 0
@@ -199,7 +198,9 @@ export const useStoryFeed = () => {
   const rememberCurrentPosition = () => {
     const element = feedRef.value
     if (!element) return
-    const height = element.clientHeight || 1
+    const height = element.clientHeight
+    // 页面切到隐藏状态时 clientHeight 可能暂时为 0；不能用这个无效尺寸覆盖上一次有效位置。
+    if (!height) return
     const index = Math.min(
       Math.max(Math.round(element.scrollTop / height), 0),
       Math.max(characters.value.length - 1, 0)
@@ -213,7 +214,8 @@ export const useStoryFeed = () => {
   const restoreCurrentPosition = () => {
     const element = feedRef.value
     if (!element || !characters.value.length) return
-    const height = element.clientHeight || 1
+    const height = element.clientHeight
+    if (!height) return
     const maxIndex = Math.max(characters.value.length - 1, 0)
     const index = Math.min(Math.max(savedFeedIndex.value, 0), maxIndex)
     const top = index * height
@@ -226,12 +228,15 @@ export const useStoryFeed = () => {
 
   const restorePositionForCharacter = (characterId) => {
     if (!characterId || !characters.value.length) return false
+    const element = feedRef.value
+    const height = element?.clientHeight
+    if (!height) return false
     const index = characters.value.findIndex((item) =>
       String(item?.uuid || item?._id || '') === String(characterId)
     )
     if (index < 0) return false
     savedFeedIndex.value = index
-    savedFeedScrollTop.value = index * (feedRef.value?.clientHeight || 1)
+    savedFeedScrollTop.value = index * height
     windowIndex.value = index
     playIndex.value = index
     if (feedRef.value) feedRef.value.scrollTop = savedFeedScrollTop.value
