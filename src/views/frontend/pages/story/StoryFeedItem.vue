@@ -24,12 +24,23 @@
       :style="backdropStyle"
       aria-hidden="true"
     ></div>
+    <!-- 低清缩略图先出：先让用户看到画面，再加载封面大图 / 视频 -->
+    <img
+      v-if="thumbnailSrc && (mountVideo || mountImage)"
+      class="story-media-thumb"
+      :src="thumbnailSrc"
+      alt=""
+      :fetchpriority="active ? 'high' : 'low'"
+      decoding="async"
+      @load="onThumbnailLoad"
+      @error="onThumbnailError"
+    />
     <video
-      v-if="hasVideo && mountVideo"
+      v-if="hasVideo && mountVideo && thumbReady"
       ref="videoRef"
       class="story-media"
       :src="character.video"
-      :poster="posterSrc"
+      :poster="videoPosterSrc"
       muted
       loop
       playsinline
@@ -45,7 +56,7 @@
       @error="onVideoError"
     ></video>
     <img
-      v-else-if="mountImage"
+      v-else-if="mountImage && imgSrc"
       ref="mediaRef"
       class="story-media"
       :src="imgSrc"
@@ -56,7 +67,7 @@
       @load="onImageLoad"
       @error="onImgError"
     />
-    <div v-else class="story-media-placeholder" aria-hidden="true"></div>
+    <div v-else-if="!thumbnailSrc" class="story-media-placeholder" aria-hidden="true"></div>
 
     <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
       <span class="story-video-spinner"></span>
@@ -137,13 +148,66 @@ const posterSrc = computed(() => {
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
 
-const imgSrc = ref(IMG_DEFAULT)
-watch(posterSrc, (value) => { imgSrc.value = value || IMG_DEFAULT }, { immediate: true })
+// 低清缩略图：接口只在部分角色上返回。它体积很小，先于封面大图和视频加载，
+// 用来占住画面，避免下滑时先黑屏、再突然出图。
+const thumbnailSrc = computed(() => String(props.character?.thumbnail_cover || ''))
+const videoPosterSrc = computed(() => thumbnailSrc.value || posterSrc.value)
+
+const THUMBNAIL_WAIT_MS = 1200
+const thumbReady = ref(false)
+const imgSrc = ref('')
+let thumbnailTimer = 0
+
+const revealHighRes = () => {
+  thumbReady.value = true
+  // 缩略图本身就是最高清的那张图时，不需要再挂一遍同样的图
+  if (thumbnailSrc.value && thumbnailSrc.value === posterSrc.value) return
+  if (!imgSrc.value) imgSrc.value = posterSrc.value || IMG_DEFAULT
+}
+
+// 有缩略图时先只挂缩略图，等它加载完（或超时兜底）再开始下载封面 / 视频；
+// 没有缩略图时维持原行为，直接加载封面。
+watch(thumbnailSrc, (thumb) => {
+  window.clearTimeout(thumbnailTimer)
+  if (!thumb) {
+    thumbReady.value = true
+    imgSrc.value = posterSrc.value || IMG_DEFAULT
+    return
+  }
+  // 没有比缩略图更高清的封面：缩略图本身就是最终画面，不再重复请求同一张图
+  if (thumb === posterSrc.value) {
+    thumbReady.value = true
+    imgSrc.value = ''
+    return
+  }
+  thumbReady.value = false
+  imgSrc.value = ''
+  // 缩略图迟迟不返回时不能一直卡住视频/封面：超时后直接走高清媒体
+  thumbnailTimer = window.setTimeout(revealHighRes, THUMBNAIL_WAIT_MS)
+}, { immediate: true })
+
+// 角色数据刷新后封面地址可能变化：已经展示高清时直接换新地址，不要退回缩略图重来
+watch(posterSrc, (poster) => {
+  if (!thumbReady.value) return
+  imgSrc.value = thumbnailSrc.value && thumbnailSrc.value === poster ? '' : (poster || IMG_DEFAULT)
+})
+
+const onThumbnailLoad = () => {
+  window.clearTimeout(thumbnailTimer)
+  if (props.active) emit('media-ready')
+  revealHighRes()
+}
+
+const onThumbnailError = () => {
+  window.clearTimeout(thumbnailTimer)
+  revealHighRes()
+}
+
 const videoPlaying = ref(false)
 
 const showVideoLoading = computed(() => Boolean(
   hasVideo.value && props.mountVideo && props.active && !videoFailed.value
-  && !videoPlaying.value && !document.hidden
+  && thumbReady.value && !videoPlaying.value && !document.hidden
 ))
 
 // 宽屏下的模糊背景用同一张 poster，用 CSS 变量传进去，避免在样式里拼字符串
@@ -152,7 +216,9 @@ const posterVarStyle = computed(() => ({
 }))
 
 const onImgError = () => {
-  imgSrc.value = IMG_DEFAULT
+  // 高清封面失败时退回缩略图，至少保留角色画面；缩略图也失败才用默认图
+  const fallback = thumbnailSrc.value || IMG_DEFAULT
+  imgSrc.value = imgSrc.value === fallback ? IMG_DEFAULT : fallback
   if (props.active) emit('media-ready')
 }
 
@@ -300,6 +366,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.clearTimeout(thumbnailTimer)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   backdropResizeObserver?.disconnect()
 })
@@ -319,7 +386,22 @@ onBeforeUnmount(teardownVideo)
       display: none;
     }
 
+    // 低清缩略图层：垫在最底下，封面大图 / 视频就绪后覆盖它
+    .story-media-thumb {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      background: #000;
+    }
+
     .story-media {
+      position: relative;
+      z-index: 1;
       display: block;
       width: 100%;
       height: 100%;
@@ -453,6 +535,10 @@ onBeforeUnmount(teardownVideo)
         object-fit: cover;
         object-position: center;
         border-radius: 0;
+      }
+
+      .story-media-thumb {
+        object-fit: cover;
       }
 
       // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮；

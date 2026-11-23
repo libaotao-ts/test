@@ -68,6 +68,7 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { uploadImageGenerateText } from '@/utils/api'
+import { isCompleteImageToTextResponse } from '@/utils/createImageToTextResponse'
 import { preloadImageStyles } from '@/utils/imageStyleCache'
 import { saveImageToTextPrefill } from '@/utils/createImageToTextPrefill'
 import { useFileDialog } from '@vueuse/core'
@@ -174,7 +175,7 @@ const generateTextFromImage = async(file) => {
     formData.append('generate_character_card', 'true')
 
     const res = await uploadImageGenerateText(formData)
-    if (!res) {
+    if (!res || !isCompleteImageToTextResponse(res)) {
       action({
         title: t('common.error'),
         message: t('create.imageToTextFailed'),

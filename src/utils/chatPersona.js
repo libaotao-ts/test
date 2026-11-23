@@ -69,9 +69,10 @@ export const refreshPersonaListCache = async(userId) => {
   clearPersonaListCache(userId)
   try {
     const res = await getCharacterCollection({ userId, type: 3, page: 1 })
-    const data = Array.isArray(res?.data) ? res.data : []
+    const data = mergeLocalDefaultIntoPersonaList(Array.isArray(res?.data) ? res.data : [])
     writePersonaListCache(userId, data)
-    cacheDefaultPersonaId(data.find((item) => item.is_default)?.uuid || '')
+    // 只做初始化：本地已有默认人设时，旧列表里的 is_default 不能把它覆盖掉。
+    syncDefaultPersonaFromServer(data)
     return data
   } catch (error) {
     console.error('刷新人设列表缓存失败:', error)
@@ -141,6 +142,37 @@ export const readCachedDefaultPersonaId = () => {
   } catch {
     return ''
   }
+}
+
+const personaIdOf = (item) => String(item?.uuid || item?.character_id || '')
+
+/**
+ * 用户刚在创作中心设置的默认人设，不能被随后返回的旧列表覆盖。
+ * 本地默认人设还在列表里时，把它标成 is_default；不在列表里则保持接口原样
+ *（通常是该人设已被删除，由 syncDefaultPersonaFromServer 回落到服务端默认）。
+ */
+export const mergeLocalDefaultIntoPersonaList = (list) => {
+  const source = Array.isArray(list) ? list : []
+  const localId = readCachedDefaultPersonaId()
+  if (!localId || !source.some((item) => personaIdOf(item) === localId)) return source
+  return source.map((item) => ({ ...item, is_default: personaIdOf(item) === localId }))
+}
+
+/**
+ * 服务端列表只负责「初始化」本地默认人设：
+ * - 本地还没有默认人设时，采用接口的 is_default；
+ * - 本地已有默认人设时保持不动。
+ *
+ * 不能反过来用接口覆盖本地值：列表接口不一定返回 is_default，且刚设置默认后
+ * 接口可能短暂返回旧值，无条件覆盖会让用户刚设置的预设变回旧人设。
+ */
+export const syncDefaultPersonaFromServer = (list) => {
+  const source = Array.isArray(list) ? list : []
+  const localId = readCachedDefaultPersonaId()
+  if (localId) return localId
+  const serverId = personaIdOf(source.find((item) => item.is_default))
+  if (serverId) cacheDefaultPersonaId(serverId)
+  return serverId
 }
 
 const readPersonaEditedAt = () => {
@@ -249,8 +281,11 @@ export const clearPersonaFromAllConversations = (personaUuid) => {
  * 刻意「不 await + 自己吞异常」：绑定失败不该影响建会话、也不该拦住进入聊天。
  * 本地映射先写（乐观），所以即使接口失败，显示层和实际用的默认人设也是一致的。
  */
-export const bindDefaultPersonaToConversation = (conversationId) => {
-  const profileId = readCachedDefaultPersonaId()
+export const bindDefaultPersonaToConversation = (
+  conversationId,
+  personaId = readCachedDefaultPersonaId()
+) => {
+  const profileId = String(personaId || '').trim()
   if (!conversationId || !profileId) return
 
   writePersonaByConversation(conversationId, profileId)

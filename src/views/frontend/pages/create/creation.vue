@@ -133,7 +133,7 @@ import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } fro
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, clearPersonaFromAllConversations, clearPersonaListCache, refreshPersonaListCache, sortCharactersByRecentEdit, sortPersonaList } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, clearPersonaFromAllConversations, clearPersonaListCache, mergeLocalDefaultIntoPersonaList, readCachedDefaultPersonaId, refreshPersonaListCache, sortCharactersByRecentEdit, sortPersonaList } from '@/utils/chatPersona'
 import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
@@ -385,7 +385,7 @@ const fetchPersonaList = async() => {
   if (!user.value?.user_id) return
   try {
     const res = await getCharacterCollection({ userId: user.value.user_id, type: 3, page: 1 })
-    personaList.value = res?.data || []
+    personaList.value = mergeLocalDefaultIntoPersonaList(res?.data || [])
   } catch (error) {
     console.error('获取人设列表失败:', error)
   }
@@ -666,6 +666,7 @@ const goChat = (item) => {
 // 创建角色聊天
 const createNewChatData = async(character, loading) => {
   try {
+    const defaultPersonaId = readCachedDefaultPersonaId()
     const autoGen = store.autoGenGlobalEnabled
     const res = await userChat({
       userId: user.value?.user_id,
@@ -684,7 +685,7 @@ const createNewChatData = async(character, loading) => {
     loading.close()
     store.changeChat(obj.init.conversation)
     // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
-    bindDefaultPersonaToConversation(obj.init.conversation)
+    bindDefaultPersonaToConversation(obj.init.conversation, defaultPersonaId)
     router.push('/chat')
   } catch (error) {
     loading.close()

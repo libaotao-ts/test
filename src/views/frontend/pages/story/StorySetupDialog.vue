@@ -111,6 +111,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getStorePath } from '@/utils/storeEntry'
 import { ensurePersonaBeforeStory } from '@/utils/persona'
+import { readCachedDefaultPersonaId, bindDefaultPersonaToConversation } from '@/utils/chatPersona'
 import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
@@ -208,6 +209,7 @@ const onEnter = async() => {
     if (!canEnter) return
     error.value = ''
 
+    const defaultPersonaId = readCachedDefaultPersonaId()
     const scope = resolveStoryScope(user.value?.user_id)
 
     // 进弹窗后、真正建会话前再查一次：从 feed 点进来时已经查过，但用户可能在弹窗停留期间
@@ -267,6 +269,7 @@ const onEnter = async() => {
       sessionId,
       character: props.character,
       conversationId: res?.conversation || '',
+      persona: defaultPersonaId ? { id: defaultPersonaId } : null,
       model: followsGlobal ? globalModelId : model,
       baseModel: followsGlobal ? globalModelId : '',
       baseMemoryLimit: followsGlobal ? globalMemoryLimit : 0,
@@ -277,6 +280,7 @@ const onEnter = async() => {
       opening: openingMessage ? { ...openingMessage, image: openingImage } : { content: '', image: openingImage }
     })
     await saveStorySession(scope, sessionRecord)
+    bindDefaultPersonaToConversation(res?.conversation || '', defaultPersonaId)
 
     setStore.storyScene = {
       character: props.character,

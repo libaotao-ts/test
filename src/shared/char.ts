@@ -9,7 +9,7 @@ import type { Ref } from "vue"
 import type { Character, MiniCharacter } from "@/definition/character"
 import type { Chat } from "@/definition/chat"
 import type { CharacterInfoStore } from "@/store/info/index.ts"
-import { bindDefaultPersonaToConversation } from "@/utils/chatPersona"
+import { bindDefaultPersonaToConversation, readCachedDefaultPersonaId } from "@/utils/chatPersona"
 import { clearStoryChatHandoff, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { getSavedChatNickname } from '@/utils/persona'
@@ -72,6 +72,8 @@ export const createNewChatData = async(
   const mainStore = useMainStore()
 
   try {
+    // 捕获创建开始时的默认人设；请求期间切换预设不影响本次新会话。
+    const defaultPersonaId = readCachedDefaultPersonaId()
     // 会话里的角色资料（chatArr[i].info）是聊天页渲染的前提：模板上整块内容都在
     // v-if="character.uuid" 里。资料缺 uuid 时会建出一个「会话在、资料不可用」的坏会话，
     // 表现为聊天页右侧整块空白（并且 scrollToBottom 会取到空的滚动容器）。
@@ -95,12 +97,12 @@ export const createNewChatData = async(
       auto_gen: autoGen
     }
     // 该版本新建聊天不带灵感回复
-    newChat.init.topic = [] ;  //清空灵感回复
+    newChat.init.topic = []   //清空灵感回复
 
     characterStore.addChat(newChat)
     characterStore.changeChat(newChat.init.conversation, false)
     // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
-    bindDefaultPersonaToConversation(newChat.init.conversation)
+    bindDefaultPersonaToConversation(newChat.init.conversation, defaultPersonaId)
     await navigateToChat(navigation)
   } catch (error) {
     console.error('init chat 请求失败:', error)

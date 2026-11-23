@@ -389,10 +389,12 @@ import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { readCharacterMediaEntries } from '@/utils/aiCreation/characterMediaEntries'
 import {
   bindDefaultPersonaToConversation,
-  cacheDefaultPersonaId,
+  readCachedDefaultPersonaId,
   isPersonaListCacheStale,
+  mergeLocalDefaultIntoPersonaList,
   readPersonaListCache,
   readPersonaMap,
+  syncDefaultPersonaFromServer,
   writePersonaByConversation,
   writePersonaListCache
 } from '@/utils/chatPersona'
@@ -735,8 +737,10 @@ const restorePersonaByConversation = () => {
   }
   const map = readPersonaMap()
   const saved = map[conversationId]
-  // 该会话已经绑定过人设：用它（只有该人设仍在列表里才采用）
-  if (saved && personaList.value.some(p => p.uuid === saved)) {
+  // 该会话已经绑定过人设就保留它。列表接口偶尔返回不完整/旧数据时，
+  // 不能因为这一瞬间找不到就把会话映射改写成默认人设。
+  // 人设真正被删除时由 clearPersonaFromAllConversations 清理映射。
+  if (saved) {
     currentPersonaId.value = saved
     return
   }
@@ -909,7 +913,7 @@ const fetchPersonaList = async({ background = false, force = false } = {}) => {
   const userId = String(user.value.user_id)
   const cached = readPersonaListCache(userId)
   if (!force && (cached?.data?.length || cached?.data)) {
-    personaList.value = cached.data
+    personaList.value = mergeLocalDefaultIntoPersonaList(cached.data)
     isPersonaLoaded.value = true
     restorePersonaByConversation()
     if (!isPersonaListCacheStale(cached)) return
@@ -920,12 +924,12 @@ const fetchPersonaList = async({ background = false, force = false } = {}) => {
   personaListRequest = (async() => {
     try {
       const res = await getCharacterCollection({ userId, type: 3, page: 1 })
-      const nextList = Array.isArray(res?.data) ? res.data : []
+      const nextList = mergeLocalDefaultIntoPersonaList(Array.isArray(res?.data) ? res.data : [])
       personaList.value = nextList
       writePersonaListCache(userId, nextList)
-      // 缓存默认人设 id：建会话的入口（探索页/角色主页/创作页/侧栏）拿不到人设列表，
-      // 新建会话时要靠它把「当时的默认人设」显式绑定给新会话
-      cacheDefaultPersonaId(nextList.find((p) => p.is_default)?.uuid || '')
+      // 用户刚设置过默认人设时，旧列表不能把它覆盖回旧值；
+      // 服务端返回只用于本地还没有默认人设时的初始化。
+      syncDefaultPersonaFromServer(nextList)
       restorePersonaByConversation()
     } catch (error) {
       console.error('获取人设列表失败:', error)
@@ -1543,6 +1547,7 @@ const makeItMove = async(photo) => {
     let conversationId = store.chat?.init?.conversation
     if (!conversationId || store.character?.uuid !== displayCharacter.value.uuid) {
       const autoGen = store.autoGenGlobalEnabled
+      const defaultPersonaId = readCachedDefaultPersonaId()
       const initChatRes = await userChat({
         userId: user.value.user_id,
         character: displayCharacter.value.uuid,
@@ -1564,7 +1569,7 @@ const makeItMove = async(photo) => {
         })
         store.changeChat(conversationId, false)
         // 新会话显式绑定「当时的默认人设」：之后改默认人设不会影响这个会话
-        bindDefaultPersonaToConversation(conversationId)
+        bindDefaultPersonaToConversation(conversationId, defaultPersonaId)
       }
     }
 

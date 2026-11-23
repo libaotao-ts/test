@@ -555,6 +555,7 @@ import { getCachedCreatedImageTemplates, getCreatedImageTemplates } from '@/util
 import { getCachedImageStyles, getImageStyles } from '@/utils/imageStyleCache'
 import fakeTagGroups, { names } from './fake-tags'
 import { base64ToFile, parseActionParams } from '@/utils/global'
+import { isCompleteImageToTextResponse } from '@/utils/createImageToTextResponse'
 import { takeImageToTextPrefill } from '@/utils/createImageToTextPrefill'
 import { cacheDefaultPersonaId, clearPersonaListCache, markCharacterEdited, markPersonaEdited, readCachedDefaultPersonaId, refreshPersonaListCache } from '@/utils/chatPersona'
 import { safeBackNavigate } from '@/utils/navigation-back'
@@ -1798,7 +1799,7 @@ const generateTextFromImage = async(file) => {
   try {
     const res = await uploadImageGenerateText(formData)
     console.log('图片生成文字 响应:', res)
-    if (res) {
+    if (res && isCompleteImageToTextResponse(res)) {
       fillFromGeneratedText(res)
       // 后端返回并回填完成后才收起「图片风格」入口：图生文生成的图片已经定稿，
       // 再选风格没有意义。请求失败 / 用户取消选图时保持原样。
@@ -2464,15 +2465,15 @@ const submit = async() => {
       // 标记已提交：下面的跳转会走同一个路由守卫，靠这个放行而不是再弹一次确认
       formSubmitted = true
       if (isPersona.value) {
+        // 用户明确勾选了「设为默认」：先把新的默认人设写进本地缓存，再刷新列表。
+        // 刷新结果会用本地默认值标记预设，避免接口短暂返回旧默认时把它改回去。
+        if (isDefaultPersona.value) {
+          cacheDefaultPersonaId(editingId || res?.uuid || '')
+        }
         clearPersonaListCache(user.value?.user_id)
         await refreshPersonaListCache(user.value?.user_id)
         // 记录本次修改时间：回到个人中心 / 创作中心时，刚保存的人设要排在预设人设后面
         markPersonaEdited(editingId || res?.uuid || '')
-        // 列表接口不保证返回 is_default：用户本次勾选的默认人设记到本地缓存，
-        // 回到个人中心 / 创作中心时列表排序可以直接用它兜底。
-        if (isDefaultPersona.value) {
-          cacheDefaultPersonaId(editingId || res?.uuid || '')
-        }
       } else {
         // 「我的创作」：编辑保存后把这张卡排到列表第一位
         markCharacterEdited(editingId || res?.uuid || '')

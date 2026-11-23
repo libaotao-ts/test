@@ -480,7 +480,7 @@ import {
   STORY_MEDIA_TASK_UPDATED_EVENT,
   updateStorySessionRecord
 } from '@/utils/story/storySessionService'
-import { readPersonaMap, writePersonaByConversation } from '@/utils/chatPersona'
+import { readPersonaMap, writePersonaByConversation, bindDefaultPersonaToConversation, readCachedDefaultPersonaId } from '@/utils/chatPersona'
 
 useSetFontSize()
 
@@ -1710,6 +1710,7 @@ const recreateStory = async() => {
       await persistSession({ events: recoveredRecord.events }, { replaceEvents: true })
     }
     await flushSessionPersistence()
+    const defaultPersonaId = readCachedDefaultPersonaId()
     const response = await userChat({
       storymode: true,
       userId: user.value.user_id,
@@ -1733,7 +1734,7 @@ const recreateStory = async() => {
       baseModel: storyModel.value || sessionRecord.value?.baseModel || '',
       baseMemoryLimit: storyMemoryLimit.value || sessionRecord.value?.baseMemoryLimit || 0,
       memoryLimit: storyMemoryLimit.value || sessionRecord.value?.memoryLimit || 0,
-      persona: sessionRecord.value?.persona || null,
+      persona: defaultPersonaId ? { id: defaultPersonaId } : null,
       topic: Array.isArray(response?.topic) ? response.topic : [],
       settings: {
         autoSceneImage: autoSceneImage.value,
@@ -1746,6 +1747,7 @@ const recreateStory = async() => {
       }
     })
     await createStorySession(record.scope, record)
+    bindDefaultPersonaToConversation(response?.conversation || '', defaultPersonaId)
     setStore.storyScenePendingRecord = record
     rememberStoryChatHandoff(sessionId)
     goToScene(sessionId)

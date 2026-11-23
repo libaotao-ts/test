@@ -3,11 +3,12 @@
   <div class="chat-content-container" v-bind="attrs">
     <!-- 聊天内容框 - 当选中角色时显示 -->
     <div class="chat-content-box" v-if="character.uuid" :class="[isMobel ? 'chat-isBleow' : '']">
-      <!-- 会话列表按钮：桌面端在侧栏隐藏时显示，手机端常显（以浮层形式打开） -->
+      <!-- 会话列表按钮：桌面端在侧栏隐藏时显示（贴在左上角）；
+           手机端改到顶部栏内和菜单按钮一起右对齐，见 .chat-main-avatar -->
       <div
         class="right-btn pointer"
         @click="openChatGroup"
-        v-if="showChatGroupBtn"
+        v-if="showChatGroupBtn && !isMobel"
       >
         <img src="@/assets/pic/right_hide.png" alt="" />
       </div>
@@ -25,24 +26,15 @@
         </div>
       </div> -->
 
-      <!-- 左侧显示/隐藏聊天右侧栏的按钮 -->
-      <div
-        class="left-btn pointer"
-        @click="openChatRightSidebar"
-        v-if="!setStore.showChatRight"
-      >
-        <img src="@/assets/pic/left_hide.png" alt="" />
-      </div>
-
       <!-- 聊天主要内容区域 -->
-      <!-- <div class="chat-content-main" :style="{ backgroundImage: character.cover ? `url(${character.cover})` : 'none' }" ref="mainScroll"></div> -->
       <div
         class="chat-content-main"
         :class="{ 'is-restoring-scroll': isChatScrollRestoring }"
         ref="mainScroll"
       >
         <!-- 角色头像和名称 -->
-        <div class="chat-main-avatar">
+        <!-- 会话列表按钮（左上角）显示时整体右移，避免按钮压住头像 -->
+        <div class="chat-main-avatar" :class="{ 'has-chat-group-btn': showChatGroupBtn }">
           <!-- 只有头像和名字本身可点，点击整行空白处不跳转角色主页。 -->
           <div
             class="chat-main-avatar-link pointer"
@@ -59,6 +51,31 @@
             />
             <p>{{ character.name || character.theme }}</p>
           </div>
+
+          <!-- 手机：会话列表按钮和菜单按钮成组靠右，顺序为「会话列表 → 菜单」 -->
+          <button
+            v-if="isMobel && showChatGroupBtn"
+            class="chat-group-menu-button"
+            type="button"
+            :aria-label="$t('chat.chats')"
+            @click.stop="openChatGroup"
+          >
+            <img
+              class="chat-group-menu-icon"
+              src="@/assets/pic/right_hide.png"
+              alt=""
+            />
+          </button>
+
+          <button
+            v-if="!setStore.showChatRight"
+            class="chat-sidebar-menu-button"
+            type="button"
+            :aria-label="$t('menu.menu')"
+            @click.stop="openChatRightSidebar"
+          >
+            <span class="chat-sidebar-menu-icon" aria-hidden="true"></span>
+          </button>
 
           <!-- 更换语言功能已注释 -->
           <!-- <div class="header-actions">
@@ -375,11 +392,15 @@
         </div>
 
 
-        <div class="show-right-btn pointer"
-        v-if="setStore.showChatRight"
-        @click="setStore.showChatRight = false">
-          <img src="@/assets/pic/right_hide.png" alt="" />
-        </div>
+        <button
+          class="show-right-btn pointer"
+          type="button"
+          v-if="setStore.showChatRight"
+          :aria-label="$t('menu.menu')"
+          @click="setStore.showChatRight = false"
+        >
+          <span class="chat-sidebar-menu-icon is-highlight" aria-hidden="true"></span>
+        </button>
       </div>
 
       <!-- 底部区域 -->
@@ -914,6 +935,7 @@ import {
 import {
   createStorySessionId,
   createStorySessionRecord,
+  findLatestStorySessionByCharacter,
   getStorySession,
   resolveStoryScope
 } from '@/utils/story/storySessionRepository'
@@ -929,7 +951,7 @@ import {
 import { appendCharacterMediaEntry } from '@/utils/aiCreation/characterMediaEntries'
 import { DemonMitsuri, Hana, Mai, MelissaBrandson } from '@/config/json/hotCharacters.json'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
-import { currentPersona } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, currentPersona, readCachedDefaultPersonaId } from '@/utils/chatPersona'
 import { useRoute } from 'vue-router'
 
 // 更换语言功能已注释
@@ -2248,8 +2270,8 @@ const normalizeChatAssistantMessage = (res, fallbackText = '') => {
   const sourceBlocks = Array.isArray(res?.greeting_blocks) && res.greeting_blocks.length
     ? res.greeting_blocks
     : (Array.isArray(res?.message?.greeting_blocks) && res.message.greeting_blocks.length
-        ? res.message.greeting_blocks
-        : null)
+      ? res.message.greeting_blocks
+      : null)
   const greetingBlocks = sourceBlocks || [
     ...(content ? [{ type: 'text', text: content }] : []),
     ...images.map(url => ({ type: 'image', url }))
@@ -3908,10 +3930,11 @@ const sendIdea = (data) => {
    * 开启新的聊天
    * @param {Object} newChatData - 新的聊天数据
    */
-const restartNewChat = (newChatData) => {
+const restartNewChat = (newChatData, defaultPersonaId = '') => {
   if (!newChatData) return
   characterStore.addChat(newChatData)
   characterStore.changeChat(newChatData.init.conversation, false)
+  bindDefaultPersonaToConversation(newChatData.init.conversation, defaultPersonaId)
 }
 
 /**
@@ -3921,8 +3944,8 @@ const needRestartNewChat = () => {
   return characterStore.chat.messages.length > 0
 }
 
-// 普通聊天（还没发第一条消息）→ 直接新建一条 Story：
-// 用当前角色新建一个 storymode 会话，写入新的故事记录，然后进入剧场。
+// 普通聊天（还没发第一条消息）→ 进入这个角色的 Story：
+// 已有 Story 时直接进去，没有才用当前角色新建一个 storymode 会话、写入记录再进剧场。
 // 不是把当前这条普通聊天切换成 Story，普通聊天保持原样。
 const createStoryFromChat = async() => {
   if (creatingStoryFromChat.value || !canCreateStoryFromChat.value) return
@@ -3931,6 +3954,29 @@ const createStoryFromChat = async() => {
   if (!userId || !characterId) return
   creatingStoryFromChat.value = true
   try {
+    const scope = resolveStoryScope(userId)
+
+    // 同一角色已经有 Story 时始终回到那一条：反复点这个入口不应该不断生成新故事。
+    const existing = await findLatestStorySessionByCharacter(
+      scope,
+      characterId,
+      character.value?._id
+    )
+    if (existing?.sessionId) {
+      setStore.storyScenePendingRecord = existing
+      logEvent('chat_resume_story', {
+        conversation: existing.conversationId || '',
+        session: existing.sessionId
+      })
+      await router.push({
+        name: 'story-scene',
+        params: route.params.lang ? { lang: route.params.lang } : {},
+        query: { sessionId: existing.sessionId, returnTo: route.fullPath }
+      })
+      return
+    }
+
+    const defaultPersonaId = readCachedDefaultPersonaId()
     const sourceConversationId = chat.value?.init?.conversation || ''
     const autoGen = characterStore.isConversationAutoGenEnabled(sourceConversationId)
     const globalModelId = String(allCharactersModelId.value || '')
@@ -3954,7 +4000,6 @@ const createStoryFromChat = async() => {
       return
     }
 
-    const scope = resolveStoryScope(userId)
     const sessionId = createStorySessionId()
     const openingMessage = res?.message || null
     const openingImage = res?.image || res?.message?.image || ''
@@ -3971,6 +4016,7 @@ const createStoryFromChat = async() => {
       sessionId,
       character: chat.value?.info || character.value,
       conversationId: res?.conversation || '',
+      persona: defaultPersonaId ? { id: defaultPersonaId } : null,
       model,
       baseModel: model,
       baseMemoryLimit: memoryLimit,
@@ -3985,6 +4031,7 @@ const createStoryFromChat = async() => {
         : { content: '', image: openingImage }
     })
     await createStorySession(scope, record)
+    bindDefaultPersonaToConversation(res?.conversation || '', defaultPersonaId)
     // 交给新剧场实例先渲染，避免进场时先白一帧
     setStore.storyScenePendingRecord = record
     logEvent('chat_create_story', { conversation: res?.conversation || '', session: sessionId })
@@ -4033,6 +4080,8 @@ const clickRestart = async() => {
 
   // 重启会话应继承当前会话的实际开关状态，而不是重新读取全局默认值。
   // 当前会话可能已单独关闭自动生图，此时新会话也应继续关闭。
+  // 重启创建新会话时捕获当前默认人设；旧会话的人设不变。
+  const defaultPersonaId = readCachedDefaultPersonaId()
   const currentConversationId = characterStore.chat?.init?.conversation || ''
   const autoGen = characterStore.isConversationAutoGenEnabled(currentConversationId)
 
@@ -4082,7 +4131,7 @@ const clickRestart = async() => {
         auto_gen: autoGen
       }
       newChatData.init.topic = [] //该版本重置聊天不显示灵感提示
-      restartNewChat(newChatData)
+      restartNewChat(newChatData, defaultPersonaId)
     })
     .catch((error) => {
       console.error('重新开始聊天失败:', error)
@@ -5744,7 +5793,7 @@ const PhotoClick = (img, Index) => {
       .right-btn {
         width: 32px;
         height: 32px;
-        top: 5px;
+        top: 17px;
         left: 10px;
         position: absolute;
         z-index: 30;
@@ -5757,19 +5806,6 @@ const PhotoClick = (img, Index) => {
         img {
           max-width: 100%;
           max-height: 100%;
-        }
-      }
-
-      // 手机端会话列表是浮层，按钮挪到右上角，避开左上角的返回键
-      @media (max-width: 767px) {
-        .right-btn {
-          left: auto;
-          right: 52px;
-
-          &:dir(rtl) {
-            right: auto;
-            left: 52px;
-          }
         }
       }
 
@@ -5792,24 +5828,21 @@ const PhotoClick = (img, Index) => {
         }
       }
 
-      .left-btn {
-        width: 32px;
-        height: 32px;
-        top: 5px;
-        right: 12px;
-        position: absolute;
-        z-index: 30;
-        transform: translateZ(0);
+      // 手机端顶部栏是「头像 + 名字」一行（行高 48px、距顶部 safe-area + 8px）。
+      // 「<」用同样的起点和行高垂直居中，才能和头像、名字在同一条水平线上。
+      @media (max-width: 767px) {
+        .back-btn {
+          top: calc(env(safe-area-inset-top) + 8px);
+          width: 20px;
+          height: 48px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
 
-        &:dir(rtl) {
-          right: auto;
-          left: 12px;
-        }
-
-        img {
-          max-width: 100%;
-          max-height: 100%;
-          display: block;
+          img {
+            width: 18px;
+            height: 18px;
+          }
         }
       }
 
@@ -5858,18 +5891,24 @@ const PhotoClick = (img, Index) => {
           // 否则聊天往上滚时，图片上的锁会盖在顶部渐变遮罩上，把遮罩「破」出一个洞。
           z-index: 10;
           width: 100%;
+          min-height: 71px;
+          box-sizing: border-box;
+          padding-right: 24px;
           padding-bottom: 10px;
+          padding-left: 24px;
           background-color: #141427;
           backdrop-filter: blur(4px);
           mask-image: linear-gradient(to bottom, #141427 90%, transparent);
           margin: 0 auto;
           display: flex;
-          flex-direction: column;
+          flex-direction: row;
           align-items: center;
-          // 点击区域只包住头像和名字，避免点到栏内空白处跳转角色主页。
+          // 顶部栏只保留角色头像、名称和右侧菜单按钮。
           .chat-main-avatar-link {
             display: flex;
-            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            flex-direction: row;
             align-items: center;
 
             &.pointer {
@@ -5883,20 +5922,177 @@ const PhotoClick = (img, Index) => {
             }
           }
 
-          img {
-            width: 80px;
-            height: 80px;
+          // 只约束头像本身，避免把按钮里的 right_hide.png 也裁成椭圆。
+          .chat-main-avatar-link img {
+            width: 50px;
+            height: 50px;
+            flex: 0 0 50px;
             border-radius: 50%;
             object-fit: cover;
             object-position: center top;
           }
 
           p {
-            font-size: 18px;
-            font-weight: 700;
+            min-width: 0;
+            margin: 0 0 0 16px;
+            overflow: hidden;
             color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
+            &:dir(rtl) {
+              margin-right: 16px;
+              margin-left: 0;
+              text-align: right;
+            }
+          }
+
+          .chat-sidebar-menu-button {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            align-items: center;
+            justify-content: center;
             margin: 0;
-            text-align: center;
+            padding: 0;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+              background: rgba(255, 255, 255, 0.08);
+            }
+
+            &:focus-visible {
+              outline: 2px solid #ffef63;
+              outline-offset: 2px;
+            }
+          }
+
+          // 手机会话列表按钮：只当点击区域，不额外铺底色或圆角，
+          // 背景完全由 right_hide.png 自身决定（和原来的 right-btn 一致）。
+          .chat-group-menu-button {
+            display: inline-flex;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+
+            &:focus-visible {
+              outline: 2px solid #ffef63;
+              outline-offset: 2px;
+            }
+          }
+
+          .chat-group-menu-icon {
+            display: block;
+            width: 32px;
+            height: 32px;
+          }
+
+          // 会话列表按钮（左上角 / 手机右上角）显示时整体让位：
+          // 桌面端按钮在左侧，加左内边距；手机端按钮改为顶部栏内右对齐，
+          // 这里只需要给左上角的返回按钮留出空间。
+          &.has-chat-group-btn {
+            padding-left: 52px;
+
+            &:dir(rtl) {
+              padding-right: 52px;
+              padding-left: 24px;
+            }
+          }
+        }
+
+        // 三条杠菜单图标：顶部「打开右侧栏」和「关闭右侧栏」两个按钮共用。
+        .chat-sidebar-menu-icon,
+        .chat-sidebar-menu-icon::before,
+        .chat-sidebar-menu-icon::after {
+          display: block;
+          width: 22px;
+          height: 2px;
+          border-radius: 2px;
+          background: #aeb5c9;
+        }
+
+        .chat-sidebar-menu-icon {
+          position: relative;
+        }
+
+        .chat-sidebar-menu-icon::before,
+        .chat-sidebar-menu-icon::after {
+          position: absolute;
+          left: 0;
+          content: '';
+        }
+
+        .chat-sidebar-menu-icon::before {
+          top: -7px;
+        }
+
+        .chat-sidebar-menu-icon::after {
+          top: 7px;
+        }
+
+        // 关闭右侧栏的图标用高亮黄，和「打开」的灰色区分。
+        .chat-sidebar-menu-icon.is-highlight,
+        .chat-sidebar-menu-icon.is-highlight::before,
+        .chat-sidebar-menu-icon.is-highlight::after {
+          background: #ffef63;
+        }
+
+        @media (max-width: 767px) {
+          .chat-main-avatar {
+            min-height: 64px;
+            padding-top: calc(env(safe-area-inset-top) + 6px);
+            padding-right: 14px;
+            padding-bottom: 6px;
+            padding-left: 14px;
+
+            .chat-main-avatar-link img {
+              width: 48px;
+              height: 48px;
+              flex-basis: 48px;
+            }
+
+            p {
+              margin-left: 10px;
+              font-size: 16px;
+
+              &:dir(rtl) {
+                margin-right: 10px;
+                margin-left: 0;
+              }
+            }
+
+            .chat-sidebar-menu-button {
+              width: 36px;
+              height: 36px;
+              flex-basis: 36px;
+            }
+
+            // 手机上会话列表按钮已在顶部栏内右对齐，不需要右侧避让；
+            // 左上角有返回按钮，给头像留出左侧空间。
+            &.has-chat-group-btn {
+              padding-right: 14px;
+              padding-left: 40px;
+
+              &:dir(rtl) {
+                padding-right: 40px;
+                padding-left: 14px;
+              }
+            }
           }
         }
 
@@ -6437,11 +6633,20 @@ const PhotoClick = (img, Index) => {
 
         .show-right-btn {
           position: absolute;
-          top: 5px;
+          top: 15px;
           // left: -44px;
           right: 10px;
-          width: 32px;
-          height: 32px;
+          width: 40px;
+          height: 40px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          cursor: pointer;
           // border: 3px solid white;
           z-index: 99;
           transform: translateZ(0);
@@ -6450,10 +6655,15 @@ const PhotoClick = (img, Index) => {
             right: auto;
             left: 10px;
           }
-          img {
-            max-width: 100%;
-            max-height: 100%;
-            display: block;
+
+          &:hover,
+          &:focus-visible {
+            background: rgba(255, 255, 255, 0.08);
+          }
+
+          &:focus-visible {
+            outline: 2px solid #ffef63;
+            outline-offset: 2px;
           }
         }
       }

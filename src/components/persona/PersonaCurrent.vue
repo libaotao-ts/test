@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  // gap: 0.7rem;
+  gap: 0.5rem;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0 0 0.2rem;
@@ -449,13 +449,14 @@ onBeforeUnmount(() => {
 .persona-current-shared-options.is-dragging { cursor: grabbing; }
 
 .persona-current-shared-item {
-  flex: 0 0 4.5rem;
+  // 按容器宽度固定显示 3.5 个项目：三个完整项目，第四个露出一半。
+  flex: 0 0 calc((100% - 1.5rem) / 3.5);
   display: grid;
   align-content: start;
   justify-items: center;
   gap: 0.35rem;
-  width: 4.5rem;
-  min-width: 4.5rem;
+  width: calc((100% - 1.5rem) / 3.5);
+  min-width: calc((100% - 1.5rem) / 3.5);
   min-height: 5.7rem;
   padding: 0;
   border: 0;
