@@ -34,7 +34,13 @@
       >
         <!-- 角色头像和名称 -->
         <!-- 会话列表按钮（左上角）显示时整体右移，避免按钮压住头像 -->
-        <div class="chat-main-avatar" :class="{ 'has-chat-group-btn': showChatGroupBtn }">
+        <div
+          class="chat-main-avatar"
+          :class="{
+            'has-chat-group-btn': showChatGroupBtn,
+            'has-right-sidebar-btn': setStore.showChatRight
+          }"
+        >
           <!-- 只有头像和名字本身可点，点击整行空白处不跳转角色主页。 -->
           <div
             class="chat-main-avatar-link pointer"
@@ -5890,6 +5896,9 @@ const PhotoClick = (img, Index) => {
           // 必须高于消息里的解锁遮罩（.image-pro-overlay z-index: 2）：
           // 否则聊天往上滚时，图片上的锁会盖在顶部渐变遮罩上，把遮罩「破」出一个洞。
           z-index: 10;
+          position: sticky;
+          top: 0;
+          flex: 0 0 auto;
           width: 100%;
           min-height: 71px;
           box-sizing: border-box;
@@ -5972,6 +5981,15 @@ const PhotoClick = (img, Index) => {
             &:focus-visible {
               outline: 2px solid #ffef63;
               outline-offset: 2px;
+            }
+          }
+
+          &.has-right-sidebar-btn {
+            padding-right: 76px;
+
+            &:dir(rtl) {
+              padding-right: 24px;
+              padding-left: 76px;
             }
           }
 
@@ -6082,15 +6100,14 @@ const PhotoClick = (img, Index) => {
               flex-basis: 36px;
             }
 
-            // 手机上会话列表按钮已在顶部栏内右对齐，不需要右侧避让；
-            // 左上角有返回按钮，给头像留出左侧空间。
-            &.has-chat-group-btn {
-              padding-right: 14px;
-              padding-left: 40px;
+            // 手机右侧关闭按钮也在顶部栏内：同时给左侧头像/名称和右侧按钮留出空间。
+            &.has-right-sidebar-btn {
+              padding-right: 64px;
+              padding-left: 14px;
 
               &:dir(rtl) {
-                padding-right: 40px;
-                padding-left: 14px;
+                padding-right: 14px;
+                padding-left: 64px;
               }
             }
           }

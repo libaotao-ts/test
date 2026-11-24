@@ -70,16 +70,18 @@
             <div class="create-text">{{ $t('create.characterAge') }}</div>
             <img src="@/assets/pic/star.png" alt="" />
           </div>
-          <div class="create-input">
+          <div class="create-input" :class="{ 'has-error': ageError }">
             <input
               type="number"
               :placeholder="isBleow ? $t('create.characterAge') : $t('create.agePlaceholder')"
               class="form-control"
-              min="1"
+              min="18"
               max="150"
               v-model="age"
+              :aria-invalid="Boolean(ageError)"
             />
           </div>
+          <div v-if="ageError" class="age-error" role="alert">{{ ageError }}</div>
         </div>
 
         <!-- 角色性别 -->
@@ -1131,8 +1133,20 @@ onBeforeRouteLeave(async() => {
 // 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
 // 不会拦住 v-model：负数、0、1e3、18.5 都会原样进入 age.value，
 // 所以发送给后端前（生图 / 创建 / 编辑）统一在这里兜住。
-const AGE_MIN = 1
+const AGE_MIN = 18
 const AGE_MAX = 150
+
+// 输入年龄后即时显示错误，空值仍视为未填写。
+const ageError = computed(() => {
+  if (age.value === '' || age.value === null || age.value === undefined) return ''
+  const text = String(age.value).trim()
+  if (!text || Number.isNaN(Number(text))) return ''
+  const parsed = Number(text)
+  if (!Number.isInteger(parsed) || parsed < AGE_MIN || parsed > AGE_MAX) {
+    return t('create.ageInvalid', { min: AGE_MIN, max: AGE_MAX })
+  }
+  return ''
+})
 
 // 归一化 age：空值表示未填（年龄是选填项），填了就必须是区间内的整数。
 // 返回 { ok: false } 表示填了但非法，调用方需要提示用户并中断提交。
@@ -2867,6 +2881,13 @@ const cancle = async() => {
             box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
           }
 
+          .age-field & {
+            &.has-error {
+              border-color: #ff5f6d;
+              box-shadow: 0 0 0 3px rgba(255, 95, 109, 0.16);
+            }
+          }
+
           input {
             width: 85%;
             height: 100%;
@@ -4365,6 +4386,13 @@ const cancle = async() => {
             width: 100%;
           }
 
+          .age-field .age-error {
+            margin: -12px 0 12px;
+            color: #ff7b86;
+            font-size: 12px;
+            line-height: 1.4;
+          }
+
           // 年龄是原生 number 输入框：让它占满整行宽度并预留右侧内边距，
           // 上下调节箭头才会落在输入框最右侧，而不是压在提示文字上。
           .age-field {
@@ -4483,6 +4511,13 @@ const cancle = async() => {
       .gender-field {
         min-width: 0;
         width: 100%;
+      }
+
+      .age-field .age-error {
+        margin: -12px 0 12px;
+        color: #ff7b86;
+        font-size: 12px;
+        line-height: 1.4;
       }
 
       .age-field .create-input {

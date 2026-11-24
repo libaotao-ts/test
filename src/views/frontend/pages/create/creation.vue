@@ -1,121 +1,158 @@
 <template>
   <!-- 我的创作+我的人设+复制自的部分 -->
   <div class="creation" v-loading="loading">
-    <!-- my creation -->
-    <div class="tit">{{ $t('create.myCreation') }}</div>
-    <div
-      class="creation-container"
-      :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-      v-if="ocList.length"
-      ref="userCreationRef"
-    >
-      <div @click="goChat(item)" class="item pointer" v-for="item in ocList" :key="item.uuid">
-        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
-        <div class="mask"></div>
-        <div class="item-info">
-          <div class="title" :title="item.name">{{ item.name }}</div>
-          <div class="used-box">{{ checkStatus(item.review_status) }}</div>
+    <div class="creation-layout">
+      <!-- 左侧：我的创作 -->
+      <section class="creation-main">
+        <div class="section-heading">
+          <div class="tit">{{ $t('create.myCreation') }}</div>
+          <button type="button" class="create-character-btn pointer" @click="clickCreate">
+            <span aria-hidden="true">＋</span>
+            {{ $t('create.create') }}
+          </button>
         </div>
-        <div class="card-btns">
-          <div class="edit-box pointer" @click.stop="clickEdit(item)">
-            <el-icon>
-              <EditPen />
-            </el-icon>
-          </div>
-          <div class="edit-box pointer" @click.stop="clickDelete(item, false)">
-            <el-icon>
-              <Delete />
-            </el-icon>
-          </div>
-        </div>
-      </div>
-      <div class="loading-img" v-if="userLoading">
-        <img src="@/assets/pic/loading.svg" alt="" />
-      </div>
-      <div ref="usertargetRef" class="bottom-loading"></div>
-    </div>
-    <div class="show_more" v-show="showMoreBtn" @click="expandList">{{ $t('create.showMore') }}</div>
-    <div class="show_less" v-show="isExpanded" @click="collapseList">{{ $t('create.showLess') }}</div>
-    <div class="creation-default" v-if="!ocList.length">
-      <div class="default-img">
-        <img src="@/assets/pic/creat-default.png" alt="" />
-      </div>
-      <div class="default-text">
-        {{ $t('create.wantCompanionPrefix') }}
-        <span class="pointer" @click="clickCreate">{{ $t('create.create') }}</span>
-        {{ $t('create.firstCharacterSuffix') }}
-      </div>
-    </div>
-
-    <!-- 我的人设 -->
-    <div class="persona-head">
-      <div class="tit">{{ $t('create.myPersona') }}</div>
-    </div>
-    <div class="creation-container" :class="[isBelow ? 'minlist' : '']" ref="personaCreationRef">
-      <!-- 新增人设卡片（第一个位置） -->
-      <div class="item pointer add-persona-card" @click="goCreatePersona">
-        <div class="add-persona-inner">
-          <span class="add-icon">+</span>
-          <span class="add-text">{{ $t('create.add') }}</span>
-        </div>
-      </div>
-      <div @click="clickEdit(item, true)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
-        <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
-        <div class="mask"></div>
-        <div class="item-info">
-          <div class="title" :title="item.name">{{ item.name }}</div>
-          <!-- 默认人设标记 / 设为默认人设按钮 -->
+        <div
+          class="creation-container creation-main-container"
+          :class="[
+            isBelow ? 'minlist' : '',
+            isLoading ? 'loading-active' : '',
+            { 'is-creation-expanded': isExpanded }
+          ]"
+          ref="userCreationRef"
+        >
           <div
-            v-if="item.is_default"
-            class="default-badge"
+            class="item creation-card pointer"
+            :class="{ 'is-intro-expanded': activeIntroId === item.uuid }"
+            v-for="item in ocList"
+            :key="item.uuid"
           >
-            {{ $t('persona.isDefault') }}
+            <div class="card-media" @click.stop="openImagePreview(item)">
+              <img class="pic" :src="item.cover || item.avatar" alt="" @error="handleImgError(item)" />
+              <div class="mask"></div>
+              <div class="card-btns">
+                <div class="edit-box pointer" @click.stop="clickEdit(item)">
+                  <el-icon><EditPen /></el-icon>
+                </div>
+                <div class="edit-box pointer" @click.stop="clickDelete(item, false)">
+                  <el-icon><Delete /></el-icon>
+                </div>
+              </div>
+              <div class="card-content">
+                <div class="title" :title="item.name">{{ item.name }}</div>
+                <div v-if="cardTags(item).length" class="card-tags">
+                  <span v-for="tag in cardTags(item).slice(0, 3)" :key="tag">{{ tag }}</span>
+                </div>
+                <p
+                  v-if="cardIntro(item)"
+                  class="card-intro"
+                  :class="{ 'is-scrollable': activeIntroId === item.uuid }"
+                  @click.stop="toggleIntro(item)"
+                  :title="activeIntroId === item.uuid ? '点击收起简介' : '点击查看完整简介'"
+                >{{ cardIntro(item) }}</p>
+                <button type="button" class="chat-btn pointer" @click.stop="goChat(item)">
+                  <el-icon><ChatDotRound /></el-icon>
+                  {{ $t('create.goChat') }}
+                </button>
+              </div>
+            </div>
           </div>
-          <div
-            v-else
-            class="set-default-btn pointer"
-            @click.stop="setDefaultPersona(item)"
-          >
-            {{ $t('persona.setDefault') }}
+          <div class="loading-img" v-if="userLoading">
+            <img src="@/assets/pic/loading.svg" alt="" />
+          </div>
+          <div ref="usertargetRef" class="bottom-loading"></div>
+        </div>
+        <div class="show_more" v-show="showMoreBtn" @click="expandList">{{ $t('create.showMore') }}</div>
+        <div class="show_less" v-show="isExpanded" @click="collapseList">{{ $t('create.showLess') }}</div>
+        <div class="creation-default" v-if="!ocList.length">
+          <div class="default-img">
+            <img src="@/assets/pic/creat-default.png" alt="" />
+          </div>
+          <div class="default-text">
+            {{ $t('create.wantCompanionPrefix') }}
+            <span class="pointer" @click="clickCreate">{{ $t('create.create') }}</span>
+            {{ $t('create.firstCharacterSuffix') }}
           </div>
         </div>
-        <div class="card-btns">
-          <div class="edit-box pointer" @click.stop="clickEdit(item, true)">
-            <el-icon>
-              <EditPen />
-            </el-icon>
-          </div>
-          <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item, true)">
-            <el-icon>
-              <Delete />
-            </el-icon>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
-    <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
+      </section>
 
-    <!-- clone模版 -->
-    <div class="tit">{{ $t('create.cloneFrom') }}</div>
-    <div
-      class="creation-container"
-      :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
-      v-if="ocArr.length"
-    >
-      <div @click="clickClone(item)" class="item pointer" v-for="item in ocArr" :key="item.uuid">
-        <img class="pic" v-lazyload="item.avatar || item.cover" alt="" />
-        <div class="mask"></div>
-        <div class="item-info">
-          <div class="title" :title="item.name">{{ item.name }}</div>
-          <div class="used-box">{{ item.chat_count }} {{ $t('create.used') }}</div>
-        </div>
-      </div>
-      <div class="loading-img" v-if="isLoadingMore">
-        <img src="@/assets/pic/loading.svg" alt="" />
-      </div>
-      <div ref="targetRef" class="bottom-loading"></div>
+      <!-- 右側：我的人設与复制自 -->
+      <aside class="creation-side">
+        <section class="side-panel persona-panel">
+          <div class="section-heading">
+            <div class="tit">{{ $t('create.myPersona') }}</div>
+            <span class="quota-badge">{{ sortedPersonaList.length }}/10</span>
+          </div>
+          <!-- <div class="side-panel-description">{{ $t('create.personaSettings') }}</div> -->
+          <div
+            class="creation-container persona-container"
+            :class="[isBelow ? 'minlist' : '', { 'is-persona-expanded': isPersonaExpanded }]"
+            ref="personaCreationRef"
+          >
+            <!-- 新增人设卡片（第一个位置） -->
+            <div class="item pointer add-persona-card" @click="goCreatePersona">
+              <div class="add-persona-inner">
+                <span class="add-icon">+</span>
+                <span class="add-text">{{ $t('create.add') }}</span>
+              </div>
+            </div>
+            <div @click="clickEdit(item, true)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
+              <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
+              <div class="mask"></div>
+              <div class="item-info">
+                <div class="title" :title="item.name">{{ item.name }}</div>
+                <div v-if="item.is_default" class="default-badge">{{ $t('persona.isDefault') }}</div>
+                <div v-else class="set-default-btn pointer" @click.stop="setDefaultPersona(item)">{{ $t('persona.setDefault') }}</div>
+              </div>
+              <div class="card-btns">
+                <!-- <div class="edit-box pointer" @click.stop="clickEdit(item, true)"><el-icon><EditPen /></el-icon></div> -->
+                <div v-if="!item.is_default" class="edit-box pointer" @click.stop="clickDelete(item, true)"><el-icon><Delete /></el-icon></div>
+              </div>
+            </div>
+          </div>
+          <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
+          <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
+        </section>
+
+        <section class="side-panel clone-panel">
+          <div class="section-heading">
+            <div class="tit"><span class="clone-heading-icon">▣</span>{{ $t('create.cloneFrom') }}</div>
+            <!-- <button type="button" class="panel-link pointer" @click="loadMoreData">{{ $t('create.showMore') }} <span>›</span></button> -->
+          </div>
+          <!-- <div class="clone-panel-description">{{ $t('create.cloneFrom') }}</div> -->
+          <div
+            class="clone-template-list"
+            :class="[isBelow ? 'minlist' : '', isLoading ? 'loading-active' : '']"
+            v-if="ocArr.length"
+          >
+            <div class="clone-template-card" v-for="item in ocArr" :key="item.uuid">
+              <div class="clone-template-image-box pointer" @click.stop="openImagePreview(item)">
+                <img class="clone-template-image" v-lazyload="item.avatar || item.cover" alt="" />
+              </div>
+              <div class="clone-template-info">
+                <span class="clone-template-name" :title="item.name">{{ item.name }}</span>
+                <span v-if="cloneTemplateDescription(item) || item.chat_count" class="clone-template-meta">
+                  <span v-if="cloneTemplateDescription(item)">{{ cloneTemplateDescription(item) }}</span>
+                  <span v-if="item.chat_count"> · {{ formatChatCount(item.chat_count) }} {{ $t('create.used') }}</span>
+                </span>
+              </div>
+              <button type="button" class="clone-template-use pointer" @click.stop="clickClone(item)">
+                去使用
+              </button>
+            </div>
+            <div class="loading-img" v-if="isLoadingMore"><img src="@/assets/pic/loading.svg" alt="" /></div>
+            <div ref="targetRef" class="bottom-loading"></div>
+          </div>
+        </section>
+      </aside>
     </div>
+    <vue-easy-lightbox
+      :visible="previewVisible"
+      :index="previewIndex"
+      :imgs="previewImages"
+      teleport="body"
+      @hide="closeImagePreview"
+      style="background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);"
+    />
   </div>
 </template>
 
@@ -126,7 +163,7 @@ import { deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcChar
 import { getCachedCreatedImageTemplates, preloadCreatedImageTemplates } from '@/utils/createTemplateCache'
 import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
-import { EditPen } from '@element-plus/icons-vue'
+import { EditPen, ChatDotRound } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } from 'vue'
@@ -155,6 +192,37 @@ const sortedPersonaList = computed(() => sortPersonaList(personaList.value))
 const ocList = computed(() => sortCharactersByRecentEdit(
   ocUserArr.value.filter((item) => item.entity_type !== 'profile')
 ))
+const cardTags = (item) => {
+  const tags = Array.isArray(item?.personality)
+    ? item.personality
+    : (Array.isArray(item?.tags) ? item.tags : [])
+  return tags.map((tag) => String(tag || '').trim()).filter(Boolean)
+}
+const cardIntro = (item) => String(item?.bio || item?.intro || '').trim()
+const cloneTemplateDescription = (item) => String(item?.description || item?.bio || '').trim().replace(/\s+/g, ' ').slice(0, 28)
+const formatChatCount = (value) => {
+  const count = Number(value)
+  if (!Number.isFinite(count) || count <= 0) return ''
+  return count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count)
+}
+const previewVisible = ref(false)
+const previewImages = ref([])
+const previewIndex = ref(0)
+const activeIntroId = ref('')
+const toggleIntro = (item) => {
+  const id = String(item?.uuid || '')
+  activeIntroId.value = activeIntroId.value === id ? '' : id
+}
+const openImagePreview = (item) => {
+  const image = item?.cover || item?.avatar || ''
+  if (!image) return
+  previewImages.value = [image]
+  previewIndex.value = 0
+  previewVisible.value = true
+}
+const closeImagePreview = () => {
+  previewVisible.value = false
+}
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -172,7 +240,7 @@ const userLoadingMore = ref(false)
 const isLoadingMore = ref(false)
 const loading = ref(true)
 const userMorePage = ref(1)
-// 「我的创作」的折叠/展开：超过一行就折叠成一行 + 显示「展开更多」
+// 「我的创作」：1～3 行正常展示，超过 3 行显示「展示更多」；展开后固定展示 3 行，更多角色在列表内滚动。
 const {
   containerRef: userCreationRef,
   showMoreBtn,
@@ -181,8 +249,8 @@ const {
   expand: expandList,
   collapse: collapseList,
   reset: resetShowMore
-} = useRowExpand()
-// 「我的人设」同理（原来这一块完全没有折叠）
+} = useRowExpand({ collapsedRows: 3, expandedRows: 3, animate: false })
+// 「我的人设」：超过一行显示「展示更多」，展开后固定展示两行，超过两行时在容器内滚动。
 const {
   containerRef: personaCreationRef,
   showMoreBtn: personaShowMoreBtn,
@@ -191,7 +259,7 @@ const {
   expand: expandPersonaList,
   collapse: collapsePersonaList,
   reset: resetPersonaShowMore
-} = useRowExpand()
+} = useRowExpand({ collapsedRows: 1, expandedRows: 2, animate: false })
 
 watch(ocUserArr, () => {
   resetShowMore()
@@ -618,17 +686,6 @@ const handleImgError = async(item) => {
 }
 
 
-// 判断审核状态
-const checkStatus = (status) => {
-  if (status === 'pending') {
-    return t('create.pending')
-  } else if (status === 'approved') {
-    return t('create.goChat')
-  } else {
-    return t('create.rejected')
-  }
-}
-
 // 点击聊天
 const goChat = (item) => {
   if (item.review_status === 'approved') {
@@ -697,239 +754,234 @@ const createNewChatData = async(character, loading) => {
 <style lang="scss" scoped>
   .creation {
     :deep(.el-loading-mask) {
-      background: linear-gradient(rgba(56, 34, 85, 0.55), rgba(56, 34, 85, 0.35));
+      background: linear-gradient(rgba(18, 14, 30, 0.7), rgba(18, 14, 30, 0.55));
     }
-    padding-bottom: 40px;
+    width: 100%;
+    padding: 26px 0 56px;
+    color: #f8f5ff;
 
-    .tit {
-      width: 100%;
-      line-height: 36px;
-      font-weight: 500;
-      font-size: 18px;
-      color: white;
-      margin-top: 10px;
-      margin-bottom: 10px;
+    .creation-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 30%;
+      gap: 18px;
+      align-items: start;
     }
 
-    .persona-head {
-      width: 100%;
+    .creation-main,
+    .creation-side {
+      min-width: 0;
+    }
+
+    .creation-main {
+      padding: 0 2px;
+    }
+
+    .creation-side {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .side-panel {
+      min-width: 0;
+      padding: 20px 18px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.035);
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(36, 30, 51, 0.92), rgba(28, 24, 41, 0.96));
+      box-shadow: 0 16px 34px rgba(4, 2, 12, 0.16);
+    }
+
+    .section-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
-
-      .tit {
-        margin: 0;
-      }
+      gap: 12px;
+      min-height: 36px;
     }
 
-    .add-persona-card {
-      border: 2px dashed rgba(255, 255, 255, 0.35) !important;
-      background: rgba(255, 255, 255, 0.04);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.55) !important;
-      }
-
-      .add-persona-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-
-        .add-icon {
-          font-size: 56px;
-          font-weight: 300;
-          color: rgba(255, 255, 255, 0.65);
-          line-height: 1;
-        }
-
-        .add-text {
-          font-size: 18px;
-          color: rgba(255, 255, 255, 0.6);
-        }
-      }
-    }
-
-    // 默认人设标记 / 设为默认人设按钮（覆盖在卡片信息区）
-    .default-badge {
-      width: fit-content;
-      margin: 12px auto 0;
-      padding: 4px 14px;
-      border-radius: 100px;
-      background: linear-gradient(to right, #9d74fe, #814fff);
+    .tit {
+      width: auto;
+      margin: 0;
       color: #fff;
-      font-size: 12px;
-      font-weight: 500;
-      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
     }
 
-    .set-default-btn {
-      width: fit-content;
-      margin: 12px auto 0;
-      padding: 4px 14px;
-      border-radius: 100px;
-      background: rgba(255, 255, 255, 0.15);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      color: #e6e0f5;
-      font-size: 12px;
-      text-align: center;
+    .create-character-btn,
+    .panel-link {
+      border: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .create-character-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 18px;
+      border-radius: 10px;
+      color: #382257;
+      background: linear-gradient(135deg, #d8c6ff, #9c7aff);
+      box-shadow: 0 7px 18px rgba(151, 112, 255, 0.22);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.2s ease, filter 0.2s ease;
+
+      span {
+        font-size: 18px;
+        line-height: 1;
+      }
 
       &:hover {
-        background: rgba(130, 110, 254, 0.35);
-        border-color: #826efe;
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+    }
+
+    .panel-link {
+      padding: 3px 0;
+      color: #b8a7f4;
+      background: transparent;
+      font-size: 12px;
+
+      span {
+        margin-left: 3px;
+        font-size: 18px;
+        vertical-align: -1px;
+      }
+
+      &:hover {
         color: #fff;
       }
+    }
+
+    .side-panel-description {
+      margin: 12px 0 16px;
+      color: #928aa5;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .quota-badge {
+      padding: 5px 9px;
+      border-radius: 8px;
+      color: #f4c879;
+      background: rgba(103, 76, 41, 0.28);
+      font-size: 11px;
+      white-space: nowrap;
     }
 
     .creation-container {
       width: 100%;
       display: grid;
-      gap: 15px;
-      // minmax 的下限用 min() 夹一层：容器比 13rem 还窄时（大字号 + 窄栏）
-      // 直接用 13rem 当列下限会把列撑得比容器宽，于是冒出一条横向滚动条。
-      // 夹住之后最窄也就等于容器宽度，永远不溢出。
-      grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
-      // 这里永远不该出现滚动条，两个方向都裁掉：
-      // ① 列数是按容器宽度算出来的，横向本就不会溢出（除非字号把 13rem 顶得比容器还宽，
-      //    上面 minmax(min()) 已经夹住了）；
-      // ② 关键：卡片悬浮是 transform: scale(1.05)，而「变换后的盒子」按规范要算进容器的
-      //    可滚动区域 —— 280px 高的卡片放大后上下各多出 3.5px，overflow: auto 就会
-      //    因此冒出一条滚动条（鼠标一移上去内容就"滑"一下）。
-      // 收起状态本来就靠内联的 overflow: hidden 裁剪、展开状态高度是 auto 无需滚动,
-      // 所以这里写 hidden 不会挡住任何正常滚动。
-      overflow: hidden;
       align-items: stretch;
       position: relative;
+      overflow: hidden;
       transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), overflow 0.4s;
       will-change: max-height;
+
       &::-webkit-scrollbar {
         display: none;
       }
+    }
 
-      .item {
-        width: 100%;
-        // 栅格项默认 min-width: auto，会被卡片内部内容（比如 nowrap 的长名字）
-        // 的 min-content 顶开，把 1fr 轨道撑得比容器宽 —— 允许收缩就没这问题
+    .creation-main-container {
+      grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+      grid-auto-rows: max-content;
+      align-items: start;
+      gap: calc(0.5rem + 0.5vw);
+      overflow: hidden;
+
+      &.is-creation-expanded {
+        max-height: 900px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(167, 139, 250, 0.55) transparent;
+
+        &::-webkit-scrollbar {
+          width: 5px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          border-radius: 999px;
+          background: rgba(167, 139, 250, 0.55);
+        }
+      }
+
+      .creation-card {
+        height: auto;
         min-width: 0;
-        height: 280px;
-        border-radius: 16px;
-        border: 1px solid var(--, #3b3148);
-        position: relative;
         overflow: hidden;
-        transition: transform 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.055);
+        border-radius: 12px;
+        position: relative;
+        background: #211c2e;
+        cursor: default;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+        &:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+        }
+      }
+
+      .card-media {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 2 / 3;
+        overflow: hidden;
+        border-radius: inherit;
+        background: #2d263c;
+        cursor: pointer;
 
         .pic {
+          display: block;
           width: 100%;
           height: 100%;
           object-fit: cover;
-          // 卡片里的角色头像同样贴顶裁切，避免竖版图把头顶裁掉
           object-position: center top;
-          transition: transform 0.35s ease;
-        }
-
-        // 悬浮：卡片轻微放大，卡片内的图片放大并顺时针旋转 10°
-        // （与探索页 scrollCard 保持一致）
-        // 排除「新增」虚线卡片：它是占位卡片、没有图片，放大后虚线边框会被容器的
-        // overflow 裁掉，只剩一条竖线，看起来像坏掉
-        @media (hover: hover) {
-          &:not(.add-persona-card):hover {
-            transform: scale(1.05);
-            z-index: 2;
-
-            .pic {
-              transform: scale(1.25) rotate(10deg);
-            }
-          }
         }
 
         .mask {
-          width: 100%;
-          height: 60%;
-          border-radius: 16px;
-          position: absolute;
-          z-index: 9;
-          bottom: 0;
-          left: 0;
-          background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #302e3b);
-        }
-
-        .item-info {
-          width: 100%;
-          height: 125px;
-          padding: 16px 0;
-          position: absolute;
-          z-index: 9;
-          bottom: 0;
-          left: 0;
-
-          .title {
-            color: white;
-            font-size: 18px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            padding: 0 12px;
-            text-align: center;
-          }
-
-          .used-box {
-            width: fit-content;
-            max-width: calc(100% - 24px);
-            height: 30px;
-            border-radius: 15px;
-            padding: 5px 10px;
-            background-color: rgba(252, 251, 252, 0.25);
-            color: #fff;
-            font-size: 14px;
-            margin-left: 50%;
-            transform: translate(-50%, 0);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-top: 20px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
+          height: 35%;
+          background: linear-gradient(to bottom, transparent, rgba(18, 14, 30, 0.35));
         }
 
         .card-btns {
-          position: absolute;
-          top: 10px;
-          right: 6px;
-          z-index: 10;
           display: flex;
+          position: absolute;
+          z-index: 10;
+          top: 9px;
+          right: 8px;
           gap: 6px;
 
           .edit-box {
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: rgba(0, 0, 0, 1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
             color: #fff;
-            transition: background-color 0.2s ease, color 0.2s ease,
-              box-shadow 0.2s ease, transform 0.2s ease;
+            background-color: rgba(0, 0, 0, 0.82);
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
-            // 悬浮：底色转紫、图标变高亮黄、圆形光晕 + 放大。
-            // 图标是 el-icon 的 SVG（走 currentColor），改 color 就行，不用上遮罩；
-            // 按钮本身是正圆，box-shadow 会跟着圆走，不会像矩形盒子那样在圆角外留方框。
+            .el-icon {
+              font-size: 14px;
+            }
+
             @media (hover: hover) {
               &:hover {
-                background-color: #4b3a7a;
                 color: #ffef63;
+                background-color: #4b3a7a;
                 box-shadow: 0 0 10px rgba(157, 116, 254, 0.75);
                 transform: scale(1.12);
               }
             }
 
-            // 按下：缩回去一点，给一点按压反馈
             &:active {
               transform: scale(0.98);
             }
@@ -937,31 +989,539 @@ const createNewChatData = async(character, loading) => {
         }
       }
 
-      // 列表底部的加载圈：单独占一整行，落在卡片行下方。
-      // 容器是 grid，用 grid-column: 1 / -1 跨满一行即可把它排到所有卡片之后；
-      // 不能再用绝对定位 —— 容器高度就等于卡片行的高度（且 overflow: hidden），
-      // 钉在 bottom: 0 只会压在最后一行卡片上。
-      .loading-img {
-        grid-column: 1 / -1;
-        height: 60px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+      .creation-card.is-intro-expanded .card-content {
+        box-sizing: border-box;
+        height: 100%;
+        max-height: 100%;
+        overflow: hidden;
+        padding: 14px 10px 10px;
+        background: rgba(22, 14, 36, 0.97);
 
-        img {
-          max-width: 100%;
-          max-height: 100%;
+        .card-intro.is-scrollable {
+          flex: 1 1 auto;
+          min-height: 0;
+          max-height: none;
+          margin-top: 12px;
+          padding: 6px;
+          overflow-y: auto;
+          background: rgba(8, 5, 17, 0.38);
         }
       }
 
-      .bottom-loading {
-        position: absolute;
-        bottom: 0;
+      .card-content {
+          box-sizing: border-box;
+          display: flex;
+          position: absolute;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          z-index: 2;
+          min-height: 126px;
+          max-height: 72%;
+          flex-direction: column;
+          overflow: hidden;
+          padding: 26px 9px 9px;
+          background: linear-gradient(to bottom, transparent 0%, rgba(28, 20, 43, 0.78) 28%, rgba(28, 20, 43, 0.98) 100%);
+
+        .title,
+        .card-tags {
+          flex: 0 0 auto;
+        }
+
+        .title {
+          overflow: hidden;
+          color: #fff;
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.25;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .card-tags {
+          display: flex;
+          gap: 5px;
+          margin-top: 6px;
+          overflow: hidden;
+          white-space: nowrap;
+
+          span {
+            flex: none;
+            max-width: 82px;
+            overflow: hidden;
+            padding: 3px 7px;
+            border-radius: 5px;
+            color: #d7c8ff;
+            background: rgba(128, 95, 213, 0.24);
+            font-size: 9px;
+            line-height: 1.25;
+            text-overflow: ellipsis;
+          }
+        }
+
+        .card-intro {
+          display: block;
+          min-height: 31px;
+          max-height: 31px;
+          margin: 6px 0 7px;
+          overflow: hidden;
+          color: #a9a0b8;
+          font-size: 10px;
+          line-height: 1.5;
+          cursor: pointer;
+          transition: max-height 0.25s ease, background-color 0.25s ease;
+
+          &.is-scrollable {
+            max-height: none;
+            min-height: 0;
+            flex: 1 1 auto;
+            padding: 6px;
+            border-radius: 6px;
+            background: rgba(8, 5, 17, 0.42);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(190, 164, 255, 0.65) transparent;
+          }
+        }
+
+        .chat-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 27px;
+          gap: 4px;
+          position: static;
+          z-index: auto;
+          width: 100%;
+          margin-top: auto;
+          padding: 0 8px;
+          border: 0;
+          border-radius: 7px;
+          color: #eee9f7;
+          background: rgba(255, 255, 255, 0.09);
+          font: inherit;
+          font-size: 11px;
+          cursor: pointer;
+          transition: background-color 0.2s ease, color 0.2s ease;
+
+          .el-icon {
+            font-size: 13px;
+          }
+
+          &:hover {
+            color: #fff;
+            background: #6f57b0;
+          }
+        }
+      }
+    }
+
+    .creation-main > .creation-container {
+      margin-top: 14px;
+    }
+
+    .creation-main-container + .show_more {
+      display: block;
+      position: relative;
+      width: fit-content;
+      min-width: 120px;
+      margin: 12px auto 0;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(35, 28, 51, 0.96);
+      box-shadow: none;
+    }
+
+    .creation-main-container + .show_less {
+      display: block;
+      width: fit-content;
+      min-width: 120px;
+      margin: 10px auto 0;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(35, 28, 51, 0.96);
+    }
+
+    .persona-panel {
+      .persona-container + .show_more,
+      .persona-container + .show_less {
+        display: block;
+        position: static;
+        z-index: auto;
+        clear: both;
         width: 100%;
-        height: 60px;
+        min-height: 34px;
+        margin: 0 !important;
+        padding: 12px 0 0;
+        background: transparent;
+        box-shadow: none;
+        transform: none;
+      }
+
+      .persona-container + .show_less {
+        padding-top: 10px;
+      }
+
+      .persona-container {
+        grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+        grid-auto-rows: max-content;
+        align-items: start;
+        gap: calc(0.5rem + 0.5vw);
+        margin-bottom: 0;
+        overflow: hidden;
+        transition: none;
+        padding: 1px 2px 2px 1px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(167, 139, 250, 0.55) transparent;
+
+        &.is-persona-expanded {
+          max-height: 348px;
+          overflow-y: auto;
+        }
+
+        &::-webkit-scrollbar {
+          width: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          border-radius: 999px;
+          background: rgba(167, 139, 250, 0.55);
+        }
+
+        .item {
+          height: auto;
+          min-width: 0;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.055);
+          border-radius: 12px;
+          position: relative;
+          background: #211c2e;
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+          &:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+          }
+        }
+      }
+    }
+
+    .clone-panel {
+      .clone-panel-description {
+      margin: 2px 0 14px;
+      color: #91889e;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+      .clone-heading-icon {
+        margin-right: 6px;
+        color: #d4a94f;
+        font-size: 16px;
+      }
+
+      .clone-template-list {
+        width: 100%;
+        display: flex;
+        max-height: 400px;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 14px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding-right: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(167, 139, 250, 0.55) transparent;
+
+        &::-webkit-scrollbar {
+          width: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          border-radius: 999px;
+          background: rgba(167, 139, 250, 0.55);
+        }
+
+        .clone-template-card {
+          display: flex;
+          align-items: stretch;
+          flex: 0 0 48px;
+          width: 100%;
+          height: 48px;
+          min-height: 48px;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.025);
+          border-radius: 9px;
+          background: rgba(27, 23, 39, 0.78);
+          box-sizing: border-box;
+          transition: background-color 0.2s ease, transform 0.2s ease;
+
+          &:hover {
+            background: rgba(50, 42, 68, 0.9);
+            transform: translateY(-1px);
+          }
+        }
+
+        .clone-template-image-box {
+          flex: 0 0 34px;
+          width: 34px;
+          height: 48px;
+          overflow: hidden;
+        }
+
+        .clone-template-image {
+          display: block;
+          width: 34px !important;
+          max-width: none;
+          height: 48px !important;
+          max-height: none;
+          object-fit: cover;
+          object-position: center;
+        }
+
+        .clone-template-info {
+          display: flex;
+          min-width: 0;
+          flex: 1 1 auto;
+          flex-direction: column;
+          justify-content: center;
+          height: 48px;
+          gap: 2px;
+          padding: 0 8px;
+          overflow: hidden;
+          cursor: pointer;
+        }
+
+        .clone-template-name {
+          display: block;
+          width: 100%;
+          overflow: hidden;
+          color: #f0ebf7;
+          font-size: 10px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .clone-template-meta {
+          display: block;
+          width: 100%;
+          overflow: hidden;
+          color: #9890a7;
+          font-size: 8px;
+          line-height: 1.2;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .clone-template-use {
+          align-self: center;
+          min-width: 48px;
+          height: 24px;
+          margin-right: 7px;
+          padding: 0 8px;
+          border: 0;
+          border-radius: 7px;
+          color: #e8e1f5;
+          background: rgba(95, 83, 117, 0.42);
+          font: inherit;
+          font-size: 9px;
+          line-height: 24px;
+          text-align: center;
+          white-space: nowrap;
+          cursor: pointer;
+          transition: color 0.2s ease, background-color 0.2s ease;
+
+          &:hover {
+            color: #39265e;
+            background: #c7aeff;
+          }
+        }
+      }
+    }
+
+    .persona-container {
+      grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+      gap: calc(0.5rem + 0.5vw);
+
+      .item {
+        height: auto;
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.055);
+        border-radius: 12px;
+        position: relative;
+        background: #211c2e;
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+        &:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+        }
+
+        &:not(.add-persona-card) {
+          aspect-ratio: 2 / 3;
+        }
+
+        .pic {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center top;
+        }
+
+        .mask {
+          position: absolute;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          z-index: 1;
+          width: 100%;
+          height: 58%;
+          background: linear-gradient(to bottom, transparent, rgba(17, 12, 29, 0.9));
+        }
+
+        .item-info {
+          position: absolute;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          z-index: 2;
+          display: flex;
+          align-items: center;
+          flex-direction: column;
+          min-width: 0;
+          padding: 0 5px 9px;
+
+          .title {
+            width: 100%;
+            overflow: hidden;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .used-box {
+            display: none;
+          }
+        }
+
+        .card-btns {
+          display: flex;
+          position: absolute;
+          top: 6px;
+          right: 5px;
+          z-index: 4;
+          gap: 5px;
+
+          .edit-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.82);
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+            .el-icon {
+              font-size: 12px;
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                color: #ffef63;
+                background: #4b3a7a;
+                box-shadow: 0 0 8px rgba(157, 116, 254, 0.75);
+                transform: scale(1.1);
+              }
+            }
+
+            &:active {
+              transform: scale(0.96);
+            }
+          }
+        }
+      }
+    }
+
+    .add-persona-card {
+      aspect-ratio: 2 / 3;
+      border: 1px dashed rgba(188, 168, 255, 0.35) !important;
+      background: rgba(255, 255, 255, 0.025) !important;
+
+      &:hover {
+        border-color: rgba(202, 184, 255, 0.75) !important;
+        background: rgba(145, 112, 228, 0.1) !important;
+      }
+
+      .add-persona-inner {
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        gap: 8px;
+
+        .add-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          color: #c3b0ff;
+          background: rgba(161, 129, 239, 0.18);
+          font-size: 25px;
+          font-weight: 300;
+          line-height: 1;
+        }
+
+        .add-text {
+          color: #c4bcd3;
+          font-size: 12px;
+        }
+      }
+    }
+
+    .default-badge,
+    .set-default-btn {
+      width: fit-content;
+      max-width: 100%;
+      margin: 5px auto 0;
+      padding: 3px 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      font-size: 9px;
+      line-height: 1.2;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .default-badge {
+      color: #fff;
+      background: linear-gradient(135deg, #9b74ed, #7957d3);
+      box-shadow: 0 4px 10px rgba(103, 72, 191, 0.3);
+    }
+
+    .set-default-btn {
+      color: #e9e3f3;
+      background: rgba(46, 39, 61, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+
+      &:hover {
+        color: #fff;
+        background: rgba(130, 110, 254, 0.42);
+        border-color: #826efe;
       }
     }
 
@@ -969,44 +1529,30 @@ const createNewChatData = async(character, loading) => {
     .show_less {
       z-index: 10;
       width: 100%;
+      margin-top: 7px;
+      padding: 8px 0 0;
+      color: #a996e6;
+      background: transparent;
+      font-size: 11px;
       text-align: center;
-      color: #826efe;
-      font-size: 16px;
       cursor: pointer;
-      position: relative;
-      background: rgba(48, 46, 59, 0.95);
-      border-radius: 0 0 16px 16px;
-      margin-top: -10px;
-      padding: 18px 0 12px 0;
-      box-shadow: 0 -4px 24px -8px rgba(130, 110, 254, 0.12);
 
-      // 展开箭头
       &::after {
-        content: '▼';
+        content: '⌄';
         display: inline-block;
-        margin-left: 8px;
-        font-size: 14px;
-        color: #b3a6bf;
-        vertical-align: middle;
-        transition: transform 0.2s;
+        margin-left: 5px;
+        font-size: 15px;
+        vertical-align: -1px;
       }
 
       &:hover {
         color: #fff;
-        background: linear-gradient(90deg, #826efe 0%, #6a5acd 100%);
-        box-shadow: 0 -6px 32px -8px rgba(130, 110, 254, 0.18);
-
-        &::after {
-          transform: scale(1.1);
-          color: #fff;
-        }
       }
     }
 
     .show_less {
-      margin-top: 6px;
       &::after {
-        content: '▲';
+        content: '⌃';
       }
     }
 
@@ -1014,36 +1560,185 @@ const createNewChatData = async(character, loading) => {
       padding-bottom: 40px;
     }
 
-    .minlist {
-      grid-template-columns: 1fr 1fr;
-    }
-
     .creation-default {
-      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 330px;
+      margin-top: 14px;
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
 
       .default-img {
-        margin-top: 10px;
-        margin-bottom: 10px;
-        width: 100%;
-        height: 100px;
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 100%;
+        height: 110px;
+        margin-bottom: 12px;
 
         img {
-          width: 200px;
+          width: 190px;
           height: 100px;
+          object-fit: contain;
         }
       }
 
       .default-text {
+        color: #928aa5;
+        font-size: 13px;
         text-align: center;
-        color: #b3a6bf;
-        font-size: 16px;
 
         span {
-          color: #826efe;
+          color: #a996e6;
         }
+      }
+    }
+  }
+
+  @media (max-width: 1050px) {
+    .creation {
+      .creation-layout {
+        grid-template-columns: minmax(0, 1fr) 270px;
+        gap: 14px;
+      }
+
+      .creation-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .persona-container {
+        grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+        grid-auto-rows: max-content;
+        align-items: start;
+        gap: calc(0.5rem + 0.5vw);
+      }
+    }
+  }
+
+  @media (max-width: 767px) {
+    .creation {
+      padding-top: 18px;
+
+      .creation-layout {
+        display: block;
+      }
+
+      .creation-side {
+        margin-top: 22px;
+      }
+
+      .side-panel {
+        padding: 16px 12px;
+      }
+
+      .creation-container,
+      .persona-container {
+        gap: 10px;
+      }
+
+      .creation-main-container {
+        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      }
+
+      .creation-main-container.is-creation-expanded {
+        max-height: 900px;
+        overflow-y: auto;
+      }
+
+      .creation-container .item {
+        height: auto;
+      }
+
+      .side-panel.persona-panel {
+        padding: 16px 12px;
+      }
+
+      .creation-container.persona-container.minlist {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 10px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(167, 139, 250, 0.55) transparent;
+
+        &::-webkit-scrollbar {
+          height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          border-radius: 999px;
+          background: rgba(167, 139, 250, 0.55);
+        }
+
+        .item.pointer {
+          flex: 0 0 22vw;
+          width: 22vw;
+          max-width: 22vw;
+          height: auto;
+        }
+      }
+
+      .persona-panel .persona-container {
+        max-height: none;
+        margin-bottom: 0;
+        overflow: hidden;
+      }
+
+      .persona-panel .persona-container.is-persona-expanded {
+        max-height: 364px;
+        overflow-y: auto;
+      }
+
+      .clone-template-list {
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .clone-template-list .clone-template-card {
+        flex-basis: 40px;
+        height: 40px;
+        min-height: 40px;
+      }
+
+      .clone-template-list .clone-template-image-box {
+        width: 34px;
+        height: 40px;
+        flex-basis: 34px;
+      }
+
+      .clone-template-list .clone-template-image {
+        width: 34px !important;
+        height: 40px !important;
+      }
+
+      .clone-template-list .clone-template-info {
+        height: 40px;
+      }
+    }
+  }
+
+  @media (max-width: 500px) {
+    .creation {
+      .tit {
+        font-size: 17px;
+      }
+
+      .create-character-btn {
+        padding: 0 12px;
+      }
+
+      .creation-main-container {
+        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      }
+
+      .creation-container.persona-container.minlist .item.pointer {
+        width: 22vw;
+        height: auto;
       }
     }
   }

@@ -67,7 +67,7 @@ import TopMessage from '@/components/mine/top-message.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { uploadImageGenerateText } from '@/utils/api'
+import { uploadImageGenerateText, queryCharacter } from '@/utils/api'
 import { isCompleteImageToTextResponse } from '@/utils/createImageToTextResponse'
 import { preloadImageStyles } from '@/utils/imageStyleCache'
 import { saveImageToTextPrefill } from '@/utils/createImageToTextPrefill'
@@ -126,25 +126,39 @@ const goCreateCenter = () => {
 
 const clickClone = async(data, arr) => {
   const characterId = String(data?.uuid || data?.character_id || data?.id || '')
-  // 先写入一次性会话数据，create-clone 首帧可同步读取，不依赖 IndexedDB hydration。
-  // 这是跨路由传递预览数据的兜底；接口详情仍会在预览页中刷新。
-  try {
-    sessionStorage.setItem('create-clone-preview', JSON.stringify({
-      character: data,
-      characters: arr,
-      characterId
-    }))
-  } catch (error) {
-    console.warn('保存复制预览数据失败:', error)
-  }
-
-  store.curClone = data
-  store.ocArr = arr
-  const clonePath = route.params.lang ? `/${route.params.lang}/create-clone` : '/create-clone'
-  router.push({
-    path: clonePath,
-    query: { returnTo: route.fullPath, characterId }
+  const loading = ElLoading.service({
+    lock: true,
+    text: t('common.loading'),
+    background: 'rgba(0, 0, 0, 0.7)',
+    customClass: 'el-custom-loading'
   })
+
+  try {
+    let freshData = data
+    try {
+      const res = await queryCharacter({
+        userId: user.value?.user_id,
+        characterId: [characterId]
+      })
+      const info = Array.isArray(res) ? res[0] : null
+      if (info?.uuid) freshData = { ...data, ...info }
+    } catch (error) {
+      console.warn('重新拉取模板数据失败，使用原数据:', error)
+    }
+
+    store.curClone = freshData
+    store.ocArr = arr
+    store.setCloneData(freshData)
+    router.push({
+      path: '/create-center',
+      query: {
+        action: 'clone',
+        returnTo: route.fullPath
+      }
+    })
+  } finally {
+    loading.close()
+  }
 }
 
 // ---------- 图生文入口 ----------
@@ -233,8 +247,8 @@ watch(imageFiles, (value) => {
   .create-page {
     position: relative;
     display: flex;
-    height: 100%;
-    background-color: #20182e;
+    min-height: 100%;
+    background: #120e1e;
 
     .top-message {
       left: 200px;
@@ -245,152 +259,170 @@ watch(imageFiles, (value) => {
     }
 
     .content {
+      width: calc(100% - 220px);
+      min-width: 0;
+      position: relative;
       margin-left: 220px;
+      padding: 70px 32px 0;
+
       &:dir(rtl) {
         margin-left: unset;
         margin-right: 220px;
       }
-      width: 100%;
-      position: relative;
-      padding: 0 15px;
-      padding-top: 70px;
 
-      @media (max-width: 767px) {
-        padding-top: 100px;
-      }
       .header {
-        margin-top: 5px;
-        height: 320px;
-        border: 1px solid #5f576b;
-        border-radius: 24px;
-        position: relative;
+        height: 276px;
+        margin-top: 14px;
         overflow: hidden;
+        border: 1px solid rgba(218, 194, 255, 0.13);
+        border-radius: 18px;
+        box-shadow: 0 18px 40px rgba(4, 1, 12, 0.22);
 
         .create-bg {
           width: 100%;
           height: 100%;
+          position: relative;
           background-image: url('@/assets/pic/create-topimg3.png');
+          background-position: center;
           background-size: cover;
           background-repeat: no-repeat;
-          background-position: 0% center;
-          position: relative;
+
+          &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(90deg, rgba(25, 15, 43, 0.3), transparent 62%);
+          }
 
           .banner-copy {
             position: absolute;
-            top: 44px;
-            left: 56px;
-            max-width: 58%;
+            z-index: 1;
+            top: 40px;
+            left: 34px;
+            max-width: 53%;
             pointer-events: none;
           }
 
           .banner-title {
-            margin: 0;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
+            margin: 0;
+            color: #fff;
+            font-size: clamp(24px, 2.5vw, 32px);
             font-weight: 800;
-            font-size: 30px;
-            line-height: 1.1;
-            color: #ffffff;
-            text-shadow: 0 0 12px rgba(121, 228, 255, 0.55), 0 0 20px rgba(163, 109, 255, 0.45);
+            line-height: 1.15;
+            letter-spacing: 0.01em;
+            text-shadow: 0 3px 16px rgba(41, 11, 82, 0.8);
           }
 
           .banner-subtitle {
-            margin: 18px 0 0;
-            font-size: 15px;
-            line-height: 1.25;
-            color: #9C93A9;
-            max-width: 95%;
+            max-width: 500px;
+            margin: 15px 0 0;
+            color: rgba(239, 232, 249, 0.72);
+            font-size: 13px;
+            line-height: 1.55;
           }
         }
 
         .create-entries {
-          position: absolute;
-          left: 56px;
-          bottom: 40px;
-          z-index: 2;
           display: flex;
           align-items: stretch;
-          gap: 14px;
+          gap: 12px;
+          position: absolute;
+          z-index: 2;
+          bottom: 30px;
+          left: 34px;
         }
 
         .entry-card {
           display: flex;
           align-items: center;
-          gap: 14px;
-          width: 280px;
-          padding: 14px 16px;
-          border: 0;
-          border-radius: 18px;
+          width: 256px;
+          min-height: 67px;
+          gap: 12px;
+          padding: 11px 14px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 12px;
+          color: #fff;
+          background: rgba(31, 25, 46, 0.88);
+          box-shadow: 0 10px 20px rgba(8, 3, 18, 0.2);
+          backdrop-filter: blur(8px);
           font: inherit;
           text-align: start;
-          color: #fff;
           cursor: pointer;
-          transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+          transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 
-          @media (hover: hover) {
-            &:hover {
-              transform: translateY(-2px);
-            }
+          &:hover {
+            transform: translateY(-2px);
+            background: rgba(52, 40, 74, 0.92);
+            box-shadow: 0 14px 28px rgba(8, 3, 18, 0.3);
           }
 
           .entry-icon {
-            flex: none;
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
             display: flex;
+            flex: none;
             align-items: center;
             justify-content: center;
+            width: 39px;
+            height: 39px;
+            border-radius: 10px;
+            color: #cdbbff;
+            background: rgba(154, 119, 246, 0.18);
 
             svg {
-              width: 24px;
-              height: 24px;
+              width: 21px;
+              height: 21px;
             }
           }
 
           .entry-copy {
             display: flex;
-            flex-direction: column;
-            gap: 6px;
             min-width: 0;
+            flex-direction: column;
+            gap: 4px;
           }
 
           .entry-title {
-            font-size: 17px;
+            overflow: hidden;
+            font-size: 14px;
             font-weight: 700;
             line-height: 1.2;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
 
           .entry-desc {
-            font-size: 12px;
-            line-height: 1.35;
-            font-weight: 400;
+            overflow: hidden;
+            color: #aaa1bc;
+            font-size: 10px;
+            line-height: 1.3;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
         }
+      }
+    }
+  }
 
-        // 图生文 / 自定义：两个入口共用同一套深色半透明样式（原自定义卡片的样式）
-        .entry-card-image,
-        .entry-card-custom {
-          background: rgba(43, 37, 56, 0.8);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(6px);
+  @media (max-width: 1100px) and (min-width: 768px) {
+    .create-page .content {
+      padding-right: 20px;
+      padding-left: 20px;
 
-          .entry-icon {
-            background: rgba(139, 92, 246, 0.24);
-            color: #c9b8ff;
-          }
+      .header .create-bg {
+        .banner-copy {
+          left: 28px;
+          max-width: 56%;
+        }
 
-          .entry-desc {
-            color: #b9b2c6;
-          }
+        .create-entries {
+          left: 28px;
+        }
 
-          @media (hover: hover) {
-            &:hover {
-              box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-              filter: brightness(1.08);
-            }
-          }
+        .entry-card {
+          width: 220px;
         }
       }
     }
@@ -399,59 +431,64 @@ watch(imageFiles, (value) => {
   @media (max-width: 767px) {
     .create-page {
       .content {
+        width: 100%;
         margin-left: 0;
+        padding: 100px 12px 0;
+
         &:dir(rtl) {
           margin-right: 0;
         }
 
         .header {
           height: 220px;
+          margin-top: 0;
+          border-radius: 14px;
 
           .create-bg {
-            background-position: 50% center;
+            background-position: 58% center;
 
             .banner-copy {
-              top: 24px;
-              left: 20px;
+              top: 22px;
+              left: 18px;
               max-width: 62%;
             }
 
             .banner-title {
-              font-size: 14px;
-              gap: 2px;
+              font-size: 16px;
             }
 
             .banner-subtitle {
-              max-width: 75%;
-              margin-top: 10px;
-              font-size: 10px;
-              line-height: 1.2;
+              max-width: 90%;
+              margin-top: 9px;
+              font-size: 9px;
+              line-height: 1.4;
             }
           }
 
           .create-entries {
-            left: 24px;
-            right: 24px;
-            bottom: 14px;
-            gap: 8px;
+            right: 14px;
+            bottom: 13px;
+            left: 14px;
+            gap: 7px;
           }
 
           .entry-card {
             flex: 1;
             width: auto;
             min-width: 0;
+            min-height: 55px;
             gap: 6px;
-            padding: 8px;
-            border-radius: 12px;
+            padding: 7px;
+            border-radius: 9px;
 
             .entry-icon {
-              width: 28px;
-              height: 28px;
-              border-radius: 8px;
+              width: 27px;
+              height: 27px;
+              border-radius: 7px;
 
               svg {
-                width: 16px;
-                height: 16px;
+                width: 15px;
+                height: 15px;
               }
             }
 
@@ -460,18 +497,11 @@ watch(imageFiles, (value) => {
             }
 
             .entry-title {
-              font-size: 11px;
-              line-height: 1.2;
+              font-size: 10px;
             }
 
-            // 移动端保留副标题，放在入口标题下方；缩小字号避免挤高按钮
             .entry-desc {
-              display: block;
-              font-size: 8px;
-              line-height: 1.2;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
+              font-size: 7px;
             }
           }
         }

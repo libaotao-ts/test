@@ -4,19 +4,31 @@
     <div v-if="ready && sessionRestored" class="story-scene-frame" :class="{ 'has-settings': settingsOpen }">
       <div class="story-scene-visual" @click="advanceStory">
         <video
-          v-if="backgroundVideoSrc"
+          v-if="backgroundVideoActive && backgroundVideoSrc"
+          ref="bgVideoRef"
           class="story-scene-bg"
           :src="backgroundVideoSrc"
           :poster="imageSrc"
-          autoplay
           muted
-          loop
           playsinline
           webkit-playsinline
           preload="auto"
+          @ended="onBgVideoEnded"
           @error="onBgVideoError"
         ></video>
         <img v-else class="story-scene-bg" :src="imageSrc" alt="" fetchpriority="high" decoding="async" @error="onImgError" />
+        <!-- 有角色视频时给一个手动播放入口：剧场默认停在封面图，点一下才播一次 -->
+        <button
+          v-if="canPlayBackgroundVideo && !backgroundVideoActive"
+          class="story-scene-playbg story-scene-playbg--visual pointer"
+          type="button"
+          :aria-label="$t('aiCreation.playVideo')"
+          @click.stop="playBackgroundVideo"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7z" fill="currentColor" />
+          </svg>
+        </button>
         <button
           class="story-scene-visual-back pointer"
           type="button"
@@ -321,6 +333,19 @@
           </svg>
         </button>
       </div>
+
+      <!-- 手机端：背景图铺满整屏，播放入口放在内容层里才点得到 -->
+      <button
+        v-if="canPlayBackgroundVideo && !backgroundVideoActive"
+        class="story-scene-playbg story-scene-playbg--content pointer"
+        type="button"
+        :aria-label="$t('aiCreation.playVideo')"
+        @click.stop="playBackgroundVideo"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14l11-7z" fill="currentColor" />
+        </svg>
+      </button>
       </div>
 
       <StorySceneSidebar
@@ -1118,19 +1143,47 @@ const posterSrc = computed(() => {
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
 const displayedBackgroundSrc = computed(() => customBackgroundSrc.value || posterSrc.value)
-// 视频流和「进入剧场」页展示的都是角色 video，剧场如果退回 cover 静态图，
-// 进场的一瞬间背景会换一张构图不同的画，看起来就是图片/人物往下跳。
-// 有视频时沿用同一个 video（cover 作 poster），和设置页里自定义桌布互斥。
+// 角色带 video 时剧场保留一个手动播放入口：
+// 默认只显示封面图，点右下角的播放按钮才播一次，播完回到封面。
+// 和设置页里自定义桌布互斥（有自定义背景时不提供播放入口）。
 const backgroundVideoFailed = ref(false)
 const backgroundVideoSrc = computed(() => {
   if (customBackgroundSrc.value || backgroundVideoFailed.value) return ''
   return String(character.value?.video || '')
 })
+// 剧场默认只显示封面图，视频要用户点右下角的播放按钮才播一次
+const backgroundVideoActive = ref(false)
+const bgVideoRef = ref(null)
+const canPlayBackgroundVideo = computed(() => Boolean(backgroundVideoSrc.value))
 watch(
   () => [character.value?.uuid, character.value?.video],
-  () => { backgroundVideoFailed.value = false }
+  () => {
+    backgroundVideoFailed.value = false
+    backgroundVideoActive.value = false
+  }
 )
-const onBgVideoError = () => { backgroundVideoFailed.value = true }
+const playBackgroundVideo = async() => {
+  if (!canPlayBackgroundVideo.value) return
+  backgroundVideoActive.value = true
+  await nextTick()
+  const video = bgVideoRef.value
+  if (!video) {
+    backgroundVideoActive.value = false
+    return
+  }
+  try {
+    video.muted = true
+    await video.play()
+  } catch {
+    // 浏览器拦截播放或视频不可用时回到封面图，用户可以再点一次
+    backgroundVideoActive.value = false
+  }
+}
+const onBgVideoEnded = () => { backgroundVideoActive.value = false }
+const onBgVideoError = () => {
+  backgroundVideoFailed.value = true
+  backgroundVideoActive.value = false
+}
 const avatarSrcRaw = computed(() => {
   const c = character.value || {}
   return c.avatar || c.cover || IMG_DEFAULT
@@ -3405,6 +3458,67 @@ const TOOL_PATHS = {
     height: 100%;
     object-fit: cover;
     object-position: center 20%;
+  }
+
+  // 背景视频播放入口：桌面放在左侧画面右下角，手机放在内容层右下角
+  .story-scene-playbg {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(42 / 16 * 1rem);
+    height: calc(42 / 16 * 1rem);
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+
+    svg {
+      width: 45%;
+      height: 45%;
+      margin-left: 2px;
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffef63;
+      outline-offset: 2px;
+    }
+  }
+
+  .story-scene-playbg--visual {
+    right: calc(18 / 16 * 1rem);
+    bottom: calc(18 / 16 * 1rem);
+  }
+
+  .story-scene-playbg--content {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    // 手机端背景图是整屏底层，按钮放在视觉层里会被内容层挡住
+    .story-scene-playbg--visual {
+      display: none;
+    }
+
+    .story-scene-playbg--content {
+      display: flex;
+      right: calc(18 / 16 * 1rem);
+      // 避开底部工具条和输入框
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 128 / 16 * 1rem);
+    }
   }
 
   .story-scene-visual::after {

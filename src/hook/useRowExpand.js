@@ -1,4 +1,4 @@
-import { nextTick, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 /**
  * 列表超过一行时：折叠成一行 + 显示「展开更多」，展开后可「收起」。
@@ -12,71 +12,124 @@ import { nextTick, ref } from 'vue'
  *   模板里给容器加 ref="containerRef"，按钮分别绑 expand / collapse。
  *   列表或布局变化后调 refresh()（内部已 nextTick）。
  */
-export const useRowExpand = () => {
+export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate = true } = {}) => {
   const containerRef = ref(null)
   const showMoreBtn = ref(false)
   const isExpanded = ref(false)
 
-  const getRowHeight = (el) => (el.firstElementChild ? el.firstElementChild.offsetHeight : 0)
+  const getRowHeight = (el) => (el.firstElementChild ? el.firstElementChild.getBoundingClientRect().height : 0)
+  const getRowGap = (el) => {
+    const styles = window.getComputedStyle(el)
+    return parseFloat(styles.rowGap || styles.gap || '0') || 0
+  }
+  const getVerticalSpace = (el) => {
+    const styles = window.getComputedStyle(el)
+    return (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0)
+  }
+  const getRowsHeight = (el, rowHeight, rows) => (
+    rowHeight * rows
+    + getRowGap(el) * Math.max(rows - 1, 0)
+    + getVerticalSpace(el)
+  )
+  let resizeObserver = null
+  let refreshQueued = false
 
-  // 量真实内容高度前必须先清掉上一次的折叠：max-height 会把 scrollHeight 压在限高上，
-  // 量出来永远「只有一行」，按钮就再也弹不出来（原来按条数判就是因为踩了这个坑）。
+  const queueRefresh = () => {
+    if (refreshQueued) return
+    refreshQueued = true
+    requestAnimationFrame(() => {
+      refreshQueued = false
+      refresh()
+    })
+  }
+
   const measureContentHeight = (el) => {
+    el.style.height = ''
     el.style.maxHeight = ''
     el.style.overflow = ''
+    el.style.overflowY = ''
     return el.scrollHeight
   }
 
-  const applyCollapsed = (el, rowHeight) => {
-    el.style.maxHeight = rowHeight + 'px'
-    el.style.overflow = 'hidden'
+  const applyHeight = (el, height, overflowY = 'hidden', shouldAnimate = animate) => {
+    // max-height 保留 Grid 的自然行高，避免固定 height 让比例卡片的行高计算失效。
+    el.style.height = ''
+    el.style.transition = shouldAnimate ? '' : 'none'
+    el.style.maxHeight = height + 'px'
+    el.style.overflow = overflowY === 'auto' ? 'hidden' : overflowY
+    el.style.overflowY = overflowY
   }
 
-  // 重新判定：超出一行就折叠 + 显示展开按钮
   const refresh = () => {
     nextTick(() => {
       const el = containerRef.value
       if (!el) return
+      const contentHeight = measureContentHeight(el)
       const rowHeight = getRowHeight(el)
       if (!rowHeight) {
         showMoreBtn.value = false
         return
       }
-      const contentHeight = measureContentHeight(el)
-      // 10px 容差：行高一般取整，但缩放、行内小数高度会差一点点
-      const overflows = contentHeight > rowHeight + 10
-      if (overflows && !isExpanded.value) {
-        showMoreBtn.value = true
-        applyCollapsed(el, rowHeight)
-      } else {
+
+      const collapsedHeight = getRowsHeight(el, rowHeight, collapsedRows)
+      const overflows = contentHeight > collapsedHeight + 10
+      if (!overflows) {
         showMoreBtn.value = false
+        isExpanded.value = false
+        return
       }
+
+
+      if (isExpanded.value && expandedRows) {
+        const expandedHeight = getRowsHeight(el, rowHeight, expandedRows)
+        applyHeight(el, expandedHeight, contentHeight > expandedHeight + 10 ? 'auto' : 'hidden')
+        showMoreBtn.value = false
+        return
+      }
+
+      showMoreBtn.value = true
+      applyHeight(el, collapsedHeight)
     })
   }
 
-  // 展开：先动画到内容高度，再解除限制
+  // 展开：普通列表解除高度限制；指定 expandedRows 的列表固定在该行数并允许滚动。
   const expand = () => {
     const el = containerRef.value
     isExpanded.value = true
     showMoreBtn.value = false
     if (!el) return
-    el.style.maxHeight = el.scrollHeight + 'px'
+
+    const rowHeight = getRowHeight(el)
+    const contentHeight = el.scrollHeight
+    if (expandedRows && rowHeight) {
+      const expandedHeight = getRowsHeight(el, rowHeight, expandedRows)
+      applyHeight(el, expandedHeight, contentHeight > expandedHeight + 10 ? 'auto' : 'hidden')
+      return
+    }
+
+    el.style.maxHeight = contentHeight + 'px'
     el.style.overflow = ''
+    el.style.overflowY = ''
     setTimeout(() => {
-      el.style.maxHeight = ''
+      if (isExpanded.value) el.style.maxHeight = ''
     }, 400)
   }
 
-  // 收起：先从当前高度动画到内容高度，下一帧再收成一行
+  // 收起：回到一行，并恢复「展示更多」按钮。
   const collapse = () => {
     const el = containerRef.value
     isExpanded.value = false
     if (!el) return
+
     const rowHeight = getRowHeight(el)
-    el.style.maxHeight = el.scrollHeight + 'px'
+    const collapsedHeight = getRowsHeight(el, rowHeight, collapsedRows)
+    // 展开状态可能已经滚动到列表中间，收起时必须回到第一行。
+    el.scrollTop = 0
+    el.style.maxHeight = el.clientHeight + 'px'
     el.style.overflow = 'hidden'
+    el.style.overflowY = 'hidden'
     requestAnimationFrame(() => {
-      el.style.maxHeight = rowHeight + 'px'
+      el.style.setProperty('max-height', collapsedHeight + 'px', 'important')
     })
     showMoreBtn.value = true
   }
@@ -86,6 +139,18 @@ export const useRowExpand = () => {
     isExpanded.value = false
     showMoreBtn.value = false
   }
+
+  onMounted(() => {
+    window.addEventListener('resize', queueRefresh)
+    resizeObserver = new ResizeObserver(queueRefresh)
+    if (containerRef.value) resizeObserver.observe(containerRef.value)
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', queueRefresh)
+    resizeObserver?.disconnect()
+    resizeObserver = null
+  })
 
   return { containerRef, showMoreBtn, isExpanded, refresh, expand, collapse, reset }
 }
