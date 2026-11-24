@@ -233,7 +233,7 @@ const socialTaskGroup = reactive({
 			"title": "Discord",
 			"subtitle": "",
 			"reward": 10,
-			"url": "https://discord.gg/bNRHzxC7z",
+			"url": "https://discord.gg/BN7ACKsj7j",
 			"state": 0
     }
   ]
