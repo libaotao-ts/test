@@ -12,10 +12,22 @@ import { MEDIA_TYPE, isReferenceImagePoster } from '@/utils/aiCreation/aiCreatio
 export const characterMediaStorageKey = (userId, characterId) =>
   `char-media:${userId || 'guest'}:${characterId || ''}`
 
-export const readCharacterMediaEntries = (userId, characterId) => {
+export const readCharacterMediaEntries = (userId, characterId, options = {}) => {
   try {
     const raw = JSON.parse(localStorage.getItem(characterMediaStorageKey(userId, characterId)) || '[]')
-    return Array.isArray(raw) ? raw : []
+    const entries = Array.isArray(raw) ? raw : []
+    const { source, storySessionId, conversationId } = options
+    const sources = Array.isArray(source) ? source : (source ? [source] : [])
+    return entries.filter((entry) => {
+      const entrySource = entry?.source || 'legacy'
+      if (sources.length && !sources.includes(entrySource)
+        && !(entrySource === 'legacy' && sources.includes('chat'))) return false
+      if (storySessionId && String(entry?.storySessionId || '') !== String(storySessionId)) return false
+      // 仅兼容升级前的 legacy 聊天媒体；新记录缺少会话 ID 时仍应隔离，避免跨会话串图。
+      if (conversationId && entrySource !== 'legacy'
+        && String(entry?.conversationId || '') !== String(conversationId)) return false
+      return true
+    })
   } catch {
     return []
   }
@@ -57,7 +69,14 @@ export const buildCharacterMediaEntry = (task = {}) => {
     posterUrl: mediaType === MEDIA_TYPE.VIDEO
       ? (posterUrl && !isReferenceImagePoster(posterUrl, task.requestSnapshot) ? posterUrl : '')
       : (posterUrl || references[0] || ''),
-    prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || '')
+    prompt: String(task.requestSnapshot?.prompt || task.requestSnapshot?.description || ''),
+    source: task.source || task.requestSnapshot?.source || (
+      task.requestSnapshot?.storySessionId
+        ? 'story'
+        : (task.conversationId || task.requestSnapshot?.conversation ? 'chat' : 'character')
+    ),
+    conversationId: String(task.conversationId || task.requestSnapshot?.conversation || ''),
+    storySessionId: String(task.storySessionId || task.requestSnapshot?.storySessionId || '')
   }
 }
 
@@ -99,5 +118,52 @@ export const appendCharacterMediaEntries = (userId, characterId, tasks = []) => 
   } catch (error) {
     console.warn('[AI创作] 同步角色媒体失败:', error)
     return []
+  }
+}
+
+/**
+ * 自动生图（聊天接口直接返回 image）补录一条角色本地媒体记录。
+ * 角色主页「相簿」和聊天页右侧栏读的都是这份 localStorage；
+ * 聊天页 / 剧场共用，避免两边各写一套 key 和字段。
+ */
+export const appendCharacterMediaEntry = ({
+  userId,
+  characterId,
+  taskId,
+  resultUrl,
+  posterUrl = '',
+  prompt = '',
+  mediaType = MEDIA_TYPE.IMAGE,
+  source = 'chat',
+  conversationId = '',
+  storySessionId = ''
+} = {}) => {
+  const scopeUserId = String(userId || '').trim()
+  const id = String(characterId || '').trim()
+  const url = String(resultUrl || '').trim()
+  if (!scopeUserId || !id || !url) return false
+  const mediaTaskId = String(taskId || `auto-${id}-${Date.now()}`)
+
+  try {
+    const current = readCharacterMediaEntries(scopeUserId, id)
+    if (current.some(entry => String(entry?.taskId || '') === mediaTaskId)) return false
+    const entry = {
+      taskId: mediaTaskId,
+      mediaType,
+      resultUrl: url,
+      posterUrl: String(posterUrl || ''),
+      prompt: String(prompt || ''),
+      source,
+      conversationId: String(conversationId || ''),
+      storySessionId: String(storySessionId || '')
+    }
+    localStorage.setItem(
+      characterMediaStorageKey(scopeUserId, id),
+      JSON.stringify([entry, ...current].slice(0, 60))
+    )
+    return true
+  } catch (error) {
+    console.warn('[AI创作] 同步角色媒体失败:', error)
+    return false
   }
 }

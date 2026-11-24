@@ -591,7 +591,6 @@ import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import {
-  deleteAIGenMedia,
   deleteOcCharacter,
   follow,
   getAiCreationHistory,
@@ -607,7 +606,7 @@ import { getStorePath } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
 import { base64ToFile } from '@/utils/global'
-import { clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { clearPersonaFromAllConversations, refreshPersonaListCache, sortPersonaList } from '@/utils/chatPersona'
 import { localizeInternalPath, resolveSupportedLanguage } from '@/i18n'
 import {
   MEDIA_TYPE,
@@ -616,7 +615,7 @@ import {
 } from '@/utils/aiCreation/aiCreationModels'
 import {
   filterDeletedGeneratedMedia,
-  purgeGeneratedMediaCaches,
+  markGeneratedMediaDeleted,
   readUserGeneratedMediaCards
 } from '@/utils/aiCreation/generatedMediaSync'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
@@ -715,15 +714,9 @@ const personaCoverOf = (item) =>
 // 顺序必须和创作中心「我的人设」一致：默认人设排在最前，其余维持接口返回的顺序。
 // 创作中心里「设为默认人设」会把那个人设顶到最前（见 creation.vue 的 sortedPersonaList），
 // 这里用同一条规则，进去个人中心时重新拉一次列表，顺序就跟着一起变，两处不会对不上。
-const sortedPersonaList = computed(() => {
-  const list = personaList.value
-  const defaultIndex = list.findIndex((item) => item.is_default)
-  if (defaultIndex <= 0) return list
-  const sorted = [...list]
-  const [defaultPersona] = sorted.splice(defaultIndex, 1)
-  sorted.unshift(defaultPersona)
-  return sorted
-})
+// 顺序必须和创作中心「我的人设」一致：默认人设排在最前，
+// 其余按最近修改时间从新到旧（刚编辑保存的人设紧跟预设人设）。
+const sortedPersonaList = computed(() => sortPersonaList(personaList.value))
 
 const fetchPersonaList = async() => {
   const targetUserId = String(user.value?.user_id || creatorId.value || '')
@@ -835,7 +828,9 @@ const goCreateCharacter = () => {
 // 点人设卡片：和创作中心点卡片一样，带着数据进编辑页
 const editPersona = (item) => {
   if (!item) return
-  characterStore.curClone = item
+  // 显式带上人设标记：编辑页靠 entity_type 区分人设 / 普通角色，
+  // 列表项缺这个字段时会被当成 OC，连「设为预设人设」开关都不会显示。
+  characterStore.curClone = { ...item, entity_type: 'profile' }
   router.push({ path: '/create-center', query: { action: 'edit', returnTo: route.fullPath } })
 }
 
@@ -883,6 +878,7 @@ const removePersona = async(item) => {
       if (!res?.success) {
         throw new Error(res?.message || `delete persona failed: ${personaId}`)
       }
+      refreshPersonaListCache(user.value?.user_id)
       // 删掉后清理各会话记录的人设，让这些会话回落到默认人设（同创作中心）
       clearPersonaFromAllConversations(personaId)
       personaList.value = personaList.value.filter((p) => personaIdOf(p) !== personaId)
@@ -1110,6 +1106,12 @@ const albumImageOf = (item) => {
 // 刚在角色主页 / 聊天页 / AI 创作生成的内容往往还没落进历史接口，只读服务端会「生成完看不到」。
 const scopeUserId = computed(() => String(viewerId.value || creatorId.value || ''))
 
+// 相册删除与角色主页 / 聊天右侧栏共用同一份「已删除」标记：
+// 任一入口删除后这三个位置都不再展示；普通聊天、Story 聊天和 Story 历史仍保留。
+const hideAlbumTaskId = taskId => {
+  markGeneratedMediaDeleted(taskId, scopeUserId.value)
+}
+
 const albumRemoteCards = computed(() =>
   tabState.album.list
     .map((item) => {
@@ -1127,13 +1129,15 @@ const albumRemoteCards = computed(() =>
     .filter((card) => Boolean(card.resultUrl || card.posterUrl))
 )
 
-const albumCards = computed(() => filterDeletedGeneratedMedia(
-  mergeLocalAndRemoteHistoryCards(
-    readUserGeneratedMediaCards(scopeUserId.value),
-    albumRemoteCards.value
-  ),
-  scopeUserId.value
-))
+const albumCards = computed(() => {
+  return filterDeletedGeneratedMedia(
+    mergeLocalAndRemoteHistoryCards(
+      readUserGeneratedMediaCards(scopeUserId.value),
+      albumRemoteCards.value
+    ),
+    scopeUserId.value
+  )
+})
 
 // 图片格子取图：优先真实地址，视频兜底封面
 const albumCoverOf = (card) => card?.resultUrl || card?.posterUrl || ''
@@ -1331,7 +1335,8 @@ const removeRoleCard = async(item) => {
   }
 }
 
-// 相册：删除 AI 生成的图片 / 视频（deleteAIGenMedia），接口按 task_id 删除
+// 相册删除写入三个位置共用的「已删除」标记，不删除服务端媒体，
+// 普通聊天 / Story 聊天 / Story 历史不读这份标记，仍然保留。
 const removeAlbumCard = async(card) => {
   const taskId = String(card?.taskId || '').trim()
   if (!taskId) return
@@ -1339,19 +1344,14 @@ const removeAlbumCard = async(card) => {
 
   cardActionPending.value = taskId
   try {
-    const res = await deleteAIGenMedia({ task_id: taskId, user_id: viewerId.value })
-    if (res && res.success === false) throw new Error(res.message || `delete media failed: ${taskId}`)
-
     tabState.album.list = tabState.album.list.filter((item) => {
       const normalized = normalizeHistoryCard(item)
       return String(normalized?.taskId || '') !== taskId
     })
-    // 这条媒体在角色主页 / 聊天侧栏读的是本地记录、AI 创作历史读的是本地任务，
-    // 只删接口不动本地缓存的话，换个入口又会看到它，这里统一清掉。
-    purgeGeneratedMediaCaches({ taskId, userId: scopeUserId.value })
+    hideAlbumTaskId(taskId)
     ElMessage.success(t('chat.deleteSuccess'))
   } catch (error) {
-    console.error('[creator-info] 删除相册内容失败:', error)
+    console.error('[creator-info] 隐藏相册内容失败:', error)
     ElMessage.error(t('chat.deleteFailed'))
   } finally {
     cardActionPending.value = ''

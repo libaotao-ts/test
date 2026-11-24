@@ -11,7 +11,7 @@ const settingStoreHook = defineStore('not-persist', {
     showChatGroup: true,
     // 手机端会话列表以浮层形式打开的状态（桌面端不使用）
     mobileChatGroupOpen: false,
-    showChatRight: true,
+    showChatRight: false,
     showLogin: false,
     showGemsDialog: false,
     showGetGems: false,
@@ -20,6 +20,13 @@ const settingStoreHook = defineStore('not-persist', {
     personaDialogSource: 'first-open', // 'first-open' | 'chat' | 'chat-profile'
     personaDialogName: '',
     pendingChatCharacterId: '',
+    // 剧场入口前置校验：没昵称时记下要进入的角色，设置完昵称后自动续跳
+    pendingStoryCharacter: null,
+    pendingStoryCharacterId: '',
+    pendingStoryEntryOwner: '', // 'feed' | 'setup'
+    personaNicknameSavedAt: 0, // 昵称提交成功的时间戳，剧场入口监听它续跳
+    // 从剧场设置页去创建人设：记住会话 id，返回时重新打开设置页（停在 Settings）
+    storySettingsResumeSessionId: '',
     sidebarDialogOpen: false, // 侧边栏内弹出的确认框是否打开（打开时不自动收起侧边栏）
     rewardGemsCount: 0,
     appDev: '', // app1: PC  app2: 手机, app3: 平板，
@@ -39,7 +46,10 @@ const settingStoreHook = defineStore('not-persist', {
       conversation: '', // 后端返回的会话 id
       topic: [], // 灵感回复，本轮不渲染，先存着
       opening: null // 开场白 message 对象 { id, content, ts }
-    }
+    },
+    // 从「其他故事」切换时先把目标完整记录交给新的剧场实例，
+    // 避免路由切换后再等待 IndexedDB 读取，期间出现旧画面/空白闪烁。
+    storyScenePendingRecord: null
   }),
 
   actions: {},

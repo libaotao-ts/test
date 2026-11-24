@@ -46,20 +46,31 @@ const normalizeRecord = (record, scope) => {
     sessionId,
     scope: String(record?.scope || scope),
     userId: String(record?.userId || '').trim(),
-    characterUuid: String(record?.characterUuid || character.uuid || '').trim(),
+    characterUuid: String(record?.characterUuid || character.uuid || character._id || '').trim(),
     character: clone(character),
     conversationId: String(record?.conversationId || '').trim(),
     model: String(record?.model || '').trim(),
+    // 会话自己的基础模型/记忆上限（关闭「套用到所有角色」时恢复用）。
+    // 空值表示还没单独设置过，展示时回落到当前会话的本地快照或默认值。
+    baseModel: String(record?.baseModel || '').trim(),
+    baseMemoryLimit: Number(record?.baseMemoryLimit) || 0,
+    memoryLimit: Number(record?.memoryLimit) || 0,
     persona: clone(record?.persona || null),
     topic: clone(Array.isArray(record?.topic) ? record.topic : []),
     events: clone(events),
     settings: {
       autoSceneImage: Boolean(settings.autoSceneImage),
-      customBackgroundSrc: String(settings.customBackgroundSrc || '')
+      customBackgroundSrc: String(settings.customBackgroundSrc || ''),
+      // 这个故事保存模型时是否勾选「套用全局」；老记录没有这个字段。
+      // normalizeRecord 是白名单，不加在这里会被保存时丢掉。
+      ...(typeof settings.storyModelAppliesGlobal === 'boolean'
+        ? { storyModelAppliesGlobal: settings.storyModelAppliesGlobal }
+        : {})
     },
     ui: {
       captionText: String(ui.captionText || ''),
       beatImage: String(ui.beatImage || ''),
+      images: clone(Array.isArray(ui.images) ? ui.images : []),
       choices: clone(Array.isArray(ui.choices) ? ui.choices : []),
       panelOpen: Boolean(ui.panelOpen),
       inputOpen: Boolean(ui.inputOpen),
@@ -67,7 +78,7 @@ const normalizeRecord = (record, scope) => {
       autoPlaying: false
     },
     createdAt: Number(record?.createdAt) || now,
-    updatedAt: now,
+    updatedAt: Number(record?.updatedAt) || now,
     revision: Number(record?.revision) || 0
   }
 }
@@ -98,8 +109,38 @@ const readIndex = async(scope) => {
   return Array.isArray(value) ? value : []
 }
 
+// 索引订阅：故事 A 的回复在切到故事 B 之后才落库时，B 里打开的历史列表
+// 也要立刻看到 A 的幕数/预览变化，而不是等下次打开面板。
+// 按 scope 分组，通知的是克隆数据，订阅方改不到仓库里的索引。
+const indexListeners = new Map()
+
+export const subscribeStorySessions = (scope, listener) => {
+  if (!scope || typeof listener !== 'function') return () => undefined
+  const listeners = indexListeners.get(scope) || new Set()
+  listeners.add(listener)
+  indexListeners.set(scope, listeners)
+  return () => {
+    listeners.delete(listener)
+    if (!listeners.size && indexListeners.get(scope) === listeners) indexListeners.delete(scope)
+  }
+}
+
+const notifyIndexListeners = (scope, entries) => {
+  const listeners = indexListeners.get(scope)
+  if (!listeners?.size) return
+  const snapshot = clone(entries)
+  listeners.forEach((listener) => {
+    try {
+      listener(snapshot)
+    } catch (err) {
+      console.error('通知故事索引订阅失败:', err)
+    }
+  })
+}
+
 const writeIndex = async(scope, entries) => {
   await db.setItem(indexKey(scope), entries)
+  notifyIndexListeners(scope, entries)
   return entries
 }
 
@@ -126,10 +167,11 @@ export const getStorySession = async(scope, sessionId) => {
   return normalizeRecord(record, scope)
 }
 
-export const saveStorySession = (scope, record) => enqueueWrite(scope, async() => {
+export const saveStorySession = (scope, record, { touchUpdatedAt = true } = {}) => enqueueWrite(scope, async() => {
   const normalized = normalizeRecord({ ...record, scope }, scope)
   const current = await getStorySession(scope, normalized.sessionId)
   normalized.createdAt = current?.createdAt || normalized.createdAt
+  if (touchUpdatedAt) normalized.updatedAt = Date.now()
   normalized.revision = (current?.revision || normalized.revision || 0) + 1
 
   // Record first, index second: an index row never points to a missing body.
@@ -148,13 +190,63 @@ export const deleteStorySession = (scope, sessionId) => enqueueWrite(scope, asyn
 })
 
 /**
+ * 清空该账号下的全部剧场会话（聊天列表「一键清除」用）。
+ * 剧场会话存在本地故事库、不在 chatArr 里，只清 store 会残留 Story 记录。
+ * 逐条删正文后清空索引，避免留下没有正文的索引行。
+ */
+export const clearStorySessions = (scope) => {
+  if (!scope) return Promise.resolve()
+  return enqueueWrite(scope, async() => {
+    const entries = await readIndex(scope)
+    for (const entry of entries) {
+      if (entry?.sessionId) await db.removeItem(recordKey(scope, entry.sessionId))
+    }
+    await writeIndex(scope, [])
+  })
+}
+
+/**
+ * 只替换会话快照里的角色信息（头像 / 封面等短时效地址刷新后回写）。
+ * 不走 saveStorySession：那条路径会重算 updatedAt / revision / 预览文案，
+ * 刷新一张过期图片不应该把会话在列表里顶到最上面。
+ */
+export const updateStorySessionCharacter = (scope, sessionId, character) => {
+  if (!scope || !sessionId || !character) return Promise.resolve()
+  return enqueueWrite(scope, async() => {
+    // 先写完整记录再写索引，和 saveStorySession 一样保证索引行不会指向缺失的正文
+    const record = await db.getItem(recordKey(scope, sessionId))
+    if (record && record.scope === scope) {
+      await db.setItem(recordKey(scope, sessionId), { ...record, character: clone(character) })
+    }
+    const entries = await readIndex(scope)
+    if (!entries.some((entry) => entry.sessionId === sessionId)) return
+    await writeIndex(scope, entries.map((entry) => (entry.sessionId === sessionId
+      ? { ...entry, character: clone(character) }
+      : entry)))
+  })
+}
+
+/**
  * 找该角色最近一次有效剧场会话，返回完整记录（不是索引行）。
  * 索引行指向的完整记录可能因写入中断、手动清除而缺失 —— 这种失效行直接剔除，
  * 继续往更早的会话找；找不到返回 null（表示「确实没有历史」）。
+ *
+ * 角色身份按多个字段匹配：不同入口拿到的角色对象可能只有 uuid 或只有 _id，
+ * 老记录里也可能存的是其中一个。只要任意一个标识对得上，都算同一个角色，
+ * 避免「聊天列表里明明有这条 Story，从故事流进来却又新建一条」。
  */
-export const findLatestStorySessionByCharacter = async(scope, characterUuid) => {
-  if (!scope || !characterUuid) return null
-  const entries = (await listStorySessions(scope)).filter((entry) => entry.characterUuid === characterUuid)
+export const findLatestStorySessionByCharacter = async(scope, characterUuid, characterId = '') => {
+  if (!scope) return null
+  const wanted = new Set([characterUuid, characterId]
+    .map((id) => String(id || '').trim())
+    .filter(Boolean))
+  if (!wanted.size) return null
+  const entries = (await listStorySessions(scope)).filter((entry) => {
+    const ids = [entry.characterUuid, entry.character?.uuid, entry.character?._id]
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+    return ids.some((id) => wanted.has(id))
+  })
   const stale = []
   for (const entry of entries) {
     const record = await getStorySession(scope, entry.sessionId)
@@ -180,6 +272,9 @@ export const createStorySessionRecord = ({
   character,
   conversationId,
   model,
+  baseModel = '',
+  baseMemoryLimit = 0,
+  memoryLimit = 0,
   persona = null,
   topic = [],
   opening = null,
@@ -191,10 +286,13 @@ export const createStorySessionRecord = ({
     scope,
     userId,
     sessionId,
-    characterUuid: character?.uuid,
+    characterUuid: character?.uuid || character?._id,
     character,
     conversationId,
     model,
+    baseModel,
+    baseMemoryLimit,
+    memoryLimit,
     persona,
     topic,
     settings,
@@ -204,6 +302,7 @@ export const createStorySessionRecord = ({
     ui: {
       captionText: openingContent,
       beatImage: openingImage,
+      images: openingImage ? [openingImage] : [],
       choices: [],
       panelOpen: false,
       inputOpen: false,

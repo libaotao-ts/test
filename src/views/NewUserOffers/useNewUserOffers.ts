@@ -423,7 +423,8 @@ const handlePaymentStorage = (event: StorageEvent) => {
   const mainStore = useMainStore()
   void Promise.allSettled([
     mainStore.updateUser(),
-    refreshNewUserOfferBenefits(pending.userId)
+    // 支付成功，资格可能已变：强制重新拉一次，不复用启动时的缓存
+    refreshNewUserOfferBenefits(pending.userId, { force: true })
   ])
 }
 

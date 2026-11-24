@@ -22,6 +22,8 @@ import { syncLocalizedDataForLanguage } from '@/utils/localizedData'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { ensureStoreSetting, ensureSubscriptionEntitlement } from '@/utils/subscriptionPlans'
 import { ensureModelConfig } from '@/utils/modelConfigCache'
+import StorySceneCache from '@/views/frontend/pages/story/StorySceneCache.vue'
+import { clearStoryChatHandoff } from '@/utils/story/storyChatHandoff'
 
 const LoginPage = defineAsyncComponent(() => import('@/views/frontend/pages/email-login.vue'))
 const ClaimBox = defineAsyncComponent(() => import('@/views/mine/message/claim-box.vue'))
@@ -37,10 +39,58 @@ const route = useRoute()
 const { locale, t } = useI18n()
 
 const mainStore = useMainStore()
+const characterStore = useCharacterInfo()
 const { user, cachedViews } = storeToRefs(mainStore)
 const setStore = settingStore()
 const isShellReady = ref(false)
 const personaSubmitting = ref(false)
+
+// 聊天页按故事 session 拆分组件实例：故事 A/B/C 各自保留滚动位置、流式文本和消息状态。
+const viewKey = computed(() => {
+  if (route.name === 'story-scene' && route.query.sessionId) {
+    return `story-scene-${route.query.sessionId}`
+  }
+  return String(route.name || '')
+})
+
+watch(
+  () => [route.name, route.query.sessionId],
+  ([name, sessionId]) => {
+    if (name === 'story-scene' && sessionId) mainStore.touchStorySceneSession(String(sessionId))
+  },
+  { immediate: true }
+)
+
+// 剧场会话是临时挂进 chatArr 的（isStorySession），离开「聊天 ↔ 剧场」这条链路后要清掉，
+// 否则会长期占用会话列表 / curConversationId，还会跟着 info store 被持久化。
+// 但不能在 chat.vue 的 onDeactivated 里无条件清理：从聊天页去剧场是正常的分支，
+// 用户会从剧场返回聊天，提前清掉会让聊天页找不到原来那条会话（返回后显示成别的聊天）。
+// 同理，角色主页 / 创作者主页这类带 returnTo 的分支页也只是临时离开：
+// 用户会沿返回链回到刚才那条聊天，期间清掉的话返回会落到列表里的另一条普通聊天。
+// 只有出现一次不带 returnTo 的跳转（首页、侧栏导航等），才算真正离开这条链路。
+let inChatBranchChain = false
+watch(
+  () => route.name,
+  (name, previousName) => {
+    if (!name) return
+    if (name === 'chat' || name === 'story-scene') {
+      inChatBranchChain = false
+      return
+    }
+    const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+    const fromChatChain =
+      previousName === 'chat' || previousName === 'story-scene' || inChatBranchChain
+    if (fromChatChain && returnTo) {
+      inChatBranchChain = true
+      return
+    }
+    inChatBranchChain = false
+    characterStore.deactivateStoryChat()
+    // 真正离开「聊天 ↔ 剧场」链路后，Story 聊天的恢复标记也必须清掉：
+    // 否则之后从首页重新进入普通聊天，刷新时会被误恢复成上次的 Story。
+    clearStoryChatHandoff()
+  }
+)
 
 // 关闭创建人设弹窗：chat 来源 = 取消跳转（什么都不变）；first-open 来源 = 切到填写昵称
 const handlePersonaClose = () => {
@@ -54,6 +104,9 @@ const handlePersonaClose = () => {
 // 去创建人设 → 跳转 OC 创建页
 const handlePersonaCreate = () => {
   setStore.pendingChatCharacterId = ''
+  setStore.pendingStoryCharacter = null
+  setStore.pendingStoryCharacterId = ''
+  setStore.pendingStoryEntryOwner = ''
   setStore.showPersonaCreate = false
   router.push({ path: '/create-center', query: { action: 'persona' } })
 }
@@ -77,6 +130,8 @@ const handleNicknameSubmit = async({ name }) => {
     localStorage.setItem('nikeName', res?.name || name.trim())
     localStorage.setItem('currentUserId', String(userId))
     setStore.showPersonaCreate = false
+    // 通知被拦下的剧场入口：昵称已设置，可以继续进场了
+    setStore.personaNicknameSavedAt = Date.now()
     const pendingCharacterId = setStore.pendingChatCharacterId
     setStore.pendingChatCharacterId = ''
     if (pendingCharacterId) {
@@ -118,6 +173,17 @@ onMounted(async() => {
   try {
     await mainStore.$hydrate()
   } finally {
+    // 返回链只是本次页面会话的 UI 状态，不应该从上次持久化里恢复旧 sessionId
+    // （可能已删除/过期），更不能覆盖启动时按当前路由写入的栈。
+    mainStore.resetStorySceneSessions()
+    const currentStorySession = route.name === 'story-scene'
+      ? String(route.query.sessionId || '')
+      : ''
+    if (currentStorySession) mainStore.touchStorySceneSession(currentStorySession)
+    const returnTo = route.name === 'story-scene' && typeof route.query.returnTo === 'string'
+      ? route.query.returnTo
+      : ''
+    if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
     requestAnimationFrame(() => {
       isShellReady.value = true
     })
@@ -130,7 +196,6 @@ onMounted(async() => {
     if (userId) void ensureSubscriptionEntitlement(userId)
   }, { immediate: true })
   // 当前会话模型目录后台预加载；进入聊天页后会按会话记忆上限复用缓存。
-  const characterStore = useCharacterInfo()
   await characterStore.$hydrate()
   const conversationId = characterStore.chat?.init?.conversation
   if (conversationId) {
@@ -154,9 +219,20 @@ const detectDevice = () => {
 }
 
 watch(
-  () => route.meta.keepAlive,
-  (newVal) => {
-    if (newVal && !cachedViews.value.includes(route.name)) {
+  // 必须按 fullPath 监听，不能只看 meta.keepAlive：
+  // 从手机端会话列表（/chat-sidebar，keepAlive=false）进入剧场时，
+  // 「keepAlive 值没变化」会让 watcher 不触发，returnTo 没被写入，
+  // 剧场返回就会落到 Story 视频流而不是原来的聊天列表。
+  () => route.fullPath,
+  () => {
+    if (route.name === 'story-scene') {
+      const returnTo = typeof route.query.returnTo === 'string' ? route.query.returnTo : ''
+      if (returnTo) mainStore.setStorySceneReturnTo(returnTo)
+      else mainStore.clearStorySceneReturnTo()
+      if (route.query.sessionId) mainStore.touchStorySceneSession(String(route.query.sessionId))
+      return
+    }
+    if (route.meta.keepAlive && !cachedViews.value.includes(route.name)) {
       cachedViews.value.push(route.name)
     }
   },
@@ -380,9 +456,21 @@ const getSkus = async() => {
     </div>
 
     <router-view v-slot="{ Component }" v-show="isShellReady">
+      <!-- 普通页面的 KeepAlive 必须始终挂在：进入界面 2 时只隐藏里面的组件，
+           不能把 KeepAlive 本身 v-if 卸载，否则 story 流的列表和滚动位置会丢失。 -->
       <keep-alive :include="cachedViews" :max="5">
-        <Component :is="Component" :key="$route.name" />
+        <Component
+          v-if="route.name !== 'story-scene'"
+          :is="Component"
+          :key="viewKey"
+        />
       </keep-alive>
+      <!-- 界面 2 独立使用 max=3 的 LRU keep-alive：A → B → C → D 后只保留 B/C/D。 -->
+      <StorySceneCache
+        v-if="route.name === 'story-scene'"
+        :component="Component"
+        :session-id="String(route.query.sessionId || '')"
+      />
     </router-view>
 
     <!-- claim -->

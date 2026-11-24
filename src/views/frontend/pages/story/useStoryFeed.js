@@ -1,7 +1,8 @@
 import { getRandomCharacters } from '@/utils/api'
+import { consumePrefetchedStoryFeed, resolveStoryUserId } from './storyFeedPrefetch'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 // 滚动停止多久之后才换播放的视频。快速甩动时 scroll 事件会连着来，
 // 立即跟随会导致一路启停三四个 video（又卡又费流量），停稳再切。
@@ -37,6 +38,9 @@ export const useStoryFeed = () => {
   const windowIndex = ref(0)
   const playIndex = ref(0)
   const isMuted = ref(true)
+  // KeepAlive 切换时不要依赖浏览器是否恢复 scrollTop；显式保存当前卡片。
+  const savedFeedIndex = ref(0)
+  const savedFeedScrollTop = ref(0)
 
   let page = 0
   let fetching = false
@@ -44,6 +48,8 @@ export const useStoryFeed = () => {
   let rafId = 0
   let settleTimer = 0
   const seenIds = new Set()
+  // 重新进入 Story 时用：新一批数据到达后整体替换列表，而不是在旧列表上追加。
+  let replaceOnNextFetch = false
 
   const fetchNext = async() => {
     if (fetching || !hasMore.value) return
@@ -52,17 +58,57 @@ export const useStoryFeed = () => {
 
     const nextPage = page + 1
     try {
-      const res = await getRandomCharacters(
-        { userId: user.value?.user_id, page: nextPage },
-        // silent：失败由页面自己给内联重试。全局弹窗没有重试入口，
-        // 在满屏视频上弹出来等于把用户堵死。
-        { silent: true }
-      )
+      const storyUserId = resolveStoryUserId(user.value?.user_id)
+      const prefetched = nextPage === 1
+        ? consumePrefetchedStoryFeed(storyUserId)
+        : null
+      let res = prefetched
+        ? await prefetched
+        : await getRandomCharacters(
+          { userId: storyUserId || undefined, page: nextPage },
+          // silent：失败由页面自己给内联重试。全局弹窗没有重试入口，
+          // 在满屏视频上弹出来等于把用户堵死。
+          { silent: true }
+        )
+
+      if (!res && prefetched) {
+        res = await getRandomCharacters(
+          { userId: storyUserId || undefined, page: nextPage },
+          { silent: true }
+        )
+      }
+      if (!res) throw new Error('Story feed response is empty')
 
       const list = Array.isArray(res?.data) ? res.data : []
-      const fresh = list.filter((item) => item?._id && !seenIds.has(item._id))
-      fresh.forEach((item) => seenIds.add(item._id))
-      characters.value.push(...fresh)
+      const returnCharacter = page === 0 ? mainStore.consumeStoryReturnCharacter() : null
+      const excludedCharacterId = page === 0 ? mainStore.consumeStoryReturnExcludedCharacter() : ''
+      const returnCharacterId = String(returnCharacter?.uuid || returnCharacter?._id || '')
+      const fresh = list.filter((item) => {
+        const id = item?._id || item?.uuid
+        if (!id || seenIds.has(id)) return false
+        if (excludedCharacterId && String(item.uuid || item._id) === excludedCharacterId) return false
+        // 返回角色固定插在首位，接口随机结果里重复的那份不要再追加。
+        if (returnCharacterId && String(item.uuid || item._id) === returnCharacterId) return false
+        return true
+      })
+      if (returnCharacterId && !seenIds.has(returnCharacterId)) {
+        fresh.unshift(returnCharacter)
+      }
+      fresh.forEach((item) => seenIds.add(item?._id || item?.uuid))
+      if (replaceOnNextFetch) {
+        // 重新进入 Story 换一批：旧列表一直保留到这一刻再整体替换，
+        // 卡片和「開始你的故事」按钮就不会先消失、再出现（看起来像闪一下）。
+        replaceOnNextFetch = false
+        characters.value = fresh
+        windowIndex.value = 0
+        playIndex.value = 0
+        savedFeedIndex.value = 0
+        savedFeedScrollTop.value = 0
+        await nextTick()
+        if (feedRef.value) feedRef.value.scrollTop = 0
+      } else {
+        characters.value.push(...fresh)
+      }
 
       page = nextPage
       hasMore.value = Boolean(res?.has_more)
@@ -93,6 +139,33 @@ export const useStoryFeed = () => {
     fetchNext()
   }
 
+  // 从其他页面重新进入 Story 时刷新整组随机角色；剧场返回路径不调用这个方法，
+  // 这样可以继续保留进入剧场前的列表、当前位置和返回角色。
+  const refresh = async() => {
+    if (fetching) return
+    const hadContent = characters.value.length > 0
+    page = 0
+    hasMore.value = true
+    tailError.value = false
+    emptyStreak = 0
+    seenIds.clear()
+    if (hadContent) {
+      // 已经有内容：先让旧列表继续显示，新数据到了再整体替换并归零位置。
+      // 立刻清空的话，重新进入 Story 会黑一下/闪一下（卡片和开始按钮都消失约一秒）。
+      replaceOnNextFetch = true
+    } else {
+      replaceOnNextFetch = false
+      status.value = 'loading'
+      characters.value = []
+      windowIndex.value = 0
+      playIndex.value = 0
+      savedFeedIndex.value = 0
+      savedFeedScrollTop.value = 0
+      if (feedRef.value) feedRef.value.scrollTop = 0
+    }
+    await fetchNext()
+  }
+
   const syncIndex = () => {
     rafId = 0
     const el = feedRef.value
@@ -104,6 +177,8 @@ export const useStoryFeed = () => {
     const next = Math.min(Math.max(Math.round(el.scrollTop / height), 0), maxIndex)
 
     if (next !== windowIndex.value) windowIndex.value = next
+    savedFeedIndex.value = next
+    savedFeedScrollTop.value = next * height
 
     clearTimeout(settleTimer)
     settleTimer = window.setTimeout(() => {
@@ -119,6 +194,48 @@ export const useStoryFeed = () => {
   const onScroll = () => {
     if (rafId) return
     rafId = requestAnimationFrame(syncIndex)
+  }
+
+  const rememberCurrentPosition = () => {
+    const element = feedRef.value
+    if (!element) return
+    const height = element.clientHeight || 1
+    const index = Math.min(
+      Math.max(Math.round(element.scrollTop / height), 0),
+      Math.max(characters.value.length - 1, 0)
+    )
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = index * height
+    windowIndex.value = index
+    playIndex.value = index
+  }
+
+  const restoreCurrentPosition = () => {
+    const element = feedRef.value
+    if (!element || !characters.value.length) return
+    const height = element.clientHeight || 1
+    const maxIndex = Math.max(characters.value.length - 1, 0)
+    const index = Math.min(Math.max(savedFeedIndex.value, 0), maxIndex)
+    const top = index * height
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = top
+    windowIndex.value = index
+    playIndex.value = index
+    element.scrollTop = top
+  }
+
+  const restorePositionForCharacter = (characterId) => {
+    if (!characterId || !characters.value.length) return false
+    const index = characters.value.findIndex((item) =>
+      String(item?.uuid || item?._id || '') === String(characterId)
+    )
+    if (index < 0) return false
+    savedFeedIndex.value = index
+    savedFeedScrollTop.value = index * (feedRef.value?.clientHeight || 1)
+    windowIndex.value = index
+    playIndex.value = index
+    if (feedRef.value) feedRef.value.scrollTop = savedFeedScrollTop.value
+    return true
   }
 
   // --- 桌面端鼠标按住拖动 ---
@@ -226,8 +343,13 @@ export const useStoryFeed = () => {
     windowIndex,
     playIndex,
     isMuted,
+    savedFeedIndex,
+    rememberCurrentPosition,
+    restoreCurrentPosition,
+    restorePositionForCharacter,
     fetchNext,
     retry,
+    refresh,
     onScroll,
     onPointerDown,
     onPointerMove,

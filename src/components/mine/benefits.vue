@@ -66,7 +66,7 @@
       </div>
       <div class="benefits-item" v-for="item in socialTaskGroup.tasks" :key="item.task_id">
         <div class="benefits-item-icon">
-          <img :src="resolveTaskIcon(item.icon)" alt="" />
+          <img :src="resolveSocialTaskIcon(item.icon)" alt="" />
         </div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
@@ -80,15 +80,15 @@
         </div>
         <div
           class="benefits-item-btn"
-          :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
+          :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state === 2 ? t('claim.claimed') : item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
       <!-- 每日任务 -->
       <div class="benefits-item" v-for="item in dialyTask" :key="item.task_id">
-        <div class="benefits-item-icon"><img src="../../assets/pic/sublogo.png" alt="" /></div>
+        <div class="benefits-item-icon"><img :src="resolveTaskIcon(item.icon)" alt="" /></div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
           <div class="benefits-item-span">{{ item.subtitle }}</div>
@@ -99,10 +99,10 @@
         </div>
         <div
           class="benefits-item-btn"
-          :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
+          :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state === 2 ? t('claim.claimed') : item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
       <!-- 任务标题 -->
@@ -115,9 +115,7 @@
       </div>
       <!-- 任务栏 -->
       <div class="benefits-item" v-for="item in taskArr" :key="item.task_id">
-        <div class="benefits-item-icon">
-          <img :src="resolveTaskIcon(item.icon)" alt="" />
-        </div>
+        <div class="benefits-item-icon"><img :src="resolveTaskIcon(item.icon)" alt="" /></div>
         <div class="benefits-item-text-box">
           <div class="benefits-item-title">{{ item.title }}</div>
           <div class="benefits-item-span">{{ item.subtitle }}</div>
@@ -128,10 +126,10 @@
         </div>
         <div
           class="benefits-item-btn"
-          :class="item.state ? (item.state === 1 ? 'item-btn1' : 'item-btn2') : ''"
+          :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state === 2 ? t('claim.claimed') : item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
 
@@ -142,7 +140,15 @@
 </template>
 
 <script setup>
+import socialXIcon from '@/assets/pic/social_x.png'
+import socialTiktokIcon from '@/assets/pic/social_tiktok.png'
+import socialInstagramIcon from '@/assets/pic/social_instagram.png'
+import socialYoutubeIcon from '@/assets/pic/social_youtube.png'
+import socialDiscordIcon from '@/assets/pic/social_discord.png'
 import defaultTaskIcon from '@/assets/pic/sublogo.png'
+import characterTaskIcon from '@/assets/pic/character.png'
+import conversationTaskIcon from '@/assets/pic/conversation.png'
+import timeTaskIcon from '@/assets/pic/time.png'
 import dayIcon from '@/assets/images/subscribe/multi_gems7.png'
 import CheckInCard from '@/views/CheckIn/CheckInCard.vue'
 import { useCheckIn } from '@/views/CheckIn/useCheckIn.ts'
@@ -152,10 +158,11 @@ import { useSetFontSize } from '@/hook/useSetFontSize'
 import { router } from '@/router'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
-import { getTask, getTaskReward } from '@/utils/api'
+import { getTaskReward } from '@/utils/api'
+import { getCachedTaskList, getSocialTasks, getTaskGroupTasks, isSocialTask as isSocialPlatformTask, preloadTaskList } from '@/utils/taskListCache'
 import { parseActionParams } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 import { storeToRefs } from 'pinia'
 import { inject, onMounted, onUnmounted, computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -187,72 +194,28 @@ const dialyTask = ref([
 const taskArr = ref()
 const socialTaskGroup = reactive({
   key: 'social',
-  tasks: [
-    {
-      task_id: '7b2c9e41-6f3a-4d8b-9c1e-2a5f7d0b3c64',
-      icon: 'social_x',
-      title: 'X',
-      reward: 10,
-      url: 'https://x.com/emarachat',
-      action: 'aichat://action?type=elink&link=https%3A%2F%2Fx.com%2Femarachat&app_link=twitter%3A%2F%2Fuser%3Fscreen_name%3Demarachat',
-      state: 0
-    },
-    {
-      "task_id": "2d9a7f34-c106-4b85-9e62-8f3c1a5d704b",
-			"icon": "social_tiktok",
-			"title": "TikTok",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.tiktok.com/@emarachat",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.tiktok.com%2F%40emarachat",
-			"state": 0
-    },
-    {
-      "task_id": "c83e1a57-9b42-4f06-a8d3-5e7c2b1f9046",
-			"icon": "social_instagram",
-			"title": "Instagram",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.instagram.com/emarachat",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.instagram.com%2Femarachat%2F&app_link=instagram%3A%2F%2Fuser%3Fusername%3Demarachat",
-			"state": 0
-    },
-    {
-      "task_id": "a14f6c83-2d7b-4e90-8a35-c1f2b6d9e047",
-			"icon": "social_youtube",
-			"title": "YouTube",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://www.youtube.com/@EmaraChatOfficial",
-			"action": "aichat://action?type=elink&link=https%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial&app_link=youtube%3A%2F%2Fwww.youtube.com%2F%40EmaraChatOfficial",
-			"state": 0
-    },
-    {
-      "task_id": "e56b3c19-8a74-4d20-bf61-3c9e7a2d5084",
-			"icon": "social_discord",
-			"title": "Discord",
-			"subtitle": "",
-			"reward": 10,
-			"url": "https://discord.gg/BN7ACKsj7j",
-			"state": 0
-    }
-  ]
+  tasks: []
 })
 
-const socialTaskStorageKey = (userId) => `benefits_completed_social_tasks_${userId}`
-const socialTaskStateStorageKey = (userId) => `benefits_social_task_states_${userId}`
+const applySocialTasks = (payload) => {
+  const tasks = getSocialTasks(payload)
+    .map((task) => ({ ...task, state: Number(task.state) || 0 }))
+  socialTaskGroup.tasks = tasks
+  restoreSocialTaskStates()
+}
 
-const getCompletedSocialTaskIds = () => {
-  if (!user.value?.user_id) return new Set()
-
+const fetchSocialTasks = async() => {
+  const userId = user.value?.user_id
+  const cached = getCachedTaskList(userId)
+  if (cached) applySocialTasks(cached)
   try {
-    const taskIds = JSON.parse(localStorage.getItem(socialTaskStorageKey(user.value.user_id)) || '[]')
-    return new Set(Array.isArray(taskIds) ? taskIds : [])
+    applySocialTasks(await preloadTaskList(userId))
   } catch (error) {
-    return new Set()
+    console.warn('加载社群任务失败:', error)
   }
 }
 
+const socialTaskStateStorageKey = (userId) => `benefits_social_task_states_${userId}`
 const getSocialTaskStates = () => {
   if (!user.value?.user_id) return {}
 
@@ -267,39 +230,52 @@ const getSocialTaskStates = () => {
 const restoreSocialTaskStates = () => {
   const states = getSocialTaskStates()
   socialTaskGroup.tasks.forEach((item) => {
-    if (states[item.task_id] === 1) item.state = 1
+    const platform = String(item.icon || '').replace(/^social_/, '').toLowerCase()
+    if (states[item.task_id] === 2) item.state = 2
+    else if (states[item.task_id] === 1 || states[platform] === 1) item.state = 1
   })
 }
 
 const removeCompletedSocialTasks = () => {
-  const completedTaskIds = getCompletedSocialTaskIds()
-  socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => !completedTaskIds.has(item.task_id))
+  // 社群任务完成后由后端 taskList 决定是否继续显示。
 }
 
 const saveCompletedSocialTask = (taskId) => {
-  const completedTaskIds = getCompletedSocialTaskIds()
-  completedTaskIds.add(taskId)
-  localStorage.setItem(
-    socialTaskStorageKey(user.value.user_id),
-    JSON.stringify([...completedTaskIds])
-  )
+  // 社群任务完成后由后端 taskList 决定是否继续显示，不在本地保留已完成任务。
+  return Boolean(taskId)
 }
 
 const saveSocialTaskState = (taskId, state) => {
-  const states = getSocialTaskStates()
-  states[taskId] = state
-  localStorage.setItem(
-    socialTaskStateStorageKey(user.value.user_id),
-    JSON.stringify(states)
-  )
+  try {
+    const states = getSocialTaskStates()
+    states[taskId] = state
+    localStorage.setItem(
+      socialTaskStateStorageKey(user.value.user_id),
+      JSON.stringify(states)
+    )
+  } catch (error) {
+    console.error('保存社群任务状态失败:', error)
+    return false
+  }
+  return true
 }
 
+const SOCIAL_TASK_ICONS = {
+  social_x: socialXIcon,
+  social_tiktok: socialTiktokIcon,
+  social_instagram: socialInstagramIcon,
+  social_youtube: socialYoutubeIcon,
+  social_discord: socialDiscordIcon
+}
+
+const resolveSocialTaskIcon = (icon) => SOCIAL_TASK_ICONS[String(icon || '').toLowerCase()] || defaultTaskIcon
+
 const resolveTaskIcon = (icon) => {
-  try {
-    return require(`@/assets/pic/${icon}.png`)
-  } catch (error) {
-    return defaultTaskIcon
-  }
+  const key = String(icon || '').trim().toLowerCase()
+  if (key === 'character') return characterTaskIcon
+  if (key === 'time') return timeTaskIcon
+  if (key === 'conversation') return conversationTaskIcon
+  return defaultTaskIcon
 }
 
 const clickCoins = () => {
@@ -349,13 +325,13 @@ onMounted(async() => {
 
   await mainStore.$hydrate()
   if (user.value) {
-    removeCompletedSocialTasks()
+    await fetchSocialTasks()
     restoreSocialTaskStates()
     await fetchTaskData()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
-        removeCompletedSocialTasks()
+        await fetchSocialTasks()
         restoreSocialTaskStates()
         await fetchTaskData()
       }
@@ -372,27 +348,23 @@ onUnmounted(() => {
 // 获取任务数据
 const fetchTaskData = async() => {
   try {
-    const res = await getTask({
-      userId: user.value.user_id
-    })
+    const res = await preloadTaskList(user.value?.user_id, { forceRefresh: true })
 
     // console.log('task data', res)
 
     gems.value = res.gems
-    if (Array.isArray(res.task) && res.task.length > 0) {
-      if (res.task.length > 1) {
-        dialyTask.value = res.task[0].tasks
-        taskArr.value = res.task[1].tasks.filter((item) => item.icon !== 'ads')
-      } else {
-        dialyTask.value = {}
-        taskArr.value = res.task[0].tasks.filter((item) => item.icon !== 'ads')
-      }
-      // console.log('taskArr', taskArr.value)
-    }
+    const dailyTasks = getTaskGroupTasks(res, 'daily')
+    const otherTasks = getTaskGroupTasks(res, 'task')
+    // 「每日任務」區塊在模板後面，daily 分組要放進 taskArr；
+    // 其它一般任務保留在上方的 dialyTask 區塊。
+    dialyTask.value = otherTasks.filter((item) => item.icon !== 'ads')
+    taskArr.value = dailyTasks.filter((item) => item.icon !== 'ads')
   } catch (error) {
     // console.error('task 请求失败:', error)
   }
 }
+
+const claimingTaskIds = new Set()
 
 const rewardTask = async(data) => {
   const loading = ElLoading.service({
@@ -402,95 +374,124 @@ const rewardTask = async(data) => {
     customClass: 'el-custom-loading'
   })
 
+  let res
   try {
-    const res = await getTaskReward({
+    res = await getTaskReward({
       userId: user.value?.user_id,
       taskId: data.task_id
     })
-    console.log('getTaskReward 响应:', res)
-    saveCompletedSocialTask(data.task_id)
-    socialTaskGroup.tasks = socialTaskGroup.tasks.filter(item => item.task_id !== data.task_id)
+  } catch (error) {
+    console.error('getTaskReward 请求失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    loading.close()
+    return
+  }
+
+  if (!res || typeof res !== 'object' || !res.task || typeof res.task !== 'object') {
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+    loading.close()
+    return
+  }
+
+  // 服务端已确认发奖：先展示奖励，再处理本地状态和列表刷新。
+  // 后续刷新失败不能回滚这次成功，也不能让用户以为没领到。
+  setStore.showGetGems = true
+  setStore.rewardGemsCount = res?.task && res.task.reward ? res.task.reward : '+'
+
+  try {
+    // 奖励接口成功后重新读取 taskList，以后端返回结果作为唯一显示依据。
+    // 社群任务完成后后端不再返回，所以刷新后会自动从列表消失。
     mainStore.updateUser()
     mainStore.queryUserHistory()
     await fetchTaskData()
-
-    setStore.showGetGems = true
-    setStore.rewardGemsCount = res.task && res.task.reward ? res.task.reward : '+'
+    applySocialTasks(getCachedTaskList(user.value?.user_id))
   } catch (error) {
-    console.error('getTaskReward 请求失败:', error)
+    console.error('领奖后刷新任务失败:', error)
+    ElMessage.warning(t('common.unexpectedErrorTryLater'))
   } finally {
     loading.close()
   }
 }
 
 const claimTask = async(data) => {
-  const obj = parseActionParams(data.action)
-  const isSocialTask = socialTaskGroup.tasks.some(item => item.task_id === data.task_id)
-  const isDiscordTask = data.task_id === 'e56b3c19-8a74-4d20-bf61-3c9e7a2d5084'
+  const taskId = data?.task_id
+  if (!taskId || claimingTaskIds.has(taskId)) return
+  claimingTaskIds.add(taskId)
 
-  // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
-  // state: 0 待前往，1 待领取，2 已领取。
-  if (isSocialTask && data.state === 1) {
-    await rewardTask(data)
-    return
-  }
+  try {
+    const obj = parseActionParams(data.action)
+    const isSocialTask = isSocialPlatformTask(data)
 
-  // Discord 直接使用 url 跳转，不依赖 action 参数。
-  if (isDiscordTask && data.state === 0) {
-    window.open(data.url, '_blank', 'noopener,noreferrer')
-    data.state = 1
-    saveSocialTaskState(data.task_id, 1)
-    return
-  }
+    // 社群任务需要两步：第一次点击打开平台，第二次点击领取奖励。
+    // state: 0 待前往，1 待领取，2 已领取（后端仍返回时不可再点击）。
+    if (isSocialTask && data.state === 2) return
 
-  if (obj.action === 'action' && obj.type === 'elink') {
-    const url = obj.link || data.url
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer')
-      if (isSocialTask && data.state === 0) {
+    if (isSocialTask && data.state === 1) {
+      await rewardTask(data)
+      return
+    }
+
+    if (isSocialTask && data.state === 0) {
+      const url = data.url || obj.link
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer')
         data.state = 1
         saveSocialTaskState(data.task_id, 1)
       }
+      return
     }
-    return
-  }
 
-  if (obj.action === 'store') {
-    setStore.showBenefits = false
-    if (!isStoreRoute(route)) {
-      router.push({ path: getStorePath() })
+    if (obj.action === 'action' && obj.type === 'elink') {
+      const url = obj.link || data.url
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+        if (isSocialTask && data.state === 0) {
+          data.state = 1
+          saveSocialTaskState(data.task_id, 1)
+        }
+      }
+      return
     }
-    // router.push({
-    //   path: '/store',
-    //   query: {
-    //     isTask: 'true'
-    //   }
-    // })
-  }
 
-  if (obj.action === 'chat') {
-    setStore.showBenefits = false
-    router.push('/home')
-  }
+    if (obj.action === 'store') {
+      setStore.showBenefits = false
+      if (!isStoreRoute(route)) {
+        router.push({ path: getStorePath() })
+      }
+      // router.push({
+      //   path: '/store',
+      //   query: {
+      //     isTask: 'true'
+      //   }
+      // })
+    }
 
-  if (obj.action == 'action') {
-    action({
-      title: obj?.title || t('create.tips'),
-      message: obj?.message || t('benefits.notMeetingConditionsForReceiving'),
-      type: 'warn',
-      confirmText: obj?.confirmTitle || t('common.ok')
-    })
-    return
-  }
+    if (obj.action === 'chat') {
+      setStore.showBenefits = false
+      router.push('/home')
+    }
 
-  // state 1 未领取 2 已领取
-  if (obj.action === 'reward') {
-    await rewardTask(data)
-  }
+    if (obj.action == 'action') {
+      action({
+        title: obj?.title || t('create.tips'),
+        message: obj?.message || t('benefits.notMeetingConditionsForReceiving'),
+        type: 'warn',
+        confirmText: obj?.confirmTitle || t('common.ok')
+      })
+      return
+    }
 
-  if (obj.action === 'login') {
-    // setStore.showBenefits = false
-    setStore.showLogin = true
+    // state 1 未领取 2 已领取
+    if (obj.action === 'reward') {
+      await rewardTask(data)
+    }
+
+    if (obj.action === 'login') {
+      // setStore.showBenefits = false
+      setStore.showLogin = true
+    }
+  } finally {
+    claimingTaskIds.delete(taskId)
   }
 }
 </script>

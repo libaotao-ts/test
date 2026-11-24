@@ -95,14 +95,14 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
-	modelValue: {
-		type: Boolean,
-		default: false
-	},
-	userId: {
-		type: [String, Number],
-		default: ''
-	}
+  modelValue: {
+    type: Boolean,
+    default: false
+  },
+  userId: {
+    type: [String, Number],
+    default: ''
+  }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -114,166 +114,166 @@ const inviteLoading = ref(false)
 const inviteCode = ref('')
 const redeemingInviteCode = ref(false)
 const inviteInfo = ref({
-	code: '',
-	invited_count: 0,
-	max_invites: 0,
-	inviter_reward_gems: 0,
-	redeemed: false
+  code: '',
+  invited_count: 0,
+  max_invites: 0,
+  inviter_reward_gems: 0,
+  redeemed: false
 })
 const canRedeemInviteCode = computed(() => inviteCode.value.length === 5 && !inviteInfo.value.redeemed)
 
 watch(() => props.modelValue, (visible) => {
-	if (visible) fetchInviteInfo()
+  if (visible) fetchInviteInfo()
 })
 
 const fetchInviteInfo = async() => {
-	inviteLoading.value = true
+  inviteLoading.value = true
 
-	try {
-		const response = await getInviteReward({ userId: props.userId })
-		inviteInfo.value = {
-			code: response?.code || '',
-			invited_count: response?.invited_count || 0,
-			max_invites: response?.max_invites || 0,
-			inviter_reward_gems: response?.inviter_reward_gems || 0,
-			redeemed: Boolean(response?.redeemed)
-		}
-		await mainStore.updateUser()
-	} catch (error) {
-		console.error('获取邀请信息失败:', error)
-	} finally {
-		inviteLoading.value = false
-	}
+  try {
+    const response = await getInviteReward({ userId: props.userId })
+    inviteInfo.value = {
+      code: response?.code || '',
+      invited_count: response?.invited_count || 0,
+      max_invites: response?.max_invites || 0,
+      inviter_reward_gems: response?.inviter_reward_gems || 0,
+      redeemed: Boolean(response?.redeemed)
+    }
+    await mainStore.updateUser()
+  } catch (error) {
+    console.error('获取邀请信息失败:', error)
+  } finally {
+    inviteLoading.value = false
+  }
 }
 
 const closeInviteDialog = () => {
-	emit('update:modelValue', false)
+  emit('update:modelValue', false)
 }
 
 const handleInviteCodeInput = (event) => {
-	inviteCode.value = event.target.value.toUpperCase().slice(0, 5)
+  inviteCode.value = event.target.value.toUpperCase().slice(0, 5)
 }
 
 const clearInviteCode = () => {
-	inviteCode.value = ''
+  inviteCode.value = ''
 }
 
 const copyInviteCode = async() => {
-	const code = inviteInfo.value.code
-	if (!code) return
+  const code = inviteInfo.value.code
+  if (!code) return
 
-	try {
-		let copied = false
-		if (navigator.clipboard?.writeText) {
-			try {
-				await navigator.clipboard.writeText(code)
-				copied = true
-			} catch {
-				copied = false
-			}
-		}
+  try {
+    let copied = false
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(code)
+        copied = true
+      } catch {
+        copied = false
+      }
+    }
 
-		if (!copied) {
-			const textarea = document.createElement('textarea')
-			textarea.value = code
-			textarea.setAttribute('readonly', '')
-			textarea.style.position = 'fixed'
-			textarea.style.opacity = '0'
-			document.body.appendChild(textarea)
-			textarea.select()
-			copied = document.execCommand('copy')
-			textarea.remove()
-		}
+    if (!copied) {
+      const textarea = document.createElement('textarea')
+      textarea.value = code
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      copied = document.execCommand('copy')
+      textarea.remove()
+    }
 
-		if (!copied) throw new Error('Clipboard copy failed')
-		ElMessage.success(t('chat.copySuccess'))
-	} catch (error) {
-		console.error('复制邀请码失败:', error)
-		ElMessage.error(t('common.unexpectedErrorTryLater'))
-	}
+    if (!copied) throw new Error('Clipboard copy failed')
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    console.error('复制邀请码失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  }
 }
 
 const copyText = async(text) => {
-	let copied = false
+  let copied = false
 
-	if (navigator.clipboard?.writeText) {
-		try {
-			await navigator.clipboard.writeText(text)
-			copied = true
-		} catch {
-			copied = false
-		}
-	}
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      copied = true
+    } catch {
+      copied = false
+    }
+  }
 
-	if (!copied) {
-		const textarea = document.createElement('textarea')
-		textarea.value = text
-		textarea.setAttribute('readonly', '')
-		textarea.style.position = 'fixed'
-		textarea.style.opacity = '0'
-		document.body.appendChild(textarea)
-		textarea.select()
-		copied = document.execCommand('copy')
-		textarea.remove()
-	}
+  if (!copied) {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    copied = document.execCommand('copy')
+    textarea.remove()
+  }
 
-	if (!copied) throw new Error('Clipboard copy failed')
+  if (!copied) throw new Error('Clipboard copy failed')
 }
 
 const shareInvite = async() => {
-	const code = inviteInfo.value.code
-	if (!code) return
+  const code = inviteInfo.value.code
+  if (!code) return
 
-	const inviteUrl = new URL(window.location.href)
-	inviteUrl.searchParams.set('inviteCode', code)
-	const shareText = t('benefits.invite.shareMessage', {
-		code,
-		url: inviteUrl.toString()
-	})
+  const inviteUrl = new URL(window.location.href)
+  inviteUrl.searchParams.set('inviteCode', code)
+  const shareText = t('benefits.invite.shareMessage', {
+    code,
+    url: inviteUrl.toString()
+  })
 
-	try {
-		if (navigator.share) {
-			await navigator.share({
-				title: t('benefits.invite.title'),
-				text: shareText,
-				url: inviteUrl.toString()
-			})
-			return
-		}
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: t('benefits.invite.title'),
+        text: shareText,
+        url: inviteUrl.toString()
+      })
+      return
+    }
 
-		await copyText(shareText)
-		ElMessage.success(t('chat.copySuccess'))
-	} catch (error) {
-		// 用户主动关闭系统分享面板不提示错误。
-		if (error?.name === 'AbortError') return
-		console.error('分享邀请链接失败:', error)
-		ElMessage.error(t('common.unexpectedErrorTryLater'))
-	}
+    await copyText(shareText)
+    ElMessage.success(t('chat.copySuccess'))
+  } catch (error) {
+    // 用户主动关闭系统分享面板不提示错误。
+    if (error?.name === 'AbortError') return
+    console.error('分享邀请链接失败:', error)
+    ElMessage.error(t('common.unexpectedErrorTryLater'))
+  }
 }
 
 const redeemInviteCode = async() => {
-	if (!canRedeemInviteCode.value || redeemingInviteCode.value) return
+  if (!canRedeemInviteCode.value || redeemingInviteCode.value) return
 
-	redeemingInviteCode.value = true
-	try {
-		await claimInviteReward({
-			userId: props.userId,
-			code: inviteCode.value.trim().toUpperCase()
-		}, { silent: true })
-		inviteInfo.value.redeemed = true
-		await mainStore.updateUser()
-		ElMessage.success(t('benefits.invite.success'))
-	} catch (error) {
-		console.error('使用邀请码失败:', error)
-		action({
-			title: t('network.somethingWrong'),
-			message: error.response?.data?.error || error.response?.data?.message || error.message || t('network.errorRefreshTry'),
-			type: 'fail',
-			confirmText: t('common.ok')
-		})
-	} finally {
-		redeemingInviteCode.value = false
-	}
+  redeemingInviteCode.value = true
+  try {
+    await claimInviteReward({
+      userId: props.userId,
+      code: inviteCode.value.trim().toUpperCase()
+    }, { silent: true })
+    inviteInfo.value.redeemed = true
+    await mainStore.updateUser()
+    ElMessage.success(t('benefits.invite.success'))
+  } catch (error) {
+    console.error('使用邀请码失败:', error)
+    action({
+      title: t('network.somethingWrong'),
+      message: error.response?.data?.error || error.response?.data?.message || error.message || t('network.errorRefreshTry'),
+      type: 'fail',
+      confirmText: t('common.ok')
+    })
+  } finally {
+    redeemingInviteCode.value = false
+  }
 }
 </script>
 

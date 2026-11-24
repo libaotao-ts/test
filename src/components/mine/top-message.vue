@@ -13,6 +13,7 @@ import type { CharacterInfoStore } from "@/store/info/index.ts"
 import AppLanguageDialog from '@/views/mine/language/app-language-dialog.vue'
 import ImgCorpper from '@/components/mine/img-corpper.vue'
 import { updateUserInfo } from '@/utils/api'
+import { getCachedTaskList, getFixedSocialTasks, markSocialTaskVisited, preloadTaskList } from '@/utils/taskListCache'
 import { base64ToFile } from '@/utils/global'
 import { getStorePath, isStoreRoute } from '@/utils/storeEntry'
 import { resolveTieredPlanParts } from '@/utils/subscriptionPlans'
@@ -57,13 +58,34 @@ const profileMenuOpen = ref(false)
 // 社媒链接（导航栏搜索按钮左侧）
 const socialMenuRef = ref(null)
 const socialMenuOpen = ref(false)
-const socialLinks = [
+
+// 顶部社交入口固定显示五个平台。taskList / IndexedDB 有最新链接时优先使用，
+// 某个平台没有缓存链接时回退到旧版默认地址，避免顶部入口因任务完成而消失。
+const DEFAULT_SOCIAL_LINKS = [
   { name: 'x', label: 'X', url: 'https://x.com/emarachat' },
   { name: 'youtube', label: 'YouTube Shorts', url: 'https://www.youtube.com/@EmaraChatOfficial' },
   { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emarachat/' },
   { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@emarachat' },
   { name: 'discord', label: 'Discord', url: 'https://discord.gg/BN7ACKsj7j' }
 ]
+const socialLinks = ref([])
+const applySocialTasks = async(payload) => {
+  const cachedTasks = await getFixedSocialTasks(payload, user.value?.user_id)
+  const linksByName = new Map(cachedTasks.map((task) => [
+    String(task.icon || '').replace(/^social_/, '').toLowerCase(),
+    {
+      name: String(task.icon || '').replace(/^social_/, '').toLowerCase(),
+      label: task.title || '',
+      url: task.url || ''
+    }
+  ]))
+
+  socialLinks.value = DEFAULT_SOCIAL_LINKS.map((fallback) => ({
+    ...fallback,
+    ...(linksByName.get(fallback.name)?.url ? linksByName.get(fallback.name) : {})
+  }))
+}
+
 const toggleSocialMenu = () => {
   socialMenuOpen.value = !socialMenuOpen.value
 }
@@ -98,6 +120,14 @@ onClickOutside(socialMenuRef, () => { socialMenuOpen.value = false })
 
 onMounted(async() => {
   await mainStore.$hydrate()
+  const userId = user.value?.user_id
+  const cached = getCachedTaskList(userId)
+  if (cached) await applySocialTasks(cached)
+  try {
+    await applySocialTasks(await preloadTaskList(userId))
+  } catch (error) {
+    console.warn('加载社交任务链接失败:', error)
+  }
 })
 
 // 曾经这里挂着一个 watch(user)：每次 user 对象被换掉（生成后刷余额、登录等）就拉一次流水。
@@ -348,31 +378,38 @@ const avatarConfirm = async(data) => {
     >
       <img src="@/assets/pic/gift.png" alt="" />
     </div>
-    <!-- 社媒链接（大屏平铺，移动端下拉） -->
+    <!-- 社交媒体：桌面端平铺显示，移动端收进下拉菜单 -->
     <div class="social-links" ref="socialMenuRef">
-      <!-- 大屏幕：直接平铺 -->
-      <a
-        v-if="!isBelow"
-        v-for="social in socialLinks"
-        :key="social.name"
-        class="social-link-item pointer"
-        :href="social.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        :title="social.label"
-      >
-        <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <use :href="`#icon-${social.name}`" />
-        </svg>
-      </a>
-      <!-- 移动端：下拉列表 -->
-      <div v-if="isBelow" class="social-dropdown-wrap">
-        <div class="social-toggle pointer" @click="toggleSocialMenu">
+      <template v-if="!isBelow">
+        <a
+          v-for="social in socialLinks"
+          :key="social.name"
+          class="social-link-item pointer"
+          :href="social.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :title="social.label"
+          @click="markSocialTaskVisited(user?.user_id, social.name)"
+        >
           <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <use href="#icon-x" />
+            <use :href="`#icon-${social.name}`" />
           </svg>
-        </div>
-        <div class="social-dropdown-menu" :class="{ show: socialMenuOpen }">
+        </a>
+      </template>
+      <div v-else class="social-dropdown-wrap">
+        <button
+          type="button"
+          class="social-toggle pointer"
+          :aria-expanded="socialMenuOpen"
+          aria-haspopup="menu"
+          aria-label="More"
+          @click="toggleSocialMenu"
+        >
+          <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <use href="#icon-discord" />
+          </svg>
+        </button>
+        <div class="social-dropdown-menu" :class="{ show: socialMenuOpen }" role="menu">
           <a
             v-for="social in socialLinks"
             :key="social.name"
@@ -380,16 +417,18 @@ const avatarConfirm = async(data) => {
             :href="social.url"
             target="_blank"
             rel="noopener noreferrer"
+            role="menuitem"
+            @click="markSocialTaskVisited(user?.user_id, social.name); socialMenuOpen = false"
           >
             <svg class="social-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <use :href="`#icon-${social.name}`" />
             </svg>
-            <span>{{ social.label }}</span>
+            <span class="social-dropdown-label">{{ social.label }}</span>
+            <span class="social-dropdown-arrow" aria-hidden="true">›</span>
           </a>
         </div>
       </div>
     </div>
-    <!-- 搜索 -->
     <div class="search-icon pointer" @click="router.push('/search')">
       <span class="top-bar-icon icon-search" />
     </div>
@@ -1044,6 +1083,59 @@ const avatarConfirm = async(data) => {
   @media(max-width: 767px) {
     .top-message {
       height: 100px;
+      padding-right: 10px;
+
+      // 手机端把图标和间距整体收小，否则宝石数量变成 4 位数后总宽度超出屏幕，
+      // flex-end 会把最左边的礼包 / 社媒图标挤到汉堡按钮上，看起来重叠。
+      .benefits-icon {
+        width: 28px;
+        height: 28px;
+        margin-right: 6px;
+      }
+
+      .social-links {
+        margin-right: 2px;
+      }
+
+      .search-icon {
+        width: 40px;
+        height: 40px;
+        margin-right: 4px;
+      }
+
+      .icon-search {
+        width: 40px;
+        height: 40px;
+      }
+
+      > .coins {
+        height: 34px;
+        margin-right: 6px;
+        padding: 0 8px;
+        font-size: 15px;
+
+        img {
+          width: 18px;
+          height: 18px;
+          margin-right: 5px;
+        }
+      }
+
+      // 手机端空间有限，隐藏装饰性分割线
+      > .line {
+        display: none;
+      }
+
+      > .info {
+        width: 40px;
+        height: 40px;
+      }
+
+      .profile {
+        width: 40px;
+        height: 40px;
+        margin-left: 8px;
+      }
     }
   }
 
@@ -1088,6 +1180,9 @@ const avatarConfirm = async(data) => {
   .social-toggle {
     width: 40px;
     height: 40px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1102,8 +1197,9 @@ const avatarConfirm = async(data) => {
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    min-width: 160px;
+    min-width: 205px;
     background: #1e1e3a;
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 12px;
     padding: 8px 0;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -1123,22 +1219,38 @@ const avatarConfirm = async(data) => {
   .social-dropdown-item {
     display: flex;
     align-items: center;
-    padding: 10px 16px;
+    padding: 12px 16px;
     color: #ffffff;
     font-size: 14px;
     text-decoration: none;
     gap: 12px;
 
     .social-svg {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
     }
 
-    &:active .social-svg,
-    &:hover .social-svg {
-      fill: #ffef63;
+    &:active,
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+
+      .social-svg,
+      .social-dropdown-arrow {
+        color: #ffef63;
+        fill: #ffef63;
+      }
     }
+  }
+
+  .social-dropdown-label {
+    flex: 1;
+  }
+
+  .social-dropdown-arrow {
+    color: #c5c5c5;
+    font-size: 24px;
+    line-height: 16px;
   }
 
   @media(max-width: 767px) {
@@ -1146,4 +1258,5 @@ const avatarConfirm = async(data) => {
       margin-right: 6px;
     }
   }
+
 </style>

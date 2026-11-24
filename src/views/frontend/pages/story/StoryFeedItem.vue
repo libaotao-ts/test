@@ -1,5 +1,29 @@
 <template>
-  <div class="story-feed-item" :style="posterVarStyle">
+  <div ref="rootRef" class="story-feed-item" :style="posterVarStyle">
+    <div
+      v-if="backdropSize.height > 0"
+      class="story-media-backdrop story-media-backdrop-top"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.height > 0"
+      class="story-media-backdrop story-media-backdrop-bottom"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.width > 0"
+      class="story-media-backdrop story-media-backdrop-left"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
+    <div
+      v-if="backdropSize.width > 0"
+      class="story-media-backdrop story-media-backdrop-right"
+      :style="backdropStyle"
+      aria-hidden="true"
+    ></div>
     <video
       v-if="hasVideo && mountVideo"
       ref="videoRef"
@@ -10,8 +34,9 @@
       loop
       playsinline
       webkit-playsinline
-      :preload="preloadVideo ? 'auto' : 'metadata'"
+      :preload="active || preloadVideo ? 'auto' : 'metadata'"
       @loadeddata="onLoadedData"
+      @loadedmetadata="updateMediaBackdrop"
       @canplay="onMediaReady"
       @progress="onMediaReady"
       @playing="onPlaying"
@@ -20,18 +45,29 @@
       @error="onVideoError"
     ></video>
     <img
-      v-else
+      v-else-if="mountImage"
+      ref="mediaRef"
       class="story-media"
       :src="imgSrc"
       alt=""
+      :loading="active ? 'eager' : 'lazy'"
+      :fetchpriority="active ? 'high' : 'low'"
+      decoding="async"
+      @load="onImageLoad"
       @error="onImgError"
     />
+    <div v-else class="story-media-placeholder" aria-hidden="true"></div>
 
     <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
       <span class="story-video-spinner"></span>
     </div>
 
     <div class="story-cta-layer">
+      <!-- 提示和按钮放在同一个纵向布局里：始终贴着按钮上方，
+           不再依赖视口高度百分比，iOS Safari 底部工具栏伸缩也不会错位 -->
+      <div v-if="showSwipeHint" class="story-feed-swipe-hint" aria-hidden="true">
+        {{ $t('story.swipeExploreHint') }}
+      </div>
       <button class="story-cta" type="button" @click="emit('start', character)">
         <span class="story-cta-spark" aria-hidden="true">✦</span>
         <span class="story-cta-text">{{ $t('story.startYourStory') }}</span>
@@ -49,17 +85,45 @@ const props = defineProps({
   character: { type: Object, required: true },
   // 是否是当前这一屏（决定播还是停）
   active: { type: Boolean, default: false },
-  // 是否挂 <video>（当前及相邻 ±2 张挂载，控制并发下载数）
+  // 是否挂 <video>（当前及相邻 ±1 张挂载，控制并发下载数）
   mountVideo: { type: Boolean, default: false },
-  // 当前或下一张视频主动预加载正文；其他保留在窗口内的卡只取元数据
+  // 是否挂封面图片；只给距离当前最近的图片卡片挂载，远处只保留占位
+  mountImage: { type: Boolean, default: false },
+  // 仅第一张 Story 卡片显示探索提示
+  showSwipeHint: { type: Boolean, default: false },
+  // 保留父组件传入的预加载标记，实际优先级以 active 为准
   preloadVideo: { type: Boolean, default: false },
+  // 只有当前真正播放的卡片主动预加载视频正文；相邻卡片只取元数据
   muted: { type: Boolean, default: true }
 })
 
-const emit = defineEmits(['start'])
+const emit = defineEmits(['start', 'media-ready'])
 
 const videoRef = ref(null)
-// video/video 里的 src 挂了（或字段脏数据）后退回静态图
+const rootRef = ref(null)
+const mediaRef = ref(null)
+const backdropSize = ref({ width: 0, height: 0 })
+const backdropStyle = computed(() => ({
+  '--story-poster': `url("${posterSrc.value}")`,
+  '--story-backdrop-width': `${backdropSize.value.width}px`,
+  '--story-backdrop-height': `${backdropSize.value.height}px`
+}))
+
+const updateMediaBackdrop = () => {
+  const root = rootRef.value
+  const media = videoRef.value || mediaRef.value
+  if (!root || !media || !media.videoWidth && !media.naturalWidth) return
+
+  const mediaWidth = media.videoWidth || media.naturalWidth
+  const mediaHeight = media.videoHeight || media.naturalHeight
+  const scale = Math.min(root.clientWidth / mediaWidth, root.clientHeight / mediaHeight)
+  const containWidth = mediaWidth * scale
+  const containHeight = mediaHeight * scale
+  backdropSize.value = {
+    width: Math.max(0, (root.clientWidth - containWidth) / 2),
+    height: Math.max(0, (root.clientHeight - containHeight) / 2)
+  }
+}
 const videoFailed = ref(false)
 
 const hasVideo = computed(() => Boolean(props.character?.video) && !videoFailed.value)
@@ -87,7 +151,15 @@ const posterVarStyle = computed(() => ({
   '--story-poster': `url("${posterSrc.value}")`
 }))
 
-const onImgError = () => { imgSrc.value = IMG_DEFAULT }
+const onImgError = () => {
+  imgSrc.value = IMG_DEFAULT
+  if (props.active) emit('media-ready')
+}
+
+const onImageLoad = (event) => {
+  updateMediaBackdrop(event)
+  if (props.active) emit('media-ready')
+}
 
 let playPromise = null
 let playToken = 0
@@ -155,6 +227,7 @@ const onMediaReady = (event) => {
 const onLoadedData = (event) => {
   if (!isCurrentVideo(event.currentTarget)) return
   videoPlaying.value = false
+  if (props.active) emit('media-ready')
   attemptPlay()
 }
 
@@ -215,12 +288,20 @@ const teardownVideo = () => {
 // 切到后台/别的标签页时停掉，否则会一直偷偷拉 mp4
 const onVisibilityChange = () => { syncPlayback() }
 
+let backdropResizeObserver
+
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibilityChange)
+  if (typeof ResizeObserver === 'function' && rootRef.value) {
+    backdropResizeObserver = new ResizeObserver(updateMediaBackdrop)
+    backdropResizeObserver.observe(rootRef.value)
+  }
+  updateMediaBackdrop()
 })
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  backdropResizeObserver?.disconnect()
 })
 
 onBeforeUnmount(teardownVideo)
@@ -234,11 +315,22 @@ onBeforeUnmount(teardownVideo)
     overflow: hidden;
     background: #000;
 
+    .story-media-backdrop {
+      display: none;
+    }
+
     .story-media {
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center;
+    }
+
+    .story-media-placeholder {
+      width: 100%;
+      height: 100%;
+      background: #000;
     }
   }
 
@@ -265,6 +357,31 @@ onBeforeUnmount(teardownVideo)
     to { transform: rotate(360deg); }
   }
 
+  // 放在按钮层里、按钮上方（见 .story-cta-layer 的 column 布局），
+  // 不再用 bottom 百分比定位：iOS Safari 底部工具栏出现/收起时
+  // 视口高度会变，用百分比会把提示和按钮拉开或叠住。
+  .story-feed-swipe-hint {
+    width: max-content;
+    max-width: 78vw;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.9rem;
+    background: rgba(12, 10, 18, 0.72);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-align: center;
+    pointer-events: none;
+    animation: story-feed-swipe-hint-float 1.4s ease-in-out infinite;
+  }
+
+  @keyframes story-feed-swipe-hint-float {
+    0%, 100% { transform: translateY(0); opacity: 0.78; }
+    50% { transform: translateY(-0.35rem); opacity: 1; }
+  }
+
   // 按钮层铺满整屏但本身不吃手势（否则拖拽/点击都会被它拦掉），
   // 只有里面的按钮自己 pointer-events: auto。
   // 位置对齐参考图：胶囊落在画面偏下约三成处，不是贴底。
@@ -274,8 +391,10 @@ onBeforeUnmount(teardownVideo)
     right: 0;
     bottom: 20%;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.75rem;
     pointer-events: none;
     z-index: 2;
   }
@@ -293,6 +412,9 @@ onBeforeUnmount(teardownVideo)
     backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    // 刻意不做入场动画：从其它页面重新进入 Story 时会整体换一批角色，
+    // 卡片连同按钮一起重建，入场动画会在图片还没加载完时反复重播，
+    // 看起来就是「開始你的故事」按钮一直在闪。
 
     .story-cta-text {
       font-size: calc(16 / 16 * 1rem);
@@ -317,27 +439,26 @@ onBeforeUnmount(teardownVideo)
     }
   }
 
-  // 宽屏（桌面）下 9:16 的竖屏视频铺满 1440px 宽会被裁到只剩中间一小条，
-  // 所以限制成居中的 9:16 竖栏，两侧用同一张图做模糊背景填充。
+  // 桌面端直接铺满左侧 Story 区域，按容器比例裁切图片，不再显示模糊留白。
   @media (min-width: 768px) {
     .story-feed-item {
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: center / cover no-repeat var(--story-poster, none);
-        filter: blur(40px) brightness(0.45);
-        transform: scale(1.15);
+      .story-media-backdrop {
+        display: none;
       }
 
       .story-media {
         position: relative;
-        width: min(100%, 100dvh * 9 / 16);
-        margin: 0 auto;
-        border-radius: calc(16 / 16 * 1rem);
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 0;
+      }
+
+      // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮；
+      // 提示层保留，让「向上滑动」提示在 PC 上也能显示。
+      .story-cta {
+        display: none;
       }
     }
   }

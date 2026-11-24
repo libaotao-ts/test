@@ -2,7 +2,7 @@
   <div class="chat-group-container" :class="[isMobel ? 'chat-group-mobile' : '']">
     <!-- 顶部栏 -->
     <div class="chat-group-title">
-      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="goHome()" />
+      <img class="back-arrow" src="@/assets/pic/back-arrow.png" alt="" @click="goBack" />
       <div class="chat-clear pointer">
         <span>{{ $t('chat.chats') }}</span>
         <img src="@/assets/pic/chat-clear.png" alt="" @click="clickClear" />
@@ -28,7 +28,7 @@
         @click="clickItem(item)"
       >
         <div class="item-avatar">
-          <el-image class="avatar-safe" fit="cover" :src="itemAvatar(item)" @error="handleItemAvatarError(item)">
+          <el-image class="avatar-safe" fit="cover" :src="itemAvatar(item)" @error="handleItemAvatarError(item, $event)">
             <template #placeholder>
               <img class="avatar-safe" src="../../../assets/pic/img_default.png" :alt="$t('common.loading')" />
             </template>
@@ -93,16 +93,17 @@
 </template>
 
 <script setup>
-import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { queryCharacter } from '@/utils/api'
+import { safeBackNavigate } from '@/utils/navigation-back'
 import { logEvent } from '@/utils/logger'
-import { deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope } from '@/utils/story/storySessionRepository'
+import { clearStorySessions, deleteStorySession, findLatestStorySessionByCharacter, listStorySessions, resolveStoryScope, subscribeStorySessions, updateStorySessionCharacter } from '@/utils/story/storySessionRepository'
+import { clearStoryChatHandoff, clearStoryChatRestoreSuppression, suppressStoryChatRestore } from '@/utils/story/storyChatHandoff'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, inject, onActivated, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 const isMobel = useMediaQuery('(max-width: 767px)')
@@ -117,41 +118,87 @@ const route = useRoute()
 const action = inject('actionDialog')
 const { t } = useI18n()
 
-// 记录已尝试刷新过的角色 ID，避免重复请求
-const refreshedIds = new Set()
+// 角色头像/封面是服务端下发的短时效签名地址（icdn1），过期后加载必然失败。
+// 列表头像报错时重新请求角色信息换一套新地址；同一角色只请求一次，
+// 聊天条目和故事条目共用同一份请求结果。
+const characterMediaRequests = new Map()
+// 请求失败或换回来的地址仍然加载失败时，头像会反复触发 @error。
+// 同一角色在冷却期内不再重复请求，避免持续失败场景下无限打接口。
+const CHARACTER_MEDIA_REFRESH_COOLDOWN_MS = 30 * 1000
+const characterMediaRefreshAt = new Map()
 
-// 头像加载失败时，重新获取角色信息以获取新的 URL
-const handleAvatarError = async(item) => {
-  const characterId = item.info?.uuid
-  if (!characterId || !user.value?.user_id || refreshedIds.has(characterId)) return
-  refreshedIds.add(characterId)
+const itemCharacterUuid = (item) => (item.kind === 'chat'
+  ? (item.raw.info?.uuid || '')
+  : (item.raw.characterUuid || item.raw.character?.uuid || ''))
 
-  try {
-    const res = await queryCharacter({
+const fetchFreshCharacterMedia = (characterUuid) => {
+  if (!characterUuid || !user.value?.user_id) return null
+  const lastRefreshAt = characterMediaRefreshAt.get(characterUuid) || 0
+  if (Date.now() - lastRefreshAt < CHARACTER_MEDIA_REFRESH_COOLDOWN_MS) return null
+  if (!characterMediaRequests.has(characterUuid)) {
+    const request = queryCharacter({
       userId: user.value.user_id,
-      characterId: [characterId]
+      characterId: [characterUuid]
     })
-    const info = Array.isArray(res) ? res[0] : null
-    if (info?.uuid) {
-      characterStore.updateCharacterImages({
-        avatar: info.avatar,
-        cover: info.cover
-      }, item.init?.conversation)
-    }
-  } catch (error) {
-    console.error('refresh avatar url failed:', error)
+      .then((res) => (Array.isArray(res) ? res[0] : null))
+      .catch((error) => {
+        console.error('刷新角色图片地址失败:', error)
+        return null
+      })
+      .finally(() => {
+        // 只合并同角色的并发请求；请求结束后释放 key，下一次签名过期才能重新拉取。
+        if (characterMediaRequests.get(characterUuid) === request) {
+          characterMediaRequests.delete(characterUuid)
+        }
+        // 无论成功失败都进入冷却：成功但新地址仍加载失败时，避免 error 事件反复打接口。
+        characterMediaRefreshAt.set(characterUuid, Date.now())
+      })
+    characterMediaRequests.set(characterUuid, request)
   }
+  return characterMediaRequests.get(characterUuid)
 }
 
-const goHome = () => {
+// 故事会话的头像取自本地保存的角色快照，换到新地址后要一起写回快照，
+// 否则下次打开列表还会拿着过期地址再失败一遍。
+const applyStoryCharacterMedia = (session, info) => {
+  const current = session.character || {}
+  const fresh = {
+    ...current,
+    avatar: info.avatar || current.avatar,
+    cover: info.cover || current.cover,
+    webp_cover: info.webp_cover || current.webp_cover,
+    thumbnail_cover: info.thumbnail_cover || current.thumbnail_cover
+  }
+  session.character = fresh
+  updateStorySessionCharacter(storyScope.value, session.sessionId, fresh).catch((error) => {
+    console.error('保存角色图片地址失败:', error)
+  })
+}
+
+const handleItemAvatarError = async(item) => {
+  const info = await fetchFreshCharacterMedia(itemCharacterUuid(item))
+  if (!info) return
+  if (item.kind === 'chat') {
+    characterStore.updateCharacterImages({
+      avatar: info.avatar,
+      cover: info.cover
+    }, item.raw.init?.conversation)
+    return
+  }
+  // 列表可能在请求期间重建过，按 sessionId 找当前这一条再写入
+  const session = storySessions.value.find((entry) => entry.sessionId === item.sessionId)
+  if (session) applyStoryCharacterMedia(session, info)
+}
+
+const goBack = () => {
   // 手机端浮层模式下，返回箭头只收起列表，不离开聊天页
   if (isMobel.value && setStore.mobileChatGroupOpen) {
     setStore.mobileChatGroupOpen = false
     return
   }
-  const routeLang = typeof route.params.lang === 'string' ? route.params.lang : ''
-  const normalizedLang = resolveSupportedLanguage(routeLang) || getPreferredLanguage()
-  router.replace(`/${normalizedLang}/home`)
+  // 回到进入聊天页之前的页面（搜索页 / 探索页 / 角色页等）；
+  // 没有站内历史时兜底到首页。
+  safeBackNavigate({ router, route, defaultBasePath: 'home' })
 }
 
 const conversationIdOf = (item) => item?.conversation ?? item?.init?.conversation
@@ -207,16 +254,13 @@ const chatGroupArr = computed(() => {
 const storySessions = ref([])
 const storyScope = computed(() => resolveStoryScope(user.value?.user_id))
 
+const setStorySessions = (sessions) => {
+  storySessions.value = Array.isArray(sessions) ? [...sessions] : []
+}
+
 const loadStorySessions = async() => {
   try {
-    const sessions = await listStorySessions(storyScope.value)
-    // 同一角色可能存了多条剧场会话，列表里只显示「最近一次」
-    const latestByCharacter = new Map()
-    sessions.forEach((session) => {
-      const key = session.characterUuid || session.sessionId
-      if (!latestByCharacter.has(key)) latestByCharacter.set(key, session)
-    })
-    storySessions.value = [...latestByCharacter.values()]
+    setStorySessions(await listStorySessions(storyScope.value))
   } catch (error) {
     console.error('加载故事会话失败:', error)
     storySessions.value = []
@@ -279,26 +323,30 @@ const itemDate = (item) => (item.kind === 'chat'
 
 const isActiveItem = (item) => item.kind === 'chat' && item.conversation === characterStore.curConversationId
 
-const handleItemAvatarError = (item) => {
-  if (item.kind === 'chat') handleAvatarError(item.raw)
-}
-
-// 点故事会话＝直接进入该角色最近一次剧场（和故事流里点「開始你的故事」同一条路径）。
-// 注意：列表可能是缓存过的（/chat 是 keepAlive，侧栏不会每次重建），
-// 所以这里再按「该角色最近的有效会话」解析一次，保证和剧场里点进去的是同一条。
+// 点故事会话＝进入列表里这一条具体的 Story。
+// 列表现在按 sessionId 展示所有故事，不能再按角色解析成「最近一次」：
+// 否则点旧 Story 会被静默带到现在的新 Story，看起来就像旧聊天记录没了。
 const openStorySession = async(item) => {
-  let sessionId = item.sessionId
-  try {
-    const latest = await findLatestStorySessionByCharacter(storyScope.value, item.raw.characterUuid)
-    if (latest?.sessionId) sessionId = latest.sessionId
-  } catch (error) {
-    console.error('解析最近故事会话失败:', error)
+  let sessionId = String(item.sessionId || '')
+  if (!sessionId) {
+    try {
+      const latest = await findLatestStorySessionByCharacter(storyScope.value, item.raw.characterUuid, item.raw.character?._id)
+      sessionId = latest?.sessionId || ''
+    } catch (error) {
+      console.error('解析最近故事会话失败:', error)
+    }
   }
+  if (!sessionId) return
+  // 从聊天列表进入剧场时重新开始一条界面 2 返回链，最后回到当前聊天入口。
+  mainStore.resetStorySceneSessions()
   logEvent('chat_open_story_session', { session_id: sessionId })
   router.push({
     name: 'story-scene',
     params: route.params.lang ? { lang: route.params.lang } : {},
-    query: { sessionId }
+    query: {
+      sessionId,
+      returnTo: route.fullPath
+    }
   })
 }
 
@@ -327,7 +375,27 @@ const dateFormate = (date) => {
   }:${minutes < 10 ? '0' + minutes : minutes}`
 }
 
-const clickChat = (item) => {
+const clearStoryChatRoute = async() => {
+  // 切去普通聊天期间先压制 Story 恢复，等路由 query 清完再放开。
+  suppressStoryChatRestore()
+  clearStoryChatHandoff()
+  if (!route.query.storySessionId) return
+  const query = { ...route.query }
+  delete query.storySessionId
+  // 必须等路由真正去掉 storySessionId 再切会话：否则紧接着的 searchChangeChat
+  // 会让恢复 watcher 看到旧 query，又把当前会话抢回 Story。
+  await router.replace({
+    name: 'chat',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query
+  }).catch(() => undefined)
+}
+
+const clickChat = async(item) => {
+  // 从 Story 聊天切回普通聊天时清掉 Story 的恢复标记和路由参数。
+  // 否则浏览器刷新仍会按旧 storySessionId 恢复临时 Story 会话，
+  // 覆盖当前普通聊天选择，表现为普通聊天消息消失。
+  await clearStoryChatRoute()
   if (isMobel.value) {
     // 浮层模式：先切换会话，再收起浮层，让用户直接看到聊天内容。
     // 如果不在浮层里（独立 /chat-sidebar 页面），则跳到聊天页。
@@ -357,17 +425,76 @@ const deleteStoryItem = async(sessionId) => {
   await loadStorySessions()
 }
 
+// 删除某条 Story 后要跳到的「下一条 Story」：删除前先记下它当前所在位置，
+// 删完列表已重算（被删项不在了），从同一位置向后找最近的一条，找不到再向前找。
+const findStorySessionIdNear = (index) => {
+  const list = mergedChats.value
+  if (index < 0) return ''
+  for (let i = index; i < list.length; i += 1) {
+    if (list[i].kind === 'story') return list[i].sessionId
+  }
+  for (let i = Math.min(index, list.length) - 1; i >= 0; i -= 1) {
+    if (list[i].kind === 'story') return list[i].sessionId
+  }
+  return ''
+}
+
+// 删除 Story 是异步的，期间列表和路由都可能变化；
+// 用锁挡住并发删除，避免两条删除流程互相覆盖或跳到已被删掉的会话。
+const deletingStorySessionIds = new Set()
+
+// 直接打开某条 Story 的聊天界面（不是剧场），由聊天页按 query 从故事仓库恢复。
+const openStoryChatMode = async(sessionId) => {
+  if (!sessionId) return
+  clearStoryChatRestoreSuppression()
+  setStore.mobileChatGroupOpen = false
+  await router.push({
+    name: 'chat',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { ...route.query, storySessionId: sessionId }
+  }).catch(() => undefined)
+}
+
 const clickItemDelete = async(item) => {
   if (item.kind === 'story') {
-    const confirmed = await action({
-      title: t('common.warning'),
-      message: t('story.historyDeleteConfirm'),
-      type: 'warn',
-      visible: true,
-      confirmText: t('common.delete')
-    })
-    if (confirmed) await deleteStoryItem(item.sessionId)
-    return
+    const sessionId = String(item.sessionId || '')
+    if (!sessionId || deletingStorySessionIds.size) return
+    deletingStorySessionIds.add(sessionId)
+    try {
+      const confirmed = await action({
+        title: t('common.warning'),
+        message: t('story.historyDeleteConfirm'),
+        type: 'warn',
+        visible: true,
+        confirmText: t('common.delete')
+      })
+      if (!confirmed) return
+
+      // 删的是当前正在看的 Story 时，不能停留在已被删除的聊天界面。
+      const wasActiveStory = String(characterStore.chat?.storySessionId || '') === sessionId
+        || String(route.query.storySessionId || '') === sessionId
+      // 删除前先记下位置：await 期间列表会重算，不能用当时的会话对象再去匹配。
+      const storyIndex = mergedChats.value.findIndex(
+        entry => entry.kind === 'story' && entry.sessionId === sessionId
+      )
+
+      await deleteStoryItem(sessionId)
+
+      if (!wasActiveStory) return
+      // 删除完成后从当前列表重新取「同一位置的下一条」，避免并发时跳到已不存在的会话。
+      const nextStorySessionId = findStorySessionIdNear(storyIndex)
+      if (nextStorySessionId) {
+        await openStoryChatMode(nextStorySessionId)
+        return
+      }
+      // 没有下一条 Story：退出已被删除的 Story 聊天，回到普通聊天。
+      await clearStoryChatRoute()
+      clearStoryChatRestoreSuppression()
+      characterStore.deactivateStoryChat()
+      return
+    } finally {
+      deletingStorySessionIds.delete(sessionId)
+    }
   }
   const confirmed = await action({
     title: t('common.warning'),
@@ -380,25 +507,50 @@ const clickItemDelete = async(item) => {
 }
 
 const clickClear = async() => {
+  // Story 删除期间列表和路由都在变化，此时清空会和删除流程互相覆盖。
+  if (deletingStorySessionIds.size) return
   const confirm = await action({
     title: t('common.delete'),
     message: t('chat.deleteAllConfirm'),
     type: 'confuse'
   })
   if (confirm) {
+    // 先阻止 chat-content 的 Story 恢复 watcher：清空 chatArr 后它可能仍从旧的
+    // storySessionId / handoff 重新挂回当前 Story，会表现为「聊天列表空了，右侧聊天还在」。
+    await clearStoryChatRoute()
     characterStore.clearChat()
+    // 剧场会话存在本地故事库、不在 chatArr 里，必须单独清空；
+    // 否则一键清除后聊天列表仍会显示 STORY 记录。
+    try {
+      await clearStorySessions(storyScope.value)
+      storySessions.value = []
+      mainStore.resetStorySceneSessions()
+    } catch (error) {
+      console.error('清空故事会话失败:', error)
+    }
   }
 }
 
-onMounted(loadStorySessions)
+let stopStoryHistorySubscription = () => undefined
+onMounted(() => {
+  loadStorySessions()
+  stopStoryHistorySubscription = subscribeStorySessions(storyScope.value, setStorySessions)
+})
 // 切账号后历史 scope 会变，重新读一次，避免展示上一个账号的剧场会话
-watch(() => user.value?.user_id, loadStorySessions)
+watch(() => user.value?.user_id, (value, previous) => {
+  if (value === previous) return
+  stopStoryHistorySubscription()
+  stopStoryHistorySubscription = subscribeStorySessions(storyScope.value, setStorySessions)
+  loadStorySessions()
+})
 // /chat 是 keepAlive 的：从剧场回来时组件不会重建，必须在这里重新读，
 // 否则列表里还是旧会话，点进去就和剧场里点的是两回事。
 onActivated(loadStorySessions)
 // 侧栏每次展开也刷新一次（桌面端开关 / 移动端浮层）
 watch(() => setStore.showChatGroup, (open) => { if (open) loadStorySessions() })
 watch(() => setStore.mobileChatGroupOpen, (open) => { if (open) loadStorySessions() })
+
+onBeforeUnmount(() => stopStoryHistorySubscription())
 </script>
 
 <style lang="scss" scoped>

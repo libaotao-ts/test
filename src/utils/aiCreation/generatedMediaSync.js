@@ -77,9 +77,12 @@ const readDeletedMediaRecords = (userId) => {
 
 // 记录「这条媒体已经被删掉」：删除接口成功后就该标记，
 // 否则服务端历史 / 角色相簿接口晚一步更新，卡片会带着坏图重新出现。
-const markGeneratedMediaDeleted = (taskId, userId) => {
+// 角色主页 / 个人中心相册 / 聊天右侧栏三个入口共用这一份标记，
+// 任一入口删除后其余入口也会过滤掉；普通聊天、Story 聊天和 Story 历史不读它，仍正常展示。
+export const markGeneratedMediaDeleted = (taskId, userId) => {
   const id = String(taskId || '')
-  if (!id || !hasStorage()) return
+  if (!id) return false
+  if (!hasStorage()) throw new Error('localStorage is unavailable')
   try {
     const now = Date.now()
     const next = [
@@ -89,8 +92,11 @@ const markGeneratedMediaDeleted = (taskId, userId) => {
       )
     ].slice(0, DELETED_MEDIA_LIMIT)
     localStorage.setItem(deletedMediaStorageKey(userId), JSON.stringify(next))
-  } catch {
-    // 无痕模式等写不进去时忽略：本次会话内已删除的数据也已经从缓存里摘掉了
+    return true
+  } catch (error) {
+    // 让调用方感知写入失败，避免 UI 显示删除成功但刷新后媒体复现。
+    console.warn('[AI创作] 写入媒体删除标记失败:', error)
+    throw error
   }
 }
 
@@ -149,7 +155,7 @@ const buildCharacterMediaCard = (entry, characterId) => {
 }
 
 // 当前用户名下所有角色的本地媒体记录（一个角色一个 key）
-export const readUserCharacterMediaScopes = (userId) => {
+export const readUserCharacterMediaScopes = (userId, options = {}) => {
   if (!hasStorage()) return []
   const prefix = characterMediaKeyPrefix(userId)
   const scopes = []
@@ -161,7 +167,7 @@ export const readUserCharacterMediaScopes = (userId) => {
     }
     keys.forEach(key => {
       const characterId = key.slice(prefix.length)
-      const entries = readCharacterMediaEntries(scopeUserId(userId), characterId)
+      const entries = readCharacterMediaEntries(scopeUserId(userId), characterId, options)
       if (entries.length) scopes.push({ characterId, entries })
     })
   } catch {

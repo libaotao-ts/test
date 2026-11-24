@@ -33,6 +33,7 @@
         <template v-else>
           <div class="dialog-title">{{ mode === 'profile' ? t('persona.profileTitle') : t('persona.nicknameTitle') }}</div>
           <input
+            ref="nameInputRef"
             v-model.trim="name"
             class="dialog-input"
             :placeholder="t('persona.nicknamePlaceholder')"
@@ -56,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -71,6 +72,7 @@ const emit = defineEmits(['close', 'create', 'nickname', 'submit'])
 const { t } = useI18n()
 
 const name = ref('')
+const nameInputRef = ref(null)
 
 const handleClose = () => {
   if (props.submitting) return
@@ -79,12 +81,14 @@ const handleClose = () => {
 
 watch(
   [() => props.visible, () => props.mode],
-  ([visible, mode]) => {
+  async([visible, mode]) => {
     if (!visible) return
     if (mode === 'profile') {
       name.value = props.initialName
     } else if (mode === 'nickname') {
       name.value = ''
+      await nextTick()
+      if (props.visible && props.mode === 'nickname') nameInputRef.value?.focus()
     }
   }
 )

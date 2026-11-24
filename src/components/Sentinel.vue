@@ -77,8 +77,8 @@ const loadMoreWrapper = async() => {
   }
 
   try {
-    await props.loadMore()
     props.setIsLoading(true)
+    await props.loadMore()
 
     // 延迟重新检查，避免立即重复触发, 给DOM更新完成时间
     // nextLoadMoreCheckTimeout = setTimeout(() => {

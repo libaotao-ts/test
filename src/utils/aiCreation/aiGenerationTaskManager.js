@@ -83,7 +83,12 @@ export const createAiGenerationTasks = ({
       return
     }
     const runtime = pollers.get(task.taskId)
-    if (!runtime || runtime.stopped || isDocumentHidden()) return
+    if (!runtime || runtime.stopped) return
+    if (isDocumentHidden()) {
+      // 计时器触发与 visibilitychange 可能竞态；移除运行记录，让恢复逻辑重新注册轮询。
+      stopPolling(task.taskId)
+      return
+    }
 
     try {
       // silent：轮询失败由下面的 catch 分类兜底，不要再弹全局错误弹窗
@@ -191,7 +196,7 @@ export const createAiGenerationTasks = ({
         templateId,
         trigger
       })
-      void refreshUser()
+      // 余额不在这里刷新：统一在进入探索页时同步；钻石不足由后端 403 + action 引导。
       startPolling(aiStore.tasks.find(task => task.clientId === clientId))
     } catch (error) {
       aiStore.patchTask(clientId, { status: TASK_STATUS.FAILED, errorKind: 'submit_error' })

@@ -23,7 +23,7 @@ const TIER_CONFIG_KEYS = ['basic_config', 'premium_config', 'elite_config']
 // 不再每个页面重发一次 remoteconfig。
 // ---------------------------------------------------------------------------
 const subscriptionsConfig = ref(null)
-let inflight = null
+const inflight = null
 let storeSettingCache = null
 let storeSettingInflight = null
 const entitlementCache = new Map()

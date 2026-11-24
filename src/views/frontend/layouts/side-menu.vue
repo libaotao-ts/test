@@ -17,7 +17,7 @@
 
     <div class="sidebar-content" :class="{ 'compact-nav': isCompactNavLocale }" :style="sideStyle">
       <!-- 顶部标签 -->
-      <div class="logo-col pointer" @click="pushRouter('/home')">
+      <div class="logo-col pointer" @click="pushRouter('/home'); isShowSide = false">
         <img src="@/assets/pic/logo.png" :alt="$t('menu.appName')" />
         <span class="logo-text">{{ $t('menu.appName') }}</span>
       </div>
@@ -33,25 +33,28 @@
         <div class="side-menu-item-text">{{ $t('menu.explore') }}</div>
       </div>
 
-      <!-- story -->
-      <!-- <div
-        class="side-menu-item pointer"
-        :class="String(route.name || '').startsWith('story') ? 'active' : ''"
-        @click="pushRouter('/story'); isShowSide = false"
-      >
-        <span class="side-menu-story-icon" aria-hidden="true"></span>
-        <div class="side-menu-item-text">{{ $t('menu.story') }}</div>
-      </div> -->
 
       <!-- chat -->
       <div
         class="side-menu-item pointer"
         :class="route.name === 'chat' || route.name === 'chat-sidebar' ? 'active' : ''"
-        @click="pushRouter('/chat')"
+        @click="pushRouter('/chat'); isShowSide = false"
       >
         <img v-if="route.name === 'chat'" src="@/assets/pic/chaticon-0.png" alt="" />
         <img v-else src="@/assets/pic/chaticon.png" alt="" />
         <div class="side-menu-item-text">{{ $t('chat.chats') }}</div>
+      </div>
+
+
+            <!-- story -->
+      <div
+        class="side-menu-item pointer"
+        :class="String(route.name || '').startsWith('story') ? 'active' : ''"
+        @click="pushRouter('/story'); isShowSide = false"
+        @mouseenter="prefetchStoryRoute()"
+      >
+        <span class="side-menu-story-icon" aria-hidden="true"></span>
+        <div class="side-menu-item-text">{{ $t('menu.story') }}</div>
       </div>
 
       <!-- create -->
@@ -90,7 +93,7 @@
       <!-- contact us -->
       <div
         class="side-menu-item pointer"
-        @click="openContactUs"
+        @click="openContactUs(); isShowSide = false"
       >
         <img src="@/assets/pic/contact_us.png" alt="" style="width: 20px;height: 20px;margin-left: 3px"/>
         <div class="side-menu-item-text">{{ $t('menu.contactUs') }}</div>
@@ -100,7 +103,7 @@
       <div
         class="side-menu-item pointer"
         :class="route.name === 'aboutus-type' ? 'active' : ''"
-        @click="pushRouter('/aboutus/about')"
+        @click="pushRouter('/aboutus/about'); isShowSide = false"
       >
         <img src="@/assets/pic/aboutus.png" alt="" />
         <div class="side-menu-item-text">{{ $t('menu.aboutUs') }}</div>
@@ -129,7 +132,6 @@
 
 <script setup>
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { normalizeLanguage } from '@/i18n'
 import { router } from '@/router'
 import DesktopAppDownloadPopup from '@/components/common/DesktopAppDownloadPopup.vue'
 import { markStrongPromptShown, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
@@ -140,10 +142,11 @@ import { logEvent } from '@/utils/logger'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
+import { prefetchStoryFeed, resolveStoryUserId } from '@/views/frontend/pages/story/storyFeedPrefetch'
 
 useSetFontSize()
 
@@ -163,6 +166,13 @@ const isCompactNavLocale = computed(() => true)
 
 const isMobel = useMediaQuery('(max-width: 767px)')
 const isShowSide = defineModel({ type: Boolean, default: false })
+
+// 抽屉只属于「当前这一次停留」：任何路由跳转后都收起。
+// 各页面是 keep-alive 缓存的，isShowSide 会被一起记住 —— 例如在故事页打开导航后
+// 点「聊天」离开（这一项以前没有重置），下次再点「故事」回来，抽屉会自己弹出来。
+watch(() => route.fullPath, () => {
+  if (isShowSide.value) isShowSide.value = false
+})
 
 // 故事页这类全屏沉浸页面用：桌面端也不让侧栏常驻，始终以抽屉形式滑入滑出，
 // 否则那 200px 会一直压在满屏视频上。
@@ -267,9 +277,7 @@ const pushRouter = (path, query = null) => {
 }
 
 const openAppDownload = () => {
-  const routeLang = typeof route.params.lang === 'string' ? route.params.lang : 'en'
-  const normalizedLang = normalizeLanguage(routeLang)
-  window.open(`/${normalizedLang}/app/`, '_blank')
+  window.open('/app.html', '_blank')
   logEvent('click_download_app', {
     place: 'side_menu'
   })
@@ -284,6 +292,15 @@ const userGemsCount = computed(() => {
   }
   return 'unknown'
 })
+
+const prefetchStoryRoute = () => {
+  const loadStoryRoute = () => import('@/views/frontend/pages/story/story.vue')
+  const userId = resolveStoryUserId(user.value?.user_id)
+  void Promise.allSettled([
+    loadStoryRoute(),
+    prefetchStoryFeed(userId)
+  ])
+}
 
 const bindPopupListeners = () => {
   if (popupListenersBound) {
@@ -390,6 +407,8 @@ onMounted(() => {
 
 onActivated(() => {
   bindPopupListeners()
+  // 从 keep-alive 缓存恢复的页面不带上一次打开的抽屉
+  isShowSide.value = false
 })
 
 onDeactivated(() => {
@@ -698,10 +717,6 @@ onBeforeUnmount(() => {
 
         span:nth-child(1) {
           color: #ffb800;
-        }
-
-        span:nth-child(2) {
-          color: #fff;
         }
       }
 

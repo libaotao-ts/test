@@ -59,7 +59,7 @@
           <span class="add-text">{{ $t('create.add') }}</span>
         </div>
       </div>
-      <div @click="clickEdit(item)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
+      <div @click="clickEdit(item, true)" class="item pointer" v-for="item in sortedPersonaList" :key="item.uuid">
         <img class="pic" :src="item.avatar || item.cover" alt="" @error="handleImgError(item)" />
         <div class="mask"></div>
         <div class="item-info">
@@ -80,7 +80,7 @@
           </div>
         </div>
         <div class="card-btns">
-          <div class="edit-box pointer" @click.stop="clickEdit(item)">
+          <div class="edit-box pointer" @click.stop="clickEdit(item, true)">
             <el-icon>
               <EditPen />
             </el-icon>
@@ -122,7 +122,8 @@
 <script setup>
 import { useCharacterInfo } from '@/store/info/index.ts'
 import { useMainStore } from '@/store/main'
-import { createOc, deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat } from '@/utils/api'
+import { deleteOcCharacter, getCharacterCollection, queryCharacter, updateOcCharacter, userChat } from '@/utils/api'
+import { getCachedCreatedImageTemplates, preloadCreatedImageTemplates } from '@/utils/createTemplateCache'
 import { CREATE_CENTER_LIST_STALE_KEY } from '@/config/constant.ts'
 import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { EditPen } from '@element-plus/icons-vue'
@@ -132,7 +133,7 @@ import { computed, defineEmits, inject, onActivated, onMounted, ref, watch } fro
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { bindDefaultPersonaToConversation, clearPersonaFromAllConversations } from '@/utils/chatPersona'
+import { bindDefaultPersonaToConversation, cacheDefaultPersonaId, clearPersonaFromAllConversations, clearPersonaListCache, refreshPersonaListCache, sortCharactersByRecentEdit, sortPersonaList } from '@/utils/chatPersona'
 import { useRowExpand } from '@/hook/useRowExpand'
 const store = useCharacterInfo()
 const { chatArr } = storeToRefs(store)
@@ -147,18 +148,13 @@ const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
 const personaList = ref([]) // 我的人设（单独从 characterCollection 获取）
-// 默认人设排在最前（紧跟「新增」卡片之后）
-const sortedPersonaList = computed(() => {
-  const list = personaList.value
-  const defaultIx = list.findIndex((p) => p.is_default)
-  if (defaultIx <= 0) return list
-  const sorted = [...list]
-  const [defaultPersona] = sorted.splice(defaultIx, 1)
-  sorted.unshift(defaultPersona)
-  return sorted
-})
+// 默认人设排在最前（紧跟「新增」卡片之后），其余按最近修改时间从新到旧。
+const sortedPersonaList = computed(() => sortPersonaList(personaList.value))
 // 我的创作（仅 OC，过滤掉人设 entity_type === 'profile'）
-const ocList = computed(() => ocUserArr.value.filter((item) => item.entity_type !== 'profile'))
+// 编辑保存过的角色排最前，其余保持接口顺序。
+const ocList = computed(() => sortCharactersByRecentEdit(
+  ocUserArr.value.filter((item) => item.entity_type !== 'profile')
+))
 const targetRef = ref(null)
 const usertargetRef = ref(null)
 const isLoading = ref(false)
@@ -170,6 +166,8 @@ const isUserMore = ref(false)
 const isMore = ref(false)
 // 用户加载
 const userLoading = ref(false)
+// 「我的创作」翻页请求进行中：和 userLoading 分开，避免首屏/后台刷新挡住翻页判断
+const userLoadingMore = ref(false)
 // 模版加载
 const isLoadingMore = ref(false)
 const loading = ref(true)
@@ -210,15 +208,25 @@ watch(route.fullPath, () => {
   checkPersonaShowMore()
 })
 
+const preloadCreateTags = () => preloadCreatedImageTemplates({
+  userId: user.value?.user_id || '',
+  page: 1,
+  entity_type: 'profile'
+}).catch((error) => {
+  console.error('预加载创建标签失败:', error)
+})
+
 onMounted(async() => {
   await mainStore.$hydrate()
   if (user.value) {
+    preloadCreateTags()
     queryOCUser(1)
     queryOC(1)
     fetchPersonaList()
   } else {
     watch(user, async(newValue) => {
       if (newValue) {
+        preloadCreateTags()
         queryOCUser(1)
         queryOC(1)
         fetchPersonaList()
@@ -242,8 +250,19 @@ onMounted(async() => {
 onActivated(() => {
   fetchPersonaList()
   if (route.query.action === 'create') {
-    ocUserArr.value.unshift(JSON.parse(localStorage.getItem('character')))
+    // 只把 OC 插进「我的创作」；人设（entity_type === 'profile'）属于「我的人设」，
+    // 由上面的 fetchPersonaList 重新拉取展示。旧版本会把新建人设一并插进这里，
+    // 于是刷新后（服务端列表不含人设）卡片又消失。
+    let created = null
+    try {
+      created = JSON.parse(localStorage.getItem('character') || 'null')
+    } catch {
+      created = null
+    }
     localStorage.removeItem('character')
+    if (created && created.entity_type !== 'profile') {
+      ocUserArr.value.unshift(created)
+    }
     router.replace({ path: route.path })
     // queryOCUser(userMorePage.value)
   } else if (route.query.action === 'edit') {
@@ -259,13 +278,26 @@ onActivated(() => {
   checkPersonaShowMore()
 })
 
+// 追加分页数据时按 uuid 去重：服务端分页在并发或数据变动时可能把同一张卡
+// 放进相邻页，刷新请求也可能夹在两次翻页之间返回，直接 concat 会出现重复卡片。
+const appendUniqueByUuid = (list, additions) => {
+  const seen = new Set(list.map((item) => String(item?.uuid || '')).filter(Boolean))
+  const next = additions.filter((item) => {
+    const uuid = String(item?.uuid || '')
+    return !uuid || !seen.has(uuid)
+  })
+  return list.concat(next)
+}
+
 // 获取OC数据
 const queryOC = async(page = 1) => {
   try {
-    const res = await createOc({
+    const params = {
       userId: user.value?.user_id,
       page
-    })
+    }
+    const cached = page === 1 ? getCachedCreatedImageTemplates(params) : null
+    const res = cached || await preloadCreatedImageTemplates(params)
 
     const characters = res.role_templates?.characters || []
 
@@ -273,11 +305,12 @@ const queryOC = async(page = 1) => {
       if (page === 1) {
         ocArr.value = characters
       } else {
-        ocArr.value = ocArr.value.concat(characters)
+        ocArr.value = appendUniqueByUuid(ocArr.value, characters)
       }
 
       isMore.value = res.role_templates.has_more
-      morePage.value = res.role_templates.page
+      // 后端没带 page 时退回本次请求的页码，避免下一次拼出 NaN
+      morePage.value = Number(res.role_templates.page) || page
     } else {
       if (page === 1) {
         ocArr.value = []
@@ -326,7 +359,7 @@ const queryOCUser = async(page = 1) => {
       if (page === 1) {
         ocUserArr.value = characters
       } else {
-        ocUserArr.value = ocUserArr.value.concat(characters)
+        ocUserArr.value = appendUniqueByUuid(ocUserArr.value, characters)
       }
 
       isUserMore.value = Boolean(res?.has_more ?? res?.hasMore)
@@ -342,6 +375,7 @@ const queryOCUser = async(page = 1) => {
     console.error(error)
   } finally {
     userLoading.value = false
+    userLoadingMore.value = false
     loading.value = false
   }
 }
@@ -394,15 +428,17 @@ const deleteOC = async(uuid) => {
 }
 
 // 加载更多数据的函数
+// 底部哨兵在滚动、图片懒加载、加载圈插入时都会反复触发回调；
+// 必须用「翻页请求进行中」的标记挡住重复请求，否则弱网下上一页还没回来，
+// 同一个 page 会被并发请求多次（列表里出现重复卡片）。
 const loadMoreData = async() => {
-  if (isUserMore.value) {
-    if (isLoading.value) return
+  if (isUserMore.value && !userLoadingMore.value) {
+    userLoadingMore.value = true
     userLoading.value = true
     queryOCUser(userMorePage.value + 1)
   }
 
-  if (isMore.value) {
-    if (isLoading.value) return
+  if (isMore.value && !isLoadingMore.value) {
     isLoadingMore.value = true
     queryOC(morePage.value + 1)
   }
@@ -451,6 +487,10 @@ const setDefaultPersona = async(item) => {
       ...p,
       is_default: p.uuid === item.uuid
     }))
+    // 记下新的默认人设：列表接口没回 is_default 时，各页面的排序靠它兜底
+    cacheDefaultPersonaId(item.uuid)
+    clearPersonaListCache(user.value?.user_id)
+    await refreshPersonaListCache(user.value?.user_id)
     ElMessage.success(t('persona.setDefaultSuccess'))
   } catch (error) {
     console.error('设为默认人设失败:', error)
@@ -489,6 +529,10 @@ const clickDelete = async(data, isPersona = false) => {
     })
     if (result) {
       await deleteOC(data.uuid)
+      if (isPersona) {
+        clearPersonaListCache(user.value?.user_id)
+        await refreshPersonaListCache(user.value?.user_id)
+      }
       // 删除后清理各会话的记录，使这些会话回落到默认人设
       clearPersonaFromConversations(data.uuid)
       personaList.value = personaList.value.filter((item) => item.uuid !== data.uuid)
@@ -505,7 +549,9 @@ const clickDelete = async(data, isPersona = false) => {
 // 点击编辑：列表接口（characterCollection）只返回摘要字段，而编辑页要用完整资料
 // （简介 / 性格 / 背景 / 对话风格 / 可见性 …），所以先按 uuid 拉一次完整角色再进编辑页；
 // 拉取失败时回落到列表项，至少 uuid / 名字还在，不至于点不动。
-const clickEdit = async(data) => {
+// 人设列表进来时显式标记 entity_type：详情接口不一定返回这个字段，
+// 丢了它编辑页会把「人设」当成普通角色，重新露出开场白等 OC 专属字段。
+const clickEdit = async(data, isPersonaEdit = false) => {
   const uuid = String(data?.uuid || data?.character_id || '')
   if (!uuid) return
 
@@ -521,10 +567,15 @@ const clickEdit = async(data) => {
       characterId: [uuid]
     })
     const info = Array.isArray(res) ? res[0] : null
-    store.curClone = info?.uuid ? info : { ...data, uuid }
+    store.curClone = {
+      ...data,
+      ...(info?.uuid ? info : {}),
+      uuid,
+      ...(isPersonaEdit ? { entity_type: 'profile' } : {})
+    }
   } catch (error) {
     console.error('获取角色详情失败:', error)
-    store.curClone = { ...data, uuid }
+    store.curClone = { ...data, uuid, ...(isPersonaEdit ? { entity_type: 'profile' } : {}) }
   } finally {
     loading.close()
   }

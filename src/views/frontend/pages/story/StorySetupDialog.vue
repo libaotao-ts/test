@@ -1,61 +1,92 @@
 <template>
-  <div class="story-setup" role="dialog" aria-modal="true">
+  <div class="story-setup" :class="{ 'is-rtl': isRtl, 'is-auto': autoEnter }" role="dialog" aria-modal="true">
+    <!-- autoEnter（桌面端点「開始你的故事」直接进场）只借这个组件建会话，
+         不渲染设定页的信息卡：否则会先闪一下设定页的布局，再切到剧场，
+         看起来就是图片和文字整体下移一下。背景沿用角色视频，只叠一个加载层。 -->
     <!-- 角色图铺满整屏当背景，不再塞在卡片里的框中。
          用 <img> 而不是 CSS background-image：这样才有 error 事件可以兜底 -->
-    <img class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
-    <div class="story-setup-scrim"></div>
+    <img v-if="!mediaVideo" class="story-setup-bg" :src="backgroundSrc" alt="" @error="onBgError" />
+    <video
+      v-else
+      class="story-setup-bg story-setup-video"
+      :src="mediaVideo"
+      :poster="backgroundSrc"
+      autoplay
+      muted
+      loop
+      playsinline
+      webkit-playsinline
+      @error="onVideoError"
+    ></video>
 
-    <div class="story-setup-panel">
-      <div class="story-setup-top">
-        <button class="story-setup-back pointer" type="button" :aria-label="$t('common.close')" @click="onClose">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
+    <template v-if="!autoEnter">
+      <div class="story-setup-scrim"></div>
 
-        <img class="story-setup-avatar" :src="avatarSrc" alt="" @error="onAvatarError" />
+      <div class="story-setup-panel">
+        <div class="story-setup-top">
+          <button class="story-setup-back pointer" type="button" :aria-label="$t('common.close')" @click="onClose">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
 
-        <div class="story-setup-names">
-          <div class="story-setup-name">{{ name }}</div>
-          <div class="story-setup-sub">{{ $t('story.settings') }}</div>
-        </div>
-      </div>
+          <img class="story-setup-avatar" :src="avatarSrc" alt="" @error="onAvatarError" />
 
-      <div class="story-setup-body">
-        <div class="story-setup-card">
-          <div class="story-setup-tag">{{ $t('story.setupTitle') }}</div>
-          <h2 v-if="name" class="story-setup-title">{{ name }}</h2>
-
-          <div v-if="personality.length" class="story-setup-chips">
-            <span v-for="tag in personality" :key="tag" class="story-setup-chip">{{ tag }}</span>
+          <div class="story-setup-names">
+            <div class="story-setup-name">{{ name }}</div>
+            <div class="story-setup-sub">{{ $t('story.settings') }}</div>
           </div>
+        </div>
 
-          <section v-if="bio" class="story-setup-section">
-            <div class="story-setup-label">{{ $t('story.bioLabel') }}</div>
-            <p class="story-setup-text">{{ bio }}</p>
-          </section>
+        <div class="story-setup-body">
+          <div class="story-setup-card">
+            <!-- <div class="story-setup-tag">{{ $t('story.setupTitle') }}</div>
+            <h2 v-if="name" class="story-setup-title">{{ name }}</h2> -->
 
-          <section v-if="greeting" class="story-setup-section">
-            <div class="story-setup-label">{{ $t('story.greetingLabel') }}</div>
-            <p class="story-setup-text">{{ greeting }}</p>
-          </section>
+            <div v-if="personality.length" class="story-setup-chips">
+              <span v-for="tag in personality" :key="tag" class="story-setup-chip">{{ tag }}</span>
+            </div>
 
-          <!-- description 是结构化的角色档案（Name/Age/Personality/Background…），
-               通常最长，放最后；纯文本渲染，靠 white-space: pre-wrap 保留原本的换行 -->
-          <section v-if="description" class="story-setup-section">
-            <div class="story-setup-label">{{ $t('story.descriptionLabel') }}</div>
-            <p class="story-setup-text">{{ description }}</p>
-          </section>
+            <section v-if="bio" class="story-setup-section">
+              <div class="story-setup-label">{{ $t('story.bioLabel') }}</div>
+              <p class="story-setup-text">{{ bio }}</p>
+            </section>
+
+            <section v-if="greeting" class="story-setup-section">
+              <div class="story-setup-label">{{ $t('story.greetingLabel') }}</div>
+              <p class="story-setup-text">{{ greeting }}</p>
+            </section>
+
+            <!-- description 是结构化的角色档案（Name/Age/Personality/Background…），
+                 通常最长，放最后；纯文本渲染，靠 white-space: pre-wrap 保留原本的换行 -->
+            <!-- <section v-if="description" class="story-setup-section">
+              <div class="story-setup-label">{{ $t('story.descriptionLabel') }}</div>
+              <p class="story-setup-text">{{ description }}</p>
+            </section> -->
+          </div>
+        </div>
+
+        <div class="story-setup-footer">
+          <p v-if="error" class="story-setup-error">{{ error }}</p>
+          <button class="story-setup-enter pointer" type="button" :disabled="loading" @click="onEnter">
+            {{ loading ? $t('story.preparing') : $t('story.enterTheater') }}
+          </button>
         </div>
       </div>
+    </template>
 
-      <div class="story-setup-footer">
-        <p v-if="error" class="story-setup-error">{{ error }}</p>
-        <button class="story-setup-enter pointer" type="button" :disabled="loading" @click="onEnter">
-          {{ loading ? $t('story.preparing') : $t('story.enterTheater') }}
+    <div v-else class="story-setup-auto" role="status" aria-live="polite">
+      <template v-if="error">
+        <p class="story-setup-auto-error">{{ error }}</p>
+        <button class="story-setup-auto-close pointer" type="button" @click="onClose">
+          {{ $t('common.close') }}
         </button>
-      </div>
+      </template>
+      <template v-else>
+        <span class="story-setup-auto-spinner" aria-hidden="true"></span>
+        <p>{{ $t('story.preparing') }}</p>
+      </template>
     </div>
   </div>
 </template>
@@ -71,29 +102,32 @@ import {
   resolveStoryScope,
   saveStorySession
 } from '@/utils/story/storySessionRepository'
-import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { useCharacterInfo } from '@/store/info/index.ts'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getStorePath } from '@/utils/storeEntry'
+import { ensurePersonaBeforeStory } from '@/utils/persona'
 import { resolveStoryModel } from './useStoryModel'
 
 const props = defineProps({
   // randomCharacters 返回的那个角色对象
-  character: { type: Object, default: null }
+  character: { type: Object, default: null },
+  // 桌面端简介栏已经展示过设置内容，点击进入时直接创建/恢复剧场会话。
+  autoEnter: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close'])
 
-useSetFontSize()
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const mainStore = useMainStore()
+const characterStore = useCharacterInfo()
 const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 
@@ -110,6 +144,9 @@ const goToStoreFromAction = () => {
 }
 
 const loading = ref(false)
+// 路由按语言在 afterEach 里设置 html[dir]；弹窗晚于导航挂载，这里直接读即可。
+// 宽屏「左图右文」用逻辑属性镜像，只有渐变方向需要这个标记（CSS 渐变没有逻辑方向）。
+const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
 const error = ref('')
 
 // 关掉弹窗 / 重新发起时自增。在飞的响应回来发现 token 变了就丢弃，
@@ -124,8 +161,15 @@ const coverSrc = computed(() => {
   const c = props.character || {}
   return c.cover || c.webp_cover || c.thumbnail_cover || c.avatar || IMG_DEFAULT
 })
+const videoFailed = ref(false)
+const mediaVideo = computed(() => (videoFailed.value ? '' : props.character?.video || ''))
 watch(coverSrc, (v) => { backgroundSrc.value = v || IMG_DEFAULT }, { immediate: true })
 const onBgError = () => { backgroundSrc.value = IMG_DEFAULT }
+const onVideoError = () => { videoFailed.value = true }
+watch(
+  () => [props.character?.uuid, props.character?.video],
+  () => { videoFailed.value = false }
+)
 
 const avatarSrc = ref(IMG_DEFAULT)
 const avatarSrcRaw = computed(() => {
@@ -151,18 +195,31 @@ const onEnter = async() => {
   if (loading.value || !props.character?.uuid) return
 
   loading.value = true
-  error.value = ''
   const token = ++requestToken
 
   try {
+    // 建会话会调用一次 userChat；先确认昵称/人设，没设置完就不要把这次 chat 打出去。
+    const canEnter = await ensurePersonaBeforeStory({
+      userId: user.value?.user_id,
+      character: props.character,
+      owner: 'setup'
+    })
+    if (token !== requestToken) return
+    if (!canEnter) return
+    error.value = ''
+
     const scope = resolveStoryScope(user.value?.user_id)
 
     // 进弹窗后、真正建会话前再查一次：从 feed 点进来时已经查过，但用户可能在弹窗停留期间
     // 另一个标签页/入口已经为该角色建过会话，这里挡住「重复建会话」。
-    const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid)
+    const existing = await findLatestStorySessionByCharacter(scope, props.character.uuid, props.character._id)
     if (token !== requestToken) return
     if (existing?.sessionId) {
-      goToScene(existing.sessionId)
+      // 先把目标记录交给新剧场实例，让它不用等 IndexedDB 再渲染。
+      setStore.storyScenePendingRecord = existing
+      // 先等导航落地再关弹窗：提前关掉会先露出 story 流的原页面（左侧视频 + 右侧简介），
+      // 再切到剧场，看起来就是两个页面同时「移动」了一下。
+      await goToScene(existing.sessionId)
       emit('close')
       return
     }
@@ -178,7 +235,8 @@ const onEnter = async() => {
       },
       // silent：失败在弹窗里内联提示。全局错误弹窗没有重试入口，
       // 弹出来只会盖住这个弹窗。
-      { silent: true }
+      // forceNonStream：剧场的建场请求同样不请求流式，和 StoryScene 保持一致。
+      { silent: true, forceNonStream: true }
     )
 
     if (parseActionParams(res?.action).type === 'store') {
@@ -191,14 +249,31 @@ const onEnter = async() => {
     const sessionId = createStorySessionId()
     const openingMessage = res?.message || null
     const openingImage = res?.image || res?.message?.image || ''
+    // 和普通聊天一致：全局开启期间新建的 Story，自己的模型/记忆上限就是当时的
+    // 全局值。关闭全局后显示的是这份值，而不是默认值。
+    const globalModelId = String(characterStore.allCharactersModelId || '').trim()
+    const globalMemoryLimit = Number(characterStore.allCharactersMemoryLimit || 0)
+    const followsGlobal = Boolean(globalModelId && globalMemoryLimit > 0)
+    if (res?.conversation) {
+      characterStore.clearConversationGlobalModelDisabled(res.conversation)
+      if (followsGlobal) {
+        characterStore.setConversationModel(globalModelId, res.conversation, false)
+        characterStore.setConversationMemoryLimit(globalMemoryLimit, res.conversation, false)
+      }
+    }
     const sessionRecord = createStorySessionRecord({
       scope,
       userId: user.value?.user_id,
       sessionId,
       character: props.character,
       conversationId: res?.conversation || '',
-      model,
+      model: followsGlobal ? globalModelId : model,
+      baseModel: followsGlobal ? globalModelId : '',
+      baseMemoryLimit: followsGlobal ? globalMemoryLimit : 0,
+      memoryLimit: followsGlobal ? globalMemoryLimit : 0,
       topic: Array.isArray(res?.topic) ? res.topic : [],
+      // 新故事是否一开始就套用全局模型；进入故事时据此恢复套用状态
+      settings: { storyModelAppliesGlobal: followsGlobal },
       opening: openingMessage ? { ...openingMessage, image: openingImage } : { content: '', image: openingImage }
     })
     await saveStorySession(scope, sessionRecord)
@@ -212,7 +287,11 @@ const onEnter = async() => {
       model
     }
 
-    goToScene(sessionId)
+    // 和上面恢复历史的路径一样：导航完成后再关弹窗，避免先闪回 story 流。
+    await goToScene(sessionId)
+    // 进入剧场后关闭父页面里缓存的设定弹窗；否则从剧场返回 Story 流时，
+    // 被 keep-alive 保留的 story.vue 会再次显示旧的设定页。
+    emit('close')
   } catch (err) {
     console.error('开始故事失败:', err)
     if (token === requestToken) error.value = t('story.createFailed')
@@ -220,6 +299,29 @@ const onEnter = async() => {
     if (token === requestToken) loading.value = false
   }
 }
+
+// 补完昵称/人设后，自动继续刚才被拦下的进场请求
+watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
+  if (!value || value === oldValue) return
+  if (setStore.pendingStoryEntryOwner !== 'setup') return
+  if (String(setStore.pendingStoryCharacterId) !== String(props.character?.uuid || '')) return
+  setStore.pendingStoryCharacter = null
+  setStore.pendingStoryCharacterId = ''
+  setStore.pendingStoryEntryOwner = ''
+  // 已经离开故事流/剧场：不续跳（keep-alive 下这个 watcher 仍然活着）
+  if (route.name !== 'story' && route.name !== 'story-scene') return
+  void onEnter()
+})
+
+onMounted(() => {
+  if (props.autoEnter) onEnter()
+})
+
+onBeforeUnmount(() => {
+  // 外部直接卸载弹窗（不是点关闭）时也要让在途的建会话请求失效，
+  // 避免请求回来后在已卸载的组件上继续改状态或跳路由。
+  requestToken += 1
+})
 
 const onClose = () => {
   requestToken += 1
@@ -241,6 +343,48 @@ const onClose = () => {
     background: #000;
   }
 
+  // 桌面端 autoEnter：不画设定页（角色图/信息卡），只在 feed 上盖一层加载遮罩，
+  // 避免「设定页布局 → 剧场布局」切换时图片和文字跳一下。
+  .story-setup.is-auto {
+    background: transparent;
+  }
+  .story-setup.is-auto .story-setup-bg {
+    display: none;
+  }
+  .story-setup-auto {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    background: rgba(8, 7, 12, 0.5);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: calc(14 / 16 * 1rem);
+    text-align: center;
+  }
+  .story-setup-auto-spinner {
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    border-top-color: #ffef63;
+    border-radius: 50%;
+    animation: story-setup-auto-spin 0.8s linear infinite;
+  }
+  @keyframes story-setup-auto-spin {
+    to { transform: rotate(360deg); }
+  }
+  .story-setup-auto-error { margin: 0; color: #ff9b9b; }
+  .story-setup-auto-close {
+    padding: 0.55rem 1.1rem;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #fff;
+  }
+
   // 桌面端把内容收在居中的一列里，否则一行文字会横跨 1440px，很难读
   .story-setup-panel {
     position: relative;
@@ -251,18 +395,28 @@ const onClose = () => {
     flex-direction: column;
 
     @media (min-width: 768px) {
-      max-width: calc(600 / 16 * 1rem);
+      width: 66.6667%;
+      max-width: none;
+      // 逻辑方向：LTR 时面板在右、RTL 时面板在左（图片镜像到右侧）
+      margin-inline-start: 33.3333%;
+      background: rgba(10, 9, 15, 0.96);
     }
   }
 
   .story-setup-bg {
     position: absolute;
     top: 0;
-    left: 0;
-    width: 100%;
+    inset-inline-start: 0;
+    width: 33.3333%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
+    // 和剧场左侧大图（StoryScene 的 .story-scene-bg）用同一个取景：
+    // 点「進入劇場」时图不会上下跳一下
+    object-position: center 20%;
+
+    @media (max-width: 767px) {
+      width: 100%;
+    }
   }
 
   // 压暗，保证上面卡片里的文字都读得清
@@ -279,6 +433,18 @@ const onClose = () => {
       rgba(8, 6, 14, 0.88) 70%,
       rgba(8, 6, 14, 0.95) 100%
     );
+
+    @media (min-width: 768px) {
+      inset-inline-start: 33.3333%;
+      background: linear-gradient(to right, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
+    }
+
+    // 阿拉伯语下遮罩盖住左半屏，渐变方向跟着翻：贴着图片的一侧透明、向面板一侧变暗
+    @media (min-width: 768px) {
+      .story-setup.is-rtl & {
+        background: linear-gradient(to left, rgba(8, 6, 14, 0.08), rgba(8, 6, 14, 0.96) 18%);
+      }
+    }
   }
 
   .story-setup-top {
@@ -306,6 +472,27 @@ const onClose = () => {
       svg {
         width: 100%;
         height: 100%;
+      }
+
+      // 桌面端是「左图右文」：返回键放到角色图左上角（和剧场里的返回键同一个位置），
+      // 不再挤在右侧文字的标题栏里。fixed 是相对视口的，不受右侧面板的盒子影响。
+      @media (min-width: 768px) {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+        // 跟随图片所在的一侧：LTR 在左、RTL 在右
+        inset-inline-start: 1.5rem;
+        z-index: 3;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.42);
+        backdrop-filter: blur(8px);
+
+        svg {
+          width: 70%;
+          height: 70%;
+        }
       }
     }
 
@@ -466,5 +653,37 @@ const onClose = () => {
         cursor: default;
       }
     }
+  }
+
+  // 手机端字号兜底：useSetFontSize 把根字号压到 10px 上下，
+  // 上面 calc(n / 16 * 1rem) 写法的正文实际只有 10px 左右，设定页读起来很吃力。
+  // 这里只覆盖字号（间距/布局继续用 rem），桌面端保持原来的随视口缩放。
+  @media (max-width: 767px) {
+    .story-setup-top {
+      .story-setup-name { font-size: 17px; }
+      .story-setup-sub { font-size: 13px; }
+    }
+
+    .story-setup-card {
+      .story-setup-tag { font-size: 13px; }
+      .story-setup-title { font-size: 28px; }
+      .story-setup-chip { font-size: 13px; }
+
+      .story-setup-section {
+        .story-setup-label { font-size: 13px; }
+
+        .story-setup-text {
+          font-size: 16px;
+          line-height: 1.7;
+        }
+      }
+    }
+
+    .story-setup-footer {
+      .story-setup-error { font-size: 13px; }
+      .story-setup-enter { font-size: 17px; }
+    }
+
+    .story-setup-auto { font-size: 14px; }
   }
 </style>

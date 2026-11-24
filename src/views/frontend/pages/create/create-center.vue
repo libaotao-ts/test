@@ -5,96 +5,178 @@
     <side-menu class="sidebar-menu"></side-menu>
 
     <div class="create-center-container" :class="[isBleow ? 'create-center-container-bleow' : '']">
-      <!-- 顶部栏 -->
       <div class="top-message">
-        <img
-          @click="safeBack()"
-          class="back-arrow pointer"
-          src="@/assets/pic/back-arrow.png"
-          alt=""
-        />
+        <button type="button" class="top-back pointer" @click="safeBack()" :aria-label="$t('common.back')">
+          <img src="@/assets/pic/back-arrow.png" alt="" />
+        </button>
+      </div>
+      <div class="create-hero">
+        <h1>{{ $t(isPersona ? 'create.personaBannerTitle' : 'create.bannerTitle') }}</h1>
+        <p>{{ $t(isPersona ? 'create.personaBannerSubtitle' : 'create.bannerSubtitle') }}</p>
+      </div>
+      <!-- 填写进度：下滑时吸顶显示，回到顶部时回到标题下方正常排列 -->
+      <div
+        ref="progressWrapRef"
+        class="create-progress-wrap"
+        :class="{ 'is-stuck': progressStuck }"
+      >
+        <div class="create-progress" :aria-label="$t('create.progressLabel')">
+          <span
+            v-for="(completed, index) in sectionProgress"
+            :key="index"
+            :class="{ active: completed }"
+          ></span>
+        </div>
       </div>
       <!-- 创造盒子 -->
       <div class="create-center-box">
-        <!-- 角色名 -->
-        <div class="create-title">
-          <div class="create-text">{{ isPersona ? $t('create.personaName') : $t('create.characterName') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-input">
-          <input
-            type="text"
-            :placeholder="$t('create.characterNamePlaceholder')"
-            class="form-control"
-            maxlength="50"
-            v-model="name"
-          />
-          <div class="input-count">{{ name ? name.length : 0 }}/50</div>
-        </div>
+        <section class="form-card basic-card">
+          <div class="form-section-heading">
+            <span class="section-number">01</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaBasicInfo' : 'create.characterBasicInfo') }}</h2></div>
+          </div>
 
-        <!-- 角色性别 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.genderImmutable') }}</div>
-          <img src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-gender">
-          <div class="create-gender-item pointer" @click="gender = 'male'">
-            <div class="doat" :class="gender === 'male' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'male'"><Select /></el-icon>
-            </div>
-            <div class="gender-item-name">{{ $t('create.male') }}</div>
+        <div class="basic-fields">
+        <!-- 角色名 -->
+        <div class="basic-field name-field">
+          <div class="create-title">
+            <div class="create-text">{{ isPersona ? $t('create.personaName') : $t('create.characterName') }}<span class="required-mark" aria-hidden="true">*</span></div>
+            <img src="@/assets/pic/star.png" alt="" />
           </div>
-          <div class="create-gender-item pointer" @click="gender = 'female'">
-            <div class="doat" :class="gender === 'female' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'female'"><Select /></el-icon>
+          <div class="create-input">
+            <input
+              type="text"
+              :placeholder="$t(isPersona ? 'create.personaNamePlaceholder' : 'create.characterNamePlaceholder')"
+              class="form-control"
+              maxlength="50"
+              v-model="name"
+            />
+            <div class="name-input-tools">
+              <button
+                type="button"
+                class="random-name-btn pointer"
+                @click="randomizeName"
+              >
+                <img src="@/assets/images/create/dice.png" alt="" />
+              </button>
+              <div class="input-count">{{ name ? name.length : 0 }}/50</div>
             </div>
-            <div class="gender-item-name">{{ $t('create.female') }}</div>
-          </div>
-          <div class="create-gender-item pointer" @click="gender = 'non-binary'">
-            <div class="doat" :class="gender === 'non-binary' ? 'active' : ''">
-              <el-icon size="10" color="#000" v-if="gender === 'non-binary'"><Select /></el-icon>
-            </div>
-            <div class="gender-item-name">{{ $t('create.nonBinary') }}</div>
           </div>
         </div>
 
         <!-- 角色年龄 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.characterAge') }}</div>
+        <div class="basic-field age-field">
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.characterAge') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-input">
+            <input
+              type="number"
+              :placeholder="isBleow ? $t('create.characterAge') : $t('create.agePlaceholder')"
+              class="form-control"
+              min="1"
+              max="150"
+              v-model="age"
+            />
+          </div>
+        </div>
+
+        <!-- 角色性别 -->
+        <div class="basic-field gender-field">
+          <div class="create-title">
+            <div class="create-text gender-heading-text">
+              <span>{{ $t('create.gender') }}</span>
+              <!-- <small>({{ $t('create.genderImmutableHint') }})</small> -->
+              <span class="required-mark" aria-hidden="true">*</span>
+            </div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-gender">
+            <div
+              v-for="option in genderOptions"
+              :key="option.value"
+              class="create-gender-item pointer"
+              @click="gender = option.value"
+            >
+              <div class="doat" :class="gender === option.value ? 'active' : ''">
+                <el-icon size="10" color="#000" v-if="gender === option.value"><Select /></el-icon>
+              </div>
+              <div class="gender-item-name">{{ option.label }}</div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        </section>
+
+        <!-- 图片视觉与上传 -->
+        <section class="form-card visual-card">
+          <div class="form-section-heading">
+            <span class="section-number">02</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaPhotoFeature' : 'create.characterPhotoFeature') }}</h2></div>
+          </div>
+        <!-- 图片风格：角色和人设创建时可选，编辑时不显示；放在角色照片上方 -->
+        <template v-if="!isEditMode && !isEdit && shouldShowImageStyle">
+          <div class="create-title">
+            <div class="create-text">{{ $t('aiCreation.style') }}<span class="required-mark" aria-hidden="true">*</span></div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <!-- 风格说明放在标题下面、图片卡片上面 -->
+          <div class="create-tips create-style-tips">
+            {{ $t('create.styleSelectionTips') }}
+          </div>
+          <div v-if="!styleOptionsLoaded" class="create-style-skeleton-list" aria-hidden="true">
+            <div v-for="index in 4" :key="index" class="create-style-skeleton-item">
+              <span class="create-style-skeleton-image"></span>
+              <span class="create-style-skeleton-name"></span>
+            </div>
+          </div>
+          <div v-else ref="styleListRef" class="create-style-list" role="listbox" :aria-label="$t('aiCreation.style')" @wheel="handleStyleWheel">
+            <button
+              v-for="style in availableStyles"
+              :key="style.id"
+              type="button"
+              role="option"
+              class="create-style-item pointer"
+              :class="{ active: selectedStyleId === style.id }"
+              :aria-selected="selectedStyleId === style.id"
+              @click="selectedStyleId = style.id"
+            >
+              <img
+                v-if="style.image"
+                class="create-style-image"
+                :src="style.image"
+                alt=""
+                loading="lazy"
+              />
+              <span v-else class="create-style-image create-style-image-fallback" aria-hidden="true">
+                {{ style.name.slice(0, 1) }}
+              </span>
+              <span class="create-style-name">{{ style.name }}</span>
+            </button>
+          </div>
+        </template>
+        <!-- 照片必填标题：同时覆盖上传照片 / AI 生图 / 图生文区域 -->
+        <div class="create-title photo-title-row">
+          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
+          <!-- 图生文入口：紧跟在「角色照片」标题后面 -->
+          <button
+            v-if="!isEdit"
+            type="button"
+            class="image-to-text-action"
+            data-testid="image-to-text"
+            :aria-label="t('create.imageToTextHint')"
+            @click="openImageToText"
+          >
+            <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
+            {{ t('create.imageToTextHint') }}
+          </button>
         </div>
-        <div class="create-input">
-          <input
-            type="number"
-            :placeholder="$t('create.agePlaceholder')"
-            class="form-control"
-            min="1"
-            max="150"
-            v-model="age"
-          />
-        </div>
-
-        <!-- 图片生成文字 -->
-        <button
-          v-if="!isEdit"
-          type="button"
-          class="image-to-text-btn pointer"
-          data-testid="image-to-text"
-          @click="openImageToText"
-        >
-          <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
-          <strong>{{ t('create.imageToText') }}</strong>
-          <small>{{ t('create.imageToTextHint') }}</small>
-        </button>
-
-        <!-- 角色图片 -->
-        <div class="create-title">
-          <div class="create-text">{{ isPersona ? $t('create.personaPhoto') : $t('create.characterPhoto') }}</div>
-          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
-        </div>
-        <div class="create-info">
+        <!-- <div class="create-info">
           {{ $t('create.photoFormatTips') }}
-        </div>
+        </div> -->
         <div class="create-tips">
           {{ $t('create.uploadPolicyTips') }}
         </div>
@@ -152,21 +234,29 @@
             @click="openAiCreation"
           >
             <span class="generate-with-ai-icon" aria-hidden="true">✦</span>
-            <strong>{{ t('create.generateWithAi') }}</strong>
-            <small>{{ t('create.openAiCreation') }}</small>
+            <strong>{{ t('create.textToImage') }}</strong>
+            <small>{{ t('create.textToImageHint') }}</small>
           </button>
           </div>
         </div>
+        </section>
 
         <!-- 角色标签 -->
+        <section class="form-card settings-card">
+          <div class="form-section-heading">
+            <span class="section-number">03</span>
+            <div><h2>{{ $t(isPersona ? 'create.personaSettings' : 'create.characterSettings') }}</h2></div>
+          </div>
+        <!-- 标签必填标题 -->
         <div class="create-title">
-          <div class="create-text">{{ isPersona ? $t('create.personaTags') : $t('create.characterTags') }}</div>
+          <div class="create-text">{{ isPersona ? $t('create.personaTags') : $t('create.characterTags') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
         </div>
+        <!-- 标签说明放在卡片外，和「角色標籤」标题同一列 -->
+        <div class="create-tags-title">
+          {{ $t('create.tagsPrompt') }}
+        </div>
         <div class="create-tags">
-          <div class="create-tags-title">
-            {{ $t('create.tagsPrompt') }}
-          </div>
           <div class="create-tags-group">
             <div v-for="i in tags" :key="i" class="tags-group-item pointer">
               <el-icon @click="removeTag(i)">
@@ -175,7 +265,6 @@
               {{ i }}
             </div>
           </div>
-          <div class="create-add-tags pointer" @click="clickAddTags">+ {{ $t('create.addTags') }}</div>
           <div class="create-tags-input">
             <input
               v-model="manualTag"
@@ -187,43 +276,94 @@
             />
             <div class="tags-manual-add pointer" @click="addManualTag">{{ $t('create.addTag') }}</div>
           </div>
-          <div class="create-tags-container" v-if="showTags">
-            <div class="select-tags-title">
-              {{ $t('create.selectTagsTitle', { count: tags.length, max: 10 }) }}
-              <el-icon
-                size="16"
-                class="right-icon pointer"
-                :class="{ rotated: isExpanded }"
-                @click="toggleIcon"
+          <div class="create-tags-container" v-if="tagGroups.length">
+            <!-- 分组标签页：种族 / 身份 / 关系 / 性格 / 故事 / 主题（数据来自创建模板接口） -->
+            <div v-if="tagGroups.length" class="tag-category-tabs" role="tablist">
+              <button
+                v-for="(group, gi) in tagGroups"
+                :key="group.type"
+                type="button"
+                role="tab"
+                class="tag-category-tab pointer"
+                :class="{ active: gi === activeTagGroupIndex }"
+                :aria-selected="gi === activeTagGroupIndex"
+                @click="selectTagGroup(gi)"
               >
-                <ArrowRightBold />
-              </el-icon>
+                {{ group.type }}
+              </button>
             </div>
-            <template v-if="isExpanded">
-              <div
-                v-for="i in tagsArr"
-                :key="i.name"
-                class="select-tags-item pointer"
-                :class="tags.includes(i.name) ? 'active' : ''"
-                @click="clickTags(i)"
-              >
-                <div class="select-doat" :class="tags.includes(i.name) ? 'active' : ''">
-                  <el-icon size="14" color="#000" v-if="tags.includes(i.name)"><Select /></el-icon>
-                </div>
-                <div class="select-name">{{ i.name }}</div>
-                <div class="select-right">
-                  <img src="@/assets/pic/fire.png" alt="" />
-                  <span>{{ i.count }}</span>
-                </div>
+              <div v-if="activeGroupTags.length" class="tag-chip-grid tag-chip-grid-measure" ref="tagMeasureRef" aria-hidden="true">
+                <button
+                  v-for="tag in activeGroupTags"
+                  :key="tag"
+                  type="button"
+                  class="tag-chip"
+                  tabindex="-1"
+                >
+                  {{ tag }}
+                </button>
               </div>
-            </template>
+              <div v-if="activeGroupTags.length" class="tag-chip-grid">
+                <button
+                  v-for="tag in visibleActiveGroupTags"
+                  :key="tag"
+                  type="button"
+                  class="tag-chip pointer"
+                  :class="{ active: tags.includes(tag) }"
+                  :aria-pressed="tags.includes(tag)"
+                  @click="clickTags(tag)"
+                >
+                  {{ tag }}
+                </button>
+              </div>
+              <button
+                v-if="activeGroupTags.length > collapsedTagCount"
+                type="button"
+                class="tag-group-more pointer"
+                @click="toggleActiveGroupExpanded"
+              >
+              <span class="tag-group-more-line" aria-hidden="true"></span>
+              <span class="tag-group-more-text">
+                {{ activeTagGroupExpanded ? $t('create.showLess') : $t('create.showMore') }}
+                <el-icon class="tag-group-more-icon" :class="{ expanded: activeTagGroupExpanded }">
+                  <ArrowRightBold />
+                </el-icon>
+              </span>
+              <span class="tag-group-more-line" aria-hidden="true"></span>
+            </button>
           </div>
         </div>
 
-        <!-- 角色介绍 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.intro') }}</div>
+        <!-- 角色介紹與開場白：一次根據上方設定生成兩個欄位；人设把按钮放到「簡介」标题行右侧 -->
+        <div v-if="!isPersona" class="write-from-settings-header">
+          <div class="write-from-settings-heading">
+            <div class="write-from-settings-title">
+              <div class="create-text">{{ $t('create.introAndOpening') }}</div>
+              <img src="@/assets/pic/star.png" alt="" />
+            </div>
+            <p>{{ $t('create.writeFromSettingsHint') }}</p>
+          </div>
+          <button
+            type="button"
+            class="write-from-settings-btn pointer"
+            @click="writeIntroAndGreeting"
+          >
+            <span class="write-from-settings-icon" aria-hidden="true">✦</span>
+            <strong>{{ $t('create.writeFromSettings') }}</strong>
+          </button>
+        </div>
+        <div class="create-title intro-title-row">
+          <div class="create-text">{{ $t('create.intro') }}<span class="required-mark" aria-hidden="true">*</span></div>
           <img src="@/assets/pic/star.png" alt="" />
+          <button
+            v-if="isPersona"
+            type="button"
+            class="write-from-settings-btn intro-inline-write-btn pointer"
+            @click="writeIntroAndGreeting"
+          >
+            <span class="write-from-settings-icon" aria-hidden="true">✦</span>
+            <strong>{{ $t('create.writeFromSettings') }}</strong>
+          </button>
         </div>
         <div class="create-aiwrite info-textarea" @click.stop="focusTextarea($event)">
           <el-input
@@ -232,51 +372,16 @@
             :autosize="{ minRows: 5 }"
             :placeholder="$t('create.introPlaceholder')"
           />
-          <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
+          <!-- <div class="ai-write-btn pointer ai-writer" @click.stop="clickAiWrite('intro')">
             <span>{{ $t('create.aiWriter') }}</span>
-          </div>
+          </div> -->
         </div>
 
-        <!-- 背景故事 -->
-        <div class="create-title">
-          <div class="create-text">{{ $t('create.background') }}</div>
-          <img v-if="!isPersona" src="@/assets/pic/star.png" alt="" />
-        </div>
-
-        <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-          <el-input
-            v-model="background"
-            type="textarea"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            :placeholder="$t('create.backgroundPlaceholder')"
-          />
-          <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
-            <span>{{ $t('create.aiWriter') }}</span>
-          </div>
-        </div>
-
-        <!-- 对话风格（人设模式下隐藏） -->
+        <!-- 开场白 / 背景故事 / 对话风格（人设模式下隐藏：人设不需要这三项） -->
         <template v-if="!isPersona">
-          <div class="create-title">
-            <div class="create-text">{{ $t('create.dialogue') }}</div>
-            <img src="@/assets/pic/star.png" alt="" />
-          </div>
-
-          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
-            <el-input
-              v-model="dialogue"
-              type="textarea"
-              :autosize="{ minRows: 3, maxRows: 8 }"
-              :placeholder="$t('create.dialoguePlaceholder')"
-            />
-            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
-              <span>{{ $t('create.aiWriter') }}</span>
-            </div>
-          </div>
-
           <!-- 开场语 -->
           <div class="create-title">
-            <div class="create-text">{{ $t('create.opening') }}</div>
+            <div class="create-text">{{ $t('create.opening') }}<span class="required-mark" aria-hidden="true">*</span></div>
             <img src="@/assets/pic/star.png" alt="" />
           </div>
           <div class="create-info" style="margin-bottom: 15px">
@@ -289,82 +394,117 @@
               :autosize="{ minRows: 3 }"
               :placeholder="$t('create.openingPlaceholder')"
             />
-            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
+            <!-- <div class="ai-write-btn pointer" @click.stop="clickAiWrite('greeting')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div> -->
+          </div>
+
+          <!-- 背景故事 / 对话风格：非必填项收进可折叠的进阶设定 -->
+          <button
+            type="button"
+            class="advanced-settings-toggle pointer"
+            :aria-expanded="advancedSettingsExpanded"
+            @click="advancedSettingsExpanded = !advancedSettingsExpanded"
+          >
+            <span class="advanced-settings-line" aria-hidden="true"></span>
+            <span class="advanced-settings-label">{{ $t('create.advancedSettings') }}</span>
+            <el-icon class="advanced-settings-icon" :class="{ expanded: advancedSettingsExpanded }">
+              <ArrowRightBold />
+            </el-icon>
+            <span class="advanced-settings-line" aria-hidden="true"></span>
+          </button>
+
+          <template v-if="advancedSettingsExpanded">
+            <!-- 背景故事 -->
+          <div class="create-title">
+            <div class="create-text">{{ $t('create.background') }}</div>
+            <img src="@/assets/pic/star.png" alt="" />
+          </div>
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="background"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.backgroundPlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('background')">
               <span>{{ $t('create.aiWriter') }}</span>
             </div>
           </div>
-        </template>
 
-        <!-- 角色可见性：人设没有这一项 -->
-        <template v-if="!isPersona">
+          <!-- 对话风格 -->
           <div class="create-title">
-            <div class="create-text">{{ $t('create.visibility') }}</div>
+            <div class="create-text">{{ $t('create.dialogue') }}</div>
             <img src="@/assets/pic/star.png" alt="" />
           </div>
-          <div class="create-visibility">
-            <div class="create-visibility-item">
+          <div class="create-aiwrite" @click.stop="focusTextarea($event)">
+            <el-input
+              v-model="dialogue"
+              type="textarea"
+              :autosize="{ minRows: 3, maxRows: 8 }"
+              :placeholder="$t('create.dialoguePlaceholder')"
+            />
+            <div class="ai-write-btn pointer" @click.stop="clickAiWrite('dialogue')">
+              <span>{{ $t('create.aiWriter') }}</span>
+            </div>
+          </div>
+          </template>
+        </template>
+
+        </section>
+
+        <!-- 创建按钮 -->
+        <div class="create-bottom-btn" :style="bottomBarStyle">
+          <!-- <div class="create-bottom-hint">
+            {{ $t(isPersona ? 'create.personaBeforeSubmitHint' : 'create.characterBeforeSubmitHint') }}
+          </div> -->
+          <!-- 人设始终显示「设为预设人设」：编辑当前预设人设时保持选中且不可关闭，
+               避免整块消失后底部栏只剩右侧按钮、看起来像少了一块 -->
+          <div v-if="isPersona" class="create-bottom-persona-default-slot">
+            <div class="create-bottom-persona-default">
               <div
-                class="visibility-doat pointer"
-                :class="isPublic ? 'active' : ''"
-                @click="isPublic = true"
+                class="switch-box"
+                :class="{
+                  active: isDefaultPersona,
+                  locked: isDefaultPersonaLocked,
+                  checking: isCheckingPersonaDefault
+                }"
+                @click="toggleDefaultPersona"
               >
-                <el-icon color="#000" v-if="isPublic">
-                  <Check />
-                </el-icon>
+                <div class="switch-dot"></div>
+              </div>
+              <div class="create-bottom-persona-copy">
+                <div class="visibility-name">{{ $t('persona.setDefaultLabel') }}</div>
+                <small>{{ isDefaultPersonaLocked && !isEdit ? $t('persona.setDefaultLockedGuide') : $t('persona.setDefaultGuide') }}</small>
+              </div>
+            </div>
+          </div>
+          <div v-if="!isPersona" class="create-bottom-visibility">
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = true"
+            >
+              <div class="visibility-doat" :class="isPublic ? 'active' : ''">
+                <el-icon color="#000" v-if="isPublic"><Check /></el-icon>
               </div>
               <div class="visibility-name">{{ $t('create.visibilityPublic') }}</div>
             </div>
-            <div class="create-visibility-item">
-              <div
-                class="visibility-doat pointer"
-                :class="isPublic ? '' : 'active'"
-                @click="isPublic = false"
-              >
-                <el-icon color="#000" v-if="!isPublic">
-                  <Check />
-                </el-icon>
+            <div
+              class="create-visibility-item pointer"
+              @click="isPublic = false"
+            >
+              <div class="visibility-doat" :class="isPublic ? '' : 'active'">
+                <el-icon color="#000" v-if="!isPublic"><Check /></el-icon>
               </div>
               <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
             </div>
-            <div class="create-visibility-info">
-              {{ $t('create.visibilityGuide') }}
+          </div>
+          <div class="create-bottom-actions">
+            <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
+            <div class="create-submit-btn pointer" @click="submit">
+              {{ isEditMode ? $t('create.update') : isPersona ? $t('common.save') : $t('create.create') }} <span aria-hidden="true">→</span>
             </div>
           </div>
-        </template>
-
-        <!-- 设为默认人设：新建时显示；编辑时只有「这个人设本身不是默认」才显示
-             （已经是默认的没什么可设的，整块隐藏）。
-             注意这里判断的是被编辑人设原本的状态，不是开关状态 —— 否则一打开开关，
-             这块就自己消失了 -->
-        <template v-if="isPersona && (!isEdit || !editingPersonaIsDefault)">
-          <div class="create-title">
-            <div class="create-text">{{ $t('persona.setDefault') }}</div>
-          </div>
-          <div class="create-default-switch">
-            <div
-              class="switch-box"
-              :class="{
-                active: isDefaultPersona,
-                locked: isDefaultPersonaLocked,
-                checking: isCheckingPersonaDefault
-              }"
-              @click="toggleDefaultPersona"
-            >
-              <div class="switch-dot"></div>
-            </div>
-            <div class="switch-label">{{ $t('persona.setDefaultLabel') }}</div>
-          </div>
-          <div class="create-visibility-info">
-            {{ isDefaultPersonaLocked ? $t('persona.setDefaultLockedGuide') : $t('persona.setDefaultGuide') }}
-          </div>
-        </template>
-
-        <!-- 创建按钮 -->
-        <div class="create-bottom-btn">
-          <div class="create-submit-btn pointer" @click="submit">
-            {{ isEditMode ? $t('create.update') : isPersona ? $t('common.save') : $t('create.create') }}
-          </div>
-          <div class="create-cancle-btn pointer" @click="cancle">{{ $t('create.cancel') }}</div>
         </div>
       </div>
     </div>
@@ -410,22 +550,81 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { MEDIA_TYPE } from '@/utils/aiCreation/aiCreationModels'
 import { saveMediaToAiCreationHistory } from '@/utils/aiCreation/saveMediaToHistory'
-import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, getTags, queryCharacter, setUserNickname, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { addOcCharacter, createRawImageTask, getAiText, getCharacterCollection, getRawTaskStatus, queryCharacter, setUserNickname, switchChatProfile, updateOcCharacter, uploadImage, uploadImageGenerateText } from '@/utils/api'
+import { getCachedCreatedImageTemplates, getCreatedImageTemplates } from '@/utils/createTemplateCache'
+import { getCachedImageStyles, getImageStyles } from '@/utils/imageStyleCache'
+import fakeTagGroups, { names } from './fake-tags'
 import { base64ToFile, parseActionParams } from '@/utils/global'
+import { takeImageToTextPrefill } from '@/utils/createImageToTextPrefill'
+import { cacheDefaultPersonaId, clearPersonaListCache, markCharacterEdited, markPersonaEdited, readCachedDefaultPersonaId, refreshPersonaListCache } from '@/utils/chatPersona'
 import { safeBackNavigate } from '@/utils/navigation-back'
 import { getStorePath } from '@/utils/storeEntry'
+import { writePersonaByConversation } from '@/utils/chatPersona'
 import { createMediaRefreshGuard, getFailedImageUrl, isExpiringMediaUrl } from '@/utils/mediaUrl'
 import { useFileDialog, useMediaQuery } from '@vueuse/core'
 import { Crop, Upload } from '@element-plus/icons-vue'
 import { ElLoading } from 'element-plus'
 import { storeToRefs } from 'pinia'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 useSetFontSize()
 
+const sectionProgress = computed(() => [
+  Boolean(
+    name.value.trim() &&
+    gender.value &&
+    // 空值和非数字文本（回填的 "Unknown" 之类，输入框里显示为空）都算「未填」，
+    // 与 normalizeAgeValue 的提交口径保持一致
+    (age.value === '' || Number.isNaN(Number(age.value)) ||
+      (Number.isInteger(Number(age.value)) && Number(age.value) >= AGE_MIN && Number(age.value) <= AGE_MAX))
+  ),
+  Boolean(avatar.value || cover.value),
+  Boolean(tags.value.length && intro.value.trim() && (isPersona.value || greeting.value.trim()))
+])
+
 const isBleow = useMediaQuery('(max-width: 767px)')
+
+// 手机端键盘弹出时，Safari 会把 position: fixed 的底部栏顶到键盘上方，
+// 并且随页面滚动上下跳（fixed 元素被按可视视口重新定位，用 transform
+// 平移也不稳定）。这里改成：文本输入框聚焦（键盘弹出）期间直接隐藏底部栏，
+// 键盘收起后恢复。视觉上它就固定在屏幕底部，不会浮到键盘上方。
+const editableFocused = ref(false)
+const syncEditableFocus = () => {
+  const el = document.activeElement
+  editableFocused.value = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'))
+}
+const bindKeyboardBar = () => {
+  window.addEventListener('focusin', syncEditableFocus)
+  window.addEventListener('focusout', syncEditableFocus)
+}
+const unbindKeyboardBar = () => {
+  window.removeEventListener('focusin', syncEditableFocus)
+  window.removeEventListener('focusout', syncEditableFocus)
+  editableFocused.value = false
+}
+const bottomBarStyle = computed(() => (
+  isBleow.value && editableFocused.value
+    ? { opacity: '0', visibility: 'hidden', pointerEvents: 'none' }
+    : {}
+))
+
+// 顶部填写进度吸顶：滚过标题区后固定到顶部，回到顶部时恢复原位置。
+// 用 sticky 承担固定效果，这里只负责切换「吸顶后加底色」的状态类。
+const progressWrapRef = ref(null)
+const progressStuck = ref(false)
+let progressStuckFrame = 0
+const updateProgressStuck = () => {
+  progressStuckFrame = 0
+  const el = progressWrapRef.value
+  if (!el) return
+  progressStuck.value = el.getBoundingClientRect().top <= 0
+}
+const onProgressScroll = () => {
+  if (progressStuckFrame) return
+  progressStuckFrame = requestAnimationFrame(updateProgressStuck)
+}
 const route = useRoute()
 const store = useCharacterInfo()
 const mainStore = useMainStore()
@@ -447,24 +646,132 @@ const safeBack = () => {
 }
 
 const name = ref('')
-const gender = ref('')
+const randomizeName = () => {
+  if (!names.length) return
+  name.value = names[Math.floor(Math.random() * names.length)]
+}
+const gender = ref('female')
+const genderOptions = computed(() => [
+  { value: 'female', label: t('create.female') },
+  { value: 'male', label: t('create.male') },
+  { value: 'non-binary', label: t('create.nonBinary') }
+])
 const age = ref('')
 const imgUrl = ref('')
 //用来存图片地址
 const avatar = ref('')
 const cover = ref('')
-
 const intro = ref('')
 const personality = ref('')
 const background = ref('')
 const dialogue = ref('')
 const greeting = ref('')
+const advancedSettingsExpanded = ref(false)
 const tags = ref([])
 const manualTag = ref('')
 const isPublic = ref(true)
-const tagsArr = ref([])
-const showTags = ref(false)
-const isExpanded = ref(true)
+// 标签分组：由创建模板接口的 character_edit 下发（[{ type, data: [标签...] }]）
+const tagGroups = ref([])
+const activeTagGroupIndex = ref(0)
+// 单个分组默认只展示前 N 个标签，点「更多」再展开
+const TAG_GROUP_COLLAPSED_COUNT = 10
+const activeTagGroupExpanded = ref(false)
+const tagMeasureRef = ref(null)
+const collapsedTagCount = ref(TAG_GROUP_COLLAPSED_COUNT)
+const activeGroupTags = computed(() => tagGroups.value[activeTagGroupIndex.value]?.data || [])
+const visibleActiveGroupTags = computed(() =>
+  activeTagGroupExpanded.value
+    ? activeGroupTags.value
+    : activeGroupTags.value.slice(0, collapsedTagCount.value)
+)
+
+let tagResizeObserver
+const updateCollapsedTagCount = async() => {
+  await nextTick()
+  const measureElement = tagMeasureRef.value
+  if (!measureElement) return
+
+  const availableWidth = measureElement.clientWidth
+  const tagElements = Array.from(measureElement.children)
+  let usedWidth = 0
+  let count = 0
+  const gap = Number.parseFloat(getComputedStyle(measureElement).columnGap) || 0
+
+  for (const tagElement of tagElements) {
+    const tagWidth = tagElement.getBoundingClientRect().width
+    const nextWidth = count ? usedWidth + gap + tagWidth : tagWidth
+    if (nextWidth > availableWidth) break
+    usedWidth = nextWidth
+    count += 1
+  }
+
+  // 容器极窄时至少保留一个标签，避免「更多」入口无法出现。
+  collapsedTagCount.value = Math.max(1, count)
+}
+// 图片风格：数据来自 /v3/ai/userGeneratedImages（与 AI 创作页同一套配置）
+const styleOptions = ref([])
+const styleOptionsLoaded = ref(false)
+const styleListRef = ref(null)
+const selectedStyleId = ref('')
+
+const handleStyleWheel = (event) => {
+  const list = styleListRef.value
+  if (!list || list.scrollWidth <= list.clientWidth) return
+  const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+  if (!delta) return
+  event.preventDefault()
+  list.scrollLeft += delta
+}
+// 后端风格对象可能把示例图放在不同字段里，按常见字段名兜底读取
+const STYLE_IMAGE_FIELDS = ['image', 'image_url', 'cover', 'thumbnail', 'thumb', 'preview', 'preview_url', 'picture', 'photo', 'img', 'src', 'url', 'avatar', 'icon']
+const readStyleImage = (style) => {
+  const url = STYLE_IMAGE_FIELDS
+    .map((field) => style?.[field])
+    .find((value) => typeof value === 'string' && /^https?:\/\//i.test(value.trim()))
+  return url ? url.trim() : ''
+}
+const normalizeStyleList = (payload) => {
+  const root = payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data) && !payload.image_style
+    ? payload.data
+    : payload
+  const list = Array.isArray(root?.image_style) ? root.image_style : []
+  const genders = { 0: 'female', 1: 'male', 2: 'other', female: 'female', male: 'male', other: 'other', 'non-binary': 'other' }
+  return list.flatMap((style) => {
+    if (!style || typeof style !== 'object') return []
+    const id = String(style.id ?? style.style_id ?? '').trim()
+    const name = String(style.name ?? style.style_name ?? '').trim()
+    if (!id || !name) return []
+    const genderKey = String(style.gender ?? '').trim().toLowerCase()
+    return [{ id, name, gender: genders[genderKey] || '', image: readStyleImage(style) }]
+  })
+}
+// 同一风格的男女版本（以及个别重复项）会用相同 name 重复下发，界面上按名字去重
+const uniqueStylesByName = (list) => {
+  const seen = new Set()
+  return list.filter((style) => {
+    const key = style.name.trim().toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+// 风格按性别区分（与 AI 创作页一致）；表单性别为空时展示全部（去重后）
+const imageToTextActive = ref(route.query.mode === 'image-to-text')
+const shouldShowImageStyle = computed(() => !imageToTextActive.value && route.query.mode !== 'image-to-text')
+
+const availableStyles = computed(() => {
+  const all = styleOptions.value
+  const target = gender.value === 'non-binary' ? 'other' : gender.value
+  if (!target) return uniqueStylesByName(all)
+  const matched = uniqueStylesByName(all.filter((style) => style.gender === target))
+  return matched.length ? matched : uniqueStylesByName(all)
+})
+// 性别切换或风格列表加载后，保证当前选择仍然有效（默认选第一个）
+watch(availableStyles, (list) => {
+  if (!list.some((style) => style.id === selectedStyleId.value)) {
+    selectedStyleId.value = list[0]?.id || ''
+  }
+}, { immediate: true })
 const dialogVisibleCorpper = ref(false)
 const coverUrl = ref('')
 const avatarUrl = ref('')
@@ -503,6 +810,11 @@ const photoProgress = ref(0)
 let isUnmounted = false
 onUnmounted(() => {
   isUnmounted = true
+  tagResizeObserver?.disconnect()
+  unbindKeyboardBar()
+  window.removeEventListener('scroll', onProgressScroll)
+  if (progressStuckFrame) cancelAnimationFrame(progressStuckFrame)
+  progressStuckFrame = 0
 })
 // 是否设为默认人设：创建时默认打开；编辑时按被编辑人设当前的状态初始化
 // （在 setup 里就定好，避免首帧先按「默认打开」渲染、随后再闪一下）
@@ -517,15 +829,25 @@ const isCheckingPersonaDefault = ref(false)
 // 用户是否已经有其它人设：没有的话这是第一个人设，强制作为默认人设、不可关闭
 const hasExistingPersona = ref(true)
 // 首次创建人设：开关锁死为「默认人设」
+// 编辑的本来就是当前预设人设：也锁死（不能把预设关掉），但界面上保持选中状态
 const isDefaultPersonaLocked = computed(() =>
-  isPersona.value && !isEdit.value && !hasExistingPersona.value
+  isPersona.value && (
+    (!isEdit.value && !hasExistingPersona.value) ||
+    (isEdit.value && editingPersonaIsDefault.value)
+  )
 )
 
 // 正在编辑的人设「原本」是不是默认人设：只用来决定「设为默认人设」这块要不要显示。
 // 不能用开关状态 isDefaultPersona —— 那是用户正在编辑的值，一打开开关这块就会自己消失。
-const editingPersonaIsDefault = computed(() =>
-  Boolean((curClone.value || cloneData.value)?.is_default)
-)
+const editingPersonaIsDefault = computed(() => {
+  const source = curClone.value || cloneData.value
+  if (!source) return false
+  if (source.is_default) return true
+  // 列表接口可能不返回 is_default：用本地缓存的默认人设 id 兜底，
+  // 否则编辑当前预设人设时开关会显示成关闭。
+  const sourceId = String(source.uuid || '')
+  return Boolean(sourceId && readCachedDefaultPersonaId() === sourceId)
+})
 
 const toggleDefaultPersona = () => {
   // 锁定态（第一个人设）与查询期间都不响应点击
@@ -704,9 +1026,17 @@ const formSignature = () => JSON.stringify([
 // 兼容旧调用名：表单回填统一走 fillFromCharacter
 const fillFormFromCharacter = (character) => fillFromCharacter(character)
 
+// 标签面板常驻展示：分组切换或数据更新后重新测量一行能放几个标签
+watch(activeGroupTags, () => observeTagMeasureElement(), { flush: 'post' })
+
 onMounted(() => {
   const returnContext = draftStore.takeReturnContext(user.value?.user_id || '')
+  bindKeyboardBar()
+  window.addEventListener('scroll', onProgressScroll, { passive: true })
+  updateProgressStuck()
   getTagsList()
+  getStyleList()
+  observeTagMeasureElement()
 
   if (returnContext?.draft) {
     restoreDraft(returnContext)
@@ -717,7 +1047,8 @@ onMounted(() => {
     // 编辑人设：把开关还原成这个人设当前是不是默认，避免打开编辑就默认勾上、
     // 一提交反而把非默认的人设改成了默认
     if (isPersona.value) {
-      isDefaultPersona.value = Boolean((curClone.value || cloneData.value)?.is_default)
+      // 接口没回 is_default 时用本地缓存的默认人设 id 兜底，和 editingPersonaIsDefault 同口径
+      isDefaultPersona.value = editingPersonaIsDefault.value
     }
     // 「复制自」模板图是带过期时间的签名地址，进页时先引导用户下载后重新上传
     const expiring = findExpiringImage()
@@ -733,6 +1064,18 @@ onMounted(() => {
   }
   // 其余情况是普通的「新建」入口：不还原任何东西，永远是空表单
   // （离开页面不保留未提交内容，见文件下方 onBeforeRouteLeave 的说明）
+
+  // 创作中心的「图生文」入口：选图后解析出的角色信息暂存在 sessionStorage，
+  // 这里一次性取出来回填。只在普通新建流程里消费，避免串到编辑/克隆/草稿流程。
+  if (!returnContext?.draft && !isEdit.value && !route.query.action) {
+    const prefill = takeImageToTextPrefill(user.value?.user_id || '')
+    if (prefill) {
+      // 从创作中心外部「图生文」进入：回填后自动展开进阶设定，
+      // 让用户能直接看到背景故事和对话风格字段。
+      advancedSettingsExpanded.value = true
+      fillFromGeneratedText(prefill)
+    }
+  }
 
   // 创建人设：默认打开「设为默认人设」，并根据是否已有人设决定能否关闭
   if (isPersona.value && !isEdit.value) {
@@ -751,6 +1094,11 @@ onMounted(() => {
 // leaveConfirm 文案说「不会保存」的原因，两者必须一致。
 // 因此只要有改动就一律确认：以前创作流程内部的跳转（创作中心列表 / 克隆页）是免确认的，
 // 那时表单会被缓存、回来还能接着填；现在没有这层兜底，再免确认就成了静默丢数据。
+// 同一次离开可能连续触发多次本守卫：侧边栏推的是无语言前缀的路径，
+// 全局守卫会先把它重定向成带前缀的路径，两次导航各跑一遍守卫。
+// 不去重就会叠出两个确认框，用户必须点两次才关得掉；这里复用同一个进行中的确认。
+let leaveConfirmPromise = null
+
 onBeforeRouteLeave(async() => {
   // 提交成功 / 已在别处确认过 / 表单没内容 / 表单和进来时一样（没改过，空表单也算没改）→ 直接放行
   if (
@@ -760,12 +1108,23 @@ onBeforeRouteLeave(async() => {
     formSignature() === initialFormSignature
   ) return true
 
-  return await action({
+  if (leaveConfirmPromise) return leaveConfirmPromise
+
+  // 确认离开后记住这个结果：无语言前缀的路径还会被全局守卫再重定向一次，
+  // 那条新导航会再次进入本守卫；不记住就会紧接着再弹一个确认框。
+  leaveConfirmPromise = action({
     title: t('create.tips'),
     message: t('create.leaveConfirm'),
     type: 'confuse',
     confirmText: t('common.yes')
+  }).then((confirmed) => {
+    if (confirmed) skipLeaveConfirm = true
+    return confirmed
+  }).finally(() => {
+    leaveConfirmPromise = null
   })
+
+  return leaveConfirmPromise
 })
 
 // 年龄合法区间。input[type="number"] 的 min/max 只参与浏览器原生表单校验，
@@ -780,7 +1139,14 @@ const normalizeAgeValue = () => {
   if (age.value === '' || age.value === null || age.value === undefined) {
     return { ok: true, value: undefined }
   }
-  const parsed = Number(age.value)
+  const text = String(age.value).trim()
+  // 非数字文本（图生文 / 模板回填可能给 "unknown"、"18 years" 这类值）在
+  // input[type="number"] 里会显示成空，用户看到的就是「没填」，按未填写处理，
+  // 不要因为一个看不见的值弹「年龄需为整数」。
+  if (!text || Number.isNaN(Number(text))) {
+    return { ok: true, value: undefined }
+  }
+  const parsed = Number(text)
   if (!Number.isInteger(parsed) || parsed < AGE_MIN || parsed > AGE_MAX) {
     return { ok: false, value: undefined }
   }
@@ -799,6 +1165,12 @@ const ensureValidAge = () => {
     })
   }
   return result
+}
+
+const refreshStylesAfterGenerationFailure = () => {
+  // 仅在用户选择了风格且文生图失败后强制刷新，正常进入创建页始终复用 localStorage 缓存。
+  if (!selectedStyleId.value) return
+  getStyleList({ forceRefresh: true })
 }
 
 // 使用 AI 生成角色照片：先创建生图任务，再轮询任务状态，成功后回填为封面/头像
@@ -825,6 +1197,8 @@ const openAiCreation = async() => {
     character: isEdit.value ? curClone.value?.uuid || '' : '',
     cover: coverUrl.value || cover.value || '',
     type: 'oc_image',
+    // 用户在表单顶部选的图片风格（与 AI 创作页生图请求同名字段）
+    ...(selectedStyleId.value ? { style: selectedStyleId.value } : {}),
     promptInputType: 'default',
     promptInputIds: [],
     name: name.value,
@@ -833,8 +1207,8 @@ const openAiCreation = async() => {
     intro: intro.value,
     bio: intro.value,
     greeting: greeting.value,
-    backstory: background.value,
-    background: background.value,
+    // 人设不需要背景故事：生图请求里也不带
+    ...(isPersona.value ? {} : { backstory: background.value, background: background.value }),
     dialogueStyle: dialogue.value,
     voice_description: dialogue.value,
     tags: tags.value,
@@ -849,13 +1223,12 @@ const openAiCreation = async() => {
   try {
     const res = await createRawImageTask(payload)
     console.log('生成角色照片 创建任务响应:', res)
-    // 服务端在「创建任务」这一步就已经扣了钻石，这里立刻调 userinfo 刷新用户信息，
-    // 顶栏余额实时更新（不必等轮询结束，轮询可能要几分钟）
-    mainStore.updateUser()
+    // 余额不在这里刷新：统一在进入探索页时同步；钻石不足时后端会返回 action。
     const taskId = res?.taskId
     if (!taskId) {
       photoGenerating.value = false
       photoFailed.value = true
+      refreshStylesAfterGenerationFailure()
       action({
         title: t('common.error'),
         message: res?.message || t('create.generatePhotoFailed'),
@@ -1041,6 +1414,7 @@ const pollCharacterPhoto = async(taskId, payload) => {
     if (Date.now() - startTime > MAX_DURATION) {
       photoGenerating.value = false
       photoFailed.value = true
+      refreshStylesAfterGenerationFailure()
       action({
         title: t('common.error'),
         message: t('create.generatePhotoFailed'),
@@ -1090,6 +1464,7 @@ const pollCharacterPhoto = async(taskId, payload) => {
         // 任务明确失败：停止轮询，改为等待用户手动重试
         photoGenerating.value = false
         photoFailed.value = true
+        refreshStylesAfterGenerationFailure()
         // 接口正常返回但带 action（钻石不足等）时同样按路由跳转
         if (handleGenerateActionError({ response: { data: status } })) return
         action({
@@ -1111,6 +1486,7 @@ const pollCharacterPhoto = async(taskId, payload) => {
         console.log('生成角色照片 轮询失败，状态码:', status)
         photoGenerating.value = false
         photoFailed.value = true
+        refreshStylesAfterGenerationFailure()
         // 钻石不足 / 需要订阅：按后端 action 路由跳转
         if (handleGenerateActionError(error)) return
         action({
@@ -1128,6 +1504,7 @@ const pollCharacterPhoto = async(taskId, payload) => {
       if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
         photoGenerating.value = false
         photoFailed.value = true
+        refreshStylesAfterGenerationFailure()
         action({
           title: t('common.error'),
           message: t('create.generatePhotoFailed'),
@@ -1139,8 +1516,6 @@ const pollCharacterPhoto = async(taskId, payload) => {
     }
   }
 }
-
-const toggleIcon = () => (isExpanded.value = !isExpanded.value)
 
 const { open, files } = useFileDialog({
   multiple: false,
@@ -1338,6 +1713,11 @@ const { open: openTextFile, files: textFiles, reset: resetTextFiles } = useFileD
 })
 
 const openImageToText = () => {
+  // 这里先不隐藏图片风格：用户可能只是点开选图或最终没选，
+  // 只有后端真的返回并回填了角色信息后才隐藏（见 generateTextFromImage）。
+  // 创建页内部点击「图生文」后也展开进阶设定，
+  // 接口回填完成时用户可以直接看到背景故事和对话风格。
+  advancedSettingsExpanded.value = true
   // 清掉上一次 AI 生图失败留下的「重试」覆盖层：用户已经改走「图片生成文字」这条路，
   // 那个失败的生成任务不会再被重试，留着它既白占着图片框，也让人以为还在等它。
   // 顺带这也解除了 onPhotoClick 里「待重试时屏蔽点图」的限制，用户可以改为自己上传。
@@ -1420,6 +1800,9 @@ const generateTextFromImage = async(file) => {
     console.log('图片生成文字 响应:', res)
     if (res) {
       fillFromGeneratedText(res)
+      // 后端返回并回填完成后才收起「图片风格」入口：图生文生成的图片已经定稿，
+      // 再选风格没有意义。请求失败 / 用户取消选图时保持原样。
+      imageToTextActive.value = true
       action({
         title: t('common.success'),
         message: t('create.imageToTextSuccess'),
@@ -1522,10 +1905,28 @@ const focusTextarea = (event) => {
   }
 }
 
-// 点击add tags
-const clickAddTags = () => {
-  showTags.value = true
-  isExpanded.value = true
+// 切换标签分组（种族/身份/关系…）
+const selectTagGroup = async(index) => {
+  if (index === activeTagGroupIndex.value) return
+  activeTagGroupIndex.value = index
+  activeTagGroupExpanded.value = false
+  await updateCollapsedTagCount()
+}
+
+// 展开/收起当前分组里剩余的标签
+const toggleActiveGroupExpanded = () => {
+  activeTagGroupExpanded.value = !activeTagGroupExpanded.value
+}
+
+// 监听标签容器尺寸，窗口变化或字体布局变化时重新计算一行能容纳的标签数。
+const observeTagMeasureElement = async() => {
+  await nextTick()
+  if (!tagMeasureRef.value) return
+
+  tagResizeObserver?.disconnect()
+  tagResizeObserver = new ResizeObserver(updateCollapsedTagCount)
+  tagResizeObserver.observe(tagMeasureRef.value)
+  updateCollapsedTagCount()
 }
 
 // 手动输入添加标签
@@ -1549,26 +1950,101 @@ const addManualTag = () => {
   manualTag.value = ''
 }
 
-// 获取tags列表
+// 规范化创建模板接口返回的标签分组，兼容 data 包裹和 character_edit 直接返回两种结构。
+const normalizeTagGroups = (payload) => {
+  const root = payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+    ? payload.data
+    : payload
+  const groups = Array.isArray(root?.character_edit) ? root.character_edit : []
+  return groups.map((group) => ({
+    type: String(group?.type || '').trim(),
+    data: Array.isArray(group?.data)
+      ? group.data.map((tag) => String(tag || '').trim()).filter(Boolean)
+      : []
+  })).filter((group) => {
+    const type = group.type.toLowerCase()
+    return group.type && group.data.length && type !== 'gender' && type !== 'old'
+  })
+}
+
+const applyFallbackTags = () => {
+  tagGroups.value = fakeTagGroups.map((group) => ({
+    type: group.type,
+    data: group.data.filter((tag) => typeof tag === 'string' && tag.trim()).map((tag) => tag.trim())
+  })).filter((group) => group.data.length)
+  activeTagGroupIndex.value = 0
+  activeTagGroupExpanded.value = false
+  updateCollapsedTagCount()
+}
+
+// 获取标签分组：优先使用创作中心预加载的模板缓存，直接打开时再请求一次并缓存。
 const getTagsList = async() => {
+  if (!user.value?.user_id) await mainStore.$hydrate()
+  const params = {
+    userId: user.value?.user_id || '',
+    page: 1,
+    entity_type: 'profile'
+  }
+  const applyTags = (payload) => {
+    const groups = normalizeTagGroups(payload)
+    if (!groups.length) return false
+    tagGroups.value = groups
+    activeTagGroupIndex.value = 0
+    activeTagGroupExpanded.value = false
+    updateCollapsedTagCount()
+    return true
+  }
+
+  const cached = getCachedCreatedImageTemplates(params)
+  if (applyTags(cached)) return
+
   try {
-    const res = await getTags()
-    console.log('get 响应:', res)
-    if (Array.isArray(res) && res.length > 0) {
-      tagsArr.value = res
-    }
+    if (!applyTags(await getCreatedImageTemplates(params))) applyFallbackTags()
   } catch (error) {
-    console.log('get 错误:', error)
+    console.error('获取创建标签失败:', error)
+    applyFallbackTags()
+  }
+}
+
+// 获取图片风格列表：优先使用创作中心预加载的缓存，未命中时才请求一次。
+const getStyleList = async({ forceRefresh = false } = {}) => {
+  const params = {
+    type: 'oc_image',
+    character: '',
+    userId: user.value?.user_id || '',
+    language: route.params.lang || 'en'
+  }
+  const cached = !forceRefresh ? getCachedImageStyles(params) : null
+  if (cached) {
+    styleOptions.value = normalizeStyleList(cached)
+    styleOptionsLoaded.value = true
+    return
+  }
+
+  try {
+    const payload = await getImageStyles({ ...params, forceRefresh })
+    styleOptions.value = normalizeStyleList(payload)
+  } catch (error) {
+    console.log('风格列表加载失败:', error)
+  } finally {
+    styleOptionsLoaded.value = true
   }
 }
 
 // 选择标签
-const clickTags = (data) => {
-  const index = tags.value.findIndex((item) => item === data.name)
+const clickTags = (name) => {
+  const index = tags.value.findIndex((item) => item === name)
   if (index === -1) {
-    if (tags.value.length < 10) {
-      tags.value.push(data.name)
+    if (tags.value.length >= 10) {
+      action({
+        title: t('common.warning'),
+        message: t('create.tagLimitReached'),
+        type: 'warn',
+        confirmText: t('common.ok')
+      })
+      return
     }
+    tags.value.push(name)
   } else {
     tags.value.splice(index, 1)
   }
@@ -1586,6 +2062,7 @@ const removeTag = (data) => {
 const AI_WRITE_FIELD_TYPE = {
   intro: '3',
   greeting: '3',
+  introAndGreeting: '3',
   background: '5',
   dialogue: '6'
 }
@@ -1595,21 +2072,23 @@ const AI_WRITE_FIELD_TYPE = {
 // 放宽到 90s（仍低于 http.js 里 100s 的全局上限），让慢不再等于失败。
 const AI_WRITE_TIMEOUT_MS = 90000
 
+const buildAiWriteCharacter = () => ({
+  name: name.value || '',
+  gender: gender.value || '',
+  // type="number" 的 v-model 出来是数字，这里转成字符串：下面 hasAnyDetail 会对
+  // character.age 调 trim()，直接放数字会抛 TypeError（顺带修掉 0 被当成空值的问题）
+  age: String(age.value ?? ''),
+  bio: intro.value || '',
+  greeting: greeting.value || '',
+  personality: Array.isArray(tags.value) ? tags.value : [],
+  background: background.value || '',
+  voice_description: dialogue.value || ''
+})
+
 // 点击AI生成文字
 const clickAiWrite = (field) => {
   // 组装 character 参数，后端统一用 create-text 接口接收
-  const character = {
-    name: name.value || '',
-    gender: gender.value || '',
-    // type="number" 的 v-model 出来是数字，这里转成字符串：下面 hasAnyDetail 会对
-    // character.age 调 trim()，直接放数字会抛 TypeError（顺带修掉 0 被当成空值的问题）
-    age: String(age.value ?? ''),
-    bio: intro.value || '',
-    greeting: greeting.value || '',
-    personality: Array.isArray(tags.value) ? tags.value : [],
-    background: background.value || '',
-    voice_description: dialogue.value || ''
-  }
+  const character = buildAiWriteCharacter()
 
   // 只有当所有参数都为空时才弹出警告
   const hasAnyDetail = Boolean(
@@ -1637,6 +2116,53 @@ const clickAiWrite = (field) => {
     type: AI_WRITE_FIELD_TYPE[field] || '',
     character
   })
+}
+
+const writeIntroAndGreeting = () => {
+  const character = buildAiWriteCharacter()
+  const hasAnyDetail = Boolean(
+    character.name.trim() ||
+    character.gender.trim() ||
+    character.age.trim() ||
+    character.bio.trim() ||
+    character.greeting.trim() ||
+    character.background.trim() ||
+    character.voice_description.trim() ||
+    character.personality.length
+  )
+  if (!hasAnyDetail) {
+    action({
+      title: t('common.warning'),
+      message: t('create.aiWriteNeedDetails'),
+      type: 'warn',
+      confirmText: t('common.ok')
+    })
+    return
+  }
+
+  aiWrite({
+    // 人设没有开场白：只按上方设定生成简介，避免写入多余的 greeting
+    field: isPersona.value ? 'intro' : 'introAndGreeting',
+    type: '3',
+    character
+  })
+}
+
+const extractGeneratedFields = (res) => {
+  const candidates = [res]
+  if (res && typeof res === 'object') {
+    for (const key of ['data', 'result', 'content']) {
+      if (res[key] && typeof res[key] === 'object') candidates.push(res[key])
+    }
+  }
+
+  const fields = {}
+  for (const candidate of candidates) {
+    if (typeof candidate?.bio === 'string' && candidate.bio.trim()) fields.bio = candidate.bio
+    if (typeof candidate?.intro === 'string' && candidate.intro.trim()) fields.bio = candidate.intro
+    if (typeof candidate?.greeting === 'string' && candidate.greeting.trim()) fields.greeting = candidate.greeting
+  }
+  return fields
 }
 
 // 从后端返回中提取生成文本：可能是纯字符串，也可能是 { code, data, text, ... } 之类的对象
@@ -1725,7 +2251,12 @@ const aiWrite = async(data) => {
       return
     }
 
-    const text = extractAiText(res, data.field)
+    const generatedFields = data.field === 'introAndGreeting'
+      ? extractGeneratedFields(res)
+      : null
+    const text = data.field === 'introAndGreeting'
+      ? (generatedFields.bio || generatedFields.greeting || '')
+      : extractAiText(res, data.field)
     if (!text) {
       loading.close()
       action({
@@ -1737,7 +2268,10 @@ const aiWrite = async(data) => {
       return
     }
 
-    if (data.field === 'intro') {
+    if (data.field === 'introAndGreeting') {
+      if (generatedFields.bio) intro.value = generatedFields.bio
+      if (generatedFields.greeting) greeting.value = generatedFields.greeting
+    } else if (data.field === 'intro') {
       intro.value = text
     } else if (data.field === 'greeting') {
       greeting.value = text
@@ -1797,12 +2331,16 @@ const submit = async() => {
   // 所以正常路径下二者是同一张图；只有两者都为空时才拦（无图的角色会在创作中心卡片、
   // 聊天列表头像、探索页封面上都显示成空白）。
   //
-  // ⚠️ 文案复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
+  // 人设也必须有图：以前这里豁免了 isPersona，缺图直接发请求，后端报错后落到 HTTP
+  // 拦截器弹出「网络错误」，用户看不出真正原因是没传图。现在改为本地拦截。
+  //
+  // ⚠️ 角色复用 needCharacterBackground（字面是「请设置角色背景」）：它历史上指的就是
   // 封面 / 背景图，跟下面那条「背景故事」校验（needCharacterBackstory）是两回事，改文案时别弄混。
-  if (!isPersona.value && !avatar.value && !cover.value) {
+  // 人设用 needCharacterPhoto，避免「角色背景」这个措辞和人设模式对不上。
+  if (!avatar.value && !cover.value) {
     action({
       title: t('common.warning'),
-      message: t('create.needCharacterBackground'),
+      message: isPersona.value ? t('create.needPersonaPhoto') : t('create.needCharacterPhoto'),
       type: 'warn',
       confirmText: t('common.ok')
     })
@@ -1829,30 +2367,8 @@ const submit = async() => {
     return
   }
 
-  if (!isPersona.value && !background.value.trim()) {
-    action({
-      title: t('common.warning'),
-      message: t('create.needCharacterBackstory'),
-      type: 'warn',
-      confirmText: t('common.ok')
-    })
-    return
-  }
-
-  // 同「开场白」：「对话风格」输入框在人设模式下也是隐藏的（见模板 v-if="!isPersona"），
-  // 再要求必填会让人设永远提交不了 —— 跳过该校验
-  if (!isPersona.value && !dialogue.value.trim()) {
-    action({
-      title: t('common.warning'),
-      message: t('create.needCharacterDialogue'),
-      type: 'warn',
-      confirmText: t('common.ok')
-    })
-    return
-  }
-
-  // 人设模式下「开场白」输入框是隐藏的（见模板 v-if="!isPersona"），
-  // 再要求必填就会让用户永远无法提交 —— 跳过该校验
+  // 背景故事、对话风格是选填项，不校验必填（创建角色与人设共用本表单）。
+  // 开场白仍是必填；人设模式下开场白输入框是隐藏的（见模板 v-if="!isPersona"），跳过校验。
   if (!isPersona.value && !greeting.value.trim()) {
     action({
       title: t('common.warning'),
@@ -1890,7 +2406,8 @@ const submit = async() => {
     cover: coverUrl.value,
     intro: intro.value,
     personality: personality.value,
-    background: background.value,
+    // 人设不填背景故事：提交时不带这个字段，避免把旧值/空值写回后端
+    ...(isPersona.value ? {} : { background: background.value }),
     voice_description: dialogue.value,
     greeting: greeting.value,
     tags: tags.value,
@@ -1910,6 +2427,15 @@ const submit = async() => {
     customClass: 'el-custom-loading'
   })
 
+  // loading 带 lock:true 会盖住整页并拦截点击，必须先关掉再弹额度提示，
+  // 否则弹窗里的 Upgrade 按钮点不到，看起来就是一直卡在 Loading。
+  let loadingClosed = false
+  const closeLoading = () => {
+    if (loadingClosed) return
+    loadingClosed = true
+    loading.close()
+  }
+
   try {
     // 编辑：带上 uuid 调更新接口；新建：走创建接口
     const editingId = editingCharacterId.value || (isEdit.value ? String(curClone.value?.uuid || '') : '')
@@ -1925,9 +2451,10 @@ const submit = async() => {
 
     // 新建人设达到额度上限时，后端可能正常返回 action 而不是抛 HTTP 错误。
     // 必须在判断 uuid 之前处理，否则会被误报成「创建失败」。
-    if (!editingId && await handleCreateCharacterAction(res?.action)) {
-      loading.close()
-      return
+    // 先关 loading 再弹提示 / 跳订阅页，避免遮罩挡住 Upgrade 按钮。
+    if (!editingId && res?.action) {
+      closeLoading()
+      if (await handleCreateCharacterAction(res.action)) return
     }
 
     const isSuccess = editingId ? Boolean(res?.success || res?.uuid) : Boolean(res?.uuid)
@@ -1936,6 +2463,20 @@ const submit = async() => {
       draftStore.clearDraft(user.value?.user_id || '')
       // 标记已提交：下面的跳转会走同一个路由守卫，靠这个放行而不是再弹一次确认
       formSubmitted = true
+      if (isPersona.value) {
+        clearPersonaListCache(user.value?.user_id)
+        await refreshPersonaListCache(user.value?.user_id)
+        // 记录本次修改时间：回到个人中心 / 创作中心时，刚保存的人设要排在预设人设后面
+        markPersonaEdited(editingId || res?.uuid || '')
+        // 列表接口不保证返回 is_default：用户本次勾选的默认人设记到本地缓存，
+        // 回到个人中心 / 创作中心时列表排序可以直接用它兜底。
+        if (isDefaultPersona.value) {
+          cacheDefaultPersonaId(editingId || res?.uuid || '')
+        }
+      } else {
+        // 「我的创作」：编辑保存后把这张卡排到列表第一位
+        markCharacterEdited(editingId || res?.uuid || '')
+      }
 
       // 复制角色（source_type=clone）会扣 100 钻石：成功后同步一次用户信息，
       // 顶栏/首页的钻石数跟着一起更新，不用再手动刷新页面
@@ -1961,6 +2502,19 @@ const submit = async() => {
           localStorage.setItem('currentUserId', String(user.value.user_id))
         } catch (error) {
           console.error('设置昵称失败:', error)
+        }
+      }
+
+      // 从聊天页右侧栏「去创建人设」进来（带 conversationId）时：
+      // 创建成功后把新创建的人设切换为当前会话使用的人设（后端 + 本地映射），
+      // 这样聊天里 AI 用的是这个人设、消息气泡头像也立即用上它的头像。
+      const personaConversationId = String(route.query.conversationId || '')
+      if (isPersona.value && !editingId && personaConversationId && res?.uuid) {
+        try {
+          await switchChatProfile({ profileId: res.uuid, conversationId: personaConversationId })
+          writePersonaByConversation(personaConversationId, res.uuid)
+        } catch (error) {
+          console.error('新创建人设切换为当前会话失败:', error)
         }
       }
 
@@ -1993,7 +2547,8 @@ const submit = async() => {
       const backToChat = returnRoute?.name === 'chat'
 
       // 3. 保留你的白名单和参数缺失兜底逻辑（用户按返回键回不到表单的防御）
-      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character']
+      // story-scene：从剧场设置里点「创建人设」进来，创建完要回到原来的剧场会话。
+      const RETURNABLE_ROUTE_NAMES = ['create', 'chat', 'character', 'story-scene']
       const canReturnToOrigin =
         Boolean(returnRoute?.matched?.length) &&
         RETURNABLE_ROUTE_NAMES.includes(String(returnRoute?.name || '')) &&
@@ -2031,15 +2586,16 @@ const submit = async() => {
           if (cameFromCreationCenter) {
             // 新建的角色通过这个 key 交给创作中心列表（creation.vue 读到后 insert 进列表），
             // 只在真的跳 /create 时才写：否则这份数据会一直留在本地，
-            // 被下一次进入创作中心当成「刚创建的角色」重复插进列表
-            localStorage.setItem('character', JSON.stringify(res))
+            // 被下一次进入创作中心当成「刚创建的角色」重复插进列表。
+            // 人设不属于「我的创作」，不写：回到创作中心后由「我的人设」列表重新拉取展示。
+            if (!isPersona.value) localStorage.setItem('character', JSON.stringify(res))
             router.push(creationCenterTarget)
           } else if (canReturnToOrigin) {
             router.replace(returnTo)
           } else {
             // returnTo 不存在、不是有效站内路由，或缺少角色必填参数时，
             // 回到创作中心，避免创建成功后进入空白页。
-            localStorage.setItem('character', JSON.stringify(res))
+            if (!isPersona.value) localStorage.setItem('character', JSON.stringify(res))
             router.push(creationCenterTarget)
           }
         }
@@ -2052,12 +2608,13 @@ const submit = async() => {
         confirmText: t('common.ok')
       })
     }
-    loading.close()
+    closeLoading()
   } catch (error) {
     // 额度不足时 action 可能在错误响应体中返回，优先按后端路由处理。
-    if (await handleCreateCharacterAction(error?.response?.data?.action)) {
-      loading.close()
-      return
+    // 同样先关 loading：否则遮罩会挡住跳转前的提示弹窗。
+    if (error?.response?.data?.action) {
+      closeLoading()
+      if (await handleCreateCharacterAction(error.response.data.action)) return
     }
     action({
       title: t('common.error'),
@@ -2066,7 +2623,7 @@ const submit = async() => {
       confirmText: t('common.ok')
     })
     console.log('get 错误:', error)
-    loading.close()
+    closeLoading()
   }
 }
 
@@ -2109,7 +2666,7 @@ const cancle = async() => {
 
   .create-center {
     display: flex;
-    height: 100vh;
+    min-height: 100vh;
     background-color: #20182e;
 
     .top-message {
@@ -2140,42 +2697,139 @@ const cancle = async() => {
     }
 
     .create-center-container {
-      margin-left: 200px;
-      &:dir(rtl) {
-        margin-left: unset;
-        margin-right: 200px;
-      }
-      width: 100%;
-      padding: 0 20px;
-
-      .back-btn {
-        width: 20px;
-        height: 20px;
-        margin-top: 20px;
-        margin-left: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        img {
-          max-width: 100%;
-          max-height: 100%;
-        }
-      }
-
       .create-center-box {
         width: 100%;
         margin-top: px2rem(70);
-        padding-bottom: 50px;
+        // 底部留出固定操作栏的高度，保证最后一个字段能滚到操作栏上方
+        padding-bottom: 120px;
+
+        .create-style-skeleton-list {
+          display: flex;
+          gap: 12px;
+          padding: 4px 2px 6px;
+          overflow: hidden;
+        }
+
+        .create-style-skeleton-item {
+          flex: none;
+          width: 118px;
+          overflow: hidden;
+          border-radius: 16px;
+          background: #362d42;
+        }
+
+        .create-style-skeleton-image,
+        .create-style-skeleton-name {
+          display: block;
+          background: linear-gradient(90deg, #3b3048 25%, #564568 50%, #3b3048 75%);
+          background-size: 200% 100%;
+          animation: create-style-skeleton-shimmer 1.4s ease-in-out infinite;
+        }
+
+        .create-style-skeleton-image {
+          height: 150px;
+        }
+
+        .create-style-skeleton-name {
+          height: 34px;
+          margin-top: 1px;
+        }
+
+        @keyframes create-style-skeleton-shimmer {
+          from { background-position: 200% 0; }
+          to { background-position: -200% 0; }
+        }
+
+        // 图片风格：横向滚动的示例图卡片（App 建立角色页样式）
+        .create-style-list {
+          display: flex;
+          gap: 12px;
+          padding: 4px 2px 6px;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
+          overscroll-behavior-x: contain;
+          cursor: grab;
+
+          &:active {
+            cursor: grabbing;
+          }
+
+          &::-webkit-scrollbar {
+            display: none;
+          }
+
+          .create-style-item {
+            position: relative;
+            flex: none;
+            width: 118px;
+            padding: 0;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            background: #362d42;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+
+            @media (hover: hover) {
+              &:hover {
+                transform: translateY(-2px);
+              }
+            }
+
+            &.active {
+              border-color: #826efe;
+              box-shadow: 0 0 0 2px rgba(130, 110, 254, 0.22);
+            }
+
+            .create-style-image {
+              display: block;
+              width: 100%;
+              height: 150px;
+              object-fit: cover;
+            }
+
+            .create-style-image-fallback {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 34px;
+              font-weight: 700;
+              color: #c9b8ff;
+              background: linear-gradient(160deg, #4a3b67, #2f2740);
+            }
+
+            .create-style-name {
+              display: block;
+              padding: 8px 6px;
+              background: rgba(16, 12, 24, 0.82);
+              color: #fff;
+              font-size: 13px;
+              line-height: 1.2;
+              text-align: center;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+          }
+        }
 
         .create-title {
           display: flex;
-          margin: 20px 0;
+          margin: 20px 0 10px;
 
           .create-text {
             color: #fff;
             margin-right: 10px;
-            font-size: 18px;
+            font-size: 1.3vw;
+          }
+
+          // 必填项标记：与 iOS「建立角色」页一致，红色 * 紧贴标题
+          .required-mark {
+            color: #ff4a4a;
+            margin-left: 4px;
+            font-size: 0.95em;
+            line-height: 1;
           }
 
           img {
@@ -2229,6 +2883,37 @@ const cancle = async() => {
             color: #c9b8ff;
           }
 
+          .random-name-btn {
+            flex: none;
+            width: 32px;
+            height: 32px;
+            padding: 5px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+
+            img {
+              width: 22px;
+              height: 22px;
+              object-fit: contain;
+            }
+
+            @media (hover: hover) {
+              &:hover {
+                background-color: rgba(130, 110, 254, 0.2);
+                // transform: rotate(18deg);
+              }
+            }
+
+            &:active {
+              transform: scale(0.92);
+            }
+          }
+
           .input-count {
             margin-right: 10px;
             color: #b3a6bf;
@@ -2253,9 +2938,13 @@ const cancle = async() => {
             padding: 5px 20px;
             display: flex;
             align-items: center;
-            margin-right: 20px;
+            margin-inline-end: 20px;
             border: 1px solid transparent;
             transition: border-color 0.2s ease, background-color 0.2s ease;
+
+            &:last-child {
+              margin-inline-end: 0;
+            }
 
             // 悬浮：边框变紫、文字变浅紫
             @media (hover: hover) {
@@ -2278,7 +2967,8 @@ const cancle = async() => {
               height: 12px;
               border-radius: 50%;
               border: 1px solid #d9d9d9;
-              margin-right: 5px;
+              // 逻辑属性：LTR 在文字左侧、RTL 在文字右侧，圆圈和文字之间始终有间距
+              margin-inline-end: 5px;
               display: flex;
               align-items: center;
               justify-content: center;
@@ -2300,9 +2990,14 @@ const cancle = async() => {
         }
 
         .create-tips {
-          color: rgba(172, 172, 173, 0.7);
-          margin-top: 20px;
-          font-size: 14px;
+          // 颜色和字号都跟 create-info 保持一致
+          color: #b3a6bf;
+          margin-top: 3px;
+
+          // 风格说明紧跟「图片风格」标题、位于图片卡片上方
+          &.create-style-tips {
+            margin: 0 0 14px;
+          }
         }
 
         .create-photo {
@@ -2535,17 +3230,18 @@ const cancle = async() => {
           }
         }
 
+        // 标签说明：放在标签卡片外，和上面的「角色標籤」标题保持同一列
+        .create-tags-title {
+          color: #b3a6bf;
+          margin: 0 0 12px;
+        }
+
         .create-tags {
           width: 100%;
           height: auto;
           padding: 20px 40px;
           background-color: #463e52;
           border-radius: 20px;
-
-          .create-tags-title {
-            color: #b3a6bf;
-            margin-bottom: 15px;
-          }
 
           .create-tags-group {
             width: 100%;
@@ -2571,30 +3267,6 @@ const cancle = async() => {
 
             .tags-group-item:hover {
               background-color: #826efe;
-            }
-          }
-
-          .create-add-tags {
-            width: 100%;
-            background-color: #362d42;
-            border-radius: 10px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            margin-top: 20px;
-            margin-bottom: 10px;
-            border: 1px solid transparent;
-            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-
-            // 悬浮：边框变紫、文字变浅紫
-            @media (hover: hover) {
-              &:hover {
-                border-color: rgba(157, 116, 254, 0.75);
-                background-color: #453a55;
-                color: #c9b8ff;
-              }
             }
           }
 
@@ -2651,77 +3323,280 @@ const cancle = async() => {
             width: 100%;
             margin-top: 20px;
 
-            .select-tags-title {
-              color: #fff;
-              margin-bottom: 20px;
+            // 分组标签页（种族/身份/…）：横向可滚动，选中项有白色文字 + 下划线
+            .tag-category-tabs {
               display: flex;
               align-items: center;
-              justify-content: space-between;
-              padding: 0 5px;
-              font-size: 16px;
+              gap: 22px;
+              margin-bottom: 18px;
+              overflow-x: auto;
+              border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+              scrollbar-width: none;
 
-              .right-icon {
-                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+              &::-webkit-scrollbar {
+                display: none;
               }
 
-              .rotated {
-                transform: rotate(90deg);
-              }
-            }
+              .tag-category-tab {
+                position: relative;
+                flex: none;
+                padding: 0 2px 10px;
+                border: 0;
+                background: transparent;
+                color: #9c93a9;
+                font-size: 15px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: color 0.2s ease;
 
-            .select-tags-item {
-              width: 100%;
-              height: 50px;
-              display: flex;
-              align-items: center;
-              padding: 0 25px;
-              background-color: #362d42;
-              border-radius: 10px;
-              margin-bottom: 10px;
-
-              .select-doat {
-                width: 18px;
-                height: 18px;
-                border-radius: 50%;
-                border: 1px solid #d9d9d9;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-              }
-
-              .active {
-                background-color: #fff;
-              }
-
-              .select-name {
-                color: #fff;
-                margin-left: 15px;
-                font-size: 16px;
-              }
-
-              .select-right {
-                margin-left: auto;
-                display: flex;
-                align-items: center;
-
-                img {
-                  max-width: 20px;
-                  max-height: 20px;
+                &:hover {
+                  color: #d8d0e4;
                 }
 
-                span {
+                &.active {
                   color: #fff;
-                  margin-left: 10px;
+
+                  &::after {
+                    content: '';
+                    position: absolute;
+                    left: 50%;
+                    bottom: -1px;
+                    width: 18px;
+                    height: 2px;
+                    border-radius: 2px;
+                    background: #826efe;
+                    transform: translateX(-50%);
+                  }
                 }
               }
             }
 
-            .select-tags-item:hover {
-              background-color: rgba(102, 79, 151, 0.4);
+            // 标签胶囊：多行自动换行
+            .tag-chip-grid {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 10px;
+
+              &.tag-chip-grid-measure {
+                width: 100%;
+                height: 0;
+                visibility: hidden;
+                pointer-events: none;
+                overflow: hidden;
+              }
+
+              .tag-chip {
+                padding: 10px 16px;
+                border: 1px solid transparent;
+                border-radius: 12px;
+                background-color: #362d42;
+                color: #e6e1ee;
+                font-size: 14px;
+                line-height: 1;
+                cursor: pointer;
+                transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+                &:hover {
+                  background-color: #453a55;
+                }
+
+                &.active {
+                  border-color: #826efe;
+                  background-color: rgba(130, 110, 254, 0.16);
+                  color: #c9b8ff;
+                }
+              }
             }
 
-            .active {
-              background-color: #665096;
+            // 「更多 / 收起」：两侧细线夹住文字
+            .tag-group-more {
+              width: 100%;
+              margin-top: 16px;
+              padding: 0;
+              border: 0;
+              background: transparent;
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              color: #b3a6bf;
+              font-size: 14px;
+              cursor: pointer;
+
+              .tag-group-more-line {
+                flex: 1;
+                height: 1px;
+                background: rgba(255, 255, 255, 0.08);
+              }
+
+              .tag-group-more-text {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+              }
+
+              .tag-group-more-icon {
+                transition: transform 0.2s ease;
+                transform: rotate(90deg); // 收起时指向下
+
+                &.expanded {
+                  transform: rotate(-90deg);
+                }
+              }
+            }
+          }
+        }
+
+        .advanced-settings-toggle {
+          width: 100%;
+          margin: 28px 0 8px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #b3a6bf;
+          font: inherit;
+          font-size: 18px;
+          cursor: pointer;
+
+          .advanced-settings-line {
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.28);
+          }
+
+          .advanced-settings-label {
+            color: #c9b8ff;
+            white-space: nowrap;
+            transition: color 0.2s ease;
+          }
+
+          .advanced-settings-icon {
+            flex: none;
+            transition: transform 0.2s ease;
+            transform: rotate(90deg);
+
+            &.expanded {
+              transform: rotate(-90deg);
+            }
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              .advanced-settings-label {
+                color: #ffef63;
+              }
+
+              .advanced-settings-line {
+                background: rgba(201, 184, 255, 0.65);
+              }
+            }
+          }
+        }
+
+        .write-from-settings-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          margin: 20px 0;
+
+          .write-from-settings-heading {
+            min-width: 0;
+            flex: 1;
+          }
+
+          .write-from-settings-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+
+            .create-text {
+              color: #fff;
+              font-size: 1.3vw;
+            }
+
+            img {
+              width: 20px;
+              height: 20px;
+            }
+          }
+
+          p {
+            margin: 8px 0 0;
+            // 和 create-info 同一颜色与字号
+            color: #b3a6bf;
+            font-size: clamp(11px, 0.68vw, 14px);
+            line-height: 1.4;
+          }
+        }
+
+        .write-from-settings-btn {
+          flex: none;
+          width: auto;
+          min-height: 56px;
+          margin: 0;
+          padding: 0 20px;
+          border: 0;
+          border-radius: 10px;
+          background-color: #665096;
+          color: #fff;
+          font: inherit;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          white-space: nowrap;
+          transition: background-color 0.2s ease, color 0.2s ease;
+
+          .write-from-settings-icon {
+            color: #fff;
+            font-size: 18px;
+            line-height: 1;
+          }
+
+          strong {
+            font-size: 14px;
+            font-weight: 400;
+            transition: color 0.2s ease;
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              background-color: #826efe;
+              color: #ffef63;
+
+              strong {
+                color: #ffef63;
+              }
+            }
+          }
+
+          &:active {
+            transform: translateY(0);
+          }
+        }
+
+        // 人设：「簡介」标题行右侧的 AI 撰写按钮
+        .intro-title-row {
+          align-items: center;
+          flex-wrap: wrap;
+          row-gap: 8px;
+
+          .intro-inline-write-btn {
+            margin-inline-start: auto;
+            min-height: 40px;
+            padding: 0 14px;
+            border-radius: 9px;
+            gap: 6px;
+
+            .write-from-settings-icon {
+              font-size: 15px;
+            }
+
+            strong {
+              font-size: 13px;
             }
           }
         }
@@ -2737,6 +3612,16 @@ const cancle = async() => {
             display: flex;
             align-items: center;
             margin-bottom: 12px;
+
+            @media (hover: hover) {
+              &:hover .visibility-name {
+                color: #c9b8ff;
+              }
+            }
+
+            .visibility-name {
+              transition: color 0.2s ease;
+            }
 
             .visibility-doat {
               width: 16px;
@@ -2917,27 +3802,112 @@ const cancle = async() => {
           //   right: 20px;
           // }
         }
+        // 底部操作栏固定在视口底部：「建立 / 取消」始终可见，不随表单滚动。
+        // left 让开固定侧边栏，内边距与表单容器的 20px 对齐，按钮宽度和表单一致。
         .create-bottom-btn {
-          margin-top: 20px;
-          height: 56px;
+          position: fixed;
+          left: 200px;
+          right: 0;
+          bottom: 0;
+          z-index: 20;
+          min-height: 96px;
+          margin-top: 0;
+          padding: 16px 1.5% calc(16px + env(safe-area-inset-bottom));
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 24px;
+          background: #141427;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
 
-          .create-submit-btn {
-            width: 40%;
-            height: 100%;
-            color: #fff;
-            background: linear-gradient(to right, #9d74fe, #814fff);
+          &:dir(rtl) {
+            left: 0;
+            right: 200px;
+          }
+
+          .create-bottom-hint {
+            flex: 0 1 auto;
+            min-width: 0;
+            color: #9e93ac;
+            font-size: 14px;
+            line-height: 1.5;
+          }
+
+          .create-bottom-visibility {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex: 1;
+            min-width: 0;
+
+            .create-visibility-item {
+              display: flex;
+              align-items: center;
+              color: #d8d0e0;
+              font-size: 13px;
+              white-space: nowrap;
+
+              .visibility-doat {
+                width: 16px;
+                height: 16px;
+                margin-right: 8px;
+                border: 1px solid #d9d9d9;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+                &.active {
+                  border: none;
+                  background-color: #9367fe;
+                }
+              }
+
+              @media (hover: hover) {
+                &:hover {
+                  color: #c9b8ff;
+
+                  .visibility-doat {
+                    border-color: #9d74fe;
+                    box-shadow: 0 0 0 3px rgba(157, 116, 254, 0.2);
+                  }
+                }
+              }
+            }
+          }
+          .create-bottom-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex: none;
+          }
+
+          .create-submit-btn,
+          .create-cancle-btn {
+            width: 142px;
+            height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
+            border-radius: 12px;
+            font-size: 16px;
             font-weight: bold;
-            font-size: 18px;
-            border-radius: 28px;
+            box-sizing: border-box;
+          }
+
+          .create-submit-btn {
+            order: 2;
+            color: #fff;
+            background: linear-gradient(to right, #9d74fe, #814fff);
             transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 
-            // 悬浮：上浮 + 发光 + 变亮
+            span {
+              margin-left: 8px;
+              font-size: 22px;
+              line-height: 1;
+            }
+
             @media (hover: hover) {
               &:hover {
                 transform: translateY(-2px);
@@ -2952,25 +3922,17 @@ const cancle = async() => {
           }
 
           .create-cancle-btn {
-            width: 40%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 28px;
-            background: #463e52;
-            color: #fff;
-            font-size: 18px;
-            font-weight: bold;
-            border: 1px solid transparent;
+            order: 1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #2b2635;
+            color: #e8e1ef;
             transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
-            // 悬浮：边框变紫、文字变浅紫
             @media (hover: hover) {
               &:hover {
                 border-color: rgba(157, 116, 254, 0.75);
-                background-color: #4c4360;
-                color: #c9b8ff;
+                background-color: #403650;
+                color: #fff;
               }
             }
           }
@@ -2988,6 +3950,75 @@ const cancle = async() => {
         }
 
             .create-center-box {
+              // 移动端没有常驻侧边栏，操作栏铺满宽度；底部再让出安全区
+              padding-bottom: calc(120px + env(safe-area-inset-bottom));
+
+              .create-bottom-btn {
+                min-height: 126px;
+                padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+
+              .create-bottom-hint {
+                font-size: 12px;
+              }
+
+              .create-bottom-visibility {
+                width: 100%;
+                flex: none;
+                gap: 12px;
+                order: 2;
+                overflow-x: auto;
+              }
+
+              .create-bottom-actions {
+                width: 100%;
+                order: 3;
+                gap: 10px;
+              }
+
+              .create-submit-btn,
+              .create-cancle-btn {
+                flex: 1;
+                width: auto;
+                height: 46px;
+                font-size: 15px;
+              }
+              }
+
+              .create-style-skeleton-list {
+                gap: 10px;
+              }
+
+              .create-style-skeleton-item {
+                width: 100px;
+              }
+
+              .create-style-skeleton-image {
+                height: 128px;
+              }
+
+              .create-style-skeleton-name {
+                height: 30px;
+              }
+
+              .create-style-list {
+                gap: 10px;
+
+                .create-style-item {
+                  width: 100px;
+
+                  .create-style-image {
+                    height: 128px;
+                  }
+
+                  .create-style-name {
+                    font-size: 12px;
+                  }
+                }
+              }
+
               .create-photo {
                 justify-content: space-between;
                 gap: 12px;
@@ -3040,17 +4071,34 @@ const cancle = async() => {
               }
 
               .create-gender {
-            flex-wrap: wrap;
-            gap: 10px;
+                flex-wrap: nowrap;
+                gap: 8px;
+                width: 100%;
+                max-width: 100%;
+                margin: 20px 0;
+                overflow-x: auto;
+                scrollbar-width: none;
 
-            .create-gender-item {
-              flex: 1;
-              min-width: calc(50% - 5px);
-              margin-right: 0;
-              padding: 5px 12px;
-              font-size: 14px;
-            }
-          }
+                &::-webkit-scrollbar {
+                  display: none;
+                }
+
+                .create-gender-item {
+                  flex: 0 0 auto;
+                  width: max-content;
+                  min-width: max-content;
+                  margin-inline-end: 0;
+                  padding: 5px 12px;
+                  justify-content: center;
+                  font-size: 14px;
+                  white-space: nowrap;
+
+                  .gender-item-name {
+                    overflow: visible;
+                    text-overflow: clip;
+                  }
+                }
+              }
         }
       }
 
@@ -3089,6 +4137,972 @@ const cancle = async() => {
     .el-icon {
       font-size: 20px;
       color: #826efe;
+    }
+  }
+
+  // 建立角色頁桌面版視覺：內容寬度、卡片分段與固定底部操作列對齊設計稿。
+  .create-center {
+    background:
+      radial-gradient(900px 500px at 85% -15%, rgba(137, 82, 202, 0.14), transparent 65%),
+      #1d1528;
+
+    .create-center-container {
+      width: 100%;
+      // max-width: 1160px;
+      margin-left: calc(200px + max(0px, (100vw - 200px - 100vw) / 2));
+      max-width: 100vw;
+      padding: 28px 34px 120px;
+
+      .top-message {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin-bottom: 24px;
+        background: transparent;
+
+        .top-back {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: transparent;
+          color: #b8aabd;
+          font: inherit;
+
+          img {
+            width: 20px;
+            height: 20px;
+          }
+        }
+
+        .top-crumb {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          margin-left: 10px;
+          color: #b8aabd;
+          font-size: 13px;
+
+          strong { color: #f7f1ff; font-size: 15px; }
+        }
+
+        .draft-status {
+          float: right;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          margin-top: 9px;
+          color: #8e809a;
+          font-size: 12px;
+
+          .draft-dot { width: 6px; height: 6px; border-radius: 50%; background: #78d6b0; }
+        }
+      }
+
+      .top-message {
+        position: static;
+        width: 100%;
+        height: auto;
+        margin-bottom: 24px;
+        background: transparent;
+
+        .top-back {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: transparent;
+          color: #b8aabd;
+          font: inherit;
+
+          img {
+            width: 20px;
+            height: 20px;
+          }
+        }
+      }
+
+      .create-hero {
+        margin-top: 0;
+        margin-bottom: 0;
+
+        h1 { margin: 0 0 5px; color: #f7f1ff; font-size: 25px; font-weight: 750; letter-spacing: 0.02em; }
+        p { margin: 0; color: #b8aabd; font-size: 13px; }
+      }
+
+      // 进度条吸顶容器：整个页面滚动时贴在顶部，回到顶部后自然回到标题下方。
+      .create-progress-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 18;
+        margin-top: 9px;
+        margin-bottom: 24px;
+        padding: 10px 0;
+        background: transparent;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+
+        // 吸顶后加底色，避免表单内容从进度条下面穿过去
+        &.is-stuck {
+          background: #1d1528;
+          box-shadow: 0 8px 16px rgba(8, 4, 15, 0.35);
+        }
+      }
+
+      .create-progress {
+        display: flex;
+        gap: 7px;
+        max-width: 640px;
+        margin: 0;
+
+        span { flex: 1; height: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.09); }
+        span.active { background: linear-gradient(90deg, #8f5bea, #b18aff); }
+      }
+
+      .create-center-box {
+        width: 100%;
+        margin-top: 0;
+
+        .form-card {
+          margin-bottom: 17px;
+          padding: 22px 24px;
+          border: 1px solid rgba(220, 204, 239, 0.12);
+          border-radius: 17px;
+          // 比原来更透一点，让背景图能从卡片里透出来
+          background: linear-gradient(145deg, rgba(53, 41, 67, 0.58), rgba(42, 32, 55, 0.65));
+          box-shadow: 0 18px 50px rgba(8, 4, 15, 0.22);
+        }
+
+        .form-section-heading {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 18px;
+
+          .section-number {
+            width: 27px;
+            height: 27px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: rgba(149, 96, 246, 0.16);
+            color: #c9aaff;
+            font-size: 12px;
+            font-weight: 700;
+          }
+
+          h2 { margin: 0; color: #f7f1ff; font-size: 1.5vw; font-weight: 700; }
+          p { margin: 2px 0 0; color: #8e809a; font-size: 12px; }
+        }
+
+        // 图生文入口：放在角色照片下方
+        // 图生文入口紧跟在「角色照片」标题后面，标题行允许换行避免按钮溢出
+        .photo-title-row {
+          flex-wrap: wrap;
+          align-items: center;
+          row-gap: 8px;
+        }
+
+        .image-to-text-action {
+          flex: 0 0 auto;
+          margin-inline-start: 8px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          border: 1px solid rgba(164, 122, 239, 0.38);
+          border-radius: 999px;
+          background: rgba(164, 122, 239, 0.12);
+          color: #d9c3ff;
+          font: inherit;
+          font-size: clamp(11px, 0.7vw, 13px);
+          line-height: 1.2;
+          white-space: nowrap;
+          transition: background-color 0.2s ease, color 0.2s ease;
+
+          .generate-with-ai-icon {
+            color: #f4c680;
+            font-size: 14px;
+            line-height: 1;
+          }
+
+          @media (hover: hover) {
+            &:hover {
+              background-color: #826efe;
+              color: #ffef63;
+            }
+          }
+        }
+
+        .basic-fields {
+          // 中等宽度下三列并排会把名字 / 年龄挤到只剩很窄一截（性别列按内容宽度
+          // 不收缩）。这里默认改成两行：名字独占一行，年龄和性别并排；
+          // 只有 ≥1550px 的宽屏才恢复三列。
+          display: grid;
+          width: 100%;
+          max-width: 1320px;
+          grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+          column-gap: 18px;
+          row-gap: 18px;
+          align-items: start;
+
+          .name-field {
+            grid-column: 1 / -1;
+            min-width: 0;
+          }
+
+          .age-field,
+          .gender-field {
+            min-width: 0;
+            width: 100%;
+          }
+
+          // 年龄是原生 number 输入框：让它占满整行宽度并预留右侧内边距，
+          // 上下调节箭头才会落在输入框最右侧，而不是压在提示文字上。
+          .age-field {
+            .create-input input {
+              width: 100%;
+              padding-right: 22px;
+              box-sizing: border-box;
+            }
+          }
+        }
+
+        .name-input-tools {
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+          .gender-heading-text {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            white-space: nowrap;
+
+            small {
+              color: inherit;
+              font-size: 0.62em;
+              font-weight: inherit;
+            }
+          }
+
+          .gender-field .create-title > img {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+          }
+          .gender-field,
+          .age-field {
+            min-width: 0;
+          }
+
+          .gender-field .create-gender {
+            margin-top: 20px;
+          }
+
+        .create-photo {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          flex-wrap: wrap;
+          gap: 24px;
+          // margin-top: 0;
+
+          .create-photo-group {
+            flex: 0 0 auto;
+            min-width: 0;
+          }
+
+          .create-select-item {
+            width: 200px;
+            height: 200px;
+          }
+
+          .avatar-img,
+          .cover-img {
+            width: 100%;
+            height: 100%;
+
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @media (min-width: 1550px) {
+    .create-center .create-center-container .create-center-box .basic-fields {
+      display: flex;
+      width: fit-content;
+      max-width: 100%;
+      gap: 18px;
+      justify-content: flex-start;
+
+      .name-field {
+        flex: 0 0 400px;
+      }
+
+      .gender-field {
+        flex: 0 0 auto;
+        width: max-content;
+      }
+
+      .age-field {
+        flex: 0 0 300px;
+      }
+    }
+  }
+
+  @media (max-width: 900px) {
+    .create-center .create-center-container .create-center-box .basic-fields {
+      display: grid;
+      width: 100%;
+      max-width: none;
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      gap: 12px;
+
+      .name-field {
+        grid-column: 1 / -1;
+      }
+
+      .age-field,
+      .gender-field {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .age-field .create-input {
+        width: 100%;
+      }
+    }
+  }
+
+  @media (max-width: 620px) {
+    .create-center .create-center-container .create-center-box .basic-fields {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+      gap: 8px;
+
+      .name-field {
+        grid-column: 1 / -1;
+      }
+
+      .age-field,
+      .gender-field {
+        min-width: 0;
+      }
+    }
+  }
+
+  @media (max-width: 991px) {
+    .create-center .create-center-container {
+      margin-left: 65px;
+      padding: 22px 20px 110px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .create-center .create-center-container {
+      margin-left: 0;
+      padding: 16px 13px 110px;
+
+      .top-message {
+        .draft-status { display: none; }
+      }
+
+      .create-hero h1 { font-size: 21px; }
+
+      .create-center-box .form-card {
+        padding: 17px 15px;
+        border-radius: 14px;
+      }
+    }
+  }
+  // 流式字号：根据视口宽度平滑缩放，同时设置上下限避免大屏过大、小屏过小。
+  .create-center {
+    font-size: clamp(13px, 0.72vw, 16px);
+
+    .create-title .create-text {
+      font-size: clamp(15px, 0.95vw, 18px);
+    }
+
+    .create-info,
+    .create-tips,
+    .create-tags-title,
+    .create-visibility-info,
+    .switch-label {
+      font-size: clamp(11px, 0.68vw, 14px);
+    }
+
+    .create-input input,
+    .tags-manual-input,
+    .create-aiwrite textarea,
+    :deep(.el-textarea__inner) {
+      font-size: clamp(13px, 0.78vw, 16px);
+    }
+
+    .input-count,
+    .required-mark {
+      font-size: clamp(11px, 0.62vw, 13px);
+    }
+
+    .create-gender-item,
+    .gender-item-name,
+    .visibility-name {
+      font-size: clamp(12px, 0.72vw, 15px);
+    }
+
+    .create-style-name,
+    .tag-category-tab,
+    .tag-chip,
+    .tag-group-more,
+    .tags-manual-add {
+      font-size: clamp(11px, 0.68vw, 14px);
+    }
+
+    .default-photo-text,
+    .generate-with-ai small,
+    .ai-write-btn span {
+      font-size: clamp(10px, 0.6vw, 13px);
+    }
+
+    .generate-with-ai strong,
+    .write-from-settings-btn strong {
+      font-size: clamp(14px, 0.9vw, 17px);
+    }
+
+    .generate-with-ai-icon,
+    .write-from-settings-icon {
+      font-size: clamp(26px, 1.8vw, 42px);
+    }
+
+    .create-gender {
+      min-height: 50px;
+      align-items: stretch;
+    }
+
+    .create-gender .create-gender-item {
+      height: 50px;
+      min-height: 50px;
+      border-radius: 25px;
+      align-items: center;
+    }
+
+    .create-gender .doat {
+      flex: 0 0 auto;
+    }
+
+    .create-submit-btn,
+    .create-cancle-btn {
+      font-size: clamp(14px, 0.95vw, 18px);
+    }
+  }
+  @media (max-width: 767px) {
+    .create-center {
+      .create-center-container {
+        width: 100%;
+        max-width: 100%;
+        padding: 16px 13px calc(190px + env(safe-area-inset-bottom));
+        // 先写 hidden 兜底；支持 clip 时用 clip 覆盖：hidden 会建立滚动容器，
+        // 顶部进度条（position: sticky）就无法相对视口吸顶了。
+        overflow-x: hidden;
+        overflow-x: clip;
+
+        .create-center-box {
+          width: 100%;
+          min-width: 0;
+
+          .form-card {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .create-photo {
+            display: flex;
+            width: 100%;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 12px;
+            overflow: hidden;
+
+            .create-photo-group {
+              flex: 1 1 0;
+              width: 0;
+              min-width: 0;
+            }
+
+            .create-select-item,
+            .create-select-item.create-photo-bleow {
+              width: 100%;
+              height: auto;
+              min-height: 0;
+              aspect-ratio: 1 / 1;
+              margin: 0;
+              padding: 8px;
+            }
+
+            .default-photo-text,
+            .generate-with-ai small {
+              max-width: 100%;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+          }
+
+          .create-bottom-btn {
+            left: 0;
+            right: 0;
+            width: 100%;
+            min-width: 0;
+            min-height: 150px;
+            padding: 12px 13px calc(12px + env(safe-area-inset-bottom));
+            gap: 10px;
+
+            .create-bottom-visibility {
+              width: 100%;
+              min-height: 24px;
+              overflow: hidden;
+              gap: 8px;
+
+              .create-visibility-item {
+                min-width: 0;
+                overflow: hidden;
+                font-size: clamp(11px, 3.2vw, 14px);
+                text-overflow: ellipsis;
+              }
+            }
+
+            .create-bottom-actions {
+              width: 100%;
+              gap: 10px;
+            }
+
+            .create-submit-btn,
+            .create-cancle-btn {
+              min-width: 0;
+              width: 0;
+              flex: 1 1 0;
+              height: 46px;
+              font-size: clamp(14px, 4vw, 16px);
+            }
+          }
+        }
+      }
+    }
+  }
+  @media (max-width: 767px) {
+    .create-center {
+      .create-center-container {
+        padding-bottom: calc(158px + env(safe-area-inset-bottom));
+
+        .create-center-box {
+          .form-section-heading {
+            // 序号方框和标题文字垂直居中对齐（顶对齐时方框看起来会偏下）
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+
+            .section-number {
+              flex: 0 0 30px;
+              width: 30px;
+              height: 30px;
+              border-radius: 9px;
+              // 和同一行的分区标题保持同一档字号，避免序号比标题还大
+              font-size: clamp(13px, 3.8vw, 17px);
+            }
+
+            h2 {
+              font-size: clamp(13px, 3.8vw, 17px);
+              line-height: 1.35;
+            }
+
+            p {
+              font-size: clamp(11px, 3.1vw, 14px);
+              line-height: 1.45;
+            }
+          }
+
+          // 手机端：图生文按钮跟在照片标题后面，放不下时自动换到下一行
+          .photo-title-row {
+            row-gap: 6px;
+          }
+
+          .photo-title-row .image-to-text-action {
+            max-width: 100%;
+            margin-inline-start: 4px;
+            padding: 7px 10px;
+            font-size: clamp(10px, 3vw, 12px);
+            white-space: normal;
+            text-align: left;
+          }
+
+          .create-title {
+            margin: 14px 0;
+
+            .create-text {
+              font-size: clamp(14px, 4vw, 18px);
+              line-height: 1.35;
+            }
+
+            img {
+              width: 16px;
+              height: 16px;
+            }
+          }
+
+          .age-field,
+          .gender-field {
+            display: flex;
+            min-height: 0;
+            flex-direction: column;
+          }
+
+          .age-field {
+            .create-input {
+              width: min(100%, 180px);
+              height: 42px;
+              min-height: 42px;
+              box-sizing: border-box;
+              margin: 12px 0;
+              padding: 0 8px;
+              border-radius: 10px;
+            }
+          }
+
+          .gender-field {
+            .create-title {
+              gap: 3px;
+              white-space: nowrap;
+
+              // 标题字号和年龄保持一致；只把括号里的补充说明缩小，
+              // 避免长语种（如俄语）的提示把这一列撑宽。
+              .create-text {
+                font-size: clamp(14px, 4vw, 18px);
+              }
+
+              .create-text small {
+                font-size: 0.5em;
+              }
+
+              // 基础样式里单独把性别栏的星星放大过，手机端要跟年龄栏一致
+              img {
+                width: 16px;
+                height: 16px;
+              }
+            }
+
+            .create-gender {
+              width: 100%;
+              min-height: 42px;
+              height: 42px;
+              gap: 5px;
+              margin: 12px 0;
+            }
+
+            .create-gender-item {
+              height: 42px;
+              min-height: 42px;
+              padding: 4px 8px;
+              border-radius: 21px;
+              font-size: clamp(11px, 2.8vw, 13px);
+            }
+
+            .create-gender-item .doat {
+              width: 10px;
+              height: 10px;
+              margin-inline-end: 4px;
+            }
+          }
+
+          .create-tags-title {
+            margin-bottom: 12px;
+            // 和 create-info 同一档字号与颜色
+            color: #b3a6bf;
+            font-size: clamp(11px, 0.68vw, 14px);
+            line-height: 1.45;
+          }
+
+          .create-tags {
+            padding: 14px 12px;
+            border-radius: 16px;
+
+            .create-tags-input {
+              height: 46px;
+
+              .tags-manual-input {
+                min-width: 0;
+                padding: 0 10px;
+                font-size: clamp(12px, 3.4vw, 15px);
+              }
+
+              .tags-manual-add {
+                flex: 0 0 auto;
+                padding: 0 10px;
+                font-size: clamp(11px, 3vw, 14px);
+              }
+            }
+
+            .create-tags-container {
+              margin-top: 14px;
+
+              .tag-category-tabs {
+                gap: 18px;
+                margin-bottom: 12px;
+
+                .tag-category-tab {
+                  padding-bottom: 8px;
+                  font-size: clamp(13px, 3.8vw, 17px);
+                }
+              }
+
+              .tag-chip-grid {
+                gap: 8px;
+
+                .tag-chip {
+                  padding: 9px 13px;
+                  border-radius: 10px;
+                  font-size: clamp(12px, 3.5vw, 15px);
+                }
+              }
+
+              .tag-group-more {
+                margin-top: 12px;
+                gap: 8px;
+                font-size: clamp(12px, 3.5vw, 15px);
+              }
+            }
+          }
+
+          .write-from-settings-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+            margin: 16px 0;
+
+            .write-from-settings-title .create-text {
+              font-size: clamp(15px, 4vw, 18px);
+            }
+
+            p {
+              margin-top: 6px;
+              // 和 create-info 同一档字号，避免手机端比 create-info 大
+              font-size: clamp(11px, 0.68vw, 14px);
+            }
+          }
+
+          .write-from-settings-btn {
+            width: 100%;
+            min-height: 46px;
+            margin: 16px 0;
+            padding: 0 10px;
+            border-radius: 8px;
+
+            strong {
+              font-size: clamp(12px, 3vw, 14px);
+              text-align: center;
+            }
+          }
+
+          .create-bottom-btn {
+            width: 100%;
+            min-height: 126px;
+            padding: 10px 13px calc(10px + env(safe-area-inset-bottom));
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 8px;
+
+            .create-bottom-visibility {
+              width: 100%;
+              max-width: 100%;
+              min-height: 22px;
+              flex: 0 0 auto;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 8px;
+              align-self: center;
+              overflow: hidden;
+              direction: ltr;
+
+              .create-visibility-item {
+                flex: 0 1 auto;
+                min-width: 0;
+                max-width: 48%;
+                margin: 0;
+                overflow: hidden;
+                justify-content: flex-start;
+                flex-direction: row !important;
+                direction: ltr !important;
+                font-size: clamp(10px, 2.8vw, 13px);
+                text-overflow: ellipsis;
+                white-space: nowrap;
+
+                .visibility-doat {
+                  order: 0 !important;
+                  flex: 0 0 auto;
+                  margin: 0 6px 0 0 !important;
+                }
+
+                .visibility-name {
+                  order: 1 !important;
+                  direction: rtl;
+                  min-width: 0;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                }
+              }
+            }
+
+            .create-bottom-actions {
+              width: 100%;
+              display: flex;
+              gap: 8px;
+            }
+
+            .create-submit-btn,
+            .create-cancle-btn {
+              height: 44px;
+              min-width: 0;
+              flex: 1 1 0;
+              font-size: clamp(13px, 3.8vw, 16px);
+            }
+          }
+        }
+      }
+    }
+  }
+  .create-bottom-persona-default-slot {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .create-bottom-persona-default {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .create-bottom-persona-default .switch-box {
+    position: relative;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: #5f576b;
+  }
+
+  .create-bottom-persona-default .switch-dot {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s ease;
+  }
+
+  .create-bottom-persona-default .switch-box.active {
+    background: linear-gradient(to right, #9d74fe, #814fff);
+  }
+
+  .create-bottom-persona-default .switch-box.active .switch-dot {
+    transform: translateX(20px);
+  }
+
+  .create-bottom-persona-default .switch-box.locked,
+  .create-bottom-persona-default .switch-box.checking {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .create-bottom-persona-copy {
+    min-width: 0;
+  }
+
+  .create-bottom-persona-copy .visibility-name,
+  .create-bottom-persona-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .create-bottom-persona-copy .visibility-name {
+    color: #d8d0e0;
+    font-size: clamp(12px, 0.72vw, 15px);
+    font-weight: 600;
+  }
+
+  .create-bottom-persona-copy small {
+    display: block;
+    color: #9e93ac;
+    font-size: clamp(10px, 0.6vw, 12px);
+    line-height: 1.35;
+  }
+
+  @media (max-width: 767px) {
+    .create-bottom-persona-default-slot {
+      width: 100%;
+      flex: none;
+    }
+
+    .create-bottom-persona-default {
+      gap: 8px;
+    }
+
+    .create-bottom-persona-copy .visibility-name {
+      font-size: clamp(12px, 3.4vw, 15px);
+    }
+
+    .create-bottom-persona-copy small {
+      font-size: clamp(10px, 2.8vw, 12px);
+    }
+  }
+  // RTL：侧边栏位于右侧，内容区必须为侧边栏让出右侧空间，避免表单被导航遮挡。
+  @media (min-width: 768px) {
+    .create-center .create-center-container {
+      width: calc(100% - 200px);
+      max-width: none;
+      margin-left: 200px;
+      margin-right: 0;
+    }
+
+    .create-center:dir(rtl) .create-center-container {
+      margin-left: 0;
+      margin-right: 200px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .create-center .create-center-container,
+    .create-center:dir(rtl) .create-center-container {
+      width: 100%;
+      max-width: 100%;
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    // RTL 桌面规则的 :dir(rtl) 选择器优先级更高，必须显式覆盖固定操作栏的 right: 200px；
+    // 否则阿拉伯语移动端操作栏会被侧栏预留空间截掉右半部分。
+    .create-center:dir(rtl) .create-center-container .create-center-box .create-bottom-btn {
+      left: 0;
+      right: 0;
     }
   }
 </style>
