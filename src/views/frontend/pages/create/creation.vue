@@ -1560,6 +1560,22 @@ const createNewChatData = async(character, loading) => {
       padding-bottom: 40px;
     }
 
+    .loading-img {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 0;
+
+      img {
+        display: block;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+    }
+
     .creation-default {
       display: flex;
       flex-direction: column;

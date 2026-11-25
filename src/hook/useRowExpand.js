@@ -31,6 +31,21 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
     + getRowGap(el) * Math.max(rows - 1, 0)
     + getVerticalSpace(el)
   )
+  const getRenderedRowCount = (el) => {
+    const tops = Array.from(el.children)
+      .filter((child) => !child.classList.contains('loading-img') && !child.classList.contains('bottom-loading'))
+      .map((child) => Math.round(child.getBoundingClientRect().top))
+      .sort((a, b) => a - b)
+    let rows = 0
+    let lastTop = null
+    tops.forEach((top) => {
+      if (lastTop === null || top - lastTop > 2) {
+        rows += 1
+        lastTop = top
+      }
+    })
+    return rows
+  }
   let resizeObserver = null
   let refreshQueued = false
 
@@ -72,7 +87,10 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
       }
 
       const collapsedHeight = getRowsHeight(el, rowHeight, collapsedRows)
-      const overflows = contentHeight > collapsedHeight + 10
+      const renderedRows = getRenderedRowCount(el)
+      // 行数是是否显示按钮的唯一依据：刚好达到折叠行数时不应因为
+      // gap、padding 或加载占位元素带来的几像素高度误差误判为超出。
+      const overflows = renderedRows > collapsedRows
       if (!overflows) {
         showMoreBtn.value = false
         isExpanded.value = false
