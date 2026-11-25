@@ -3467,40 +3467,41 @@ const TOOL_PATHS = {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: calc(42 / 16 * 1rem);
-    height: calc(42 / 16 * 1rem);
+    width: 2rem;
+    height: 2rem;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.45);
-    color: #fff;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.58);
     cursor: pointer;
-    backdrop-filter: blur(6px);
-    transition: background-color 0.2s ease, transform 0.2s ease;
+    opacity: 0.72;
+    transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 
     svg {
-      width: 45%;
-      height: 45%;
+      width: 1.15rem;
+      height: 1.15rem;
       margin-left: 2px;
+      filter: drop-shadow(0 0.1rem 0.2rem rgba(0, 0, 0, 0.65));
     }
 
-    &:hover {
-      background: rgba(0, 0, 0, 0.65);
+    &:hover,
+    &:focus-visible {
+      background: transparent;
+      color: #ffef63;
+      opacity: 1;
+      outline: none;
     }
 
     &:active {
-      transform: scale(0.96);
-    }
-
-    &:focus-visible {
-      outline: 2px solid #ffef63;
-      outline-offset: 2px;
+      transform: scale(0.92);
     }
   }
 
   .story-scene-playbg--visual {
-    right: calc(18 / 16 * 1rem);
-    bottom: calc(18 / 16 * 1rem);
+    // right: calc(18 / 16 * 1rem);
+    // bottom: calc(18 / 16 * 1rem);
+    right:0.1rem;
+    bottom:0.1rem;
   }
 
   .story-scene-playbg--content {

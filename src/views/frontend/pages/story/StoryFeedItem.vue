@@ -69,6 +69,8 @@
     />
     <div v-else-if="!thumbnailSrc" class="story-media-placeholder" aria-hidden="true"></div>
 
+    <div v-if="showMediaSkeleton" class="story-media-skeleton" aria-hidden="true"></div>
+
     <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
       <span class="story-video-spinner"></span>
     </div>
@@ -194,16 +196,19 @@ watch(posterSrc, (poster) => {
 
 const onThumbnailLoad = () => {
   window.clearTimeout(thumbnailTimer)
+  mediaLoaded.value = true
   if (props.active) emit('media-ready')
   revealHighRes()
 }
 
 const onThumbnailError = () => {
   window.clearTimeout(thumbnailTimer)
+  mediaLoaded.value = true
   revealHighRes()
 }
 
 const videoPlaying = ref(false)
+const mediaLoaded = ref(false)
 
 const showVideoLoading = computed(() => Boolean(
   hasVideo.value && props.mountVideo && props.active && !videoFailed.value
@@ -219,11 +224,13 @@ const onImgError = () => {
   // 高清封面失败时退回缩略图，至少保留角色画面；缩略图也失败才用默认图
   const fallback = thumbnailSrc.value || IMG_DEFAULT
   imgSrc.value = imgSrc.value === fallback ? IMG_DEFAULT : fallback
+  mediaLoaded.value = true
   if (props.active) emit('media-ready')
 }
 
 const onImageLoad = (event) => {
   updateMediaBackdrop(event)
+  mediaLoaded.value = true
   if (props.active) emit('media-ready')
 }
 
@@ -292,6 +299,7 @@ const onMediaReady = (event) => {
 
 const onLoadedData = (event) => {
   if (!isCurrentVideo(event.currentTarget)) return
+  mediaLoaded.value = true
   videoPlaying.value = false
   if (props.active) emit('media-ready')
   attemptPlay()
@@ -414,6 +422,21 @@ onBeforeUnmount(teardownVideo)
       height: 100%;
       background: #000;
     }
+  }
+
+  .story-media-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.04) 70%);
+    background-size: 200% 100%;
+    animation: story-media-skeleton-shimmer 1.2s ease-in-out infinite;
+  }
+
+  @keyframes story-media-skeleton-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
   }
 
   .story-video-loading {
@@ -545,6 +568,16 @@ onBeforeUnmount(teardownVideo)
       // 提示层保留，让「向上滑动」提示在 PC 上也能显示。
       .story-cta {
         display: none;
+      }
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1024px) {
+    // 平板宽度下以屏幕高度为基准展示媒体：上下完整铺满，左右超出部分由容器裁切。
+    .story-feed-item {
+      .story-media,
+      .story-media-thumb {
+        object-fit: cover;
+        object-position: center;
       }
     }
   }

@@ -12,7 +12,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
  *   模板里给容器加 ref="containerRef"，按钮分别绑 expand / collapse。
  *   列表或布局变化后调 refresh()（内部已 nextTick）。
  */
-export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate = true } = {}) => {
+export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate = true, horizontal = false } = {}) => {
   const containerRef = ref(null)
   const showMoreBtn = ref(false)
   const isExpanded = ref(false)
@@ -34,7 +34,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   const getRenderedRowCount = (el) => {
     const tops = Array.from(el.children)
       .filter((child) => !child.classList.contains('loading-img') && !child.classList.contains('bottom-loading'))
-      .map((child) => Math.round(child.getBoundingClientRect().top))
+      .map((child) => child.offsetTop)
       .sort((a, b) => a - b)
     let rows = 0
     let lastTop = null
@@ -48,6 +48,11 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   }
   let resizeObserver = null
   let refreshQueued = false
+  const isHorizontalMode = () => (
+    typeof horizontal === 'object' && horizontal !== null
+      ? Boolean(horizontal.value)
+      : Boolean(horizontal)
+  )
 
   const queueRefresh = () => {
     if (refreshQueued) return
@@ -79,6 +84,15 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
     nextTick(() => {
       const el = containerRef.value
       if (!el) return
+      if (isHorizontalMode()) {
+        isExpanded.value = false
+        showMoreBtn.value = false
+        el.style.height = ''
+        el.style.maxHeight = ''
+        el.style.overflow = ''
+        el.style.overflowY = ''
+        return
+      }
       const contentHeight = measureContentHeight(el)
       const rowHeight = getRowHeight(el)
       if (!rowHeight) {
@@ -115,7 +129,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
     const el = containerRef.value
     isExpanded.value = true
     showMoreBtn.value = false
-    if (!el) return
+    if (!el || isHorizontalMode()) return
 
     const rowHeight = getRowHeight(el)
     const contentHeight = el.scrollHeight
@@ -137,7 +151,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   const collapse = () => {
     const el = containerRef.value
     isExpanded.value = false
-    if (!el) return
+    if (!el || isHorizontalMode()) return
 
     const rowHeight = getRowHeight(el)
     const collapsedHeight = getRowsHeight(el, rowHeight, collapsedRows)

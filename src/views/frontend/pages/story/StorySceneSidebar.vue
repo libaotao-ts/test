@@ -85,7 +85,17 @@
           @keydown.enter.prevent="openStory(item)"
           @keydown.space.prevent="openStory(item)"
         >
-          <img :src="resourceImage(item)" alt="" loading="lazy" decoding="async" fetchpriority="low" @error="onResourceImageError" />
+          <img
+            :class="{ 'is-loading': !getResourceImageState(item).loaded }"
+            :src="getResourceImageState(item).src"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            fetchpriority="low"
+            @load="onResourceImageLoad(item)"
+            @error="onResourceImageError($event, item)"
+          />
+          <div v-if="!getResourceImageState(item).loaded" class="story-sidebar-resource-skeleton" aria-hidden="true"></div>
           <div class="story-sidebar-resource-shade"></div>
           <h4>{{ item.name || item.original_name || $t('story.settingsUnnamed') }}</h4>
           <p>{{ item.user_info?.name || item.author_name || item.creator_name || '' }}</p>
@@ -186,7 +196,7 @@
 <script setup>
 import IMG_DEFAULT from '@/assets/pic/img_default.png'
 import { ElMessage } from 'element-plus'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
@@ -391,7 +401,29 @@ watch(() => props.character, (value) => {
 // 侧栏卡片只有一百多像素宽，优先用缩略图：cover 是整张大图，
 // 进剧场时十张一起拉会和主场景图抢带宽（实测一页 cover 约 1.5MB）。
 const resourceImage = (item) => item?.thumbnail_cover || item?.cover || item?.webp_cover || item?.avatar || IMG_DEFAULT
-const onResourceImageError = (event) => { event.currentTarget.src = IMG_DEFAULT }
+const resourceImageStates = reactive(new Map())
+const resourceKey = (item) => String(item?._id || item?.uuid || '')
+const getResourceImageState = (item) => {
+  const key = resourceKey(item)
+  const src = resourceImage(item)
+  let state = resourceImageStates.get(key)
+  if (!state) {
+    state = { src, loaded: false }
+    resourceImageStates.set(key, state)
+  } else if (state.src !== src) {
+    state.src = src
+    state.loaded = false
+  }
+  return state
+}
+const onResourceImageLoad = (item) => {
+  getResourceImageState(item).loaded = true
+}
+const onResourceImageError = (event, item) => {
+  const state = getResourceImageState(item)
+  state.loaded = true
+  event.currentTarget.src = IMG_DEFAULT
+}
 
 let personalityDrag = null
 // 性格标签是横向拖拽滚动的：拖动过程中松手不应被当成「点卡片进剧场」，
@@ -679,6 +711,9 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
 .story-sidebar-resource-card { position: relative; min-height: 12rem; overflow: hidden; border-radius: 0.7rem; background: #343236; cursor: pointer; }
 .story-sidebar-resource-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+.story-sidebar-resource-card img.is-loading { opacity: 0; }
+.story-sidebar-resource-skeleton { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.04) 70%); background-size: 200% 100%; animation: story-sidebar-resource-skeleton 1.2s ease-in-out infinite; }
+@keyframes story-sidebar-resource-skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 // 悬浮：卡片内的图轻微放大（卡片本身尺寸不变，overflow 裁切保证不出框）。
 // 只在有真实 hover 的设备上生效，触屏点按不会留下放大态。
 @media (hover: hover) {

@@ -40,7 +40,7 @@
               <div class="card-content">
                 <div class="title" :title="item.name">{{ item.name }}</div>
                 <div v-if="cardTags(item).length" class="card-tags">
-                  <span v-for="tag in cardTags(item).slice(0, 3)" :key="tag">{{ tag }}</span>
+                  <span v-for="tag in cardTags(item).slice(0, 2)" :key="tag">{{ tag }}</span>
                 </div>
                 <p
                   v-if="cardIntro(item)"
@@ -61,8 +61,14 @@
           </div>
           <div ref="usertargetRef" class="bottom-loading"></div>
         </div>
-        <div class="show_more" v-show="showMoreBtn" @click="expandList">{{ $t('create.showMore') }}</div>
-        <div class="show_less" v-show="isExpanded" @click="collapseList">{{ $t('create.showLess') }}</div>
+        <div class="show_more" v-show="showMoreBtn" @click="expandList">
+          <span class="show-more-label">{{ $t('create.showMore') }}</span>
+          <span class="show-more-arrow" aria-hidden="true">⌄</span>
+        </div>
+        <div class="show_less" v-show="isExpanded" @click="collapseList">
+          <span class="show-more-label">{{ $t('create.showLess') }}</span>
+          <span class="show-more-arrow" aria-hidden="true">⌃</span>
+        </div>
         <div class="creation-default" v-if="!ocList.length">
           <div class="default-img">
             <img src="@/assets/pic/creat-default.png" alt="" />
@@ -80,7 +86,7 @@
         <section class="side-panel persona-panel">
           <div class="section-heading">
             <div class="tit">{{ $t('create.myPersona') }}</div>
-            <span class="quota-badge">{{ sortedPersonaList.length }}/10</span>
+            <!-- <span class="quota-badge">{{ sortedPersonaList.length }}/10</span> -->
           </div>
           <!-- <div class="side-panel-description">{{ $t('create.personaSettings') }}</div> -->
           <div
@@ -109,8 +115,14 @@
               </div>
             </div>
           </div>
-          <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">{{ $t('create.showMore') }}</div>
-          <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">{{ $t('create.showLess') }}</div>
+          <div class="show_more" v-show="personaShowMoreBtn" @click="expandPersonaList">
+            <span class="show-more-label">{{ $t('create.showMore') }}</span>
+            <span class="show-more-arrow" aria-hidden="true">⌄</span>
+          </div>
+          <div class="show_less" v-show="isPersonaExpanded" @click="collapsePersonaList">
+            <span class="show-more-label">{{ $t('create.showLess') }}</span>
+            <span class="show-more-arrow" aria-hidden="true">⌃</span>
+          </div>
         </section>
 
         <section class="side-panel clone-panel">
@@ -128,7 +140,7 @@
               <div class="clone-template-image-box pointer" @click.stop="openImagePreview(item)">
                 <img class="clone-template-image" v-lazyload="item.avatar || item.cover" alt="" />
               </div>
-              <div class="clone-template-info">
+              <div class="clone-template-info pointer" @click.stop="clickClone(item)">
                 <span class="clone-template-name" :title="item.name">{{ item.name }}</span>
                 <span v-if="cloneTemplateDescription(item) || item.chat_count" class="clone-template-meta">
                   <span v-if="cloneTemplateDescription(item)">{{ cloneTemplateDescription(item) }}</span>
@@ -136,7 +148,7 @@
                 </span>
               </div>
               <button type="button" class="clone-template-use pointer" @click.stop="clickClone(item)">
-                去使用
+                {{ $t('newUserOffers.useNow') }}
               </button>
             </div>
             <div class="loading-img" v-if="isLoadingMore"><img src="@/assets/pic/loading.svg" alt="" /></div>
@@ -259,7 +271,7 @@ const {
   expand: expandPersonaList,
   collapse: collapsePersonaList,
   reset: resetPersonaShowMore
-} = useRowExpand({ collapsedRows: 1, expandedRows: 2, animate: false })
+} = useRowExpand({ collapsedRows: 1, expandedRows: 2, animate: false, horizontal: isBelow })
 
 watch(ocUserArr, () => {
   resetShowMore()
@@ -922,9 +934,11 @@ const createNewChatData = async(character, loading) => {
         cursor: default;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
 
-        &:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+        @media (hover: hover) {
+          &:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+          }
         }
       }
 
@@ -1060,7 +1074,7 @@ const createNewChatData = async(character, loading) => {
         }
 
         .card-intro {
-          display: block;
+          display: -webkit-box;
           min-height: 31px;
           max-height: 31px;
           margin: 6px 0 7px;
@@ -1069,12 +1083,18 @@ const createNewChatData = async(character, loading) => {
           font-size: 10px;
           line-height: 1.5;
           cursor: pointer;
+          text-overflow: ellipsis;
+          -webkit-box-orient: vertical;
+          line-clamp: 2;
+          -webkit-line-clamp: 2;
           transition: max-height 0.25s ease, background-color 0.25s ease;
 
           &.is-scrollable {
+            display: block;
             max-height: none;
             min-height: 0;
             flex: 1 1 auto;
+            -webkit-line-clamp: unset;
             padding: 6px;
             border-radius: 6px;
             background: rgba(8, 5, 17, 0.42);
@@ -1198,9 +1218,11 @@ const createNewChatData = async(character, loading) => {
           background: #211c2e;
           transition: transform 0.25s ease, box-shadow 0.25s ease;
 
-          &:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+          @media (hover: hover) {
+            &:hover {
+              transform: translateY(-3px);
+              box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+            }
           }
         }
       }
@@ -1355,9 +1377,11 @@ const createNewChatData = async(character, loading) => {
         background: #211c2e;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
 
-        &:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+        @media (hover: hover) {
+          &:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(3, 1, 10, 0.3);
+          }
         }
 
         &:not(.add-persona-card) {
@@ -1528,21 +1552,34 @@ const createNewChatData = async(character, loading) => {
     .show_more,
     .show_less {
       z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 100%;
+      gap: 5px;
       margin-top: 7px;
-      padding: 8px 0 0;
+      padding: 8px 0;
       color: #a996e6;
       background: transparent;
       font-size: 11px;
+      line-height: 1.2;
       text-align: center;
       cursor: pointer;
 
-      &::after {
-        content: '⌄';
-        display: inline-block;
-        margin-left: 5px;
+      .show-more-label,
+      .show-more-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .show-more-arrow {
+        width: 15px;
+        height: 15px;
+        color: currentColor;
         font-size: 15px;
-        vertical-align: -1px;
+        line-height: 1;
+        transform: translateY(-3px);
       }
 
       &:hover {
@@ -1551,8 +1588,8 @@ const createNewChatData = async(character, loading) => {
     }
 
     .show_less {
-      &::after {
-        content: '⌃';
+      .show-more-arrow {
+        transform: translateY(3px);
       }
     }
 
@@ -1656,9 +1693,9 @@ const createNewChatData = async(character, loading) => {
       }
 
       .creation-main-container {
-        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
-
       .creation-main-container.is-creation-expanded {
         max-height: 900px;
         overflow-y: auto;
@@ -1749,7 +1786,8 @@ const createNewChatData = async(character, loading) => {
       }
 
       .creation-main-container {
-        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
 
       .creation-container.persona-container.minlist .item.pointer {

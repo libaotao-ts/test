@@ -243,6 +243,21 @@ export const useStoryFeed = () => {
     return true
   }
 
+  const selectIndex = (characterId) => {
+    if (!characterId || !characters.value.length) return false
+    const element = feedRef.value
+    const height = element?.clientHeight
+    if (!height) return false
+
+    const index = characters.value.findIndex((item) =>
+      String(item?.uuid || item?._id || '') === String(characterId)
+    )
+    if (index < 0) return false
+
+    element.scrollTo({ top: index * height, behavior: 'smooth' })
+    return true
+  }
+
   // --- 桌面端鼠标按住拖动 ---
   // 滚轮/触控板是原生能力，鼠标「按住拖」没有原生等价物，这里补一个。
   // 只认 pointerType === 'mouse'，触屏一律交给原生滚动（原生的惯性、回弹、
@@ -325,6 +340,14 @@ export const useStoryFeed = () => {
     restoreSnapAfterScroll(el)
   }
 
+  const onRailScroll = (event) => {
+    const element = event?.currentTarget
+    if (!element || fetching || !hasMore.value || tailError.value) return
+
+    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight
+    if (remaining <= element.clientHeight * 2) fetchNext()
+  }
+
   const toggleMute = () => {
     isMuted.value = !isMuted.value
   }
@@ -352,6 +375,7 @@ export const useStoryFeed = () => {
     rememberCurrentPosition,
     restoreCurrentPosition,
     restorePositionForCharacter,
+    selectIndex,
     fetchNext,
     retry,
     refresh,
@@ -359,6 +383,7 @@ export const useStoryFeed = () => {
     onPointerDown,
     onPointerMove,
     onPointerUp,
-    toggleMute
+    toggleMute,
+    onRailScroll
   }
 }

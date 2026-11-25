@@ -1,5 +1,14 @@
 <template>
   <div class="story-page">
+    <story-character-rail
+      v-if="characters.length"
+      :characters="characters"
+      :active-index="windowIndex"
+      :is-loading-more="isLoadingMore"
+      @select="selectCharacter"
+      @scroll="onRailScroll"
+    />
+
     <!-- 竖屏全屏视频流：一屏一个角色，上下滑动切换 -->
     <div
       ref="feedRef"
@@ -164,6 +173,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import StoryFeedItem from './StoryFeedItem.vue'
+import StoryCharacterRail from './StoryCharacterRail.vue'
 import StorySetupDialog from './StorySetupDialog.vue'
 import { useStoryFeed } from './useStoryFeed'
 import { useMainStore } from '@/store/main'
@@ -190,6 +200,7 @@ const {
   status,
   hasMore,
   tailError,
+  isLoadingMore,
   windowIndex,
   playIndex,
   isMuted,
@@ -201,7 +212,9 @@ const {
   onPointerDown,
   onPointerMove,
   onPointerUp,
-  toggleMute
+  toggleMute,
+  selectIndex,
+  onRailScroll
 } = useStoryFeed()
 
 const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -239,6 +252,9 @@ watch(windowIndex, (index, previousIndex) => {
 })
 
 const activeCharacter = computed(() => characters.value[playIndex.value] || null)
+const selectCharacter = (characterId) => {
+  selectIndex(characterId)
+}
 const isInitialMediaIndex = (index) => index === windowIndex.value || index === windowIndex.value + 1
 const isNormalMediaIndex = (index) => Math.abs(index - windowIndex.value) <= 2
 const avatarLoading = ref(true)
@@ -576,8 +592,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     .story-page .story-overview {
       position: relative;
       display: flex;
-      flex: 0 0 70%;
-      width: 70%;
+      flex: 1 1 auto;
+      width: auto;
       min-width: 0;
       min-height: 0;
       height: 100%;
@@ -746,4 +762,30 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       }
     }
   }
+  @media (min-width: 768px) and (max-width: 1024px) {
+    // 平板宽度下给媒体流更充足的横向空间；高度仍保持一屏一张。
+    .story-feed {
+      flex: 0 0 clamp(360px, 44vw, 460px);
+      width: clamp(360px, 44vw, 460px);
+    }
+
+    .story-page .story-overview {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+    }
+
+    .story-overview-header,
+    .story-overview-body {
+      padding-left: calc(18 / 16 * 1rem);
+      padding-right: calc(18 / 16 * 1rem);
+    }
+
+    .story-overview-enter {
+      width: calc(100% - 36px);
+      margin-left: calc(18 / 16 * 1rem);
+      margin-right: calc(18 / 16 * 1rem);
+    }
+  }
+
 </style>
