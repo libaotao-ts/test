@@ -12,7 +12,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
  *   模板里给容器加 ref="containerRef"，按钮分别绑 expand / collapse。
  *   列表或布局变化后调 refresh()（内部已 nextTick）。
  */
-export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate = true, horizontal = false } = {}) => {
+export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate = true, horizontal = false, expandAll = false } = {}) => {
   const containerRef = ref(null)
   const showMoreBtn = ref(false)
   const isExpanded = ref(false)
@@ -52,6 +52,12 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
     typeof horizontal === 'object' && horizontal !== null
       ? Boolean(horizontal.value)
       : Boolean(horizontal)
+  )
+  // 展开时是否彻底放开高度（手机端用：交给页面滚动，避免内部滚动条和半张卡截断）
+  const isExpandAll = () => (
+    typeof expandAll === 'object' && expandAll !== null
+      ? Boolean(expandAll.value)
+      : Boolean(expandAll)
   )
 
   const queueRefresh = () => {
@@ -112,7 +118,17 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
       }
 
 
-      if (isExpanded.value && expandedRows) {
+      if (isExpanded.value) {
+        // 手机端展开全部：清掉内联高度和滚动限制，让页面自然滚动，
+        // 避免内部滚动条在 iOS 上不可见、同时把最后一行卡片截成半张。
+        if (!expandedRows || isExpandAll()) {
+          el.style.height = ''
+          el.style.maxHeight = ''
+          el.style.overflow = ''
+          el.style.overflowY = ''
+          showMoreBtn.value = false
+          return
+        }
         const expandedHeight = getRowsHeight(el, rowHeight, expandedRows)
         applyHeight(el, expandedHeight, contentHeight > expandedHeight + 10 ? 'auto' : 'hidden')
         showMoreBtn.value = false
@@ -133,12 +149,13 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
 
     const rowHeight = getRowHeight(el)
     const contentHeight = el.scrollHeight
-    if (expandedRows && rowHeight) {
+    if (expandedRows && rowHeight && !isExpandAll()) {
       const expandedHeight = getRowsHeight(el, rowHeight, expandedRows)
       applyHeight(el, expandedHeight, contentHeight > expandedHeight + 10 ? 'auto' : 'hidden')
       return
     }
 
+    el.style.height = ''
     el.style.maxHeight = contentHeight + 'px'
     el.style.overflow = ''
     el.style.overflowY = ''

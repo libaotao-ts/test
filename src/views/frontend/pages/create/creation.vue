@@ -193,6 +193,9 @@ const { user } = storeToRefs(mainStore)
 const router = useRouter()
 const { t } = useI18n()
 const isBelow = useMediaQuery('(max-width: 500px)')
+// 与样式里的手机断点保持一致：手机端展开「我的创作」时直接显示全部卡片，
+// 交给页面滚动，避免内部滚动条在 iOS 不显示、行尾卡片被截成半张。
+const isPhoneViewport = useMediaQuery('(max-width: 767px)')
 const emit = defineEmits(['clone'])
 const ocUserArr = ref([]) // 用户创建的OC数据
 const ocArr = ref([]) // OC数据
@@ -261,7 +264,7 @@ const {
   expand: expandList,
   collapse: collapseList,
   reset: resetShowMore
-} = useRowExpand({ collapsedRows: 3, expandedRows: 3, animate: false })
+} = useRowExpand({ collapsedRows: 3, expandedRows: 3, animate: false, expandAll: isPhoneViewport })
 // 「我的人设」：超过一行显示「展示更多」，展开后固定展示两行，超过两行时在容器内滚动。
 const {
   containerRef: personaCreationRef,
@@ -284,6 +287,11 @@ watch(personaList, () => {
 watch(route.fullPath, () => {
   resetShowMore()
   resetPersonaShowMore()
+  checkShowMore()
+  checkPersonaShowMore()
+})
+// 横竖屏或窗口宽度切换时，展开方式（内部滚动 / 页面滚动）会变，需要重新判定
+watch(isPhoneViewport, () => {
   checkShowMore()
   checkPersonaShowMore()
 })
@@ -1696,9 +1704,11 @@ const createNewChatData = async(character, loading) => {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
+      // 手机端展开后由页面滚动承载，不再在列表内部开滚动区域
+      // （iOS 不显示持久滚动条，固定高度还会把最后一行截成半张卡）
       .creation-main-container.is-creation-expanded {
-        max-height: 900px;
-        overflow-y: auto;
+        max-height: none;
+        overflow: visible;
       }
 
       .creation-container .item {

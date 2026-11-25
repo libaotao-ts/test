@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "開始你的故事",
+    "feedTitle": "故事流",
     "loading": "載入中…",
     "empty": "暫時沒有故事",
     "loadFailed": "載入失敗",
@@ -135,6 +136,7 @@
     "createFailed": "無法開始故事，請再試一次。",
     "settings": "設定",
     "otherStories": "其他故事",
+    "conversationCount": "💬 對話 · {count}",
     "other": "其他",
     "profileChat": "聊天",
     "similarMoments": "相似時刻",

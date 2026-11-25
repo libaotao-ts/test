@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "Commence ton histoire",
+    "feedTitle": "Fil d’histoires",
     "loading": "Chargement…",
     "empty": "Pas encore d’histoires",
     "loadFailed": "Échec du chargement",
@@ -135,6 +136,7 @@
     "createFailed": "Impossible de démarrer l'histoire. Réessaie.",
     "settings": "Réglages",
     "otherStories": "Autres histoires",
+    "conversationCount": "💬 Conversations · {count}",
     "other": "Autres",
     "profileChat": "Chat",
     "similarMoments": "Moments similaires",

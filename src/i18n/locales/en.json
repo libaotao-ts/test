@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "Start Your Story",
+    "feedTitle": "Story Feed",
     "loading": "Loading…",
     "empty": "No stories yet",
     "loadFailed": "Failed to load",
@@ -135,6 +136,7 @@
     "createFailed": "Couldn't start the story. Please try again.",
     "settings": "Settings",
     "otherStories": "Other stories",
+    "conversationCount": "💬 Chats · {count}",
     "other": "Other",
     "bioLabel": "Bio",
     "greetingLabel": "Opening",

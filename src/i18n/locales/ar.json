@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "ابدأ قصتك",
+    "feedTitle": "تدفق القصص",
     "loading": "جارٍ التحميل…",
     "empty": "لا توجد قصص بعد",
     "loadFailed": "فشل التحميل",
@@ -135,6 +136,7 @@
     "createFailed": "تعذّر بدء القصة. حاول مرة أخرى.",
     "settings": "الإعدادات",
     "otherStories": "قصص أخرى",
+    "conversationCount": "💬 محادثات · {count}",
     "other": "أخرى",
     "profileChat": "الدردشة",
     "similarMoments": "لحظات مشابهة",

@@ -69,6 +69,15 @@
     />
     <div v-else-if="!thumbnailSrc" class="story-media-placeholder" aria-hidden="true"></div>
 
+    <!-- <div v-if="galleryCount > 1" class="story-media-count" aria-label="Image gallery">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" />
+        <circle cx="8.5" cy="9" r="1.4" fill="currentColor" />
+        <path d="M5.5 17l4.2-4.2 3.1 3 2.2-2.2 3.5 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>1 / {{ galleryCount }}</span>
+    </div> -->
+
     <div v-if="showMediaSkeleton" class="story-media-skeleton" aria-hidden="true"></div>
 
     <div v-if="showVideoLoading" class="story-video-loading" aria-hidden="true">
@@ -140,6 +149,7 @@ const updateMediaBackdrop = () => {
 const videoFailed = ref(false)
 
 const hasVideo = computed(() => Boolean(props.character?.video) && !videoFailed.value)
+const galleryCount = computed(() => Array.isArray(props.character?.photos) ? props.character.photos.length : 0)
 
 // 兜底图只走安全字段。photos[] 每一项都带 paid / price，
 // 退到 ultra_hd / large 这类会把付费锁图免费全屏放出来，所以一律不碰。
@@ -402,7 +412,7 @@ onBeforeUnmount(teardownVideo)
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       object-position: center;
       background: #000;
     }
@@ -413,7 +423,7 @@ onBeforeUnmount(teardownVideo)
       display: block;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       object-position: center;
     }
 
@@ -421,6 +431,31 @@ onBeforeUnmount(teardownVideo)
       width: 100%;
       height: 100%;
       background: #000;
+    }
+  }
+
+  .story-media-count {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(12, 10, 18, 0.52);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.85rem;
+    font-weight: 600;
+    pointer-events: none;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
     }
   }
 
@@ -547,6 +582,11 @@ onBeforeUnmount(teardownVideo)
   // 桌面端直接铺满左侧 Story 区域，按容器比例裁切图片，不再显示模糊留白。
   @media (min-width: 768px) {
     .story-feed-item {
+      height: 100%;
+      min-height: 0;
+      align-self: center;
+      border-radius: 1.15rem;
+
       .story-media-backdrop {
         display: none;
       }
@@ -557,11 +597,12 @@ onBeforeUnmount(teardownVideo)
         height: 100%;
         object-fit: cover;
         object-position: center;
-        border-radius: 0;
+        border-radius: inherit;
       }
 
       .story-media-thumb {
         object-fit: cover;
+        border-radius: inherit;
       }
 
       // 桌面端右侧直接展示角色简介，不再在视频上显示开始按钮；

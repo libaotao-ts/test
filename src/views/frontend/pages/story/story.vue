@@ -1,6 +1,59 @@
 <template>
-  <div class="story-page">
-    <story-character-rail
+  <div class="story-page" :style="{ '--story-background-image': `url('${STORY_BACKGROUND}')` }" @click="isMoreOpen = false">
+    <header v-if="!setupCharacter" class="story-topbar">
+      <div class="story-topbar-leading">
+        <button
+          class="story-topbar-back pointer"
+          type="button"
+          :aria-label="$t('common.back')"
+          @click="router.back()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="story-topbar-title">
+          <span>{{ $t('story.feedTitle') }}</span>
+          <span class="story-topbar-spark" aria-hidden="true">✦</span>
+        </div>
+      </div>
+
+      <button
+        class="story-icon-btn story-more-btn pointer"
+        type="button"
+        title="More actions"
+        aria-label="More actions"
+        @click.stop="isMoreOpen = !isMoreOpen"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+          <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+          <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+        </svg>
+      </button>
+
+      <div v-if="isMoreOpen" class="story-more-menu" @click.stop>
+        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyLiked }" @click="toggleStoryInteraction('like')">
+          <span class="story-more-menu-icon" aria-hidden="true">♥</span>
+          <span>{{ $t('common.like') }}</span>
+        </button>
+        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyFavorited }" @click="toggleStoryInteraction('favorite')">
+          <span class="story-more-menu-icon" aria-hidden="true">★</span>
+          <span>{{ $t('common.favorite') }}</span>
+        </button>
+        <button type="button" class="story-more-menu-item pointer" @click="reportStory">
+          <span class="story-more-menu-icon" aria-hidden="true">⚑</span>
+          <span>{{ $t('chat.report.button') }}</span>
+        </button>
+        <button type="button" class="story-more-menu-item pointer" @click="shareStoryCharacter">
+          <span class="story-more-menu-icon" aria-hidden="true">↗</span>
+          <span>{{ $t('role.shareCharacter') }}</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="story-main-layout">
+      <story-character-rail
       v-if="characters.length"
       :characters="characters"
       :active-index="windowIndex"
@@ -26,7 +79,7 @@
         :character="character"
         :active="!setupCharacter && index === playIndex"
         :mount-video="!setupCharacter && (mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index))"
-        :mount-image="!setupCharacter && (mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index))"
+        :mount-image="mediaWindowOpen ? isNormalMediaIndex(index) : isInitialMediaIndex(index)"
         :preload-video="!setupCharacter && index === windowIndex"
         :muted="isMuted"
         :show-swipe-hint="showSwipeHint && index === 0"
@@ -46,7 +99,7 @@
       </div>
     </div>
 
-    <aside v-if="characters.length" class="story-overview" aria-live="polite">
+    <aside v-if="characters.length" class="story-overview" :style="overviewStyle" aria-live="polite">
       <div v-if="activeCharacter" class="story-overview-header">
         <div class="story-overview-avatar-wrap">
           <span v-if="avatarLoading" class="story-overview-avatar-loading" aria-label="Loading"></span>
@@ -60,8 +113,21 @@
           />
         </div>
         <div class="story-overview-heading">
-          <h1>{{ activeCharacter.name || activeCharacter.original_name }}</h1>
-          <p>{{ $t('story.settings') }}</p>
+          <h1>
+            {{ activeCharacter.name || activeCharacter.original_name }}
+            <span
+              v-if="activeCharacter.gender"
+              class="character-gender-icon story-overview-gender"
+              :class="genderClass(activeCharacter.gender)"
+              :style="{ '--gender-icon-image': `url('${genderImg(activeCharacter.gender)}')` }"
+              role="img"
+              aria-label="Gender"
+            ></span>
+          </h1>
+          <p v-if="activeCharacter.chat_count" class="story-overview-stats">
+            {{ $t('story.conversationCount', { count: formatChatCount(activeCharacter.chat_count) }) }}
+          </p>
+          <p v-else>{{ $t('story.settings') }}</p>
         </div>
       </div>
 
@@ -95,6 +161,7 @@
         {{ $t('story.enterTheater') }}
       </button>
     </aside>
+    </div>
     <div v-if="status !== 'ready'" class="story-state">
       <img v-if="status === 'loading'" class="story-state-loading" src="@/assets/pic/loading.svg" alt="" />
       <template v-else>
@@ -106,19 +173,6 @@
         </button>
       </template>
     </div>
-
-    <!-- 顶栏被隐藏了，页面自己给一个菜单入口。
-         弹窗打开时收起：桌面端弹窗是居中的，这两个按钮会在半透明遮罩下透出来。 -->
-    <button
-      v-if="!setupCharacter"
-      class="story-icon-btn story-menu-btn pointer"
-      type="button"
-      :title="$t('story.menu')"
-      :aria-label="$t('story.menu')"
-      @click="isShowSide = true"
-    >
-      <img src="@/assets/pic/side-menu.png" alt="" />
-    </button>
 
     <!-- 浏览器禁止非静音自动播放，所以一律静音起播，声音由这里手动打开 -->
     <!-- <button
@@ -150,6 +204,48 @@
       </svg>
     </button> -->
 
+    <Teleport to="body">
+      <div v-if="showReportDialog" class="story-report-mask" @click.self="closeReportDialog">
+        <section class="story-report-dialog" role="dialog" aria-modal="true" :aria-label="$t('chat.report.title')">
+          <header class="story-report-header">
+            <button type="button" class="story-report-back pointer" :aria-label="$t('common.back')" @click="closeReportDialog">‹</button>
+            <h2>{{ $t('chat.report.title') }}</h2>
+          </header>
+          <div class="story-report-body">
+            <div class="story-report-label">{{ $t('chat.report.contentLabel') }}</div>
+            <div class="story-report-tags">
+              <button
+                v-for="tag in reportTags"
+                :key="tag"
+                type="button"
+                class="story-report-tag pointer"
+                :class="{ active: selectedReportTags.includes(tag) }"
+                @click="toggleReportTag(tag)"
+              >
+                {{ $t(`chat.report.tags.${tag}`) }}
+              </button>
+            </div>
+            <div class="story-report-label">{{ $t('chat.report.descriptionLabel') }}</div>
+            <textarea
+              v-model="reportDescription"
+              class="story-report-description"
+              :placeholder="$t('chat.report.descriptionPlaceholder')"
+            ></textarea>
+            <div class="story-report-label">{{ $t('chat.report.emailLabel') }}</div>
+            <input
+              v-model="reportEmail"
+              class="story-report-email"
+              type="email"
+              :placeholder="$t('chat.report.emailPlaceholder')"
+            />
+          </div>
+          <button type="button" class="story-report-submit pointer" :disabled="reportSubmitting" @click="submitReportForm">
+            {{ reportSubmitting ? $t('chat.report.submitting') : $t('chat.report.submit') }}
+          </button>
+        </section>
+      </div>
+    </Teleport>
+
     <!-- overlay：全屏页里侧栏在所有宽度下都当抽屉用，不常驻占掉 200px -->
     <side-menu v-model="isShowSide" overlay></side-menu>
 
@@ -166,7 +262,7 @@
 <script setup>
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { ref, computed, watch, nextTick, onActivated, onDeactivated } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onActivated, onDeactivated } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
@@ -180,6 +276,18 @@ import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
 import { findLatestStorySessionByCharacter, resolveStoryScope } from '@/utils/story/storySessionRepository'
 import { ensurePersonaBeforeStory } from '@/utils/persona'
+import { submitReport } from '@/utils/api'
+import {
+  applyPendingInteractionIntent,
+  clearInteractionIntent,
+  markInteractionIntent,
+  submitCharacterInteraction
+} from '@/shared/characterInteraction'
+import STORY_BACKGROUND from '@/assets/pic/story/storybk.png'
+import defaultGenderIcon from '@/assets/pic/default.png'
+import maleIcon from '@/assets/pic/story/male.png'
+import femaleIcon from '@/assets/pic/story/female.png'
+import nonBinaryIcon from '@/assets/pic/story/non-binary.png'
 useSetFontSize({ min: 16, rem: 0, vw: 0, max: 16 })
 const { t } = useI18n()
 const route = useRoute()
@@ -189,6 +297,8 @@ const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 
 const isShowSide = ref(false)
+const isMoreOpen = ref(false)
+const storyInteractionPending = reactive({ like: false, favorite: false })
 // 当前打开设定弹窗的角色；null 表示弹窗关闭
 const setupCharacter = ref(null)
 // 正在查历史会话的角色 uuid：防止连点开多个弹窗 / 重复请求
@@ -252,6 +362,204 @@ watch(windowIndex, (index, previousIndex) => {
 })
 
 const activeCharacter = computed(() => characters.value[playIndex.value] || null)
+const readInteractionBoolean = (character, keys) => {
+  for (const key of keys) {
+    const value = character?.[key]
+    if (typeof value === 'boolean') return value
+    if (value === 1 || value === '1' || value === 'true') return true
+    if (value === 0 || value === '0' || value === 'false') return false
+  }
+  return false
+}
+const characterIdOf = (character) => String(
+  character?.uuid || character?.character_id || character?._id || ''
+)
+// 点赞 / 收藏状态按角色缓存：Story 流上下滑动会切换 activeCharacter，
+// 不能每次切换都从接口字段重新初始化，否则用户滑走再滑回来高亮就丢了。
+const interactionStates = reactive(new Map())
+const getInteractionState = (character) => {
+  const id = characterIdOf(character)
+  if (!id) return { liked: false, favorited: false }
+  let state = interactionStates.get(id)
+  if (!state) {
+    const base = applyPendingInteractionIntent({
+      characterId: id,
+      liked: readInteractionBoolean(character, ['is_like', 'liked', 'isLiked']),
+      favorited: readInteractionBoolean(character, ['is_favorite', 'favorited', 'isFavorited'])
+    })
+    state = { liked: base.liked, favorited: base.favorited }
+    interactionStates.set(id, state)
+  }
+  return state
+}
+const storyLiked = computed(() => getInteractionState(activeCharacter.value).liked)
+const storyFavorited = computed(() => getInteractionState(activeCharacter.value).favorited)
+const toggleStoryInteraction = async(type) => {
+  const characterId = characterIdOf(activeCharacter.value)
+  if (!characterId || storyInteractionPending[type]) return
+  const state = getInteractionState(activeCharacter.value)
+  const isLike = type === 'like'
+  const field = isLike ? 'liked' : 'favorited'
+  const previous = state[field]
+  const active = !previous
+  state[field] = active
+  markInteractionIntent(characterId, type, active)
+  storyInteractionPending[type] = true
+  const result = await submitCharacterInteraction({ type, active, characterId })
+  storyInteractionPending[type] = false
+  if (result.ok) return
+  clearInteractionIntent(characterId, type)
+  state[field] = previous
+}
+const reportStory = () => {
+  isMoreOpen.value = false
+  openReportDialog()
+}
+const copyText = async(text) => {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // 非安全上下文（http 局域网地址）会走到下面的兜底复制。
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return copied
+  } catch {
+    return false
+  }
+}
+const shareStoryCharacter = async() => {
+  const characterId = String(
+    activeCharacter.value?.uuid || activeCharacter.value?.character_id || activeCharacter.value?._id || ''
+  )
+  if (!characterId) {
+    ElMessage.warning(t('common.unexpectedErrorTryLater'))
+    return
+  }
+  // 分享链接固定为「域名 + /character/{uuid}」，不带语言前缀，方便外部分享。
+  const shareUrl = new URL(`/character/${encodeURIComponent(characterId)}`, window.location.origin).href
+  isMoreOpen.value = false
+  const copied = await copyText(shareUrl)
+  if (copied) ElMessage.success(t('chat.copySuccess'))
+  else ElMessage({ message: shareUrl, duration: 5000, showClose: true })
+}
+const reportTags = [
+  'politicallySensitive',
+  'obscenityPornography',
+  'harmfulMinors',
+  'vulgarTasteless',
+  'violenceGore',
+  'fraudulentAdvertising',
+  'personalAttacks',
+  'maliciousMarketing',
+  'plagiarismInfringement',
+  'copyrightInfringement',
+  'privacyViolation',
+  'otherViolations'
+]
+const REPORT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const showReportDialog = ref(false)
+const selectedReportTags = ref([])
+const reportDescription = ref('')
+const reportEmail = ref('')
+const reportSubmitting = ref(false)
+
+const openReportDialog = () => {
+  selectedReportTags.value = []
+  reportDescription.value = ''
+  reportEmail.value = ''
+  showReportDialog.value = true
+}
+
+const closeReportDialog = () => {
+  showReportDialog.value = false
+  reportSubmitting.value = false
+}
+
+const toggleReportTag = (tag) => {
+  if (selectedReportTags.value.includes(tag)) {
+    selectedReportTags.value = selectedReportTags.value.filter((item) => item !== tag)
+    return
+  }
+  if (selectedReportTags.value.length >= 3) {
+    ElMessage.warning(t('chat.report.maxTags'))
+    return
+  }
+  selectedReportTags.value = [...selectedReportTags.value, tag]
+}
+
+const submitReportForm = async() => {
+  if (reportSubmitting.value) return
+  if (!selectedReportTags.value.length) {
+    ElMessage.warning(t('chat.report.selectAtLeastOne'))
+    return
+  }
+  const content = reportDescription.value.trim()
+  if (!content) {
+    ElMessage.warning(t('chat.report.enterDescription'))
+    return
+  }
+  const email = reportEmail.value.trim()
+  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+
+  reportSubmitting.value = true
+  try {
+    const res = await submitReport({
+      userId: user.value?.user_id || '',
+      character_uuid: activeCharacter.value?.uuid || '',
+      title: selectedReportTags.value.map((tag) => t(`chat.report.tags.${tag}`)).join(', '),
+      content,
+      contact: email
+    })
+    if (res?.success === false) throw new Error(res?.message || 'report failed')
+    closeReportDialog()
+    ElMessage.success(t('chat.report.sendSuccess'))
+  } catch (error) {
+    console.error('故事举报发送失败:', error)
+    closeReportDialog()
+    ElMessage.error(t('chat.report.sendFailed'))
+  } finally {
+    reportSubmitting.value = false
+  }
+}
+
+const genderImg = (value) => {
+  const gender = String(value || '').toLowerCase()
+  return {
+    male: maleIcon,
+    female: femaleIcon,
+    'non-binary': nonBinaryIcon
+  }[gender] || defaultGenderIcon
+}
+const genderClass = (value) => {
+  const gender = String(value || '').toLowerCase()
+  return gender === 'male' ? 'is-male' : gender === 'female' ? 'is-female' : gender === 'non-binary' ? 'is-non-binary' : 'is-default'
+}
+const formatChatCount = (value) => {
+  const count = Number(value)
+  if (!Number.isFinite(count) || count <= 0) return ''
+  if (count >= 1000000) return `${(count / 1000000).toFixed(1).replace(/\.0$/, '')}M`
+  if (count >= 1000) return `${(count / 1000).toFixed(1).replace(/\.0$/, '')}K`
+  return String(count)
+}
+const overviewStyle = computed(() => {
+  const source = activeCharacter.value?.cover || activeCharacter.value?.thumbnail_cover || activeCharacter.value?.avatar || ''
+  return source ? { '--story-overview-bg': `url("${source}")` } : {}
+})
 const selectCharacter = (characterId) => {
   selectIndex(characterId)
 }
@@ -433,8 +741,22 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     height: 100dvh;
     overflow: hidden;
     display: flex;
-    background: #000;
+    flex-direction: column;
+    background: var(--story-background-image) center / cover no-repeat;
     color: #fff;
+
+    .story-main-layout {
+      gap:10px;
+      margin-right: 10px;
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      box-sizing: border-box;
+      // 桌面端内容区上下留白；手机端在下面的 max-width 媒体查询里清零，让媒体铺满
+      padding: 2rem 0;
+      overflow: hidden;
+    }
 
     .story-overview {
       display: none;
@@ -527,8 +849,132 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       }
     }
 
+    // 桌面端：Header 占据独立一行，下面才是三栏内容
+    .story-topbar {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      flex: 0 0 auto;
+      width: 100%;
+      height: calc(64px + env(safe-area-inset-top, 0px));
+      box-sizing: border-box;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: calc(64px + env(safe-area-inset-top, 0px));
+      padding: env(safe-area-inset-top, 0px) calc(16 / 16 * 1rem) 0;
+      pointer-events: none;
+      background: transparent;
+    }
+
+    .story-topbar-leading {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      pointer-events: auto;
+    }
+
+    .story-topbar-back {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
+      cursor: pointer;
+      transition: color 0.2s ease, background-color 0.2s ease;
+
+      svg {
+        width: 1.65rem;
+        height: 1.65rem;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffef63;
+        outline: none;
+      }
+    }
+
+    .story-topbar-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: #fff;
+      font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0.15rem 0.7rem rgba(0, 0, 0, 0.35);
+    }
+
+    .story-topbar-spark {
+      color: #c888ff;
+      font-size: 1.3em;
+      filter: drop-shadow(0 0 0.45rem rgba(195, 117, 255, 0.9));
+    }
+
+    .story-more-menu {
+      position: absolute;
+      top: calc(100% - 0.25rem);
+      right: 1rem;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      width: 10rem;
+      padding: 0.45rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 0.85rem;
+      background: rgba(20, 12, 35, 0.94);
+      box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(14px);
+      pointer-events: auto;
+    }
+
+    .story-more-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      min-height: 2.25rem;
+      padding: 0 0.65rem;
+      border: 0;
+      border-radius: 0.55rem;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.84);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible,
+      &.is-active {
+        background: rgba(190, 116, 255, 0.18);
+        color: #ffef63;
+        outline: none;
+      }
+    }
+
+    .story-more-menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.1rem;
+      color: currentColor;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
     // z-index 80：低于侧栏遮罩(90)和侧栏本体(99)，
-    // 侧栏展开时点这里等于点遮罩、直接收起，符合直觉
+    // 顶部控件只负责导航，不参与 feed 的拖拽手势
     .story-icon-btn {
       position: absolute;
       z-index: 80;
@@ -569,6 +1015,17 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       }
     }
 
+    .story-more-btn {
+      pointer-events: auto;
+      top: calc(env(safe-area-inset-top, 0px) + 12 / 16 * 1rem);
+      right: calc(12 / 16 * 1rem);
+
+      &:dir(rtl) {
+        right: auto;
+        left: calc(12 / 16 * 1rem);
+      }
+    }
+
     .story-mute-btn {
       top: calc(env(safe-area-inset-top, 0px) + 12 / 16 * 1rem);
       right: calc(12 / 16 * 1rem);
@@ -578,15 +1035,43 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
         left: calc(12 / 16 * 1rem);
       }
     }
+
+    // 手机端：Header 悬浮在媒体上方，角色图片/视频铺满整个屏幕
+    @media (max-width: 767.98px) {
+      .story-topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to bottom, rgba(8, 6, 16, 0.55), transparent);
+      }
+
+      .story-main-layout {
+        padding: 0;
+        margin-right: 0;
+      }
+
+      .story-feed {
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+      }
+    }
   }
 
   @media (min-width: 768px) {
     .story-feed {
       width: 30%;
       flex: 0 0 30%;
+      height: auto;
+      align-self: stretch;
+      box-sizing: border-box;
       min-width: 0;
       min-height: 0;
-      overflow: hidden;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      border-radius: 1.2rem;
+      background: rgba(5, 5, 9, 0.68);
     }
 
     .story-page .story-overview {
@@ -600,11 +1085,13 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       box-sizing: border-box;
       flex-direction: column;
       overflow: hidden;
-      background: #0b0b11;
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      background: transparent;
+      border-left: 0;
     }
 
     .story-overview-header {
+      position: relative;
+      z-index: 1;
       flex: 0 0 auto;
       min-width: 0;
       box-sizing: border-box;
@@ -612,7 +1099,7 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       align-items: center;
       gap: calc(12 / 16 * 1rem);
       padding: calc(22 / 16 * 1rem) calc(28 / 16 * 1rem);
-      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05), transparent);
+      background: transparent;
     }
 
     .story-overview-avatar {
@@ -665,6 +1152,41 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
         white-space: nowrap;
       }
 
+      .story-overview-gender {
+        display: inline-block;
+        width: 1.6rem;
+        height: 1.6rem;
+        margin-left: 0.45rem;
+        background-color: #d5a5ff;
+        background-image: var(--gender-icon-image);
+        mask-image: var(--gender-icon-image);
+        -webkit-mask-image: var(--gender-icon-image);
+        mask-position: center;
+        -webkit-mask-position: center;
+        mask-repeat: no-repeat;
+        -webkit-mask-repeat: no-repeat;
+        mask-size: contain;
+        -webkit-mask-size: contain;
+        vertical-align: middle;
+      }
+
+      .story-overview-gender.is-male {
+        background-color: #62a9ff;
+      }
+
+      .story-overview-gender.is-female {
+        background-color: #ff82bd;
+      }
+
+      .story-overview-gender.is-non-binary {
+        background-color: #68d7a5;
+      }
+
+      .story-overview-stats {
+        color: rgba(255, 255, 255, 0.76);
+        font-weight: 500;
+      }
+
       p {
         margin: 0.25rem 0 0;
         color: rgba(255, 255, 255, 0.58);
@@ -673,6 +1195,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     }
 
     .story-overview-body {
+      position: relative;
+      z-index: 1;
       flex: 1 1 auto;
       min-width: 0;
       min-height: 0;
@@ -719,16 +1243,19 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     }
 
     .story-overview-enter {
+      position: relative;
+      z-index: 1;
       flex: 0 0 auto;
       box-sizing: border-box;
       max-width: 100%;
       width: calc(100% - 56px);
       min-height: calc(52 / 16 * 1rem);
       margin: 0 calc(28 / 16 * 1rem) calc(20 / 16 * 1rem);
-      border: 1.5px solid rgba(232, 196, 122, 0.75);
-      border-radius: calc(14 / 16 * 1rem);
-      background: rgba(20, 18, 28, 0.9);
-      color: #f7efdc;
+      border: 1px solid rgba(255, 239, 99, 0.45);
+      border-radius: 999px;
+      background: linear-gradient(100deg, rgba(126, 58, 255, 0.92), rgba(178, 68, 255, 0.9));
+      // box-shadow: 0 0.7rem 1.8rem rgba(102, 44, 220, 0.28);
+      color: #fff;
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
@@ -740,11 +1267,8 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     }
 
     .story-overview-section {
-      margin-top: 1rem;
-      padding: 1rem 1.1rem;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 1rem;
-      background: rgba(255, 255, 255, 0.05);
+      margin-top: 1.5rem;
+      padding: 0;
 
       h3 {
         margin: 0 0 0.6rem;
@@ -788,4 +1312,126 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     }
   }
 
+  .story-report-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.68);
+  }
+
+  .story-report-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 31rem);
+    max-height: min(90dvh, 44rem);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 1rem;
+    background: #242021;
+    color: #fff;
+    box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.5);
+  }
+
+  .story-report-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+  }
+
+  .story-report-back {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .story-report-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem 1.1rem 0.4rem;
+  }
+
+  .story-report-label {
+    margin-bottom: 0.5rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.82rem;
+  }
+
+  .story-report-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+
+  .story-report-tag {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+
+    &.active {
+      border-color: #ffef63;
+      background: rgba(255, 239, 99, 0.12);
+      color: #ffef63;
+    }
+  }
+
+  .story-report-description,
+  .story-report-email {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.55rem;
+    outline: none;
+    background: rgba(0, 0, 0, 0.2);
+    color: #fff;
+    font: inherit;
+  }
+
+  .story-report-description {
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  .story-report-submit {
+    margin: 0 1.1rem 1rem;
+    min-height: 2.7rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: #ffef63;
+    color: #242021;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
 </style>

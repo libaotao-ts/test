@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "あなたのストーリーを始める",
+    "feedTitle": "ストーリーフィード",
     "loading": "読み込み中…",
     "empty": "ストーリーがまだありません",
     "loadFailed": "読み込みに失敗しました",
@@ -135,6 +136,7 @@
     "createFailed": "ストーリーを開始できませんでした。もう一度お試しください。",
     "settings": "設定",
     "otherStories": "その他のストーリー",
+    "conversationCount": "💬 チャット · {count}",
     "other": "その他",
     "profileChat": "チャット",
     "similarMoments": "似た瞬間",

@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "Начни свою историю",
+    "feedTitle": "Лента историй",
     "loading": "Загрузка…",
     "empty": "Пока нет историй",
     "loadFailed": "Не удалось загрузить",
@@ -135,6 +136,7 @@
     "createFailed": "Не удалось начать историю. Попробуйте ещё раз.",
     "settings": "Настройки",
     "otherStories": "Другие истории",
+    "conversationCount": "💬 Чаты · {count}",
     "other": "Другое",
     "profileChat": "Чат",
     "similarMoments": "Похожие моменты",

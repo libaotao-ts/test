@@ -51,6 +51,18 @@
     </div>
 
     <button
+      v-if="!collapsed"
+      class="story-character-rail-scroll-more pointer"
+      type="button"
+      aria-label="Show more characters"
+      @click.stop="scrollRailDown"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+
+    <!-- <button
       class="story-character-rail-toggle pointer"
       type="button"
       :aria-label="collapsed ? 'Show story characters' : 'Hide story characters'"
@@ -67,7 +79,7 @@
           stroke-linejoin="round"
         />
       </svg>
-    </button>
+    </button> -->
 
     <vue-easy-lightbox
       :visible="previewVisible"
@@ -161,6 +173,12 @@ const closePreview = () => {
   previewVisible.value = false
 }
 
+const scrollRailDown = () => {
+  const list = railListRef.value
+  if (!list) return
+  list.scrollBy({ top: Math.max(list.clientHeight * 0.7, 120), behavior: 'smooth' })
+}
+
 const setItemRef = (character, element) => {
   const key = characterKey(character)
   if (element) itemRefs.set(key, element)
@@ -225,11 +243,13 @@ onBeforeUpdate(() => {
   // width: 8%;
   // min-width: 8%;
     min-height: 0;
-    height: 100%;
+    height: auto;
+    align-self: stretch;
     padding: calc(14 / 16 * 1rem) calc(8 / 16 * 1rem);
     overflow: hidden;
-    background: rgba(10, 8, 18, 0.96);
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1.2rem;
+    background: rgba(10, 8, 18, 0.72);
   }
 
   .story-character-rail.is-collapsed {
@@ -237,7 +257,7 @@ onBeforeUpdate(() => {
     width: 0;
     min-width: 0;
     padding: 0;
-    border-right: 0;
+    border: 0;
   }
 
   .story-character-rail.is-collapsed .story-character-rail-list {
@@ -303,6 +323,40 @@ onBeforeUpdate(() => {
     img {
       width: 1.6rem;
       height: 1.6rem;
+    }
+  }
+
+  .story-character-rail-scroll-more {
+    position: absolute;
+    right: 50%;
+    bottom: 0.25rem;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    transform: translateX(50%);
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.48);
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.2s ease;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: #ffef63;
+      outline: none;
+    }
+
+    &:active {
+      transform: translateX(50%) scale(0.9);
     }
   }
 

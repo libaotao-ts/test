@@ -117,6 +117,7 @@
   },
   "story": {
     "startYourStory": "अपनी कहानी शुरू करें",
+    "feedTitle": "स्टोरी फ़ीड",
     "loading": "लोड हो रहा है…",
     "empty": "अभी कोई कहानी नहीं",
     "loadFailed": "लोड करने में विफल",
@@ -135,6 +136,7 @@
     "createFailed": "कहानी शुरू नहीं हो सकी। फिर से कोशिश करें।",
     "settings": "सेटिंग्स",
     "otherStories": "अन्य कहानियाँ",
+    "conversationCount": "💬 चैट · {count}",
     "other": "अन्य",
     "profileChat": "चैट",
     "similarMoments": "समान क्षण",
