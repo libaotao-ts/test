@@ -236,116 +236,118 @@
         </div>
       </div>
       </div>
-      <!-- 自己输入台词的输入条（羽毛笔唤起）：作为普通布局项占据高度，
-           输入变多时把上方消息区一起顶上去，而不是压在消息上 -->
-      <Transition name="story-typing" @after-leave="onTypingPanelClosed">
-        <div v-if="inputOpen" class="story-scene-typing" @click.stop>
-          <textarea
-            ref="inputRef"
-            v-model="customText"
-            class="story-scene-typing-field"
-            rows="1"
-            :placeholder="$t('story.inputPlaceholder')"
-            @input="resizeTypingInput"
-            @keydown="handleTypingKeydown"
-          ></textarea>
-          <button
-            class="story-scene-typing-send pointer"
-            type="button"
-            :disabled="busy"
-            :aria-label="$t('story.inputPlaceholder')"
-            @click="submitCustom"
-          >
+      <div class="story-scene-bottom-controls">
+        <!-- 自己输入台词的输入条（羽毛笔唤起）：作为普通布局项占据高度，
+             输入变多时把上方消息区一起顶上去，而不是压在消息上 -->
+        <Transition name="story-typing" @after-leave="onTypingPanelClosed">
+          <div v-if="inputOpen" class="story-scene-typing" @click.stop>
+            <textarea
+              ref="inputRef"
+              v-model="customText"
+              class="story-scene-typing-field"
+              rows="1"
+              :placeholder="$t('story.inputPlaceholder')"
+              @input="resizeTypingInput"
+              @keydown="handleTypingKeydown"
+            ></textarea>
+            <button
+              class="story-scene-typing-send pointer"
+              type="button"
+              :disabled="busy"
+              :aria-label="$t('story.inputPlaceholder')"
+              @click="submitCustom"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </Transition>
+
+        <div class="story-scene-toolbar" @click.stop>
+          <!-- 新故事（只有开场白）进入剧场时提示第一次怎么继续。
+               浮在工具条上方，不随开场白长度和滚动位置被顶出可视区。 -->
+          <p v-if="showAdvanceHint" class="story-scene-advance-hint" aria-live="polite">
+            <span class="story-scene-advance-hint-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            {{ $t('story.tapBlankHint') }}
+          </p>
+
+          <!-- 1 历史：打开剧场会话历史 -->
+          <button class="story-scene-tool pointer" type="button" :aria-label="$t('story.historyTitle')" @click="onHistoryTap">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.9"
+              <path :d="TOOL_PATHS.history" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <!-- 2 羽毛笔：只有「閱讀中」能点（生成中 / 选项面板开着时禁用），点开自己输入台词 -->
+          <button
+            class="story-scene-tool"
+            :class="canType ? 'pointer' : 'is-locked'"
+            type="button"
+            :disabled="!canType"
+            :aria-label="$t('story.inputPlaceholder')"
+            @click="onFeatherTap"
+          >
+            <svg viewBox="0 0 24 24">
+              <path :d="TOOL_PATHS.feather" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <!-- 3 变出为聊天模式：同一段剧情切到聊天气泡界面 -->
+          <button
+            class="story-scene-tool"
+            :class="canEnterChatMode ? 'pointer' : 'is-locked'"
+            type="button"
+            :disabled="!canEnterChatMode"
+            :aria-label="$t('chat.chats')"
+            @click="onChatModeTap"
+          >
+            <svg viewBox="0 0 24 24">
+              <path :d="TOOL_PATHS.chatMode" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <!-- 4 自动播放 / 停止 -->
+          <button
+            class="story-scene-tool"
+            :class="{ 'pointer': canPlay, 'is-locked': !canPlay, 'is-active': autoSpeed > 0 }"
+            type="button"
+            :disabled="!canPlay"
+            :aria-label="autoSpeed ? $t('story.autoStop') : $t('story.autoPlay')"
+            @pointerdown.prevent="onPlayTap"
+          >
+            <svg v-if="autoSpeed" viewBox="0 0 24 24" aria-hidden="true">
+              <text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="9" font-weight="700">x{{ autoSpeed }}</text>
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+              <path :d="TOOL_PATHS.play" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </div>
-      </Transition>
 
-      <div class="story-scene-toolbar" @click.stop>
-        <!-- 新故事（只有开场白）进入剧场时提示第一次怎么继续。
-             浮在工具条上方，不随开场白长度和滚动位置被顶出可视区。 -->
-        <p v-if="showAdvanceHint" class="story-scene-advance-hint" aria-live="polite">
-          <span class="story-scene-advance-hint-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          {{ $t('story.tapBlankHint') }}
-        </p>
-
-        <!-- 1 历史：打开剧场会话历史 -->
-        <button class="story-scene-tool pointer" type="button" :aria-label="$t('story.historyTitle')" @click="onHistoryTap">
+        <!-- 手机端：播放按钮锚定在实际底部控件上方，随多行输入条移动。 -->
+        <button
+          v-if="canPlayBackgroundVideo && !backgroundVideoActive"
+          class="story-scene-playbg story-scene-playbg--content pointer"
+          type="button"
+          :aria-label="$t('aiCreation.playVideo')"
+          @click.stop="playBackgroundVideo"
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path :d="TOOL_PATHS.history" fill="none" stroke="currentColor" stroke-width="1.7"
-              stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-
-        <!-- 2 羽毛笔：只有「閱讀中」能点（生成中 / 选项面板开着时禁用），点开自己输入台词 -->
-        <button
-          class="story-scene-tool"
-          :class="canType ? 'pointer' : 'is-locked'"
-          type="button"
-          :disabled="!canType"
-          :aria-label="$t('story.inputPlaceholder')"
-          @click="onFeatherTap"
-        >
-          <svg viewBox="0 0 24 24">
-            <path :d="TOOL_PATHS.feather" fill="none" stroke="currentColor" stroke-width="1.7"
-              stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-
-        <!-- 3 变出为聊天模式：同一段剧情切到聊天气泡界面 -->
-        <button
-          class="story-scene-tool"
-          :class="canEnterChatMode ? 'pointer' : 'is-locked'"
-          type="button"
-          :disabled="!canEnterChatMode"
-          :aria-label="$t('chat.chats')"
-          @click="onChatModeTap"
-        >
-          <svg viewBox="0 0 24 24">
-            <path :d="TOOL_PATHS.chatMode" fill="none" stroke="currentColor" stroke-width="1.7"
-              stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-
-        <!-- 4 自动播放 / 停止 -->
-        <button
-          class="story-scene-tool"
-          :class="{ 'pointer': canPlay, 'is-locked': !canPlay, 'is-active': autoSpeed > 0 }"
-          type="button"
-          :disabled="!canPlay"
-          :aria-label="autoSpeed ? $t('story.autoStop') : $t('story.autoPlay')"
-          @pointerdown.prevent="onPlayTap"
-        >
-          <svg v-if="autoSpeed" viewBox="0 0 24 24" aria-hidden="true">
-            <text x="12" y="16" text-anchor="middle" fill="currentColor" font-size="9" font-weight="700">x{{ autoSpeed }}</text>
-          </svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-            <path :d="TOOL_PATHS.play" fill="none" stroke="currentColor" stroke-width="1.7"
-              stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
         </button>
       </div>
-
-      <!-- 手机端：背景图铺满整屏，播放入口放在内容层里才点得到 -->
-      <button
-        v-if="canPlayBackgroundVideo && !backgroundVideoActive"
-        class="story-scene-playbg story-scene-playbg--content pointer"
-        type="button"
-        :aria-label="$t('aiCreation.playVideo')"
-        @click.stop="playBackgroundVideo"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 5v14l11-7z" fill="currentColor" />
-        </svg>
-      </button>
       </div>
 
       <StorySceneSidebar
@@ -3319,8 +3321,10 @@ const TOOL_PATHS = {
     flex-direction: column;
   }
 
-  // 消息区只负责自己的滚动；输入条作为独立的布局项放在它下面，
-  // 长高时由 flex 自然压缩消息区，不需要再手动位移。
+  .story-scene-bottom-controls {
+    position: relative;
+    flex: 0 0 auto;
+  }
 
   .story-scene-scroll {
     position: relative;
@@ -3517,8 +3521,8 @@ const TOOL_PATHS = {
     .story-scene-playbg--content {
       display: flex;
       right: calc(18 / 16 * 1rem);
-      // 避开底部工具条和输入框
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 128 / 16 * 1rem);
+      // 锚定真实底部控件上方，随输入条高度变化，不再使用固定偏移。
+      bottom: calc(100% + 12 / 16 * 1rem);
     }
   }
 

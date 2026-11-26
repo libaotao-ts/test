@@ -93,7 +93,7 @@
                 </div>
                 <!-- 角色标签 -->
                 <div class="role-play-item-tags">
-                  <div class="item" v-for="(item, index) in i.personality.slice(0, 2)" :key="index">
+                  <div class="item" v-for="(item, index) in (Array.isArray(i.personality) ? i.personality : (i.personality ? [i.personality] : [])).slice(0, 2)" :key="index">
                     {{ item }}
                   </div>
                 </div>

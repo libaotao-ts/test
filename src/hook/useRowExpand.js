@@ -48,6 +48,13 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   }
   let resizeObserver = null
   let refreshQueued = false
+  let collapseFrame = null
+  const cancelCollapseFrame = () => {
+    if (collapseFrame !== null) {
+      cancelAnimationFrame(collapseFrame)
+      collapseFrame = null
+    }
+  }
   const isHorizontalMode = () => (
     typeof horizontal === 'object' && horizontal !== null
       ? Boolean(horizontal.value)
@@ -78,6 +85,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   }
 
   const applyHeight = (el, height, overflowY = 'hidden', shouldAnimate = animate) => {
+    cancelCollapseFrame()
     // max-height 保留 Grid 的自然行高，避免固定 height 让比例卡片的行高计算失效。
     el.style.height = ''
     el.style.transition = shouldAnimate ? '' : 'none'
@@ -87,6 +95,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   }
 
   const refresh = () => {
+    cancelCollapseFrame()
     nextTick(() => {
       const el = containerRef.value
       if (!el) return
@@ -102,6 +111,11 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
       const contentHeight = measureContentHeight(el)
       const rowHeight = getRowHeight(el)
       if (!rowHeight) {
+        el.style.height = ''
+        el.style.maxHeight = ''
+        el.style.overflow = ''
+        el.style.overflowY = ''
+        isExpanded.value = false
         showMoreBtn.value = false
         return
       }
@@ -142,6 +156,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
 
   // 展开：普通列表解除高度限制；指定 expandedRows 的列表固定在该行数并允许滚动。
   const expand = () => {
+    cancelCollapseFrame()
     const el = containerRef.value
     isExpanded.value = true
     showMoreBtn.value = false
@@ -166,25 +181,36 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
 
   // 收起：回到一行，并恢复「展示更多」按钮。
   const collapse = () => {
+    cancelCollapseFrame()
     const el = containerRef.value
     isExpanded.value = false
     if (!el || isHorizontalMode()) return
 
     const rowHeight = getRowHeight(el)
+    if (!rowHeight) {
+      el.style.height = ''
+      el.style.maxHeight = ''
+      el.style.overflow = ''
+      el.style.overflowY = ''
+      showMoreBtn.value = false
+      return
+    }
     const collapsedHeight = getRowsHeight(el, rowHeight, collapsedRows)
     // 展开状态可能已经滚动到列表中间，收起时必须回到第一行。
     el.scrollTop = 0
     el.style.maxHeight = el.clientHeight + 'px'
     el.style.overflow = 'hidden'
     el.style.overflowY = 'hidden'
-    requestAnimationFrame(() => {
-      el.style.setProperty('max-height', collapsedHeight + 'px', 'important')
+    collapseFrame = requestAnimationFrame(() => {
+      collapseFrame = null
+      if (!isExpanded.value) el.style.maxHeight = collapsedHeight + 'px'
     })
     showMoreBtn.value = true
   }
 
   // 列表换了（新增/删除/换页）或切页面时：回到「一行 + 展开按钮」的初始态
   const reset = () => {
+    cancelCollapseFrame()
     isExpanded.value = false
     showMoreBtn.value = false
   }
@@ -196,6 +222,7 @@ export const useRowExpand = ({ collapsedRows = 1, expandedRows = null, animate =
   })
 
   onBeforeUnmount(() => {
+    cancelCollapseFrame()
     window.removeEventListener('resize', queueRefresh)
     resizeObserver?.disconnect()
     resizeObserver = null

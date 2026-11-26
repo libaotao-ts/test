@@ -102,14 +102,24 @@
     <aside v-if="characters.length" class="story-overview" :style="overviewStyle" aria-live="polite">
       <div v-if="activeCharacter" class="story-overview-header">
         <div class="story-overview-avatar-wrap">
-          <span v-if="avatarLoading" class="story-overview-avatar-loading" aria-label="Loading"></span>
+          <span v-if="!avatarThumbSrc && avatarLoading" class="story-overview-avatar-loading" aria-label="Loading"></span>
           <img
-            v-show="!avatarLoading"
-            class="story-overview-avatar"
-            :src="activeCharacter.cover || activeCharacter.avatar "
+            v-if="avatarThumbSrc"
+            class="story-overview-avatar story-overview-avatar-thumb"
+            :class="{ 'is-hidden': avatarFinalLoaded }"
+            :src="avatarThumbSrc"
             alt=""
-            @load="avatarLoading = false"
-            @error="avatarLoading = false"
+            @load="onAvatarThumbnailLoad"
+            @error="onAvatarThumbnailError"
+          />
+          <img
+            v-if="avatarFinalSrc"
+            class="story-overview-avatar story-overview-avatar-final"
+            :class="{ 'is-loaded': avatarFinalLoaded }"
+            :src="avatarFinalSrc"
+            alt=""
+            @load="onAvatarLoad"
+            @error="onAvatarError"
           />
         </div>
         <div class="story-overview-heading">
@@ -566,10 +576,76 @@ const selectCharacter = (characterId) => {
 const isInitialMediaIndex = (index) => index === windowIndex.value || index === windowIndex.value + 1
 const isNormalMediaIndex = (index) => Math.abs(index - windowIndex.value) <= 2
 const avatarLoading = ref(true)
-const activeAvatarSrc = computed(() => activeCharacter.value?.avatar || activeCharacter.value?.cover || '')
-watch(activeAvatarSrc, (src) => {
-  avatarLoading.value = Boolean(src)
+const avatarThumbSrc = ref('')
+const avatarFinalSrc = ref('')
+const avatarFinalLoaded = ref(false)
+
+const syncAvatarSources = (character) => {
+  const thumbnail = String(character?.thumbnail_cover || '')
+  const fallback = String(character?.avatar || character?.cover || '')
+  avatarThumbSrc.value = thumbnail
+  avatarFinalSrc.value = thumbnail ? '' : fallback
+  avatarFinalLoaded.value = false
+  // 有缩略图时直接展示缩略图，不等待 avatar；没有缩略图才显示兜底资源的 loading。
+  avatarLoading.value = !thumbnail && Boolean(fallback)
+}
+const getAvatarFallback = () => String(
+  activeCharacter.value?.avatar || activeCharacter.value?.cover || ''
+)
+const onAvatarThumbnailLoad = () => {
+  const fallback = getAvatarFallback()
+  avatarLoading.value = false
+  if (fallback && fallback !== avatarThumbSrc.value) {
+    avatarFinalSrc.value = fallback
+    avatarFinalLoaded.value = false
+  }
+}
+const onAvatarThumbnailError = () => {
+  avatarThumbSrc.value = ''
+  avatarFinalSrc.value = getAvatarFallback()
+  avatarFinalLoaded.value = false
+  avatarLoading.value = Boolean(avatarFinalSrc.value)
+}
+const onAvatarLoad = () => {
+  avatarFinalLoaded.value = true
+  avatarLoading.value = false
+}
+const onAvatarError = () => {
+  const current = avatarFinalSrc.value
+  const fallback = String(activeCharacter.value?.cover || '')
+  if (current !== fallback && fallback) {
+    avatarFinalSrc.value = fallback
+    avatarFinalLoaded.value = false
+    avatarLoading.value = true
+    return
+  }
+  avatarFinalLoaded.value = false
+  avatarLoading.value = false
+}
+
+watch(activeCharacter, syncAvatarSources, { immediate: true })
+
+const preloadedAvatarUrls = new Set()
+const preloadAdjacentAvatars = (centerIndex) => {
+  const start = Math.max(0, centerIndex - 2)
+  const end = Math.min(characters.value.length - 1, centerIndex + 2)
+  for (let index = start; index <= end; index += 1) {
+    const character = characters.value[index]
+    const sources = [character?.thumbnail_cover, character?.avatar, character?.cover]
+    for (const source of sources) {
+      const url = String(source || '')
+      if (!url || preloadedAvatarUrls.has(url)) continue
+      preloadedAvatarUrls.add(url)
+      const image = new Image()
+      image.decoding = 'async'
+      image.src = url
+    }
+  }
+}
+watch([windowIndex, () => characters.value.length], ([index]) => {
+  preloadAdjacentAvatars(index)
 }, { immediate: true })
+
 const activePersonality = computed(() => {
   const personality = activeCharacter.value?.personality
   return Array.isArray(personality) ? personality.filter(Boolean) : []
@@ -1102,16 +1178,49 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       background: transparent;
     }
 
-    .story-overview-avatar {
-      width: calc(56 / 16 * 1rem);
-      height: calc(56 / 16 * 1rem);
-      flex: 0 0 auto;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-    }
+      .story-overview-avatar {
+        width: calc(56 / 16 * 1rem);
+        height: calc(56 / 16 * 1rem);
+        flex: 0 0 auto;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+      }
 
-    .story-overview-avatar-wrap {
+      .story-overview-avatar-thumb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 153.85%;
+        object-position: top;
+        object-fit: cover;
+        border: 0;
+        clip-path: none;
+        transition: opacity 0.35s ease;
+      }
+
+      .story-overview-avatar-thumb.is-hidden {
+        opacity: 0;
+      }
+
+      .story-overview-avatar-final {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-position: center;
+        object-fit: cover;
+        opacity: 0;
+        transition: opacity 0.45s ease;
+      }
+
+      .story-overview-avatar-final.is-loaded {
+        opacity: 1;
+      }
+
+      .story-overview-avatar-wrap {
       position: relative;
       width: calc(56 / 16 * 1rem);
       height: calc(56 / 16 * 1rem);

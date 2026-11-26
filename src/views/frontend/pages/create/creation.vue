@@ -208,9 +208,13 @@ const ocList = computed(() => sortCharactersByRecentEdit(
   ocUserArr.value.filter((item) => item.entity_type !== 'profile')
 ))
 const cardTags = (item) => {
-  const tags = Array.isArray(item?.personality)
-    ? item.personality
-    : (Array.isArray(item?.tags) ? item.tags : [])
+  const personality = item?.personality
+  const fallbackTags = item?.tags
+  const tags = Array.isArray(personality)
+    ? personality
+    : personality
+      ? [personality]
+      : (Array.isArray(fallbackTags) ? fallbackTags : (fallbackTags ? [fallbackTags] : []))
   return tags.map((tag) => String(tag || '').trim()).filter(Boolean)
 }
 const cardIntro = (item) => String(item?.bio || item?.intro || '').trim()

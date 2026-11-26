@@ -5,7 +5,7 @@
     :class="{ 'is-collapsed': collapsed }"
     aria-label="Story characters"
   >
-    <div ref="railListRef" class="story-character-rail-list" @scroll.passive="emit('scroll', $event)">
+    <div ref="railListRef" class="story-character-rail-list" @scroll.passive="onRailScroll">
       <div
         v-for="(character, index) in characters"
         :key="character._id || character.uuid || index"
@@ -20,16 +20,24 @@
         @keydown.enter.prevent="emit('select', character.uuid || character._id)"
         @keydown.space.prevent="emit('select', character.uuid || character._id)"
       >
-        <span class="story-character-rail-image-wrap">
+        <span
+          class="story-character-rail-image-wrap"
+          :class="{
+            'is-deferred': !shouldLoadImage(index),
+            'is-loading': isImageLoading(character, index)
+          }"
+        >
           <img
+            v-if="shouldLoadImage(index)"
             class="story-character-rail-image"
-            :class="{ 'is-loading': !getImageState(character).loaded }"
+            :class="{ 'is-loading': isImageLoading(character, index) || !getImageState(character).loaded }"
             :src="getImageState(character).src"
             :alt="character.name || character.original_name || ''"
             loading="lazy"
             decoding="async"
             @load="onImageLoad(character)"
             @error="onImageError(character)"
+            @loadstart="markImageLoading(character)"
           />
           <button
             class="story-character-rail-preview pointer"
@@ -102,9 +110,14 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select', 'scroll'])
+const onRailScroll = (event) => {
+  updateImageRange()
+  emit('scroll', event)
+}
 const railListRef = ref(null)
 const itemRefs = new Map()
 const imageStates = reactive(new Map())
+const railRange = reactive({ start: 0, end: 0 })
 const collapsed = ref(false)
 const previewVisible = ref(false)
 const previewImages = ref([])
@@ -116,6 +129,23 @@ const getImageUrls = (character) => ({
   cover: String(character?.cover || '')
 })
 
+const updateImageRange = () => {
+  const list = railListRef.value
+  if (!list) return
+  const items = [...list.querySelectorAll('.story-character-rail-item')]
+  if (!items.length) return
+  const top = list.scrollTop - list.clientHeight * 0.5
+  const bottom = list.scrollTop + list.clientHeight * 1.5
+  const visible = items
+    .map((item, index) => ({ index, top: item.offsetTop, bottom: item.offsetTop + item.offsetHeight }))
+    .filter(item => item.bottom >= top && item.top <= bottom)
+  railRange.start = visible.length ? visible[0].index : 0
+  railRange.end = visible.length ? visible[visible.length - 1].index : Math.min(props.characters.length - 1, 6)
+}
+
+const shouldLoadImage = (index) => index >= railRange.start && index <= railRange.end + 3
+const isImageLoading = (character, index) => shouldLoadImage(index) && Boolean(getImageState(character).loadingSource)
+
 const getImageState = (character) => {
   const key = characterKey(character)
   const urls = getImageUrls(character)
@@ -126,7 +156,8 @@ const getImageState = (character) => {
       cover: urls.cover,
       src: urls.thumbnail || urls.cover || IMG_DEFAULT,
       loaded: false,
-      failedCover: false
+      failedCover: false,
+      loadingSource: ''
     }
     imageStates.set(key, state)
   } else if (state.thumbnail !== urls.thumbnail || state.cover !== urls.cover) {
@@ -134,12 +165,19 @@ const getImageState = (character) => {
     state.cover = urls.cover
     state.src = urls.thumbnail || urls.cover || IMG_DEFAULT
     state.loaded = false
+    state.loadingSource = ''
   }
   return state
 }
 
+const markImageLoading = (character) => {
+  const state = getImageState(character)
+  state.loadingSource = state.src
+}
+
 const onImageLoad = (character) => {
   const state = getImageState(character)
+  state.loadingSource = ''
   state.loaded = true
   // 先展示缩略图，缩略图成功后才开始请求封面大图。
   if (state.src === state.thumbnail && state.cover && state.cover !== state.thumbnail) {
@@ -149,6 +187,7 @@ const onImageLoad = (character) => {
 
 const onImageError = (character) => {
   const state = getImageState(character)
+  state.loadingSource = ''
   state.loaded = true
   if (state.src === state.thumbnail && state.cover && state.cover !== state.thumbnail) {
     state.src = state.cover
@@ -205,19 +244,25 @@ const scrollActiveItemIntoView = async(attempt = 0) => {
   }
 }
 
-watch(() => props.activeIndex, scrollActiveItemIntoView)
+watch(() => props.activeIndex, () => {
+  scrollActiveItemIntoView()
+  requestAnimationFrame(updateImageRange)
+})
 watch(() => props.characters, () => {
   const activeKeys = new Set(props.characters.map(characterKey))
   for (const key of imageStates.keys()) {
     if (!activeKeys.has(key)) imageStates.delete(key)
   }
+  requestAnimationFrame(updateImageRange)
 }, { flush: 'post' })
 
 onMounted(() => {
+  updateImageRange()
   void scrollActiveItemIntoView()
 })
 
 onActivated(() => {
+  updateImageRange()
   void scrollActiveItemIntoView()
 })
 
@@ -469,6 +514,14 @@ onBeforeUpdate(() => {
     background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.04) 70%);
     background-size: 200% 100%;
     animation: story-character-rail-skeleton 1.2s ease-in-out infinite;
+  }
+
+  .story-character-rail-image-wrap.is-deferred::before {
+    display: block;
+  }
+
+  .story-character-rail-image-wrap.is-loading::before {
+    display: block;
   }
 
   .story-character-rail-image-wrap:has(.story-character-rail-image:not(.is-loading))::before {
