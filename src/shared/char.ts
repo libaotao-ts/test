@@ -91,13 +91,16 @@ export const createNewChatData = async(
     console.log('init chat 响应:', res)
     const newChat = {
       info: character,
-      init: res,
+      init: {
+        ...res,
+        topic: Array.isArray(res?.topic)
+          ? res.topic.filter((item: unknown) => typeof item === 'string' && item.trim())
+          : []
+      },
       messages: [],
       ts: new Date(),
       auto_gen: autoGen
     }
-    // 该版本新建聊天不带灵感回复
-    newChat.init.topic = []   //清空灵感回复
 
     characterStore.addChat(newChat)
     characterStore.changeChat(newChat.init.conversation, false)

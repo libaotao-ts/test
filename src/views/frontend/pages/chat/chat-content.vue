@@ -2577,19 +2577,45 @@ const footerModelIcon = computed(() => (showLegacyModels.value ? checkedImg.valu
 // const Selected =ref(false);
 // 灵感建议按会话存（store 里的 inspirationAutoReply.byConversation），
 // 这里只取「当前会话」那一份，A 的灵感不会再显示到 B 的会话上。
+const inspirationVisibleByConversation = ref({})
+const inspirationRequestVersionByConversation = ref({})
 const currentInspiration = computed(() => {
   const conversationId = chat.value?.init?.conversation || ''
   if (!conversationId) return []
   return inspirationAutoReply.value?.byConversation?.[conversationId] || []
 })
-const showIdea = computed(() => currentInspiration.value.length > 0)
+const setInspirationVisible = (conversationId, visible) => {
+  if (!conversationId) return
+  const next = { ...inspirationVisibleByConversation.value }
+  if (visible) next[conversationId] = true
+  else delete next[conversationId]
+  inspirationVisibleByConversation.value = next
+}
+const showIdea = computed(() => {
+  const conversationId = chat.value?.init?.conversation || ''
+  return Boolean(conversationId && inspirationVisibleByConversation.value[conversationId] && currentInspiration.value.length)
+})
 const inspirationLoading = computed(() =>
   isInspirationLoading(chat.value?.init?.conversation || '')
 )
 
-// 收起当前会话的灵感面板（只清当前会话那份，别的会话不受影响）
+// 收起当前会话的灵感面板，但保留结果；真正发送消息时再清理缓存。
 const closeInspiration = () => {
-  characterStore.clearInspiration(chat.value?.init?.conversation || '')
+  setInspirationVisible(chat.value?.init?.conversation || '', false)
+}
+const getInspirationRequestVersion = (conversationId) =>
+  Number(inspirationRequestVersionByConversation.value[conversationId] || 0)
+const invalidateInspirationRequests = (conversationId) => {
+  if (!conversationId) return
+  inspirationRequestVersionByConversation.value = {
+    ...inspirationRequestVersionByConversation.value,
+    [conversationId]: getInspirationRequestVersion(conversationId) + 1
+  }
+}
+const clearCurrentInspiration = (conversationId = chat.value?.init?.conversation || '') => {
+  setInspirationVisible(conversationId, false)
+  invalidateInspirationRequests(conversationId)
+  characterStore.clearInspiration(conversationId)
 }
 
 // 单星号只用于展示斜体，不改变发送到输入框/消息接口的原始文本。
@@ -2883,8 +2909,8 @@ const sendMessage = async() => {
     return
   }
 
-  // 发送消息后收起灵感面板（只收起当前会话那份）
-  closeInspiration()
+  const conversationId = chat.value?.init?.conversation || ''
+  // 只有消息确认可以写入当前会话后，才清理灵感缓存；收起面板本身不会丢结果。
   // 剧场会话：这一句先写进剧场历史，发送失败再按 id 回滚
   const storyEventId = isStoryChat.value
     ? `${storyChatSessionId.value}:chat-user:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
@@ -2905,6 +2931,7 @@ const sendMessage = async() => {
       return
     }
   }
+  clearCurrentInspiration(conversationId)
   characterStore.addMessage({
     content: trimmedMessage,
     ts: new Date().getTime(),
@@ -3011,13 +3038,18 @@ const regenerateInspirationAuReply = async(conversationId) => {
 const clickIdea = async() => {
   // AI 回复中不允许再拉取灵感建议，避免出现"可以连续发送"的入口
   if (messageLoading.value) return
-  // 先记住"点之前这个会话的面板是不是开着的"：下面会收起面板，
-  // 不先取就永远判断成"要重新拉"。
-  const wasOpen = currentInspiration.value.length > 0
+
+  const conversationId = chat.value?.init?.conversation || ''
+  const wasOpen = showIdea.value
+  const hasCachedInspiration = currentInspiration.value.length > 0
+  const hasMessages = Array.isArray(chat.value?.messages) && chat.value.messages.length > 0
+  const initialTopics = Array.isArray(chat.value?.init?.topic)
+    ? chat.value.init.topic.filter((item) => typeof item === 'string' && item.trim())
+    : []
+
   aiGenerate.value = false
   clearOtherPopup()
 
-  const conversationId = chat.value?.init?.conversation || ''
   if (!user.value?.user_id || !conversationId) {
     console.warn('user or conversation is not exist')
     return
@@ -3026,16 +3058,42 @@ const clickIdea = async() => {
   // 这个会话自己在加载中就忽略（别的会话在加载不影响这里）
   if (isInspirationLoading(conversationId)) return
 
-  // 面板本来就开着：这次是"收起"，上面 closeInspiration() 已经清掉当前会话那份了
-  if (!wasOpen) {
-    setInspirationLoading(conversationId, true)
-    try {
-      // 按这个会话去拉；响应回来只写回它自己那份，切了会话也不会串台
-      const list = await regenerateInspirationAuReply(conversationId)
-      if (list) characterStore.setInspiration(conversationId, list)
-    } finally {
-      setInspirationLoading(conversationId, false)
+  // 面板本来就开着：这次只收起，不重新请求，也不影响首次 topic 的原始值。
+  if (wasOpen) {
+    scrollToBottom()
+    logEvent('click_inspiration_btn', {})
+    return
+  }
+
+  // 只要当前会话已有灵感结果，就直接恢复这组缓存；跨会话切换不应触发新请求。
+  if (hasCachedInspiration) {
+    setInspirationVisible(conversationId, true)
+    scrollToBottom()
+    logEvent('click_inspiration_btn', {})
+    return
+  }
+
+  // 新会话还没有用户消息时，优先展示首次 chat 返回的 topic；只有首次响应没有 topic
+  // 时才调用灵感生成接口。topic 保留在 init 中，所以收起后再次打开仍能恢复。
+  if (!hasMessages && initialTopics.length) {
+    characterStore.setInspiration(conversationId, initialTopics)
+    setInspirationVisible(conversationId, true)
+    scrollToBottom()
+    logEvent('click_inspiration_btn', {})
+    return
+  }
+
+  setInspirationLoading(conversationId, true)
+  const requestVersion = getInspirationRequestVersion(conversationId)
+  try {
+    // 按这个会话去拉；响应回来只写回它自己那份，也不能覆盖发送消息后已失效的旧请求。
+    const list = await regenerateInspirationAuReply(conversationId)
+    if (requestVersion === getInspirationRequestVersion(conversationId) && list) {
+      characterStore.setInspiration(conversationId, list)
+      setInspirationVisible(conversationId, true)
     }
+  } finally {
+    setInspirationLoading(conversationId, false)
   }
 
   scrollToBottom()
@@ -3055,9 +3113,13 @@ const refreshInspiration = async() => {
 
   aiGenerate.value = false
   setInspirationLoading(conversationId, true)
+  const requestVersion = getInspirationRequestVersion(conversationId)
   try {
     const list = await regenerateInspirationAuReply(conversationId)
-    if (list) characterStore.setInspiration(conversationId, list)
+    if (requestVersion === getInspirationRequestVersion(conversationId) && list) {
+      characterStore.setInspiration(conversationId, list)
+      setInspirationVisible(conversationId, true)
+    }
   } finally {
     setInspirationLoading(conversationId, false)
   }
@@ -4131,12 +4193,16 @@ const clickRestart = async() => {
       // 构建新的聊天数据
       const newChatData = {
         info: characterRes,
-        init: initChatRes,
+        init: {
+          ...initChatRes,
+          topic: Array.isArray(initChatRes?.topic)
+            ? initChatRes.topic.filter((item) => typeof item === 'string' && item.trim())
+            : []
+        },
         messages: [],
         ts: new Date(),
         auto_gen: autoGen
       }
-      newChatData.init.topic = [] //该版本重置聊天不显示灵感提示
       restartNewChat(newChatData, defaultPersonaId)
     })
     .catch((error) => {
