@@ -66,7 +66,7 @@ const DEFAULT_SOCIAL_LINKS = [
   { name: 'youtube', label: 'YouTube Shorts', url: 'https://www.youtube.com/@EmaraChatOfficial' },
   { name: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/emarachat/' },
   { name: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@emarachat' },
-  { name: 'discord', label: 'Discord', url: 'https://discord.gg/bNRHzxC7z' }
+  { name: 'discord', label: 'Discord', url: 'https://discord.gg/BN7ACKsj7j' }
 ]
 const socialLinks = ref([])
 const applySocialTasks = async(payload) => {
