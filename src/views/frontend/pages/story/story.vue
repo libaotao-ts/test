@@ -33,7 +33,7 @@
       </button>
 
       <div v-if="isMoreOpen" class="story-more-menu" @click.stop>
-        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyLiked }" @click="toggleStoryInteraction('like')">
+        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyLiked }" @click.stop.prevent="toggleStoryInteraction('like')">
           <span class="story-more-menu-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -41,7 +41,7 @@
           </span>
           <span>{{ $t('common.like') }}</span>
         </button>
-        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyFavorited }" @click="toggleStoryInteraction('favorite')">
+        <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyFavorited }" @click.stop.prevent="toggleStoryInteraction('favorite')">
           <span class="story-more-menu-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">
               <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
@@ -343,6 +343,7 @@ const { user } = storeToRefs(mainStore)
 const isShowSide = ref(false)
 const isMoreOpen = ref(false)
 const storyInteractionPending = reactive({ like: false, favorite: false })
+const storyInteractionTargets = reactive({ like: null, favorite: null })
 // 当前打开设定弹窗的角色；null 表示弹窗关闭
 const setupCharacter = ref(null)
 // 正在查历史会话的角色 uuid：防止连点开多个弹窗 / 重复请求
@@ -456,21 +457,54 @@ onMounted(() => {
 onActivated(hydrateStoryInteractions)
 onUnmounted(() => stopInteractionSubscription())
 const toggleStoryInteraction = async(type) => {
-  const characterId = characterIdOf(activeCharacter.value)
-  if (!characterId || storyInteractionPending[type]) return
-  const state = getInteractionState(activeCharacter.value)
+  const character = activeCharacter.value
+  const characterId = characterIdOf(character)
+  if (!characterId) return
+
+  const state = getInteractionState(character)
   const isLike = type === 'like'
   const field = isLike ? 'liked' : 'favorited'
-  const previous = state[field]
-  const active = !previous
+  const active = !state[field]
   state[field] = active
   const token = markInteractionIntent(characterId, type, active)
+
+  if (storyInteractionPending[type]) {
+    storyInteractionTargets[type] = { characterId, state, field, active, token }
+    return
+  }
+
   storyInteractionPending[type] = true
-  const result = await submitCharacterInteraction({ type, active, characterId })
-  storyInteractionPending[type] = false
-  if (result.ok) return
-  clearInteractionIntent(characterId, type, token)
-  state[field] = previous
+  let current = { characterId, state, field, active, token }
+  try {
+    while (current) {
+      const result = await submitCharacterInteraction({
+        type,
+        active: current.active,
+        characterId: current.characterId
+      })
+      const target = storyInteractionTargets[type]
+      storyInteractionTargets[type] = null
+
+      if (!result.ok) {
+        clearInteractionIntent(current.characterId, type, current.token)
+        current.state[current.field] = !current.active
+        if (target) {
+          clearInteractionIntent(target.characterId, type, target.token)
+          target.state[target.field] = !current.active
+        }
+        break
+      }
+
+      // 第二次点击已经把状态切回去了，继续发送取消请求。
+      if (target && target.characterId === current.characterId && target.active !== current.active) {
+        current = target
+        continue
+      }
+      break
+    }
+  } finally {
+    storyInteractionPending[type] = false
+  }
 }
 const reportStory = () => {
   isMoreOpen.value = false
@@ -1054,7 +1088,7 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     .story-more-menu {
       position: absolute;
       top: calc(100% - 0.25rem);
-      right: 1rem;
+      right: calc(12 / 16 * 1rem);
       z-index: 90;
       display: flex;
       flex-direction: column;
@@ -1067,6 +1101,10 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(14px);
       pointer-events: auto;
+      &:dir(rtl) {
+        right: auto;
+        left: calc(12 / 16 * 1rem);
+      }
     }
 
     .story-more-menu-item {
@@ -1086,17 +1124,29 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       cursor: pointer;
 
       &.is-active {
+        background: rgba(190, 116, 255, 0.18);
+        color: #ffef63;
+
         .story-more-menu-icon svg {
           fill: currentColor;
         }
       }
 
-      &:hover,
-      &:focus-visible,
-      &.is-active {
-        background: rgba(190, 116, 255, 0.18);
-        color: #ffef63;
+      &:focus {
         outline: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid rgba(255, 239, 99, 0.8);
+        outline-offset: -2px;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: rgba(190, 116, 255, 0.18);
+          color: #ffef63;
+          outline: none;
+        }
       }
     }
 

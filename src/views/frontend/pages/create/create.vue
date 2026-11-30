@@ -153,6 +153,7 @@ const clickClone = async(data, arr) => {
       path: '/create-center',
       query: {
         action: 'clone',
+        source_type: 'clone',
         returnTo: route.fullPath
       }
     })

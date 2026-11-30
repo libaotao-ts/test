@@ -581,7 +581,7 @@ onBeforeUnmount(stopResourceObserver)
   height: 100%;
   flex-direction: column;
   overflow: hidden;
-  background: #242021;
+  background:#21152a;
   color: #fff;
 }
 
@@ -635,7 +635,7 @@ onBeforeUnmount(stopResourceObserver)
 .story-sidebar-action-icon { flex: 0 0 auto; width: 1.35rem; height: 1.35rem; }
 .story-sidebar-action img.story-sidebar-action-icon { object-fit: contain; }
 .story-report-dialog-mask { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,.68); }
-.story-report-dialog { display: flex; flex-direction: column; width: min(100%, 31rem); max-height: min(90dvh, 44rem); overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 1rem; background: #242021; color: #fff; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.5); }
+.story-report-dialog { display: flex; flex-direction: column; width: min(100%, 31rem); max-height: min(90dvh, 44rem); overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: 1rem; background: #21152a; color: #fff; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.5); }
 .story-report-dialog-header { display: flex; align-items: center; gap: .65rem; padding: 1rem 1.1rem .8rem; border-bottom: 1px solid rgba(255,255,255,.1); }
 .story-report-dialog-header h2 { margin: 0; font-size: 1.1rem; }
 .story-report-dialog-back { width: 2rem; height: 2rem; padding: 0; border: 0; background: transparent; color: #fff; font-size: 1.8rem; line-height: 1; }
@@ -650,7 +650,7 @@ onBeforeUnmount(stopResourceObserver)
 .story-report-email { height: 2.5rem; padding: 0 .65rem; }
 .story-report-submit { margin: 0 1.1rem 1rem; min-height: 2.7rem; border: 0; border-radius: .6rem; background: #ffef63; color: #242021; font: inherit; font-weight: 700; }
 .story-report-submit:disabled { cursor: default; opacity: .55; }
-.story-sidebar-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 0 0 auto; min-height: 4.1rem; border-top: 1px solid rgba(255,255,255,.12); border-bottom: 1px solid rgba(255,255,255,.12); background: #242021; }
+.story-sidebar-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 0 0 auto; min-height: 4.1rem; border-top: 1px solid rgba(255,255,255,.12); border-bottom: 1px solid rgba(255,255,255,.12); background: #21152a; }
 .story-sidebar-tab {
   position: relative;
   display: flex;
@@ -660,7 +660,7 @@ onBeforeUnmount(stopResourceObserver)
   height: 4.1rem;
   padding: 0 0.45rem;
   border: 0;
-  background: #242021;
+  background: #21152a;
   color: rgba(255,255,255,.52);
   font: inherit;
   font-size: 0.78rem;

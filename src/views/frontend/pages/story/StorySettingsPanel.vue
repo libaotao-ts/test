@@ -131,36 +131,19 @@ const props = defineProps({
 const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'edit-persona', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
 
-const personaCreatedAt = (persona) => {
-  const value = persona?.createdAt
-    ?? persona?.created_at
-    ?? persona?.createTime
-    ?? persona?.create_time
-    ?? persona?.ts
-  if (typeof value === 'number') return value
-  if (value === undefined || value === null || value === '') return 0
-  const numeric = Number(value)
-  if (Number.isFinite(numeric)) return numeric
-  const parsed = Date.parse(String(value))
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-const orderedPersonas = computed(() => props.personas
-  .map((persona, index) => ({ persona, index }))
-  .sort((left, right) => {
-    // 预设人设永远排在自定义人设之前；同一组内保留接口顺序。
-    const defaultOrder = Number(Boolean(right.persona.is_default)) - Number(Boolean(left.persona.is_default))
-    if (defaultOrder) return defaultOrder
-    // 自定义人设按创建时间倒序，越新创建的越靠前。
-    const createdOrder = personaCreatedAt(right.persona) - personaCreatedAt(left.persona)
-    return createdOrder || left.index - right.index
-  })
-  .map(({ persona }) => persona))
+const orderedPersonas = computed(() => props.personas)
 
 const personaSwitcherList = computed(() => {
-  const current = orderedPersonas.value.find((persona) => persona.uuid === props.selectedPersonaId)
-  if (!current) return orderedPersonas.value
-  return [current, ...orderedPersonas.value.filter((persona) => persona.uuid !== current.uuid)]
+  const personas = orderedPersonas.value
+  const current = personas.find((persona) => persona.uuid === props.selectedPersonaId)
+  const defaultPersona = personas.find((persona) => persona.is_default)
+  const ordered = []
+  if (current) ordered.push(current)
+  if (defaultPersona && defaultPersona.uuid !== current?.uuid) ordered.push(defaultPersona)
+  personas.forEach((persona) => {
+    if (persona.uuid !== current?.uuid && persona.uuid !== defaultPersona?.uuid) ordered.push(persona)
+  })
+  return ordered
 })
 
 const onKeydown = (event) => {
@@ -192,7 +175,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   max-height: none;
   overflow: hidden;
   border-left: 1px solid rgba(255, 255, 255, 0.14);
-  background: #242021;
+  background: #21152a;
   color: #fff;
   box-shadow: -1rem 0 3rem rgba(0, 0, 0, 0.45);
 }
@@ -257,7 +240,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   padding: 1rem;
   border: 1px solid rgba(215, 190, 232, 0.22);
   border-radius: 1.25rem;
-  background: #24192f;
+  background: #21152a;
 }
 
 .story-settings-current-persona-main {
@@ -360,7 +343,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   margin: 0;
   padding: 0 0 0 1.2rem;
   border: 0;
-  background: linear-gradient(90deg, rgba(36, 25, 47, 0), #24192f 24%);
+  background: linear-gradient(90deg, rgba(33, 21, 42, 0), #21152a 24%);
   color: #a958ff;
   font: inherit;
   white-space: nowrap;

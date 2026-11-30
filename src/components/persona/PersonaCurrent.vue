@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
   padding: 1rem;
   border: 1px solid rgba(215, 190, 232, 0.22);
   border-radius: 1.25rem;
-  background: #24192f;
+  background: #21152a;
 }
 
 .persona-current-shared-main {
@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0 0 0 1.2rem;
   border: 0;
-  background: linear-gradient(90deg, rgba(36, 25, 47, 0), #24192f 24%);
+  background: linear-gradient(90deg, rgba(33, 21, 42, 0), #21152a 24%);
   color: #a958ff;
   font: inherit;
   white-space: nowrap;
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
   padding: 1.2rem;
   border: 1px solid rgba(215, 190, 232, 0.22);
   border-radius: 1.25rem;
-  background: #24192f;
+  background: #21152a;
   color: #b9a9c8;
   text-align: center;
 }

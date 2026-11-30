@@ -1666,7 +1666,11 @@ const clickEditCharacter = () => {
       // 复制别人的角色：和聊天页的「复制此角色」同一个口径，显式带 source_type，
       // create-center 提交时透传给创建接口，后端按「热门角色」扣 100 钻石；
       // 编辑自己的角色不收费，也就不带这个参数。
-      ...(isMine ? {} : { source_type: 'clone' }),
+      ...(
+        isMine
+          ? (String(target?.source_type || '').toLowerCase() === 'clone' ? { source_type: 'clone' } : {})
+          : { source_type: 'clone' }
+      ),
       // 取消/返回时回到当前角色主页（与同页的 clickCreateCharacter 保持一致）
       returnTo: route.fullPath
     }

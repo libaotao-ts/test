@@ -796,7 +796,9 @@ const isPersona = computed(() => {
   if (action === 'edit') return curClone.value?.entity_type === 'profile'
   return false
 })
-const isCloneFlow = computed(() => route.query.action === 'clone')
+const isCloneFlow = computed(() =>
+  String(route.query.source_type || '').toLowerCase() === 'clone' || route.query.action === 'clone'
+)
 // 当前操作的图片框：cover 封面 / avatar 头像
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗

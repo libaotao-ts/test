@@ -1250,7 +1250,8 @@ const createNewChatData = async(character, loading) => {
 
       .clone-heading-icon {
         margin-right: 6px;
-        color: #d4a94f;
+        // color: #d4a94f;
+        color: #b8a7f4;
         font-size: 16px;
       }
 

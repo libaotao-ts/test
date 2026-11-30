@@ -99,7 +99,7 @@
 
         <!-- 角色信息描述 -->
         <div class="chat-main-info">
-          <span class="title">{{ $t('chat.info') }}</span>
+          <span class="title">{{ characterInfoLabel }}</span>
           {{ character.bio }}
         </div>
 
@@ -1079,6 +1079,17 @@ const mergeRuntimeCharacter = (local, remote) => ({
 // 角色性别统一走这里：会话里的角色资料不一定完整（见 needsCompleteCharacterInfo），
 // 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
 const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
+const characterInfoLabel = computed(() => {
+  const currentCharacterId = String(character.value?.uuid || '')
+  const runtimeCharacterId = String(runtimeCharacterInfo.value?.uuid || '')
+  const ownerName = String(
+    runtimeCharacterInfo.value?.uuid === currentCharacterId
+      ? runtimeCharacterInfo.value?.user_info?.name
+      : character.value?.user_info?.name || ''
+  ).trim()
+  return ownerName.toLowerCase() === 'official' ? 'Official' : 'OC'
+})
+
 const isFemaleCharacter = computed(() => characterGender.value === 'female')
 
 // 剧场 → 聊天模式：这条会话是剧场会话的聊天视图。

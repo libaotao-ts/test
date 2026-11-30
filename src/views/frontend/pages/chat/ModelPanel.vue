@@ -800,15 +800,15 @@ const backgroundStyle = computed(() => ({
 }
 
 .model-panel-unsaved-discard {
-  border: 2px solid #f3c56f;
+  border: 2px solid #8c63df;
   background: transparent;
-  color: #f3c56f;
+  color:#8c63df;
 }
 
 .model-panel-unsaved-save {
-  border: 2px solid #f3c56f;
-  background: #f3c56f;
-  color: #17130d;
+  border: 2px solid #8c63df;
+  background: #8c63df;
+  color: black;
 }
 
 .model-panel-unsaved-save:disabled {

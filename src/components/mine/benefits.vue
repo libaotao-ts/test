@@ -83,7 +83,7 @@
           :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state === 2 ? t('checkIn.claimed') : item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
       <!-- 每日任务 -->
@@ -102,7 +102,7 @@
           :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state === 2 ? t('checkIn.claimed') : item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
       <!-- 任务标题 -->
@@ -129,7 +129,7 @@
           :class="item.state === 2 ? 'item-btn2' : item.state ? 'item-btn1' : ''"
           @click="claimTask(item)"
         >
-          {{ item.state === 2 ? t('checkIn.claimed') : item.state ? t('claim.claim') : t('common.go') }}
+          {{ item.state ? t('claim.claim') : t('common.go') }}
         </div>
       </div>
 
