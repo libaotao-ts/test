@@ -152,8 +152,10 @@ const clickClone = async(data, arr) => {
     router.push({
       path: '/create-center',
       query: {
+        // 只用 action=clone 标记「复制流程」（编辑页据此强制私有）。
+        // 不在这里带 source_type：create-center 会把它透传给创建接口，
+        // 后端按「复制热门角色」扣 100 钻石；创作中心「复制自」模板原本不收费。
         action: 'clone',
-        source_type: 'clone',
         returnTo: route.fullPath
       }
     })
