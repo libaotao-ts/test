@@ -575,7 +575,7 @@ import ImgCorpper from '@/components/mine/img-corpper.vue'
 import GenerationPreview from '@/views/frontend/pages/ai-creation/components/GenerationPreview.vue'
 import userAvatar from '@/assets/pic/user_avatar.png'
 import { enterCharacterChatPage } from '@/shared/char.ts'
-import { clearInteractionIntent, markInteractionIntent, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { clearInteractionIntent, ensureInteractionHydrated, markInteractionIntent, submitCharacterInteraction } from '@/shared/characterInteraction'
 import {
   clearFollowIntent,
   clearFollowCountPending,
@@ -1370,7 +1370,7 @@ const removeCollectionCard = async(item, tabKey) => {
   // 先乐观移除，失败再插回原来的位置
   state.list = state.list.filter((entry) => entry !== item)
   cardActionPending.value = characterId
-  markInteractionIntent(characterId, type, false)
+  const interactionToken = markInteractionIntent(characterId, type, false)
 
   const { ok } = await submitCharacterInteraction({ type, active: false, characterId })
   cardActionPending.value = ''
@@ -1378,7 +1378,7 @@ const removeCollectionCard = async(item, tabKey) => {
   if (ok) return
 
   // 失败：清掉本地意图并还原列表
-  clearInteractionIntent(characterId, type)
+  clearInteractionIntent(characterId, type, interactionToken)
   const restored = [...state.list]
   restored.splice(index < 0 ? restored.length : index, 0, item)
   state.list = restored
@@ -2107,6 +2107,7 @@ const goBack = () => {
 }
 
 onMounted(async() => {
+  void ensureInteractionHydrated(useMainStore().user?.user_id)
   await Promise.all([fetchCreatorProfile(), loadTab('roles')])
   // 资料接口的关注状态不可靠，首屏渲染后再用「我的关注列表」核对一次
   void verifyFollowStateFromFollowingList()

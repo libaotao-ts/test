@@ -19,13 +19,16 @@
 
 <script setup>
 import CharacterNameActions from '@/components/CharacterNameActions.vue'
+import { useMainStore } from '@/store/main'
 import {
   applyPendingInteractionIntent,
   clearInteractionIntent,
+  ensureInteractionHydrated,
   markInteractionIntent,
+  subscribeInteractionChanges,
   submitCharacterInteraction
 } from '@/shared/characterInteraction'
-import { computed, onActivated, reactive, watch } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -100,9 +103,23 @@ const syncFromItem = () => {
 
 watch(() => [characterId.value, props.item], syncFromItem, { immediate: true })
 
+let stopInteractionSubscription = () => {}
+onMounted(() => {
+  const userId = String(useMainStore().user?.user_id || '')
+  void ensureInteractionHydrated(userId).then(syncFromItem)
+  stopInteractionSubscription = subscribeInteractionChanges(changedUserId => {
+    if (!userId || changedUserId === userId) syncFromItem()
+  })
+})
+
 // 首页 / 搜索页都是 keep-alive：从角色主页回来时卡片不会重建，
 // 这里在重新激活的一刻再补一次同步，把那次点赞 / 收藏带回来。
-onActivated(syncFromItem)
+onActivated(() => {
+  const userId = String(useMainStore().user?.user_id || '')
+  void ensureInteractionHydrated(userId).then(syncFromItem)
+})
+
+onUnmounted(() => stopInteractionSubscription())
 
 // 点赞 / 收藏：按钮已经在组件内做了乐观更新（emit 了 active 和新数量），
 // 这里负责记意图、提交接口，失败时清意图并回滚 —— 与角色主页同一套流程。
@@ -123,7 +140,7 @@ const handleChange = async({ type, active, count }) => {
     state.favorites = count
   }
   // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
-  markInteractionIntent(id, type, active)
+  const token = markInteractionIntent(id, type, active)
 
   pending[type] = true
   const { ok } = await submitCharacterInteraction({ type, active, characterId: id })
@@ -132,7 +149,7 @@ const handleChange = async({ type, active, count }) => {
   if (ok) return
 
   // 失败：先清掉本地意图，再回滚；只回滚失败的那个维度，另一个可能已经成功或在飞
-  clearInteractionIntent(id, type)
+  clearInteractionIntent(id, type, token)
   if (isLike) {
     state.liked = previous.value
     state.likes = previous.count

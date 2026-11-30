@@ -3,19 +3,16 @@ import i18n from '@/i18n'
 import { settingStore } from '@/store/notPresist'
 import { useMainStore } from '@/store/main'
 import { favorite, like, unfavorite, unlike } from '@/utils/api'
+import {
+  clearInteractionIntentRecord,
+  ensureInteractionHydrated,
+  markInteractionIntentRecord,
+  readInteractionIntent,
+  subscribeInteractionChanges
+} from '@/utils/characterInteractionRepository'
 
 const interactionRequestLocks = new Map()
 
-/**
- * 提交角色的点赞 / 收藏切换请求。
- *
- * 约定的接口行为（与移动端一致）：
- * - 入参 { userId, characterId }
- * - 成功返回 { success: true, message: 'Liked successfully' }
- * - 返回值里没有数量，所以数量由调用方做本地 ±1（乐观更新），失败时回滚
- *
- * 调用方负责乐观更新与回滚，这里只负责登录校验、挑接口、解析返回值。
- */
 export const submitCharacterInteraction = async({ type, active, characterId }) => {
   const userId = String(useMainStore().user?.user_id || '')
   if (!userId) {
@@ -23,23 +20,18 @@ export const submitCharacterInteraction = async({ type, active, characterId }) =
     ElMessage.warning(i18n.global.t('store.userNotLoggedIn'))
     return { ok: false, reason: 'login_required' }
   }
-
   if (!characterId) return { ok: false, reason: 'missing_character' }
 
   const requestKey = `${userId}:${characterId}:${type}`
-  if (interactionRequestLocks.has(requestKey)) {
-    return { ok: false, reason: 'in_flight' }
-  }
+  if (interactionRequestLocks.has(requestKey)) return { ok: false, reason: 'in_flight' }
 
   const request = type === 'favorite'
     ? (active ? favorite : unfavorite)
     : (active ? like : unlike)
-
   interactionRequestLocks.set(requestKey, true)
 
   try {
     const res = await request({ userId, characterId })
-    // 后端用 success 字段表示业务结果，失败时把后端文案透出
     if (res && res.success === false) {
       ElMessage.error(res.message || i18n.global.t('common.unexpectedErrorTryLater'))
       return { ok: false, reason: res.message || 'request_failed' }
@@ -54,34 +46,7 @@ export const submitCharacterInteraction = async({ type, active, characterId }) =
   }
 }
 
-/**
- * 点赞 / 收藏的本地意图缓存。
- *
- * 背景：后端落库有延迟，而且点赞/收藏接口只返回 { success }，不带最新状态。
- * 用户点完立刻退出再进页面时，读到的还是服务端的旧状态，看起来就像"没保存"。
- *
- * 这里把用户最后一次点击的意图按「用户 + 角色 + 维度」缓存在本地：
- * - 页面拿到服务端数据后，用本地意图覆盖（计数按 ±1 修正）
- * - 详情页（角色主页 / 创作者主页）能拿到服务端状态，过了兜底有效期就以服务端为准
- * - 首页 / 搜索页的列表接口不返回点赞 / 收藏状态，卡片始终以本地意图为准，高亮不会随时间失效
- * - 请求失败时调用方会清掉对应维度的意图，避免本地留下错误状态
- */
-
-const INTENT_STORAGE_PREFIX = 'characterInteractionIntent'
-
-// 本地意图在「能拿到服务端状态」的页面上的兜底有效期。
-//
-// 只作用于角色主页 / 创作者主页这类详情页：它们每次都会重新读服务端数据，
-// 服务端追上本地意图后就不再修正，用户再次点击也会覆盖旧意图，所以过一段时间后
-// 以服务端为准即可自愈（比如在别的设备上取消了点赞 / 收藏）。
-//
-// 首页 / 搜索页不适用这个有效期：它们的列表接口不返回点赞 / 收藏状态，
-// 只能靠本地意图维持高亮，一旦按时间失效就会表现成
-// 「点完赞 / 收藏，过一会儿回到首页又变回未点赞、未收藏」。
 const INTENT_TTL_MS = 7 * 24 * 60 * 60 * 1000
-
-// 单个用户最多缓存多少个角色的意图，避免 localStorage 无限增长
-const INTENT_MAX_CHARACTERS = 50
 
 const getIntentUserId = () => {
   try {
@@ -91,154 +56,37 @@ const getIntentUserId = () => {
   }
 }
 
-const intentStorageKey = userId => `${INTENT_STORAGE_PREFIX}:${userId}`
+export { ensureInteractionHydrated, subscribeInteractionChanges }
 
-const readIntentStore = (userId) => {
-  try {
-    const raw = localStorage.getItem(intentStorageKey(userId))
-    const parsed = raw ? JSON.parse(raw) : null
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
-}
+export const markInteractionIntent = (characterId, type, value) =>
+  markInteractionIntentRecord(getIntentUserId(), characterId, type, value)
 
-const writeIntentStore = (userId, store) => {
-  try {
-    const entries = Object.entries(store)
-    if (entries.length > INTENT_MAX_CHARACTERS) {
-      // 超出上限时丢最早更新的记录（按各维度里最新的时间戳排序）
-      const latestAt = record => Math.max(...Object.values(record || {}).map(item => Number(item?.at) || 0), 0)
-      entries
-        .sort((a, b) => latestAt(a[1]) - latestAt(b[1]))
-        .slice(0, entries.length - INTENT_MAX_CHARACTERS)
-        .forEach(([characterId]) => { delete store[characterId] })
-    }
-    localStorage.setItem(intentStorageKey(userId), JSON.stringify(store))
-  } catch {
-    // 无痕模式等写不进去时忽略，本次会话仍按内存里的乐观更新展示
-  }
-}
+export const clearInteractionIntent = (characterId, type, token) =>
+  clearInteractionIntentRecord(getIntentUserId(), characterId, type, token)
 
-// 记录一次点击意图（点赞或收藏，两个维度互不影响）
-export const markInteractionIntent = (characterId, type, value) => {
-  const userId = getIntentUserId()
-  const key = String(characterId || '')
-  if (!userId || !key || !type) return
-
-  const store = readIntentStore(userId)
-  store[key] = { ...(store[key] || {}), [type]: { value: Boolean(value), at: Date.now() } }
-  writeIntentStore(userId, store)
-}
-
-// 请求失败时清掉对应维度的意图（另一个维度保留）
-export const clearInteractionIntent = (characterId, type) => {
-  const userId = getIntentUserId()
-  const key = String(characterId || '')
-  if (!userId || !key || !type) return
-
-  const store = readIntentStore(userId)
-  const record = store[key]
-  if (!record || !record[type]) return
-
-  delete record[type]
-  if (!Object.keys(record).length) delete store[key]
-  writeIntentStore(userId, store)
-}
-
-/**
- * 用本地意图修正服务端返回的点赞/收藏状态。
- * 传进来的都是服务端原始值，返回合并后的 { liked, favorited, likes, favorites }。
- */
-export const resolveInteractionState = ({ characterId, liked = false, favorited = false, likes = 0, favorites = 0 }) => {
+const resolveIntentState = ({ characterId, liked = false, favorited = false, likes = 0, favorites = 0, useTtl }) => {
   const resolved = {
     liked: Boolean(liked),
     favorited: Boolean(favorited),
     likes: Number(likes) || 0,
     favorites: Number(favorites) || 0
   }
-
   const userId = getIntentUserId()
   const key = String(characterId || '')
   if (!userId || !key) return resolved
 
-  const store = readIntentStore(userId)
-  const record = store[key]
-  if (!record) return resolved
-
   const now = Date.now()
-  let storeChanged = false
-
-  const applyIntent = (type, field, countField) => {
-    const intent = record[type]
-    if (!intent) return
-
-    // 过了兜底有效期：详情页以服务端为准。
-    // 这里只跳过、不删记录：首页 / 搜索页的卡片没有服务端状态，还要继续用它维持高亮。
-    if (now - (Number(intent.at) || 0) > INTENT_TTL_MS) return
-    // 服务端已经追上：这次不需要再修正状态（也不能重复加减计数）。
-    // 记录留着：keep-alive 的列表页可能还停留在更旧的快照上，
-    // 靠它继续兜住用户刚点出来的状态；用户再次点击时会自然更新。
+  const apply = (type, field, countField) => {
+    const intent = readInteractionIntent(userId, key, type)
+    if (!intent || (useTtl && now - (Number(intent.at) || 0) > INTENT_TTL_MS)) return
     if (resolved[field] === Boolean(intent.value)) return
-    // 服务端还没追上：按本地意图展示，并把计数补上/减掉
     resolved[field] = Boolean(intent.value)
     resolved[countField] = Math.max(0, resolved[countField] + (resolved[field] ? 1 : -1))
   }
-
-  applyIntent('like', 'liked', 'likes')
-  applyIntent('favorite', 'favorited', 'favorites')
-
-  if (!Object.keys(record).length) {
-    delete store[key]
-    storeChanged = true
-  }
-  if (storeChanged) writeIntentStore(userId, store)
-
+  apply('like', 'liked', 'likes')
+  apply('favorite', 'favorited', 'favorites')
   return resolved
 }
 
-/**
- * 把「本地还没被服务端确认的点击意图」叠加到给定状态上。
- *
- * 与 resolveInteractionState 的区别：
- * - 以调用方传入的状态为基准（通常是界面上正在显示的值），只补本地意图带来的差异，
- *   不回落服务端快照 —— 首页卡片这类组件的服务端快照可能比界面还旧，
- *   直接回落会把用户刚点出来的状态又抹回去；
- * - 不清缓存、也不按时间失效：意图一直留给首页 / 搜索页的卡片用，
- *   直到用户自己再点一次（或接口失败回滚）为止。
- *
- * 用途：首页卡片被 keep-alive 缓存、不会重建，从角色主页点完赞 / 收藏回到首页时，
- * 需要在重新激活的那一刻补一次同步。
- */
-export const applyPendingInteractionIntent = ({ characterId, liked = false, favorited = false, likes = 0, favorites = 0 }) => {
-  const merged = {
-    liked: Boolean(liked),
-    favorited: Boolean(favorited),
-    likes: Number(likes) || 0,
-    favorites: Number(favorites) || 0
-  }
-
-  const userId = getIntentUserId()
-  const key = String(characterId || '')
-  if (!userId || !key) return merged
-
-  const record = readIntentStore(userId)[key]
-  if (!record) return merged
-
-  const mergeIntent = (type, field, countField) => {
-    const intent = record[type]
-    if (!intent) return
-    // 不做时效判断：首页 / 搜索页的列表接口不返回点赞 / 收藏状态，
-    // 只有本地意图能撑住卡片高亮，按时间失效会让刚点出来的状态「过一阵子又变回去」。
-    // 与当前状态一致：说明这次点击已经落在界面上，不能重复加减计数
-    if (merged[field] === Boolean(intent.value)) return
-
-    merged[field] = Boolean(intent.value)
-    merged[countField] = Math.max(0, merged[countField] + (merged[field] ? 1 : -1))
-  }
-
-  mergeIntent('like', 'liked', 'likes')
-  mergeIntent('favorite', 'favorited', 'favorites')
-
-  return merged
-}
+export const resolveInteractionState = params => resolveIntentState({ ...params, useTtl: true })
+export const applyPendingInteractionIntent = params => resolveIntentState({ ...params, useTtl: false })

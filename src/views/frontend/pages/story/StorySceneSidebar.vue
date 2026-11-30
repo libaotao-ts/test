@@ -173,16 +173,25 @@
             <h2>{{ $t('chat.report.button') }}</h2>
           </header>
           <div class="story-report-dialog-body">
-            <div class="story-report-title">{{ $t('chat.report.contentLabel') }} *</div>
+            <div class="story-report-title">
+              {{ $t('chat.report.contentLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
             <div class="story-report-tags">
               <button v-for="tag in reportTags" :key="tag" type="button" class="story-report-tag pointer" :class="{ active: selectedReportTags.includes(tag) }" @click="toggleReportTag(tag)">
                 {{ $t(`chat.report.tags.${tag}`) }}
               </button>
             </div>
-            <div class="story-report-title">{{ $t('chat.report.descriptionLabel') }} *</div>
+            <div class="story-report-title">
+              {{ $t('chat.report.descriptionLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
             <textarea v-model="reportDescription" class="story-report-description" :placeholder="$t('chat.report.descriptionPlaceholder')"></textarea>
-            <div class="story-report-title">{{ $t('chat.report.emailLabel') }}</div>
-            <input v-model="reportEmail" class="story-report-email" type="email" :placeholder="$t('chat.report.emailPlaceholder')" />
+            <div class="story-report-title">
+              {{ $t('chat.report.emailLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
+            <input v-model="reportEmail" class="story-report-email" type="email" required :placeholder="$t('chat.report.emailPlaceholder')" />
           </div>
           <button type="button" class="story-report-submit pointer" :disabled="reportSubmitting" @click="submitReportForm">
             {{ reportSubmitting ? $t('chat.report.submitting') : $t('chat.report.button') }}
@@ -330,7 +339,11 @@ const submitReportForm = async() => {
     return
   }
   const email = reportEmail.value.trim()
-  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+  if (!email) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+  if (!REPORT_EMAIL_PATTERN.test(email)) {
     ElMessage.warning(t('chat.report.invalidEmail'))
     return
   }
@@ -627,7 +640,7 @@ onBeforeUnmount(stopResourceObserver)
 .story-report-dialog-header h2 { margin: 0; font-size: 1.1rem; }
 .story-report-dialog-back { width: 2rem; height: 2rem; padding: 0; border: 0; background: transparent; color: #fff; font-size: 1.8rem; line-height: 1; }
 .story-report-dialog-body { overflow-y: auto; padding: 1rem 1.1rem; }
-.story-report-title { margin: .75rem 0 .5rem; font-size: .85rem; font-weight: 600; }
+.story-report-required { color: #ff4d4f; }
 .story-report-title:first-child { margin-top: 0; }
 .story-report-tags { display: flex; flex-wrap: wrap; gap: .45rem; }
 .story-report-tag { padding: .4rem .6rem; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: transparent; color: rgba(255,255,255,.78); font: inherit; font-size: .75rem; }

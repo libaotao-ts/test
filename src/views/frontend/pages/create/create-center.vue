@@ -481,7 +481,7 @@
               </div>
             </div>
           </div>
-          <div v-if="!isPersona" class="create-bottom-visibility">
+          <div v-if="!isPersona && !isCloneFlow" class="create-bottom-visibility">
             <div
               class="create-visibility-item pointer"
               @click="isPublic = true"
@@ -497,6 +497,14 @@
             >
               <div class="visibility-doat" :class="isPublic ? '' : 'active'">
                 <el-icon color="#000" v-if="!isPublic"><Check /></el-icon>
+              </div>
+              <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
+            </div>
+          </div>
+          <div v-if="!isPersona && isCloneFlow" class="create-bottom-visibility create-bottom-visibility--clone">
+            <div class="create-visibility-item is-fixed-private" :aria-label="$t('create.visibilityPrivate')">
+              <div class="visibility-doat active">
+                <el-icon color="#000"><Check /></el-icon>
               </div>
               <div class="visibility-name">{{ $t('create.visibilityPrivate') }}</div>
             </div>
@@ -788,6 +796,7 @@ const isPersona = computed(() => {
   if (action === 'edit') return curClone.value?.entity_type === 'profile'
   return false
 })
+const isCloneFlow = computed(() => route.query.action === 'clone')
 // 当前操作的图片框：cover 封面 / avatar 头像
 const activePhotoType = ref('')
 // 是否显示「裁剪 / 上传」选择弹窗
@@ -1057,6 +1066,8 @@ onMounted(() => {
     const expiring = findExpiringImage()
     if (expiring) promptReuploadExpiringImage(expiring)
   } else if (route.query.action === 'clone' && cloneData.value) {
+    // 克隆角色始终创建为私有，不继承源角色的公开状态。
+    isPublic.value = false
     // 克隆任意角色（含探索页角色）
     fillFromCharacter(cloneData.value)
     // 与 soultalk.cc_pub 保持一致：进克隆页不再主动弹「请重新上传图片」。
@@ -2426,7 +2437,7 @@ const submit = async() => {
     voice_description: dialogue.value,
     greeting: greeting.value,
     tags: tags.value,
-    is_public: isPublic.value
+    is_public: isCloneFlow.value ? false : isPublic.value
   }
 
   // 人设：标记 entity_type 与默认标记

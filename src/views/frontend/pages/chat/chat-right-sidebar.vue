@@ -125,11 +125,13 @@
               <div class="report-panel-title">
                 <span class="report-panel-title-icon" aria-hidden="true">✦</span>
                 <span>{{ $t('chat.report.emailLabel') }}</span>
+                <span class="report-required" aria-hidden="true">*</span>
               </div>
               <input
                 v-model="reportEmail"
                 class="report-email"
                 type="email"
+                required
                 :placeholder="$t('chat.report.emailPlaceholder')"
               />
             </section>
@@ -1085,7 +1087,11 @@ const submitReportForm = async() => {
     return
   }
   const email = reportEmail.value.trim()
-  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+  if (!email) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+  if (!REPORT_EMAIL_PATTERN.test(email)) {
     ElMessage.warning(t('chat.report.invalidEmail'))
     return
   }

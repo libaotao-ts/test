@@ -34,19 +34,35 @@
 
       <div v-if="isMoreOpen" class="story-more-menu" @click.stop>
         <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyLiked }" @click="toggleStoryInteraction('like')">
-          <span class="story-more-menu-icon" aria-hidden="true">♥</span>
+          <span class="story-more-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </span>
           <span>{{ $t('common.like') }}</span>
         </button>
         <button type="button" class="story-more-menu-item pointer" :class="{ 'is-active': storyFavorited }" @click="toggleStoryInteraction('favorite')">
-          <span class="story-more-menu-icon" aria-hidden="true">★</span>
+          <span class="story-more-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+            </svg>
+          </span>
           <span>{{ $t('common.favorite') }}</span>
         </button>
         <button type="button" class="story-more-menu-item pointer" @click="reportStory">
-          <span class="story-more-menu-icon" aria-hidden="true">⚑</span>
+          <span class="story-more-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" focusable="false">
+              <path d="M512 0C229.235 0 0 229.23 0 512s229.235 512 512 512c282.77 0 512-229.23 512-512S794.77 0 512 0z m0 972.8C257.505 972.8 51.2 766.495 51.2 512S257.505 51.2 512 51.2 972.8 257.505 972.8 512 766.495 972.8 512 972.8z m24.35-316.897c0 10.485-11.19 18.982-24.997 18.982-13.806 0-25-8.497-25-18.982V200.349c0-10.483 11.194-18.982 25-18.982 13.807 0 24.997 8.499 24.997 18.982v455.554z m0 106.483c0 10.484-11.19 18.981-25 18.981-13.809 0-25-8.497-25-18.981 0-13.809 11.191-18.981 25-18.981 13.809-0.001 25 8.497 25 18.981z" />
+            </svg>
+          </span>
           <span>{{ $t('chat.report.button') }}</span>
         </button>
         <button type="button" class="story-more-menu-item pointer" @click="shareStoryCharacter">
-          <span class="story-more-menu-icon" aria-hidden="true">↗</span>
+          <span class="story-more-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 1233 1024" focusable="false">
+              <path d="M106.73 963.912a21.561 21.561 0 0 1-7.037-0.795 49.478 49.478 0 0 1-42.101-54.584C81.763 681.57 162.108 513.958 295.449 409.214A624.886 624.886 0 0 1 656.49 283.647l29.619-1.532V120.688c0-63.947 58.5-77.962 89.65-46.812l364.162 370.404a90.218 90.218 0 0 1-2.326 141.852l-354.8 361.041a55.152 55.152 0 0 1-96.46-38.186V736.21h-36.654c-133.34 0-375.85 26.498-502.95 205.118a43.974 43.974 0 0 1-39.718 22.696z" />
+            </svg>
+          </span>
           <span>{{ $t('role.shareCharacter') }}</span>
         </button>
       </div>
@@ -147,12 +163,18 @@
         <div v-if="activePersonality.length" class="story-overview-chips">
           <span v-for="tag in activePersonality" :key="tag">{{ tag }}</span>
         </div>
-        <section v-if="activeCharacter.bio" class="story-overview-section">
-          <h3>{{ $t('story.bioLabel') }}</h3>
+        <section v-if="activeCharacter.bio" class="story-overview-section story-overview-section--bio">
+          <h3>
+            <span class="story-overview-icon story-overview-icon--bio" aria-hidden="true">✦</span>
+            <span>{{ $t('story.bioLabel') }}</span>
+          </h3>
           <p>{{ activeCharacter.bio }}</p>
         </section>
-        <section v-if="activeCharacter.greeting" class="story-overview-section">
-          <h3>{{ $t('story.greetingLabel') }}</h3>
+        <section v-if="activeCharacter.greeting" class="story-overview-section story-overview-section--greeting">
+          <h3>
+            <span class="story-overview-icon story-overview-icon--greeting" aria-hidden="true"></span>
+            <span>{{ $t('story.greetingLabel') }}</span>
+          </h3>
           <p>{{ activeCharacter.greeting }}</p>
         </section>
         <!-- <section v-if="activeCharacter.description" class="story-overview-section">
@@ -222,7 +244,10 @@
             <h2>{{ $t('chat.report.title') }}</h2>
           </header>
           <div class="story-report-body">
-            <div class="story-report-label">{{ $t('chat.report.contentLabel') }}</div>
+            <div class="story-report-label">
+              {{ $t('chat.report.contentLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
             <div class="story-report-tags">
               <button
                 v-for="tag in reportTags"
@@ -235,17 +260,24 @@
                 {{ $t(`chat.report.tags.${tag}`) }}
               </button>
             </div>
-            <div class="story-report-label">{{ $t('chat.report.descriptionLabel') }}</div>
+            <div class="story-report-label">
+              {{ $t('chat.report.descriptionLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
             <textarea
               v-model="reportDescription"
               class="story-report-description"
               :placeholder="$t('chat.report.descriptionPlaceholder')"
             ></textarea>
-            <div class="story-report-label">{{ $t('chat.report.emailLabel') }}</div>
+            <div class="story-report-label">
+              {{ $t('chat.report.emailLabel') }}
+              <span class="story-report-required" aria-hidden="true">*</span>
+            </div>
             <input
               v-model="reportEmail"
               class="story-report-email"
               type="email"
+              required
               :placeholder="$t('chat.report.emailPlaceholder')"
             />
           </div>
@@ -272,7 +304,7 @@
 <script setup>
 import { logEvent } from '@/utils/logger'
 import { useSetFontSize } from '@/hook/useSetFontSize'
-import { ref, reactive, computed, watch, nextTick, onActivated, onDeactivated } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onActivated, onDeactivated, onMounted, onUnmounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage } from 'element-plus'
 import { useMediaQuery } from '@vueuse/core'
@@ -290,7 +322,9 @@ import { submitReport } from '@/utils/api'
 import {
   applyPendingInteractionIntent,
   clearInteractionIntent,
+  ensureInteractionHydrated,
   markInteractionIntent,
+  subscribeInteractionChanges,
   submitCharacterInteraction
 } from '@/shared/characterInteraction'
 import STORY_BACKGROUND from '@/assets/pic/story/storybk.png'
@@ -404,6 +438,23 @@ const getInteractionState = (character) => {
 }
 const storyLiked = computed(() => getInteractionState(activeCharacter.value).liked)
 const storyFavorited = computed(() => getInteractionState(activeCharacter.value).favorited)
+let stopInteractionSubscription = () => {}
+const refreshInteractionStates = () => {
+  interactionStates.clear()
+  getInteractionState(activeCharacter.value)
+}
+const hydrateStoryInteractions = () => {
+  const userId = String(user.value?.user_id || '')
+  void ensureInteractionHydrated(userId).then(refreshInteractionStates)
+}
+onMounted(() => {
+  hydrateStoryInteractions()
+  stopInteractionSubscription = subscribeInteractionChanges(changedUserId => {
+    if (changedUserId === String(user.value?.user_id || '')) refreshInteractionStates()
+  })
+})
+onActivated(hydrateStoryInteractions)
+onUnmounted(() => stopInteractionSubscription())
 const toggleStoryInteraction = async(type) => {
   const characterId = characterIdOf(activeCharacter.value)
   if (!characterId || storyInteractionPending[type]) return
@@ -413,12 +464,12 @@ const toggleStoryInteraction = async(type) => {
   const previous = state[field]
   const active = !previous
   state[field] = active
-  markInteractionIntent(characterId, type, active)
+  const token = markInteractionIntent(characterId, type, active)
   storyInteractionPending[type] = true
   const result = await submitCharacterInteraction({ type, active, characterId })
   storyInteractionPending[type] = false
   if (result.ok) return
-  clearInteractionIntent(characterId, type)
+  clearInteractionIntent(characterId, type, token)
   state[field] = previous
 }
 const reportStory = () => {
@@ -521,7 +572,11 @@ const submitReportForm = async() => {
     return
   }
   const email = reportEmail.value.trim()
-  if (email && !REPORT_EMAIL_PATTERN.test(email)) {
+  if (!email) {
+    ElMessage.warning(t('chat.report.invalidEmail'))
+    return
+  }
+  if (!REPORT_EMAIL_PATTERN.test(email)) {
     ElMessage.warning(t('chat.report.invalidEmail'))
     return
   }
@@ -1030,6 +1085,12 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       text-align: left;
       cursor: pointer;
 
+      &.is-active {
+        .story-more-menu-icon svg {
+          fill: currentColor;
+        }
+      }
+
       &:hover,
       &:focus-visible,
       &.is-active {
@@ -1043,10 +1104,22 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex: 0 0 1.1rem;
       width: 1.1rem;
+      height: 1.1rem;
       color: currentColor;
-      font-size: 1rem;
       line-height: 1;
+
+      svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+        fill: currentColor;
+        stroke: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 0;
+      }
     }
 
     // z-index 80：低于侧栏遮罩(90)和侧栏本体(99)，
@@ -1359,7 +1432,7 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
       max-width: 100%;
       width: calc(100% - 56px);
       min-height: calc(52 / 16 * 1rem);
-      margin: 0 calc(28 / 16 * 1rem) calc(20 / 16 * 1rem);
+      margin: 3px calc(28 / 16 * 1rem) calc(20 / 16 * 1rem);
       border: 1px solid rgba(255, 239, 99, 0.45);
       border-radius: 999px;
       background: linear-gradient(100deg, rgba(126, 58, 255, 0.92), rgba(178, 68, 255, 0.9));
@@ -1376,14 +1449,31 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     }
 
     .story-overview-section {
-      margin-top: 1.5rem;
-      padding: 0;
+      box-sizing: border-box;
+      min-width: 0;
+      margin-top: 1rem;
+      padding: 1rem 1.1rem;
+      overflow: hidden;
+      border: 1px solid rgba(194, 145, 255, 0.38);
+      border-radius: 1rem;
+      background: linear-gradient(135deg, rgba(103, 61, 178, 0.3), rgba(61, 31, 113, 0.24));
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+
+      &:first-child {
+        margin-top: 0;
+      }
 
       h3 {
-        margin: 0 0 0.6rem;
-        color: rgba(255, 255, 255, 0.58);
-        font-size: 0.9rem;
-        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 0.65rem;
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.35;
       }
 
       p {
@@ -1391,8 +1481,37 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
         color: rgba(255, 255, 255, 0.92);
         font-size: 1rem;
         line-height: 1.7;
+        overflow-wrap: anywhere;
         white-space: pre-wrap;
+        word-break: break-word;
       }
+    }
+
+    .story-overview-icon {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 1.1rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      align-items: center;
+      justify-content: center;
+      color: #d8b8ff;
+      font-size: 1.15rem;
+      line-height: 1;
+      text-shadow: 0 0 0.55rem rgba(200, 136, 255, 0.7);
+    }
+
+    .story-overview-icon--greeting {
+      background-color: #d8b8ff;
+      mask-image: url('@/assets/pic/story/opening.png');
+      -webkit-mask-image: url('@/assets/pic/story/opening.png');
+      mask-position: center;
+      -webkit-mask-position: center;
+      mask-repeat: no-repeat;
+      -webkit-mask-repeat: no-repeat;
+      mask-size: contain;
+      -webkit-mask-size: contain;
+      text-shadow: none;
     }
   }
   @media (min-width: 768px) and (max-width: 1024px) {
@@ -1484,6 +1603,10 @@ watch(() => setStore.personaNicknameSavedAt, (value, oldValue) => {
     font-size: 0.82rem;
   }
 
+  .story-report-required {
+    margin-left: 0.2rem;
+    color: #ff4d4f;
+  }
   .story-report-tags {
     display: flex;
     flex-wrap: wrap;

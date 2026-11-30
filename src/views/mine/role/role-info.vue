@@ -524,7 +524,7 @@ import maleIcon from '@/assets/pic/male.png'
 import nonBinaryIcon from '@/assets/pic/non-binary.png'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { enterCharacterChatPage } from '@/shared/char.ts'
-import { clearInteractionIntent, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
+import { clearInteractionIntent, ensureInteractionHydrated, markInteractionIntent, resolveInteractionState, submitCharacterInteraction } from '@/shared/characterInteraction'
 import { getPreferredLanguage, resolveSupportedLanguage } from '@/i18n'
 
 useSetFontSize()
@@ -1103,6 +1103,7 @@ const fetchRoleCharacter = async() => {
 }
 
 onMounted(async() => {
+  void ensureInteractionHydrated(mainStore.user?.user_id).then(() => applyLocalInteractionIntent(roleCharacter.value))
   setFontSize()
   taskManager.resumePendingPolling()
   document.addEventListener('visibilitychange', taskManager.handleVisibilityChange)
@@ -1484,7 +1485,7 @@ const handleNameActionChange = async({ type, active, count }) => {
   else character.is_favorite = active
 
   // 先落地到本地：后端落库慢，退出再进来时靠本地意图兜住
-  markInteractionIntent(character.uuid, type, active)
+  const interactionToken = markInteractionIntent(character.uuid, type, active)
 
   pendingInteractions[type] = true
   const { ok } = await submitCharacterInteraction({
@@ -1497,7 +1498,7 @@ const handleNameActionChange = async({ type, active, count }) => {
   if (ok) return
 
   // 失败：先清掉本地意图，再回滚界面
-  clearInteractionIntent(character.uuid, type)
+  clearInteractionIntent(character.uuid, type, interactionToken)
   if (isLike) {
     character.is_like = previous.is_like
     character.stats = { ...(character.stats || {}), likes: previous.likes }
