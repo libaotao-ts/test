@@ -196,7 +196,13 @@ export const createAiGenerationTasks = ({
         templateId,
         trigger
       })
-      // 余额不在这里刷新：统一在进入探索页时同步；钻石不足由后端 403 + action 引导。
+      // 任务创建成功后后端可能已经扣除钻石，刷新 userinfo 让顶部余额及时同步。
+      // 刷新失败不影响已经创建成功的任务，仍继续启动轮询。
+      void Promise.resolve()
+        .then(() => refreshUser())
+        .catch(error => {
+          console.warn('同步 AI 创作用户余额失败:', error)
+        })
       startPolling(aiStore.tasks.find(task => task.clientId === clientId))
     } catch (error) {
       aiStore.patchTask(clientId, { status: TASK_STATUS.FAILED, errorKind: 'submit_error' })
