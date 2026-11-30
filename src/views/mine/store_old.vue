@@ -176,6 +176,7 @@ import { logEvent } from '@/utils/logger'
 import { ga4ViewItemList, ga4BeginCheckout } from '@/utils/ga4.ts'
 import { createPayUrl, getCurrentPaymentMethod, openPendingPaymentWindow, navigateToPayment } from '@/utils/paymentRouter.ts'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { refreshGemsIfDirty } from '@/utils/gemsBalance'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading, ElMessage } from 'element-plus'
@@ -463,6 +464,8 @@ onDeactivated(() => syncPageScrollbarClass(false))
 
 onMounted(async() => {
   syncPageScrollbarClass(true)
+  // 购买页必须显示最新余额：只在脏标记存在时拉一次，避免重复请求。
+  void refreshGemsIfDirty()
   makeSetmealHasPowerItems()
   await storeSetting()
   logEvent('view_store_page', {

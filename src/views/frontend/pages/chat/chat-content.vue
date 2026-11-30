@@ -905,6 +905,7 @@ import { importImage, importVideo } from '@/utils/assets.ts'
 import { parseActionParams } from '@/utils/global'
 import { getResponseQuotePair, stripOuterResponseQuotes } from '@/utils/stripOuterResponseQuotes'
 import { openGemsInsufficientPurchase } from '@/utils/gemsInsufficientPurchase'
+import { markGemsDirty } from '@/utils/gemsBalance'
 import { getStorePath, usesLegacySubscription } from '@/utils/storeEntry'
 import { ensureModelConfig, clearModelConfigCache } from '@/utils/modelConfigCache'
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits'
@@ -3515,8 +3516,11 @@ const chatMessage = async(message, {
     //     setStore.showGemsDialog = true
     //   }
     // }
-    // 余额不在这里刷新：统一在进入探索页时同步。钻石够不够由后端判断，
-    // 不足时 /chat 返回的 action 已在上方处理（跳商店 / 弹购买引导）。
+    // 聊天成功会扣钻石。这里只打「余额已过期」标记，不立即请求：
+    // 连续对话时每条消息都拉一次 userinfo 太重。真正展示余额的地方
+    // （首页、商店/购买页）进入时会消费这个标记并刷新（见 utils/gemsBalance.ts）。
+    // 钻石流水也不在这里拉：见 top-message.vue 的说明，隐式 userHistory 已被刻意移除。
+    markGemsDirty()
   } catch (error) {
     console.error('chat 请求失败:', error)
     markChatRequestFailed(curConversationId, error)
@@ -3600,8 +3604,11 @@ const chatAction = async(flag) => {
       const actionObj = parseActionParams(res.action)
       const isSubscribe = actionObj.action === 'controlweb' && actionObj.hashroot === 'subscribe'
       if (isSubscribe || actionObj.type === 'store') {
+        // 跳商店 / 订阅页：商店页在 onMounted 会消费脏标记刷新余额，这里不必重复请求。
         router.push(getStorePath())
       } else {
+        // 直接弹宝石不足购买框：弹窗里的余额必须是扣费后的最新值，这里立即刷新。
+        await mainStore.updateUser()
         setStore.showGemsDialog = true
       }
       if (_.isEmpty(res?.message)) {
@@ -3638,6 +3645,8 @@ const chatAction = async(flag) => {
     characterStore.moveConversationToFirst(curConversationId)
     // 同 chatMessage：后台会话的回复不抢当前会话的滚动位置
     if (characterStore.curConversationId === curConversationId) scrollToBottom()
+    // 继续 / 重新生成同样会扣钻石，同样只打标记（与 chatMessage 同口径）。
+    markGemsDirty()
   } catch (error) {
     console.error('chat 请求失败:', error)
     markChatRequestFailed(curConversationId, error)
@@ -5506,6 +5515,8 @@ const sendGift = async(giftid, storyEventId = '') => {
     characterStore.updateChat(normalizedRes, curConversationId)
     characterStore.moveConversationToFirst(curConversationId)
     if (characterStore.curConversationId === curConversationId) scrollToBottom()
+    // 送礼成功会扣钻石，同样只打标记。
+    markGemsDirty()
   } catch (error) {
     console.error('send gift failed:', error)
     // 剧场会话：礼物请求失败时回滚已经写入 StorySession 的礼物事件。

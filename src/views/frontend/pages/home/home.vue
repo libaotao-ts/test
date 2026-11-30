@@ -38,6 +38,7 @@ import AgeGate from './AgeGate.vue'
 import { useSetFontSize } from '@/hook/useSetFontSize'
 import { useMainStore } from '@/store/main'
 import { settingStore } from '@/store/notPresist'
+import { refreshGemsIfDirty } from '@/utils/gemsBalance'
 
 useSetFontSize()
 
@@ -46,8 +47,14 @@ const isShowSide = ref(false)
 const setStore = settingStore()
 
 const isBelow = useMediaQuery('(max-width: 767px)')
+
 const mainStore = useMainStore()
-mainStore.updateUser()
+// 首次进入必须无条件刷新一次：路由守卫只在 `!mainStore.user` 时才 initUser，
+// 而 main store 会从 IndexedDB 水合 —— 水合先完成时守卫会直接跳过，
+// 顶栏就会显示上次持久化的旧余额。这里的刷新兜住这个竞态。
+// 用 initUser 而不是 updateUser：updateUser 在 user 还没水合出来时会直接 return。
+// 请求层有 userRequestPromise 去重，和守卫的在途请求会合并成一次。
+mainStore.initUser()
 
 function onAgeConfirm() {
   localStorage.setItem('ageConfirmed', 'true')
@@ -87,9 +94,9 @@ onMounted(() => {
 })
 
 onActivated(() => {
-  // 首页被 keep-alive 缓存，setup 里的 updateUser 只在首次进入时执行；
-  // 从故事/聊天返回时余额可能已经被后端扣过，这里补一次，避免顶栏显示旧钻石数。
-  void mainStore.updateUser()
+  // 首页会反复进入（keep-alive 缓存），不能每次都拉 userinfo。
+  // 只有聊天等场景扣过钻石、打了脏标记时才刷新一次。
+  void refreshGemsIfDirty()
 })
 
 onUnmounted(() => {

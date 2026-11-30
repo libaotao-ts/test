@@ -298,7 +298,7 @@ const platforms = [
     icon: 'discord',
     iconSrc: socialDiscordIcon,
     iconStyle: { color: '#5865f2' },
-    url: 'https://discord.gg/bNRHzxC7z'
+    url: 'https://discord.gg/BN7ACKsj7j'
   }
 ]
 

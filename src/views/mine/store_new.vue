@@ -253,6 +253,7 @@ import {
   rememberSubscriptionAttempt
 } from '@/utils/pendingSubscription'
 import { safeBackNavigate } from '@/utils/navigation-back'
+import { refreshGemsIfDirty } from '@/utils/gemsBalance'
 import { useMainStore } from '@/store/main'
 import { storeToRefs } from 'pinia'
 import { ElLoading, ElMessage } from 'element-plus'
@@ -843,6 +844,8 @@ onDeactivated(() => syncPageScrollbarClass(false))
 
 onMounted(async() => {
   syncPageScrollbarClass(true)
+  // 购买页必须显示最新余额：只在脏标记存在时拉一次，避免重复请求。
+  void refreshGemsIfDirty()
   makeSetmealHasPowerItems()
   // 配置和首购资格互不依赖，并行拉；default_product 的解析在 storeSetting 内部完成
   await Promise.all([storeSetting(), loadSubscriptionEntitlement()])
