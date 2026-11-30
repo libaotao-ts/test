@@ -97,12 +97,15 @@ export const normalizeQuickImageTemplates = payload => {
     const parsedGender = template.gender === undefined || template.gender === null
       ? null
       : Number(template.gender)
+    // 快速范本自带的钻石消耗：后端字段可能是 gems 或 gem，拿不到就不显示角标。
+    const gems = readOptionalCount(template.gems ?? template.gem)
     return [{
       id,
       title: String(template.title ?? template.categorize ?? prompt ?? id).trim() || id,
       prompt,
       cover,
       gender: Number.isFinite(parsedGender) ? parsedGender : null,
+      ...(gems === null ? {} : { gems }),
       ...(videoUrl ? { videoUrl } : {})
     }]
   })

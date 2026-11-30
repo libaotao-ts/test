@@ -131,19 +131,14 @@ const props = defineProps({
 const emit = defineEmits(['close', 'open-model', 'select-persona', 'select-model', 'create-persona', 'edit-persona', 'update:auto-scene-image', 'upload', 'restore'])
 const selectedPersona = computed(() => props.personas.find((persona) => persona.uuid === props.selectedPersonaId) || null)
 
-const orderedPersonas = computed(() => props.personas)
-
+// 与普通聊天（chat-right-sidebar 的 personaSwitcherList）保持同一口径：
+// 当前会话使用的人设放第一位，其余人设严格按接口返回顺序，
+// 不再额外把预设人设插到第二位，避免两边列表顺序不一致。
 const personaSwitcherList = computed(() => {
-  const personas = orderedPersonas.value
+  const personas = props.personas
   const current = personas.find((persona) => persona.uuid === props.selectedPersonaId)
-  const defaultPersona = personas.find((persona) => persona.is_default)
-  const ordered = []
-  if (current) ordered.push(current)
-  if (defaultPersona && defaultPersona.uuid !== current?.uuid) ordered.push(defaultPersona)
-  personas.forEach((persona) => {
-    if (persona.uuid !== current?.uuid && persona.uuid !== defaultPersona?.uuid) ordered.push(persona)
-  })
-  return ordered
+  if (!current) return personas
+  return [current, ...personas.filter((persona) => persona.uuid !== current.uuid)]
 })
 
 const onKeydown = (event) => {

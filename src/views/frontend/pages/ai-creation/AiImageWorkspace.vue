@@ -109,6 +109,14 @@
                     >
                       <img :src="template.cover" alt="" />
                     </button>
+                    <span
+                      v-if="template.gems > 0"
+                      class="template-gem-cost"
+                      :aria-label="t('aiCreation.gemsCost', { count: template.gems })"
+                    >
+                      <img src="@/assets/pic/coinsIcn.png" alt="" />
+                      <span>{{ template.gems }}</span>
+                    </span>
                     <MediaPreviewButton @preview="previewQuickTemplate(template)" />
                   </div>
                 </div>
@@ -1007,6 +1015,32 @@ legend,
 
     &.selected {
       border-color: #f4c680;
+    }
+
+    // 范本自带的钻石消耗：预览按钮占着右上角，角标排在它下面
+    .template-gem-cost {
+      position: absolute;
+      top: 42px;
+      right: 6px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(20, 16, 28, 0.72);
+      color: #f4c680;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+
+      img {
+        width: 12px;
+        height: 12px;
+        object-fit: contain;
+      }
     }
   }
 

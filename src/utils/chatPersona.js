@@ -197,8 +197,26 @@ export const markPersonaEdited = (personaId) => {
   }
 }
 
+const personaCreatedAtOf = (item) => {
+  const value = item?.created_at
+    ?? item?.createdAt
+    ?? item?.create_time
+    ?? item?.createTime
+    ?? item?.ts
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (value === undefined || value === null || value === '') return 0
+  const numeric = Number(value)
+  if (Number.isFinite(numeric)) return numeric
+  const parsed = Date.parse(String(value))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
 /**
- * 人设列表排序：预设人设始终第一，其余按最近修改时间从新到旧，未修改过的保持接口顺序。
+ * 人设列表排序：预设人设始终第一，其余按最近修改时间从新到旧。
+ *
+ * 未修改过的人设不再依赖接口返回顺序（接口顺序会随「最近使用」变化，
+ * 导致切换人设后各页面顺序不一致）：再按创建时间从新到旧，最后按 uuid 兜底，
+ * 保证同一批人设在聊天页 / Story / 创作中心拿到的是完全相同的固定顺序。
  * 默认人设 id 优先取接口的 is_default，其次用本地缓存兜底（列表接口不一定返回该字段）。
  */
 export const sortPersonaList = (list) => {
@@ -210,12 +228,13 @@ export const sortPersonaList = (list) => {
   const defaultIndex = defaultId ? source.findIndex((item) => idOf(item) === defaultId) : -1
 
   const rest = source
-    .map((item, index) => ({ item, index, at: Number(editedAt[idOf(item)]) || 0 }))
-    .filter((entry) => entry.index !== defaultIndex)
-    .sort((a, b) => (b.at - a.at) || (a.index - b.index))
-    .map((entry) => entry.item)
+    .map((item) => ({ item, at: Number(editedAt[idOf(item)]) || 0, createdAt: personaCreatedAtOf(item) }))
+    .filter((_, index) => index !== defaultIndex)
+    .sort((a, b) => (b.at - a.at)
+      || (b.createdAt - a.createdAt)
+      || idOf(a.item).localeCompare(idOf(b.item)))
 
-  return defaultIndex >= 0 ? [source[defaultIndex], ...rest] : rest
+  return defaultIndex >= 0 ? [source[defaultIndex], ...rest.map((entry) => entry.item)] : rest.map((entry) => entry.item)
 }
 
 // ---- 我的创作（OC）最近修改排序 ----

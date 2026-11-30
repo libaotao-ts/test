@@ -507,7 +507,7 @@ import {
   STORY_MEDIA_TASK_UPDATED_EVENT,
   updateStorySessionRecord
 } from '@/utils/story/storySessionService'
-import { readPersonaMap, writePersonaByConversation, bindDefaultPersonaToConversation, readCachedDefaultPersonaId } from '@/utils/chatPersona'
+import { readPersonaMap, writePersonaByConversation, bindDefaultPersonaToConversation, readCachedDefaultPersonaId, mergeLocalDefaultIntoPersonaList, sortPersonaList } from '@/utils/chatPersona'
 
 useSetFontSize()
 
@@ -2213,7 +2213,12 @@ const loadPersonas = async({ force = false } = {}) => {
   personaError.value = ''
   try {
     const result = await getCharacterCollection({ userId, type: 3, page: 1 })
-    personas.value = Array.isArray(result?.data) ? result.data : []
+    // 与普通聊天（chat-right-sidebar 的 fetchPersonaList）使用同一套固定排序：
+    // 预设人设第一，其余按最近修改 / 创建时间 / uuid，彻底不受接口返回顺序影响，
+    // 避免切换人设后不同 Story 的列表顺序不一致。
+    personas.value = sortPersonaList(
+      mergeLocalDefaultIntoPersonaList(Array.isArray(result?.data) ? result.data : [])
+    )
     const saved = readPersonaMap()[conversation]
     // Story 和普通聊天使用同一个 conversation；本地会话映射是两边最新选择的共同来源。
     // Story session 里的 persona 只是快照，不能覆盖普通聊天刚写入的选择。

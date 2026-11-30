@@ -396,6 +396,7 @@ import {
   mergeLocalDefaultIntoPersonaList,
   readPersonaListCache,
   readPersonaMap,
+  sortPersonaList,
   syncDefaultPersonaFromServer,
   writePersonaByConversation,
   writePersonaListCache
@@ -915,7 +916,7 @@ const fetchPersonaList = async({ background = false, force = false } = {}) => {
   const userId = String(user.value.user_id)
   const cached = readPersonaListCache(userId)
   if (!force && (cached?.data?.length || cached?.data)) {
-    personaList.value = mergeLocalDefaultIntoPersonaList(cached.data)
+    personaList.value = sortPersonaList(mergeLocalDefaultIntoPersonaList(cached.data))
     isPersonaLoaded.value = true
     restorePersonaByConversation()
     if (!isPersonaListCacheStale(cached)) return
@@ -926,7 +927,7 @@ const fetchPersonaList = async({ background = false, force = false } = {}) => {
   personaListRequest = (async() => {
     try {
       const res = await getCharacterCollection({ userId, type: 3, page: 1 })
-      const nextList = mergeLocalDefaultIntoPersonaList(Array.isArray(res?.data) ? res.data : [])
+      const nextList = sortPersonaList(mergeLocalDefaultIntoPersonaList(Array.isArray(res?.data) ? res.data : []))
       personaList.value = nextList
       writePersonaListCache(userId, nextList)
       // 用户刚设置过默认人设时，旧列表不能把它覆盖回旧值；

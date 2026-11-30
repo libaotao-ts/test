@@ -672,10 +672,14 @@ const clickEdit = async(data, isPersonaEdit = false) => {
     loading.close()
   }
 
+  // 复制来的角色（source_type=clone）编辑时继续标记来源：
+  // 编辑页据此隐藏公开/私有选项并强制私有，避免绕过复制时的私有约束。
+  const isCloneSource = String(store.curClone?.source_type || '').toLowerCase() === 'clone'
   router.push({
     path: '/create-center',
     query: {
       action: 'edit',
+      ...(isCloneSource ? { source_type: 'clone' } : {}),
       returnTo: route.fullPath
     }
   })

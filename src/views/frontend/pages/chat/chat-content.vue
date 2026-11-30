@@ -4882,9 +4882,14 @@ const { data, loading: aiLoadings, reloadAsync, loadMoreAsync, loadingMore } = u
     const res = await quickGenerateImageTemplates(user.value.user_id)
     // 性别未知（genderNum 为 undefined）时不按性别筛：否则 filter 会把模板全部滤掉，
     // 弹窗看起来就是空白的。宁可多展示几条，也不要空白。
-    const filtered = typeof genderNum === 'number'
+    const filtered = (typeof genderNum === 'number'
       ? res.filter((t) => t.gender == genderNum)
       : res
+    ).map((t) => {
+      // 模板的钻石消耗后端可能返回 gems，也可能是单数 gem，统一成 gems 给角标用
+      const gems = Number(t?.gems ?? t?.gem ?? 0)
+      return { ...t, gems: Number.isFinite(gems) ? gems : 0 }
+    })
 
     return { list: filtered, page: 1, has_more: false }
   } else {
@@ -5389,11 +5394,15 @@ const clickEditThisCharacter = () => {
   closeCreateDialog()
   characterStore.setCloneData(target)
   characterStore.curClone = target
+  // 复制来的角色（source_type=clone）编辑时也带上来源标记：
+  // 编辑页据此隐藏公开/私有选项，避免把复制角色改成公开。
+  const isCloneSource = String(target?.source_type || '').toLowerCase() === 'clone'
   router.push({
     path: '/create-center',
     query: {
       action: 'edit',
       characterId: target.uuid,
+      ...(isCloneSource ? { source_type: 'clone' } : {}),
       returnTo: router.currentRoute.value.fullPath
     }
   })
@@ -7280,6 +7289,10 @@ const PhotoClick = (img, Index) => {
                 position: absolute;
                 top: 0;
                 right: 0;
+                // 图片(z-index:1)、视频封面(2)、骨架屏(3)都是定位元素：
+                // 角标不写 z-index 会被它们盖住，表现为「图片加载完角标就消失」
+                z-index: 4;
+                pointer-events: none;
                 display: flex;
                 align-items: center;
                 background: linear-gradient(110.22deg, rgba(167, 98, 215, 0.64) 19.66%, rgba(62, 49, 126, 0.64) 76.69%);

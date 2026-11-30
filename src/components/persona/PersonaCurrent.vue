@@ -61,6 +61,8 @@
           :class="{ 'is-dragging': personaDragging }"
           @pointerdown="startPersonaDrag"
           @wheel="handlePersonaWheel"
+          @touchstart.passive="handlePersonaTouchStart"
+          @touchmove="handlePersonaTouchMove"
         >
           <button
             v-if="showCreate"
@@ -218,7 +220,34 @@ const handlePersonaWheel = (event) => {
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
   if (!delta) return
   event.preventDefault()
+  // 外层聊天侧栏由 perfect-scrollbar 包着，它在祖先节点上挂了 wheel 监听，
+  // 且不检查 event.defaultPrevented —— 只 preventDefault 它照样会把整栏滚起来。
+  // 所以这里必须同时阻止冒泡，滚轮只用来横移人设列表。
+  event.stopPropagation()
   list.scrollLeft += delta
+}
+
+// 触摸设备上，人设横向列表里的手势不能再冒泡去滚动整条侧栏：
+// 有些浏览器（尤其 iOS Safari）对 touch-action: pan-x 的处理不彻底，
+// 横向拖动时带一点纵向偏移就会把外层面板一起滚起来。
+// 这里只在「行本身可以横向滚动」时接管：横向手势交给浏览器滚动列表，
+// 纵向手势直接 preventDefault，避免整条侧边栏跟着滚。
+let personaTouchOrigin = null
+const handlePersonaTouchStart = (event) => {
+  const touch = event.touches?.[0]
+  personaTouchOrigin = touch ? { x: touch.clientX, y: touch.clientY } : null
+}
+const handlePersonaTouchMove = (event) => {
+  const list = event.currentTarget
+  const touch = event.touches?.[0]
+  if (!list || !touch || !personaTouchOrigin) return
+  // 没有可横向滚动的内容：把手势还给外层面板，保证页面还能正常滚动
+  if (list.scrollWidth <= list.clientWidth) return
+  const dx = Math.abs(touch.clientX - personaTouchOrigin.x)
+  const dy = Math.abs(touch.clientY - personaTouchOrigin.y)
+  // 同上：外层 perfect-scrollbar 的触摸监听不看 defaultPrevented，必须阻止冒泡
+  event.stopPropagation()
+  if (dy > dx) event.preventDefault()
 }
 
 const handlePersonaClick = (persona, event) => {
@@ -442,6 +471,8 @@ onBeforeUnmount(() => {
   padding: 0 0 0.2rem;
   scrollbar-width: none;
   touch-action: pan-x;
+  // 列表滑到头之后不能再把滚动传递给外层侧栏 / 页面
+  overscroll-behavior: contain;
   cursor: grab;
 
   &::-webkit-scrollbar { display: none; }
