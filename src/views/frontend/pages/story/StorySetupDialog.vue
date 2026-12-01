@@ -133,11 +133,14 @@ const setStore = settingStore()
 const { user } = storeToRefs(mainStore)
 
 // 用命名路由 + lang 参数跳转：硬编码 '/story/scene' 会丢掉语言前缀
-const goToScene = (sessionId) => router.push({
-  name: 'story-scene',
-  params: route.params.lang ? { lang: route.params.lang } : {},
-  query: { sessionId }
-})
+const goToScene = (sessionId) => {
+  const navigate = route.name === 'story-scene' ? router.replace : router.push
+  return navigate({
+    name: 'story-scene',
+    params: route.params.lang ? { lang: route.params.lang } : {},
+    query: { ...route.query, sessionId }
+  })
+}
 
 const goToStoreFromAction = () => {
   const lang = typeof route.params.lang === 'string' ? `/${route.params.lang}` : ''

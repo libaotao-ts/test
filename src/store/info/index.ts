@@ -475,8 +475,8 @@ const characterInfoHook = defineStore('info', {
         const index = target.messages.length - 1
         if (index !== -1) {
           target.messages[index] = {
-           ...target.messages[index],
-           ...data
+            ...target.messages[index],
+            ...data
           }
         }
       }
@@ -583,6 +583,18 @@ const characterInfoHook = defineStore('info', {
         target.info.user_role.persona = data.persona
       }
     },
+    // 用最新的 characterGroups user_info 更新本地会话角色快照。
+    // 只合并 user_info，不覆盖聊天中的其它角色字段或 user_role。
+    updateCharacterUserInfo(info: any, characterUuid = '') {
+      if (!characterUuid || !info || typeof info.user_info !== 'object' || !info.user_info) return
+      this.chatArr.forEach((target: any) => {
+        if (target.info?.uuid !== characterUuid) return
+        target.info = {
+          ...target.info,
+          user_info: { ...info.user_info }
+        }
+      })
+    },
     // 更新角色头像/封面等图片 URL（用于 URL 过期后刷新）
     // conversationId 可以是 conversation ID 或 character UUID，两者都会匹配
     updateCharacterImages(data: { avatar?: string; cover?: string; photos?: any[] }, conversationId = '') {
@@ -633,42 +645,42 @@ const characterInfoHook = defineStore('info', {
       this.cloneData = copied
     },
     //清除数据
-    async clearData(){
-      try{
-        this.chatArr = [];
-        this.pinnedConversationIds = [];
-        this.curConversationId = '';
-        this.unreadCounts = {};
-        this.inspirationAutoReply = { byConversation: {} };
-        this.model = '';
+    async clearData() {
+      try {
+        this.chatArr = []
+        this.pinnedConversationIds = []
+        this.curConversationId = ''
+        this.unreadCounts = {}
+        this.inspirationAutoReply = { byConversation: {} }
+        this.model = ''
         this.modelCatalog = {
           memory_slider: {},
           current_conversation_tokens: 0,
           current_conversation_model_id: '',
           models: []
-        };
-        this.allCharactersModelId = null;
-        this.allCharactersMemoryLimit = null;
-        this.conversationMemoryLimits = {};
-        this.explicitConversationModels = {};
-        this.explicitConversationMemoryLimits = {};
-        this.conversationModelSnapshots = {};
-        this.conversationGlobalModelDisabled = {};
-        this.autoGenGlobalEnabled = false;
-        this.conversationAutoGenOverrides = {};
+        }
+        this.allCharactersModelId = null
+        this.allCharactersMemoryLimit = null
+        this.conversationMemoryLimits = {}
+        this.explicitConversationModels = {}
+        this.explicitConversationMemoryLimits = {}
+        this.conversationModelSnapshots = {}
+        this.conversationGlobalModelDisabled = {}
+        this.autoGenGlobalEnabled = false
+        this.conversationAutoGenOverrides = {}
         // 清理旧版本曾使用的全局自动生图 localStorage 状态；全局状态现在只由本 store 持久化。
         try {
-          localStorage.removeItem('chat-auto-gem-all-characters');
+          localStorage.removeItem('chat-auto-gem-all-characters')
         } catch {
           // 隐私模式等场景无法访问 localStorage 时忽略
         }
-        this.searchHistory = [];
-        this.cloneData = {};
-      }catch(err){
-        console.log('clearData error',err);
+        this.searchHistory = []
+        this.cloneData = {}
+      } catch (err) {
+        console.log('clearData error', err)
       }
     }
-  },
+  }
   // persist: true
 })
 

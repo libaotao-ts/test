@@ -196,6 +196,21 @@ const goBack = () => {
     setStore.mobileChatGroupOpen = false
     return
   }
+  // 从剧场进入聊天模式时，聊天页 history 的上一页就是 story-scene。
+  // 此时不能走 safeBackNavigate：它的 returnTo 优先级会让返回先落到普通聊天，
+  // 形成需要点两次才能回到故事聊天的现象。这里直接 back 回剧场。
+  const historyState = window.history.state || {}
+  const previousPath = typeof historyState.back === 'string' ? historyState.back : ''
+  const previousRoute = previousPath ? router.resolve(previousPath) : null
+  const previousIsStoryChat = previousRoute?.name === 'story-scene'
+    || (
+      previousRoute?.name === 'chat'
+      && Boolean(previousRoute.query?.storySessionId)
+    )
+  if (previousIsStoryChat) {
+    router.back()
+    return
+  }
   // 回到进入聊天页之前的页面（搜索页 / 探索页 / 角色页等）；
   // 没有站内历史时兜底到首页。
   safeBackNavigate({ router, route, defaultBasePath: 'home' })
@@ -382,6 +397,9 @@ const clearStoryChatRoute = async() => {
   if (!route.query.storySessionId) return
   const query = { ...route.query }
   delete query.storySessionId
+  // returnTo 只用于「聊天 ↔ 剧场」内部的返回链；用户已经明确切到普通聊天，
+  // 继续保留会让聊天页返回按钮优先 replace 回聊天页，表现为返回不生效。
+  delete query.returnTo
   // 必须等路由真正去掉 storySessionId 再切会话：否则紧接着的 searchChangeChat
   // 会让恢复 watcher 看到旧 query，又把当前会话抢回 Story。
   await router.replace({
@@ -390,6 +408,32 @@ const clearStoryChatRoute = async() => {
     query
   }).catch(() => undefined)
 }
+
+const refreshChatCharacterOwnerLabel = async(characterId) => {
+  const requestCharacterId = String(characterId || '')
+  const userId = String(user.value?.user_id || '')
+  const requestSeq = ++chatCharacterOwnerRequestSeq
+  if (!requestCharacterId || !userId) return
+
+  try {
+    const res = await queryCharacter({
+      userId,
+      characterId: [requestCharacterId]
+    })
+    if (requestSeq !== chatCharacterOwnerRequestSeq) return
+    const info = Array.isArray(res) ? res[0] : null
+    if (String(info?.uuid || '') !== requestCharacterId) return
+    if (info.user_info && typeof info.user_info === 'object') {
+      characterStore.updateCharacterUserInfo(info, requestCharacterId)
+    }
+  } catch (error) {
+    if (requestSeq === chatCharacterOwnerRequestSeq) {
+      console.error('获取聊天角色资料失败:', error)
+    }
+  }
+}
+
+let chatCharacterOwnerRequestSeq = 0
 
 const clickChat = async(item) => {
   // 从 Story 聊天切回普通聊天时清掉 Story 的恢复标记和路由参数。
@@ -402,12 +446,14 @@ const clickChat = async(item) => {
     if (!setStore.mobileChatGroupOpen) {
       router.push('/chat')
     }
+    void refreshChatCharacterOwnerLabel(item.info?.uuid)
     characterStore.searchChangeChat(item.init.conversation)
     setStore.mobileChatGroupOpen = false
     return
   }
 
   if (isActiveChat(item.init.conversation)) return
+  void refreshChatCharacterOwnerLabel(item.info?.uuid)
   characterStore.searchChangeChat(item.init.conversation)
 }
 

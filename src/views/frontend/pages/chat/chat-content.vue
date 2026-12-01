@@ -99,7 +99,15 @@
 
         <!-- 角色信息描述 -->
         <div class="chat-main-info">
-          <span class="title">{{ characterInfoLabel }}</span>
+          <span class="title">
+            <span
+              v-if="isCharacterInfoLoading"
+              class="character-info-loading"
+              role="status"
+              :aria-label="$t('common.loading')"
+            ></span>
+            <template v-else>{{ characterInfoLabel }}</template>
+          </span>
           {{ character.bio }}
         </div>
 
@@ -627,109 +635,143 @@
             @pointercancel="onFooterPointerUp"
             @click.capture="onFooterClickCapture"
           >
-            <!-- ai灵感选项 -->
-            <InspirationBtn
-              :showIdea="showIdea"
-              :inspirationLoading="inspirationLoading"
-              @clickIdea="clickIdea"
-            />
+            <!-- 智能回覆 / 靈感 -->
+            <button
+              type="button"
+              class="footer-header-item footer-inspiration-item pointer"
+              :class="{ 'is-active': showIdea }"
+              :aria-label="$t('chat.inspirationTitle')"
+              :aria-busy="inspirationLoading"
+              @click="clickIdea"
+            >
+              <span class="footer-raster-icon footer-image-icon--inspiration" aria-hidden="true"></span>
+            </button>
 
-            <!-- 模型选择按钮 -->
-            <div
-              class="footer-header-item pointer"
-              tabindex="0"
+            <!-- 模型切換 -->
+            <button
+              type="button"
+              class="footer-header-item footer-model-item pointer"
               ref="modelButtonRef"
+              :aria-expanded="modelShow"
+              aria-label="Switch model"
               @click="clickModel"
             >
-              <div class="footer-header-icon">
-                <img :src="footerModelIcon" alt="model" />
-              </div>
-            </div>
-            <!-- ai生图片 -->
-            <div
-              class="footer-header-item pointer"
+              <span class="footer-raster-icon footer-image-icon--model" aria-hidden="true"></span>
+              <span v-if="footerModelLabel" class="footer-model-label">{{ footerModelLabel }}</span>
+              <span
+                v-else
+                class="footer-model-loading"
+                role="status"
+                :aria-label="$t('common.loading')"
+              ></span>
+              <svg class="footer-chevron-icon" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5" /></svg>
+            </button>
+            <!-- 圖片 / 視頻 -->
+            <button
+              type="button"
+              class="footer-header-item footer-media-item pointer"
               @click="getAITemp(t.type)"
               v-for="(t, i) in aiData"
               :key="i"
+              :aria-label="t.title"
             >
-              <div class="footer-header-icon">
-                 <img :src="t.icon" alt="">
-              </div>
-            </div>
-            <!-- 创建按钮 -->
-            <div
-              class="footer-header-item pointer"
-              tabindex="0"
+              <span
+                v-if="t.type === 'photo'"
+                class="footer-raster-icon footer-image-icon--picture"
+                aria-hidden="true"
+              ></span>
+              <span
+                v-else
+                class="footer-raster-icon footer-image-icon--video"
+                aria-hidden="true"
+              ></span>
+            </button>
+            <!-- 創建角色 -->
+            <button
+              type="button"
+              class="footer-header-item footer-create-item pointer"
               @click="openCreateDialog"
+              aria-label="Create"
             >
-              <div class="footer-header-icon" >
-                <img src="@/assets/pic/add.png" alt="" style="width: 26px;height: 26px;">
-              </div>
-            </div>
-            <!-- 礼物按钮 -->
-            <div
-              class="footer-header-item pointer"
-              tabindex="0"
+              <span class="footer-plus-symbol" aria-hidden="true">+</span>
+            </button>
+            <!-- 贈送禮物 -->
+            <button
+              type="button"
+              class="footer-header-item footer-gift-item pointer"
               @click="openGift()"
+              aria-label="Gift"
             >
-              <div class="footer-header-icon" >
-                <img src="@/assets/images/Gift/gift-icon.png" alt="" style="width: 26px;height: 26px;">
-              </div>
-            </div>
-            <!-- 普通聊天还没发第一条消息：直接新建一条 Story -->
-            <div
-              v-if="canCreateStoryFromChat"
-              class="footer-header-item pointer"
-              :class="{ 'is-creating-story': creatingStoryFromChat }"
-              tabindex="0"
-              role="button"
-              :title="$t('story.startYourStory')"
-              :aria-label="$t('story.startYourStory')"
+              <span class="footer-raster-icon footer-image-icon--gift" aria-hidden="true"></span>
+            </button>
+            <!-- 故事模式 -->
+            <button
+              v-if="canCreateStoryFromChat && !isStoryChat"
+              type="button"
+              class="footer-header-item footer-story-item pointer"
+              aria-label="Stories"
               @click="createStoryFromChat"
-              @keydown.enter.prevent="createStoryFromChat"
             >
-              <div class="footer-header-icon">
-                <img class="story-switch-icon" src="@/assets/images/story/to_switch_mode.png" alt="">
-              </div>
-            </div>
+              <span class="footer-raster-icon footer-image-icon--story" aria-hidden="true"></span>
+            </button>
           </div>
 
           <!-- 输入框区域 -->
           <div class="chat-input-box">
-            <!-- 重新开始聊天按钮 -->
-            <div class="chat-restart pointer" @click="clickRestart">
-              <img src="@/assets/pic/restart.png" alt="" />
-              <div class="restart-text">{{ $t('chat.restart') }}</div>
-            </div>
+            <!-- 重新開始聊天 -->
+            <button type="button" class="chat-restart pointer" :aria-label="$t('chat.restart')" @click="clickRestart">
+              <svg class="reset-line-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 11a8 8 0 1 1 2.35 5.65" />
+                <path d="M4 5v6h6" />
+              </svg>
+              <span v-if="!isMobel" class="restart-text">{{ $t('chat.restart') }}</span>
+            </button>
 
-            <!-- 消息输入区域 -->
+            <!-- 消息輸入區域 -->
             <div class="chat-enter-box">
-              <!-- 星号格式化按钮 -->
-              <!-- 在 pointerdown 阶段阻止默认聚焦行为，兼容鼠标和触摸设备。 -->
-              <div class="chat-star-text pointer" @pointerdown.prevent="insertAsterisks">
-                <img src="@/assets/pic/star-text-btn.png" alt="" />
-              </div>
-              <!-- 文本输入框 -->
+              <!-- 當前操作者星芒標識 -->
+              <button type="button" class="chat-star-text pointer" @pointerdown.prevent="insertAsterisks" aria-label="Insert emphasis markers">
+                <span class="identity-star-text" aria-hidden="true">*</span>
+              </button>
+              <!-- 文本輸入框 -->
               <div class="chat-enter-input">
-                <input
-                  type="text"
+                <textarea
                   class="form-control"
                   :placeholder="$t('chat.inputMessage')"
                   v-model="message"
                   @keydown="handleKeyup"
                   ref="inputRef"
+                  rows="1"
                   :dir="isRtl ? 'rtl' : 'ltr'"
-                />
+                ></textarea>
               </div>
-              <!-- 发送按钮 -->
-              <div class="chat-enter-btn pointer" @pointerdown="handleSendMessage">
-                <img :src="hasMessage && !messageLoading ? sendImg : send2Img" alt="" />
-              </div>
+              <!-- 發送按鈕 -->
+              <button
+                type="button"
+                class="chat-enter-btn pointer"
+                :class="{ 'is-disabled': !hasMessage || messageLoading }"
+                :aria-disabled="!hasMessage || messageLoading"
+                @pointerdown="handleSendMessage"
+              >
+                <svg class="send-plane-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 11 17-8-5.5 18-3.25-7.25L3 11Z" />
+                  <path d="M11.25 13.75 20 3" />
+                </svg>
+              </button>
             </div>
           </div>
 
-          <!-- 底部提示文本 -->
-          <div class="chat-tips" v-if="!isMobel">{{ $t('chat.aiDisclaimer') }}</div>
+          <div class="chat-footer-meta">
+            <div class="chat-tips" v-if="!isMobel">
+              <span class="disclaimer-dot">●</span>
+              {{ $t('chat.aiDisclaimer') }}
+            </div>
+            <div class="chat-shortcuts" aria-label="Keyboard shortcuts">
+              <span><kbd>Enter</kbd> <span>Send</span></span>
+              <span class="shortcut-separator">·</span>
+              <span><kbd>Shift + Enter</kbd> <span>New line</span></span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -911,7 +953,6 @@ import { ensureModelConfig, clearModelConfigCache } from '@/utils/modelConfigCac
 import { isSubscriptionProduct } from '@/utils/subscriptionBenefits'
 import { notifyUserMessageSent } from '@/views/NewUserOffers/useNewUserOffers'
 import { dismissBannerForSession, markBannerShown, shouldShowBannerAfterFirstMessage, shouldShowStrongPrompt } from '@/utils/downloadPromptManager'
-import InspirationBtn from '@/views/frontend/pages/home/InspirationBtn.vue'
 import DownloadBanner from '@/views/frontend/layouts/download-banner.vue'
 import UnlockPhoto from '@/views/mine/message/unlock-photo.vue'
 import UnlockBadge from '@/components/mine/unlock-badge.vue'
@@ -964,15 +1005,6 @@ import { useRoute } from 'vue-router'
 // 更换语言功能已注释
 // import LanguageSelector from './ChangeLanguage/index.vue'
 import _ from 'lodash'
-let sendImg = ''
-let send2Img = ''
-
-importImage('send.png').then((res) => {
-  sendImg = res
-})
-importImage('send2.png').then((res) => {
-  send2Img = res
-})
 
 
 // 关闭大图预览时要还原侧栏原来的状态，而不是无条件打开（见 handleHide）。
@@ -1006,7 +1038,6 @@ const handleHide = () => {
 import Gift from './Gift/index.vue'
 import MessageReview from './MessageReview/index.vue'
 import ModelPanel from './ModelPanel.vue'
-import modelIcon from '@/assets/pic/model-icon.png'
 import { useTemplateRef } from 'vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { logEvent } from '@/utils/logger'
@@ -1080,14 +1111,16 @@ const mergeRuntimeCharacter = (local, remote) => ({
 // 模板里直接 character.gender.toLowerCase() 会抛错，把整个聊天页渲染炸掉。
 const characterGender = computed(() => String(character.value?.gender || '').toLowerCase())
 const characterInfoLabel = computed(() => {
-  const currentCharacterId = String(character.value?.uuid || '')
-  const runtimeCharacterId = String(runtimeCharacterInfo.value?.uuid || '')
+  const ownerName = String(character.value?.user_info?.name ?? '').trim().toLowerCase()
+  return ownerName === 'official' ? 'Official' : 'OC'
+})
+const isCharacterInfoLoading = computed(() => {
   const ownerName = String(
-    runtimeCharacterInfo.value?.uuid === currentCharacterId
-      ? runtimeCharacterInfo.value?.user_info?.name
-      : character.value?.user_info?.name || ''
+    character.value?.user_info?.name
+      || runtimeCharacterInfo.value?.user_info?.name
+      || ''
   ).trim()
-  return ownerName.toLowerCase() === 'official' ? 'Official' : 'OC'
+  return !ownerName && runtimeCharacterSwitching.value
 })
 
 const isFemaleCharacter = computed(() => characterGender.value === 'female')
@@ -1236,7 +1269,7 @@ const isMyCharacter = computed(() => {
   return Boolean(ownerId) && String(ownerId) === String(user.value?.user_id || '')
 })
 
-// 仅用于聊天页右侧栏/头像跳转展示的实时角色信息，不回写到 store 的 chatArr.info
+// 当前角色资料只用于侧栏展示；OC / Official 标签由左侧聊天列表切换会话时更新。
 const fetchRuntimeCharacterInfo = async(characterId = character.value?.uuid, { force = false } = {}) => {
   const userId = String(user.value?.user_id || '')
   if (!characterId || !userId) {
@@ -1292,10 +1325,13 @@ const fetchRuntimeCharacterInfo = async(characterId = character.value?.uuid, { f
       // 请求期间可能快速切到 B/C：旧响应不能覆盖当前角色。
       if (seq !== runtimeCharacterRequestSeq.value || character.value?.uuid !== characterId) return null
 
-      if (info?.uuid) {
+      if (info?.uuid === characterId) {
         const merged = mergeRuntimeCharacter(local, info)
         runtimeCharacterCache.set(key, merged)
         runtimeCharacterInfo.value = merged
+        if (info.user_info && typeof info.user_info === 'object') {
+          characterStore.updateChatCharacterInfo({ user_info: info.user_info }, characterId)
+        }
         return merged
       }
     } catch (error) {
@@ -2576,14 +2612,9 @@ const lockFn = (state) => {
 // 注入对话框服务
 const action = inject('actionDialog')
 
-const checkedImg = computed(() => {
-  const selected = currentModel.value
-  return selected.checked || selected.unchecked || selected.icon || modelIcon
-})
-
-// 旧版模型列表下，底部 Model 按钮的图标要跟着当前选中的模型变化；
-// 新版面板保持原来的固定图标不变。
-const footerModelIcon = computed(() => (showLegacyModels.value ? checkedImg.value : modelIcon))
+const footerModelLabel = computed(() =>
+  String(currentModel.value?.title || currentModel.value?.name || currentModel.value?.display_name || currentModel.value?.client_id || '')
+)
 
 //灵感提示显示控制状态
 // const Selected =ref(false);
@@ -2786,17 +2817,15 @@ watch(
   }
 )
 
-// 监听当前角色 / 语言变化：先显示本地资料，后台补全详情并缓存。
+// 监听当前角色 / 语言变化：不依赖右侧栏是否打开，后台补全详情并缓存。
 watch(
-  () => [setStore.showChatRight, character.value?.uuid, locale.value, user.value?.user_id],
-  ([showRight, uuid]) => {
+  () => [character.value?.uuid, locale.value, user.value?.user_id],
+  ([uuid]) => {
     if (!uuid) {
       runtimeCharacterInfo.value = null
       runtimeCharacterSwitching.value = false
       return
     }
-
-    if (!showRight) return
 
     runtimeCharacterRequestSeq.value += 1
     runtimeCharacterInfo.value = null
@@ -3979,9 +4008,9 @@ onClickOutside(msgActionRef, closeMsgAction)
    * @param {Event} e - 键盘事件
    */
 const handleKeyup = (e) => {
-  if (e.keyCode === 13 && !e.isComposing && message.value.trim()) {
-    sendMessage()
-  }
+  if (e.key !== 'Enter' || e.isComposing || e.shiftKey) return
+  e.preventDefault()
+  if (message.value.trim()) sendMessage()
 }
 
 /**
@@ -4558,10 +4587,11 @@ const handleSendMessage = (e) => {
 }
 
 // ai功能部分
-import AIPhotoIcon from '@/assets/pic/ai-photo.png'
-import AIVideoIcon from '@/assets/pic/ai-video-tool.png'
-
 const aiGenerate = ref(false)
+const aiData = [
+  { title: t('chat.sendPhoto'), type: 'photo' },
+  { title: t('chat.sendVideo'), type: 'video' }
+]
 const aiListReady = ref(false)
 const photoImageStates = ref([])
 const photoIdleTimer = ref(null)
@@ -4575,10 +4605,6 @@ const videoIdleTimer = ref(null)
 const videoIdleScheduled = ref(false)
 const videoImageIdleHandles = new Set()
 const firstItem = ref({ id: 0, title: t('chat.custom'), cover: '', gems: 0, gender: 2, categorize: t('chat.custom') })
-const aiData = [
-  { title: t('chat.sendPhoto'), icon: AIPhotoIcon, type: 'photo' },
-  { title: t('chat.sendVideo'), icon: AIVideoIcon, type: 'video' }
-]
 
 const genderMap = { 'female': 0, 'male': 1, 'non-binary': 0 }
 const aiType = ref('photo')
@@ -6233,6 +6259,25 @@ const PhotoClick = (img, Index) => {
               margin-left: 10px;
             }
           }
+
+          .character-info-loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-inline-end: 6px;
+            border: 2px solid rgba(224, 214, 255, 0.28);
+            border-top-color: #7c5cfc;
+            border-right-color: #9a7bff;
+            border-radius: 50%;
+            vertical-align: -1px;
+            animation: character-info-spin 0.8s linear infinite;
+          }
+
+          @keyframes character-info-spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
         }
 
         .chat-message-row {
@@ -6620,6 +6665,7 @@ const PhotoClick = (img, Index) => {
             border-radius: 8px;
             cursor: pointer;
             overflow-wrap: anywhere;
+            white-space: pre-wrap;
             box-sizing: border-box;
           }
           .recall-box {
@@ -6784,7 +6830,9 @@ const PhotoClick = (img, Index) => {
 
       .chat-footer-wrapper {
         width: 100%;
-        margin-top: 2px;
+        margin-top: auto;
+        padding-bottom: 6px;
+        box-sizing: border-box;
 
         .chat-download-banner {
           width: 97%;
@@ -6976,166 +7024,406 @@ const PhotoClick = (img, Index) => {
         }
 
         .chat-footer {
+          --footer-tool-size: clamp(34px, calc(3vw + 12px), 44px);
+          --footer-icon-size: clamp(16px, calc(1.2vw + 10px), 20px);
+          --footer-tool-gap: clamp(6px, 0.65vw, 10px);
+          --footer-model-width: clamp(60px, 8vw, 154px);
+
+
+          --footer-input-height: clamp(48px, calc(4vw + 20px), 58px);
+          --footer-send-size: clamp(36px, calc(3vw + 16px), 44px);
+          --footer-star-size: clamp(32px, calc(2.5vw + 18px), 40px);
+          --footer-reset-width: clamp(44px, calc(4vw + 20px), 56px);
+          --footer-edge-distance: clamp(12px, 1.2vw, 20px);
           width: 100%;
-          // height: 120px;
-          margin-bottom: env(safe-area-inset-bottom);
+          margin-bottom: env(safe-area-inset-bottom, 0px);
           display: flex;
           flex-direction: column;
           align-items: center;
+          gap: 12px;
 
           .chat-footer-header {
             white-space: nowrap;
-            width: 95%;
-            // height: 30px;
+            width: calc(100% - var(--footer-edge-distance));
+            min-height: var(--footer-tool-size);
             display: flex;
+            flex-wrap: wrap;
+            align-content: center;
             align-items: center;
-            padding-left: 4px;
+            column-gap: var(--footer-tool-gap);
+            row-gap: var(--footer-tool-gap);
+            padding: 0;
+            box-sizing: border-box;
             overflow-x: auto;
-            // 触屏左右滑动交给这一栏，避免带动页面/侧栏
             touch-action: pan-x pan-y;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior-x: contain;
+            padding-top:4px;
             cursor: grab;
 
             &:dir(rtl) {
-              padding-left: 0;
-              padding-right: 4px;
+              padding-inline: 0;
             }
-            &::-webkit-scrollbar {
-              display: none;
-            }
+
+            &::-webkit-scrollbar,
             &::-webkit-scrollbar:horizontal {
               display: none;
             }
 
             .footer-header-item {
-              display: flex;
+              position: relative;
+              display: inline-flex;
+              flex: 0 0 var(--footer-tool-size);
+              width: var(--footer-tool-size);
+              height: var(--footer-tool-size);
               align-items: center;
               justify-content: center;
-              padding: 5px 7px;
-              height: 34px;
-              border: 0;
-              border-radius: 17px;
-              margin-right: 15px;
-              background-color: #141427;
+              gap: clamp(5px, 0.5vw, 8px);
+              padding: 0;
+              border: 1px solid rgba(158, 126, 255, 0.34);
+              border-radius: clamp(11px, 0.9vw, 14px);
+              color: #dcd3ff;
+              background: linear-gradient(145deg, rgba(42, 28, 76, 0.8), rgba(17, 12, 34, 0.92));
+              box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 22px rgba(5, 2, 18, 0.16);
+              box-sizing: border-box;
+              cursor: pointer;
+              appearance: none;
+              -webkit-backdrop-filter: blur(12px);
+              backdrop-filter: blur(12px);
+              transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
-              &:dir(rtl) {
-                padding: 5px 2px 5px 10px;
-                margin-right: 0;
-                margin-left: 15px;
+              &.footer-model-item {
+                flex: 0 1 auto;
+                width: fit-content;
+                min-width: var(--footer-model-width);
+                max-width: calc(100vw - 32px);
+                gap: clamp(4px, 0.5vw, 8px);
+                padding-inline: clamp(8px, 1vw, 14px);
+                justify-content: flex-start;
               }
 
-              .footer-header-icon {
-                width: 30px;
-                height: 30px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
-                  clip-path: inset(5%);
-                }
-              }
-
-              .footer-header-name {
-                margin-left: 7px;
+              &:hover,
+              &:focus-visible,
+              &.is-active {
                 color: #fff;
-                font-size: 14px;
-                -webkit-user-select: none;
-                -moz-user-select: none;
-                -ms-user-select: none;
-                user-select: none;
+                border-color: rgba(173, 140, 255, 0.86);
+                background: linear-gradient(145deg, rgba(92, 65, 157, 0.72), rgba(29, 18, 58, 0.96));
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 0 22px rgba(124, 92, 252, 0.24);
+                outline: none;
+                transform: translateY(-1px);
+              }
 
-                &:dir(rtl) {
-                  margin-left: 0;
-                  margin-right: 7px;
-                }
+              &.is-disabled {
+                opacity: 0.48;
+                filter: saturate(0.55);
+                cursor: default;
+                pointer-events: none;
               }
             }
 
-            .footer-header-item:hover {
-              background-color: #5f576b;
+            .footer-raster-icon {
+              width: var(--footer-icon-size);
+              height: var(--footer-icon-size);
+              flex: 0 0 var(--footer-icon-size);
+              display: block;
+              background-color: #a98cff;
+              background-position: center;
+              background-repeat: no-repeat;
+              background-size: contain;
+              -webkit-mask-position: center;
+              -webkit-mask-repeat: no-repeat;
+              -webkit-mask-size: contain;
+              mask-position: center;
+              mask-repeat: no-repeat;
+              mask-size: contain;
             }
 
-            // Story 图标原图四周有透明留白、内容略偏右：
-            // 用 cover 裁掉透明边、放大可视区域，再往左微调让它在胶囊里居中。
-            .story-switch-icon {
-              width: 30px;
-              height: 30px;
-              object-fit: cover;
-              transform: translateX(-1px);
+            .footer-image-icon--inspiration {
+              background-image: linear-gradient(135deg, #38bdf8 0%, #67e8f9 42%, #e879f9 74%, #f472b6 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/Inspiration.png');
+              mask-image: url('@/assets/pic/chat/Inspiration.png');
             }
 
-            // 正在创建 Story 时禁用点击反馈
-            .footer-header-item.is-creating-story {
-              opacity: 0.6;
-              pointer-events: none;
+            .footer-image-icon--model {
+              background-image: linear-gradient(135deg, #a855f7 0%, #8b5cf6 58%, #f43f5e 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/model.png');
+              mask-image: url('@/assets/pic/chat/model.png');
+            }
+
+            .footer-image-icon--picture {
+              background-image: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/picture.png');
+              mask-image: url('@/assets/pic/chat/picture.png');
+            }
+
+            .footer-image-icon--video {
+              background-image: linear-gradient(135deg, #facc15 0%, #fbbf24 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/video.png');
+              mask-image: url('@/assets/pic/chat/video.png');
+            }
+
+            .footer-image-icon--gift {
+              background-image: linear-gradient(135deg, #f472b6 0%, #fb7185 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/Gifts.png');
+              mask-image: url('@/assets/pic/chat/Gifts.png');
+            }
+
+            .footer-image-icon--story {
+              background-image: linear-gradient(135deg, #9333ea 0%, #a855f7 55%, #fbbf24 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/Stories.png');
+              mask-image: url('@/assets/pic/chat/Stories.png');
+            }
+
+            .footer-create-item {
+              background: linear-gradient(145deg, #241a42 0%, #1f1635 52%, #130d24 100%);
+              border-color: rgba(192, 132, 252, 0.38);
+            }
+
+            .footer-model-item .footer-raster-icon {
+              width: var(--footer-icon-size);
+              height: var(--footer-icon-size);
+              flex-basis: var(--footer-icon-size);
+            }
+
+            .footer-plus-symbol {
+              color: transparent;
+              background: linear-gradient(145deg, #ffffff 0%, #e9d5ff 46%, #c084fc 100%);
+              -webkit-background-clip: text;
+              background-clip: text;
+              filter: drop-shadow(0 0 5px rgba(192, 132, 252, 0.55));
+              font-size: clamp(18px, calc(1.1vw + 13px), 22px);
+              font-weight: 300;
+              line-height: 1;
+              transform: translateY(-6%);
+            }
+
+            .footer-line-icon {
+              width: 25px;
+              height: 25px;
+              flex: 0 0 25px;
+              fill: none;
+              stroke: currentColor;
+              stroke-width: 1.7;
+              stroke-linecap: round;
+              stroke-linejoin: round;
+              filter: drop-shadow(0 0 5px rgba(157, 126, 255, 0.22));
+            }
+
+            .footer-spark-icon {
+              width: 27px;
+              height: 27px;
+              stroke-width: 1.5;
+            }
+
+            .footer-spinner-icon {
+              animation: footer-icon-spin 1s linear infinite;
+            }
+
+            .footer-model-loading {
+              width: 14px;
+              height: 14px;
+              flex: 0 0 14px;
+              border: 2px solid rgba(220, 211, 255, 0.25);
+              border-top-color: #a855f7;
+              border-right-color: #f472b6;
+              border-radius: 50%;
+              animation: footer-icon-spin 0.8s linear infinite;
+            }
+
+            .footer-model-label {
+              flex: 0 1 auto;
+              width: auto;
+              min-width: 0;
+              max-width: calc(100vw - 90px);
+              overflow: hidden;
+              color: currentColor;
+              font-size: clamp(11px, calc(0.8vw + 8px), 13px);
+              font-weight: 600;
+              letter-spacing: 0.01em;
+              line-height: 1.2;
+              white-space: nowrap;
+              text-overflow: ellipsis;
+            }
+
+            .footer-chevron-icon {
+              margin-inline-start: auto;
+              width: clamp(8px, 0.7vw, 10px);
+              height: clamp(6px, 0.5vw, 8px);
+              flex: 0 0 clamp(8px, 0.7vw, 10px);
+              fill: none;
+              stroke: currentColor;
+              stroke-width: 1.6;
+              stroke-linecap: round;
+              stroke-linejoin: round;
+              opacity: 0.75;
+            }
+          }
+
+          @keyframes footer-icon-spin {
+            to {
+              transform: rotate(360deg);
             }
           }
 
           .chat-input-box {
-            width: 97%;
-            height: 50px;
+            width: calc(100% - var(--footer-edge-distance));
+            min-height: var(--footer-input-height);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-top: 10px;
+            gap: clamp(8px, calc(1vw + 4px), 14px);
+            box-sizing: border-box;
 
             .chat-restart {
               display: flex;
+              flex: 0 0 var(--footer-reset-width);
+              width: var(--footer-reset-width);
+              height: var(--footer-reset-width);
+              min-height: var(--footer-reset-width);
               flex-direction: column;
               align-items: center;
-              margin-right: 10px;
+              justify-content: center;
+              gap: clamp(2px, 0.3vw, 4px);
+              padding: clamp(3px, 0.4vw, 6px) clamp(2px, 0.25vw, 4px);
+              border: 1px solid rgba(151, 119, 239, 0.34);
+              border-radius: 14px;
+              color: #a99dc5;
+              background: linear-gradient(145deg, rgba(42, 28, 76, 0.56), rgba(17, 12, 34, 0.68));
+              cursor: pointer;
+              appearance: none;
+              transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 
-              &:dir(rtl) {
-                margin-right: 0;
-                margin-left: 10px;
+              &:hover,
+              &:focus-visible {
+                color: #eee8ff;
+                border-color: rgba(150, 117, 239, 0.32);
+                background: rgba(103, 75, 174, 0.16);
+                outline: none;
               }
 
-              img {
-                max-width: 20px;
-                max-height: 20px;
+              &:focus-visible {
+                outline: 2px solid #ffef63;
+                outline-offset: 2px;
+              }
+
+              .reset-line-icon {
+                width: clamp(18px, 1.6vw, 24px);
+                height: clamp(18px, 1.6vw, 24px);
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
               }
 
               .restart-text {
-                font-size: 12px;
+                font-size: clamp(10px, 0.7vw, 11px);
+                line-height: 1.1;
+                white-space: nowrap;
               }
             }
 
             .chat-enter-box {
-              flex: 1;
-              height: 100%;
-              border-radius: 25px;
-              background-color: #3b3148;
+              position: relative;
+              flex: 1 1 auto;
+              min-width: 0;
+              height: var(--footer-input-height);
+              min-height: 0;
+              border: 1px solid rgba(151, 119, 239, 0.35);
+              border-radius: clamp(20px, calc(2vw + 14px), 30px);
+              background: linear-gradient(135deg, rgba(25, 18, 48, 0.96), rgba(15, 10, 30, 0.96));
               display: flex;
               align-items: center;
-              padding: 0 5px;
+              gap: clamp(8px, calc(1vw + 4px), 14px);
+              padding: clamp(3px, 0.4vw, 6px) clamp(12px, calc(1.2vw + 8px), 12px);
+              box-sizing: border-box;
+              box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(4, 2, 14, 0.2);
+              transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+              &:focus-within {
+                border-color: rgba(164, 128, 255, 0.84);
+                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 3px rgba(124, 92, 252, 0.12), 0 0 28px rgba(124, 92, 252, 0.2);
+              }
 
               .chat-star-text {
-                width: 30px;
-                height: 30px;
+                width: var(--footer-star-size);
+                height: var(--footer-star-size);
+                flex: 0 0 var(--footer-star-size);
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                border: 0;
+                border-radius: 50%;
+                color: #fff;
+                background: #bba5ff;
+                cursor: pointer;
+                appearance: none;
+                transition: color 0.2s ease, background-color 0.2s ease, filter 0.2s ease;
 
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
+                &:hover,
+                &:focus-visible {
+                  color: #f2edff;
+                  background: rgba(124, 92, 252, 0.16);
+                  filter: drop-shadow(0 0 8px rgba(124, 92, 252, 0.5));
+                  outline: none;
+                }
+
+                &:focus-visible {
+                  outline: 2px solid #ffef63;
+                  outline-offset: 2px;
+                }
+
+                .identity-star-text {
+                  color: currentColor;
+                  font-size: clamp(20px, 1.6vw, 26px);
+                  font-weight: 500;
+                  line-height: 1;
+                  transform: translateY(20%);
                 }
               }
 
               .chat-enter-input {
+                display: flex;
+                align-items: center;
                 height: 100%;
-                flex: 1;
+                flex: 1 1 auto;
+                min-width: 0;
+                padding: 0;
+                box-sizing: border-box;
 
-                input {
+                .form-control {
+                  align-self: center;
+                  margin: 0;
+                  padding-left: 0;
+                  padding-right: 0;
+                  text-align: start;
+                }
+
+                textarea {
+                  display: block;
                   width: 100%;
-                  height: 100%;
+                  min-width: 0;
+                  min-height: 0;
+                  height: calc(var(--footer-input-height) - 14px);
+                  max-height: 150px;
+                  margin: 0;
+                  box-sizing: border-box;
+                  padding: calc((var(--footer-input-height) - 14px - 1.4em) / 2) 0;
                   border: none;
+                  outline: none;
+                  resize: none;
+                  overflow-y: auto;
                   background: transparent;
-                  color: #fff;
+                  color: #f7f3ff;
+                  font: inherit;
+                  font-size: clamp(0.875rem, calc(0.25vw + 0.8rem), 1rem);
+                  line-height: 1.4;
+                  white-space: pre-wrap;
+
+                  &::placeholder {
+                    color: #9489ac;
+                    opacity: 1;
+                  }
 
                   &:dir(rtl) {
                     text-align: right;
@@ -7144,28 +7432,108 @@ const PhotoClick = (img, Index) => {
               }
 
               .chat-enter-btn {
-                width: 40px;
-                height: 40px;
+                width: var(--footer-send-size);
+                height: var(--footer-send-size);
+                flex: 0 0 var(--footer-send-size);
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                border: 0;
+                border-radius: 50%;
+                color: #fff;
+                background: linear-gradient(135deg, #7c5cfc, #9061f9);
+                box-shadow: 0 8px 20px rgba(124, 92, 252, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+                cursor: pointer;
+                appearance: none;
+                transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
 
-                img {
-                  max-width: 100%;
-                  max-height: 100%;
+                &:hover:not(.is-disabled) {
+                  transform: translateY(-1px) scale(1.03);
+                  box-shadow: 0 10px 24px rgba(124, 92, 252, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+                }
+
+                &:active:not(.is-disabled) {
+                  transform: scale(0.97);
+                }
+
+                &:focus-visible {
+                  outline: 2px solid #ffef63;
+                  outline-offset: 3px;
+                }
+
+                &.is-disabled {
+                  opacity: 0.54;
+                  filter: saturate(0.7);
+                  box-shadow: 0 5px 14px rgba(50, 31, 117, 0.2);
+                }
+
+                .send-plane-icon {
+                  width: clamp(22px, 1.75vw, 27px);
+                  height: clamp(22px, 1.75vw, 27px);
+                  fill: none;
+                  stroke: currentColor;
+                  stroke-width: 1.8;
+                  stroke-linecap: round;
+                  stroke-linejoin: round;
+                  transform: translate(-1px, 1px);
                 }
               }
             }
           }
 
+          .chat-footer-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            width: calc(100% - var(--footer-edge-distance));
+            min-height: 18px;
+            padding: 0;
+            box-sizing: border-box;
+          }
+
           .chat-tips {
-            width: 100%;
-            text-align: center;
-            margin: 2px 0;
-            // position: absolute;
-            // bottom: 5px;
-            color: #666666;
+            min-width: 0;
+            margin: 0;
+            color: rgba(188, 177, 203, 0.62);
             font-size: 12px;
+            line-height: 1.2;
+            text-align: start;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+            .disclaimer-dot {
+              color: #7c5cfc;
+              font-size: 11px;
+              margin-inline-end: 5px;
+            }
+          }
+
+          .chat-shortcuts {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 7px;
+            color: rgba(188, 177, 203, 0.6);
+            font-size: 11px;
+            white-space: nowrap;
+
+            kbd {
+              padding: 2px 6px;
+              border: 1px solid rgba(139, 111, 216, 0.3);
+              border-radius: 5px;
+              color: #cfc2ee;
+              background: rgba(30, 21, 57, 0.8);
+              box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+              font: inherit;
+              font-size: 10px;
+              letter-spacing: 0.02em;
+            }
+
+            .shortcut-separator {
+              color: rgba(170, 151, 204, 0.46);
+            }
           }
         }
 
@@ -7396,6 +7764,130 @@ const PhotoClick = (img, Index) => {
 
       .chat-footer-mobel {
         bottom: 30px;
+      }
+
+      @media (max-width: 767px) {
+        .chat-footer {
+          --footer-tool-size: 34px;
+          --footer-icon-size: clamp(16px, 6vw, 20px);
+          --footer-tool-gap: clamp(5px, 1.8vw, 7px);
+          --footer-model-width: clamp(96px, 28vw, 124px);
+          --footer-input-height: clamp(44px, 13vw, 52px);
+          --footer-send-size: 36px;
+          --footer-star-size: clamp(30px, 9vw, 36px);
+          --footer-reset-width: clamp(44px, 12vw, 50px);
+          gap: var(--footer-tool-gap);
+          padding-inline: 0;
+
+          .chat-footer-header,
+          .chat-input-box,
+          .chat-footer-meta {
+            width: calc(100% - 16px);
+          }
+
+          .chat-footer-header {
+            min-height: var(--footer-tool-size);
+            gap: var(--footer-tool-gap);
+            padding-inline: 4px;
+
+            .footer-header-item {
+              flex-basis: var(--footer-tool-size);
+              width: var(--footer-tool-size);
+              height: var(--footer-tool-size);
+              border-radius: clamp(10px, 3vw, 12px);
+
+              &:not(.footer-model-item) {
+                flex-shrink: 0;
+              }
+
+              &.footer-model-item {
+                width: fit-content;
+                min-width: var(--footer-model-width);
+                max-width: calc(100vw - 24px);
+                padding-inline: clamp(8px, 2.5vw, 10px);
+              }
+
+              .footer-raster-icon {
+                width: var(--footer-icon-size);
+                height: var(--footer-icon-size);
+                flex-basis: var(--footer-icon-size);
+              }
+
+              .footer-model-item .footer-raster-icon {
+                width: var(--footer-icon-size);
+                height: var(--footer-icon-size);
+                flex-basis: var(--footer-icon-size);
+              }
+
+              .footer-plus-symbol {
+                font-size: clamp(18px, 5vw, 22px);
+              }
+
+              .footer-model-label {
+                font-size: clamp(11px, 3.4vw, 13px);
+              }
+            }
+          }
+
+          .chat-input-box {
+            min-height: var(--footer-input-height);
+            gap: var(--footer-tool-gap);
+
+            .chat-restart {
+              justify-content: center;
+              gap: 0;
+            }
+
+            .chat-enter-box {
+              min-height: var(--footer-input-height);
+              border-radius: clamp(20px, 6vw, 24px);
+              padding-inline: clamp(4px, 1.4vw, 5px);
+
+              .chat-star-text {
+                width: var(--footer-star-size);
+                height: var(--footer-star-size);
+                flex-basis: var(--footer-star-size);
+
+                .identity-star-text {
+                  font-size: clamp(24px, 7vw, 27px);
+                }
+              }
+
+              .chat-enter-input {
+                display: flex;
+                align-items: center;
+                padding-inline: 0;
+
+                textarea {
+                  height: calc(var(--footer-input-height) - 14px);
+                  padding: calc((var(--footer-input-height) - 14px - 1.4em) / 2) 0;
+                  font-size: clamp(21px, 5.2vw, 26px);
+                  line-height: 1.4;
+                }
+              }
+
+              .chat-enter-btn {
+                width: var(--footer-send-size);
+                height: var(--footer-send-size);
+                flex-basis: var(--footer-send-size);
+
+                .send-plane-icon {
+                  width: clamp(21px, 6vw, 23px);
+                  height: clamp(21px, 6vw, 23px);
+                }
+              }
+            }
+          }
+
+          .chat-footer-meta {
+            gap: 8px;
+            padding-inline: 4px;
+
+            .chat-shortcuts {
+              display: none;
+            }
+          }
+        }
       }
     }
 

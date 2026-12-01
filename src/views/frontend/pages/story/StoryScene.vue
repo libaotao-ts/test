@@ -1661,14 +1661,14 @@ const goToScene = (sessionId) => router.replace({
   query: { ...route.query, sessionId }
 })
 
-// 从当前故事的「其他故事」进入另一个已存在的剧场会话时必须 push，
-// 这样 B 返回时才能回到 A 的界面 2，而不是直接回界面 1。
+// 从当前故事的「其他故事」进入另一个已存在的剧场会话时，复用当前剧场历史项，
+// 这样返回到 Story 流时不会在浏览器历史里留下 A → B → C 的废弃场景记录。
 const pushOtherStoryScene = (sessionId, record = null) => {
   if (record?.sessionId === sessionId) setStore.storyScenePendingRecord = record
-  return router.push({
+  return router.replace({
     name: 'story-scene',
     params: route.params.lang ? { lang: route.params.lang } : {},
-    query: { sessionId }
+    query: { ...route.query, sessionId }
   })
 }
 
@@ -2612,7 +2612,7 @@ const onBack = () => {
     router.replace({
       name: 'story-scene',
       params: route.params.lang ? { lang: route.params.lang } : {},
-      query: { sessionId: previousSessionId }
+      query: { ...route.query, sessionId: previousSessionId }
     })
     return
   }
@@ -2635,6 +2635,19 @@ const onBack = () => {
     router.replace(returnTo)
     return
   }
+
+  // Story 流通过 router.push 进入剧场，直接 back 可以回到原来的缓存页面。
+  // 之前用 replace 会把当前剧场替换成新的 Story 记录，导致 Story 流里留下
+  // 两条相同历史，用户再次点击 Story 的返回按钮时需要点两次。
+  // 直接打开/刷新剧场时没有可靠的 Story 历史，则使用 Story 作为安全兜底。
+  const historyBack = typeof window !== 'undefined' ? window.history.state?.back : ''
+  const previousRoute = historyBack ? router.resolve(historyBack) : null
+  if (previousRoute?.name === 'story') {
+    if (character.value?.uuid) mainStore.setStoryReturnCharacter(character.value)
+    router.back()
+    return
+  }
+
   // 首次进入故事后返回视频流时，保留刚才正在聊天的角色作为首屏，
   // 不要让随机刷新把用户直接带到另一个角色。
   if (character.value?.uuid) mainStore.setStoryReturnCharacter(character.value)

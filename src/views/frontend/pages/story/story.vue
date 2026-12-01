@@ -6,7 +6,7 @@
           class="story-topbar-back pointer"
           type="button"
           :aria-label="$t('common.back')"
-          @click="router.back()"
+          @click="onStoryBack"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -754,6 +754,36 @@ const rememberStoryPosition = () => {
   const currentCharacter = characters.value[playIndex.value]
   if (currentCharacter) mainStore.setStoryReturnCharacter(currentCharacter)
 }
+
+const isStoryRoute = (routeLike) => ['story', 'story-scene'].includes(String(routeLike?.name || ''))
+const isValidStoryFeedReturn = (path) => {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return false
+  const resolved = router.resolve(path)
+  if (!resolved.matched.length || isStoryRoute(resolved)) return false
+  if (resolved.name === 'chat' && resolved.query.storySessionId) return false
+  return true
+}
+const onStoryBack = () => {
+  const returnTo = mainStore.consumeStoryFeedReturnTo()
+  if (isValidStoryFeedReturn(returnTo)) {
+    mainStore.resetStorySceneSessions()
+    router.replace(returnTo)
+    return
+  }
+  mainStore.resetStorySceneSessions()
+  router.replace({
+    name: 'home',
+    params: route.params.lang ? { lang: route.params.lang } : {}
+  })
+}
+
+// Story 流首次从外部页面进入时保存入口；Story 内部切换不覆盖它。
+watch(() => route.name, (name, previousName) => {
+  if (name !== 'story' || isStoryRoute({ name: previousName })) return
+  const previousPath = window.history.state?.back
+  if (isValidStoryFeedReturn(previousPath)) mainStore.setStoryFeedReturnTo(previousPath)
+  else if (!previousName) mainStore.clearStoryFeedReturnTo()
+})
 
 // 路由切换时组件可能还未进入 KeepAlive 的 deactivated 阶段；
 // 先在 Story 仍可见时记录一次，避免外部页面回来后丢失最后角色。

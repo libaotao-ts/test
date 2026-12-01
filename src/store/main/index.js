@@ -37,6 +37,7 @@ const userMainStoreHook = defineStore('main', {
     cachedViews: [], // 缓存的路由
     storySceneSessionStack: [],
     storySceneReturnTo: '',
+    storyFeedReturnTo: '',
     storyReturnCharacter: null,
     storyReturnExcludedCharacterId: ''
   }),
@@ -46,6 +47,17 @@ const userMainStoreHook = defineStore('main', {
     },
     clearStorySceneReturnTo() {
       this.storySceneReturnTo = ''
+    },
+    setStoryFeedReturnTo(path) {
+      this.storyFeedReturnTo = String(path || '')
+    },
+    consumeStoryFeedReturnTo() {
+      const path = this.storyFeedReturnTo
+      this.storyFeedReturnTo = ''
+      return path
+    },
+    clearStoryFeedReturnTo() {
+      this.storyFeedReturnTo = ''
     },
     setStoryReturnCharacter(character) {
       this.storyReturnCharacter = character ? { ...character } : null
