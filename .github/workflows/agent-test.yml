@@ -5,15 +5,17 @@ name: Agent Environment Test
 on:
   workflow_dispatch:
     inputs:
-      issue_number:
-        description: "需要 AI Agent 处理的 GitHub Issue 编号"
+      issue_label:
+        description: "需要 AI Agent 处理的 Issue 标签"
         required: true
         type: string
+        default: "frontend"
 
-# 暂时只授予读取权限
+# 工作流权限
 permissions:
-  contents: read
+  contents: write
   issues: read
+  pull-requests: write
 
 jobs:
   agent-test:
@@ -22,16 +24,17 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      # 1. 检出 sandbox 分支，而不是 main
+      # 1. 检出 sandbox 分支
       - name: Checkout sandbox branch
         uses: actions/checkout@v4
         with:
           ref: sandbox
+          fetch-depth: 0
 
       # 2. 显示任务信息
       - name: Show task information
         run: |
-          echo "Issue Number: ${{ inputs.issue_number }}"
+          echo "Issue Label: ${{ inputs.issue_label }}"
           echo "Current Branch: $(git branch --show-current)"
           echo "Current Commit: $(git rev-parse --short HEAD)"
 
@@ -47,14 +50,80 @@ jobs:
           python -m pip install --upgrade pip
           pip install mini-swe-agent
 
-      # 5. 检查安装是否成功
+      # 5. 检查 mini-SWE-agent
       - name: Verify mini-SWE-agent
         run: |
           mini --help
           echo "mini-SWE-agent installed successfully!"
 
-      # 6. 检查 Node 环境
+      # 6. 检查 Node.js 环境
       - name: Verify Node.js
         run: |
           node --version
           npm --version
+
+      # 7. 根据 Label 获取所有 Open Issues
+      - name: Find Issues By Label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_LABEL: ${{ inputs.issue_label }}
+        run: |
+          echo "Searching issues with label: $ISSUE_LABEL"
+
+          gh issue list \
+            --state open \
+            --label "$ISSUE_LABEL" \
+            --json number,title,body,labels,url \
+            --limit 100 > issues.json
+
+          echo "Found Issues:"
+          cat issues.json
+
+          ISSUE_COUNT=$(python -c \
+            "import json; print(len(json.load(open('issues.json'))))")
+
+          echo "Found $ISSUE_COUNT issues."
+
+          if [ "$ISSUE_COUNT" -eq 0 ]; then
+            echo "No open issues found with label: $ISSUE_LABEL"
+            exit 1
+          fi
+
+      # 8. 将多个 Issue 合并成一个任务描述
+      - name: Merge Issues Into One Task
+        run: |
+          python - <<'PY'
+          import json
+
+          with open("issues.json", "r", encoding="utf-8") as f:
+              issues = json.load(f)
+
+          with open("merged_task.md", "w", encoding="utf-8") as f:
+              f.write("# Combined GitHub Issues Task\n\n")
+              f.write(f"Total Issues: {len(issues)}\n\n")
+
+              for issue in issues:
+                  f.write("---\n\n")
+                  f.write(f"## Issue #{issue['number']}: {issue['title']}\n\n")
+                  f.write(f"URL: {issue['url']}\n\n")
+                  f.write("### Description\n\n")
+                  f.write(issue.get("body") or "No description provided.")
+                  f.write("\n\n")
+
+          print(f"Successfully merged {len(issues)} issues.")
+          PY
+
+      # 9. 显示合并后的任务
+      - name: Show Combined Task
+        run: |
+          echo "========== Combined Task =========="
+          cat merged_task.md
+
+      # 10. 上传任务文件，方便后续查看
+      - name: Upload Issue Task
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-issue-task
+          path: |
+            issues.json
+            merged_task.md
