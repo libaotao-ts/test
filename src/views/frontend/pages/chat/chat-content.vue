@@ -424,9 +424,17 @@
         <div class="chat-message-idea" v-show="showIdea" ref="inspireRef">
           <div class="idea-header">
             <div class="idea-title">
-              <img src="@/assets/pic/idea-icon.png" alt="" />
+              <span class="idea-title-icon footer-image-icon--inspiration" aria-hidden="true"></span>
               <span>{{ $t('chat.inspirationTitle') }}</span>
-              <span class="idea-hint">{{ $t('chat.inspirationHint') }}</span>
+              <span
+                ref="ideaHintRef"
+                class="idea-hint"
+                :class="{ 'is-scrolling': ideaHintScrolling }"
+                @mouseenter="startIdeaHintScroll"
+                @mouseleave="stopIdeaHintScroll"
+              >
+                <span class="idea-hint-text">{{ $t('chat.inspirationHint') }}</span>
+              </span>
             </div>
             <button
               type="button"
@@ -445,43 +453,56 @@
             </button>
           </div>
           <div
-            class="idea-item"
-            v-for="(item, index) in currentInspiration.slice(0, 3)"
-            :key="`${item}-${index}`"
+            v-if="inspirationLoading && !currentInspiration.length"
+            class="idea-loading"
+            role="status"
+            :aria-label="$t('common.loading')"
           >
-            <button
-              type="button"
-              class="idea-action idea-edit pointer"
-              :aria-label="$t('chat.fillInspiration')"
-              :title="$t('chat.fillInspiration')"
-              @click.stop="fillIdea(item)"
+            <span class="idea-loading-spinner" aria-hidden="true"></span>
+          </div>
+          <div
+            v-else
+            class="idea-list"
+          >
+            <div
+              class="idea-item"
+              v-for="(item, index) in currentInspiration.slice(0, 3)"
+              :key="`${item}-${index}`"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
-            <span class="idea-copy">
-              <span
-                v-for="(segment, segmentIndex) in parseInspirationSegments(item)"
-                :key="segmentIndex"
-                :class="segment.italic ? 'idea-italic' : 'idea-dialogue'"
-              >{{ segment.text }}</span>
-            </span>
-            <button
-              type="button"
-              class="idea-action idea-send pointer"
-              :aria-label="$t('chat.sendInspiration')"
-              :title="$t('chat.sendInspiration')"
-              :disabled="messageLoading"
-              @click.stop="sendIdea(item)"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21.5 3.5 10 15" />
-                <path d="m21.5 3.5-5.2 17-6.3-5.5L3.5 13Z" />
-                <path d="m10 15 1.2 5.5" />
-              </svg>
-            </button>
+              <button
+                type="button"
+                class="idea-action idea-edit pointer"
+                :aria-label="$t('chat.fillInspiration')"
+                :title="$t('chat.fillInspiration')"
+                @click.stop="fillIdea(item)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+              <span class="idea-copy">
+                <span
+                  v-for="(segment, segmentIndex) in parseInspirationSegments(item)"
+                  :key="segmentIndex"
+                  :class="segment.italic ? 'idea-italic' : 'idea-dialogue'"
+                >{{ segment.text }}</span>
+              </span>
+              <button
+                type="button"
+                class="idea-action idea-send pointer"
+                :aria-label="$t('chat.sendInspiration')"
+                :title="$t('chat.sendInspiration')"
+                :disabled="messageLoading"
+                @click.stop="sendIdea(item)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.5 3.5 10 15" />
+                  <path d="m21.5 3.5-5.2 17-6.3-5.5L3.5 13Z" />
+                  <path d="m10 15 1.2 5.5" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -663,7 +684,17 @@
               :aria-busy="inspirationLoading"
               @click="clickIdea"
             >
-              <span class="footer-raster-icon footer-image-icon--inspiration" aria-hidden="true"></span>
+              <span
+                v-if="inspirationLoading"
+                class="footer-inspiration-loading"
+                role="status"
+                :aria-label="$t('common.loading')"
+              ></span>
+              <span
+                v-else
+                class="footer-raster-icon footer-image-icon--inspiration"
+                aria-hidden="true"
+              ></span>
             </button>
 
             <!-- 模型切換 -->
@@ -5614,8 +5645,23 @@ const sendGift = async(giftid, storyEventId = '') => {
 const target = useTemplateRef('giftRef')
 const target2 = useTemplateRef('aiPopRef')
 const target3 = useTemplateRef('inspireRef')
+const ideaHintRef = useTemplateRef('ideaHintRef')
+const ideaHintScrolling = ref(false)
 
-onClickOutside(target, () => {GiftShow.value = false})
+const startIdeaHintScroll = () => {
+  const hint = ideaHintRef.value
+  const text = hint?.querySelector('.idea-hint-text')
+  if (!hint || !text || text.scrollWidth <= hint.clientWidth) return
+  const distance = text.scrollWidth - hint.clientWidth
+  const direction = getComputedStyle(hint).direction === 'rtl' ? 1 : -1
+  text.style.setProperty('--idea-hint-shift', `${distance * direction}px`)
+  ideaHintScrolling.value = true
+}
+
+const stopIdeaHintScroll = () => {
+  ideaHintScrolling.value = false
+}
+
 onClickOutside(target2, () => {aiGenerate.value = false})
 onClickOutside(target3, () => {closeInspiration()})
 
@@ -6892,9 +6938,10 @@ const PhotoClick = (img, Index) => {
         .chat-message-idea {
           position: relative;
           isolation: isolate;
-          width: min(1080px, calc(100% - clamp(24px, 8vw, 120px)));
-          margin: 0 auto 12px;
-          padding: clamp(12px, 1.5vw, 18px);
+          width: fit-content;
+          max-width: calc(100% - clamp(24px, 8vw, 120px));
+          margin: 0 auto 8px 3px;
+          padding: clamp(8px, 1.5vw, 18px);
           box-sizing: border-box;
           border: 1px solid rgba(165, 108, 255, 0.38);
           border-radius: clamp(16px, 2vw, 22px);
@@ -6935,23 +6982,52 @@ const PhotoClick = (img, Index) => {
             line-height: 1.3;
             text-shadow: 0 1px 6px rgba(35, 13, 60, 0.5);
 
-            img {
+            .idea-title-icon {
               width: 34px;
               height: 34px;
               flex: 0 0 34px;
-              object-fit: contain;
               filter: drop-shadow(0 0 7px rgba(166, 111, 255, 0.58));
+            }
+
+            .idea-title-icon.footer-image-icon--inspiration {
+              background-image: linear-gradient(135deg, #38bdf8 0%, #67e8f9 42%, #e879f9 74%, #f472b6 100%);
+              -webkit-mask-image: url('@/assets/pic/chat/Inspiration.png');
+              mask-image: url('@/assets/pic/chat/Inspiration.png');
+              -webkit-mask-position: center;
+              mask-position: center;
+              -webkit-mask-repeat: no-repeat;
+              mask-repeat: no-repeat;
+              -webkit-mask-size: contain;
+              mask-size: contain;
             }
           }
 
           .idea-hint {
+            display: block;
             min-width: 0;
+            max-width: min(42vw, 360px);
             overflow: hidden;
             color: rgba(205, 186, 230, 0.7);
             font-size: clamp(11px, 0.85vw, 13px);
             font-weight: 400;
             text-overflow: ellipsis;
             white-space: nowrap;
+
+            .idea-hint-text {
+              display: inline-block;
+              max-width: 100%;
+              white-space: nowrap;
+            }
+
+            &.is-scrolling {
+              text-overflow: clip;
+
+              .idea-hint-text {
+                max-width: none;
+                padding-inline-start: 0;
+                animation: idea-hint-marquee 5s linear infinite alternate;
+              }
+            }
           }
 
           .idea-refresh {
@@ -6996,13 +7072,36 @@ const PhotoClick = (img, Index) => {
             }
           }
 
-          .idea-item {
+          .idea-loading {
             display: flex;
-            align-items: stretch;
+            align-items: center;
+            justify-content: center;
+            min-height: 110px;
+            color: #d9bfff;
+          }
+
+          .idea-loading-spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(218, 191, 255, 0.2);
+            border-top-color: #c084fc;
+            border-right-color: #8b5cf6;
+            border-radius: 50%;
+            animation: inspiration-refresh-rotate 0.8s linear infinite;
+          }
+
+          .idea-list {
+            min-width: 0;
+          }
+
+          .idea-item {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr) 44px;
+            align-items: center;
             gap: 12px;
             min-width: 0;
             margin-top: 12px;
-            padding: 10px;
+            // padding: 10px;
             border: 1px solid rgba(151, 101, 218, 0.26);
             border-radius: 15px;
             background: rgba(29, 17, 50, 0.78);
@@ -7056,6 +7155,7 @@ const PhotoClick = (img, Index) => {
             align-self: center;
             flex: 1 1 auto;
             min-width: 0;
+            max-width: 100%;
             color: #f8f5ff;
             font-size: clamp(13px, 1vw, 15px);
             font-weight: 500;
@@ -7096,7 +7196,8 @@ const PhotoClick = (img, Index) => {
 
         @media (max-width: 767px) {
           .chat-message-idea {
-            width: calc(100% - 16px);
+            width: fit-content;
+            max-width: calc(100% - 16px);
             margin-bottom: 4px;
             padding: 10px;
             border-radius: 16px;
@@ -7110,7 +7211,7 @@ const PhotoClick = (img, Index) => {
               gap: 6px;
               font-size: 14px;
 
-              img {
+              .idea-title-icon {
                 width: 30px;
                 height: 30px;
                 flex-basis: 30px;
@@ -7122,6 +7223,10 @@ const PhotoClick = (img, Index) => {
               font-size: 10px;
             }
 
+            .idea-hint.is-scrolling .idea-hint-text {
+              animation-name: idea-hint-marquee;
+            }
+
             .idea-refresh,
             .idea-action {
               width: 42px;
@@ -7130,6 +7235,7 @@ const PhotoClick = (img, Index) => {
             }
 
             .idea-item {
+              grid-template-columns: 42px minmax(0, 1fr) 42px;
               gap: 7px;
               margin-top: 9px;
               padding: 7px;
@@ -7147,7 +7253,8 @@ const PhotoClick = (img, Index) => {
           .chat-message-idea {
             .idea-item,
             .idea-action,
-            .idea-refresh {
+            .idea-refresh,
+            .footer-image-icon--inspiration {
               transition: none;
             }
 
@@ -7156,7 +7263,9 @@ const PhotoClick = (img, Index) => {
               transform: none;
             }
 
-            .idea-refresh.is-loading svg {
+            .idea-refresh.is-loading svg,
+            .idea-loading-spinner,
+            .idea-hint-text {
               animation: none;
             }
           }
@@ -7324,10 +7433,30 @@ const PhotoClick = (img, Index) => {
               mask-size: contain;
             }
 
+            .footer-inspiration-loading {
+              width: var(--footer-icon-size);
+              height: var(--footer-icon-size);
+              flex: 0 0 var(--footer-icon-size);
+              border: 2px solid rgba(220, 211, 255, 0.25);
+              border-top-color: #a855f7;
+              border-right-color: #f472b6;
+              border-radius: 50%;
+              animation: footer-icon-spin 0.8s linear infinite;
+            }
+
             .footer-image-icon--inspiration {
               background-image: linear-gradient(135deg, #38bdf8 0%, #67e8f9 42%, #e879f9 74%, #f472b6 100%);
               -webkit-mask-image: url('@/assets/pic/chat/Inspiration.png');
               mask-image: url('@/assets/pic/chat/Inspiration.png');
+
+              &.is-loading {
+                border: 2px solid rgba(218, 191, 255, 0.28);
+                border-top-color: #d9bfff;
+                border-right-color: #8b5cf6;
+                border-radius: 50%;
+                background-image: none;
+                animation: footer-icon-spin 0.8s linear infinite;
+              }
             }
 
             .footer-image-icon--model {
@@ -8846,6 +8975,15 @@ const PhotoClick = (img, Index) => {
 
     .message-edit-save {
       background: #8c63df;
+    }
+  }
+
+  @keyframes idea-hint-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(var(--idea-hint-shift, -100%));
     }
   }
 
