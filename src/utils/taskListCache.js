@@ -35,10 +35,10 @@ const getRawSocialTasks = (payload) => {
   const tasks = Array.isArray(payload)
     ? payload
     : (Array.isArray(payload?.task)
-        ? payload.task
-          .filter((group) => ['social', 'community'].includes(getTaskGroupKey(group)))
-          .flatMap((group) => Array.isArray(group?.tasks) ? group.tasks : [])
-        : [])
+      ? payload.task
+        .filter((group) => ['social', 'community'].includes(getTaskGroupKey(group)))
+        .flatMap((group) => Array.isArray(group?.tasks) ? group.tasks : [])
+      : [])
   return tasks.map((task) => normalizeSocialTask(task, 'social')).filter(Boolean)
 }
 

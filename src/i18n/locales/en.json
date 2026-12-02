@@ -489,6 +489,11 @@
     "useInspiration": "Try an idea",
     "inspirationTitle": "Chat Inspiration",
     "refreshInspiration": "Refresh chat inspiration",
+    "inspirationHint": "Left: fill input · Right: send directly",
+    "fillInspiration": "Fill input with this inspiration",
+    "sendInspiration": "Send this inspiration directly",
+    "sendShortcut": "Send",
+    "newLineShortcut": "New line",
     "review": {
       "like": "Like",
       "title": "How was this reply?",

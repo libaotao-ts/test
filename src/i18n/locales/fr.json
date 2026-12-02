@@ -497,6 +497,11 @@
     "useInspiration": "Essayer une idée",
     "inspirationTitle": "Inspiration de chat",
     "refreshInspiration": "Actualiser l'inspiration du chat",
+    "inspirationHint": "Gauche : remplir l'entrée · Droite : envoyer directement",
+    "fillInspiration": "Remplir l'entrée avec cette inspiration",
+    "sendInspiration": "Envoyer cette inspiration directement",
+    "sendShortcut": "Envoyer",
+    "newLineShortcut": "Nouvelle ligne",
     "review": {
       "like": "J'aime",
       "title": "Qu'avez-vous pensé de cette réponse ?",

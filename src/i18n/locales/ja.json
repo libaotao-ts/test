@@ -497,6 +497,12 @@
     "useInspiration": "アイデアを試す",
     "inspirationTitle": "チャットのインスピレーション",
     "refreshInspiration": "チャットのインスピレーションを更新",
+    "inspirationHint": "左：入力欄に入力 · 右：直接送信",
+    "fillInspiration": "このインスピレーションを入力欄に入れる",
+    "sendInspiration": "このインスピレーションを直接送信",
+    "sendShortcut": "送信",
+    "newLineShortcut": "改行",
+
     "review": {
       "like": "いいね",
       "title": "この返信はいかがでしたか？",

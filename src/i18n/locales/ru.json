@@ -497,6 +497,11 @@
     "useInspiration": "Попробовать идею",
     "inspirationTitle": "Вдохновение для чата",
     "refreshInspiration": "Обновить вдохновение для чата",
+    "inspirationHint": "Слева: заполнить поле · Справа: отправить сразу",
+    "fillInspiration": "Заполнить поле этим вдохновением",
+    "sendInspiration": "Отправить это вдохновение сразу",
+    "sendShortcut": "Отправить",
+    "newLineShortcut": "Новая строка",
     "review": {
       "like": "Нравится",
       "title": "Как вам этот ответ?",

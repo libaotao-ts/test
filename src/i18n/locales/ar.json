@@ -496,6 +496,11 @@
     "useInspiration": "جرّب فكرة",
     "inspirationTitle": "إلهام الدردشة",
     "refreshInspiration": "تحديث إلهام الدردشة",
+    "inspirationHint": "يسارًا: املأ حقل الإدخال · يمينًا: أرسل مباشرةً",
+    "fillInspiration": "ملء حقل الإدخال بهذا الإلهام",
+    "sendInspiration": "إرسال هذا الإلهام مباشرةً",
+    "sendShortcut": "إرسال",
+    "newLineShortcut": "سطر جديد",
     "review": {
       "like": "أعجبني",
       "title": "ما رأيك في هذا الرد؟",

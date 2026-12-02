@@ -497,6 +497,11 @@
     "useInspiration": "Experimentar uma ideia",
     "inspirationTitle": "Inspiração do chat",
     "refreshInspiration": "Atualizar inspiração do chat",
+    "inspirationHint": "Esquerda: preencher entrada · Direita: enviar diretamente",
+    "fillInspiration": "Preencher a entrada com esta inspiração",
+    "sendInspiration": "Enviar esta inspiração diretamente",
+    "sendShortcut": "Enviar",
+    "newLineShortcut": "Nova linha",
     "review": {
       "like": "Curtir",
       "title": "O que achou desta resposta?",

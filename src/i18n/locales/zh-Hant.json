@@ -495,6 +495,11 @@
     "useInspiration": "試試靈感",
     "inspirationTitle": "聊天靈感",
     "refreshInspiration": "刷新聊天靈感",
+    "inspirationHint": "左側填入輸入框 · 右側直接發送",
+    "fillInspiration": "將這則靈感填入輸入框",
+    "sendInspiration": "直接發送這則靈感",
+    "sendShortcut": "發送",
+    "newLineShortcut": "換行",
     "review": {
       "like": "點讚",
       "title": "這則回覆如何？",

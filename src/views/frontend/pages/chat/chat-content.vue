@@ -426,6 +426,7 @@
             <div class="idea-title">
               <img src="@/assets/pic/idea-icon.png" alt="" />
               <span>{{ $t('chat.inspirationTitle') }}</span>
+              <span class="idea-hint">{{ $t('chat.inspirationHint') }}</span>
             </div>
             <button
               type="button"
@@ -444,25 +445,43 @@
             </button>
           </div>
           <div
-            class="idea-item pointer"
-            v-for="item in currentInspiration"
-            :key="item"
-            @click="sendIdea(item)"
+            class="idea-item"
+            v-for="(item, index) in currentInspiration.slice(0, 3)"
+            :key="`${item}-${index}`"
           >
-            <!-- 点小笔只写入输入框，点整条消息仍直接发送 -->
-            <span class="idea-edit pointer" @click.stop="fillIdea(item)">
+            <button
+              type="button"
+              class="idea-action idea-edit pointer"
+              :aria-label="$t('chat.fillInspiration')"
+              :title="$t('chat.fillInspiration')"
+              @click.stop="fillIdea(item)"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 20h9" />
                 <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
               </svg>
-            </span>
+            </button>
             <span class="idea-copy">
               <span
                 v-for="(segment, segmentIndex) in parseInspirationSegments(item)"
                 :key="segmentIndex"
-                :class="{ 'idea-italic': segment.italic }"
+                :class="segment.italic ? 'idea-italic' : 'idea-dialogue'"
               >{{ segment.text }}</span>
             </span>
+            <button
+              type="button"
+              class="idea-action idea-send pointer"
+              :aria-label="$t('chat.sendInspiration')"
+              :title="$t('chat.sendInspiration')"
+              :disabled="messageLoading"
+              @click.stop="sendIdea(item)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21.5 3.5 10 15" />
+                <path d="m21.5 3.5-5.2 17-6.3-5.5L3.5 13Z" />
+                <path d="m10 15 1.2 5.5" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -767,9 +786,9 @@
               {{ $t('chat.aiDisclaimer') }}
             </div>
             <div class="chat-shortcuts" aria-label="Keyboard shortcuts">
-              <span><kbd>Enter</kbd> <span>Send</span></span>
+              <span><kbd>Enter</kbd> <span>{{ $t('chat.sendShortcut') }}</span></span>
               <span class="shortcut-separator">·</span>
-              <span><kbd>Shift + Enter</kbd> <span>New line</span></span>
+              <span><kbd>Shift + Enter</kbd> <span>{{ $t('chat.newLineShortcut') }}</span></span>
             </div>
           </div>
         </div>
@@ -5870,6 +5889,27 @@ const PhotoClick = (img, Index) => {
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      // 主聊天区和底部 footer 共用同一张背景，避免两个区域因渐变尺寸不同而产生色差。
+      background-image:
+        radial-gradient(
+          ellipse 72% 58% at 50% 0%,
+          rgba(59, 7, 100, 0.2) 0%,
+          rgba(59, 7, 100, 0) 100%
+        ),
+        radial-gradient(
+          ellipse 68% 62% at 0% 100%,
+          rgba(26, 15, 55, 0.3) 0%,
+          rgba(26, 15, 55, 0) 100%
+        ),
+        radial-gradient(
+          circle,
+          rgba(38, 29, 71, 0.25) 1px,
+          transparent 1px
+        );
+      background-size: auto, auto, 18px 18px;
+      background-position: center top, left bottom, 0 0;
+      background-repeat: no-repeat, no-repeat, repeat;
+      background-color: #0d0919;
 
       ::-webkit-scrollbar {
         width: 10px;
@@ -5989,24 +6029,28 @@ const PhotoClick = (img, Index) => {
           visibility: hidden;
         }
 
-        // 遮罩必须和背景图写在同一个 background 里：
-        // 容器的背景默认不随内容滚动，而绝对定位的伪元素会跟着滚，
-        // 所以用多层 background 才能让遮罩始终盖在图上。
-        // 第一层是遮罩（越往下越暗，压住模糊感并提升文字对比度），
-        // 第二层是角色封面，由 JS 通过 CSS 变量传入。
+        // 聊天内容使用深紫氛围背景：顶部主光晕、左下角光斑和细密点阵叠加，
+        // 不再让角色封面图作为背景，避免内容区的明暗随角色图片变化。
         background-image:
-          linear-gradient(
-            to bottom,
-            rgba(26, 26, 46, 0.45) 0%,
-            rgba(26, 26, 46, 0.72) 45%,
-            rgba(26, 26, 46, 0.92) 100%
+          radial-gradient(
+            ellipse 72% 58% at 50% 0%,
+            rgba(59, 7, 100, 0.2) 0%,
+            rgba(59, 7, 100, 0) 100%
           ),
-          var(--chat-cover, none);
-        background-size: cover;       // 让图片覆盖整个容器，保持比例裁剪
-        background-position: center;  // 居中显示
-        background-repeat: no-repeat; // 不要平铺
-        // 如果图片加载失败，可以设置一个备选背景色
-        background-color: #1a1a2e;    // 或者你喜欢的深色
+          radial-gradient(
+            ellipse 68% 62% at 0% 100%,
+            rgba(26, 15, 55, 0.3) 0%,
+            rgba(26, 15, 55, 0) 100%
+          ),
+          radial-gradient(
+            circle,
+            rgba(38, 29, 71, 0.25) 1px,
+            transparent 1px
+          );
+        background-size: auto, auto, 18px 18px;
+        background-position: center top, left bottom, 0 0;
+        background-repeat: no-repeat, no-repeat, repeat;
+        background-color: #0d0919;
 
         /* 隐藏滚动条但保持可滚动 */
         scrollbar-width: none; /* Firefox */
@@ -6829,10 +6873,14 @@ const PhotoClick = (img, Index) => {
       }
 
       .chat-footer-wrapper {
+        position: relative;
+        z-index: 2;
         width: 100%;
         margin-top: auto;
+        padding-top: 12px;
         padding-bottom: 6px;
         box-sizing: border-box;
+        background: transparent;
 
         .chat-download-banner {
           width: 97%;
@@ -6842,61 +6890,105 @@ const PhotoClick = (img, Index) => {
         }
 
         .chat-message-idea {
-          width: 100%;
-          // margin: 0 50px 40px;
+          position: relative;
+          isolation: isolate;
+          width: min(1080px, calc(100% - clamp(24px, 8vw, 120px)));
+          margin: 0 auto 12px;
+          padding: clamp(12px, 1.5vw, 18px);
+          box-sizing: border-box;
+          border: 1px solid rgba(165, 108, 255, 0.38);
+          border-radius: clamp(16px, 2vw, 22px);
+          background: linear-gradient(145deg, rgba(35, 20, 62, 0.86), rgba(13, 8, 27, 0.92));
+          box-shadow: 0 18px 42px rgba(3, 1, 12, 0.58), 0 0 26px rgba(126, 61, 211, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+          -webkit-backdrop-filter: blur(24px) saturate(125%);
+          backdrop-filter: blur(24px) saturate(125%);
+
+          &::before {
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            content: '';
+            background: linear-gradient(90deg, transparent, rgba(238, 218, 255, 0.72), transparent);
+            pointer-events: none;
+          }
 
           .idea-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 6px 14px 0;
+            min-height: 42px;
+            padding: 0 2px 12px;
+            border-bottom: 1px solid rgba(157, 102, 226, 0.2);
           }
 
           .idea-title {
             display: flex;
             align-items: center;
-            gap: 8px;
             min-width: 0;
+            gap: 9px;
             color: #fff;
-            font-size: 17px;
+            font-size: clamp(15px, 1.25vw, 17px);
             font-weight: 600;
             line-height: 1.3;
             text-shadow: 0 1px 6px rgba(35, 13, 60, 0.5);
 
             img {
-              width: 30px;
-              height: 30px;
+              width: 34px;
+              height: 34px;
+              flex: 0 0 34px;
               object-fit: contain;
+              filter: drop-shadow(0 0 7px rgba(166, 111, 255, 0.58));
             }
+          }
+
+          .idea-hint {
+            min-width: 0;
+            overflow: hidden;
+            color: rgba(205, 186, 230, 0.7);
+            font-size: clamp(11px, 0.85vw, 13px);
+            font-weight: 400;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
 
           .idea-refresh {
             flex: none;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 34px;
-            height: 34px;
+            width: 42px;
+            height: 42px;
             padding: 0;
-            border: 0;
-            border-radius: 50%;
-            background: transparent;
-            color: #fff;
-            transition: background-color 0.2s ease, opacity 0.2s ease;
+            border: 1px solid rgba(166, 112, 246, 0.3);
+            border-radius: 12px;
+            background: rgba(38, 20, 69, 0.82);
+            color: #eadcff;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 
             svg {
-              width: 24px;
-              height: 24px;
+              width: 21px;
+              height: 21px;
             }
 
-            &:hover:not(:disabled) {
-              background-color: rgba(255, 255, 255, 0.14);
+            &:hover:not(:disabled),
+            &:focus-visible {
+              border-color: rgba(206, 168, 255, 0.8);
+              background: rgba(92, 52, 143, 0.78);
+              box-shadow: 0 0 16px rgba(157, 89, 255, 0.3);
+              outline: none;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #ffef63;
+              outline-offset: 2px;
             }
 
             &:disabled {
               cursor: default;
-              opacity: 0.65;
+              opacity: 0.58;
             }
 
             &.is-loading svg {
@@ -6905,74 +6997,168 @@ const PhotoClick = (img, Index) => {
           }
 
           .idea-item {
-            position: relative;
             display: flex;
-            align-items: center;
+            align-items: stretch;
+            gap: 12px;
+            min-width: 0;
+            margin-top: 12px;
             padding: 10px;
-            margin: 10px 0;
-            background-image: url('@/assets/pic/inspiration-bg.png');
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            padding-left: 1.1vw;
+            border: 1px solid rgba(151, 101, 218, 0.26);
+            border-radius: 15px;
+            background: rgba(29, 17, 50, 0.78);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
-            // 背景整张拉伸时，图里那颗星星会随卡片宽度被压扁。这里用同一张图裁出星星
-            // （原图 1673x133 的 x5-30 / y56-81），单独按 13px 固定渲染并压在原位置上
-            &::before {
-              content: '';
-              position: absolute;
-              top: 51.5%; // 对准背景图里星星的原位置（原图 y=68.5 / 133）
-              left: 1.046%; // 对准背景图里星星的原位置（原图 x=17.5 / 1673）
-              width: 14px;
-              height: 14px;
-              transform: translate(-50%, -50%);
-              background-image: url('@/assets/pic/inspiration-bg.png');
-              background-size: 836.5px 66.5px; // 原图 1673x133 的 0.5 倍
-              background-position: -1.75px -27.25px; // 对准原图 x5-30 / y56-81 的星星
-              background-repeat: no-repeat;
-              pointer-events: none;
-            }
-
-            &:dir(rtl) {
-              padding-left: 10px;
-              padding-right: 20px;
-            }
-
-            .idea-copy {
-              min-width: 0;
-              white-space: pre-wrap;
-              overflow-wrap: anywhere;
-            }
-
-            .idea-italic {
-              font-style: italic;
-            }
-
-            .idea-edit {
-              flex: none;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              width: 24px;
-              height: 24px;
-              margin-inline-end: 8px;
-              border-radius: 50%;
-              color: #f0e3ff;
-              transition: color 0.2s ease, background-color 0.2s ease;
-
-              &:hover {
-                color: #fff;
-                background-color: rgba(255, 255, 255, 0.16);
-              }
-
-              svg {
-                width: 15px;
-                height: 15px;
-              }
+            &:hover {
+              border-color: rgba(179, 121, 255, 0.62);
+              background: rgba(51, 29, 79, 0.88);
+              box-shadow: 0 8px 18px rgba(7, 2, 20, 0.28), 0 0 16px rgba(133, 73, 220, 0.14);
+              transform: translateY(-1px);
             }
           }
 
-          .idea-item:hover {
-            background-color: #5f576b;
+          .idea-action {
+            flex: 0 0 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            min-height: 44px;
+            padding: 0;
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+            svg {
+              width: 20px;
+              height: 20px;
+            }
+
+            &:focus-visible {
+              outline: 2px solid #ffef63;
+              outline-offset: 2px;
+            }
+          }
+
+          .idea-edit {
+            border: 1px solid rgba(181, 145, 240, 0.32);
+            background: rgba(115, 71, 174, 0.24);
+            color: #d9bfff;
+
+            &:hover {
+              border-color: rgba(213, 180, 255, 0.7);
+              background: rgba(136, 86, 201, 0.45);
+              color: #fff;
+            }
+          }
+
+          .idea-copy {
+            align-self: center;
+            flex: 1 1 auto;
+            min-width: 0;
+            color: #f8f5ff;
+            font-size: clamp(13px, 1vw, 15px);
+            font-weight: 500;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+          }
+
+          .idea-italic {
+            color: #c9a9ea;
+            font-style: italic;
+          }
+
+          .idea-dialogue {
+            color: #f8f5ff;
+            font-style: normal;
+          }
+
+          .idea-send {
+            border: 1px solid rgba(192, 132, 252, 0.82);
+            background: linear-gradient(145deg, rgba(126, 67, 202, 0.9), rgba(78, 37, 137, 0.95));
+            color: #fff;
+            box-shadow: 0 0 15px rgba(151, 87, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+            &:hover:not(:disabled) {
+              border-color: rgba(235, 213, 255, 0.98);
+              background: linear-gradient(145deg, rgba(157, 89, 235, 0.98), rgba(97, 48, 166, 0.98));
+              box-shadow: 0 0 20px rgba(171, 100, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+              transform: translateY(-1px);
+            }
+
+            &:disabled {
+              cursor: default;
+              opacity: 0.52;
+            }
+          }
+        }
+
+        @media (max-width: 767px) {
+          .chat-message-idea {
+            width: calc(100% - 16px);
+            margin-bottom: 4px;
+            padding: 10px;
+            border-radius: 16px;
+
+            .idea-header {
+              gap: 8px;
+              padding-bottom: 9px;
+            }
+
+            .idea-title {
+              gap: 6px;
+              font-size: 14px;
+
+              img {
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
+              }
+            }
+
+            .idea-hint {
+              max-width: 42vw;
+              font-size: 10px;
+            }
+
+            .idea-refresh,
+            .idea-action {
+              width: 42px;
+              min-height: 42px;
+              flex-basis: 42px;
+            }
+
+            .idea-item {
+              gap: 7px;
+              margin-top: 9px;
+              padding: 7px;
+              border-radius: 12px;
+            }
+
+            .idea-copy {
+              font-size: 12px;
+              line-height: 1.4;
+            }
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .chat-message-idea {
+            .idea-item,
+            .idea-action,
+            .idea-refresh {
+              transition: none;
+            }
+
+            .idea-item:hover,
+            .idea-send:hover:not(:disabled) {
+              transform: none;
+            }
+
+            .idea-refresh.is-loading svg {
+              animation: none;
+            }
           }
         }
 

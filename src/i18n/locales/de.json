@@ -497,6 +497,11 @@
     "useInspiration": "Idee ausprobieren",
     "inspirationTitle": "Chat-Inspiration",
     "refreshInspiration": "Chat-Inspiration aktualisieren",
+    "inspirationHint": "Links: Eingabe füllen · Rechts: direkt senden",
+    "fillInspiration": "Diese Inspiration ins Eingabefeld übernehmen",
+    "sendInspiration": "Diese Inspiration direkt senden",
+    "sendShortcut": "Senden",
+    "newLineShortcut": "Neue Zeile",
     "review": {
       "like": "Gefällt mir",
       "title": "Wie war diese Antwort?",

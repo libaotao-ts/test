@@ -497,6 +497,11 @@
     "useInspiration": "एक आइडिया आज़माएं",
     "inspirationTitle": "चैट प्रेरणा",
     "refreshInspiration": "चैट प्रेरणा रीफ़्रेश करें",
+    "inspirationHint": "बाईं ओर: इनपुट भरें · दाईं ओर: सीधे भेजें",
+    "fillInspiration": "इस प्रेरणा को इनपुट में भरें",
+    "sendInspiration": "इस प्रेरणा को सीधे भेजें",
+    "sendShortcut": "भेजें",
+    "newLineShortcut": "नई पंक्ति",
     "review": {
       "like": "पसंद करें",
       "title": "यह उत्तर कैसा रहा?",
